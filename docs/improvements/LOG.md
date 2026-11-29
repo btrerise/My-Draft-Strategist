@@ -1396,6 +1396,8 @@ from `renderLeagueCards`); `setPowerCompeting` in `rosterCard.js` now calls it. 
 button in `render/leagueCards.js`, Settings section in `lineup/index.html`, `.mls-direction-badge` reused. No new storage
 keys. `CACHE_NAME` v2.10.26.
 
+**Round 4 (user-hat review at 375px).** Edit mode's buttons get their own row under the name on phones (all leagues), Competing is green when on, the Settings folds' intro lines cut to one. Phone Edit-mode PNGs, if any, change.
+
 **Tests.** `mls-competing-switch.spec.mjs` (Edit mode incl. redraft none, Settings incl. empty note, Roster strip link and
 cross-updates); `settings-page.spec.mjs` fold list gained both sections; a Paid spec.
 

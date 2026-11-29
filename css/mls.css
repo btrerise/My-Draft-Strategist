@@ -2010,6 +2010,12 @@ span.mls-direction-badge { cursor: default; }
 .mls-lc-sep { opacity: 0.7; }
 .mls-lc-controls { flex-shrink: 0; display: flex; align-items: center; gap: 0.3rem; }
 .mls-lc-controls .btn-sm { padding: 0.3rem 0.5rem; }
+/* Edit mode with Competing (S53) is five buttons: on a phone they get their own row under the name, so it keeps its width. */
+.mls-lc-paid.mls-lc-competing.is-on { color: #34d399; border-color: rgba(52, 211, 153, 0.6); }
+@media (max-width: 599.98px) {
+    .mls-lc-head { flex-wrap: wrap; }
+    .mls-lc-controls { flex-basis: 100%; padding-left: 1.9rem; }
+}
 .mls-lc-delete { margin-left: 0.15rem; }
 .mls-lc-status { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin: 0.35rem 0 0 calc(28px + 0.4rem); }
 .mls-lc-status .early-badge { margin-left: 0; }
