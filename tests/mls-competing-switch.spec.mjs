@@ -33,11 +33,12 @@ test.describe('Competing / Rebuilding switch placement', () => {
         await expectClean(page, state);
     });
 
-    test('Settings page: one switch per dynasty or keeper league; empty note for redraft; Roster tab follows', async ({ page }) => {
+    test('Settings page: a fold, one switch per dynasty or keeper league; empty note for redraft; Roster tab follows', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await patch(page, { leagueType: 'redraft' });
         await showTab(page, 'settings');
+        await page.locator('.competing-settings > summary').click();
         await expect(page.locator('#competingSettingsList .toggle-switch')).toHaveCount(0);
         await expect(page.locator('#competingSettingsNone')).toBeVisible();
         await patch(page, { leagueType: 'dynasty', powerCompeting: false });
@@ -67,13 +68,14 @@ test.describe('Competing / Rebuilding switch placement', () => {
         await expect(page.locator('#rankingsPreviewOverlay')).toBeVisible();
         await callApp(page, 'confirmRankingsPreview');
         await expect(page.locator('#rankingsPreviewOverlay')).toBeHidden();
-        const plan = page.locator('#rosterPowerStrip .mls-roster-power-plan');
-        await expect(plan).toHaveText('Rebuilding');
+        const plan = page.locator('#rosterPowerStrip .mls-power-label-go');
+        await expect(plan).toHaveAttribute('title', /Rebuilding/);
         await plan.click();
         await expect(page.locator('#powerCompeting')).toBeFocused();
         await page.locator('#powerCompeting').check();
-        await expect(plan).toHaveText('Competing');
+        await expect(plan).toHaveAttribute('title', /Competing/);
         await showTab(page, 'settings');
+        await page.locator('.competing-settings > summary').click();
         await expect(page.locator('#competingSettingsList .toggle-switch')).toBeChecked();
         await expectClean(page, state);
     });

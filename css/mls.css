@@ -2521,8 +2521,8 @@ span.mls-direction-badge { cursor: default; }
     background: var(--surface-inset); /* one shade lighter, no border (improvements M17) */
 }
 .mls-roster-power-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 0.55rem; }
-.mls-roster-power-plan { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8rem; font-weight: 600; color: color-mix(in srgb, #60a5fa 70%, var(--text-muted)); cursor: pointer; }
-.mls-roster-power-plan .mls-direction-go { opacity: 0.75; }
+.mls-power-label-go { font-family: inherit; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
+.mls-power-label-go .mls-direction-go { opacity: 0.75; }
 .mls-roster-power-title { font-size: 0.8rem; font-weight: 700; color: var(--text-main); }
 .mls-roster-power-head .mls-power-label { margin-top: 0; }
 .mls-roster-power-of { font-size: 0.72rem; color: var(--text-muted); }

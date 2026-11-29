@@ -29,10 +29,10 @@ test.describe('Lineup Strategist: Settings', () => {
         await expect(settings.locator('#mlsHeadshotsToggle')).toBeAttached();
         // Open sections under headings; only the long MVP / LVP form and the erase button stay folded (owner, S45).
         const headings = await settings.locator('.settings-group-title').allInnerTexts();
-        expect(headings).toEqual(['Lineup', 'Competing or Rebuilding', 'Notifications', 'FAAB Bids', 'Backup & Restore']);
-        for (const h of ['Lineup', 'Competing or Rebuilding', 'Notifications', 'FAAB Bids', 'Backup & Restore']) await expect(settings.locator('.settings-group-title', { hasText: h })).toBeVisible();
+        expect(headings).toEqual(['Lineup', 'Notifications', 'FAAB Bids', 'Backup & Restore']);
+        for (const h of ['Lineup', 'Notifications', 'FAAB Bids', 'Backup & Restore']) await expect(settings.locator('.settings-group-title', { hasText: h })).toBeVisible();
         const folds = await settings.locator('details > summary').allInnerTexts();
-        expect(folds.map(f => f.trim().split('\n')[0])).toEqual(['MVP / LVP Lines', 'Danger Zone']);
+        expect(folds.map(f => f.trim().split('\n')[0])).toEqual(['Competing or Rebuilding', 'MVP / LVP Lines', 'Danger Zone']);
         // A fold says what it does without opening (owner, S45).
         await expect(settings.locator('summary', { hasText: 'MVP / LVP Lines' }).locator('.sos-summary-tag')).toBeVisible();
         await expect(settings.locator('summary', { hasText: 'MVP / LVP Lines' }).locator('.sos-summary-tag')).toContainText('MVP or LVP');

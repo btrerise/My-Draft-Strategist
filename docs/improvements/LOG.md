@@ -1376,21 +1376,21 @@ keep the Dashboard hub tight, and tapping the second line switches the league ag
 ## S53 — "I'm competing this year" is easier to find
 
 **Owner's decisions (asked before building).** Add it to (a) the Dashboard card's Edit mode, beside "$ Paid", and (b) the
-Settings page, one switch per league. Instead of (c), make the badge at the top of the Roster tab a link that jumps to the
-switch. Keep the Roster tab's own switch as it is.
+Settings page, one switch per league. Instead of (c), the badge at the top of the Roster tab jumps to the switch (round 2: built into the label
+itself with a chevron, not a separate link; the Settings section is a fold like MVP / LVP Lines). Keep the Roster tab's own switch as it is.
 
 **User-visible effect.** Dynasty and keeper leagues only (redraft has none, as before). One setting, `league.powerCompeting`:
 - Dashboard card, Edit: a **Competing** toggle button next to "$ Paid" (pressed = Competing).
 - Settings: a **Competing or Rebuilding** section (after Lineup) with a switch per dynasty or keeper league, or a note
   when none. Focus stays on the switch you flipped.
-- Roster tab: the Power Rankings strip at the top shows "Competing" or "Rebuilding" with a chevron; tap it to scroll to
-  and focus the switch (`scrollToCompetingSwitch`). The tab's own switch stays.
+- Roster tab: the strip's Contender / Retool / Rebuild label has a chevron and, tapped, scrolls to and focuses the
+  switch (`scrollToCompetingSwitch`), titled with your plan. The tab's own switch stays.
 - Flipping it in any place redraws the others (cards, Settings list, Roster switch and strip, Power Rankings); the
   Scoreboard reads it when its tab opens. No reload. Scoreboard help text, Guide and badge legend line name the new places.
 
 **Where.** New `js/mls/power/competingSettings.js` (`setLeagueCompeting`, the one writer; `renderCompetingSettings`, called
 from `renderLeagueCards`); `setPowerCompeting` in `rosterCard.js` now calls it. Strip link in `power/snapshot.js`, Edit
-button in `render/leagueCards.js`, Settings section in `lineup/index.html`, CSS `.mls-roster-power-plan`. No new storage
+button in `render/leagueCards.js`, Settings section in `lineup/index.html`, CSS `.mls-power-label-go`. No new storage
 keys. `CACHE_NAME` v2.10.26.
 
 **Tests.** `mls-competing-switch.spec.mjs` (Edit mode incl. redraft none, Settings incl. empty note, Roster strip link and
