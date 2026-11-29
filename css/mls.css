@@ -2521,8 +2521,6 @@ span.mls-direction-badge { cursor: default; }
     background: var(--surface-inset); /* one shade lighter, no border (improvements M17) */
 }
 .mls-roster-power-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 0.55rem; }
-.mls-power-label-go { font-family: inherit; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
-.mls-power-label-go .mls-direction-go { opacity: 0.75; }
 .mls-roster-power-title { font-size: 0.8rem; font-weight: 700; color: var(--text-main); }
 .mls-roster-power-head .mls-power-label { margin-top: 0; }
 .mls-roster-power-of { font-size: 0.72rem; color: var(--text-muted); }
@@ -3095,6 +3093,9 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .settings-group-title { margin: 0 0 0.75rem; font-size: 0.95rem; font-weight: 700; color: var(--text-main); }
 .settings-group .toggle-row { padding: 0; background: none; border: 0; border-radius: 0; margin-bottom: 0; }
 .settings-group .toggle-row + .toggle-row { margin-top: 1rem; }
+/* The per-league lists in Settings (Paid Leagues, Competing or Rebuilding; S53): flush rows, so they end at the same edge too. */
+.paid-settings .toggle-row, .competing-settings .toggle-row { padding: 0; background: none; border: 0; border-radius: 0; margin-bottom: 0; }
+.paid-settings .toggle-row + .toggle-row, .competing-settings .toggle-row + .toggle-row { margin-top: 1rem; }
 .settings-group > .accordion-body { padding-top: 0; }
 /* A fold's one-line summary under its title (MVP / LVP Lines, Danger Zone). */
 .sos-summary-text { display: inline-flex; flex-direction: column; gap: 0.15rem; }

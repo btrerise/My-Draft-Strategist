@@ -1376,25 +1376,28 @@ keep the Dashboard hub tight, and tapping the second line switches the league ag
 ## S53 — "I'm competing this year" is easier to find
 
 **Owner's decisions (asked before building).** Add it to (a) the Dashboard card's Edit mode, beside "$ Paid", and (b) the
-Settings page, one switch per league. Instead of (c), the badge at the top of the Roster tab jumps to the switch (round 2: built into the label
-itself with a chevron, not a separate link; the Settings section is a fold like MVP / LVP Lines). Keep the Roster tab's own switch as it is.
+Settings page, one switch per league. Instead of (c), the badge at the top of the Roster tab jumps to the switch (rounds 2-3: not a separate link. The strip's
+badge now *is* your plan, in the Dashboard's colours, since a Contender / Rebuild label beside Competing "on" confused;
+the roster label stays in the Your Team card by "Suggested:"; redraft keeps its label in the strip). Settings sections
+are folds like MVP / LVP Lines. Also asked for: a **Paid Leagues** fold (one switch per Sleeper league). Keep the Roster tab's own switch as it is.
 
 **User-visible effect.** Dynasty and keeper leagues only (redraft has none, as before). One setting, `league.powerCompeting`:
 - Dashboard card, Edit: a **Competing** toggle button next to "$ Paid" (pressed = Competing).
 - Settings: a **Competing or Rebuilding** section (after Lineup) with a switch per dynasty or keeper league, or a note
   when none. Focus stays on the switch you flipped.
-- Roster tab: the strip's Contender / Retool / Rebuild label has a chevron and, tapped, scrolls to and focuses the
-  switch (`scrollToCompetingSwitch`), titled with your plan. The tab's own switch stays.
+- Roster tab: the strip's badge shows Competing or Rebuilding (Dashboard colours, chevron); tapped, it scrolls to and
+  focuses the switch (`scrollToCompetingSwitch`). The tab's own switch stays.
+- Settings: **Paid Leagues** fold, same setting as Edit's "$ Paid" (`leagues/paidSettings.js`).
 - Flipping it in any place redraws the others (cards, Settings list, Roster switch and strip, Power Rankings); the
   Scoreboard reads it when its tab opens. No reload. Scoreboard help text, Guide and badge legend line name the new places.
 
 **Where.** New `js/mls/power/competingSettings.js` (`setLeagueCompeting`, the one writer; `renderCompetingSettings`, called
 from `renderLeagueCards`); `setPowerCompeting` in `rosterCard.js` now calls it. Strip link in `power/snapshot.js`, Edit
-button in `render/leagueCards.js`, Settings section in `lineup/index.html`, CSS `.mls-power-label-go`. No new storage
+button in `render/leagueCards.js`, Settings section in `lineup/index.html`, `.mls-direction-badge` reused. No new storage
 keys. `CACHE_NAME` v2.10.26.
 
 **Tests.** `mls-competing-switch.spec.mjs` (Edit mode incl. redraft none, Settings incl. empty note, Roster strip link and
-cross-updates); `settings-page.spec.mjs` heading list gained the new section.
+cross-updates); `settings-page.spec.mjs` fold list gained both sections; a Paid spec.
 
 **Screenshots.** Predicted to change (to re-take on CI; none re-taken yet): `mls-league-settings` and `mls-league-guide`
 (both widths), and `mls-league-roster` if its strip shows a plan (only with rankings loaded). Not rendered against main here.

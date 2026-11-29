@@ -237,8 +237,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **"I'm competing this year" is easier to find.** A dynasty or keeper league's Competing / Rebuilding switch is now also
   under **Edit** on its Dashboard card (beside "$ Paid") and in a new **Competing or Rebuilding** section of the
-  Settings page (a fold, with one switch per league). On the Roster tab, the label at the top (Contender, Retool, Rebuild) now has a
-  chevron and jumps to the switch when tapped. All of them are the same setting: Power Rankings and the Scoreboard follow without a reload.
+  Settings page (a fold, with one switch per league). On the Roster tab, the badge at the top of the Power Rankings strip now shows your
+  plan, Competing or Rebuilding, in the Dashboard's colours; tap it to jump to the switch (the Contender / Retool / Rebuild
+  label stays in the Your Team card, beside the suggestion; redraft leagues keep theirs in the strip). The "$ Paid"
+  switch is also on the Settings page, in a new **Paid Leagues** fold. All of them are the same setting: Power Rankings and the Scoreboard follow without a reload.
 
 - **Your record and plan on each league's card.** On the Dashboard, each Sleeper league's card shows your record and
   place on its second line ("7–3 · 2nd of 12", or your seed in a league with divisions, "Out of playoffs (8th)" below

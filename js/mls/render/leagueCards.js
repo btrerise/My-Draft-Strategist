@@ -29,6 +29,7 @@
 //
 // One source for each fact: the to-dos and Sleeper changes come from collectLineupNeeds (dashboard.js), computed
 // once per render for the strip and the cards; the status is leagueStatus below (what the table computed).
+import { renderPaidSettings } from '../leagues/paidSettings.js';
 import { hasCompetingSwitch, renderCompetingSettings } from '../power/competingSettings.js';
 import { escapeHtml } from '../../shared/html.js';
 import { getFreshness } from '../../shared/freshness.js';
@@ -220,6 +221,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     // reorder and delete.
     export function renderLeagueCards() {
         renderCompetingSettings();
+        renderPaidSettings();
         const cmdCenter = document.getElementById('dashboardCommandCenter');
         const list = document.getElementById('leagueCards');
         if (!cmdCenter || !list) return;

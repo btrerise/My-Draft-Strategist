@@ -26,14 +26,14 @@ export function renderRosterPowerStrip(teams, ctx = {}) {
         ['QB', you.qbRank], ['RB', you.rbRank], ['WR', you.wrRank], ['TE', you.teRank]
     ];
     if (hasFuture) stats.push(['Future', you.futureRank]);
-    // With "I'm competing this year" (dynasty and keeper leagues, improvements S53) the label is the way to the switch:
-    // a button with a chevron, titled with your plan.
     const labelInner = `${escapeHtml(you.label)}${you.labelNote ? ` <span class="mls-power-label-note">&middot; ${escapeHtml(you.labelNote)}</span>` : ''}`;
     const labelCls = you.label ? `mls-power-label mls-power-label-${String(you.label).toLowerCase()}` : '';
-    const label = !you.label ? ''
-        : ctx.competing
-            ? `<button type="button" class="${labelCls} mls-power-label-go" data-action="scrollToCompetingSwitch" title="Your plan for this league: ${ctx.competing}. Tap to change it.">${labelInner}<svg class="mls-direction-go" aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>`
-            : `<span class="${labelCls}">${labelInner}</span>`;
+    // A dynasty or keeper league's badge is your own plan, the "I'm competing this year" switch, in the Dashboard card's
+    // colours; tapped, it scrolls to the switch (improvements S53). The roster's Contender / Retool / Rebuild label is
+    // in the Your Team card below, beside the suggestion. Redraft keeps its label here.
+    const label = ctx.competing
+        ? `<button type="button" class="badge mls-direction-badge is-${ctx.competing.toLowerCase()}" data-action="scrollToCompetingSwitch" title="Your plan for this league: tap to change it" aria-label="${ctx.competing}: go to the switch">${ctx.competing}<svg class="mls-direction-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>`
+        : (you.label ? `<span class="${labelCls}">${labelInner}</span>` : '');
     const via = ctx.source && ctx.source.source === 'market' ? ' &middot; via Market Consensus' : '';
     // A dynasty league's In-Season set gives Start (and more with "I'm competing"; improvements S23): ctx.tag says so.
     const tag = ctx.tag ? ` &middot; ${escapeHtml(ctx.tag)}` : '';

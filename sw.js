@@ -147,6 +147,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/lineup/earlyGames.js',
     '/js/mls/lineup/earlyRule.js',
     '/js/mls/lineup/gameInfo.js',
+    '/js/mls/leagues/paidSettings.js',
     '/js/mls/leagues/setupFolds.js',
     '/js/mls/leagues/sync.js',
     '/js/mls/leagues/playoffData.js', // playoff chances (S55): standings and the weeks left, at sync

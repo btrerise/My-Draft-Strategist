@@ -163,6 +163,7 @@ const clickActions = {
     foldAllLeagueCards() { foldAllLeagueCards(); },
     toggleLeagueReorder() { toggleLeagueReorder(); },
     // Edit mode's Paid switch, and the Scoreboard tab (week/thisWeek.js, improvements S21)
+    setLeaguePaid() { toggleLeaguePaid(this.dataset.leagueId); },
     toggleLeaguePaid() { toggleLeaguePaid(this.dataset.leagueId); },
     refreshThisWeek() { refreshThisWeek({ force: true }); },
     // The Scoreboard's ‹ › (improvements S28)

@@ -68,15 +68,32 @@ test.describe('Competing / Rebuilding switch placement', () => {
         await expect(page.locator('#rankingsPreviewOverlay')).toBeVisible();
         await callApp(page, 'confirmRankingsPreview');
         await expect(page.locator('#rankingsPreviewOverlay')).toBeHidden();
-        const plan = page.locator('#rosterPowerStrip .mls-power-label-go');
-        await expect(plan).toHaveAttribute('title', /Rebuilding/);
+        const plan = page.locator('#rosterPowerStrip .mls-direction-badge');
+        await expect(plan).toHaveText('Rebuilding');
         await plan.click();
         await expect(page.locator('#powerCompeting')).toBeFocused();
         await page.locator('#powerCompeting').check();
-        await expect(plan).toHaveAttribute('title', /Competing/);
+        await expect(plan).toHaveText('Competing');
         await showTab(page, 'settings');
         await page.locator('.competing-settings > summary').click();
         await expect(page.locator('#competingSettingsList .toggle-switch')).toBeChecked();
         await expectClean(page, state);
     });
+});
+
+test('Settings page: Paid Leagues fold, one switch per Sleeper league, same setting as Edit mode', async ({ page }) => {
+    const state = await openApp(page, '/lineup/');
+    await seedMls(page);
+    await showTab(page, 'settings');
+    await page.locator('.paid-settings > summary').click();
+    const sw = page.locator('#paidSettingsList .toggle-switch');
+    await expect(sw).toHaveCount(1);
+    await expect(sw).not.toBeChecked();
+    await sw.check();
+    await expect(sw).toBeFocused();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues'))[0].paid)).toBe(true);
+    await expect(card(page).locator('.mls-lc-name .badge')).toHaveCount(1);
+    await sw.uncheck();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues'))[0].paid)).toBeFalsy();
+    await expectClean(page, state);
 });
