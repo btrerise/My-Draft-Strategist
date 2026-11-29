@@ -2015,6 +2015,9 @@ span.mls-direction-badge { cursor: default; }
 @media (max-width: 599.98px) {
     .mls-lc-head { flex-wrap: wrap; }
     .mls-lc-controls { flex-basis: 100%; padding-left: 1.9rem; }
+    /* ▲ ▼ ✕ stay at the right edge whether or not Competing is there; every button at least 36px to tap. */
+    .mls-lc-controls [data-action="moveLeague"][data-direction="-1"] { margin-left: auto; }
+    .mls-lc-controls .btn-sm { min-height: 2.25rem; min-width: 2.25rem; }
 }
 .mls-lc-delete { margin-left: 0.15rem; }
 .mls-lc-status { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin: 0.35rem 0 0 calc(28px + 0.4rem); }
