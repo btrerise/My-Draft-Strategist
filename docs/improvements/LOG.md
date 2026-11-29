@@ -111,6 +111,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S45 | LOG.md | S45 — A Settings page in both apps (set-once settings off the Dashboards)
 - U4 | LOG.md | U4 — Dashboard and Scout tidy: setup folds once you have a league, and the signposts go
 - S51 | LOG.md | S51 — Your record and place on the Dashboard, and a Competing / Rebuilding badge
+- S53 | LOG.md | S53 — "I'm competing this year" is easier to find
 
 ## F23 — The flash when tapping things on phones
 
@@ -1371,3 +1372,31 @@ the end of that line, still a tap to the Roster tab's switch; the name button is
 keep the Dashboard hub tight, and tapping the second line switches the league again (the badge keeps its own action).
 
 **Left over.** Nothing required. Not built: Power Rankings' Contender / Retool label on the card; PF on the card.
+
+## S53 — "I'm competing this year" is easier to find
+
+**Owner's decisions (asked before building).** Add it to (a) the Dashboard card's Edit mode, beside "$ Paid", and (b) the
+Settings page, one switch per league. Instead of (c), make the badge at the top of the Roster tab a link that jumps to the
+switch. Keep the Roster tab's own switch as it is.
+
+**User-visible effect.** Dynasty and keeper leagues only (redraft has none, as before). One setting, `league.powerCompeting`:
+- Dashboard card, Edit: a **Competing** toggle button next to "$ Paid" (pressed = Competing).
+- Settings: a **Competing or Rebuilding** section (after Lineup) with a switch per dynasty or keeper league, or a note
+  when none. Focus stays on the switch you flipped.
+- Roster tab: the Power Rankings strip at the top shows "Competing" or "Rebuilding" with a chevron; tap it to scroll to
+  and focus the switch (`scrollToCompetingSwitch`). The tab's own switch stays.
+- Flipping it in any place redraws the others (cards, Settings list, Roster switch and strip, Power Rankings); the
+  Scoreboard reads it when its tab opens. No reload. Scoreboard help text, Guide and badge legend line name the new places.
+
+**Where.** New `js/mls/power/competingSettings.js` (`setLeagueCompeting`, the one writer; `renderCompetingSettings`, called
+from `renderLeagueCards`); `setPowerCompeting` in `rosterCard.js` now calls it. Strip link in `power/snapshot.js`, Edit
+button in `render/leagueCards.js`, Settings section in `lineup/index.html`, CSS `.mls-roster-power-plan`. No new storage
+keys. `CACHE_NAME` v2.10.26.
+
+**Tests.** `mls-competing-switch.spec.mjs` (Edit mode incl. redraft none, Settings incl. empty note, Roster strip link and
+cross-updates); `settings-page.spec.mjs` heading list gained the new section.
+
+**Screenshots.** Predicted to change (to re-take on CI; none re-taken yet): `mls-league-settings` and `mls-league-guide`
+(both widths), and `mls-league-roster` if its strip shows a plan (only with rankings loaded). Not rendered against main here.
+
+**Left over.** Nothing required. The Scoreboard isn't redrawn live while open (it can't be open while you flip it).

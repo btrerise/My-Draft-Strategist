@@ -35,6 +35,7 @@ export function renderRosterPowerStrip(teams, ctx = {}) {
         <div class="mls-roster-power-head">
             <span class="mls-roster-power-title">Positional Power Rankings</span>
             ${label}
+            ${ctx.competing ? `<button type="button" class="btn-bare mls-roster-power-plan" data-action="scrollToCompetingSwitch" title="Your plan for this league: tap to go to the switch">${escapeHtml(ctx.competing)}<svg class="mls-direction-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>` : ''}
             <span class="mls-roster-power-of">out of ${N} teams${via}${tag}</span>
         </div>
         <div class="mls-roster-power-stats" style="grid-template-columns: repeat(${stats.length}, minmax(0, 1fr));">

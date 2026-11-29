@@ -68,7 +68,8 @@ import { getPowerLeagueKind } from './power/directionLabels.js';
 import { goToLeagueStyle, goToSeasonPicker, refreshPowerRankings, setPowerCompeting, updatePowerSetting } from './power/rosterCard.js';
 import { scrollToPowerRankings } from './power/snapshot.js';
 import { scrollToPlayoffPicture } from './sim/playoffOdds.js';
-import { openCompetingSwitch } from './power/rosterCard.js';
+import { openCompetingSwitch, scrollToCompetingSwitch } from './power/rosterCard.js';
+import { setLeagueCompeting } from './power/competingSettings.js';
 import { selectPastTrade } from './power/tradeLine.js';
 import './scout/waiverInsights.js';
 import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
@@ -240,6 +241,9 @@ const clickActions = {
     chooseBackupFile() { document.getElementById('mlsImportFileInput').click(); },
     factoryReset() { factoryReset(); },
     // A league card's Competing / Rebuilding badge: its Roster tab switch (improvements S51).
+    setLeagueCompeting() { setLeagueCompeting(this.dataset.leagueId, this.checked); },
+    toggleLeagueCompeting() { const l = State.leagues.find(x => x.leagueId === this.dataset.leagueId); if (l) setLeagueCompeting(l.leagueId, !l.powerCompeting); },
+    scrollToCompetingSwitch() { scrollToCompetingSwitch(); },
     openCompetingSwitch() { openCompetingSwitch(this.dataset.leagueId); },
     // Roster tab: Power Rankings snapshot (power/snapshot.js) (5C)
     scrollToPowerRankings() { scrollToPowerRankings(); },
