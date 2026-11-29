@@ -12,6 +12,7 @@ import { POWER_POSITIONS, computePositionalPower, POWER_STARTER_CARRY_CAP, power
 import { ensurePowerAgeIndex, futureRankText, futureMoreHTML, powerPicksNote, resolvePowerFuture } from './futureValue.js';
 import { getPowerLeagueKind, assignPowerLabels, competingSuggestion, powerLabelAdvice } from './directionLabels.js';
 import { renderRosterPowerStrip, scrollToPowerRankings } from './snapshot.js';
+import { setLeagueCompeting } from './competingSettings.js';
 import { renderPastTradeLine } from './tradeLine.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { roomsUseSeason, seasonSetFor } from '../rankings/season.js';
@@ -101,22 +102,23 @@ export const goToSeasonPicker = function() {
 export const setPowerCompeting = function(checked) {
     const league = getActiveLeague();
     if (!league) return;
-    league.powerCompeting = !!checked;
-    localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
-    refreshPowerRankings();
+    setLeagueCompeting(league.leagueId, checked);
 };
 
 // A Dashboard league card's Competing / Rebuilding badge (improvements S51, owner's choice): makes that league the active
 // one and opens the Roster tab with focus on the switch. Instant and no scroll animation when motion is reduced.
 export const openCompetingSwitch = function(leagueId) {
     if (leagueId && leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
-    showTab('roster').then(() => {
-        const box = document.getElementById('powerCompeting');
-        if (!box || !box.offsetParent) return;
-        const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        box.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
-        box.focus({ preventScroll: true });
-    });
+    showTab('roster').then(scrollToCompetingSwitch);
+};
+
+// The power strip's Competing / Rebuilding link (improvements S53): the switch below, scrolled to and focused.
+export const scrollToCompetingSwitch = function() {
+    const box = document.getElementById('powerCompeting');
+    if (!box || !box.offsetParent) return;
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+    box.focus({ preventScroll: true });
 };
 
 // The switch shows in every dynasty and keeper league, whatever the source (improvements S28, the owner's choice: so each
@@ -274,7 +276,7 @@ export function refreshPowerRankings() {
     renderPowerRankingsTable(teams, { league, source: src, kind, futureLabel: futureInfo.label, picksLabel: futureInfo.picks, suggestion });
     const stripTag = [seasonStripTag(league, src), suggestion && suggestion.moved ? `with your record: ${COMPETING_SHORT[suggestion.verdict]}` : '']
         .filter(Boolean).join(' · ');
-    renderRosterPowerStrip(teams, { source: src, tag: stripTag });
+    renderRosterPowerStrip(teams, { source: src, tag: stripTag, competing: getPowerLeagueKind(league) === 'dynasty' ? (league.powerCompeting ? 'Competing' : 'Rebuilding') : '' });
     // What a past trade did, under the strip (improvements S29): the same rankings, on the league as it was.
     renderPastTradeLine({ league, src, future: futureInfo.future });
 }

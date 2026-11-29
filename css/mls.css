@@ -2010,6 +2010,15 @@ span.mls-direction-badge { cursor: default; }
 .mls-lc-sep { opacity: 0.7; }
 .mls-lc-controls { flex-shrink: 0; display: flex; align-items: center; gap: 0.3rem; }
 .mls-lc-controls .btn-sm { padding: 0.3rem 0.5rem; }
+/* Edit mode with Competing (S53) is five buttons: on a phone they get their own row under the name, so it keeps its width. */
+.mls-lc-paid.mls-lc-competing.is-on { color: #34d399; border-color: rgba(52, 211, 153, 0.6); }
+@media (max-width: 599.98px) {
+    .mls-lc-head { flex-wrap: wrap; }
+    .mls-lc-controls { flex-basis: 100%; padding-left: 1.9rem; }
+    /* ▲ ▼ ✕ stay at the right edge whether or not Competing is there; every button at least 36px to tap. */
+    .mls-lc-controls [data-action="moveLeague"][data-direction="-1"] { margin-left: auto; }
+    .mls-lc-controls .btn-sm { min-height: 2.25rem; min-width: 2.25rem; }
+}
 .mls-lc-delete { margin-left: 0.15rem; }
 .mls-lc-status { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin: 0.35rem 0 0 calc(28px + 0.4rem); }
 .mls-lc-status .early-badge { margin-left: 0; }
@@ -3093,6 +3102,9 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .settings-group-title { margin: 0 0 0.75rem; font-size: 0.95rem; font-weight: 700; color: var(--text-main); }
 .settings-group .toggle-row { padding: 0; background: none; border: 0; border-radius: 0; margin-bottom: 0; }
 .settings-group .toggle-row + .toggle-row { margin-top: 1rem; }
+/* The per-league lists in Settings (Paid Leagues, Competing or Rebuilding; S53): flush rows, so they end at the same edge too. */
+.paid-settings .toggle-row, .competing-settings .toggle-row { padding: 0; background: none; border: 0; border-radius: 0; margin-bottom: 0; }
+.paid-settings .toggle-row + .toggle-row, .competing-settings .toggle-row + .toggle-row { margin-top: 1rem; }
 .settings-group > .accordion-body { padding-top: 0; }
 /* A fold's one-line summary under its title (MVP / LVP Lines, Danger Zone). */
 .sos-summary-text { display: inline-flex; flex-direction: column; gap: 0.15rem; }

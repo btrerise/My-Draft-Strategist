@@ -29,6 +29,8 @@
 //
 // One source for each fact: the to-dos and Sleeper changes come from collectLineupNeeds (dashboard.js), computed
 // once per render for the strip and the cards; the status is leagueStatus below (what the table computed).
+import { renderPaidSettings } from '../leagues/paidSettings.js';
+import { hasCompetingSwitch, renderCompetingSettings } from '../power/competingSettings.js';
 import { escapeHtml } from '../../shared/html.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -187,6 +189,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
                     </div>
                     ${reordering ? `<div class="mls-lc-controls">
                         ${isOffSleeper(l) ? '' : `<button type="button" class="btn-sm btn-secondary mls-lc-paid${l.paid ? ' is-on' : ''}" data-focus-key="paid:${id}" data-action="toggleLeaguePaid" data-league-id="${id}" aria-pressed="${l.paid ? 'true' : 'false'}" aria-label="Paid league: ${name}" title="A league you pay for: This week splits your W-L paid and free">$ Paid</button>`}
+                        ${hasCompetingSwitch(l) ? `<button type="button" class="btn-sm btn-secondary mls-lc-paid mls-lc-competing${l.powerCompeting ? ' is-on' : ''}" data-focus-key="comp:${id}" data-action="toggleLeagueCompeting" data-league-id="${id}" aria-pressed="${l.powerCompeting ? 'true' : 'false'}" aria-label="Competing this year: ${name}" title="I'm competing this year: on is Competing, off is Rebuilding (Power Rankings and the Scoreboard)">Competing</button>` : ''}
                         <button type="button" class="btn-sm btn-secondary mls-league-move-btn" data-focus-key="up:${id}" data-action="moveLeague" data-index="${index}" data-direction="-1" ${index === 0 ? 'disabled' : ''} aria-label="Move ${name} up">▲</button>
                         <button type="button" class="btn-sm btn-secondary mls-league-move-btn" data-focus-key="down:${id}" data-action="moveLeague" data-index="${index}" data-direction="1" ${index === n - 1 ? 'disabled' : ''} aria-label="Move ${name} down">▼</button>
                         <button type="button" class="btn-sm btn-danger mls-lc-delete" data-focus-key="del:${id}" data-action="deleteLeagueManager" data-league-id="${id}" aria-label="Remove ${name}">✕</button>
@@ -217,6 +220,8 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     // (leagues/sync.js) on every Dashboard render, after a lineup render while the Dashboard shows, sync, switch,
     // reorder and delete.
     export function renderLeagueCards() {
+        renderCompetingSettings();
+        renderPaidSettings();
         const cmdCenter = document.getElementById('dashboardCommandCenter');
         const list = document.getElementById('leagueCards');
         if (!cmdCenter || !list) return;

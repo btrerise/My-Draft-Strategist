@@ -63,7 +63,7 @@ const REFRESH_ICON = (spin) => `<svg aria-hidden="true" width="14" height="14" v
 // Short labelled lines, not one paragraph (owner, after the Thursday-night pass: on a phone it filled the screen).
 const TOOLTIP = [
     'Your matchup in every Sleeper league this week, from Sleeper\'s live scores.',
-    '<strong>Record:</strong> how each head-to-head matchup stands, once at least 4 players a side have played. Grouped Paid / Free (mark paid leagues with "$ Paid" under Edit on the Dashboard), Redraft / Dynasty (keeper counts as Redraft) and, for dynasty and keeper, Competing / Rebuilding (the Roster tab\'s "I\'m competing this year"). A guillotine league has no opponent, so it isn\'t in it.',
+    '<strong>Record:</strong> how each head-to-head matchup stands, once at least 4 players a side have played. Grouped Paid / Free (mark paid leagues with "$ Paid" under Edit on the Dashboard), Redraft / Dynasty (keeper counts as Redraft) and, for dynasty and keeper, Competing / Rebuilding ("I\'m competing this year", in Settings). A guillotine league has no opponent, so it isn\'t in it.',
     '<strong>Median:</strong> your record against the league median, in the leagues that play one.',
     '<strong>Still in play:</strong> the side that\'s behind can still turn it around; your chance to win is the Matchup Simulator\'s (none for Best Ball).',
     '<strong>Effectively decided:</strong> the side that\'s behind has nobody left, or too little.',

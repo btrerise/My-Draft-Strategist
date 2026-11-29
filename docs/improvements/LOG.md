@@ -111,6 +111,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S45 | LOG.md | S45 — A Settings page in both apps (set-once settings off the Dashboards)
 - U4 | LOG.md | U4 — Dashboard and Scout tidy: setup folds once you have a league, and the signposts go
 - S51 | LOG.md | S51 — Your record and place on the Dashboard, and a Competing / Rebuilding badge
+- S53 | LOG.md | S53 — "I'm competing this year" is easier to find
 
 ## F23 — The flash when tapping things on phones
 
@@ -1371,3 +1372,37 @@ the end of that line, still a tap to the Roster tab's switch; the name button is
 keep the Dashboard hub tight, and tapping the second line switches the league again (the badge keeps its own action).
 
 **Left over.** Nothing required. Not built: Power Rankings' Contender / Retool label on the card; PF on the card.
+
+## S53 — "I'm competing this year" is easier to find
+
+**Owner's decisions (asked before building).** Add it to (a) the Dashboard card's Edit mode, beside "$ Paid", and (b) the
+Settings page, one switch per league. Instead of (c), the badge at the top of the Roster tab jumps to the switch (rounds 2-3: not a separate link. The strip's
+badge now *is* your plan, in the Dashboard's colours, since a Contender / Rebuild label beside Competing "on" confused;
+the roster label stays in the Your Team card by "Suggested:"; redraft keeps its label in the strip). Settings sections
+are folds like MVP / LVP Lines. Also asked for: a **Paid Leagues** fold (one switch per Sleeper league). Keep the Roster tab's own switch as it is.
+
+**User-visible effect.** Dynasty and keeper leagues only (redraft has none, as before). One setting, `league.powerCompeting`:
+- Dashboard card, Edit: a **Competing** toggle button next to "$ Paid" (pressed = Competing).
+- Settings: a **Competing or Rebuilding** section (after Lineup) with a switch per dynasty or keeper league, or a note
+  when none. Focus stays on the switch you flipped.
+- Roster tab: the strip's badge shows Competing or Rebuilding (Dashboard colours, chevron); tapped, it scrolls to and
+  focuses the switch (`scrollToCompetingSwitch`). The tab's own switch stays.
+- Settings: **Paid Leagues** fold, same setting as Edit's "$ Paid" (`leagues/paidSettings.js`).
+- Flipping it in any place redraws the others (cards, Settings list, Roster switch and strip, Power Rankings); the
+  Scoreboard reads it when its tab opens. No reload. Scoreboard help text, Guide and badge legend line name the new places.
+
+**Where.** New `js/mls/power/competingSettings.js` (`setLeagueCompeting`, the one writer; `renderCompetingSettings`, called
+from `renderLeagueCards`); `setPowerCompeting` in `rosterCard.js` now calls it. Strip link in `power/snapshot.js`, Edit
+button in `render/leagueCards.js`, Settings section in `lineup/index.html`, `.mls-direction-badge` reused. No new storage
+keys. `CACHE_NAME` v2.10.26.
+
+**Round 4 (user-hat review at 375px).** Edit mode's buttons get their own row under the name on phones (all leagues), Competing is green when on, the Settings folds' intro lines cut to one; ▲ ▼ ✕ pinned to the right edge, every Edit button at least 36px tall (phone). Phone Edit-mode PNGs, if any, change.
+
+**Tests.** `mls-competing-switch.spec.mjs` (Edit mode incl. redraft none, Settings incl. empty note, Roster strip link and
+cross-updates); `settings-page.spec.mjs` fold list gained both sections; a Paid spec.
+
+**Screenshots** (predicted by rendering main and this branch in one container; CI re-takes them): `desktop|phone/mls-league-settings` (two new closed folds) and `desktop|phone/mls-league-guide` (new text). The Roster PNGs don't change (no rankings loaded there).
+
+**Full suite** (cloud): only `visual.spec.mjs` (environment message) failed, plus the Scoreboard help tooltip, which my longer Record text had pushed past a phone's window: shortened.
+
+**Left over.** Nothing required. The Scoreboard isn't redrawn live while open (it can't be open while you flip it).
