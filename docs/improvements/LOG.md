@@ -1401,7 +1401,8 @@ keys. `CACHE_NAME` v2.10.26.
 **Tests.** `mls-competing-switch.spec.mjs` (Edit mode incl. redraft none, Settings incl. empty note, Roster strip link and
 cross-updates); `settings-page.spec.mjs` fold list gained both sections; a Paid spec.
 
-**Screenshots.** Predicted to change (to re-take on CI; none re-taken yet): `mls-league-settings` and `mls-league-guide`
-(both widths), and `mls-league-roster` if its strip shows a plan (only with rankings loaded). Not rendered against main here.
+**Screenshots** (predicted by rendering main and this branch in one container; CI re-takes them): `desktop|phone/mls-league-settings` (two new closed folds) and `desktop|phone/mls-league-guide` (new text). The Roster PNGs don't change (no rankings loaded there).
+
+**Full suite** (cloud): only `visual.spec.mjs` (environment message) failed, plus the Scoreboard help tooltip, which my longer Record text had pushed past a phone's window: shortened.
 
 **Left over.** Nothing required. The Scoreboard isn't redrawn live while open (it can't be open while you flip it).
