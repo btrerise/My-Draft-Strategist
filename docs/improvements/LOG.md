@@ -1438,6 +1438,6 @@ before; mark a starter, or use a swap). Trade lineup impact is hypothetical and 
 **Tests.** `mls-dont-start.spec.mjs` (tap vs right-click, press and hold, toast Undo, next best in FLEX, empty slot, reload, Ctrl+Z, lock/mark exclusion,
 new week, roster leave, details sheet); unit tests in `waiverScanner.test.mjs`. 
 
-**Screenshots** (CI re-takes): `desktop|phone/mls-league-guide` (new Lineup-steps text). `CACHE_NAME` v2.10.30.
+**Screenshots** (re-taken by CI's Update screenshots job): `desktop|phone/mls-league-guide`, because the Guide's Lineup steps gained the Don't start sentence (reworded in round 2, so re-taken twice). `CACHE_NAME` v2.10.30.
 
 **Left over.** A Don't start button on unmarked bench rows, if wanted. Full suite not run (it runs at the pull request).
