@@ -10,6 +10,7 @@ import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
+import { lineupStatLineHTML } from '../week/thisWeek.js';
 import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
 import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
@@ -923,6 +924,7 @@ import { refreshThisWeek } from '../main.js';
                                 <span class="badge">${escapeHtml(p.team)}</span>${moveChip}
                                 <span class="badge mls-rank-badge">${rankBadge}</span>
                             </div>
+                            ${lineupStatLineHTML(p)}
                         </div>
                     </div>
                     <div class="mls-row-actions">
@@ -1028,6 +1030,7 @@ import { refreshThisWeek } from '../main.js';
                                 <span class="badge">${escapeHtml(p.team)}</span>${moveChip}
                                 <span class="badge mls-rank-badge">${rankBadge}</span>
                             </div>
+                            ${lineupStatLineHTML(p)}
                         </div>
                     </div>
                     <div class="mls-row-actions">

@@ -235,6 +235,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Players' stat lines.** Under a player's points, a short box score in football terms: "22/31, 268 yds, 2 TD, 1 INT · 4 rush,
+  18 yds" for a QB, "7 rec, 94 yds, 1 TD (9 tgt)" for a pass catcher, field goals and extra points for a kicker, takeaways
+  and points allowed for a defense. They show on the Player Scoreboard's rows and on the Lineup tab's rows, update with the
+  Scoreboard's Refresh while games are on, and are final once the games end. Nothing before a player's game, and no line if
+  Sleeper's stats don't load. The same line in every league; points stay each league's own.
+
 - **Don't start.** Keep a player on your bench this week without locking everyone who'd start in his place. Press and hold a
   player's photo (on a computer, right-click his lock) to mark him; a toast names who takes his slot and has an Undo. The first time you lock someone, the toast adds a one-time tip about it. A tap on the lock still just locks
   or unlocks, and the Lineup details sheet has Lock, Don't start and Let him start as buttons. The optimizer, Optimize All, the Dashboard's to-dos and Sleeper changes, the Waiver Wire's checks and Best

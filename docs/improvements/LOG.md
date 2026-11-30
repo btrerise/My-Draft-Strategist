@@ -113,6 +113,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S51 | LOG.md | S51 — Your record and place on the Dashboard, and a Competing / Rebuilding badge
 - S53 | LOG.md | S53 — "I'm competing this year" is easier to find
 - S56 | LOG.md | S56 — Don't start: keep a player on the bench without a pile of locks
+- S57 | LOG.md | S57 — Players' stat lines: live while games are on, final after
 
 ## F23 — The flash when tapping things on phones
 
@@ -1441,3 +1442,37 @@ new week, roster leave, details sheet); unit tests in `waiverScanner.test.mjs`.
 **Screenshots** (re-taken by CI's Update screenshots job): `desktop|phone/mls-league-guide`, because the Guide's Lineup steps gained the Don't start sentence (reworded in round 2, so re-taken twice). `CACHE_NAME` v2.10.30.
 
 **Left over.** A Don't start button on unmarked bench rows, if wanted. Full suite not run (it runs at the pull request).
+
+## S57 — Players' stat lines: live while games are on, final after
+
+From the owner, 2026-11-30: "Show player stat lines (while games are live would be great, but waiting until games are finished is fine)."
+
+**User-visible effect.** Under a player's points, a muted box-score line: "22/31, 268 yds, 2 TD, 1 INT · 4 rush, 18 yds"
+(QB), "32 rush, 244 yds, 3 TD · 3 rec, 42 yds (3 tgt)" (RB), "7 rec, 94 yds, 1 TD (9 tgt)" (WR/TE), "4/5 FG, long 44 · 1/1 XP" (K),
+"2 INT, 3 sacks, 1 fum rec · 30 pts allowed" (DEF). On the Player Scoreboard's rows (Root for, Against you, Both sides, the
+"N finished" fold, Find a player) and on the Lineup tab's starter and bench rows. Refresh updates them while games are on;
+final once the game ends. None before his game, none for a player with no box score, none (no toast, only the existing
+`console.warn`) when the stats fail. Same line in every league; points stay each league's own.
+
+**Owner's decisions** (asked first, sketches at 375px): show on the Player Scoreboard rows **and** the Lineup tab (S56 had merged),
+not the MVP/LVP lines or the Final Window; update on Refresh only (no timer); stats and order as sketched (passing / rushing /
+receiving by position, targets for pass catchers). **Note for later:** the owner may want the stats tucked in a side sheet
+instead of always visible; wanted to see them always visible first.
+
+**What changed.**
+- `js/mls/week/statLine.js` (new, pure, in `PRECACHE_ASSETS`): `formatStatLine(stats, pos)`. Keys read: QB/RB/WR/TE `pass_cmp
+  pass_att pass_yd pass_td pass_int`, `rush_att rush_yd rush_td`, `rec rec_tgt rec_yd rec_td`, `fum_lost` (a defense's `int` is
+  not read for them); K `fgm fga fgm_lng xpm xpa`; DEF (keyed by team code) `int sack fum_rec def_td def_st_td safe blk_kick
+  pts_allow`. S37 can reuse it.
+- `js/mls/week/thisWeek.js`: `statLineOf` / `lineupStatLineHTML` read the Scoreboard's existing `weekStats` (no new fetch or
+  key); `rootRow` draws the line; once stats land with the Lineup tab open, it redraws once (only if a line changed).
+  `js/mls/render/lineup.js`: the line under the meta row of both row kinds. `css/mls.css`: `.mls-stat-line`.
+- `sw.js` v2.10.31, `CHANGELOG.md` (Lineup Strategist). No badge or chip, so no legend line.
+
+**Tests.** `tests/unit/statLine.test.mjs` (QB who runs, WR with a carry, RB, K, DEF, no stats); `tests/mls-stat-lines.spec.mjs`
+(Scoreboard rows live and finished, none before the game, Refresh updates, Lineup rows, failed stats).
+
+**Screenshots.** None re-taken: the fixtures' stats carry points only, so no baseline gains a line.
+
+**Left over.** Lineup rows show the stats as of the last load (opening the Lineup loads them at most every 2 minutes, as the
+matchup strip does); no timer. A side sheet for the lines, if wanted. Full suite not run (it runs at the pull request).

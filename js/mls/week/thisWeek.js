@@ -33,6 +33,7 @@ import { getLiveWeekStats, getWeeklyProjections } from '../../shared/api/sleeper
 import { State, parseEspnScoreboard, refreshGameTimes } from '../state.js';
 import { isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { fantasyPosition } from '../constants.js';
+import { renderLineupUI } from '../main.js';
 import { ensureLineupProjections, formatKickoffLabel, getLeagueScoringKey, storeLeagueMatchups } from '../lineup/gameInfo.js';
 import { ROOT_ICONS, finalChanceMarkup, paidBadgeMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
@@ -42,6 +43,7 @@ import { matchupWinChances, remainingProfiles } from '../sim/winChance.js';
 import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, simulateWindow, twoPlayerTable } from './lastWindow.js';
 import { RECAP_SCALES, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
 import { getRecapLines } from './recapLines.js';
+import { formatStatLine } from './statLine.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
 import { useProportionalDigits, EXPORT_WINDOW } from '../../shared/ui/exportImage.js';
@@ -97,6 +99,36 @@ const chanceOf = (ctx, leagueId) => finalChanceOf(ctx, leagueId) ?? (view.chance
 // Each week's player stats from Sleeper (S22, round 8): each player's points on the MVPs & LVPs scale, loaded with the
 // matchups (and again with them), in memory only.
 const weekStats = new Map();
+
+// Players' stat lines (improvements S57): the box score under a player's points, from the same week stats, so Refresh
+// updates them while games are on and they're final once the games are. Not before his game (state 'pre'); nothing when
+// the stats didn't load. The same line in every league (NFL facts, not league points).
+export function statLineOf(week, id, pos, state) {
+    if (state === 'pre') return '';
+    const stats = weekStats.get(week);
+    return stats ? formatStatLine(stats[id], pos) : '';
+}
+const statLineHTML = (text) => (text ? `<span class="mls-stat-line">${escapeHtml(text)}</span>` : '');
+// The Lineup tab's rows (lineup/render): p = { id, pos, team }, for the app's current week.
+export function lineupStatLineHTML(p) {
+    const week = State.currentNflWeek;
+    if (week == null || !p || !p.team) return '';
+    const g = State.gamesByTeam[p.team];
+    return statLineHTML(statLineOf(week, p.id, p.pos, g && g.state));
+}
+// Stats that arrive after the Lineup tab drew (it asks for them as it opens) redraw its rows once; the same lines again
+// don't.
+let lineupStatsSig = '';
+function redrawLineupForStats(week) {
+    if (week !== State.currentNflWeek || !document.getElementById('lineupTab')?.classList.contains('active')) return;
+    const id = State.activeLeagueId;
+    const players = [...(State.manualStartersMap[id] || []).map(x => x.player), ...(State.manualBenchMap[id] || [])].filter(Boolean);
+    const lines = players.map(p => lineupStatLineHTML(p));
+    const sig = lines.some(Boolean) ? `${id}|${lines.join('~')}` : '';
+    if (sig === lineupStatsSig) return;
+    lineupStatsSig = sig;
+    renderLineupUI();
+}
 // Leagues synced before S21: their names, median and guillotine flags, read from Sleeper once per visit.
 const metaCache = new Map();
 // Weeks other than the app's current one (the recap week until Wednesday, a week chosen with the arrows, or the
@@ -300,6 +332,7 @@ export function refreshThisWeek({ force = false } = {}) {
             view.loading = null;
         }
         renderThisWeek();
+        redrawLineupForStats(week);
         // A league added while this was loading, or another week chosen meanwhile, gets its turn now.
         const now = weekCtx().week;
         if (now !== week || (State.leagues || []).filter(isSleeperLeague).some(l => !hasWeek(l, week) && !failedFor(week).has(l.leagueId))) refreshThisWeek();
@@ -1506,7 +1539,7 @@ function rootRow(r, pl, list, ctx, { compact = false, side = null, noTime = fals
     return `<li class="mls-root-row${compact ? ' is-compact' : ''}${r.settled ? ' is-settled' : ''}">
         <button type="button" class="btn-bare mls-root-player" data-action="toggleRootPlayer" data-key="${escapeHtml(key)}" data-focus-key="${escapeHtml(key)}" aria-expanded="${open}" aria-controls="${id}">
             ${playerHeadshotHTML({ id: pl.id, name: pl.name, pos, team: pl.team })}<span class="badge pos-badge ${escapeHtml(pos)} mls-root-pos">${escapeHtml(pos === 'DEF' ? 'D/ST' : pos)}</span>
-            <span class="mls-root-who"><span class="mls-root-name">${escapeHtml(pl.name)}${chip}${inText}</span><span class="mls-root-meta">${rootMeta(pl, ctx, { noTime })}${r.settled ? ' · <span class="mls-root-settled">decided</span>' : ''}</span></span>
+            <span class="mls-root-who"><span class="mls-root-name">${escapeHtml(pl.name)}${chip}${inText}</span><span class="mls-root-meta">${rootMeta(pl, ctx, { noTime })}${r.settled ? ' · <span class="mls-root-settled">decided</span>' : ''}</span>${statLineHTML(statLineOf(ctx.week, pl.id, pos, pl.gameState))}</span>
             <span class="mls-root-pts">${rootPoints(pl, ctx, rootStarted)}<small>pts</small></span>
         </button>
         <div id="${id}" class="mls-root-detail"${open ? '' : ' hidden'}>${detail}</div>
