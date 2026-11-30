@@ -39,7 +39,7 @@ export const MEANING = {
     bye: 'His team is on bye this week.',
     kickoff: 'When his game kicks off, then whether it has started or finished.',
     lock: 'LOCKED: you locked him in that spot, for this NFL week. AUTO-LOCKED: his game has started, so the optimizer leaves him where he is.',
-    dontStart: 'DON\'T START: you marked him, for this NFL week. Every lineup the app suggests leaves him on the bench and puts the next best player in his slot, and no to-do or swap names him. Tap his photo (phone) or the crossed circle (desktop) to let him start again. To mark someone, press and hold his photo, or right-click his lock on a computer.',
+    dontStart: 'DON\'T START: every lineup the app suggests leaves him on the bench for this NFL week, and his slot goes to the next best player. Tap his photo (phone) or the crossed circle (desktop) to let him start again.',
     early: 'He plays before the main Sunday games (a team under Early Games: filled in from the schedule, or one you added), so set him first. It goes once his game starts.',
     taxi: 'On your taxi squad. He can\'t start.',
     irSlot: 'In your IR slot on Sleeper. He can\'t start until you move him out of it there. Tap for more.',

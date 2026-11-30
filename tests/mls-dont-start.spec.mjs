@@ -36,6 +36,8 @@ test('a tap only locks and unlocks; a right-click marks Don\'t start: he leaves 
     await expect(starters(page).locator('.mls-lock-badge')).toHaveCount(0);
     await expect(starters(page).getByText('CeeDee Lamb')).toBeVisible(); // two taps: unlocked again, still starting
     await control(page, 'Lock CeeDee Lamb').click({ button: 'right' });
+    // The toast names who took his place.
+    await expect(page.locator('.toast-message')).toHaveText(/CeeDee Lamb won't start this week · Puka Nacua takes FLEX/);
 
     await expect(starters(page).getByText('CeeDee Lamb')).toHaveCount(0);
     const row = bench(page).locator('.lineup-slot').filter({ hasText: 'CeeDee Lamb' });
@@ -98,6 +100,7 @@ test('the toast\'s Undo puts him back', async ({ page }) => {
 test('nobody left to start in his slot: the slot is empty, and Optimize leaves it so', async ({ page }) => {
     const state = await openLineup(page);
     await markAllen(page); // the fixture roster has no other QB
+    await expect(page.locator('.toast-message')).toHaveText(/Josh Allen won't start this week · nobody left to fill QB/);
     await expect(starters(page).locator('.lineup-slot.empty')).toHaveCount(2); // QB, and the RB slot the roster already lacks
     await page.locator('[data-action="optimizeLineup"]:visible').first().click();
     await expect(starters(page).getByText('Josh Allen')).toHaveCount(0);
@@ -175,7 +178,7 @@ test('the details sheet offers Lock and Don\'t start, and Let him start', async 
     await row.locator('[data-action="openLineupDetails"]').click();
     const sheet = page.locator('.mls-details-sheet');
     await expect(sheet.locator('.mls-details-lock')).toHaveText(['Lock in this spot', 'Don\'t start']);
-    await expect(sheet.locator('.mls-details-note')).toContainText('press and hold his photo (or right-click his lock on a computer)');
+    await expect(sheet.locator('.mls-details-note')).toContainText('press and hold his photo to mark him');
     await sheet.getByRole('button', { name: 'Don\'t start' }).click();
     await expect(starters(page).getByText('Josh Allen')).toHaveCount(0);
     const benched = bench(page).locator('.lineup-slot').filter({ hasText: 'Josh Allen' });

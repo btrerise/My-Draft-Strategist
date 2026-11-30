@@ -70,7 +70,7 @@ function kickoffLine(p, kickoff, plainOpp) {
 function thisLine(kind, el) {
     const text = el.textContent.trim();
     if (kind === 'injury') return INJURY_WORDS[text] || `Sleeper lists him as ${text}.`;
-    if (kind === 'dontStart') return 'You marked him: he stays on the bench this week.';
+    if (kind === 'dontStart') return 'You marked him.';
     if (kind === 'lock') return el.classList.contains('mls-autolock-badge') ? 'His game has started, so he stays in this spot.' : 'You locked him in this spot.';
     if (kind === 'sleeperLineup') return /^Starting/.test(text)
         ? 'He starts on Sleeper, and this lineup benches him.'
@@ -127,16 +127,16 @@ function lockButtonHTML(row) {
         note = 'His game has started, so the optimizer leaves him where he is. Override only if that\'s wrong.';
     } else if (state === 'dont') {
         buttons = btn('off', LOCK_ICON, 'Let him start') + btn('on', LOCK_ICON, 'Lock him in a spot');
-        note = 'Don\'t start: every lineup the app suggests leaves him on the bench this NFL week. Tapping his photo lets him start too.';
+        note = '';
     } else {
         buttons = (state === 'on' ? btn('off', UNLOCK_ICON, 'Unlock') : btn('on', LOCK_ICON, 'Lock in this spot')) + btn('dont', DONT_ICON, 'Don\'t start');
-        note = state === 'on' ? 'Locked: the optimizer keeps him in this spot this NFL week. Don\'t start benches him instead.'
-            : 'Lock keeps him in this spot when you optimize. Don\'t start keeps him on the bench. Both last this NFL week.';
-        note += ' Shortcut: press and hold his photo (or right-click his lock on a computer) to mark Don\'t start without opening this.';
+        note = (state === 'on' ? 'Locked: the optimizer keeps him in this spot. Don\'t start benches him instead.'
+            : 'Lock keeps him in this spot; Don\'t start keeps him on the bench.') + ' Both last this NFL week.'
+            + ' Tip: press and hold his photo to mark him without opening this (right-click his lock on a computer).';
     }
     return `<div class="mls-details-actions">
     <div class="mls-details-buttons">${buttons}</div>
-    <p class="mls-details-note">${note}</p>
+    ${note ? `<p class="mls-details-note">${note}</p>` : ''}
 </div>`;
 }
 

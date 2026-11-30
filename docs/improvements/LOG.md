@@ -1411,7 +1411,7 @@ cross-updates); `settings-page.spec.mjs` fold list gained both sections; a Paid 
 ## S56 — Don't start: keep a player on the bench without a pile of locks
 
 **What users see.** A third lock state, "Don't start", set by press and hold on a player's photo (touch, 500 ms) or
-right-click / menu key on his lock (desktop), with an Undo toast; a tap still only locks or unlocks. A marked player leaves every lineup the app suggests and the next
+right-click / menu key on his lock (desktop), with an Undo toast that names who took his slot (or says nobody is left); a tap still only locks or unlocks. A marked player leaves every lineup the app suggests and the next
 best takes his slot (an empty slot when nobody is left). His bench row is muted, has a DON'T START badge and the
 crossed-circle icon (red) as its lead/desktop button; a tap lets him start again. The phone details sheet has the three
 states as buttons (Lock / Unlock, Don't start, Let him start). Guide: a Lineup-steps sentence and a legend line + dot.
@@ -1438,6 +1438,6 @@ before; mark a starter, or use a swap). Trade lineup impact is hypothetical and 
 **Tests.** `mls-dont-start.spec.mjs` (tap vs right-click, press and hold, toast Undo, next best in FLEX, empty slot, reload, Ctrl+Z, lock/mark exclusion,
 new week, roster leave, details sheet); unit tests in `waiverScanner.test.mjs`. 
 
-**Screenshots** (CI re-takes): `desktop|phone/mls-league-guide` (new Lineup-steps text). `CACHE_NAME` v2.10.28.
+**Screenshots** (CI re-takes): `desktop|phone/mls-league-guide` (new Lineup-steps text). `CACHE_NAME` v2.10.29.
 
 **Left over.** A Don't start button on unmarked bench rows, if wanted. Full suite not run (it runs at the pull request).

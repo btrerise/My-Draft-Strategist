@@ -115,13 +115,23 @@ import { refreshThisWeek } from '../main.js';
         const name = (savedPlayer(playerId) || {}).name || 'Player';
         pushLineupUndoSnapshot(leagueId);
         if (mark === 'dont') {
+            const startedBefore = new Set((State.manualStartersMap[leagueId] || []).filter(s => s.player).map(s => s.player.id));
+            const slotBefore = ((State.manualStartersMap[leagueId] || []).find(s => s.player && s.player.id === playerId) || {}).slot;
             setPlayerLockState(playerId, false);
             writeDontStart(playerId, true);
-            // Undo right where you are: only while nothing else has changed the lineup since (the stack's depth is the same).
+            optimizeLineup(true);
+            // Says who took his place, so there's no scrolling up to check. Undo right where you are: only while nothing
+            // else has changed the lineup since (the stack's depth is the same).
             const depth = (State.lineupUndoStackMap[leagueId] || []).length;
-            showToast(`${name} won't start this week`, { action: { label: 'Undo', onClick: () => {
+            const showSlot = (slot) => slotDisplayName(String(slot).replace(/[0-9]/g, ''));
+            const moved = (State.manualStartersMap[leagueId] || []).filter(s => s.player && !startedBefore.has(s.player.id));
+            const who = moved.length === 1 ? ` · ${moved[0].player.name} takes ${showSlot(moved[0].slot)}`
+                : moved.length > 1 ? ` · ${moved.map(s => s.player.name).join(' and ')} start instead`
+                : slotBefore ? ` · nobody left to fill ${showSlot(slotBefore)}` : '';
+            showToast(`${name} won't start this week${who}`, { action: { label: 'Undo', onClick: () => {
                 if (State.activeLeagueId === leagueId && (State.lineupUndoStackMap[leagueId] || []).length === depth) undoLineupChange();
             } } });
+            return;
         } else if (mark === 'on') {
             setPlayerLockState(playerId, true); // also ends a mark
             showToast(`${name} is locked`);
@@ -129,7 +139,7 @@ import { refreshThisWeek } from '../main.js';
             if (before === 'dont') writeDontStart(playerId, false); else setPlayerLockState(playerId, false);
             showToast(before === 'dont' ? `${name} can start again` : `${name} is unlocked`);
         }
-        if (before === 'dont' || mark === 'dont') optimizeLineup(true); else renderLineupUI();
+        if (before === 'dont') optimizeLineup(true); else renderLineupUI();
     };
 
     // Manual locks last one NFL week (owner's decision, improvements S11 round 5). A lock (or a swap, which
