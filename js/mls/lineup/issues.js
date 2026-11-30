@@ -38,6 +38,7 @@ export function irEligible(inj, irRules) {
 //   kickedOff(p)  true once his game has started: nothing left to change, so he's left out.
 //   onBye(p)      true when his team is on bye this week.
 //   kickoffMs(p)  his game's kickoff in ms, or NaN when unknown (for the urgency).
+//   dontStart(p)  true for a bench player you marked Don't start: never the stand-in in a swap (optional).
 //   kept(p)       true when you locked him in (a lock, or a swap, which locks): your call, so he's shown muted.
 //   irRules       the league's IR slot ({ slots, allow }, from Sleeper) or null (manual leagues, old syncs).
 //   rosterSize    starting + bench spots (Sleeper's roster_positions), or null.
@@ -64,7 +65,7 @@ export function lineupIssues(starters, ctx, bench = []) {
     if (!starters || ctx.bestBall) return issues;
     const outOf = (p) => ctx.outStatuses.includes(p.inj);
     const kept = (p) => !!(ctx.kept && ctx.kept(p));
-    const canStepIn = (q) => q && !q.isTaxi && !q.isReserve && !outOf(q) && !ctx.onBye(q) && !ctx.kickedOff(q);
+    const canStepIn = (q) => q && !q.isTaxi && !q.isReserve && !outOf(q) && !ctx.onBye(q) && !ctx.kickedOff(q) && !(ctx.dontStart && ctx.dontStart(q));
     const used = new Set();
     const noteKickoff = (p) => {
         const ms = ctx.kickoffMs ? ctx.kickoffMs(p) : NaN;

@@ -11,7 +11,7 @@ import { getByeWeek } from '../../shared/data/byes.js';
 import { getShortInjuryStatus, isExcludedFromSimulation, SIM_EXCLUDE_STATUSES, getActiveLeague, isConnectionError } from '../helpers.js';
 import { getCleanNameToIdIndex } from '../players.js';
 import { fantasyPosition } from '../constants.js';
-import { gameShareLeftFor, getLeagueScoringKey, hasKickedOff } from '../lineup/gameInfo.js';
+import { gameShareLeftFor, getLeagueScoringKey, hasKickedOff, isDontStart } from '../lineup/gameInfo.js';
 import { getWaiverInsights } from '../scout/waiverInsights.js';
 import { slotAcceptsPos } from '../render/lineup.js';
 import { normalizeName } from '../../shared/names.js';
@@ -135,9 +135,10 @@ export const runMatchupSim = async function() {
         // Bench players whose game has already kicked off are dropped for the same reason:
         // Sleeper won't let you move them into the lineup anymore, so "Player Y outscored
         // Player Z" after TNF (or the early Sunday slate) is a suggestion you can't act on.
+        // A player you marked Don't start isn't offered either (improvements S56).
         // refreshGameTimes was awaited above, so hasKickedOff is current for this week.
         const benchPool = usingLocalLineup
-            ? (State.manualBenchMap[league.leagueId] || []).filter(p => !p.isTaxi && !hasKickedOff(p))
+            ? (State.manualBenchMap[league.leagueId] || []).filter(p => !p.isTaxi && !hasKickedOff(p) && !isDontStart(league.leagueId, p.id))
             : [];
         const benchIds = benchPool.map(p => p.id).filter(id => id && id !== '0');
 

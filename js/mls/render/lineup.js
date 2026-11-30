@@ -10,10 +10,10 @@ import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
-import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, hasKickedOff, kickoffFreeze, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
+import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
 import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
-import { leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeperLineupBadgeMarkup } from '../badges.js';
+import { DONT_START_PATH, leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeperLineupBadgeMarkup } from '../badges.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
@@ -29,6 +29,8 @@ import { refreshThisWeek } from '../main.js';
     // the player's name (for callers that want to reference it, e.g. in a toast).
     function setPlayerLockState(playerId, isLocked) {
         if (!State.activeLeagueId) return null;
+        // One state per player: locking him ends a Don't start mark (the newer choice wins; improvements S56).
+        if (isLocked && isDontStart(State.activeLeagueId, playerId)) writeDontStart(playerId, false);
         let locks = State.lockedPlayersMap[State.activeLeagueId] || [];
         let idx = locks.indexOf(playerId);
         if (isLocked && idx === -1) locks.push(playerId);
@@ -60,6 +62,72 @@ import { refreshThisWeek } from '../main.js';
         return playerName;
     }
 
+    // Don't start (improvements S56): a player you keep on the bench, this NFL week, without locking everyone who'd start
+    // in his place. Stored per league (KEYS.mls.dontStartMap), cleared with the locks (clearLocksForNewWeek). Writes the
+    // list and the flag on his saved row; the lineup is rebuilt by setPlayerMark.
+    function writeDontStart(playerId, on) {
+        const leagueId = State.activeLeagueId;
+        if (!leagueId) return;
+        const list = (State.dontStartMap[leagueId] || []).filter(id => id !== playerId);
+        if (on) list.push(playerId);
+        State.dontStartMap[leagueId] = list;
+        localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
+        // The first mark in a browser records this NFL week, as the first lock does.
+        const stamp = locksWeekStamp(State.currentNflSeason, State.currentNflWeek);
+        if (on && stamp) {
+            try { if (localStorage.getItem(KEYS.mls.locksWeek) === null) localStorage.setItem(KEYS.mls.locksWeek, stamp); } catch (e) { /* storage blocked: the mark still works this visit */ }
+        }
+        (State.manualStartersMap[leagueId] || []).forEach(s => { if (s.player && s.player.id === playerId) s.player.dontStart = on; });
+        (State.manualBenchMap[leagueId] || []).forEach(p => { if (p.id === playerId) p.dontStart = on; });
+        localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
+        localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+    }
+
+    // A player on the saved lineup, starter or bench.
+    function savedPlayer(playerId) {
+        const leagueId = State.activeLeagueId;
+        const s = (State.manualStartersMap[leagueId] || []).find(x => x.player && x.player.id === playerId);
+        return s ? s.player : (State.manualBenchMap[leagueId] || []).find(p => p.id === playerId) || null;
+    }
+
+    // A player you marked Don't start but who's no longer on the roster (dropped, traded, a sync) loses the mark.
+    function pruneDontStart(league) {
+        const list = State.dontStartMap[league.leagueId];
+        if (!list || list.length === 0) return;
+        const ids = new Set((league.roster || []).map(p => p.id));
+        const kept = list.filter(id => ids.has(id));
+        if (kept.length === list.length) return;
+        State.dontStartMap[league.leagueId] = kept;
+        localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
+    }
+
+    // The three states a player can be in, one at a time (improvements S56): 'off', 'on' (locked) or 'dont' (Don't start).
+    export const markOf = (leagueId, playerId) => isDontStart(leagueId, playerId) ? 'dont'
+        : (State.lockedPlayersMap[leagueId] || []).includes(playerId) ? 'on' : 'off';
+
+    // Puts a player in one of them, with one Undo step. Don't start (and letting a benched one start again) rebuilds the
+    // lineup, since his slot goes to the next best (or he comes back); a lock or unlock only redraws.
+    export const setPlayerMark = function(playerId, mark) {
+        const leagueId = State.activeLeagueId;
+        if (!leagueId) return;
+        const before = markOf(leagueId, playerId);
+        if (before === mark) return;
+        const name = (savedPlayer(playerId) || {}).name || 'Player';
+        pushLineupUndoSnapshot(leagueId);
+        if (mark === 'dont') {
+            setPlayerLockState(playerId, false);
+            writeDontStart(playerId, true);
+            showToast(`${name} won't start this week`);
+        } else if (mark === 'on') {
+            setPlayerLockState(playerId, true); // also ends a mark
+            showToast(`${name} is locked`);
+        } else {
+            if (before === 'dont') writeDontStart(playerId, false); else setPlayerLockState(playerId, false);
+            showToast(before === 'dont' ? `${name} can start again` : `${name} is unlocked`);
+        }
+        if (before === 'dont' || mark === 'dont') optimizeLineup(true); else renderLineupUI();
+    };
+
     // Manual locks last one NFL week (owner's decision, improvements S11 round 5). A lock (or a swap, which
     // locks) says "start him this week": the "lineups need you" boxes show an injured starter you locked as
     // your call, muted, and a lock left over from August would hide a star who's Out now. So when Sleeper's
@@ -71,7 +139,9 @@ import { refreshThisWeek } from '../main.js';
     // The week is recorded only once there's a lock to track (here, or when you set one: setPlayerLockState), so
     // a browser with no locks never gets the key.
     const locksWeekStamp = (season, week) => (week == null ? null : `${season || ''}-${week}`);
-    const lockCount = () => Object.values(State.lockedPlayersMap || {}).reduce((n, ids) => n + (ids || []).length, 0);
+    const countIn = (map) => Object.values(map || {}).reduce((n, ids) => n + (ids || []).length, 0);
+    const lockCount = () => countIn(State.lockedPlayersMap);
+    const dontStartCount = () => countIn(State.dontStartMap);
 
     export function clearLocksForNewWeek(season, week) {
         const stamp = locksWeekStamp(season, week);
@@ -79,7 +149,8 @@ import { refreshThisWeek } from '../main.js';
         let previous = null;
         try { previous = localStorage.getItem(KEYS.mls.locksWeek); } catch (e) { return 0; }
         if (previous === stamp) return 0;
-        const cleared = lockCount();
+        const locks = lockCount(), marks = dontStartCount();
+        const cleared = locks + marks;
         if (previous === null) {
             if (cleared > 0) localStorage.setItem(KEYS.mls.locksWeek, stamp);
             return 0;
@@ -88,24 +159,28 @@ import { refreshThisWeek } from '../main.js';
         if (cleared === 0) return 0;
         State.lockedPlayersMap = {};
         localStorage.setItem(KEYS.mls.locksMap, JSON.stringify(State.lockedPlayersMap));
-        const unflag = (p) => { if (p && p.isLocked && !p.autoLocked) p.isLocked = false; };
+        // Don't start marks last the same week. A league that had one is rebuilt when next shown: his slot may be his again.
+        if (marks > 0) {
+            Object.keys(State.dontStartMap).filter(id => (State.dontStartMap[id] || []).length > 0).forEach(id => { delete State.lineupRankingsStamps[id]; });
+            localStorage.setItem(KEYS.mls.lineupRankingsStamps, JSON.stringify(State.lineupRankingsStamps));
+            State.dontStartMap = {};
+            localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
+        }
+        const unflag = (p) => { if (p && p.isLocked && !p.autoLocked) p.isLocked = false; if (p && p.dontStart) p.dontStart = false; };
         Object.values(State.manualStartersMap || {}).forEach(starters => (starters || []).forEach(s => unflag(s && s.player)));
         Object.values(State.manualBenchMap || {}).forEach(bench => (bench || []).forEach(unflag));
         localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
         localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
-        showToast(`New NFL week: cleared ${cleared} lock${cleared === 1 ? '' : 's'} from last week.`);
+        const said = [locks > 0 ? `${locks} lock${locks === 1 ? '' : 's'}` : '', marks > 0 ? `${marks} Don't start mark${marks === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
+        showToast(`New NFL week: cleared ${said} from last week.`);
         return cleared;
     }
 
+    // The lead icon's tap: unlocked > locked > Don't start > unlocked (owner's choice, improvements S56).
+    const NEXT_MARK = { off: 'on', on: 'dont', dont: 'off' };
     export const toggleLock = function(playerId) {
         if (!State.activeLeagueId) return;
-        pushLineupUndoSnapshot(State.activeLeagueId);
-        let locks = State.lockedPlayersMap[State.activeLeagueId] || [];
-        let isLocking = !locks.includes(playerId);
-        let playerName = setPlayerLockState(playerId, isLocking) || 'Player';
-
-        showToast(`${playerName} is ${isLocking ? 'locked' : 'unlocked'}`);
-        renderLineupUI();
+        setPlayerMark(playerId, NEXT_MARK[markOf(State.activeLeagueId, playerId)]);
     };
 
     // True if the person has explicitly overridden auto-lock for this player this week (see
@@ -317,6 +392,7 @@ import { refreshThisWeek } from '../main.js';
 
         // No Weekly set: this season's rankings (a dynasty league's In-Season set, else its ROS; improvements S23).
         let activeDataSet = State.weeklyRankings.length > 0 ? State.weeklyRankings : activeSeasonRankings();
+        pruneDontStart(league);
         let locks = State.lockedPlayersMap[State.activeLeagueId] || [];
         let reqs = league.reqs || { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 2, SFLEX: 0, K: 1, DEF: 1 };
 
@@ -345,7 +421,9 @@ import { refreshThisWeek } from '../main.js';
         // once per roster player, so a Set costs nothing and keeps the loop body uniform.
         const lockSet = new Set(locks);
 
-        // Bench players whose game has kicked off (kickoffFreeze 'out'): kept out of the starter pool below.
+        // Bench players whose game has kicked off (kickoffFreeze 'out') and players you marked Don't start: kept out of the
+        // starter pool below, by the same cannot-start rule the waiver checks use (cannotStartFor).
+        const cannotStart = cannotStartFor(league.leagueId, league);
         const benchedAtKickoff = new Set();
         let scoredRoster = league.roster.map(p => {
             let rObj = rankIdx.get(p.cleanName);
@@ -353,10 +431,13 @@ import { refreshThisWeek } from '../main.js';
             // won't let him in now, so the lineup mustn't start him. The lock itself stays, and the lineup's box says so
             // (lockEnded in lineup/issues.js).
             const freeze = kickoffFreeze(league, p);
-            let manualLocked = lockSet.has(p.id) && freeze !== 'out';
+            // A lock and a mark never coexist (setPlayerMark), but if storage ever holds both, the mark wins.
+            const held = cannotStart(p);
+            const marked = isDontStart(league.leagueId, p.id) && freeze !== 'in';
+            let manualLocked = lockSet.has(p.id) && freeze !== 'out' && !held;
             let autoLocked = !manualLocked && freeze === 'in';
-            if (freeze === 'out') benchedAtKickoff.add(p.id);
-            return { ...p, posRank: rObj ? rObj.posRank : 999, flexRank: rObj ? rObj.flexRank : 999, posTier: rObj ? (rObj.posTier ?? rObj.tier ?? null) : null, flexTier: rObj ? (rObj.flexTier ?? rObj.tier ?? null) : null, isLocked: manualLocked || autoLocked, autoLocked };
+            if (held) benchedAtKickoff.add(p.id);
+            return { ...p, dontStart: marked, posRank: rObj ? rObj.posRank : 999, flexRank: rObj ? rObj.flexRank : 999, posTier: rObj ? (rObj.posTier ?? rObj.tier ?? null) : null, flexTier: rObj ? (rObj.flexTier ?? rObj.tier ?? null) : null, isLocked: manualLocked || autoLocked, autoLocked };
         });
 
         // Sleeper projections for the FLEX rule's cross-position step (pickFlexStarter). Kept in a local
@@ -834,6 +915,9 @@ import { refreshThisWeek } from '../main.js';
                     benchHTML += `<div class="bench-taxi-divider"><span>Taxi Squad</span></div>`;
                 }
                 let lockClass = State.swapSourceId === p.id ? "swapping" : "";
+                // Don't start (improvements S56): a muted row, a badge, and the lead icon (phone) / button (desktop) that undoes it.
+                const isDont = !!p.dontStart && !p.isTaxi;
+                if (isDont) lockClass += " dont-start";
                 let rankBadge = lineupRankBadge(p, rankedByRos, rankDisplay);
 
                 // EARLY until his game starts (improvements S50, round 2), as on the Dashboard's league cards.
@@ -853,11 +937,12 @@ import { refreshThisWeek } from '../main.js';
                 if (validSleeperStarters.length > 0 && validSleeperStarters.includes(p.id)) {
                     sleeperWarn = sleeperLineupBadgeMarkup(true);
                 }
-                let badgesRow = [irSlotBadge, injBadge, taxiBadge, byeBadge, earlyTag, kickoffBadge, sleeperWarn].filter(Boolean).join(' ');
+                const dontBadge = isDont ? `<span class="badge mls-dontstart-badge">DON'T START</span>` : "";
+                let badgesRow = [dontBadge, irSlotBadge, injBadge, taxiBadge, byeBadge, earlyTag, kickoffBadge, sleeperWarn].filter(Boolean).join(' ');
                 const moveChip = rankMoveChip(rankedByRos ? 'season' : 'weekly', p.cleanName);
                 // Phone rows (improvements S32): TAXI (the TX slot says it) and the rank-change chip behind a tap.
                 // A bench IR-slot badge stays: it says why he can't start.
-                const phone = phoneRowParts(p, [taxiBadge, moveChip], [irSlotBadge, injBadge, byeBadge, earlyTag, kickoffBadge, sleeperWarn]);
+                const phone = phoneRowParts(p, [dontBadge, taxiBadge, moveChip], [irSlotBadge, injBadge, byeBadge, earlyTag, kickoffBadge, sleeperWarn]);
                 // Bench ("BN") never reveals real position the way a strict slot badge does, so
                 // always show it as plain text here -- same reasoning as the starters block above.
                 let plainPos = `<span class="mls-plain-pos pos-text-${escapeHtml(String(p.pos).toLowerCase())}">${escapeHtml(p.pos)}</span>`;
@@ -872,16 +957,21 @@ import { refreshThisWeek } from '../main.js';
                 // build a lineup Sleeper will reject -- and since swapping is the only way a
                 // bench player reaches the starters here, withholding it is also what actually
                 // enforces the exclusion in the UI, not just in the optimizer's own slotting.
+                const dontLabel = `${escapeHtml(p.name)} won't start this week. Let him start`;
+                const dontControl = isDont
+                    ? `<button class="mls-btn-sm lock-btn mls-row-lock" style="background:none; cursor:pointer; padding:0 4px;" data-action="toggleLock" data-id="${p.id}" aria-label="${dontLabel}" title="Don't start this week: tap to let him start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--avoid-border);">${DONT_START_PATH}</svg></button>`
+                    : '';
                 const rowActions = p.isTaxi
                     ? getPlayerPointsHTML(p)
                     : `${getPlayerPointsHTML(p)}
-                        <button class="mls-btn-sm btn-secondary swap-btn" data-action="initiateSwap" data-id="${p.id}" aria-label="${State.swapSourceId === p.id ? `Cancel swap of ${escapeHtml(p.name)}` : `Swap ${escapeHtml(p.name)}`}">${State.swapSourceId === p.id ? SWAP_CANCEL_HTML : '⇄'}</button>`;
+                        <button class="mls-btn-sm btn-secondary swap-btn" data-action="initiateSwap" data-id="${p.id}" aria-label="${State.swapSourceId === p.id ? `Cancel swap of ${escapeHtml(p.name)}` : `Swap ${escapeHtml(p.name)}`}">${State.swapSourceId === p.id ? SWAP_CANCEL_HTML : '⇄'}</button>${dontControl}`;
+                const benchLead = isDont ? leadLockMarkup('dont', p.id, dontLabel) : '';
 
                 benchHTML += `
                 <div class="lineup-slot ${lockClass} ${p.isTaxi ? 'taxi-row' : ''}">
                     <div class="mls-player-row-info">
                         <span class="mls-row-lead"><span class="slot-badge slot-${slotCode}">${slotCode}</span>
-                        ${playerHeadshotHTML(p)}</span>
+                        ${playerHeadshotHTML(p)}${benchLead}</span>
                         <div class="mls-player-row-text">
                             <div class="mls-row-name-line"><div class="player-name-wrap">${escapeHtml(p.name)}${byeStr}</div>${phone.more}</div>
                             ${badgesRow ? `<div class="mls-player-badges-row${phone.badgesClass}">${badgesRow}</div>` : ''}

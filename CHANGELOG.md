@@ -235,6 +235,13 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Don't start.** Keep a player on your bench this week without locking everyone who'd start in his place. On a starter, the lock
+  now goes unlocked, then locked, then Don't start (a crossed circle), then unlocked; the Lineup details sheet has all three
+  as buttons. The optimizer, Optimize All, the Dashboard's to-dos and Sleeper changes, the Waiver Wire's checks and Best
+  Available, the swap suggestions and the Matchup Simulator's bench picks all leave him out, and his slot goes to the next
+  best. His bench row is muted with a DON'T START badge and the same icon to undo it. Marks clear when a new NFL week starts,
+  with the locks, and a player who leaves your roster loses his. Locking him ends the mark, and marking him ends the lock.
+
 - **"I'm competing this year" is easier to find.** A dynasty or keeper league's Competing / Rebuilding switch is now also
   under **Edit** on its Dashboard card (beside "$ Paid") and in a new **Competing or Rebuilding** section of the
   Settings page (a fold, with one switch per league). On the Roster tab, the badge at the top of the Power Rankings strip now shows your

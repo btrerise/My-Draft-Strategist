@@ -12,14 +12,15 @@ import { getByeWeek } from '../../shared/data/byes.js';
 import { openSheet, closeSheet } from '../../shared/ui/sheet.js';
 import { State } from '../state.js';
 import { MEANING } from '../legend.js';
-import { overrideAutoLock, toggleLock } from './lineup.js';
+import { overrideAutoLock, setPlayerMark } from './lineup.js';
 
 const LOCK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+const DONT_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line></svg>';
 const UNLOCK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>';
 
 // Which legend sentence goes with a badge on the row, by its class (in the row's order).
 const KINDS = [
-    ['mls-lock-badge', 'lock'], ['mls-autolock-badge', 'lock'], ['ir-slot-badge', 'irSlot'], ['inj-badge', 'injury'],
+    ['mls-lock-badge', 'lock'], ['mls-autolock-badge', 'lock'], ['mls-dontstart-badge', 'dontStart'], ['ir-slot-badge', 'irSlot'], ['inj-badge', 'injury'],
     ['taxi-badge', 'taxi'], ['bye-badge', 'bye'], ['early-badge', 'early'], ['kickoff-badge', 'kickoff'],
     ['opp-rank-badge', 'opponent'], ['mls-sleeper-lineup-badge', 'sleeperLineup'], ['mls-move-chip', 'moveChip'],
     ['mls-rank-badge', 'rankBadge'],
@@ -69,6 +70,7 @@ function kickoffLine(p, kickoff, plainOpp) {
 function thisLine(kind, el) {
     const text = el.textContent.trim();
     if (kind === 'injury') return INJURY_WORDS[text] || `Sleeper lists him as ${text}.`;
+    if (kind === 'dontStart') return 'You marked him: he stays on the bench this week.';
     if (kind === 'lock') return el.classList.contains('mls-autolock-badge') ? 'His game has started, so he stays in this spot.' : 'You locked him in this spot.';
     if (kind === 'sleeperLineup') return /^Starting/.test(text)
         ? 'He starts on Sleeper, and this lineup benches him.'
@@ -111,18 +113,28 @@ function findPlayer(id) {
     return [...starters, ...bench].find(p => String(p.id) === String(id)) || null;
 }
 
-// The lock button in the sheet, for a starter: the same action as his photo's padlock (data-action of .mls-lead-lock).
+// The lock buttons in the sheet, for a starter (and a bench player marked Don't start): the same states as his photo's
+// padlock (.mls-lead-lock's data-state). Unlocked and locked offer both Lock/Unlock and Don't start, so any state is one
+// tap away (the photo only rotates through them in order).
 function lockButtonHTML(row) {
     const lead = row.querySelector('.mls-lead-lock');
     if (!lead) return '';
-    const auto = lead.dataset.action === 'overrideAutoLock';
-    const on = lead.getAttribute('aria-pressed') === 'true';
-    const label = auto ? 'Override the lock' : on ? 'Unlock' : 'Lock in this spot';
-    const note = auto ? 'His game has started, so the optimizer leaves him where he is. Override only if that\'s wrong.'
-        : on ? 'Locked: the optimizer keeps him in this spot this NFL week.'
-        : 'Keeps him in this spot when you optimize, for this NFL week.';
+    const state = lead.dataset.state;
+    const btn = (mark, icon, label) => `<button type="button" class="mls-btn-sm btn-secondary mls-details-lock" data-mark="${mark}">${icon}<span>${label}</span></button>`;
+    let buttons, note;
+    if (state === 'auto') {
+        buttons = btn('override', UNLOCK_ICON, 'Override the lock');
+        note = 'His game has started, so the optimizer leaves him where he is. Override only if that\'s wrong.';
+    } else if (state === 'dont') {
+        buttons = btn('off', LOCK_ICON, 'Let him start') + btn('on', LOCK_ICON, 'Lock him in a spot');
+        note = 'Don\'t start: every lineup the app suggests leaves him on the bench this NFL week.';
+    } else {
+        buttons = (state === 'on' ? btn('off', UNLOCK_ICON, 'Unlock') : btn('on', LOCK_ICON, 'Lock in this spot')) + btn('dont', DONT_ICON, 'Don\'t start');
+        note = state === 'on' ? 'Locked: the optimizer keeps him in this spot this NFL week. Don\'t start benches him instead.'
+            : 'Lock keeps him in this spot when you optimize. Don\'t start keeps him on the bench. Both last this NFL week.';
+    }
     return `<div class="mls-details-actions">
-    <button type="button" class="mls-btn-sm btn-secondary mls-details-lock" data-lock-action="${auto ? 'override' : 'toggle'}">${auto || on ? UNLOCK_ICON : LOCK_ICON}<span>${label}</span></button>
+    <div class="mls-details-buttons">${buttons}</div>
     <p class="mls-details-note">${note}</p>
 </div>`;
 }
@@ -152,16 +164,15 @@ export function openLineupDetails(opener) {
 
     const id = String(p.id);
     const closed = openSheet({ title: p.name, body, opener, className: 'mls-details-sheet' });
-    const lockBtn = document.querySelector('.mls-details-sheet .mls-details-lock');
-    if (lockBtn) {
-        lockBtn.addEventListener('click', async () => {
-            const override = lockBtn.dataset.lockAction === 'override';
+    document.querySelectorAll('.mls-details-sheet .mls-details-lock').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const mark = btn.dataset.mark;
             await closeSheet({ restoreFocus: false });
-            if (override) await overrideAutoLock(id); else await toggleLock(id);
-            // The row was drawn again: focus goes back to its details button.
+            if (mark === 'override') await overrideAutoLock(id); else setPlayerMark(id, mark);
+            // The row was drawn again: focus goes back to its details button (a benched player has none, so it may be gone).
             const again = [...document.querySelectorAll('#lineupTab [data-action="openLineupDetails"]')].find(b => b.dataset.id === id);
             if (again) again.focus({ preventScroll: true });
         });
-    }
+    });
     return closed;
 }

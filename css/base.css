@@ -1313,6 +1313,7 @@ label.toggle-title,
    Colours match each padlock icon's tint -- green for a manual season-long lock, blue for an
    auto-lock at kickoff -- so badge and icon read as one signal, but the words carry the meaning
    on their own (the tint alone was the only difference before, and title= never shows on touch). */
+.mls-dontstart-badge { background: rgba(239, 68, 68, 0.12); color: #fca5a5; border: 1px solid var(--avoid-border); padding: 1px 4px; font-size: 0.65rem; font-weight: bold; margin-left: 4px; }
 .mls-lock-badge { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid var(--primary-green); padding: 1px 4px; font-size: 0.65rem; font-weight: bold; margin-left: 4px; }
 .mls-autolock-badge { background: rgba(96, 165, 250, 0.15); color: #93c5fd; border: 1px solid #60a5fa; padding: 1px 4px; font-size: 0.65rem; font-weight: bold; margin-left: 4px; }
 
