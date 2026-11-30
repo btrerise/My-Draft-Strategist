@@ -152,15 +152,17 @@ export const sleeperLineupBadgeMarkup = (starting) => starting
 // Phone Lineup rows (improvements S32). The padlock dot on the corner of a starter's photo: faint and open when he's
 // unlocked, solid green when you locked him, solid blue when his game has started (auto-locked). On a phone the photo
 // and slot badge are one button that locks him (or overrides an auto-lock); tablets and computers hide it and keep the
-// lock at the row's right. state: 'off' | 'on' | 'auto'. label: already escaped.
+// lock at the row's right. state: 'off' | 'on' | 'auto' | 'dont' (Don't start). label: already escaped.
 const LOCK_OPEN_PATH = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>';
 const LOCK_SHUT_PATH = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>';
+// 'dont': the circle with a slash, for a player you marked Don't start (improvements S56).
+export const DONT_START_PATH = '<circle cx="12" cy="12" r="9"></circle><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>';
 export const lockDotMarkup = (state) =>
-    `<span class="mls-lock-dot is-${state}"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${state === 'off' ? LOCK_OPEN_PATH : LOCK_SHUT_PATH}</svg></span>`;
+    `<span class="mls-lock-dot is-${state}"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${state === 'off' ? LOCK_OPEN_PATH : state === 'dont' ? DONT_START_PATH : LOCK_SHUT_PATH}</svg></span>`;
 export function leadLockMarkup(state, id, label) {
     const action = state === 'auto' ? 'overrideAutoLock' : 'toggleLock';
-    const pressed = state === 'auto' ? '' : ` aria-pressed="${state === 'on'}"`;
-    return `<button type="button" class="mls-lead-lock" data-action="${action}" data-id="${escapeHtml(String(id))}" aria-label="${label}"${pressed}>${lockDotMarkup(state)}</button>`;
+    const pressed = state === 'auto' || state === 'dont' ? '' : ` aria-pressed="${state === 'on'}"`;
+    return `<button type="button" class="mls-lead-lock" data-state="${state}" data-action="${action}" data-id="${escapeHtml(String(id))}" aria-label="${label}"${pressed}>${lockDotMarkup(state)}</button>`;
 }
 // After a phone row's name: "+2" when two of its badges moved behind the tap (LOCKED, EARLY, TAXI, a rank-change chip),
 // otherwise three dots. It opens the row's details (render/lineupDetails.js); on a phone the whole name and badge column

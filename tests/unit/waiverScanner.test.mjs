@@ -414,3 +414,31 @@ describe('bestLineup', () => {
         assert.equal(v.displaced.id, 'w3');
     });
 });
+
+// Don't start (improvements S56): the app's cannot-start rule keeps a marked player out of bestLineup, so the next best
+// takes his slot. The rule itself (cannotStartFor, lineup/gameInfo.js) is State-backed; mls-dont-start.spec.mjs runs it.
+describe('bestLineup with a Don\'t start player', () => {
+    const roster = [
+        { id: 'w1', cleanName: 'wr one' }, { id: 'w2', cleanName: 'wr two' }, { id: 'w3', cleanName: 'wr three' },
+        { id: 'q1', cleanName: 'qb one' }, { id: 'q2', cleanName: 'qb two' },
+    ];
+    const pos = { 'wr one': 'WR', 'wr two': 'WR', 'wr three': 'WR', 'qb one': 'QB', 'qb two': 'QB' };
+    const ranks = { 'wr one': { posRank: 3, flexRank: 5 }, 'wr two': { posRank: 20, flexRank: 40 }, 'wr three': { posRank: 44, flexRank: 90 },
+        'qb one': { posRank: 2, flexRank: 999 }, 'qb two': { posRank: 15, flexRank: 999 } };
+    const deps = { getPos: (c) => pos[c], rankOf: (p) => ranks[p.cleanName] || null, isLocked: () => false, isUnavailable: () => false };
+    const names = (lineup) => lineup.map(s => `${s.slotType}:${s.player ? s.player.id : '-'}`);
+    const dont = (...ids) => ({ ...deps, cannotStart: (p) => ids.includes(p.id) });
+
+    test('a Don\'t start WR leaves FLEX to the next best', () => {
+        assert.deepEqual(names(bestLineup({ WR: 2, FLEX: 1 }, roster, deps)), ['WR:w1', 'WR:w2', 'FLEX:w3']);
+        // w2 sits: w3 takes his WR slot and nobody is left for FLEX.
+        assert.deepEqual(names(bestLineup({ WR: 2, FLEX: 1 }, roster, dont('w2'))), ['WR:w1', 'WR:w3', 'FLEX:-']);
+    });
+    test('a Don\'t start QB with a backup on the bench starts the backup', () => {
+        assert.deepEqual(names(bestLineup({ QB: 1, WR: 1 }, roster, dont('q1'))), ['QB:q2', 'WR:w1']);
+    });
+    test('nobody left to start in his slot: the slot stays empty, and a lock does not bring him back', () => {
+        assert.deepEqual(names(bestLineup({ QB: 1 }, roster.filter(p => p.id !== 'q2'), dont('q1'))), ['QB:-']);
+        assert.deepEqual(names(bestLineup({ QB: 1 }, roster.filter(p => p.id !== 'q2'), { ...dont('q1'), isLocked: (p) => p.id === 'q1' })), ['QB:-']);
+    });
+});

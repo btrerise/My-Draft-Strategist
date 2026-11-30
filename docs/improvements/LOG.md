@@ -112,6 +112,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U4 | LOG.md | U4 — Dashboard and Scout tidy: setup folds once you have a league, and the signposts go
 - S51 | LOG.md | S51 — Your record and place on the Dashboard, and a Competing / Rebuilding badge
 - S53 | LOG.md | S53 — "I'm competing this year" is easier to find
+- S56 | LOG.md | S56 — Don't start: keep a player on the bench without a pile of locks
 
 ## F23 — The flash when tapping things on phones
 
@@ -1406,3 +1407,37 @@ cross-updates); `settings-page.spec.mjs` fold list gained both sections; a Paid 
 **Full suite** (cloud): only `visual.spec.mjs` (environment message) failed, plus the Scoreboard help tooltip, which my longer Record text had pushed past a phone's window: shortened.
 
 **Left over.** Nothing required. The Scoreboard isn't redrawn live while open (it can't be open while you flip it).
+
+## S56 — Don't start: keep a player on the bench without a pile of locks
+
+**What users see.** A third lock state, "Don't start", set by press and hold on a player's photo (touch, 500 ms) or
+right-click / menu key on his lock (desktop), with an Undo toast that names who took his slot (or says nobody is left); a tap still only locks or unlocks. A marked player leaves every lineup the app suggests and the next
+best takes his slot (an empty slot when nobody is left). His bench row is muted, has a DON'T START badge and the
+crossed-circle icon (red) as its lead/desktop button; a tap lets him start again. The phone details sheet has the three
+states as buttons (Lock / Unlock, Don't start, Let him start). Guide: a Lineup-steps sentence and a legend line + dot.
+
+**Owner's decisions (2026-11-30).** Lasts this NFL week, cleared with the locks (same toast, now counting both).
+Set by gesture plus the details sheet. Round 2 (same day): the owner's tap rotation (unlocked > locked > Don't start)
+was built first, then dropped: a tap that benches a player is too easy to do by accident and the undo sat on the bench.
+Long-press / right-click plus an Undo toast and the sheet's buttons (which say how) replaced it. Honoured by Optimize,
+Optimize All, kickoff order, Sleeper changes, the Dashboard's to-dos, Best Available / waiver checks, the Matchup
+Simulator's bench picks. A player is never both locked and marked: the newer choice wins (`setPlayerLockState` ends a mark, a mark ends the lock; a swap locks, so it ends one too).
+
+**Where.** `KEYS.mls.dontStartMap` (`mls_dont_start_map`; plus `mls_dont_start_hint`, '1' once the first lock's toast has shown the tip; `{leagueId: [playerId]}`; Backup and Factory Reset take it with
+the other `mls_` keys). One rule: `cannotStartFor(leagueId, league, {weekOver})` in `lineup/gameInfo.js` (kickoff 'out' or
+marked, unless the kickoff froze him 'in'), used by `optimizeLineup` and `lineupCheckDeps` (Best Available, waiver
+checks) as `bestLineup`'s `cannotStart`. `render/lineup.js`: `setPlayerMark` (one Undo step; the snapshot carries the marks),
+`markOf`, `toggleLock` (tap: lock/unlock, or let a marked player start), `dontStartGesture` (press, menu; wired in `main.js` with `delegate`), `pruneDontStart` (a player off the roster loses it, at each optimize). The saved
+player carries `dontStart`. `issues.js` swap suggestions skip him (`ctx.dontStart`); `sim/matchup.js` bench picks too.
+
+**Not changed, on purpose.** Sleeper changes need no code: they compare Sleeper with the optimizer's lineup, which
+already leaves him out (so "Bench X" is right if Sleeper starts him). Drop picks: a marked player can still be suggested
+as a drop (he's a bench player; locked ones stay protected). Unmarked bench rows have no lock or Don't start button (as
+before; mark a starter, or use a swap). Trade lineup impact is hypothetical and ignores marks.
+
+**Tests.** `mls-dont-start.spec.mjs` (tap vs right-click, press and hold, toast Undo, next best in FLEX, empty slot, reload, Ctrl+Z, lock/mark exclusion,
+new week, roster leave, details sheet); unit tests in `waiverScanner.test.mjs`. 
+
+**Screenshots** (re-taken by CI's Update screenshots job): `desktop|phone/mls-league-guide`, because the Guide's Lineup steps gained the Don't start sentence (reworded in round 2, so re-taken twice). `CACHE_NAME` v2.10.30.
+
+**Left over.** A Don't start button on unmarked bench rows, if wanted. Full suite not run (it runs at the pull request).

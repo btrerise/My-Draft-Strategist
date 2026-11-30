@@ -7,7 +7,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { FANTASY_POSITIONS, RANKING_TYPE_CONFIG, fantasyPosition, slotDisplayName, tierTag } from '../constants.js';
 import { State } from '../state.js';
 import { getActiveLeague, getShortInjuryStatus, isConnectionError, isUnavailableThisWeek, lineupWeek, rankingIndex } from '../helpers.js';
-import { getByeBadgeHTML, getGameInfoHTML, getLineupProjection, hasKickedOff, kickoffFreeze } from '../lineup/gameInfo.js';
+import { cannotStartFor, getByeBadgeHTML, getGameInfoHTML, getLineupProjection, hasKickedOff, kickoffFreeze } from '../lineup/gameInfo.js';
 import { getSoSBadgeHTML } from '../sos.js';
 import { rankedOpponentBadgeHTML, weeklyOpponentInfo } from '../opponent.js';
 import { runScout } from './engine.js';
@@ -346,7 +346,8 @@ import { protectedText } from './droppable.js';
             isLocked: (p) => (locks.includes(p.id) && freeze(p) !== 'out') || freeze(p) === 'in',
             // Byes for the week the check is about: next week's once this one's games are over (improvements S52).
             isUnavailable: (p) => isUnavailableThisWeek(p, byeWeek),
-            cannotStart: (p) => freeze(p) === 'out',
+            // Plus the players you marked Don't start (improvements S56): the same rule as the optimizer's.
+            cannotStart: cannotStartFor(leagueId, league, { weekOver }),
             // Sleeper's projection, the FLEX rule's tiebreak between positions, as the optimizer uses it (S12).
             projOf: (p) => getLineupProjection(p.id, league)
         };

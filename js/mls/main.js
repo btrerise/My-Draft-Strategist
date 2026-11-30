@@ -54,7 +54,7 @@ import { addTradeNames, addTradePick, clearTradeSide, removeTradeNames, removeTr
 import { rememberFairChange, setFairBasis, takeFairUndo } from './trade/fairSection.js';
 import './render/rookies.js';
 import { loadRosterTab, setRosterPosFilter, setRosterSort } from './render/roster.js';
-import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLock, unlockAllPlayers } from './render/lineup.js';
+import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLock, unlockAllPlayers } from './render/lineup.js';
 import { openLineupDetails } from './render/lineupDetails.js';
 import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, openLeagueLineup, optimizeAllLineups, renderSyncLogs, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
 import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert, setStarterAlertLead, toggleStaleRankingsAlert, toggleStarterAlerts } from './lineup/starterAlert.js';
@@ -384,6 +384,10 @@ for (const container of [drawerOverlay, drawer, header, mainApp, navBar, ranking
 delegate(header, 'change', changeActions);
 delegate(mainApp, 'change', changeActions);
 delegate(mainApp, 'error', errorActions);
+// Don't start (improvements S56): press and hold or right-click a lock control.
+delegate(mainApp, 'pointerdown', { toggleLock: dontStartGesture.press });
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) delegate(mainApp, type, { toggleLock: dontStartGesture.release });
+delegate(mainApp, 'contextmenu', { toggleLock: dontStartGesture.menu });
 // The inline onerror was attached while the HTML was parsed. This module runs after parsing, so
 // an image in the static HTML (the hero logo) may already have failed: hide it now.
 mainApp.querySelectorAll('img[data-action="hideImage"]').forEach(img => {

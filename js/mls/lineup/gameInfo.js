@@ -137,6 +137,20 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
     export function noteLineupOptimized(league) {
         if (league && league.leagueId) kickoffOptimizedAt.set(league.leagueId, kickoffKey());
     }
+    // Players you marked Don't start in this league this NFL week (improvements S56). The kickoff outranks the mark, as it
+    // does a lock: a player whose game started with him in your Sleeper lineup stays there (kickoffFreeze 'in').
+    export const isDontStart = (leagueId, id) => !!(leagueId && (State.dontStartMap[leagueId] || []).includes(id));
+
+    // The one cannot-start rule for every lineup the app suggests (optimizeLineup, the waiver checks and Best Available
+    // through lineupCheckDeps, bestLineup's cannotStart): a bench player whose game has started, or one you marked
+    // Don't start. weekOver: no kickoff holds anyone (your own marks still count). league may be null.
+    export function cannotStartFor(leagueId, league, { weekOver = false } = {}) {
+        return (p) => {
+            const freeze = weekOver ? null : kickoffFreeze(league, p);
+            return freeze === 'out' || (freeze !== 'in' && isDontStart(leagueId, p && p.id));
+        };
+    }
+
     export function lineupBuiltBeforeKickoff(league) {
         if (!league || isBestBallLeague(league)) return false;
         const starters = State.manualStartersMap[league.leagueId], bench = State.manualBenchMap[league.leagueId];
@@ -618,6 +632,8 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
                 return iso ? new Date(iso).getTime() : NaN;
             },
             kept: p => isKeptStarter(league, p),
+            // A bench player you marked Don't start is never the suggested stand-in (improvements S56).
+            dontStart: p => isDontStart(league && league.leagueId, p.id),
             // A lock the kickoff outranked (improvements F7): his game started with him on your Sleeper bench.
             lockEnded: p => isKeptStarter(league, p) && kickoffFreeze(league, p) === 'out',
             projOf: p => getLineupProjection(p.id, league),

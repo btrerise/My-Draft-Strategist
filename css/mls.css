@@ -3253,6 +3253,10 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .mls-lock-dot.is-off svg { opacity: 0.75; }
 .mls-lock-dot.is-on { background: var(--primary-green); border-color: var(--primary-green); color: #04120b; }
 .mls-lock-dot.is-auto { background: #60a5fa; border-color: #60a5fa; color: #06101f; }
+.mls-lead-lock, .lock-btn { -webkit-touch-callout: none; touch-action: manipulation; }
+.mls-lock-dot.is-dont { background: var(--avoid-border); border-color: var(--avoid-border); color: #1a0505; }
+/* Don't start (improvements S56): the row's text and photo are muted; its controls stay full strength. */
+.lineup-slot.dont-start .mls-player-row-info { opacity: 0.6; }
 /* The "+N" chip (and its look in the legend). */
 .mls-row-more { align-items: center; justify-content: center; min-width: 24px; height: 18px; box-sizing: border-box; padding: 0 6px; border-radius: 9px; border: 1px solid var(--border); background: none; color: var(--text-muted); font: 700 0.65rem/1 inherit; vertical-align: 2px; }
 .badge-legend-sample .mls-row-more { display: inline-flex; }
@@ -3318,7 +3322,7 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
     .mls-lead-lock .mls-lock-dot { position: absolute; top: -3px; right: -1px; }
 
     /* What waits behind the tap. */
-    .lineup-slot :is(.mls-lock-badge, .mls-autolock-badge, .taxi-badge, .mls-move-chip),
+    .lineup-slot :is(.mls-lock-badge, .mls-autolock-badge, .mls-dontstart-badge, .taxi-badge, .mls-move-chip),
     .lineup-slot .mls-row-lock,
     .lineup-slot .mls-player-badges-row.is-phone-empty { display: none; }
 
@@ -3360,6 +3364,7 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .mls-details-this { display: block; margin-bottom: 2px; color: var(--text-main); font-weight: 600; }
 .mls-details-list { margin: 0; }
 .mls-details-actions { margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.mls-details-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .mls-details-lock { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0 1rem; font-size: 0.9rem; }
 .mls-details-note, .mls-details-empty { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--text-muted); }
 

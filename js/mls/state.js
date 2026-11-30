@@ -94,6 +94,8 @@ import { noteEarlyKickoffs, noteEarlyWeek } from './lineup/earlyGames.js';
         matchupReversed: (() => { const v = localStorage.getItem(KEYS.mls.matchupReversed); return v === null ? localStorage.getItem(KEYS.mls.sosReversed) === '1' : v === '1'; })(),
         sosSource: readJSON(KEYS.mls.sosSource, null),
         lockedPlayersMap: readJSON(KEYS.mls.locksMap, {}),
+        // Players marked Don't start, per league, for this NFL week (improvements S56; cleared with the locks).
+        dontStartMap: readJSON(KEYS.mls.dontStartMap, {}),
         // Per-league, per-week list of player ids the person has explicitly told the auto-lock
         // feature (see optimizeLineup) to back off of -- the failsafe for when gameTimesByTeam
         // or Sleeper's synced starters turn out to be wrong about a specific player. Deliberately
@@ -212,7 +214,8 @@ export function applyLineupSettingsToUI() {
         return {
             starters: JSON.parse(JSON.stringify(State.manualStartersMap[leagueId] || [])),
             bench: JSON.parse(JSON.stringify(State.manualBenchMap[leagueId] || [])),
-            locks: JSON.parse(JSON.stringify(State.lockedPlayersMap[leagueId] || []))
+            locks: JSON.parse(JSON.stringify(State.lockedPlayersMap[leagueId] || [])),
+            dontStart: JSON.parse(JSON.stringify(State.dontStartMap[leagueId] || []))
         };
     }
 
@@ -220,9 +223,11 @@ export function applyLineupSettingsToUI() {
         State.manualStartersMap[leagueId] = snapshot.starters;
         State.manualBenchMap[leagueId] = snapshot.bench;
         State.lockedPlayersMap[leagueId] = snapshot.locks;
+        State.dontStartMap[leagueId] = snapshot.dontStart || [];
         localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
         localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
         localStorage.setItem(KEYS.mls.locksMap, JSON.stringify(State.lockedPlayersMap));
+        localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
     }
 
     // Called at the start of every lineup-mutating action (swap, lock toggle, unlock-all,

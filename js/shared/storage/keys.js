@@ -73,6 +73,10 @@ export const KEYS = {
         earlyFromSchedule: 'mls_early_from_schedule', // '0' while Early Games' "Fill in from the schedule" is off; unset = on
         leagues: 'mls_leagues',
         locksMap: 'mls_locks_map',
+        // Players you marked Don't start, { [leagueId]: [playerId] } (improvements S56): kept on the bench by every lineup the app
+        // suggests. Lasts one NFL week with the locks (locksWeek below clears both).
+        dontStartMap: 'mls_dont_start_map',
+        dontStartHint: 'mls_dont_start_hint', // '1' once the first lock's toast has shown the Don't start tip (improvements S56)
         // The NFL week ("2026-5") the locks above were last checked in; a new week clears them (improvements S11).
         locksWeek: 'mls_locks_week',
         manualBench: 'mls_manual_bench',
