@@ -1,5 +1,5 @@
 // Players' stat lines (improvements S57, js/mls/week/statLine.js): under a player's points, from Sleeper's week stats (the
-// Scoreboard's one fetch, so Refresh updates them): on the Player Scoreboard's rows and on the Lineup tab's rows. Nothing
+// Scoreboard's one fetch, so Refresh updates them): on the Player Scoreboard's rows, and on the Lineup tab as a sheet that opens from the points (this week, then earlier games). Nothing
 // before his game, nothing for a player with no box score, and no lines at all (no toast, no error) when the stats fail.
 //
 // Fixtures: mls-root-kickoff-find.spec.mjs's Sunday: BUF @ BAL final, the 1:00 games under way, MIN @ CHI at night.
@@ -35,7 +35,8 @@ const card = (page) => page.locator('#thisWeekCard');
 const board = (page) => card(page).locator('.mls-week-fold[data-fold="root"]');
 const rowOf = (page, name) => board(page).locator('.mls-root-row').filter({ has: page.locator('.mls-root-name', { hasText: name }) }).first();
 
-async function setup(page, { stats = BOX, fail = false } = {}) {
+// week1: what Sleeper answers for week 1, the earlier game on the stat sheet (the app reads it into its cache early on, so the route comes first).
+async function setup(page, { stats = BOX, fail = false, week1 = null } = {}) {
     const ref = { box: stats };
     await page.clock.setFixedTime(SUNDAY);
     const state = await openApp(page, '/lineup/');
@@ -44,6 +45,7 @@ async function setup(page, { stats = BOX, fail = false } = {}) {
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league-matchups-live.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league2-matchups.json') }));
     await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/2$/, route => (fail ? route.fulfill({ status: 500, body: '' }) : route.fulfill({ json: statsWith(ref.box) })));
+    await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/1$/, route => (week1 === 'fail' ? route.fulfill({ status: 500, body: '' }) : route.fulfill({ json: week1 ? { ...JSON.parse(fixture('stats-2026-1.json')), ...week1 } : JSON.parse(fixture('stats-2026-1.json')) })));
     await page.evaluate(() => localStorage.setItem('mls_scoreboard_folds', JSON.stringify({ final: false })));
     await seedMls(page);
     await page.fill('#sleeperLeagueId', FIXTURE_LEAGUE2_ID);
@@ -79,12 +81,37 @@ test.describe('Players\' stat lines', () => {
         await expectClean(page, state);
     });
 
-    test('the Lineup tab\'s rows carry the same lines', async ({ page }) => {
-        const { state } = await setup(page);
+    test('Lineup rows stay as tall as before: the points open a stat sheet with this week and the earlier games', async ({ page }) => {
+        const { state } = await setup(page, { week1: { 4866: { rec: 5, rec_tgt: 8, rec_yd: 71, pts_half_ppr: 9.6, pts_ppr: 10.6, pts_std: 8.6 } } });
         await showTab(page, 'lineup');
         const slot = (name) => page.locator('#lineupTab .lineup-slot').filter({ hasText: name }).first();
-        await expect(slot('Chase').locator('.mls-stat-line')).toHaveText('7 rec, 94 yds, 1 TD (9 tgt)');
-        await expect(slot('Jefferson').locator('.mls-stat-line')).toHaveCount(0);
+        // No line on the row itself; the points are a button, and only for a player with a line.
+        await expect(slot('Chase').locator('[data-action="openStatSheet"]')).toBeVisible();
+        await expect(page.locator('#lineupTab .mls-stat-line')).toHaveCount(0);
+        await expect(slot('Jefferson').locator('[data-action="openStatSheet"]')).toHaveCount(0);
+        await slot('Chase').locator('[data-action="openStatSheet"]').click();
+        const sheet = page.locator('.mls-statsheet');
+        await expect(sheet).toBeVisible();
+        await expect(sheet.locator('.mls-statsheet-now')).toContainText('7 rec, 94 yds, 1 TD (9 tgt)');
+        // Week 1 is his one earlier game, with its points on this league's scoring.
+        await expect(sheet.locator('.mls-sg')).toHaveCount(1);
+        await expect(sheet.locator('.mls-sg').first()).toContainText('Wk 1');
+        await expect(sheet.locator('.mls-sg').first()).toContainText('5 rec, 71 yds (8 tgt)');
+        await expect(sheet.locator('.mls-sg-pts').first()).toContainText(/\d+\.\d/);
+        await page.keyboard.press('Escape');
+        await expect(sheet).toHaveCount(0);
+        await expectClean(page, state);
+    });
+
+    test('the stat sheet when he did not play the earlier week: this week only, no empty heading', async ({ page }) => {
+        const { state } = await setup(page, { week1: { 4866: { gp: 0 } } });
+        await showTab(page, 'lineup');
+        await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Chase' }).first().locator('[data-action="openStatSheet"]').click();
+        await expect(page.locator('.mls-statsheet .mls-statsheet-now')).toContainText('7 rec');
+        await page.waitForTimeout(300);
+        await expect(page.locator('.mls-statsheet .mls-sg')).toHaveCount(0);
+        await expect(page.locator('.mls-statsheet-games')).toBeHidden();
+        await expect(page.locator('.toast, .mls-toast')).toHaveCount(0);
         await expectClean(page, state);
     });
 

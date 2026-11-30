@@ -11,7 +11,7 @@ const SLEEPER_BASE_URL = 'https://api.sleeper.app/v1';
  * breakdown), this is what a variance calculation actually needs one call of per week.
  * Completed weeks never change once posted, so they're cached indefinitely per week.
  */
-async function getWeekStats(season, week) {
+async function getWeekStats(season, week, { quiet = false } = {}) {
     const cacheKey = `stats_${season}_w${week}`;
 
     // The IndexedDB cache is best-effort in both directions. A read failure (storage blocked,
@@ -36,10 +36,18 @@ async function getWeekStats(season, week) {
         cacheData(cacheKey, data).catch(e => console.warn('Could not cache week stats:', e));
         return data;
     } catch (error) {
-        console.error('Sleeper API Error:', error);
+        // quiet (improvements S57's earlier games): a warning, since nothing the person asked for depends on it.
+        if (quiet) console.warn(`Week ${week} stats didn't load.`, error);
+        else console.error('Sleeper API Error:', error);
         return null;
     }
 }
+
+/**
+ * A finished week's stats for the stat sheet's earlier games (improvements S57): getWeekStats (the IndexedDB copy a
+ * finished week keeps for good), with a warning, not an error, when it fails. null then.
+ */
+export const getPastWeekStats = (season, week) => getWeekStats(season, week, { quiet: true });
 
 /**
  * The same endpoint for a week still being played (improvements S22, round 8: the Scoreboard's MVPs and LVPs judge Boom /

@@ -1447,32 +1447,38 @@ new week, roster leave, details sheet); unit tests in `waiverScanner.test.mjs`.
 
 From the owner, 2026-11-30: "Show player stat lines (while games are live would be great, but waiting until games are finished is fine)."
 
-**User-visible effect.** Under a player's points, a muted box-score line: "22/31, 268 yds, 2 TD, 1 INT · 4 rush, 18 yds"
-(QB), "32 rush, 244 yds, 3 TD · 3 rec, 42 yds (3 tgt)" (RB), "7 rec, 94 yds, 1 TD (9 tgt)" (WR/TE), "4/5 FG, long 44 · 1/1 XP" (K),
-"2 INT, 3 sacks, 1 fum rec · 30 pts allowed" (DEF). On the Player Scoreboard's rows (Root for, Against you, Both sides, the
-"N finished" fold, Find a player) and on the Lineup tab's starter and bench rows. Refresh updates them while games are on;
-final once the game ends. None before his game, none for a player with no box score, none (no toast, only the existing
-`console.warn`) when the stats fail. Same line in every league; points stay each league's own.
+**User-visible effect.** A muted box-score line: "22/31, 268 yds, 2 TD, 1 INT · 4 rush, 18 yds" (QB), "32 rush, 244 yds, 3 TD · 3 rec,
+42 yds (3 tgt)" (RB), "7 rec, 94 yds, 1 TD (9 tgt)" (WR/TE), "4/5 FG, long 44 · 1/1 XP" (K), "2 INT, 3 sacks, 1 fum rec · 30 pts
+allowed" (DEF).
+- **Player Scoreboard rows** (Root for, Against you, Both sides, the "N finished" fold, Find a player): inline under the meta
+  line; its parts wrap whole.
+- **Lineup tab:** rows keep their old height. A player with a line has his points as a button (a small chevron) that opens a
+  **stat sheet**: this week by part, then his last three games played (Wk, line, points on that league's scoring).
+- Refresh updates them while games are on; final after. None before his game or for a player with no box score; no lines (no
+  toast, no console error) when the stats fail. Same line in every league; points stay each league's own.
 
-**Owner's decisions** (asked first, sketches at 375px): show on the Player Scoreboard rows **and** the Lineup tab (S56 had merged),
-not the MVP/LVP lines or the Final Window; update on Refresh only (no timer); stats and order as sketched (passing / rushing /
-receiving by position, targets for pass catchers). **Note for later:** the owner may want the stats tucked in a side sheet
-instead of always visible; wanted to see them always visible first.
+**Owner's decisions.** Asked first (sketches at 375px): Scoreboard and Lineup, not MVP/LVP lines or the Final Window; Refresh
+only, no timer; stats and order as sketched. After seeing it: inline lines made Lineup rows taller and busier, so the Lineup
+gets a side sheet opened by tapping the points; the Scoreboard stays inline (its rows already open the leagues on tap). The
+sheet shows the last three games (this card). A **full season log** is wanted later (see Left over).
 
 **What changed.**
-- `js/mls/week/statLine.js` (new, pure, in `PRECACHE_ASSETS`): `formatStatLine(stats, pos)`. Keys read: QB/RB/WR/TE `pass_cmp
-  pass_att pass_yd pass_td pass_int`, `rush_att rush_yd rush_td`, `rec rec_tgt rec_yd rec_td`, `fum_lost` (a defense's `int` is
-  not read for them); K `fgm fga fgm_lng xpm xpa`; DEF (keyed by team code) `int sack fum_rec def_td def_st_td safe blk_kick
-  pts_allow`. S37 can reuse it.
-- `js/mls/week/thisWeek.js`: `statLineOf` / `lineupStatLineHTML` read the Scoreboard's existing `weekStats` (no new fetch or
-  key); `rootRow` draws the line; once stats land with the Lineup tab open, it redraws once (only if a line changed).
-  `js/mls/render/lineup.js`: the line under the meta row of both row kinds. `css/mls.css`: `.mls-stat-line`.
-- `sw.js` v2.10.31, `CHANGELOG.md` (Lineup Strategist). No badge or chip, so no legend line.
+- `js/mls/week/statLine.js` (new, pure): `formatStatLine(stats, pos)` and `earlierGames`. Keys read: QB/RB/WR/TE `pass_cmp pass_att
+  pass_yd pass_td pass_int`, `rush_att rush_yd rush_td`, `rec rec_tgt rec_yd rec_td`, `fum_lost` (`int` is a defense's); K `fgm fga
+  fgm_lng xpm xpa`; DEF (keyed by team code) `int sack fum_rec def_td def_st_td safe blk_kick pts_allow`. S37 can reuse it.
+- `js/mls/week/statSheet.js` (new, in `PRECACHE_ASSETS`): the sheet (`openStatSheet`, action `openStatSheet`) on the shared sheet.
+- `js/mls/week/thisWeek.js`: `statLineOf`, `lineupStatLine`, `lineupPointsHTML` read the Scoreboard's `weekStats` (no new
+  fetch of the current week); redraws the Lineup once when stats land and a line changed. `render/lineup.js`: the points button.
+- `js/shared/api/sleeperStats.js`: `getPastWeekStats` (getWeekStats' IndexedDB copy, warning not error). No new key.
+- `css/mls.css`, `sw.js` v2.10.31, `CHANGELOG.md`. No badge or chip, so no legend line.
 
-**Tests.** `tests/unit/statLine.test.mjs` (QB who runs, WR with a carry, RB, K, DEF, no stats); `tests/mls-stat-lines.spec.mjs`
-(Scoreboard rows live and finished, none before the game, Refresh updates, Lineup rows, failed stats).
+**Tests.** `tests/unit/statLine.test.mjs` (QB who runs, WR with a carry, RB, K, DEF, no stats; earlier games: bye and empty
+weeks skipped, failed week, closed sheet); `tests/mls-stat-lines.spec.mjs` (Scoreboard live / finished / before the game,
+Refresh, Lineup rows unchanged plus the sheet, no earlier game, failed stats).
 
-**Screenshots.** None re-taken: the fixtures' stats carry points only, so no baseline gains a line.
+**Screenshots.** None re-taken: fixtures' stats carry points only, so no baseline gains a line or a chevron.
 
-**Left over.** Lineup rows show the stats as of the last load (opening the Lineup loads them at most every 2 minutes, as the
-matchup strip does); no timer. A side sheet for the lines, if wanted. Full suite not run (it runs at the pull request).
+**Left over.** (1) **Full season log** in the sheet (owner, later): about 17 weeks x 500 KB the first time, kept per week in
+IndexedDB; plan to load in the background and keep only the stat keys shown, which needs a storage decision. The owner may
+also have a full player stat sheet as its own card. (2) The Lineup sheet's stats are as of the last load (no timer).
+Full suite not run (it runs at the pull request).

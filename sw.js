@@ -209,6 +209,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/week/thisWeek.js',       // the Dashboard's This week card (improvements S21)
     '/js/mls/week/scoreboard.js',
     '/js/mls/week/playerRecap.js',    // the Scoreboard's MVPs & LVPs (improvements S22)
+    '/js/mls/week/statSheet.js',      // the stat sheet on a Lineup row's points (improvements S57)
     '/js/mls/week/statLine.js',       // players' stat lines under their points (improvements S57)
     '/js/mls/week/rootFor.js',        // the Scoreboard's Who to root for (improvements S27)
     '/js/mls/week/lastWindow.js',     // the Scoreboard's Final Window (improvements S36)

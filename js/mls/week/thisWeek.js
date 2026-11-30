@@ -108,13 +108,21 @@ export function statLineOf(week, id, pos, state) {
     const stats = weekStats.get(week);
     return stats ? formatStatLine(stats[id], pos) : '';
 }
-const statLineHTML = (text) => (text ? `<span class="mls-stat-line">${escapeHtml(text)}</span>` : '');
-// The Lineup tab's rows (lineup/render): p = { id, pos, team }, for the app's current week.
-export function lineupStatLineHTML(p) {
+// Segments never break mid-phrase: "4 rush, 18 yds" wraps whole (a QB who runs is the longest line).
+const statLineHTML = (text) => (text ? `<span class="mls-stat-line">${text.split(' · ').map(t => `<span class="mls-stat-seg">${escapeHtml(t)}</span>`).join(' · ')}</span>` : '');
+export const weekStatsFor = (week) => weekStats.get(week) || null;
+// The Lineup tab's rows (lineup/render): p = { id, pos, team }, for the app's current week. '' without a line.
+export function lineupStatLine(p) {
     const week = State.currentNflWeek;
     if (week == null || !p || !p.team) return '';
     const g = State.gamesByTeam[p.team];
-    return statLineHTML(statLineOf(week, p.id, p.pos, g && g.state));
+    return statLineOf(week, p.id, p.pos, g && g.state);
+}
+const MORE_ICON = '<svg class="mls-pts-more" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+// A Lineup row's points, as the button that opens his stat sheet when he has a line this week; unchanged without one.
+export function lineupPointsHTML(p, pointsHtml) {
+    if (!pointsHtml || !lineupStatLine(p)) return pointsHtml;
+    return `<button type="button" class="btn-bare mls-pts-btn" data-action="openStatSheet" data-id="${escapeHtml(String(p.id))}" aria-label="Stats for ${escapeHtml(p.name)}">${pointsHtml}${MORE_ICON}</button>`;
 }
 // Stats that arrive after the Lineup tab drew (it asks for them as it opens) redraw its rows once; the same lines again
 // don't.
@@ -123,7 +131,7 @@ function redrawLineupForStats(week) {
     if (week !== State.currentNflWeek || !document.getElementById('lineupTab')?.classList.contains('active')) return;
     const id = State.activeLeagueId;
     const players = [...(State.manualStartersMap[id] || []).map(x => x.player), ...(State.manualBenchMap[id] || [])].filter(Boolean);
-    const lines = players.map(p => lineupStatLineHTML(p));
+    const lines = players.map(p => lineupStatLine(p));
     const sig = lines.some(Boolean) ? `${id}|${lines.join('~')}` : '';
     if (sig === lineupStatsSig) return;
     lineupStatsSig = sig;

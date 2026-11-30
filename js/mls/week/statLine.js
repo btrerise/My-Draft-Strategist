@@ -64,3 +64,24 @@ export function formatStatLine(stats, pos) {
     if (!order) return '';
     return order.map(f => f(stats)).filter(Boolean).join(' · ');
 }
+
+// The stat sheet's earlier games, newest first: [{ week, line, points }] (points on `key`, null when Sleeper has none).
+// The last `count` games he played within `lookback` weeks before `week`: a bye week, or a week with no line, is skipped
+// (and costs a week of lookback); a week that fails to load (load gives null) ends the list with what there is.
+// load(season, week) gives that week's stats; isOpen() turns false once the sheet is gone, which stops the loading.
+export const EARLIER_GAMES = 3;
+export const LOOKBACK_WEEKS = 6;
+export async function earlierGames(p, { season, week, key, load, byeWeek = null, isOpen = () => true, count = EARLIER_GAMES, lookback = LOOKBACK_WEEKS }) {
+    const out = [];
+    for (let w = week - 1; w >= 1 && w >= week - lookback && out.length < count; w--) {
+        if (byeWeek === w) continue;
+        const stats = await load(season, w);
+        if (!isOpen()) return out;
+        if (!stats) break;
+        const mine = stats[p.id];
+        const line = formatStatLine(mine, p.pos);
+        if (!line) continue;
+        out.push({ week: w, line, points: typeof mine[key] === 'number' ? mine[key] : null });
+    }
+    return out;
+}
