@@ -1,6 +1,7 @@
 // Don't start (improvements S56): keep a player on the bench this NFL week without locking everyone who'd start in his
-// place. The lead icon rotates unlocked > locked > Don't start > unlocked (owner's choice); the details sheet has all three
-// as buttons. Marks clear with the locks when a new NFL week starts (clearLocksForNewWeek, js/mls/render/lineup.js).
+// place. A tap on the lock still locks or unlocks; Don't start is a right-click / menu key or a press and hold (owner's
+// choice, round 2: a tap that benches a player was too easy to do by accident), with an Undo toast, or a button in the
+// details sheet. Marks clear with the locks when a new NFL week starts (clearLocksForNewWeek, js/mls/render/lineup.js).
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, showTab, seedMls, loadMlsRankings } from './helpers.mjs';
 
@@ -21,19 +22,20 @@ async function openLineup(page) {
     return state;
 }
 
-// Josh Allen starts at QB. Two taps on his lock: locked, then Don't start.
+// Josh Allen starts at QB. Right-click (or the menu key) on his lock marks him.
 async function markAllen(page) {
-    await control(page, 'Lock Josh Allen').click();
-    await expect(starters(page).locator('.mls-lock-badge')).toHaveCount(1);
-    await control(page, 'Lock Josh Allen').click();
+    await control(page, 'Lock Josh Allen').click({ button: 'right' });
 }
 
-test('the lock rotates to Don\'t start: he leaves the lineup, his slot goes to the next best, a tap on his row undoes it', async ({ page }) => {
+test('a tap only locks and unlocks; a right-click marks Don\'t start: he leaves the lineup, his slot goes to the next best', async ({ page }) => {
     const state = await openLineup(page);
-    // CeeDee Lamb holds FLEX; Puka Nacua is the best WR on the bench. Two taps: locked, then Don't start.
+    // CeeDee Lamb holds FLEX; Puka Nacua is the best WR on the bench.
     await control(page, 'Lock CeeDee Lamb').click();
     await expect(starters(page).locator('.mls-lock-badge')).toHaveCount(1);
     await control(page, 'Lock CeeDee Lamb').click();
+    await expect(starters(page).locator('.mls-lock-badge')).toHaveCount(0);
+    await expect(starters(page).getByText('CeeDee Lamb')).toBeVisible(); // two taps: unlocked again, still starting
+    await control(page, 'Lock CeeDee Lamb').click({ button: 'right' });
 
     await expect(starters(page).getByText('CeeDee Lamb')).toHaveCount(0);
     const row = bench(page).locator('.lineup-slot').filter({ hasText: 'CeeDee Lamb' });
@@ -55,11 +57,41 @@ test('the lock rotates to Don\'t start: he leaves the lineup, his slot goes to t
     await expect(bench(page).locator('.lineup-slot.dont-start').filter({ hasText: 'CeeDee Lamb' })).toHaveCount(1);
     await expect(starters(page).getByText('CeeDee Lamb')).toHaveCount(0);
 
-    // Tap him on the bench: he can start again (and the next tap would lock him).
+    // Tap him on the bench: he can start again.
     await control(page, 'CeeDee Lamb won\'t start').click();
     await expect(starters(page).getByText('CeeDee Lamb')).toBeVisible();
     await expect(bench(page).locator('.dont-start')).toHaveCount(0);
     expect(count((await stored(page)).marks)).toBe(0);
+    await expectClean(page, state);
+});
+
+test('a press and hold marks Don\'t start; a quick touch only locks', async ({ page }) => {
+    const state = await openLineup(page);
+    const lock = control(page, 'Lock Josh Allen');
+    const touch = { pointerType: 'touch', isPrimary: true };
+    // A short touch: released before 500 ms, so no mark (the tap itself locks him).
+    await lock.dispatchEvent('pointerdown', touch);
+    await lock.dispatchEvent('pointerup', touch);
+    await page.waitForTimeout(700);
+    expect(count((await stored(page)).marks)).toBe(0);
+    // Held: marked after 500 ms, and the click that ends the hold doesn't undo it.
+    await lock.dispatchEvent('pointerdown', touch);
+    await expect(bench(page).locator('.lineup-slot.dont-start').filter({ hasText: 'Josh Allen' })).toHaveCount(1);
+    await page.locator('#benchContainer .dont-start [data-action="toggleLock"]:visible').first().dispatchEvent('click');
+    await expect(bench(page).locator('.lineup-slot.dont-start').filter({ hasText: 'Josh Allen' })).toHaveCount(1);
+    expect(count((await stored(page)).marks)).toBe(1);
+    await expectClean(page, state);
+});
+
+test('the toast\'s Undo puts him back', async ({ page }) => {
+    const state = await openLineup(page);
+    await markAllen(page);
+    const toast = page.locator('.toast-message').filter({ hasText: 'Josh Allen won\'t start this week' });
+    await expect(toast).toBeVisible();
+    await page.locator('.toast-action-btn:visible').click();
+    await expect(starters(page).getByText('Josh Allen')).toBeVisible();
+    expect(count((await stored(page)).marks)).toBe(0);
+
     await expectClean(page, state);
 });
 
@@ -73,10 +105,9 @@ test('nobody left to start in his slot: the slot is empty, and Optimize leaves i
     await expectClean(page, state);
 });
 
-test('Undo restores the lineup and the mark together', async ({ page }) => {
+test('Ctrl+Z restores the lineup and the mark together', async ({ page }) => {
     const state = await openLineup(page);
-    await control(page, 'Lock Josh Allen').click();
-    await control(page, 'Lock Josh Allen').click();
+    await markAllen(page);
     await expect(starters(page).getByText('Josh Allen')).toHaveCount(0);
     await page.keyboard.press('Control+z');
     await expect(starters(page).getByText('Josh Allen')).toBeVisible();
@@ -86,14 +117,14 @@ test('Undo restores the lineup and the mark together', async ({ page }) => {
 
 test('a lock ends the mark and a mark ends the lock: never both', async ({ page }) => {
     const state = await openLineup(page);
-    await markAllen(page);
-    // Back to unlocked, then to locked: the mark is gone, the lock is there.
-    await control(page, 'Josh Allen won\'t start').click();
     await control(page, 'Lock Josh Allen').click();
+    await control(page, 'Lock Josh Allen').click({ button: 'right' }); // locked > Don't start
     let saved = await stored(page);
-    expect(count(saved.marks)).toBe(0);
-    expect(count(saved.locks)).toBe(1);
-    await control(page, 'Lock Josh Allen').click(); // locked > Don't start
+    expect(count(saved.marks)).toBe(1);
+    expect(count(saved.locks)).toBe(0);
+    await control(page, 'Josh Allen won\'t start').click(); // let him start
+    await control(page, 'Lock Josh Allen').click();          // locked
+    await control(page, 'Lock Josh Allen').click({ button: 'right' });
     saved = await stored(page);
     expect(count(saved.marks)).toBe(1);
     expect(count(saved.locks)).toBe(0);
@@ -144,6 +175,7 @@ test('the details sheet offers Lock and Don\'t start, and Let him start', async 
     await row.locator('[data-action="openLineupDetails"]').click();
     const sheet = page.locator('.mls-details-sheet');
     await expect(sheet.locator('.mls-details-lock')).toHaveText(['Lock in this spot', 'Don\'t start']);
+    await expect(sheet.locator('.mls-details-note')).toContainText('press and hold his photo (or right-click his lock on a computer)');
     await sheet.getByRole('button', { name: 'Don\'t start' }).click();
     await expect(starters(page).getByText('Josh Allen')).toHaveCount(0);
     const benched = bench(page).locator('.lineup-slot').filter({ hasText: 'Josh Allen' });

@@ -4,7 +4,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { seasonSetFor } from '../rankings/season.js';
 import { SLOT_POSITIONS, slotDisplayName, tierTag } from '../constants.js';
 import { getByeWeek } from '../../shared/data/byes.js';
-import { pushLineupUndoSnapshot, State } from '../state.js';
+import { pushLineupUndoSnapshot, State, undoLineupChange } from '../state.js';
 import { isUnavailableThisWeek, rankingIndex, renderHTMLInto, getActiveLeague } from '../helpers.js';
 import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots.js';
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
@@ -117,7 +117,11 @@ import { refreshThisWeek } from '../main.js';
         if (mark === 'dont') {
             setPlayerLockState(playerId, false);
             writeDontStart(playerId, true);
-            showToast(`${name} won't start this week`);
+            // Undo right where you are: only while nothing else has changed the lineup since (the stack's depth is the same).
+            const depth = (State.lineupUndoStackMap[leagueId] || []).length;
+            showToast(`${name} won't start this week`, { action: { label: 'Undo', onClick: () => {
+                if (State.activeLeagueId === leagueId && (State.lineupUndoStackMap[leagueId] || []).length === depth) undoLineupChange();
+            } } });
         } else if (mark === 'on') {
             setPlayerLockState(playerId, true); // also ends a mark
             showToast(`${name} is locked`);
@@ -176,11 +180,33 @@ import { refreshThisWeek } from '../main.js';
         return cleared;
     }
 
-    // The lead icon's tap: unlocked > locked > Don't start > unlocked (owner's choice, improvements S56).
-    const NEXT_MARK = { off: 'on', on: 'dont', dont: 'off' };
+    // The lead icon's tap: lock or unlock him, as it always was; on a Don't start player, let him start (improvements
+    // S56). Don't start itself is a press and hold (touch) or a right-click / menu key (dontStartGesture, below), or a
+    // button in the details sheet: a tap that moves a player out of the lineup was too easy to do by accident (owner).
     export const toggleLock = function(playerId) {
         if (!State.activeLeagueId) return;
-        setPlayerMark(playerId, NEXT_MARK[markOf(State.activeLeagueId, playerId)]);
+        if (Date.now() < longPressedAt + 700) return; // the click that ends a press and hold
+        setPlayerMark(playerId, markOf(State.activeLeagueId, playerId) === 'off' ? 'on' : 'off');
+    };
+
+    // Press and hold (touch, pen; 500 ms) or right-click / menu key on a lock control marks Don't start. Wired in main.js,
+    // one table per event type on the page's container (delegate), all for data-action="toggleLock".
+    let longPressedAt = 0;
+    let pressTimer = null;
+    const endPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+    export const dontStartGesture = {
+        press(e, el) {
+            endPress();
+            if (e.pointerType === 'mouse') return; // a mouse right-clicks instead
+            const id = el.dataset.id;
+            pressTimer = setTimeout(() => { pressTimer = null; longPressedAt = Date.now(); setPlayerMark(id, 'dont'); }, 500);
+        },
+        release: endPress,
+        menu(e, el) {
+            e.preventDefault(); // no browser menu over a lock control
+            endPress();
+            setPlayerMark(el.dataset.id, 'dont');
+        },
     };
 
     // True if the person has explicitly overridden auto-lock for this player this week (see
@@ -817,7 +843,7 @@ import { refreshThisWeek } from '../main.js';
                 if (p.isLocked && isAutoLock) lockClass += " autolocked";
                 let lockControl = isAutoLock
                     ? `<button class="mls-btn-sm mls-row-lock mls-autolock-btn" title="Game in progress - tap to override if this is wrong" aria-label="${escapeHtml(p.name)}'s game has started. Override lock" data-action="overrideAutoLock" data-id="${p.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: #60a5fa;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></button>`
-                    : `<button class="mls-btn-sm lock-btn mls-row-lock" style="background:none; cursor:pointer; padding:0 4px;" data-action="toggleLock" data-id="${p.id}" aria-label="Lock ${escapeHtml(p.name)}" aria-pressed="${p.isLocked ? 'true' : 'false'}">${lockIcon}</button>`;
+                    : `<button class="mls-btn-sm lock-btn mls-row-lock" style="background:none; cursor:pointer; padding:0 4px;" data-action="toggleLock" data-id="${p.id}" aria-label="Lock ${escapeHtml(p.name)}" aria-pressed="${p.isLocked ? 'true' : 'false'}" title="Right-click for Don't start">${lockIcon}</button>`;
 
                 let rankBadge = lineupRankBadge(p, rankedByRos, rankDisplay);
 

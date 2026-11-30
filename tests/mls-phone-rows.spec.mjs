@@ -191,9 +191,9 @@ test('the row you tap stays put when Unlock All or the swap hint comes and goes'
         await page.evaluate(() => new Promise(requestAnimationFrame));
         expect(await top(row(page, name)), `${name} moved on the screen`).toBe(before);
     };
-    // Lock: Unlock All (1) appears above the lineup. Undo (a second tap on the lock now means Don't start, S56): it goes.
+    // Lock: Unlock All (1) appears above the lineup. Unlock: it goes.
     await tapped('Justin Jefferson', r => r.getByRole('button', { name: 'Lock Justin Jefferson' }).click());
-    await tapped('Justin Jefferson', () => page.keyboard.press('Control+z'));
+    await tapped('Justin Jefferson', r => r.getByRole('button', { name: 'Lock Justin Jefferson' }).click());
     // Swap: the hint appears above the lineup. Cancel: it goes. From a bench row too.
     await tapped('Brock Bowers', r => r.getByRole('button', { name: 'Swap Brock Bowers' }).click());
     await tapped('Brock Bowers', r => r.getByRole('button', { name: 'Cancel swap of Brock Bowers' }).click());

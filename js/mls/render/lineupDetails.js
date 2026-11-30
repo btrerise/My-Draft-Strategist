@@ -127,11 +127,12 @@ function lockButtonHTML(row) {
         note = 'His game has started, so the optimizer leaves him where he is. Override only if that\'s wrong.';
     } else if (state === 'dont') {
         buttons = btn('off', LOCK_ICON, 'Let him start') + btn('on', LOCK_ICON, 'Lock him in a spot');
-        note = 'Don\'t start: every lineup the app suggests leaves him on the bench this NFL week.';
+        note = 'Don\'t start: every lineup the app suggests leaves him on the bench this NFL week. Tapping his photo lets him start too.';
     } else {
         buttons = (state === 'on' ? btn('off', UNLOCK_ICON, 'Unlock') : btn('on', LOCK_ICON, 'Lock in this spot')) + btn('dont', DONT_ICON, 'Don\'t start');
         note = state === 'on' ? 'Locked: the optimizer keeps him in this spot this NFL week. Don\'t start benches him instead.'
             : 'Lock keeps him in this spot when you optimize. Don\'t start keeps him on the bench. Both last this NFL week.';
+        note += ' Shortcut: press and hold his photo (or right-click his lock on a computer) to mark Don\'t start without opening this.';
     }
     return `<div class="mls-details-actions">
     <div class="mls-details-buttons">${buttons}</div>
