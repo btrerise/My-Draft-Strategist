@@ -1423,7 +1423,7 @@ Long-press / right-click plus an Undo toast and the sheet's buttons (which say h
 Optimize All, kickoff order, Sleeper changes, the Dashboard's to-dos, Best Available / waiver checks, the Matchup
 Simulator's bench picks. A player is never both locked and marked: the newer choice wins (`setPlayerLockState` ends a mark, a mark ends the lock; a swap locks, so it ends one too).
 
-**Where.** `KEYS.mls.dontStartMap` (`mls_dont_start_map`, `{leagueId: [playerId]}`; Backup and Factory Reset take it with
+**Where.** `KEYS.mls.dontStartMap` (`mls_dont_start_map`; plus `mls_dont_start_hint`, '1' once the first lock's toast has shown the tip; `{leagueId: [playerId]}`; Backup and Factory Reset take it with
 the other `mls_` keys). One rule: `cannotStartFor(leagueId, league, {weekOver})` in `lineup/gameInfo.js` (kickoff 'out' or
 marked, unless the kickoff froze him 'in'), used by `optimizeLineup` and `lineupCheckDeps` (Best Available, waiver
 checks) as `bestLineup`'s `cannotStart`. `render/lineup.js`: `setPlayerMark` (one Undo step; the snapshot carries the marks),
@@ -1438,6 +1438,6 @@ before; mark a starter, or use a swap). Trade lineup impact is hypothetical and 
 **Tests.** `mls-dont-start.spec.mjs` (tap vs right-click, press and hold, toast Undo, next best in FLEX, empty slot, reload, Ctrl+Z, lock/mark exclusion,
 new week, roster leave, details sheet); unit tests in `waiverScanner.test.mjs`. 
 
-**Screenshots** (CI re-takes): `desktop|phone/mls-league-guide` (new Lineup-steps text). `CACHE_NAME` v2.10.29.
+**Screenshots** (CI re-takes): `desktop|phone/mls-league-guide` (new Lineup-steps text). `CACHE_NAME` v2.10.30.
 
 **Left over.** A Don't start button on unmarked bench rows, if wanted. Full suite not run (it runs at the pull request).

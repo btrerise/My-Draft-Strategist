@@ -67,6 +67,25 @@ test('a tap only locks and unlocks; a right-click marks Don\'t start: he leaves 
     await expectClean(page, state);
 });
 
+test('the first lock shows a Don\'t start tip, once', async ({ page }) => {
+    const state = await openLineup(page);
+    await control(page, 'Lock Josh Allen').click();
+    await expect(page.locator('.toast-message')).toContainText('Josh Allen is locked');
+    await expect(page.locator('.toast-message')).toContainText(/Tip: .*Don't start/);
+    // Not again: unlock, lock another player, and after a reload.
+    await control(page, 'Lock Josh Allen').click();
+    await control(page, 'Lock CeeDee Lamb').click();
+    await expect(page.locator('.toast-message')).toContainText('CeeDee Lamb is locked');
+    await expect(page.locator('.toast-message')).not.toContainText('Tip:');
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await showTab(page, 'lineup');
+    await control(page, 'Lock Josh Allen').click();
+    await expect(page.locator('.toast-message')).toContainText('Josh Allen is locked');
+    await expect(page.locator('.toast-message')).not.toContainText('Tip:');
+    await expectClean(page, state);
+});
+
 test('a press and hold marks Don\'t start; a quick touch only locks', async ({ page }) => {
     const state = await openLineup(page);
     const lock = control(page, 'Lock Josh Allen');

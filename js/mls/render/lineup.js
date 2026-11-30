@@ -134,7 +134,7 @@ import { refreshThisWeek } from '../main.js';
             return;
         } else if (mark === 'on') {
             setPlayerLockState(playerId, true); // also ends a mark
-            showToast(`${name} is locked`);
+            showToast(`${name} is locked${dontStartTip()}`);
         } else {
             if (before === 'dont') writeDontStart(playerId, false); else setPlayerLockState(playerId, false);
             showToast(before === 'dont' ? `${name} can start again` : `${name} is unlocked`);
@@ -188,6 +188,18 @@ import { refreshThisWeek } from '../main.js';
         const said = [locks > 0 ? `${locks} lock${locks === 1 ? '' : 's'}` : '', marks > 0 ? `${marks} Don't start mark${marks === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
         showToast(`New NFL week: cleared ${said} from last week.`);
         return cleared;
+    }
+
+    // The first lock in a browser adds a line to its toast on how to mark Don't start, once (improvements S56): nothing on a
+    // starter's row says it's there. The key is only the "shown" flag; a blocked storage shows it each visit.
+    function dontStartTip() {
+        try {
+            if (localStorage.getItem(KEYS.mls.dontStartHint) === '1') return '';
+            localStorage.setItem(KEYS.mls.dontStartHint, '1');
+        } catch (e) { /* storage blocked */ }
+        return window.matchMedia && window.matchMedia('(pointer: coarse)').matches
+            ? "\nTip: press and hold a player's photo to mark Don't start."
+            : "\nTip: right-click a lock to mark Don't start.";
     }
 
     // The lead icon's tap: lock or unlock him, as it always was; on a Don't start player, let him start (improvements
