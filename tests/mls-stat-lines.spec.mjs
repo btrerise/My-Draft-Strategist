@@ -116,6 +116,19 @@ test.describe('Players\' stat lines', () => {
         await sheet.locator('[data-refresh]').click();
         await expect(sheet.locator('.mls-statsheet-lines')).toContainText('9 rec, 131 yds, 2 TD (11 tgt)');
         await expect(sheet.locator('[data-refresh]')).toBeEnabled();
+        // Focus stays on Refresh after it redraws the block (it used to fall to the page).
+        await expect(sheet.locator('[data-refresh]')).toBeFocused();
+        await expectClean(page, state);
+    });
+
+    test('the stat sheet of a player whose game is final: when it loaded, no Refresh', async ({ page }) => {
+        const { state } = await setup(page);
+        await showTab(page, 'lineup');
+        await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Allen' }).first().locator('[data-action="openStatSheet"]').click();
+        const sheet = page.locator('.mls-statsheet');
+        await expect(sheet.locator('.mls-statsheet-lines')).toContainText('22/31, 268 yds, 2 TD, 1 INT');
+        await expect(sheet.locator('.mls-statsheet-asof')).toContainText(/as of \d+:\d\d/);
+        await expect(sheet.locator('[data-refresh]')).toHaveCount(0);
         await expectClean(page, state);
     });
 

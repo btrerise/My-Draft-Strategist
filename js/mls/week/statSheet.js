@@ -3,7 +3,7 @@
 // each with its line and points. Points are the league's own: this week's from the matchup the Scoreboard and the Lineup
 // tab load, an earlier week's from that week's matchups (small), else Sleeper's total for the league's format from the
 // stats. This week's stats come from the Scoreboard's week stats (week/thisWeek.js), so the sheet says when they were
-// loaded and has its own Refresh (the Scoreboard's, never a timer). The earlier weeks are Sleeper's same per-week
+// loaded and has its own Refresh (the Scoreboard's, never a timer; not once his game is final). The earlier weeks are Sleeper's same per-week
 // endpoint, a finished week kept in IndexedDB for good (getPastWeekStats), loaded newest first as the sheet opens and
 // stopping at three. A week that doesn't load leaves its games out: no toast, no error. A bye week or one he didn't play
 // is skipped.
@@ -60,12 +60,12 @@ export function openStatSheet(opener) {
         const at = weekLoadedAt(week);
         return `<div class="mls-details-head"><span class="mls-plain-pos pos-text-${escapeHtml(String(p.pos).toLowerCase())}">${escapeHtml(p.pos)}</span> <span class="badge">${escapeHtml(p.team)}</span>${state ? ` <span class="mls-details-bye">${state}${g.opp ? ` · ${g.home ? 'vs' : '@'} ${escapeHtml(g.opp)}` : ''}</span>` : ''}</div>
     <div class="mls-statsheet-hrow"><h3 class="mls-statsheet-h">This week</h3>
-        <span class="mls-statsheet-fresh">${at ? `<span class="mls-statsheet-asof">as of ${escapeHtml(clock(at))}</span>` : ''}<button type="button" class="btn-bare mls-statsheet-refresh" data-refresh aria-label="Refresh this week's stats">${REFRESH_ICON(false)}<span>Refresh</span></button></span></div>
+        <span class="mls-statsheet-fresh">${at ? `<span class="mls-statsheet-asof">as of ${escapeHtml(clock(at))}</span>` : ''}${state === 'Final' ? '' : `<button type="button" class="btn-bare mls-statsheet-refresh" data-refresh aria-label="Refresh this week's stats">${REFRESH_ICON(false)}<span>Refresh</span></button>`}</span></div>
     <div class="mls-statsheet-now"><span class="mls-statsheet-lines">${line ? segs(line, '<br>') : '<span class="mls-statsheet-none">No stats yet.</span>'}</span>${pts == null ? '' : `<span class="mls-statsheet-pts">${pts.toFixed(1)}<small>${state === 'Live' ? 'so far' : 'pts'}</small></span>`}</div>`;
     };
     const earlierHTML = () => (earlier.length
         ? `<h3 class="mls-statsheet-h">Earlier games</h3><ul class="mls-statsheet-games">${earlier.map(gameRow).join('')}</ul>` : '');
-    const body = `<div class="mls-statsheet"><div data-now>${nowHTML()}</div><div id="${listId}" data-earlier></div></div>`;
+    const body = `<div class="mls-statsheet"><div data-now aria-live="polite">${nowHTML()}</div><div id="${listId}" data-earlier></div></div>`;
     const closed = openSheet({ title: p.name, body, opener, className: 'mls-details-sheet mls-statsheet-sheet' });
 
     const live = () => document.getElementById(listId);
@@ -80,6 +80,9 @@ export function openStatSheet(opener) {
         btn.querySelector('svg').classList.add('sync-spinner');
         try { await refreshThisWeek({ force: true }); } catch (err) { /* the stats stay as they were */ }
         redrawNow();
+        // The block was drawn again, so the button is a new one: focus goes back to it (none once his game is final).
+        const again = root() && root().querySelector('[data-refresh]');
+        if (again) again.focus({ preventScroll: true });
     });
 
     // An earlier week's points in this league's own scoring: its matchups that week (small), your roster's entry.
