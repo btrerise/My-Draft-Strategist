@@ -1611,8 +1611,8 @@ dynasty? Change League type", scrolls to the choice); a shorter toast; Keeper sh
 read as one group; a shorter tip.
 
 **Tests.** `tests/mls-manual-league-type.spec.mjs` (unset = redraft, Dynasty slot, Redraft hides and keeps the assignment,
-Keeper + League style, no control on Sleeper leagues, sync leaves the type). No screenshot changed (Setup is not
-photographed with a manual league). Removed the follow-up from `docs/TESTING.md`.
+Keeper + League style, no control on Sleeper leagues, sync leaves the type). Re-taken by CI: `desktop/mls-league-guide.png`, `phone/mls-league-guide.png` (the Guide's new League type line
+makes the page taller; nothing else changed). Removed the follow-up from `docs/TESTING.md`.
 
 **Left over.** The Future column for manual dynasty leagues (needs player ages by name) was not asked for; it shows only
 what the rank fallback gives. The tab-level full suite is for the PR.
