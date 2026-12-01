@@ -114,6 +114,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S53 | LOG.md | S53 — "I'm competing this year" is easier to find
 - S56 | LOG.md | S56 — Don't start: keep a player on the bench without a pile of locks
 - S57 | LOG.md | S57 — Players' stat lines: live while games are on, final after
+- F14 | LOG.md | F14 — Lineup Strategist polish: one file-name pattern, the credit on Export Trade, "To make it fair" on phones
 
 ## F23 — The flash when tapping things on phones
 
@@ -1476,3 +1477,27 @@ Refresh, Lineup rows and sheet, Refresh and focus, Final, no earlier game, faile
 **Left over.** (1) **Full season log** in the sheet: about 17 weeks x 500 KB first time, kept per week in IndexedDB; load in the
 background and keep only the stat keys shown (a storage decision); maybe a full player stat sheet card. (2) An earlier game's
 points fall back to Sleeper's standard total when he wasn't on your roster that week; mark it or leave it (owner to decide).
+
+## F14 — Lineup Strategist polish: one file-name pattern, the credit on Export Trade, "To make it fair" on phones
+
+**What users see.** Every download follows `<league or draft>_<Week_N>_<thing>_<app>.<ext>` (letters, digits, underscores;
+the name is cut at 40 characters): `How_I_Met_Your_Punter_Week_9_Lineup_MLS.png`, `..._Trade_MLS.png`,
+`Week_9_Recap_MLS.png`, `<draft>_Team_MDS.png`, backups `MLS_Backup_2026_12_01.json` / `MDS_Backup_...`. Export Trade's image
+ends with "Market values: FantasyCalc" when the market values came from a FantasyCalc fetch. "To make it fair" rows are two
+lines at 375px: the whole name, then "Fair · 2% their way" with the value and Add.
+
+**Owner's decisions.** Pattern as proposed, with the app abbreviated (MLS / MDS; my call, the Scoreboard's name changed to
+match); credit only when market values are on the image (my reading: only when fetched from FantasyCalc, since an uploaded
+file isn't FantasyCalc's); make-it-fair layout B (names stay whole, S19's choice kept).
+
+**Where.** `js/shared/exportName.js` (new, in `PRECACHE_ASSETS`; `exportFileName`, `backupFileName`) is used by both
+`export.js` files, `thisWeek.js` and both `backup.js`; `js/boot.js`'s rescue backup spells the same pattern by hand.
+Restore never read the file name, so old files still restore. Credit: `tradeExportHTML` in `js/mls/trade/export.js`
+(`State.marketFormat` set). Rows: `fairSection.js` moved `.mls-trade-fair-lands` out of the names column; `.mls-trade-fair-item`
+in `css/mls.css` is a grid (badges | name over lands + value/Add). The stale `shared_sleeper_league_id` cleanup is gone
+from `js/mls/init.js` (its `keys.js` entry stays). Both Open follow-ups removed from `docs/TESTING.md`.
+
+**Tests.** `tests/unit/exportName.test.mjs`; names checked in export-flex, export-numerals, mls-mvp-lvp,
+mls-trade-impact, backup; credit and two-line rows in mls-trade-fair. No screenshot baseline shows these rows or images.
+
+**Left over.** Nothing. `boot.js`'s hand-spelled rescue backup name is checked against the helper in `exportName.test.mjs`.

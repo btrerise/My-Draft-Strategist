@@ -297,7 +297,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
         await expect(btn).toHaveClass(/\bbtn-purple\b/);
         const download = page.waitForEvent('download');
         await btn.click();
-        expect((await download).suggestedFilename()).toBe('Week_2_Recap_My_Lineup_Strategist.png');
+        expect((await download).suggestedFilename()).toBe('Week_2_Recap_MLS.png');
         const text = (await page.evaluate(() => window.__shareText)).replace(/\s+/g, ' ');
         for (const part of ['Week 2 Recap', 'Record 1–1 · 1 still live', 'Redraft 0–1', 'Dynasty 1–0', 'Competing 0–0', 'Rebuilding 1–0',
             'MVPs Josh Allen QB started 2 of 2 25.0', "Ja'Marr Chase WR started 2 of 2 21.0", '2 Sleeper leagues · Boom / Bust on Half PPR points · provisional']) {

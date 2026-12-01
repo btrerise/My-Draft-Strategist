@@ -223,7 +223,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
             const download = page.waitForEvent('download');
             await btn.click();
             const file = await download;
-            expect(file.suggestedFilename()).toBe('My_Trade_Lineup_Strategist.png');
+            expect(file.suggestedFilename()).toBe('Fixture_League_Week_2_Trade_MLS.png');
             expect(PNG.sync.read(readFileSync(await file.path())).width).toBe(960); // 480px at scale 2
             return page.evaluate(() => window.__tradeClone);
         };

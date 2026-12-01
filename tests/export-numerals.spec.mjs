@@ -34,7 +34,7 @@ const serveHtml2Canvas = (page) => page.route(/^https:\/\/cdnjs\.cloudflare\.com
 async function exportAndCheck(page, buttonSelector) {
     const download = page.waitForEvent('download');
     await page.locator(buttonSelector).click();
-    await download;
+    expect((await download).suggestedFilename()).toMatch(/^[A-Za-z0-9_]+_(Trade|Lineup|Team)_(MLS|MDS)\.png$/); // F14: one pattern
     const tabular = await page.evaluate(() => window.__tabular);
     expect(tabular, 'text drawn with tabular digits (gaps after numbers in the image)').toEqual([]);
 }

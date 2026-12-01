@@ -301,6 +301,15 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         expect(text).toMatch(/by market consensus/i);
         expect(text).not.toContain('To make it fair');
         expect(text).not.toContain('By Market Consensus it');
+        // F14: FantasyCalc's credit is on the image only when the market values came from FantasyCalc (a fetch sets
+        // State.marketFormat; an uploaded file leaves it null), beside the market column's legend.
+        expect(text).not.toContain('Market values: FantasyCalc');
+        await page.evaluate(async () => { (await import('/js/mls/state.js')).State.marketFormat = { type: 'redraft', qbs: '1', ppr: '1', tep: false }; });
+        await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", 'Justin Jefferson']);
+        const second = page.waitForEvent('download');
+        await page.locator('#exportTradeBtn').click();
+        expect((await second).suggestedFilename()).toMatch(/^Fixture_League_(Week_\d+_)?Trade_MLS\.png$/);
+        expect(await page.evaluate(() => window.__tradeCloneText)).toContain('Market values: FantasyCalc');
         await expect(fair(page)).toHaveCount(1);
         await expectClean(page, state);
     });
@@ -481,6 +490,15 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await expect(removals(page).filter({ hasText: 'Amon-Ra St. Brown' })).toHaveCount(1);
         expect(await rowOverlaps(adds(page))).toEqual([]);
         expect(await rowOverlaps(removals(page))).toEqual([]);
+        // F14: a single row is two lines however long the name: the name whole on the first; under it the "Fair · …"
+        // line, the value and the button on the second, all on one line.
+        const lines = await page.locator('#tradeOutput .mls-trade-fair-item:not(.is-pair)').evaluateAll(lis => lis.map(li => {
+            const mid = (sel) => { const r = li.querySelector(sel).getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+            const name = li.querySelector('.mls-trade-fair-player').getBoundingClientRect();
+            return { name: li.querySelector('.mls-trade-fair-player').innerText, below: mid('.mls-trade-fair-lands') > name.bottom, sameLine: Math.abs(mid('.mls-trade-fair-lands') - mid('button')) < 12, whole: li.querySelector('.mls-trade-fair-player').getClientRects().length === 1 };
+        }));
+        expect(lines.length).toBeGreaterThan(1);
+        for (const l of lines) expect(l, l.name).toEqual({ name: l.name, below: true, sameLine: true, whole: true });
         await expectClean(page, state);
     });
 });

@@ -145,7 +145,9 @@ test.describe('Exported images', () => {
 
         const download = page.waitForEvent('download');
         await page.click('#exportTeamBtn');
-        const png = PNG.sync.read(readFileSync(await (await download).path()));
+        const file = await download;
+        expect(file.suggestedFilename()).toMatch(/^([A-Za-z0-9]+_)+Team_MDS\.png$|^Team_MDS\.png$/); // F14: name, thing, app
+        const png = PNG.sync.read(readFileSync(await file.path()));
         await testInfo.attach('export.png', { body: PNG.sync.write(png), contentType: 'image/png' });
 
         const clone = await page.evaluate(() => window.__exportClone);
@@ -182,7 +184,9 @@ test.describe('Exported images', () => {
 
         const download = page.waitForEvent('download');
         await page.click('#exportBtn');
-        const png = PNG.sync.read(readFileSync(await (await download).path()));
+        const file = await download;
+        expect(file.suggestedFilename()).toMatch(/^[A-Za-z0-9_]+_Lineup_MLS\.png$|^Lineup_MLS\.png$/); // F14: league, week, thing, app
+        const png = PNG.sync.read(readFileSync(await file.path()));
         const clone = await page.evaluate(() => window.__exportClone);
         expect(png.width).toBe(Math.round(clone.width * SCALE));
 

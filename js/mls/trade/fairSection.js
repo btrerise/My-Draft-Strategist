@@ -282,7 +282,8 @@ function list(fits, side) {
         const label = f.players.map((p, i) => `<span class="mls-trade-fair-player">${i ? '<span class="mls-trade-fair-plus">+</span> ' : ''}${escapeHtml(p.name)}${p.isPick ? '<sup>*</sup>' : ''}${p.from ? ` <span class="mls-trade-fair-from">via ${escapeHtml(p.from === 'You' ? 'you' : p.from)}</span>` : ''}</span>`).join('');
         return `<li class="mls-trade-fair-item${f.players.length > 1 ? ' is-pair' : ''}">
             <span class="mls-trade-fair-badges">${badges}</span>
-            <span class="mls-trade-fair-names">${label}<span class="mls-trade-fair-lands">${landsText(f.after)}</span></span>
+            <span class="mls-trade-fair-names">${label}</span>
+            <span class="mls-trade-fair-lands">${landsText(f.after)}</span>
             <span class="mls-trade-fair-act">
                 ${valueHTML(f.value, marketOf(f.players))}
                 <button type="button" class="btn btn-secondary mls-btn-sm mls-trade-fair-add" data-action="addFairSuggestion" data-side="${side}" data-names="${escapeHtml(JSON.stringify(names))}" aria-label="Add ${escapeHtml(names.join(' and '))} to ${where}">${names.length > 1 ? 'Add both' : 'Add'}</button>
@@ -308,7 +309,8 @@ function removalsHTML(removals, names, results) {
             : `<span class="badge pos-badge ${escapeHtml((row && row.badge) || 'FLEX')} mls-pos-badge-sizing">${escapeHtml((row && row.pos) || 'FA')}</span>`;
         return `<li class="mls-trade-fair-item">
             <span class="mls-trade-fair-badges">${badge}</span>
-            <span class="mls-trade-fair-names"><span class="mls-trade-fair-player">${escapeHtml(shown)}</span><span class="mls-trade-fair-lands">${landsText(r.after)}</span></span>
+            <span class="mls-trade-fair-names"><span class="mls-trade-fair-player">${escapeHtml(shown)}</span></span>
+            <span class="mls-trade-fair-lands">${landsText(r.after)}</span>
             <span class="mls-trade-fair-act">
                 ${valueHTML(r.value, row ? row.market : null)}
                 <button type="button" class="btn btn-secondary mls-btn-sm mls-trade-fair-add" data-action="removeFairPiece" data-side="${side}" data-name="${escapeHtml(typed)}" aria-label="Take ${escapeHtml(shown)} off ${where}">Remove</button>
