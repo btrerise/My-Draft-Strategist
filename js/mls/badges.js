@@ -206,6 +206,11 @@ export const edgeBadgeMarkup = (delta, buyLow) => buyLow
 // This week card. The words are for screen readers; sighted users get the title on hover.
 export const paidBadgeMarkup = ({ sample = false } = {}) =>
     `<span class="badge mls-paid-badge"${sample ? '' : ' title="Paid league"'}><span aria-hidden="true">$</span><span class="sr-only">Paid league</span></span>`;
+// AUTO-SUB after a league's name on a Scoreboard tile and the Lineup tab's matchup strip (improvements F32): its score
+// counts an auto-sub you named in the Lineup tab's player sheet (Sleeper's own scores don't show the swap). `text` (the
+// title) names who.
+export const autoSubBadgeMarkup = ({ sample = false, text = '' } = {}) =>
+    `<span class="badge mls-autosub-badge"${sample || !text ? '' : ` title="${escapeHtml(text)}"`}>AUTO-SUB${sample || !text ? '' : `<span class="sr-only">: ${escapeHtml(text)}</span>`}</span>`;
 // Competing / Rebuilding on a dynasty or keeper league's Dashboard card (improvements S51): your own "I'm competing this
 // year" switch (Roster tab). On a card it's a button that opens that switch; the legend's sample is a plain span.
 export const directionBadgeMarkup = (direction, { sample = false, leagueId = '', name = '' } = {}) => {

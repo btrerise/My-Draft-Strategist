@@ -25,6 +25,7 @@ import { pairsFrom } from '../leagues/playoffData.js';
 import { LASTING_SD, liveStrength, pointsForStrength, projectedStrength } from './playoffStrength.js';
 import { starterIdsOf } from '../week/playerRecap.js';
 import { isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
+import { withMyAutoSubs } from '../week/thisWeek.js';
 
 export const RUNS = 10000;
 const PROJECTED_WEEKS = 3;
@@ -65,7 +66,8 @@ function liveMatchups(l) {
     const c = State.lineupActualPoints ? State.lineupActualPoints[l.leagueId] : null;
     if (!c || c.week !== week || !Array.isArray(c.matchups) || !c.matchups.length) return null;
     if (!Object.keys(State.gameTimesByTeam || {}).some(kickedOff)) return null;
-    return c.matchups;
+    // Your auto-subs (improvements F32) count here as on the Scoreboard.
+    return withMyAutoSubs(l, c.matchups);
 }
 const pointsOf = (e) => (typeof e.custom_points === 'number' ? e.custom_points : (Number(e.points) || 0));
 const liveKeyOf = (l) => {

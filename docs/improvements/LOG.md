@@ -115,6 +115,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S56 | LOG.md | S56 — Don't start: keep a player on the bench without a pile of locks
 - S57 | LOG.md | S57 — Players' stat lines: live while games are on, final after
 - F14 | LOG.md | F14 — Lineup Strategist polish: one file-name pattern, the credit on Export Trade, "To make it fair" on phones
+- F32 | LOG.md | F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 
 ## F23 — The flash when tapping things on phones
@@ -1503,10 +1504,42 @@ mls-trade-impact, backup; credit and two-line rows in mls-trade-fair. No screens
 
 **Left over.** Nothing. `boot.js`'s hand-spelled rescue backup name is checked against the helper in `exportName.test.mjs`.
 
+## F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
+
+**The report (2026-12-01).** League of Ordinary Gentlemen, week 12: Bowers (Out) started, Hockenson his Sleeper
+auto-sub. Sleeper's app: a win; the Scoreboard: a loss. **Sleeper's public API, 3 hours after the games:** Bowers still in
+the TE slot on 0.0, Hockenson's 15.8 on the bench, 148.6–159.78 (Sleeper's app: 164.4). Nothing public names the sub;
+GraphQL `matchup_legs` is "Unauthorized"; the stats have no entry for Bowers. So F18's premise (Sleeper writes the swap
+into `starters`/`points`) was wrong.
+
+**Owner's decisions.** You name your sub (not inferred: you may not have set one, and it would happen out of sight), only
+where `max_subs` > 0, before kickoff too, for a Sleeper starter with an injury tag, who didn't play, or with a sub named.
+In the points sheet (every width) and the row's details sheet (phones). A one-time toast when it first applies.
+Round 4: playoff chances use it, and a reminder before kickoff.
+
+**What changed.**
+- `js/mls/week/autoSubs.js` (new): `starterStatus` (out: ruled Out/IR/PUP/SUS/NFI/DNR, or final with no stats entry;
+  played: an entry with `gms_active`/`gp`), `applyAutoSubs` (skips a swap Sleeper made, a sub who doesn't fit or left,
+  past `max_subs`; `custom_points` stands), picks in `mls_auto_subs` per league and week.
+- `thisWeek.js`: `buildRows`, `recapInput` and `withMyAutoSubs` (playoffOdds.js) use it; `autoSubOffer`,
+  `maybeAutoSubTip`; AUTO-SUB chip on tile and Lineup strip (legend line). Sync saves `maxSubs`; older leagues read it
+  once per visit. `statSheet.js`: `autoSubPartHTML`/`wireAutoSub` (also in lineupDetails.js); a change re-runs the
+  playoff chances and redraws the Lineup tab once the sheet closes.
+- `issues.js`: `autoSubTips`, a note (not a job) for a starter who may sit (Questionable, or injured and kept in) with no
+  sub named here. Guide steps 5 and 7, Scoreboard tiles line; Guide screenshots re-taken on CI.
+- F18's comments corrected; its spec stays (nothing counts twice). `CACHE_NAME` v2.10.33 (above main's after merging F14).
+
+**Tests.** `tests/unit/autoSubs.test.mjs` (the real week 12 entry: 164.4), `lineupIssues.test.mjs`,
+`tests/mls-auto-sub-pick.spec.mjs`. **On the owner's data** (backup in Chromium, live Sleeper/ESPN, week pinned to 12),
+both widths: 148.6–159.8 L → 164.4–159.8 W, median 3rd → 1st, chip, toast; playoff picture read 164.4.
+
+**Left over.** Opponents' subs can't be counted. The starter's Lineup row still shows Sleeper's 0.0. No sub for a past
+week.
+
 ## K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 
 K1's stage 2 (`docs/improvements/support.md`, sections 2 and 3). Branch `claude/final-week-support-ask-77hrrn`, from main
-at 607604e (K2 merged). `CACHE_NAME` v2.10.33.
+at 607604e (K2 merged). `CACHE_NAME` v2.10.34.
 
 **User-visible effect.** Once a season, a small card appears under the Scoreboard's Week Recap once the week is Final:
 heart, "Week N is final. Glad it helped." (a week with more wins than losses; else "On to next week."), two sentences,

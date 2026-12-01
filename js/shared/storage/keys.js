@@ -103,6 +103,10 @@ export const KEYS = {
         setupFolds: 'mls_setup_folds', // { sync?, reqs?: true } for the Dashboard's Add/Sync League and Active League Requirements, only the ones opened while a league exists; closed is the default (improvements U4)
         scoreboardFolds: 'mls_scoreboard_folds', // { league?, player?, root?, final?: boolean } for the Scoreboard's League / Player Scoreboard, Who to root for and the Final Window, only while not the default (open) (improvements S27, S36)
         recapLines: 'mls_recap_lines', // the MVPs & LVPs Boom / Bust lines, { QB: { boom, bust }, ... } (improvements S22)
+        // Auto-subs you named (improvements F32, js/mls/week/autoSubs.js): { leagueId: { 'season-week': { starterId: subId } } },
+        // this season only; the Scoreboard counts a sub once his starter is out (Sleeper's scores don't show the swap).
+        autoSubs: 'mls_auto_subs',
+        autoSubTipShown: 'mls_auto_sub_tip_shown', // '1' once the Lineup tab's one-time "name your auto-sub here" toast has shown (F32)
         paidHintDismissed: 'mls_paid_hint_dismissed', // '1' once the Scoreboard's "mark the leagues you pay for" hint is dismissed (improvements S21)
         bestAvailableDismissed: 'mls_best_available_dismissed', // players dismissed from the Best Available card, per league, this NFL week (improvements S5)
         // Suggested FAAB bids (improvements S35, js/mls/scout/faabSettings.js): { on, style: 'conservative' | 'aggressive',

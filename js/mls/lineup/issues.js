@@ -44,6 +44,8 @@ export function irEligible(inj, irRules) {
 //   rosterSize    starting + bench spots (Sleeper's roster_positions), or null.
 //   unmatched     names on a manual league's roster Sleeper doesn't know, so their injuries aren't checked.
 //   projOf(p)     Sleeper's projection for him this week, or null (the slot rule's tiebreak between positions).
+//   autoSubs      true in a league with Sleeper's auto-subs on (improvements F32; optional).
+//   hasAutoSub(p) true when you named his auto-sub in the app this week (optional).
 // Returns:
 //   injured, bye   starters (not kept), in lineup order; one injured isn't also listed on bye.
 //   kept           [{ player, what }]: injured or bye starters you locked in ("is Doubtful", "is on bye").
@@ -59,9 +61,11 @@ export function irEligible(inj, irRules) {
 //                  his slot (pickForSlot; owner's choice: suggest, don't decide). Each bench player once.
 //   noSwap         [{ player, slotType }]: injured or bye starters nobody on the bench can replace.
 //   firstKickoffMs the earliest kickoff among the injured and IR-slot starters (NaN when none is known).
+//   autoSubTips    with ctx.autoSubs: starters still to play who may sit, Questionable or an injured one you kept in,
+//                  with no auto-sub named in the app: a note to set one in Sleeper (improvements F32).
 export function lineupIssues(starters, ctx, bench = []) {
     const issues = { injured: [], bye: [], kept: [], irSlot: [], irStuck: [], moveToIr: [], irSlotsOpen: 0, rosterFull: false,
-        empty: [], swaps: [], noSwap: [], firstKickoffMs: NaN };
+        empty: [], swaps: [], noSwap: [], firstKickoffMs: NaN, autoSubTips: [] };
     if (!starters || ctx.bestBall) return issues;
     const outOf = (p) => ctx.outStatuses.includes(p.inj);
     const kept = (p) => !!(ctx.kept && ctx.kept(p));
@@ -122,6 +126,11 @@ export function lineupIssues(starters, ctx, bench = []) {
             });
         }
     }
+    // A reminder before kickoff (improvements F32): Sleeper swaps in an auto-sub only if you set one there.
+    if (ctx.autoSubs) {
+        issues.autoSubTips = starters.map(s => s && s.player).filter(p => p && !p.isReserve && !ctx.kickedOff(p)
+            && (p.inj === 'Q' || (kept(p) && outOf(p))) && !(ctx.hasAutoSub && ctx.hasAutoSub(p)));
+    }
     issues.unmatched = ctx.unmatched || [];
     // Players you locked in whose game started while they were on your Sleeper bench (improvements F7): the lineup
     // benches them, since Sleeper won't let them in now, and says so in a note.
@@ -180,6 +189,9 @@ export function lineupIssueItems(issues) {
     // chip. issues.crunch is byeCrunch's entries (byeCrunch.js), added by gameInfo.js's getLineupIssues.
     crunchGroups(issues.crunch || [], slotDisplayName).forEach(g => items.push({ kind: 'crunch', note: true, week: g.week,
         text: g.text, rows: g.rows.map(r => ({ ...r, find: findChipFor(r.slotType) })) }));
+    // A note, not a job (F32): he may play, so it's insurance.
+    (issues.autoSubTips || []).forEach(p => items.push({ kind: 'autosub', note: true,
+        text: `${name(p)} ${p.inj === 'Q' ? 'is Questionable' : statusPhrase(p.inj)}: set an auto-sub for him in Sleeper in case he sits` }));
     issues.kept.forEach(k => items.push({ kind: 'kept', muted: true, text: `${name(k.player)} ${k.what} (you locked him in)` }));
     // A note, not a job (improvements F7). The lineup reads who started from your last sync, hence the second sentence.
     (issues.lockEnded || []).forEach(p => items.push({ kind: 'kept', muted: true, note: true,

@@ -150,7 +150,9 @@ const matchups3 = rosters3.map(r => {
 // Fixture League, which has auto-subs on (settings.max_subs), Sleeper has moved your sub Amon-Ra St. Brown (7547, DET)
 // into Lamb's slot: `starters` lists St. Brown, `points` counts his 24.0, and Lamb is on the bench with 0. Second Fixture
 // League has no auto-subs, so Lamb stays in FLEX on 0.0 and St. Brown's 24.0 is on the bench. Everything else is live1 /
-// live2. Sleeper's matchups never name the swap (docs/improvements/LOG.md, F18).
+// live2. Sleeper's matchups never name the swap (docs/improvements/LOG.md, F18). F32 found Sleeper's matchups don't show an
+// auto-sub at all: league2-matchups-inactive.json is what they look like (tests/mls-auto-sub-pick.spec.mjs serves it in a
+// league with auto-subs on).
 const withLineup = (base, pts, swap = {}) => base.map(m => {
     const starters = m.starters.map(id => swap[id] || id);
     const players_points = Object.fromEntries(m.players.map(id => [id, pts[id] ?? 0]));

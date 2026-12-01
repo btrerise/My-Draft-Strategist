@@ -32,11 +32,11 @@ import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSl
 import { getLiveWeekStats, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { syncSupportAsk } from './supportAsk.js';
 import { State, parseEspnScoreboard, refreshGameTimes } from '../state.js';
-import { isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
+import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
 import { ensureLineupProjections, formatKickoffLabel, getLeagueScoringKey, storeLeagueMatchups } from '../lineup/gameInfo.js';
-import { ROOT_ICONS, finalChanceMarkup, paidBadgeMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
+import { ROOT_ICONS, autoSubBadgeMarkup, finalChanceMarkup, paidBadgeMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
 import { buildRootFor, kickoffOrder, sideOrder, starterIdsOf } from './rootFor.js';
 import { attachPlayerAutocomplete } from '../players.js';
@@ -44,6 +44,7 @@ import { matchupWinChances, remainingProfiles } from '../sim/winChance.js';
 import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, simulateWindow, twoPlayerTable } from './lastWindow.js';
 import { RECAP_SCALES, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
 import { getRecapLines } from './recapLines.js';
+import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
 import { formatStatLine } from './statLine.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
@@ -123,11 +124,42 @@ export function lineupStatLine(p) {
     return statLineOf(week, p.id, p.pos, g && g.state);
 }
 const MORE_ICON = '<svg class="mls-pts-more" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
-// A Lineup row's points, as the button that opens his stat sheet when he has a line this week; unchanged without one.
+// A Lineup row's points, as the button that opens his stat sheet when he has a line this week, or when the sheet can
+// name his auto-sub (F32: an injured starter in a league with auto-subs, before his game too); unchanged otherwise.
 export function lineupPointsHTML(p, pointsHtml) {
-    if (!pointsHtml || !lineupStatLine(p)) return pointsHtml;
-    return `<button type="button" class="btn-bare mls-pts-btn" data-action="openStatSheet" data-id="${escapeHtml(String(p.id))}" aria-label="Stats for ${escapeHtml(p.name)}">${pointsHtml}${MORE_ICON}</button>`;
+    const line = !!lineupStatLine(p);
+    const sub = !line && p && autoSubOffer(p.id);
+    if (!line && !sub) return pointsHtml;
+    if (!pointsHtml && !sub) return pointsHtml;
+    const inner = pointsHtml || '<div class="mls-pts mls-pts-none"><span class="mls-pts-main">&mdash;</span><span class="mls-pts-sub">proj</span></div>';
+    const label = line ? `Stats for ${escapeHtml(p.name)}` : `Auto-sub for ${escapeHtml(p.name)}`;
+    return `<button type="button" class="btn-bare mls-pts-btn" data-action="openStatSheet" data-id="${escapeHtml(String(p.id))}" aria-label="${label}">${inner}${MORE_ICON}</button>`;
 }
+// Once ever (F32): the first time the Lineup tab shows one of your Sleeper starters the sheets can name an auto-sub for,
+// with none named yet, a toast says where (his details on a phone, his points otherwise). Called after the Lineup tab draws its rows.
+export function maybeAutoSubTip() {
+    try { if (localStorage.getItem(KEYS.mls.autoSubTipShown) === '1') return; } catch (e) { return; }
+    const btns = [...document.querySelectorAll('#lineupTab .mls-pts-btn[data-action="openStatSheet"]')];
+    for (const btn of btns) {
+        const offer = autoSubOffer(btn.dataset.id);
+        if (!offer || offer.pick || !offer.candidates.length || offer.status === 'played') continue;
+        const map = cachedPlayerMap || {};
+        const m = map[offer.starterId];
+        const r = (offer.league.roster || []).find(x => String(x.id) === offer.starterId);
+        const name = m && m.first_name ? `${m.first_name} ${m.last_name}`.trim() : (r ? r.name : 'A starter');
+        const tag = offer.status === 'out' && !offer.injury ? "didn't play" : `is ${INJURY_WORDS[offer.injury] || 'injured'}`;
+        // On a phone, his details (the button after his name, where Lock and Don't start are); else his points.
+        const phone = !!(window.matchMedia && window.matchMedia('(max-width: 599.98px)').matches);
+        const row = btn.closest('.lineup-slot');
+        const details = phone && row && row.querySelector('[data-action="openLineupDetails"]');
+        const where = details ? 'tap the button after his name' : 'tap his points';
+        try { localStorage.setItem(KEYS.mls.autoSubTipShown, '1'); } catch (e) { /* shown again next visit */ }
+        showToast(`${name} ${tag}. If you set an auto-sub for him in Sleeper, ${where} to name it here, and the Scoreboard counts it.`,
+            { action: { label: 'Name it', onClick: () => { const to = details || btn; if (to.isConnected) to.click(); } } });
+        return;
+    }
+}
+const INJURY_WORDS = { Q: 'questionable', D: 'doubtful', OUT: 'out', IR: 'on IR', PUP: 'on PUP', SUS: 'suspended', NFI: 'on NFI', DNR: 'out' };
 // Stats that arrive after the Lineup tab drew (it asks for them as it opens) redraw its rows once; the same lines again
 // don't.
 let lineupStatsSig = '';
@@ -218,6 +250,78 @@ async function eachLimited(items, limit, fn) {
 
 // --- Reading a matchup ---
 const pointsOf = (e) => typeof e.custom_points === 'number' ? e.custom_points : (Number(e.points) || 0);
+
+// --- Your auto-subs (improvements F32, week/autoSubs.js) ---
+// A player's fantasy position from the player map, else from the league's synced roster.
+function positionOf(l, id, playerMap) {
+    const p = playerMap && playerMap[id];
+    const pos = p ? (fantasyPosition(p) || p.position || null) : null;
+    if (pos) return pos;
+    const r = (l && l.roster || []).find(x => String(x.id) === String(id));
+    return r ? r.pos : null;
+}
+// Whether a starter's auto-sub counts yet: starterStatus from his injury (this week only: the player map's is today's),
+// his game and the week's stats. A past week's games are over.
+function autoSubStatusOf(id, { week, games = {}, past = false, playerMap = {} }) {
+    const p = playerMap[id] || {};
+    const g = p.team && games[p.team];
+    const stats = weekStats.get(week);
+    return starterStatus({ injury: past ? null : getShortInjuryStatus(p), gameState: past ? 'post' : (g ? g.state : null), stats: stats ? stats[id] : undefined, statsLoaded: !!stats });
+}
+// Your entry in league l with the auto-subs you named that count (applyAutoSubs). Unchanged outside a league with
+// auto-subs, in Best Ball, or with none named.
+function autoSubbedEntry(l, entry, { week, season, games, past, playerMap = {} }) {
+    const none = { entry, applied: [], pending: [] };
+    if (!entry || !allowsAutoSubs(l) || isBestBallLeague(l) || week == null) return none;
+    const picks = autoSubsFor(l.leagueId, season, week);
+    if (!Object.keys(picks).length) return none;
+    return applyAutoSubs(entry, picks, {
+        slots: l.starterSlots, max: Number(l.maxSubs),
+        posOf: (id) => positionOf(l, id, playerMap),
+        statusOf: (id) => autoSubStatusOf(id, { week, games, past, playerMap }),
+    });
+}
+// This week's matchups for league l with your entry's auto-subs counted, for the playoff chances (sim/playoffOdds.js).
+export function withMyAutoSubs(l, matchups) {
+    const mine = l && Array.isArray(matchups) ? matchups.find(e => e.roster_id === l.rosterId) : null;
+    const sub = autoSubbedEntry(l, mine, { week: State.currentNflWeek, season: State.currentNflSeason, games: State.gamesByTeam || {}, playerMap: cachedPlayerMap || {} });
+    return sub.applied.length ? matchups.map(e => (e === mine ? sub.entry : e)) : matchups;
+}
+// For the Lineup tab's player sheet (week/statSheet.js): what it can offer for one of your starters in the active league
+// this week, or null. Offered in a league with auto-subs (not Best Ball) for a starter in Sleeper's lineup with an injury
+// designation (Questionable and up), or one who's out, or one you already named a sub for. starters and the team come from
+// this week's matchup when it's loaded (a player added since the last sync is on it), else the last sync.
+// Returns { league, season, week, starterId, slot, status, pick, picks, max, candidates: [{ id, name, pos, team,
+// points, reserve }] } (candidates: the bench players who fit his slot, not on IR or taxi).
+export function autoSubOffer(id) {
+    const l = getActiveLeague();
+    const week = State.currentNflWeek, season = State.currentNflSeason;
+    if (!l || !allowsAutoSubs(l) || isBestBallLeague(l) || week == null || l.rosterId == null) return null;
+    const cached = cachedFor(l, week);
+    const entry = cached ? cached.matchups.find(e => e.roster_id === l.rosterId) : null;
+    const starters = ((entry ? entry.starters : l.sleeperStarters) || []).map(String);
+    const sid = String(id);
+    const i = starters.indexOf(sid);
+    if (i < 0) return null;
+    const playerMap = cachedPlayerMap || {};
+    const roster = new Map((l.roster || []).map(p => [String(p.id), p]));
+    const picks = autoSubsFor(l.leagueId, season, week);
+    const pick = picks[sid] || null;
+    const injury = getShortInjuryStatus(playerMap[sid]) || (roster.get(sid) && roster.get(sid).inj) || null;
+    const status = autoSubStatusOf(sid, { week, games: State.gamesByTeam || {}, playerMap });
+    if (!injury && status !== 'out' && !pick) return null;
+    const slots = Array.isArray(l.starterSlots) && l.starterSlots.length === starters.length ? l.starterSlots : null;
+    const slot = slots ? slots[i] : null;
+    const pts = (entry && entry.players_points) || {};
+    const ids = ((entry ? entry.players : [...roster.keys()]) || []).map(String);
+    const candidates = ids.filter(x => x && x !== '0' && !starters.includes(x)).map(x => {
+        const m = playerMap[x], r = roster.get(x);
+        const name = m && m.first_name ? `${m.first_name} ${m.last_name}`.trim() : (r ? r.name : (m && m.full_name) || x);
+        return { id: x, name, pos: positionOf(l, x, playerMap), team: (m && m.team) || (r && r.team) || '', points: typeof pts[x] === 'number' ? pts[x] : null, reserve: !!(r && (r.isReserve || r.isTaxi)) };
+    }).filter(c => !c.reserve && (!slot || fitsSlot(slot, c.pos)));
+    if (!candidates.length && !pick) return null;
+    return { league: l, season, week, starterId: sid, slot, status, injury, pick, picks, max: Number(l.maxSubs), candidates };
+}
 
 function playerInfo(id, entry, ctx) {
     const p = ctx.playerMap[id] || {};
@@ -427,7 +531,12 @@ function buildRows(ctx) {
         if (!matchups.length) { rows.push({ league: l, res: { kind: 'empty' } }); return; }
         if (!l.rosterId) { rows.push({ league: l, res: { kind: 'missing' } }); return; }
         const meta = resolvedMeta.get(l.leagueId) || (l.teamNames ? { teamNames: l.teamNames, median: l.medianMatch ?? null, guillotine: l.guillotine ?? null } : { teamNames: {}, median: null, guillotine: null });
-        rows.push({ league: l, res: leagueResult(l, matchups, meta, base) });
+        // Your auto-subs (F32): your entry with the subs you named that count, as Sleeper's app scores it.
+        const mine = matchups.find(e => e.roster_id === l.rosterId);
+        const subbed = autoSubbedEntry(l, mine, { ...base, past: !!ctx.past });
+        const res = leagueResult(l, subbed.applied.length ? matchups.map(e => (e === mine ? subbed.entry : e)) : matchups, meta, base);
+        if (subbed.applied.length) res.autoSubs = subbed.applied.map(a => ({ ...a, starterName: shortName(playerInfo(a.starter, mine, base).name), subName: shortName(playerInfo(a.sub, mine, base).name) }));
+        rows.push({ league: l, res });
     });
     return { rows };
 }
@@ -435,8 +544,16 @@ function buildRows(ctx) {
 // The player map and each league's names, resolved after each load for the draws (which are synchronous).
 let cachedPlayerMap = null;
 const resolvedMeta = new Map();
+const maxSubsAsked = new Map(); // leagueId -> Promise of its max_subs (undefined when the fetch failed)
 async function resolveForDraw() {
     try { cachedPlayerMap = await getSleeperPlayerMap(); } catch (e) { /* names fall back to ids */ }
+    // A league synced before F32 hasn't saved its auto-subs setting: read once per visit, kept on the league in memory
+    // (the next sync saves it).
+    await Promise.all((State.leagues || []).filter(l => isSleeperLeague(l) && l.maxSubs === undefined && !isBestBallLeague(l)).map(async l => {
+        if (!maxSubsAsked.has(l.leagueId)) maxSubsAsked.set(l.leagueId, getSleeperLeague(l.leagueId).then(d => Number(d && d.settings && d.settings.max_subs) || 0).catch(() => undefined));
+        const n = await maxSubsAsked.get(l.leagueId);
+        if (n !== undefined && l.maxSubs === undefined) l.maxSubs = n;
+    }));
     await Promise.all((State.leagues || []).filter(isSleeperLeague).map(async l => {
         if (l.teamNames && typeof l.medianMatch === 'boolean') { resolvedMeta.delete(l.leagueId); return; }
         resolvedMeta.set(l.leagueId, await leagueMeta(l));
@@ -463,6 +580,9 @@ export function dismissPaidHint() {
 }
 
 // --- Drawing ---
+// AUTO-SUB after a league's name (F32): its score counts an auto-sub you named. Its title names who.
+const autoSubChip = (res) => (res && res.autoSubs && res.autoSubs.length
+    ? ' ' + autoSubBadgeMarkup({ text: `Counts your auto-sub${res.autoSubs.length > 1 ? 's' : ''}: ${res.autoSubs.map(a => `${a.subName} for ${a.starterName}`).join(', ')}` }) : '');
 const fmt = (n) => (Number(n) || 0).toFixed(1);
 const signed = (n) => n > 0 ? `+${fmt(n)}` : (n < 0 ? `−${fmt(-n)}` : '0.0');
 const leagueName = (l) => escapeHtml(l.name || 'Unnamed league');
@@ -592,7 +712,7 @@ function tileHTML(r, started, ctx) {
     const sep = '<span class="mls-week-tile-sep"> · </span>';
     const line = (items) => items.length ? `<span class="mls-week-tile-line">${items.join(sep)}</span>` : '';
     const foot = line([lead, ...status].filter(Boolean)) + line(context);
-    const inner = `<span class="mls-week-tile-top"><span class="mls-week-name">${leagueName(l)}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}</span>
+    const inner = `<span class="mls-week-tile-top"><span class="mls-week-name">${leagueName(l)}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}${autoSubChip(res)}</span>
             <span class="mls-week-tile-pts is-you">${youPts}</span>
             <span class="mls-week-tile-who">${oppLabel}</span><span class="mls-week-tile-pts">${oppPts}</span>
             <span class="mls-week-tile-foot"><span class="mls-week-tile-notes">${foot}</span>${ctx.past ? '' : TILE_ARROW}</span>`;
@@ -1316,7 +1436,8 @@ function recapInput(ctx) {
     (State.leagues || []).filter(isSleeperLeague).forEach(l => {
         const cached = cachedFor(l, ctx.week);
         if (!l.rosterId || !cached) return;
-        const entry = cached.matchups.find(e => e.roster_id === l.rosterId);
+        const entry = autoSubbedEntry(l, cached.matchups.find(e => e.roster_id === l.rosterId),
+            { week: ctx.week, season: ctx.season, games: ctx.games, past: !!ctx.past, playerMap: map }).entry;
         if (!entry) return;
         (entry.players || []).forEach(id => {
             const p = map[id];
@@ -1895,7 +2016,7 @@ function renderMatchupStrip(m) {
     } else if (res.early) {
         main = `${week}<span class="mls-strip-opp">vs ${escapeHtml(res.oppName)}</span>`
             + `<span class="mls-strip-score"><strong>${fmt(res.me.points)}</strong>&ndash;${fmt(res.them.points)}</span>`;
-        meta = `<span class="mls-strip-status">Too early to call</span>`;
+        meta = `<span class="mls-strip-status">Too early to call</span>` + autoSubChip(res);
     } else {
         const chance = chanceOf(m.ctx, r.league.leagueId);
         // The status, win chance and median: beside the score on wider screens, a line of their own on phones (the
@@ -1906,7 +2027,7 @@ function renderMatchupStrip(m) {
         main = `${weekResultMarkup(res.result)}${week}<span class="mls-strip-opp">vs ${escapeHtml(res.oppName)}</span>`
             + `<span class="mls-strip-score"><strong>${fmt(res.me.points)}</strong>&ndash;${fmt(res.them.points)}</span>`
             + `<span class="mls-week-margin${res.margin < 0 ? ' is-behind' : ''}">${signed(res.margin)}</span>`;
-        meta = status + (res.median ? `<span class="mls-strip-status">${medianText(res.median, true)}</span>` : '');
+        meta = status + (res.median ? `<span class="mls-strip-status">${medianText(res.median, true)}</span>` : '') + autoSubChip(res);
         if (res.status === 'swing') sub = `<span class="mls-week-side">You:</span> ${liveText(liveOf(res.me))} <span class="mls-week-side">Them:</span> ${liveText(liveOf(res.them))}`;
     }
     el.hidden = false;
