@@ -1451,7 +1451,8 @@ From the owner, 2026-11-30: "Show player stat lines (while games are live would 
 42 yds (3 tgt)" (RB), "7 rec, 94 yds, 1 TD (9 tgt)" (WR/TE), "4/5 FG, long 44 · 1/1 XP" (K), "2 INT, 3 sacks · 30 pts allowed" (DEF).
 - **Player Scoreboard rows:** inline under the meta line; its parts wrap whole.
 - **Lineup tab:** rows keep their old height. A player with a line has his points as a button (small chevron) opening a **stat
-  sheet**: his points this week ("so far" while live), this week's box score by part, then his last three games played (Wk,
+  sheet**: this week's box score by part with his points beside it, larger ("so far" while live), "as of 6:30 PM" and its own
+  Refresh (the Scoreboard's, forced), then his last three games played (Wk,
   line, points). Points are the league's own: this week from the loaded matchup, earlier weeks from that week's matchups
   (small), falling back to Sleeper's total for the league's format.
 - Refresh updates them while games are on. None before his game or without a box score; no lines (no toast, no console error)

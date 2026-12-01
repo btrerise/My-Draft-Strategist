@@ -2939,9 +2939,17 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .mls-pts-btn { display: inline-flex; align-items: center; gap: 2px; color: inherit; font: inherit; cursor: pointer; }
 .mls-pts-more { flex: none; color: var(--text-muted); }
 .mls-statsheet-h { margin: 0.9rem 0 0.35rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-muted); }
-.mls-statsheet-hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
-.mls-statsheet-hrow .mls-statsheet-h { margin-right: 0; }
-.mls-statsheet-now { margin: 0; font-size: 1rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.mls-statsheet-hrow { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.9rem 0 0.35rem; }
+.mls-statsheet-hrow .mls-statsheet-h { margin: 0; }
+.mls-statsheet-fresh { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
+.mls-statsheet-refresh { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0 0.2rem; color: var(--primary-green); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.mls-statsheet-refresh:disabled { opacity: 0.6; cursor: default; }
+/* This week: the box score with his points beside it, the points' baseline on the first line (as an earlier game's row). */
+.mls-statsheet-now { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; font-variant-numeric: tabular-nums; }
+.mls-statsheet-lines { flex: 1; min-width: 0; font-size: 1rem; line-height: 1.5; }
+.mls-statsheet-none { color: var(--text-muted); }
+.mls-statsheet-pts { flex: none; font-size: 1.6rem; font-weight: 700; line-height: 1; text-align: right; }
+.mls-statsheet-pts small { display: block; margin-top: 2px; font-size: 0.65rem; font-weight: 400; color: var(--text-muted); }
 .mls-statsheet-games { list-style: none; margin: 0; padding: 0; }
 .mls-sg { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .mls-sg-wk { flex: none; min-width: 3.2em; color: var(--text-muted); }

@@ -94,7 +94,7 @@ test.describe('Players\' stat lines', () => {
         await expect(sheet).toBeVisible();
         await expect(sheet.locator('.mls-statsheet-now')).toContainText('7 rec, 94 yds, 1 TD (9 tgt)');
         // His points so far this week, on this league's scoring (the fixture's week 2 stats), live so "so far".
-        await expect(sheet.locator('.mls-statsheet-pts')).toContainText(/\d+\.\d\s*pts so far/);
+        await expect(sheet.locator('.mls-statsheet-pts')).toContainText(/\d+\.\d\s*so far/);
         // Week 1 is his one earlier game, with its points on this league's scoring.
         await expect(sheet.locator('.mls-sg')).toHaveCount(1);
         await expect(sheet.locator('.mls-sg').first()).toContainText('Wk 1');
@@ -102,6 +102,20 @@ test.describe('Players\' stat lines', () => {
         await expect(sheet.locator('.mls-sg-pts').first()).toContainText(/\d+\.\d/);
         await page.keyboard.press('Escape');
         await expect(sheet).toHaveCount(0);
+        await expectClean(page, state);
+    });
+
+    test('the stat sheet says when its stats were loaded, and its Refresh brings the new ones in', async ({ page }) => {
+        const { state, ref } = await setup(page);
+        await showTab(page, 'lineup');
+        await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Chase' }).first().locator('[data-action="openStatSheet"]').click();
+        const sheet = page.locator('.mls-statsheet');
+        await expect(sheet.locator('.mls-statsheet-asof')).toContainText(/as of \d+:\d\d/);
+        await expect(sheet.locator('.mls-statsheet-lines')).toContainText('7 rec, 94 yds, 1 TD (9 tgt)');
+        ref.box = { ...BOX, 4866: { rec: 9, rec_tgt: 11, rec_yd: 131, rec_td: 2 } };
+        await sheet.locator('[data-refresh]').click();
+        await expect(sheet.locator('.mls-statsheet-lines')).toContainText('9 rec, 131 yds, 2 TD (11 tgt)');
+        await expect(sheet.locator('[data-refresh]')).toBeEnabled();
         await expectClean(page, state);
     });
 

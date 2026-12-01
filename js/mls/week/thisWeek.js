@@ -61,7 +61,7 @@ const FRESH_MS = 2 * 60 * 1000;
 const SWINGS_SHOWN = 5;
 const PARALLEL = 5;
 const isSleeperLeague = (l) => l && l.leagueId && !/^(manual|handoff)_/.test(l.leagueId);
-const REFRESH_ICON = (spin) => `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"${spin ? ' class="sync-spinner"' : ''}><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg>`;
+export const REFRESH_ICON = (spin) => `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"${spin ? ' class="sync-spinner"' : ''}><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg>`;
 // Short labelled lines, not one paragraph (owner, after the Thursday-night pass: on a phone it filled the screen).
 const TOOLTIP = [
     'Your matchup in every Sleeper league this week, from Sleeper\'s live scores.',
@@ -111,6 +111,8 @@ export function statLineOf(week, id, pos, state) {
 // Segments never break mid-phrase: "4 rush, 18 yds" wraps whole (a QB who runs is the longest line).
 const statLineHTML = (text) => (text ? `<span class="mls-stat-line">${text.split(' · ').map(t => `<span class="mls-stat-seg">${escapeHtml(t)}</span>`).join(' · ')}</span>` : '');
 export const weekStatsFor = (week) => weekStats.get(week) || null;
+// When the week's scores and stats were last loaded (ms), or null.
+export const weekLoadedAt = (week) => (view.loads.get(week) || {}).loadedAt || null;
 // The Lineup tab's rows (lineup/render): p = { id, pos, team }, for the app's current week. '' without a line.
 export function lineupStatLine(p) {
     const week = State.currentNflWeek;
