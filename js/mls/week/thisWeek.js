@@ -279,6 +279,12 @@ function autoSubbedEntry(l, entry, { week, season, games, past, playerMap = {} }
         statusOf: (id) => autoSubStatusOf(id, { week, games, past, playerMap }),
     });
 }
+// This week's matchups for league l with your entry's auto-subs counted, for the playoff chances (sim/playoffOdds.js).
+export function withMyAutoSubs(l, matchups) {
+    const mine = l && Array.isArray(matchups) ? matchups.find(e => e.roster_id === l.rosterId) : null;
+    const sub = autoSubbedEntry(l, mine, { week: State.currentNflWeek, season: State.currentNflSeason, games: State.gamesByTeam || {}, playerMap: cachedPlayerMap || {} });
+    return sub.applied.length ? matchups.map(e => (e === mine ? sub.entry : e)) : matchups;
+}
 // For the Lineup tab's player sheet (week/statSheet.js): what it can offer for one of your starters in the active league
 // this week, or null. Offered in a league with auto-subs (not Best Ball) for a starter in Sleeper's lineup with an injury
 // designation (Questionable and up), or one who's out, or one you already named a sub for. starters and the team come from

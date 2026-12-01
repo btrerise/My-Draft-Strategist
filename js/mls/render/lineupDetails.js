@@ -168,7 +168,8 @@ export function openLineupDetails(opener) {
     const id = String(p.id);
     const closed = openSheet({ title: p.name, body, opener, className: 'mls-details-sheet' });
     // The Auto-sub part (improvements F32), the same as the points' sheet's.
-    wireAutoSub([...document.querySelectorAll('.mls-details-sheet .sheet-body')].pop(), p);
+    const afterSub = wireAutoSub([...document.querySelectorAll('.mls-details-sheet .sheet-body')].pop(), p);
+    closed.then(() => afterSub(opener));
     document.querySelectorAll('.mls-details-sheet .mls-details-lock').forEach(btn => {
         btn.addEventListener('click', async () => {
             const mark = btn.dataset.mark;

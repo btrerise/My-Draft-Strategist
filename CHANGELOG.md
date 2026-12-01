@@ -241,7 +241,9 @@ What changed for users in each version of the two apps, in plain language. Newes
   list in the sheet that opens from his points on the Lineup tab (on a phone, also in his details, the button after his
   name), before his game too: pick the same player you set in
   Sleeper. The Scoreboard counts him once your starter is ruled out or his game ends without him, with **AUTO-SUB** after
-  the league's name. A one-time tip says where. Your opponents' auto-subs can't be counted: Sleeper doesn't share them.
+  the league's name, and the Roster tab's playoff picture counts him too. A one-time tip says where. Before kickoff, "This
+  lineup needs you" reminds you to set an auto-sub in Sleeper for a starter who may sit (Questionable, or an injured one
+  you kept in). Your opponents' auto-subs can't be counted: Sleeper doesn't share them.
 
 - **Players' stat lines.** A short box score in football terms: "22/31, 268 yds, 2 TD, 1 INT · 4 rush, 18 yds" for a QB,
   "7 rec, 94 yds, 1 TD (9 tgt)" for a pass catcher, field goals and extra points for a kicker, takeaways and points allowed

@@ -130,6 +130,9 @@ test.describe('Auto-subs you name', () => {
     test('before his game, a Questionable starter\'s sub waits; the league\'s one sub a week is then used', async ({ page }) => {
         const state = await setup(page);
         await lineupOf(page, 'Second Fixture League');
+        // The reminder before kickoff: a note (not a job) in This lineup needs you.
+        const note = page.locator('#optimalLineupContainer .lineup-needs-box .lineup-needs-item.is-autosub');
+        await expect(note).toHaveText(/^Justin.Jefferson is Questionable: set an auto-sub for him in Sleeper in case he sits$/);
         const btn = slot(page, 'Jefferson').locator('[data-action="openStatSheet"]');
         await expect(btn).toHaveAttribute('aria-label', 'Auto-sub for Justin Jefferson');
         await btn.click();
@@ -140,6 +143,9 @@ test.describe('Auto-subs you name', () => {
         await expect(sheet(page).locator('.mls-autosub-status')).toHaveText('Counts once Justin Jefferson is ruled out, or his game ends without him. If he plays, nothing changes.');
         await page.keyboard.press('Escape');
         await expect(page.locator('#lineupMatchupStrip .mls-autosub-badge')).toHaveCount(0);
+        // Named here, so the note goes; focus is back on his points.
+        await expect(note).toHaveCount(0);
+        await expect(btn).toBeFocused();
 
         // Lamb's sheet: the week's one sub is named for Jefferson.
         await slot(page, 'Lamb').locator('[data-action="openStatSheet"]').click();

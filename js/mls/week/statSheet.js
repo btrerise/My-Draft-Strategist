@@ -18,6 +18,8 @@ import { getLeagueScoringKey } from '../lineup/gameInfo.js';
 import { earlierGames } from './statLine.js';
 import { REFRESH_ICON, autoSubOffer, lineupStatLine, refreshThisWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
 import { setAutoSub } from './autoSubs.js';
+import { schedulePlayoffOdds } from '../sim/playoffOdds.js';
+import { renderLineupUI } from '../main.js';
 
 const parts = (line) => line.split(' · ');
 const segs = (line, sep) => parts(line).map(t => `<span class="mls-stat-seg">${escapeHtml(t)}</span>`).join(sep);
@@ -78,8 +80,19 @@ export function autoSubPartHTML(p) {
 }
 // Picking an auto-sub in the sheet whose body is `body`: saved for this league and week, then the Scoreboard (and the
 // Lineup tab's strip) and the part drawn again, with focus back on the same choice.
+// Returns a function for when the sheet has closed: a change redraws the Lineup tab (its "needs you" note for him goes)
+// and focus goes back to the redrawn opener.
 export function wireAutoSub(body, p) {
-    if (!body) return;
+    let changed = false;
+    const afterClose = (opener) => {
+        if (!changed || !document.getElementById('lineupTab')?.classList.contains('active')) return;
+        const action = opener && opener.dataset.action;
+        const focused = document.activeElement === opener;
+        renderLineupUI();
+        const again = [...document.querySelectorAll(`#lineupTab [data-action="${action}"]`)].find(b => b.dataset.id === String(p.id));
+        if (again && focused) again.focus({ preventScroll: true });
+    };
+    if (!body) return afterClose;
     const part = () => body.querySelector('[data-autosub]');
     body.addEventListener('change', (e) => {
         const input = e.target.closest('input[name^="mlsAutoSub-"]');
@@ -87,10 +100,14 @@ export function wireAutoSub(body, p) {
         if (!offer) return;
         setAutoSub(offer.league.leagueId, offer.season, offer.week, offer.starterId, input.value || null);
         renderThisWeek();
+        // The playoff chances count it too (F32).
+        schedulePlayoffOdds();
+        changed = true;
         if (part()) part().innerHTML = autoSubHTML(p, autoSubOffer(p.id));
         const again = part() && [...part().querySelectorAll('input[name^="mlsAutoSub-"]')].find(x => x.value === input.value);
         if (again) again.focus({ preventScroll: true });
     });
+    return afterClose;
 }
 const redrawAutoSub = (body, p) => { const el = body && body.querySelector('[data-autosub]'); if (el) el.innerHTML = autoSubHTML(p, autoSubOffer(p.id)); };
 
@@ -124,7 +141,8 @@ export function openStatSheet(opener) {
     const live = () => document.getElementById(listId);
     const root = () => (live() ? live().parentElement : null);
     const redrawNow = () => { const r = root(); if (r) { r.querySelector('[data-now]').innerHTML = nowHTML(); redrawAutoSub(r, p); } };
-    wireAutoSub([...document.querySelectorAll('.mls-statsheet-sheet .sheet-body')].pop(), p);
+    const afterSub = wireAutoSub([...document.querySelectorAll('.mls-statsheet-sheet .sheet-body')].pop(), p);
+    closed.then(() => afterSub(opener));
     // Refresh: the Scoreboard's own, forced (matchups and week stats together), then this week's part is drawn again.
     document.querySelector('.mls-statsheet-sheet .sheet-body')?.addEventListener('click', async (e) => {
         const btn = e.target.closest('[data-refresh]');
