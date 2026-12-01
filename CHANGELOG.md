@@ -15,6 +15,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Exported files have one name pattern.** Export Team saves `<draft name>_Team_MDS.png` (for example
+  `Dynasty_Mock_Team_MDS.png`) and the backup `MDS_Backup_2026_12_01.json`: letters, digits and underscores only.
+  Restore still accepts backups saved under the old names.
+
 - **A Settings page.** The set-once switches and the backup and reset buttons moved off the Dashboard to a new
   **Settings** page in the menu, below the Guide and T-Score: Highlight Stacks, Bye Week Warnings, T-Score Analytics, Collapse
   Player Cards, Show Player Headshots, Backup & Restore and Reset Controls. The Dashboard is shorter; the roster limits,
@@ -244,6 +248,14 @@ What changed for users in each version of the two apps, in plain language. Newes
   the league's name, and the Roster tab's playoff picture counts him too. A one-time tip says where. Before kickoff, "This
   lineup needs you" reminds you to set an auto-sub in Sleeper for a starter who may sit (Questionable, or an injured one
   you kept in). Your opponents' auto-subs can't be counted: Sleeper doesn't share them.
+
+- **Exported files have one name pattern.** Export Lineup saves `<league>_Week_9_Lineup_MLS.png`, Export Trade
+  `<league>_Week_9_Trade_MLS.png`, the Scoreboard's image `Week_9_Recap_MLS.png` and the backup
+  `MLS_Backup_2026_12_01.json`: letters, digits and underscores only. Restore still accepts backups saved under the old names.
+- **Export Trade credits FantasyCalc.** When the image shows market values fetched from FantasyCalc, "Market values:
+  FantasyCalc" sits at its foot.
+- **"To make it fair" rows are two lines on a phone.** A long name such as "Rhamondre Stevenson" stays whole on the
+  first line; "Fair · 2% their way", the value and Add share the second.
 
 - **Players' stat lines.** A short box score in football terms: "22/31, 268 yds, 2 TD, 1 INT · 4 rush, 18 yds" for a QB,
   "7 rec, 94 yds, 1 TD (9 tgt)" for a pass catcher, field goals and extra points for a kicker, takeaways and points allowed

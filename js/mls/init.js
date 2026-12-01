@@ -260,16 +260,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
 
     // --- STARTUP CLEANUP ---
 document.addEventListener('DOMContentLoaded', () => {
-    // One-time cleanup of KEYS.shared.sleeperLeagueId, a league-ID handoff from MDS that was
-    // never finished: nothing in either app ever wrote the key, but MLS used to read it here
-    // and auto-click Sync on page load. MDS hands off via KEYS.shared.handoffRoster instead (see
-    // checkForDraftStrategistHandoff). The key is off getMlsOwnedKeys() now, so Factory Reset
-    // can no longer clear a stale copy -- hence removing it directly. Idempotent, so it needs
-    // no "already migrated" flag; safe to delete once existing installs have loaded once.
-    try { localStorage.removeItem(KEYS.shared.sleeperLeagueId); } catch (e) {}
-
-    // Same for keys MLS no longer uses (RETIRED_KEYS in keys.js), so a leftover copy doesn't stay in
-    // this browser or ride along in every backup. Idempotent too.
+    // Keys MLS no longer uses (RETIRED_KEYS in keys.js), so a leftover copy doesn't stay in
+    // this browser or ride along in every backup. Idempotent.
     RETIRED_KEYS.mls.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
 
     // Tooltip tap/keyboard handling moved to js/shared/ui/tooltips.js, shared with MDS

@@ -536,13 +536,6 @@ The card named does the item in its own session; remove the line when it's done.
 - The Guide's second paragraphs have no gap (improvements N2, round 6): `class="step-desc mt-2"` in both apps' Guides
   meant a 0.5rem gap, but `.step-desc` (css/base.css) comes after `.mt-2` and sets all four margins, so it never
   applies. A fix (e.g. `.step-desc.mt-2 { margin-top: var(--space-2); }`) re-takes both apps' Guide screenshots.
-- One naming pattern for exported files (owner, improvements S22 round 4). The Scoreboard's is
-  `Week_7_Recap_My_Lineup_Strategist.png` (what, when, then the app's full name); the others predate it:
-  `My_Draft_Strategist_Team.png` (js/mds/export.js), `My_Lineup_Strategist.png` (Export Lineup) and
-  `My_Trade_Lineup_Strategist.png` (Export Trade, both js/mls/trade/export.js), and the backups'
-  `my-draft-strategist-backup-<date>.json` / `my-lineup-strategist-backup-<date>.json`. Pick one pattern (e.g. the league
-  or draft name, then the thing, then the app: `How_I_Met_Your_Punter_Lineup_My_Lineup_Strategist.png`) and update the
-  specs that check names (export-flex, export-numerals, mls-mvp-lvp, backup).
 - Draft Strategist's setup checklist doesn't say when rankings or ADP are stale; `getSetupState()` in
   `js/mds/setupGuide.js` would read `State.rankingsMeta.updatedAt` / `State.adpMeta.updatedAt` (8B).
 - After saving from Draft Strategist's upload preview, the unclosed-quote error toast still shows, though the
@@ -553,5 +546,3 @@ The card named does the item in its own session; remove the line when it's done.
 - `weekly-success-feedback` keeps its Lineup Strategist name; rename it if Draft Strategist ever uses the blue
   variant (8B). `analyzeRankingsFile` lives in `js/mls/scout/waivers.js`; if Draft Strategist needs it, pass in
   MLS's inputs rather than importing `js/mls/` from `js/shared/` (8C).
-- `shared_sleeper_league_id`'s cleanup line in `js/mls/init.js` can go any time (keep its `keys.js` entry); see
-  the bridging-code table in LOG 10B for what else only exists for old installs and why most of it stays.

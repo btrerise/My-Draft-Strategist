@@ -5,6 +5,7 @@ import { State } from './state.js';
 import { isMdsOwnedKey, isMdsOwnedOrLegacyKey } from '../shared/storage/keys.js';
 import { renameLegacyKeys, keepKeyNamesMarker } from '../shared/storage/keyMigration.js';
 import { showToast } from '../shared/ui/toast.js';
+import { backupFileName } from '../shared/exportName.js';
 import { showConfirm } from '../shared/ui/confirm.js';
 
     // --- BACKUP & RESTORE ---
@@ -44,7 +45,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `my-draft-strategist-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = backupFileName('MDS');
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

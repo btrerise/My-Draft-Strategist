@@ -3,6 +3,8 @@
 import { ensureHtml2Canvas } from '../shared/ui/scriptLoader.js';
 import { useProportionalDigits, EXPORT_WINDOW, fitClonedPseudoElements } from '../shared/ui/exportImage.js';
 import { showToast } from '../shared/ui/toast.js';
+import { exportFileName } from '../shared/exportName.js';
+import { getActiveDraft } from './state.js';
 
 // html2canvas draws the image at this scale; the flex labels' canvases below match it so they stay sharp.
 const EXPORT_SCALE = 2;
@@ -122,7 +124,7 @@ async function drawFlexLabelsOnCanvas(clonedDoc) {
             });
 
             const link = document.createElement('a');
-            link.download = `My_Draft_Strategist_Team.png`; 
+            link.download = exportFileName({ name: (getActiveDraft() || {}).name, thing: 'Team', app: 'MDS' }); 
             link.href = canvas.toDataURL('image/png'); 
             link.click();
         } catch (err) {

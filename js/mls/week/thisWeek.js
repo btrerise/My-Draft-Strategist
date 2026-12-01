@@ -56,6 +56,7 @@ import {
 } from './scoreboard.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { schedulePlayoffOdds } from '../sim/playoffOdds.js';
+import { exportFileName } from '../../shared/exportName.js';
 
 const FRESH_MS = 2 * 60 * 1000;
 // How many matchups "Still in play" lists before "Show all".
@@ -1293,8 +1294,7 @@ export async function exportScoreboard() {
             }
         });
         const link = document.createElement('a');
-        // The week and the app's full name (owner, round 4). The other exports' names differ; a follow-up in docs/TESTING.md.
-        link.download = `Week_${data.week}_Recap_My_Lineup_Strategist.png`;
+        link.download = exportFileName({ week: data.week, thing: 'Recap', app: 'MLS' });
         link.href = canvas.toDataURL('image/png');
         link.click();
     } catch (err) {
