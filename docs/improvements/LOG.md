@@ -115,6 +115,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S56 | LOG.md | S56 — Don't start: keep a player on the bench without a pile of locks
 - S57 | LOG.md | S57 — Players' stat lines: live while games are on, final after
 - F14 | LOG.md | F14 — Lineup Strategist polish: one file-name pattern, the credit on Export Trade, "To make it fair" on phones
+- K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 
 ## F23 — The flash when tapping things on phones
 
@@ -1501,3 +1502,47 @@ from `js/mls/init.js` (its `keys.js` entry stays). Both Open follow-ups removed 
 mls-trade-impact, backup; credit and two-line rows in mls-trade-fair. No screenshot baseline shows these rows or images.
 
 **Left over.** Nothing. `boot.js`'s hand-spelled rescue backup name is checked against the helper in `exportName.test.mjs`.
+
+## K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
+
+K1's stage 2 (`docs/improvements/support.md`, sections 2 and 3). Branch `claude/final-week-support-ask-77hrrn`, from main
+at 607604e (K2 merged). `CACHE_NAME` v2.10.33.
+
+**User-visible effect.** Once a season, a small card appears under the Scoreboard's Week Recap once the week is Final:
+heart, "Week N is final. Glad it helped." (a week with more wins than losses; else "On to next week."), two sentences,
+**Support on Ko-fi**, **Share with your league**, **Maybe later**, **I already chipped in** and a × (= Maybe later). It
+stays up until answered, never as a modal or toast. It never shows while Provisional, for a past week from the arrows or
+`?week=`, from 3 hours before the kickoff of any game with one of your starters (all synced leagues) until that game is
+final, or without kickoff data. After your championship week one thank-you card ("That's a wrap on the season.") can
+follow. The Guide's "About this project" has the line "Once a season, after a week goes final, a small card may ask too."
+
+**Rules** (`js/shared/support/askRules.js`, pure, `tests/unit/askRules.test.mjs`): first ask on the 2nd distinct Final week
+this season (3 from 2027, `finalWeeksNeeded`), weeks 4 to the season's end, one ask a season (the card's first showing
+is the ask), Maybe later or × snoozes 30 days, chipped in is forever (kept across seasons), Ko-fi counts as asked,
+thank-you once if the last ask was 30+ days ago (an ask never follows within 30 days). Draft's rules are in too
+(15 Jul to 15 Sep, after a completed draft, 2 asks a season 15 days apart, 15-day snooze, `recordDraftComplete`), so K6
+only needs its page: `shouldAsk(state, now, { app: 'mds', moment: 'draftComplete', momentId: draftId, quiet, season })`.
+
+**Decisions made here.**
+- *Championship week* is `league.lastWeek`, which sync already saves (`seasonLastWeek`: `playoff_week_start` plus a round
+  per halving of `playoff_teams`, else 17), the latest across leagues. `league.playoffs` is null once the regular season
+  is over and sync keeps no league `status`, so neither could be used. Week >= that, seen Final, is the thank-you.
+- Unknown game state (no ESPN state for a starter's team) counts as over 6 hours after kickoff, so one missing state
+  can't hide the card for good. No kickoff data: quiet. No starters known (Sleeper's lineup for the new week not
+  filled yet): every game counts.
+- The card is its own `#supportAskCard` after `#thisWeekCard` (the recap card is redrawn whole), drawn by
+  `js/mls/week/supportAsk.js` from `renderThisWeek`. Waiver Wire (Auto-Find, Scan Past) and Trade Analyzer runs are
+  counted in `main.js`'s `autoFindWaiverUpgrades` / `runScout`; Top Available isn't a run, so it isn't counted.
+- Umami: `Ko-fi`, `Maybe later`, `Chipped in` and `Share` by attribute (`where` = `ask-final` or `thanks`); `Ask shown`
+  is a `umami.track` call the first time the card is recorded as shown. The Guide's Visitor Counts line mentions it.
+
+**Where.** `js/mls/week/supportAsk.js` (new), `thisWeek.js` (one call), `main.js` (three actions, two counters),
+`lineup/index.html` (the section, the Guide line), `css/mls.css`, `keys.js` (`KEYS.mls.supportAsk`, so Backup carries it
+and Factory Reset clears it), `sw.js` (both files, CACHE_NAME), CHANGELOG.
+
+**Tests.** `tests/unit/askRules.test.mjs`; `tests/mls-support-ask.spec.mjs` (Tuesday fixture: shown after the 2nd Final
+week, title by result, not after the 1st, not before week 4, not Provisional, not in the quiet window or without kickoff
+times, not on a past week, other tabs, each button surviving a reload, Share, the thank-you). No screenshot fixture
+reaches week 4 Final, so no baseline changes.
+
+**Left over.** K6 (Draft's moment). A Sunday-crunch check beyond the quiet window isn't needed: Final means every game is over.

@@ -30,6 +30,7 @@ import { getByeWeek } from '../../shared/data/byes.js';
 import { mdsFetch } from '../../shared/net.js';
 import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperMatchups, getSleeperPlayerMap } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
+import { syncSupportAsk } from './supportAsk.js';
 import { State, parseEspnScoreboard, refreshGameTimes } from '../state.js';
 import { isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { fantasyPosition } from '../constants.js';
@@ -684,6 +685,7 @@ function tileOrder(rows, started, final, ctx) {
 export function renderThisWeek() {
     const m = buildModel();
     renderScoreboard(m);
+    syncSupportAsk(m);
     const home = m.ctx.chosen ? buildModel(weekCtx({ scoreboard: false })) : m;
     renderSummaryLine(home);
     renderMatchupStrip(home);

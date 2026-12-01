@@ -1100,6 +1100,8 @@
 <div id="scoreboardTab" class="tab-content">
     <h2 class="sr-only">Scoreboard</h2>
     <section id="thisWeekCard" class="settings-card mls-week" aria-label="This week's matchups"></section>
+    <!-- The Final-week ask and the season thank-you (improvements K4, js/mls/week/supportAsk.js): hidden unless the rules say so. -->
+    <section id="supportAskCard" class="mls-support-ask" aria-labelledby="supportAskTitle" hidden></section>
     <!-- Reads out the week the Scoreboard's arrows land on (improvements S28); outside the card, which is redrawn whole. -->
     <div id="scoreboardWeekAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <!-- Credit for the idea of the root-for board (improvements S27, owner's choice): one muted line, like the version line. -->
@@ -1707,7 +1709,8 @@
                 <p>I build My Draft Strategist and Lineup Strategist on my own, for fun, in my spare time.<br>
                 There are no ads, nothing is locked, and your leagues and rankings stay in this browser.<br>
                 Tips pay for the domain and the odd late night, and sharing the site with your league helps just as much.<br>
-                Thanks for using it. I hope it helps you as much as it helps me!</p>
+                Thanks for using it. I hope it helps you as much as it helps me!<br>
+                Once a season, after a week goes final, a small card may ask too.</p>
                 <div class="support-actions">
                     <a href="https://ko-fi.com/btrerise" target="_blank" rel="noopener noreferrer" class="btn btn-primary kofi-btn" data-umami-event="Ko-fi" data-umami-event-where="guide">
                         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>
@@ -1863,7 +1866,7 @@
                 <h4 class="step-title"><span class="step-num blue-step">12</span> Backup, Restore & Reset</h4>
                 <p class="step-desc">Your leagues, rankings, and settings are stored in this browser only. Under <strong class="text-main">Settings</strong> in the menu, use <strong class="text-main">Export Backup</strong> to download everything as a file and <strong class="text-main">Import Backup</strong> to restore it on this or another device or browser. The <strong class="text-main">Danger Zone</strong> has a Factory Reset that erases all of your saved leagues, rankings, and settings, which is handy when starting a new season. My Draft Strategist data is not affected.</p>
                 <ul class="guide-list">
-                    <li><strong class="text-main">Visitor Counts:</strong> To see how many people use it, the site counts visits with <strong class="text-main">Umami</strong>, without cookies: the page opened, the site that linked to it, and the browser, device type, screen size, language and rough location (country and city). Nothing that identifies you is kept, and your leagues, rankings and Sleeper username are never sent. Taps on the Support on Ko-fi and Share buttons, the tabs and the main buttons (such as Sync, Optimize or Export) are counted too: only which one was tapped, and where, never anything from your leagues or drafts. <a href="?nocount=1" data-nocount-link>Don't count this device</a></li>
+                    <li><strong class="text-main">Visitor Counts:</strong> To see how many people use it, the site counts visits with <strong class="text-main">Umami</strong>, without cookies: the page opened, the site that linked to it, and the browser, device type, screen size, language and rough location (country and city). Nothing that identifies you is kept, and your leagues, rankings and Sleeper username are never sent. Taps on the Support on Ko-fi and Share buttons (and when the Final-week card is shown, with its buttons), the tabs and the main buttons (such as Sync, Optimize or Export) are counted too: only which one was tapped, and where, never anything from your leagues or drafts. <a href="?nocount=1" data-nocount-link>Don't count this device</a></li>
                 </ul>
             </div>
 
