@@ -10,6 +10,7 @@ import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
+import { lineupPointsHTML } from '../week/thisWeek.js';
 import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
 import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
@@ -926,7 +927,7 @@ import { refreshThisWeek } from '../main.js';
                         </div>
                     </div>
                     <div class="mls-row-actions">
-                        ${getPlayerPointsHTML(p)}
+                        ${lineupPointsHTML(p, getPlayerPointsHTML(p))}
                         <button class="mls-btn-sm btn-secondary swap-btn" data-action="initiateSwap" data-id="${p.id}" aria-label="${State.swapSourceId === p.id ? `Cancel swap of ${escapeHtml(p.name)}` : `Swap ${escapeHtml(p.name)}`}">${State.swapSourceId === p.id ? SWAP_CANCEL_HTML : '⇄'}</button>
                         ${lockControl}
                     </div>
@@ -1010,8 +1011,8 @@ import { refreshThisWeek } from '../main.js';
                     ? `<button class="mls-btn-sm lock-btn mls-row-lock" style="background:none; cursor:pointer; padding:0 4px;" data-action="toggleLock" data-id="${p.id}" aria-label="${dontLabel}" title="Don't start this week: tap to let him start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--avoid-border);">${DONT_START_PATH}</svg></button>`
                     : '';
                 const rowActions = p.isTaxi
-                    ? getPlayerPointsHTML(p)
-                    : `${getPlayerPointsHTML(p)}
+                    ? lineupPointsHTML(p, getPlayerPointsHTML(p))
+                    : `${lineupPointsHTML(p, getPlayerPointsHTML(p))}
                         <button class="mls-btn-sm btn-secondary swap-btn" data-action="initiateSwap" data-id="${p.id}" aria-label="${State.swapSourceId === p.id ? `Cancel swap of ${escapeHtml(p.name)}` : `Swap ${escapeHtml(p.name)}`}">${State.swapSourceId === p.id ? SWAP_CANCEL_HTML : '⇄'}</button>${dontControl}`;
                 const benchLead = isDont ? leadLockMarkup('dont', p.id, dontLabel) : '';
 

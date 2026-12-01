@@ -113,6 +113,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S51 | LOG.md | S51 — Your record and place on the Dashboard, and a Competing / Rebuilding badge
 - S53 | LOG.md | S53 — "I'm competing this year" is easier to find
 - S56 | LOG.md | S56 — Don't start: keep a player on the bench without a pile of locks
+- S57 | LOG.md | S57 — Players' stat lines: live while games are on, final after
 
 ## F23 — The flash when tapping things on phones
 
@@ -1441,3 +1442,37 @@ new week, roster leave, details sheet); unit tests in `waiverScanner.test.mjs`.
 **Screenshots** (re-taken by CI's Update screenshots job): `desktop|phone/mls-league-guide`, because the Guide's Lineup steps gained the Don't start sentence (reworded in round 2, so re-taken twice). `CACHE_NAME` v2.10.30.
 
 **Left over.** A Don't start button on unmarked bench rows, if wanted. Full suite not run (it runs at the pull request).
+
+## S57 — Players' stat lines: live while games are on, final after
+
+From the owner, 2026-11-30: "Show player stat lines (while games are live would be great, but waiting until games are finished is fine)."
+
+**User-visible effect.** A muted box-score line: "22/31, 268 yds, 2 TD, 1 INT · 4 rush, 18 yds" (QB), "7 rec, 94 yds, 1 TD (9 tgt)"
+(WR/TE), "4/5 FG, long 44 · 1/1 XP" (K), "2 INT, 3 sacks · 30 pts allowed" (DEF).
+- **Player Scoreboard rows:** inline under the meta line; its parts wrap whole.
+- **Lineup tab:** rows keep their old height. A player with a line has his points as a button (small chevron) opening a **stat
+  sheet**: the box score by part with his points beside it ("so far" while live), "as of 6:30 PM" and its own Refresh (the
+  Scoreboard's, forced; gone once his game is final), then his last three games played. Points are the league's own (this week
+  from the loaded matchup, earlier weeks from that week's matchups), else Sleeper's total for the league's format.
+- Refresh updates them while games are on. None before his game or without a box score; none (no toast, no console error)
+  when stats fail. Same line in every league.
+
+**Owner's decisions.** Scoreboard and Lineup, not MVP/LVP lines or the Final Window; Refresh only, no timer. Inline lines made
+Lineup rows taller, so a side sheet from the points (Scoreboard stays inline) holding this week's points and the last three
+games; the Guide's Lineup steps say where to tap (no first-use tip). A **full season log** later.
+
+**What changed.**
+- `js/mls/week/statLine.js` (new, pure): `formatStatLine(stats, pos)`, `earlierGames`. Keys: QB/RB/WR/TE `pass_cmp pass_att pass_yd
+  pass_td pass_int`, `rush_att rush_yd rush_td`, `rec rec_tgt rec_yd rec_td`, `fum_lost`; K `fgm fga fgm_lng xpm xpa`; DEF (keyed
+  by team code) `int sack fum_rec def_td def_st_td safe blk_kick pts_allow`. S37 can reuse it.
+- `js/mls/week/statSheet.js` (new): the sheet. `thisWeek.js` reads the Scoreboard's `weekStats` and redraws the Lineup once
+  when stats land; `render/lineup.js`: the points button; `shared/api/sleeperStats.js`: `getPastWeekStats` (IndexedDB copy of a
+  finished week). No new key. `css/mls.css`, `sw.js` v2.10.31, `CHANGELOG.md`. No badge, so no legend line.
+- **Screenshots:** `desktop|phone/mls-league-guide.png`, re-taken by CI (03377c2) for the Guide sentence; only it differs.
+
+**Tests.** `tests/unit/statLine.test.mjs`; `tests/mls-stat-lines.spec.mjs` (Scoreboard live / finished / before the game,
+Refresh, Lineup rows and sheet, Refresh and focus, Final, no earlier game, failed stats).
+
+**Left over.** (1) **Full season log** in the sheet: about 17 weeks x 500 KB first time, kept per week in IndexedDB; load in the
+background and keep only the stat keys shown (a storage decision); maybe a full player stat sheet card. (2) An earlier game's
+points fall back to Sleeper's standard total when he wasn't on your roster that week; mark it or leave it (owner to decide).
