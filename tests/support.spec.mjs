@@ -140,7 +140,9 @@ test.describe('Ko-fi and Share', () => {
             await expect(note.getByRole('heading', { name: 'About this project' })).toBeVisible();
             await expect(note).toContainText('I build My Draft Strategist and Lineup Strategist on my own, for fun, in my spare time.');
             await expect(note).toContainText('Thanks for using it. I hope it helps you as much as it helps me!');
-            expect(await note.locator('p br').count()).toBe(3); // one sentence (or pair) per line
+            // Lineup Strategist has a fourth line (K4): the Final-week card.
+            if (p.app === 'mls') await expect(note).toContainText('Once a season, after a week goes final, a small card may ask too.');
+            expect(await note.locator('p br').count()).toBe(p.app === 'mls' ? 4 : 3); // one sentence (or pair) per line
             // The first thing in the Guide's steps (after Lineup Strategist's welcome line).
             expect(await page.evaluate(() => document.querySelector('#guideTab .guide-step').compareDocumentPosition(document.querySelector('#guideTab .about-project')) & Node.DOCUMENT_POSITION_PRECEDING)).toBeTruthy();
             const kofi = note.getByRole('link', { name: 'Support on Ko-fi' });
@@ -149,7 +151,7 @@ test.describe('Ko-fi and Share', () => {
             await note.getByRole('button', { name: 'Share with your league' }).click();
             await expect.poll(() => page.evaluate(() => window.__shared.map(d => d.url))).toEqual([p.url]);
             // The Visitor Counts line says the taps are counted.
-            await expect(page.locator('#guideTab')).toContainText('Taps on the Support on Ko-fi and Share buttons, the tabs and the main buttons');
+            await expect(page.locator('#guideTab')).toContainText(/Taps on the Support on Ko-fi and Share buttons( \(and when the Final-week card is shown, with its buttons\))?, the tabs and the main buttons/);
         });
 
         test(`${p.name}: the Dashboard foot has our button and Share in place of Ko-fi's badge`, async ({ page }) => {

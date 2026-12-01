@@ -249,6 +249,13 @@ What changed for users in each version of the two apps, in plain language. Newes
   lineup needs you" reminds you to set an auto-sub in Sleeper for a starter who may sit (Questionable, or an injured one
   you kept in). Your opponents' auto-subs can't be counted: Sleeper doesn't share them.
 
+- **A small, polite ask once a season.** After the second week you've seen go Final (the third from 2027), from week 4
+  to the end of your season, a card under the Scoreboard's recap says "Week 9 is final. Glad it helped." (or "On to next
+  week.") with Support on Ko-fi, Share with your league, Maybe later and I already chipped in. It shows once a season,
+  never while the week is Provisional, never from 3 hours before a kickoff of one of your starters until that game is
+  over, and never for a past week. Maybe later (or the ×) keeps it away for 30 days; I already chipped in, for good on
+  this device. One thank-you follows your championship week. It's a card in the page, never a pop-up. The Guide's
+  "About this project" says so; Backup carries the answer and Factory Reset clears it.
 - **Exported files have one name pattern.** Export Lineup saves `<league>_Week_9_Lineup_MLS.png`, Export Trade
   `<league>_Week_9_Trade_MLS.png`, the Scoreboard's image `Week_9_Recap_MLS.png` and the backup
   `MLS_Backup_2026_12_01.json`: letters, digits and underscores only. Restore still accepts backups saved under the old names.

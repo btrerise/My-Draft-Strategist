@@ -76,6 +76,7 @@ import './scout/waiverInsights.js';
 import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
 import { delegate } from '../shared/ui/delegate.js';
 import { shareSite } from '../shared/ui/share.js';
+import { countSupportRun, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 
 // Re-exported for the modules that evaluate before the ones these live in (refactor 3E, moved here
@@ -118,6 +119,10 @@ const clickActions = {
     toggleDrawer() { toggleDrawer(); },
     // "Share this site" (drawer), "Share with your league" (Guide note, Dashboard foot): improvements K2
     shareSite() { shareSite(this.dataset.share); },
+    // The Final-week ask's buttons (improvements K4)
+    supportAskLater() { supportAskLater(); },
+    supportAskChipped() { supportAskChipped(); },
+    supportAskKofi() { supportAskKofi(); },
     navigateFromDrawer() { navigateFromDrawer(this.dataset.tab); },
     showTab() { showTab(this.dataset.tab); },
     sendTestStarterAlert() { sendTestStarterAlert(); }, // Advanced Settings, Starter Alerts (improvements N2)
@@ -284,10 +289,10 @@ const clickActions = {
     setTopAvailableView() { setTopAvailableView(this.dataset.view); },
     clearWaiverScout() { document.getElementById('waiverInput').value=''; document.getElementById('waiverOutput').innerHTML=''; },
     setWaiverCompare() { setWaiverCompare(this.dataset.compare); },
-    autoFindWaiverUpgrades() { autoFindWaiverUpgrades(this); },
+    autoFindWaiverUpgrades() { countSupportRun('waiver'); autoFindWaiverUpgrades(this); },
     setWaiverScope() { setWaiverScope(this.dataset.scope); },
     setWaiverIntent() { setWaiverIntent(this.dataset.intent); },
-    runScout() { runScout(this.dataset.scoutType, { button: this }); },
+    runScout() { if (this.dataset.scoutType === 'trade' || this.dataset.scoutType === 'waiver') countSupportRun(this.dataset.scoutType); runScout(this.dataset.scoutType, { button: this }); },
     scoutGoToLeague() { scoutGoToLeague(this.dataset.leagueId); },
     clearBuyInput() { clearTradeSide('get'); },
     clearSellInput() { clearTradeSide('give'); },
