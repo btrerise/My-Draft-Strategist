@@ -2939,6 +2939,8 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .mls-pts-btn { display: inline-flex; align-items: center; gap: 2px; color: inherit; font: inherit; cursor: pointer; }
 .mls-pts-more { flex: none; color: var(--text-muted); }
 .mls-statsheet-h { margin: 0.9rem 0 0.35rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-muted); }
+.mls-statsheet-hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+.mls-statsheet-hrow .mls-statsheet-h { margin-right: 0; }
 .mls-statsheet-now { margin: 0; font-size: 1rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .mls-statsheet-games { list-style: none; margin: 0; padding: 0; }
 .mls-sg { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.9rem; font-variant-numeric: tabular-nums; }

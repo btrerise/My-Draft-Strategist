@@ -93,6 +93,8 @@ test.describe('Players\' stat lines', () => {
         const sheet = page.locator('.mls-statsheet');
         await expect(sheet).toBeVisible();
         await expect(sheet.locator('.mls-statsheet-now')).toContainText('7 rec, 94 yds, 1 TD (9 tgt)');
+        // His points so far this week, on this league's scoring (the fixture's week 2 stats), live so "so far".
+        await expect(sheet.locator('.mls-statsheet-pts')).toContainText(/\d+\.\d\s*pts so far/);
         // Week 1 is his one earlier game, with its points on this league's scoring.
         await expect(sheet.locator('.mls-sg')).toHaveCount(1);
         await expect(sheet.locator('.mls-sg').first()).toContainText('Wk 1');

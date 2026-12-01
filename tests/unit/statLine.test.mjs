@@ -75,3 +75,7 @@ test('earlier games: stops loading once the sheet is closed', async () => {
     assert.equal(loads, 1);
     assert.deepEqual(games, []);
 });
+test('earlier games: the league\'s own points win over Sleeper\'s total, which fills in when there are none', async () => {
+    const games = await earlierGames({ id: '7', pos: 'WR' }, { ...base, week: 5, pointsFor: async (w) => (w === 4 ? 19.5 : null) });
+    assert.deepEqual(games.map(g => [g.week, g.points]), [[4, 19.5], [2, 8.5], [1, 6]]);
+});

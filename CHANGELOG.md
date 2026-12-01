@@ -238,8 +238,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Players' stat lines.** A short box score in football terms: "22/31, 268 yds, 2 TD, 1 INT · 4 rush, 18 yds" for a QB,
   "7 rec, 94 yds, 1 TD (9 tgt)" for a pass catcher, field goals and extra points for a kicker, takeaways and points allowed
   for a defense. On the Scoreboard's Player rows it sits under the points. On the Lineup tab, tap a player's points (a small
-  arrow marks them) to open his stat sheet: this week's box score by part, then his last three games played with the line
-  and points on that league's scoring. They update with the Scoreboard's Refresh while games are on and are final once the
+  arrow marks them) to open his stat sheet: his points, this week's box score by part, then his last three games played, with his points
+  in that league's own scoring. They update with the Scoreboard's Refresh while games are on and are final once the
   games end. Nothing before a player's game, and nothing if Sleeper's stats don't load. The same line in every league.
 
 - **Don't start.** Keep a player on your bench this week without locking everyone who'd start in his place. Press and hold a
