@@ -235,6 +235,13 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Auto-subs count on the Scoreboard.** Sleeper swaps in the auto-sub you set when your starter is inactive, but the
+  scores it shares don't show the swap, so the Scoreboard counted your inactive starter's 0 and could show a loss you'd
+  won. In a league with auto-subs on, a starter with an injury tag (or one who didn't play) now has a short **Auto-sub**
+  list in the sheet that opens from his points on the Lineup tab, before his game too: pick the same player you set in
+  Sleeper. The Scoreboard counts him once your starter is ruled out or his game ends without him, with **AUTO-SUB** after
+  the league's name. A one-time tip says where. Your opponents' auto-subs can't be counted: Sleeper doesn't share them.
+
 - **Players' stat lines.** A short box score in football terms: "22/31, 268 yds, 2 TD, 1 INT · 4 rush, 18 yds" for a QB,
   "7 rec, 94 yds, 1 TD (9 tgt)" for a pass catcher, field goals and extra points for a kicker, takeaways and points allowed
   for a defense. On the Scoreboard's Player rows it sits under the points. On the Lineup tab, tap a player's points (a small

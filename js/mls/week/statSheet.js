@@ -16,7 +16,8 @@ import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
 import { getLeagueScoringKey } from '../lineup/gameInfo.js';
 import { earlierGames } from './statLine.js';
-import { REFRESH_ICON, lineupStatLine, refreshThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
+import { REFRESH_ICON, autoSubOffer, lineupStatLine, refreshThisWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
+import { setAutoSub } from './autoSubs.js';
 
 const parts = (line) => line.split(' · ');
 const segs = (line, sep) => parts(line).map(t => `<span class="mls-stat-seg">${escapeHtml(t)}</span>`).join(sep);
@@ -41,10 +42,38 @@ function pointsNow(p, league, week) {
     return mine && typeof mine[key] === 'number' ? mine[key] : null;
 }
 
+// --- Auto-sub (improvements F32) ---
+// For one of your Sleeper starters with an injury tag (or who's out) in a league with auto-subs: pick the auto-sub you
+// set in Sleeper, and the Scoreboard counts him once the starter is out (autoSubOffer, week/thisWeek.js; the rules in
+// week/autoSubs.js). One radio list: None and the bench players who fit his slot.
+function autoSubHTML(p, offer) {
+    if (!offer) return '';
+    const byId = new Map(offer.candidates.map(c => [c.id, c]));
+    const pick = offer.pick && byId.get(offer.pick);
+    const others = Object.keys(offer.picks).filter(k => k !== offer.starterId);
+    const full = !offer.pick && others.length >= offer.max;
+    const him = escapeHtml(p.name);
+    let status;
+    if (offer.pick && !pick) status = 'The player you named is no longer on your bench, so nothing is counted.';
+    else if (pick && offer.status === 'out') status = `<strong>Counted:</strong> the Scoreboard has ${escapeHtml(pick.name)}${pick.points != null ? `'s ${pick.points.toFixed(1)}` : ''} in place of ${him}.`;
+    else if (pick && offer.status === 'played') status = `<strong>Not counted:</strong> ${him} played, so Sleeper keeps him in.`;
+    else if (pick) status = `Counts once ${him} is ruled out, or his game ends without him. If he plays, nothing changes.`;
+    else if (full) status = `Your league allows ${offer.max} auto-sub${offer.max === 1 ? '' : 's'} a week, and you've named ${others.length === 1 ? 'one' : 'them'} for another starter. Clear ${others.length === 1 ? 'it' : 'one'} there to pick one here.`;
+    else status = `Sleeper swaps in the auto-sub you set there when ${him} is inactive, but the scores it shares don't show the swap. Pick the same player here and the Scoreboard counts him.`;
+    const name = `mlsAutoSub-${escapeHtml(offer.starterId)}`;
+    const opt = (value, label, extra, disabled) => `<label class="mls-autosub-opt${disabled ? ' is-disabled' : ''}"><input type="radio" name="${name}" value="${escapeHtml(value)}"${(offer.pick || '') === value ? ' checked' : ''}${disabled ? ' disabled' : ''}><span class="mls-autosub-name">${label}</span>${extra}</label>`;
+    const rows = [opt('', 'None', '', false), ...offer.candidates.map(c => opt(c.id, escapeHtml(c.name),
+        `<span class="mls-autosub-meta"><span class="mls-plain-pos pos-text-${escapeHtml(String(c.pos || '').toLowerCase())}">${escapeHtml(c.pos || '')}</span>${c.team ? ` <span class="badge">${escapeHtml(c.team)}</span>` : ''}${c.points != null && c.points !== 0 ? ` <span class="mls-autosub-pts">${c.points.toFixed(1)}</span>` : ''}</span>`, full))];
+    return `<h3 class="mls-statsheet-h">Auto-sub</h3>
+    <p class="mls-autosub-status">${status}</p>
+    <fieldset class="mls-autosub-list"><legend class="sr-only">Your auto-sub for ${him} in Sleeper</legend>${rows.join('')}</fieldset>
+    <p class="mls-autosub-note">Your opponent's auto-subs aren't counted: Sleeper doesn't share them.</p>`;
+}
+
 // data-action="openStatSheet" (js/mls/main.js), on the points button of a Lineup row.
 export function openStatSheet(opener) {
     const p = opener && findPlayer(opener.dataset.id);
-    if (!p || !lineupStatLine(p)) return Promise.resolve();
+    if (!p || (!lineupStatLine(p) && !autoSubOffer(p.id))) return Promise.resolve();
     const week = State.currentNflWeek, season = State.currentNflSeason;
     const league = getActiveLeague();
     const key = league ? getLeagueScoringKey(league) : 'pts_half_ppr';
@@ -65,12 +94,25 @@ export function openStatSheet(opener) {
     };
     const earlierHTML = () => (earlier.length
         ? `<h3 class="mls-statsheet-h">Earlier games</h3><ul class="mls-statsheet-games">${earlier.map(gameRow).join('')}</ul>` : '');
-    const body = `<div class="mls-statsheet"><div data-now aria-live="polite">${nowHTML()}</div><div id="${listId}" data-earlier></div></div>`;
+    const body = `<div class="mls-statsheet"><div data-now aria-live="polite">${nowHTML()}</div><div class="mls-autosub" data-autosub>${autoSubHTML(p, autoSubOffer(p.id))}</div><div id="${listId}" data-earlier></div></div>`;
     const closed = openSheet({ title: p.name, body, opener, className: 'mls-details-sheet mls-statsheet-sheet' });
 
     const live = () => document.getElementById(listId);
     const root = () => (live() ? live().parentElement : null);
-    const redrawNow = () => { const r = root(); if (r) r.querySelector('[data-now]').innerHTML = nowHTML(); };
+    const redrawSub = () => { const r = root(); if (r) r.querySelector('[data-autosub]').innerHTML = autoSubHTML(p, autoSubOffer(p.id)); };
+    const redrawNow = () => { const r = root(); if (r) r.querySelector('[data-now]').innerHTML = nowHTML(); redrawSub(); };
+    // Picking an auto-sub: saved for this league and week, then the Scoreboard (and the Lineup tab's strip) and this part
+    // drawn again, with focus back on the same choice.
+    document.querySelector('.mls-statsheet-sheet .sheet-body')?.addEventListener('change', (e) => {
+        const input = e.target.closest('input[name^="mlsAutoSub-"]');
+        const offer = input && autoSubOffer(p.id);
+        if (!offer) return;
+        setAutoSub(offer.league.leagueId, offer.season, offer.week, offer.starterId, input.value || null);
+        renderThisWeek();
+        redrawSub();
+        const again = root() && [...root().querySelectorAll('input[name^="mlsAutoSub-"]')].find(x => x.value === input.value);
+        if (again) again.focus({ preventScroll: true });
+    });
     // Refresh: the Scoreboard's own, forced (matchups and week stats together), then this week's part is drawn again.
     document.querySelector('.mls-statsheet-sheet .sheet-body')?.addEventListener('click', async (e) => {
         const btn = e.target.closest('[data-refresh]');

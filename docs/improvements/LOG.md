@@ -114,6 +114,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S53 | LOG.md | S53 — "I'm competing this year" is easier to find
 - S56 | LOG.md | S56 — Don't start: keep a player on the bench without a pile of locks
 - S57 | LOG.md | S57 — Players' stat lines: live while games are on, final after
+- F32 | LOG.md | F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
 
 ## F23 — The flash when tapping things on phones
 
@@ -1476,3 +1477,34 @@ Refresh, Lineup rows and sheet, Refresh and focus, Final, no earlier game, faile
 **Left over.** (1) **Full season log** in the sheet: about 17 weeks x 500 KB first time, kept per week in IndexedDB; load in the
 background and keep only the stat keys shown (a storage decision); maybe a full player stat sheet card. (2) An earlier game's
 points fall back to Sleeper's standard total when he wasn't on your roster that week; mark it or leave it (owner to decide).
+
+## F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
+
+**The report (2026-12-01).** League of Ordinary Gentlemen, week 12: Brock Bowers (Out) started with T.J. Hockenson as his
+Sleeper auto-sub. Sleeper's app showed a win; the Scoreboard a loss.
+
+**What Sleeper's public API says** (about 3 hours after Monday night's game): Bowers (11604) still in the TE slot on 0.0,
+Hockenson (5844) on the bench with 15.8, `points` 148.6 against 159.78 (Sleeper's app: 164.4); `max_subs` 1. Nothing
+public names the sub (matchup, roster, transactions); Sleeper's GraphQL `matchup_legs` answers "Unauthorized". The week's
+stats have no entry for Bowers. **So F18's premise (Sleeper writes the swap into `starters`/`points`) was wrong**; the
+fix the owner saw in F18 was probably Sleeper rewriting the week later (not confirmed).
+
+**Owner's decisions.** Not inferred by the app (the user may not have set a sub; it would happen out of sight). You name
+your sub in the Lineup tab's player sheet, only where `max_subs` > 0, before kickoff too: offered for a Sleeper starter
+with any injury tag (Questionable and up), who didn't play, or with a sub named. A one-time toast the first time it
+applies.
+
+**What changed.**
+- `js/mls/week/autoSubs.js` (new): `starterStatus` (out: ruled Out/IR/PUP/SUS/NFI/DNR, or final with no stats entry;
+  played: an entry with `gms_active`/`gp`; else pending), `applyAutoSubs` (skips a swap Sleeper already made, a sub who
+  doesn't fit or left, past `max_subs`; `custom_points` stands), saved picks (`mls_auto_subs`, per league and week).
+- `thisWeek.js`: `buildRows` and `recapInput` use it, so every Scoreboard view counts the sub; `autoSubOffer`,
+  `maybeAutoSubTip` (`mls_auto_sub_tip_shown`); AUTO-SUB chip (badges.js, legend line) on the tile and the Lineup strip.
+  Sync saves `maxSubs`; older leagues read it once per visit. `statSheet.js`: the Auto-sub radio list.
+- F18's comments (playerRecap.js, its spec, make-fixtures.mjs) corrected; its spec stays (nothing counts twice).
+- `CACHE_NAME` v2.10.32. No screenshot changes expected (fixture leagues have no auto-subs).
+
+**Tests.** `tests/unit/autoSubs.test.mjs` (the real week 12 entry: 164.4); `tests/mls-auto-sub-pick.spec.mjs`.
+
+**Left over.** Opponents' subs can't be counted. The starter's Lineup row still shows Sleeper's 0.0. Playoff chances
+(sim/playoffOdds.js) don't use your sub. A pre-game "set your auto-sub in Sleeper" reminder was left out.

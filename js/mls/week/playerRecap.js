@@ -122,10 +122,9 @@ export function bestBallLineup(slots, playerIds, pointsOf, posOf, preferred = ne
 // for, MVPs & LVPs and their Started): Sleeper's starters (empty slots, '0', dropped; the bench never counts), or in Best
 // Ball, with the league's slot order, the lineup Best Ball would pick from the points so far (bestBallLineup, as the
 // Scoreboard scores it). entry: Sleeper's matchup entry { starters, players, players_points }.
-// Sleeper's auto-subs (improvements F18): when a starter is inactive and his manager named a bench sub, Sleeper moves the
-// sub into `starters` and counts him in `points` (after a delay: the swap can't be made before the starter's kickoff,
-// and Sleeper's API is cached for up to about 6 minutes). Nothing in the public API names a swap or a manager's subs, so
-// the sub is a starter like any other and the starter he replaced is on the bench, as Sleeper shows it.
+// Sleeper's auto-subs (improvements F18, F32): Sleeper's public matchups don't show them (the inactive starter stays in
+// `starters` on 0, the sub on the bench), so the Scoreboard passes your entry through the subs you named
+// (week/autoSubs.js) before it gets here. Should a matchup ever list the sub itself, he's a starter like any other.
 export function starterIdsOf(entry, { bestBall = false, slots = null, posOf = () => null } = {}) {
     if (!entry) return [];
     const starters = (entry.starters || []).filter(id => id && id !== '0');
