@@ -128,6 +128,9 @@ export const KEYS = {
         // they already alerted this NFL week, { week: '2026-5', sent: ['leagueId:playerId', ...] } (under 1 KB, reset weekly).
         starterAlerts: 'mls_starter_alerts',
         starterAlertsSent: 'mls_starter_alerts_sent',
+        // The polite ask (improvements K4, js/shared/support/askRules.js): { season, moments: { weeks, waiver, trade }, lastAskAt,
+        // asksThisSeason, snoozeUntil, chippedIn, thanked, shown }. Carried by Backup and cleared by Factory Reset like the rest.
+        supportAsk: 'mls_support_ask',
         simSettings: 'mls_sim_settings',
         syncLogs: 'mls_sync_logs',
         tradeSettings: 'mls_trade_settings',
