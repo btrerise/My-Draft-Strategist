@@ -754,6 +754,8 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
                 teamNames: teamNamesFrom(usersData, rosters),
                 medianMatch: playsMedian(ls),
                 guillotine: isGuillotine(ls),
+                // Auto-subs per team per week (improvements F32): 0 = off. The Lineup tab's player sheet lets you name yours.
+                maxSubs: Number(ls.max_subs) || 0,
                 record: myTeam ? seasonRecord(rosters, myTeam.roster_id, leagueData) : null,
                 playoffs,
                 reqs: autoReqs, roster: rosterDetails, globalRosterMap: globalRosterMap,

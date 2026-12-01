@@ -4,6 +4,7 @@
 // own starter list. Refactor 3D added toggleLockCountdown (the countdown card's expand toggle, which
 // sat among the ranking-set code) at the end.
 import { getSleeperMatchups } from '../../shared/api/sleeper.js';
+import { allowsAutoSubs, autoSubsFor } from '../week/autoSubs.js';
 import { getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { showToast } from '../../shared/ui/toast.js';
@@ -637,6 +638,9 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
             // A lock the kickoff outranked (improvements F7): his game started with him on your Sleeper bench.
             lockEnded: p => isKeptStarter(league, p) && kickoffFreeze(league, p) === 'out',
             projOf: p => getLineupProjection(p.id, league),
+            // Auto-subs (improvements F32): a note to set one in Sleeper for a starter who may sit.
+            autoSubs: allowsAutoSubs(league),
+            hasAutoSub: p => !!(league && autoSubsFor(league.leagueId, State.currentNflSeason, State.currentNflWeek)[String(p.id)]),
             irRules: league ? league.irRules || null : null,
             rosterSize: league ? league.rosterSize : null,
             roster: league ? league.roster || [] : [],

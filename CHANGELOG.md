@@ -239,6 +239,16 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Auto-subs count on the Scoreboard.** Sleeper swaps in the auto-sub you set when your starter is inactive, but the
+  scores it shares don't show the swap, so the Scoreboard counted your inactive starter's 0 and could show a loss you'd
+  won. In a league with auto-subs on, a starter with an injury tag (or one who didn't play) now has a short **Auto-sub**
+  list in the sheet that opens from his points on the Lineup tab (on a phone, also in his details, the button after his
+  name), before his game too: pick the same player you set in
+  Sleeper. The Scoreboard counts him once your starter is ruled out or his game ends without him, with **AUTO-SUB** after
+  the league's name, and the Roster tab's playoff picture counts him too. A one-time tip says where. Before kickoff, "This
+  lineup needs you" reminds you to set an auto-sub in Sleeper for a starter who may sit (Questionable, or an injured one
+  you kept in). Your opponents' auto-subs can't be counted: Sleeper doesn't share them.
+
 - **Exported files have one name pattern.** Export Lineup saves `<league>_Week_9_Lineup_MLS.png`, Export Trade
   `<league>_Week_9_Trade_MLS.png`, the Scoreboard's image `Week_9_Recap_MLS.png` and the backup
   `MLS_Backup_2026_12_01.json`: letters, digits and underscores only. Restore still accepts backups saved under the old names.

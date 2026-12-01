@@ -1,6 +1,8 @@
-// Sleeper's auto-subs on the Scoreboard (improvements F18). When a starter is inactive and his manager named a bench sub
-// (a league setting, `settings.max_subs`), Sleeper moves the sub into the matchup's `starters` and counts him in
-// `points`; nothing in the public API names the swap (docs/improvements/LOG.md, F18). Every Scoreboard view reads a
+// Sleeper's auto-subs on the Scoreboard (improvements F18). F18 assumed that when a starter is inactive and his manager
+// named a bench sub (a league setting, `settings.max_subs`), Sleeper moves the sub into the matchup's `starters` and counts
+// him in `points`. F32 found it doesn't (the owner's week 12: hours after the games the inactive starter was still in
+// `starters` on 0; you name your sub in the app instead, tests/mls-auto-sub-pick.spec.mjs). This spec stays for the case
+// that Sleeper's matchup does list the sub: nothing counts twice. Every Scoreboard view reads a
 // team's starters through one rule (starterIdsOf, js/mls/week/playerRecap.js), so the sub counts as the one who played.
 //
 // Fixtures (tests/fixtures/sleeper/make-fixtures.mjs): Sunday of week 2, as mls-mvp-lvp.spec.mjs, every game final but MIN.

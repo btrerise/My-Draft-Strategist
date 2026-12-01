@@ -331,3 +331,31 @@ describe('leagueNeeds', () => {
         assert.equal(needKindsText(0, 0), '');
     });
 });
+
+// Auto-subs (improvements F32): in a league with them on, a note before kickoff to set one in Sleeper for a starter who
+// may sit. A note, so it never counts toward "needs you".
+describe('lineupIssues: auto-sub reminders', () => {
+    const q = pl('Justin Jefferson', 'WR', { inj: 'Q' });
+    const keptOut = pl('Brock Bowers', 'TE', { inj: 'OUT', locked: true });
+    const played = pl('Saquon Barkley', 'RB', { inj: 'Q', started: true });
+    const healthy = pl('Puka Nacua', 'WR');
+    const lineup = [s('WR1', q), s('TE1', keptOut), s('RB1', played), s('WR2', healthy)];
+
+    test('Questionable, or an injured starter you kept in, still to play: a note each', () => {
+        const issues = lineupIssues(lineup, ctx({ autoSubs: true }));
+        assert.deepEqual(issues.autoSubTips, [q, keptOut]);
+        const notes = items(issues).filter(i => i.kind === 'autosub');
+        assert.deepEqual(notes.map(i => i.text.replace(/\u00a0/g, ' ')), [
+            'Justin Jefferson is Questionable: set an auto-sub for him in Sleeper in case he sits',
+            'Brock Bowers is Out: set an auto-sub for him in Sleeper in case he sits',
+        ]);
+        assert.ok(notes.every(i => i.note));
+        assert.equal(needsYou(notes), false);
+    });
+
+    test('none without auto-subs, or once you named his sub in the app', () => {
+        assert.deepEqual(lineupIssues(lineup, ctx()).autoSubTips, []);
+        assert.deepEqual(lineupIssues(lineup, ctx({ autoSubs: true, hasAutoSub: (p) => p === q })).autoSubTips, [keptOut]);
+        assert.deepEqual(lineupIssues(lineup, ctx({ autoSubs: true, bestBall: true })).autoSubTips, []);
+    });
+});
