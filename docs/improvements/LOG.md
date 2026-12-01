@@ -1557,6 +1557,11 @@ picks stay off for manual leagues (`picker.js` pick row, `fairSection.js` candid
 **User-visible.** Setup tab: a League type drop-down for manual leagues. Keeper / Dynasty: the Roster tab's ROS card shows
 the dynasty + In-Season pickers and the Scoreboard's Competing switch; Redraft: one slot as before.
 
+**Round 2 (owner: "fix all items").** League type stays below Save Requirements (it applies at once; above Save it
+looks as if it needs Save, S23 round 14). Added: a `#manualTypeNote` line in the ROS card ("Redraft league. Keeper or
+dynasty? Change League type", scrolls to the choice); a shorter toast; Keeper shows one helper line and the two drop-downs
+read as one group; a shorter tip.
+
 **Tests.** `tests/mls-manual-league-type.spec.mjs` (unset = redraft, Dynasty slot, Redraft hides and keeps the assignment,
 Keeper + League style, no control on Sleeper leagues, sync leaves the type). No screenshot changed (Setup is not
 photographed with a manual league). Removed the follow-up from `docs/TESTING.md`.

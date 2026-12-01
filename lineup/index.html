@@ -438,7 +438,7 @@
                 <label for="leagueTypeSelect" class="mb-0">League type</label>
                 <div class="tooltip-container">
                     <div class="tooltip-icon">i</div>
-                    <span class="tooltip-text">A league you added by hand has no type from Sleeper, so it counts as redraft. Keeper and Dynasty leagues get a second rankings slot, In-Season, beside the ROS one, and Competing / Rebuilding labels. Draft picks in trades need a Sleeper league.</span>
+                    <span class="tooltip-text">Manual leagues count as redraft. Keeper and Dynasty add an In-Season rankings slot and Competing / Rebuilding labels.</span>
                 </div>
             </div>
             <select id="leagueTypeSelect" class="form-input" data-action="setLeagueType" aria-label="League type">
@@ -446,7 +446,7 @@
                 <option value="keeper">Keeper</option>
                 <option value="dynasty">Dynasty</option>
             </select>
-            <small class="text-helper">Changes as soon as you pick.</small>
+            <small id="leagueTypeHelper" class="text-helper">Changes as soon as you pick.</small>
         </div>
         <!-- Keeper leagues only (improvements S23, round 10): js/mls/leagues/sync.js, renderLeagueStyle. Below Save
              Requirements (round 14): it applies as soon as it's picked, and above the button it looked as if it needed Save. -->
@@ -546,6 +546,8 @@
         </header>
         
         <div class="rankings-card-body" id="rosRankingsBody">
+            <!-- Manual leagues (S58): what the app counts the league as, and where to change it. js/mls/power/rosterCard.js -->
+            <div id="manualTypeNote" class="mls-keeper-style-note mb-3" hidden></div>
             <div class="input-group mb-0">
                 <label for="rosRankingSetSelect" id="rosRankingSetLabel">Ranking Set for this League</label>
                 <div class="cluster cluster-sm">

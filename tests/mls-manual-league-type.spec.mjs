@@ -107,3 +107,28 @@ test('a Sleeper league has no League type control, and a sync leaves a manual le
     expect((await stored(page, 'manual_')).leagueType).toBe('dynasty');
     await expectClean(page, state);
 });
+
+test('the Roster tab says what a manual league counts as, and links to League type', async ({ page }) => {
+    const state = await openApp(page, '/lineup/');
+    await seedMls(page);
+    await makeManual(page, 'Hand League');
+    await showTab(page, 'roster');
+    const note = page.locator('#manualTypeNote');
+    await expect(note).toBeVisible();
+    await expect(note).toHaveText('Redraft league. Change League type');
+    await note.getByRole('button', { name: 'Change League type' }).click();
+    await expect(page.locator('#setupTab')).toHaveClass(/active/);
+    await expect(page.locator('#leagueTypeSelect')).toBeVisible();
+    await page.locator('#leagueTypeSelect').selectOption('dynasty');
+    await expect(page.locator('.toast-message').filter({ hasText: 'Hand League is now a dynasty league.' })).toBeVisible();
+    await showTab(page, 'roster');
+    await expect(note).toHaveText('Dynasty league. Change League type');
+    // Keeper: one helper line for the pair, the note is the keeper one.
+    await pickType(page, 'keeper');
+    await expect(page.locator('#leagueTypeHelper')).toBeHidden();
+    await expect(page.locator('#leagueStyleWrap')).toContainText('Changes as soon as you pick.');
+    await showTab(page, 'roster');
+    await expect(note).toBeHidden();
+    await expect(page.locator('#keeperStyleNote')).toContainText('Keeper league');
+    await expectClean(page, state);
+});

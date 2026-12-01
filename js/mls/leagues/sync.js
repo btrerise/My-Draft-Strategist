@@ -466,6 +466,9 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         wrap.hidden = !isManualLeague(league);
         const sel = document.getElementById('leagueTypeSelect');
         if (sel && !wrap.hidden) sel.value = league.leagueType || 'redraft';
+        // Keeper shows League style right below, which says the same thing once.
+        const help = document.getElementById('leagueTypeHelper');
+        if (help) help.hidden = !wrap.hidden && league.leagueType === 'keeper';
     }
 
     // A league that stops playing like dynasty keeps its In-Season assignment (seasonSetFor hides it), unless that set is
@@ -503,6 +506,7 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         hydrateRankingsForLeague(league);
         // The market type, the ROS card's two pickers and Power Rankings all read the league's kind.
         applyLeagueDefaultsToMarketSettings(league);
+        renderLeagueType(league);
         renderLeagueStyle(league);
         updateRankingsMetaDisplay();
         if (typeof loadRosterTab === 'function') loadRosterTab();
@@ -514,7 +518,7 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         const league = getActiveLeague();
         if (!isManualLeague(league) || !['redraft', 'keeper', 'dynasty'].includes(value)) return;
         changeLeagueKind(league, { leagueType: value === 'redraft' ? undefined : value },
-            `is now a ${value} league${value === 'keeper' ? ' (the League style below says how it plays)' : ''}.`);
+            `is now a ${value} league.`);
     };
 
     export const setLeagueStyle = function(value) {

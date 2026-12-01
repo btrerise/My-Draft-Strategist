@@ -17,6 +17,7 @@ import { renderPastTradeLine } from './tradeLine.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { roomsUseSeason, seasonSetFor } from '../rankings/season.js';
 import { showTab } from '../nav.js';
+import { isManualLeague } from '../leagues/manualInjuries.js';
 import { activePowerRankings, leagueQbMarketPricing, switchActiveLeague } from '../main.js';
 import { qbMarketNoteHTML, SF_QB_NOTE } from '../rankings/nowAndLater.js';
 
@@ -57,6 +58,17 @@ export function resolvePowerRankingsSource() {
 function renderKeeperStyleNote(league) {
     const el = document.getElementById('keeperStyleNote');
     if (!el) return;
+    // A manual league has no type from Sleeper: its ROS card says what the app counts it as, with a way to change it (S58).
+    const manualNote = document.getElementById('manualTypeNote');
+    if (manualNote) {
+        const manual = isManualLeague(league) && league.leagueType !== 'keeper';
+        const dynasty = !!league && league.leagueType === 'dynasty';
+        manualNote.innerHTML = manual
+            ? `<span>${dynasty ? 'Dynasty league.' : 'Redraft league.'}</span> `
+              + `<button type="button" class="mls-btn-sm btn-link-inline" data-action="goToLeagueType">Change League type</button>`
+            : '';
+        manualNote.hidden = !manual;
+    }
     if (!league || league.leagueType !== 'keeper') { el.hidden = true; el.innerHTML = ''; return; }
     const style = league.keeperStyle === 'redraft' ? 'redraft' : 'dynasty';
     const keeps = league.maxKeepers ? ` (each team keeps up to ${league.maxKeepers})` : '';
@@ -64,6 +76,14 @@ function renderKeeperStyleNote(league) {
         + `<button type="button" class="mls-btn-sm btn-link-inline" data-action="goToLeagueStyle">Change League style</button>`;
     el.hidden = false;
 }
+
+// The manual-league note's button: the Setup tab's League type drop-down, scrolled to and focused (S58).
+export const goToLeagueType = function() {
+    showTab('setup').then(() => setTimeout(() => {
+        document.getElementById('leagueTypeWrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('leagueTypeSelect')?.focus({ preventScroll: true });
+    }, 60));
+};
 
 // The note's button: the Setup tab's League style drop-down, scrolled to and focused.
 export const goToLeagueStyle = function() {

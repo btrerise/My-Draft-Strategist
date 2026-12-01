@@ -66,7 +66,7 @@ import './shortcuts.js';
 import { computePositionalPower, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank } from './power/shared.js';
 import './power/futureValue.js';
 import { getPowerLeagueKind } from './power/directionLabels.js';
-import { goToLeagueStyle, goToSeasonPicker, refreshPowerRankings, setPowerCompeting, updatePowerSetting } from './power/rosterCard.js';
+import { goToLeagueStyle, goToLeagueType, goToSeasonPicker, refreshPowerRankings, setPowerCompeting, updatePowerSetting } from './power/rosterCard.js';
 import { scrollToPowerRankings } from './power/snapshot.js';
 import { scrollToPlayoffPicture } from './sim/playoffOdds.js';
 import { openCompetingSwitch, scrollToCompetingSwitch } from './power/rosterCard.js';
@@ -314,6 +314,7 @@ const clickActions = {
     setFairBasis() { setFairBasis(this.dataset.basis); runScout('trade'); },
     undoFairChange() { const before = takeFairUndo(); if (before) restoreTrade(before); },
     goToLeagueStyle() { goToLeagueStyle(); },
+    goToLeagueType() { goToLeagueType(); },
     goToSeasonPicker() { goToSeasonPicker(); },
     // Price QBs by Market Consensus (superflex), per league (S24, round 9)
     setQbMarketPrices() { setQbMarketPrices(this.checked); },

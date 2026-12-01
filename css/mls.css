@@ -1571,7 +1571,9 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 .mls-keeper-style-note[hidden] { display: none; }
 .mls-keeper-style-note strong { color: var(--text-main); font-weight: 600; }
 /* League style on the Setup tab (keeper leagues, S23 round 10): .input-group sets display, which beats [hidden]. */
-#leagueStyleWrap[hidden], #leagueTypeWrap[hidden] { display: none; }
+#leagueStyleWrap[hidden], #leagueTypeWrap[hidden], #leagueTypeHelper[hidden] { display: none; }
+/* Keeper: League type and League style read as one group (S58). */
+#leagueTypeWrap:not([hidden]) + #leagueStyleWrap:not([hidden]) { border-top: 0; padding-top: 0; margin-top: 0.75rem; }
 .mls-league-style { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1.25rem; margin-bottom: 0; }
 /* Its rows set display (flex), which would beat the hidden attribute the code toggles. */
 .mls-season-row[hidden], .mls-season-row [hidden] { display: none; }
