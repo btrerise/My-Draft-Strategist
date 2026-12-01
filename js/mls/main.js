@@ -21,7 +21,7 @@ import { toggleMlsHeadshots } from './lineup/headshots.js';
 import './players.js';
 import { addEarlyTeam, dismissEarlySwaps, removeEarlyTeam, restoreEarlyTeam, setEarlyFromSchedule } from './lineup/earlyGames.js';
 import { dismissByeCrunch, explainIrSlot, setByeCrunchOn, toggleLineupNeeds, toggleLockCountdown } from './lineup/gameInfo.js';
-import { activeOwnRankings, activePowerRankings, activeSeasonRankings, addAndSyncLeague, leagueQbMarketPricing, setQbMarketPrices, createManualLeague, cycleLeague, deleteLeagueManager, getLeagueRankings, getLeagueSeasonRankings, moveLeague, saveRequirements, setLeagueStyle, switchActiveLeague, syncActiveLeague } from './leagues/sync.js';
+import { activeOwnRankings, activePowerRankings, activeSeasonRankings, addAndSyncLeague, leagueQbMarketPricing, setQbMarketPrices, createManualLeague, cycleLeague, deleteLeagueManager, getLeagueRankings, getLeagueSeasonRankings, moveLeague, saveRequirements, setLeagueStyle, setLeagueType, switchActiveLeague, syncActiveLeague } from './leagues/sync.js';
 import './leagues/scoutResults.js';
 import { toggleSetupFold } from './leagues/setupFolds.js';
 import { checkForDraftStrategistHandoff, dismissDraftStrategistHandoff, importDraftStrategistRoster } from './leagues/handoff.js';
@@ -66,7 +66,7 @@ import './shortcuts.js';
 import { computePositionalPower, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank } from './power/shared.js';
 import './power/futureValue.js';
 import { getPowerLeagueKind } from './power/directionLabels.js';
-import { goToLeagueStyle, goToSeasonPicker, refreshPowerRankings, setPowerCompeting, updatePowerSetting } from './power/rosterCard.js';
+import { goToLeagueStyle, goToLeagueType, goToSeasonPicker, refreshPowerRankings, setPowerCompeting, updatePowerSetting } from './power/rosterCard.js';
 import { scrollToPowerRankings } from './power/snapshot.js';
 import { scrollToPlayoffPicture } from './sim/playoffOdds.js';
 import { openCompetingSwitch, scrollToCompetingSwitch } from './power/rosterCard.js';
@@ -319,6 +319,7 @@ const clickActions = {
     setFairBasis() { setFairBasis(this.dataset.basis); runScout('trade'); },
     undoFairChange() { const before = takeFairUndo(); if (before) restoreTrade(before); },
     goToLeagueStyle() { goToLeagueStyle(); },
+    goToLeagueType() { goToLeagueType(); },
     goToSeasonPicker() { goToSeasonPicker(); },
     // Price QBs by Market Consensus (superflex), per league (S24, round 9)
     setQbMarketPrices() { setQbMarketPrices(this.checked); },
@@ -336,6 +337,7 @@ const changeActions = {
     onRankingSetSelectChange() { onRankingSetSelectChange(this.dataset.type, this); },
     onSeasonSetChange() { onSeasonSetChange(this); },
     setLeagueStyle() { setLeagueStyle(this.value); },
+    setLeagueType() { setLeagueType(this.value); },
     toggleUploadMode() { toggleUploadMode(this.dataset.type); },
     togglePosInput() { togglePosInput(this.dataset.type, this.dataset.pos); },
     updateMarketSetting() { updateMarketSetting(this.dataset.setting, this.value); },

@@ -429,6 +429,7 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         
         const titleEl = document.getElementById('activeLeagueReqTitle');
         if (titleEl) titleEl.innerText = `(${league.name})`;
+        renderLeagueType(league);
         renderLeagueStyle(league);
         setVal('sleeperUsername', league.username !== "Manual" ? league.username : "");
         renderManualAddLog(); // show only this league's session adds
@@ -457,41 +458,74 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
             : '';
     }
 
-    export const setLeagueStyle = function(value) {
-        const league = getActiveLeague();
-        if (!league || league.leagueType !== 'keeper') return;
-        // A league whose only rankings are its In-Season set (made with the FantasyCalc button, say) would have none
-        // as redraft, where there's no In-Season slot (S23, round 12). Then the set moves into the ROS slot, marked
-        // so that switching back to dynasty moves it back.
-        const sets = State.rankingSets.ros;
+    // League type (improvements S58): manual and hand-off leagues only. A Sleeper league's type comes from Sleeper at
+    // sync, and sync never touches a manual league's.
+    function renderLeagueType(league) {
+        const wrap = document.getElementById('leagueTypeWrap');
+        if (!wrap) return;
+        wrap.hidden = !isManualLeague(league);
+        const sel = document.getElementById('leagueTypeSelect');
+        if (sel && !wrap.hidden) sel.value = league.leagueType || 'redraft';
+        // Keeper shows League style right below, which says the same thing once.
+        const help = document.getElementById('leagueTypeHelper');
+        if (help) help.hidden = !wrap.hidden && league.leagueType === 'keeper';
+    }
+
+    // A league that stops playing like dynasty keeps its In-Season assignment (seasonSetFor hides it), unless that set is
+    // its only rankings: then it moves into the ROS slot, marked so that coming back moves it back (S23, round 12).
+    // Call it while the league still counts as dynasty.
+    function leaveSeasonSlot(league) {
+        const season = seasonSetFor(league, State.rankingSets.ros);
         const legacy = Array.isArray(league.rosRankings) && league.rosRankings.length > 0;
+        if (!season || league.rosRankingSetId || legacy) return null;
+        league.rosRankingSetId = season.id;
+        league.seasonRankingSetId = null;
+        league.seasonMovedToRos = true;
+        return `Its In-Season set, "${season.name}", is now its ROS set.`;
+    }
+    function returnSeasonSlot(league) {
         let moved = null;
-        if (value === 'redraft') {
-            const season = league.keeperStyle !== 'redraft' ? seasonSetFor(league, sets) : null;
-            league.keeperStyle = 'redraft';
-            if (season && !league.rosRankingSetId && !legacy) {
-                league.rosRankingSetId = season.id;
-                league.seasonRankingSetId = null;
-                league.seasonMovedToRos = true;
-                moved = `Its In-Season set, "${season.name}", is now its ROS set.`;
-            }
-        } else {
-            delete league.keeperStyle;
-            if (league.seasonMovedToRos && league.rosRankingSetId) {
-                const set = sets.find(s => s.id === league.rosRankingSetId);
-                league.seasonRankingSetId = league.rosRankingSetId;
-                league.rosRankingSetId = null;
-                if (set) moved = `"${set.name}" is its In-Season set again.`;
-            }
-            delete league.seasonMovedToRos;
+        if (league.seasonMovedToRos && league.rosRankingSetId) {
+            const set = State.rankingSets.ros.find(s => s.id === league.rosRankingSetId);
+            league.seasonRankingSetId = league.rosRankingSetId;
+            league.rosRankingSetId = null;
+            if (set) moved = `"${set.name}" is its In-Season set again.`;
         }
+        delete league.seasonMovedToRos;
+        return moved;
+    }
+
+    // Apply a change to leagueType / keeperStyle: save, then redo what reads the league's kind.
+    function changeLeagueKind(league, change, message) {
+        const before = getPowerLeagueKind(league);
+        const after = getPowerLeagueKind({ ...league, ...change });
+        const moved = before === after ? null : after === 'redraft' ? leaveSeasonSlot(league) : null;
+        Object.entries(change).forEach(([k, v]) => { if (v === undefined) delete league[k]; else league[k] = v; });
+        const back = before !== after && after === 'dynasty' ? returnSeasonSlot(league) : null;
         localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
         hydrateRankingsForLeague(league);
         // The market type, the ROS card's two pickers and Power Rankings all read the league's kind.
         applyLeagueDefaultsToMarketSettings(league);
+        renderLeagueType(league);
+        renderLeagueStyle(league);
         updateRankingsMetaDisplay();
         if (typeof loadRosterTab === 'function') loadRosterTab();
-        showToast(`${league.name || 'This league'} now plays like ${value === 'redraft' ? 'redraft' : 'dynasty'} here.${moved ? `\n\n${moved}` : ''}`);
+        const note = moved || back;
+        showToast(`${league.name || 'This league'} ${message}${note ? `\n\n${note}` : ''}`);
+    }
+
+    export const setLeagueType = function(value) {
+        const league = getActiveLeague();
+        if (!isManualLeague(league) || !['redraft', 'keeper', 'dynasty'].includes(value)) return;
+        changeLeagueKind(league, { leagueType: value === 'redraft' ? undefined : value },
+            `is now a ${value} league.`);
+    };
+
+    export const setLeagueStyle = function(value) {
+        const league = getActiveLeague();
+        if (!league || league.leagueType !== 'keeper') return;
+        changeLeagueKind(league, { keeperStyle: value === 'redraft' ? 'redraft' : undefined },
+            `now plays like ${value === 'redraft' ? 'redraft' : 'dynasty'} here.`);
     };
 
     export const saveRequirements = function(btn) {

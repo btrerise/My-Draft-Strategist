@@ -239,6 +239,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Manual leagues can be Keeper or Dynasty.** A league you added by hand used to count as redraft. The Setup tab now has
+  a **League type** choice (Redraft, Keeper, Dynasty). Keeper and Dynasty give it the second rankings slot, In-Season,
+  beside the ROS one, and the Competing / Rebuilding labels; a Keeper league also shows League style, as a Sleeper keeper
+  league does. The Roster tab's ROS card says what the league counts as, with a link to the choice. Back to Redraft hides the
+  In-Season slot but keeps its set, so switching again brings it back. Draft picks in trades still need a Sleeper league. A Sleeper league's type still comes from Sleeper.
+
 - **Auto-subs count on the Scoreboard.** Sleeper swaps in the auto-sub you set when your starter is inactive, but the
   scores it shares don't show the swap, so the Scoreboard counted your inactive starter's 0 and could show a loss you'd
   won. In a league with auto-subs on, a starter with an injury tag (or one who didn't play) now has a short **Auto-sub**

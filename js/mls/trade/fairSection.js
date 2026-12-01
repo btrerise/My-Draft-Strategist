@@ -12,6 +12,7 @@ import { normalizeName } from '../../shared/names.js';
 import { State } from '../state.js';
 import { getActiveLeague, rankingIndex } from '../helpers.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
+import { isManualLeague } from '../leagues/manualInjuries.js';
 import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
 import { getMarketValue, isDraftPickName, rankToTradeValue } from './valueCurve.js';
 import { fairCandidates, fairRemovals, fairSuggestions, gapToClose, landing, verdictFromValues } from './makeFair.js';
@@ -191,7 +192,7 @@ function fairBoxHTML(league, getNames, giveNames, getResults, giveResults, marke
             const ros = rosIndex.get(clean);
             return ros ? rankToTradeValue(ros.rank) : 0;
         },
-        dynasty: getPowerLeagueKind(league) === 'dynasty',
+        dynasty: getPowerLeagueKind(league) === 'dynasty' && !isManualLeague(league), // picks need a Sleeper league (S58)
         pickValue: State.marketRankings.length > 0 ? (name) => getMarketValue(null, name)?.value || 0 : null,
         // The picks this team holds, as Sleeper had them at the last sync (round 2); null assumes its own.
         picks: heldPicks,

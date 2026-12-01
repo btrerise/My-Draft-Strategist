@@ -117,6 +117,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F14 | LOG.md | F14 — Lineup Strategist polish: one file-name pattern, the credit on Export Trade, "To make it fair" on phones
 - F32 | LOG.md | F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
+- S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
 
 ## F23 — The flash when tapping things on phones
 
@@ -1582,3 +1583,36 @@ reaches week 4 Final, so the card itself is in no baseline.
 note has one more line (taller by 46px and 69px). Predicted wrongly at first; CI's first run showed it.
 
 **Left over.** K6 (Draft's moment). A Sunday-crunch check beyond the quiet window isn't needed: Final means every game is over.
+
+## S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
+
+**Owner's ask (2026-11-30):** let a manual league change its type; Keeper or Dynasty gives the second ranking slot.
+
+**What changed.** A manual or hand-off league gets a **League type** select on the Setup tab (Redraft / Keeper / Dynasty),
+above League style, applied on pick (no Save). It writes the league's existing `leagueType` (Redraft deletes the field, so
+unset stays redraft); `getPowerLeagueKind` then drives everything as for a Sleeper league: the In-Season slot, the upload
+preview's "used by" wording, Competing / Rebuilding, the market type, labels. Keeper shows the existing League style
+(`keeperStyle`). Sync never builds a manual league's object, so it never touches the field; a Sleeper league has no control.
+Backup carries `mls_leagues` as it is, so no key work. Code: `renderLeagueType`, `setLeagueType`, `changeLeagueKind` in
+`js/mls/leagues/sync.js` (`setLeagueStyle` now shares `changeLeagueKind`, same behaviour), `#leagueTypeWrap` in
+`lineup/index.html`, a Guide line, a `[hidden]` rule in `css/mls.css`.
+
+**Owner's decisions (all as suggested).** Control beside League style on Setup; Keeper has its own style; Redraft hides
+the In-Season assignment without deleting it (if that set is the league's only rankings it moves into ROS and back, as
+League style does since S23 round 12); a manual dynasty league gets the In-Season slot and Competing / Rebuilding; draft
+picks stay off for manual leagues (`picker.js` pick row, `fairSection.js` candidates).
+
+**User-visible.** Setup tab: a League type drop-down for manual leagues. Keeper / Dynasty: the Roster tab's ROS card shows
+the dynasty + In-Season pickers and the Scoreboard's Competing switch; Redraft: one slot as before.
+
+**Round 2 (owner: "fix all items").** League type stays below Save Requirements (it applies at once; above Save it
+looks as if it needs Save, S23 round 14). Added: a `#manualTypeNote` line in the ROS card ("Redraft league. Keeper or
+dynasty? Change League type", scrolls to the choice); a shorter toast; Keeper shows one helper line and the two drop-downs
+read as one group; a shorter tip.
+
+**Tests.** `tests/mls-manual-league-type.spec.mjs` (unset = redraft, Dynasty slot, Redraft hides and keeps the assignment,
+Keeper + League style, no control on Sleeper leagues, sync leaves the type). Re-taken by CI: `desktop/mls-league-guide.png`, `phone/mls-league-guide.png` (the Guide's new League type line
+makes the page taller; nothing else changed). Removed the follow-up from `docs/TESTING.md`.
+
+**Left over.** The Future column for manual dynasty leagues (needs player ages by name) was not asked for; it shows only
+what the rank fallback gives. The tab-level full suite is for the PR.

@@ -24,6 +24,7 @@ import { State } from '../state.js';
 import { getActiveLeague, rankingIndex } from '../helpers.js';
 import { attachPlayerAutocomplete } from '../players.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
+import { isManualLeague } from '../leagues/manualInjuries.js';
 import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
 import { runScout } from '../main.js';
 import { nextDraftYears } from './makeFair.js';
@@ -227,7 +228,8 @@ export function syncTradePicker() {
         if (name) { name.textContent = label; name.title = label; }
         giveTeam.toggleAttribute('hidden', !shown);
     }
-    const dynasty = !!league && getPowerLeagueKind(league) === 'dynasty';
+    // A manual league has no Sleeper league to read picks from (improvements S58).
+    const dynasty = !!league && getPowerLeagueKind(league) === 'dynasty' && !isManualLeague(league);
     Object.values(SIDES).forEach(s => el(s.pickRow)?.toggleAttribute('hidden', !dynasty));
 }
 
