@@ -1505,7 +1505,8 @@ applies.
   start are; the details button is phone-only, so the points sheet keeps it for desktop). The tip points to the details
   button on a phone.
 - F18's comments (playerRecap.js, its spec, make-fixtures.mjs) corrected; its spec stays (nothing counts twice).
-- `CACHE_NAME` v2.10.32. No screenshot changes expected (fixture leagues have no auto-subs).
+- Guide (round 3): step 5 says how to name an auto-sub; the Scoreboard's tiles line names the AUTO-SUB chip; the two
+  Guide screenshots re-taken on CI. `CACHE_NAME` v2.10.32.
 
 **Tests.** `tests/unit/autoSubs.test.mjs` (the real week 12 entry: 164.4); `tests/mls-auto-sub-pick.spec.mjs`.
 **Checked on the owner's data** (round 2; he couldn't, the app had moved to week 13): his backup in Chromium, live
