@@ -1469,7 +1469,7 @@ week's points in it (this card). A **full season log** later.
 - `js/mls/week/statSheet.js` (new, in `PRECACHE_ASSETS`): the sheet. `thisWeek.js`: `lineupPointsHTML` etc. read the
   Scoreboard's `weekStats` and redraw the Lineup once when stats land. `render/lineup.js`: the points button.
   `shared/api/sleeperStats.js`: `getPastWeekStats` (IndexedDB copy of a finished week, warning not error). No new key.
-- `css/mls.css`, `sw.js` v2.10.31, `CHANGELOG.md`. No badge, so no legend line. No screenshot changes (fixtures' stats are points only).
+- `css/mls.css`, `sw.js` v2.10.31, `CHANGELOG.md`. No badge, so no legend line. The Guide's Lineup steps say where to tap the points. Screenshots: `desktop|phone/mls-league-guide.png` re-taken by CI for that sentence; no other baseline changes (fixtures' stats are points only).
 
 **Tests.** `tests/unit/statLine.test.mjs`; `tests/mls-stat-lines.spec.mjs` (Scoreboard live / finished / before the game, Refresh,
 Lineup rows plus the sheet, no earlier game, failed stats).
