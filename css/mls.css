@@ -1063,35 +1063,31 @@ button.close-chip {
 .mls-trade-fair-head { font-size: 0.92rem; font-weight: 600; color: var(--text-main); }
 .mls-trade-fair-via, .mls-trade-fair-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem; line-height: 1.45; }
 .mls-trade-fair-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.5rem; }
-/* A row wraps only when it must (round 14: a long single name, "Amon-Ra St. Brown" beside a Remove button, ran over its
-   value at 375px): the names never shrink below their own width (min-content; each player is nowrap), so when they
-   don't fit beside the value and button, those two move to a second line, on the right. */
-.mls-trade-fair-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
-.mls-trade-fair-badges { flex: 0 0 auto; display: inline-flex; gap: 4px; }
+/* A row is two lines (improvements F14; before, a long name such as "Rhamondre Stevenson" pushed the value and Add onto a
+   line of their own at 375px): the name, kept whole, across the top; under it where the change lands ("Fair · 2% their
+   way") with the value and button at the right. The badges stand beside both lines. */
+.mls-trade-fair-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "badges names names" "badges lands act"; align-items: center; gap: 0.15rem 0.5rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
+.mls-trade-fair-badges { grid-area: badges; align-self: start; display: inline-flex; gap: 4px; }
 .mls-trade-fair-badges .badge { min-width: 3.3em; justify-content: center; text-align: center; }
-.mls-trade-fair-names { flex: 1 1 0; min-width: min-content; font-weight: 700; font-size: 0.88rem; color: var(--text-main); display: flex; flex-wrap: wrap; column-gap: 0.35rem; }
+.mls-trade-fair-names { grid-area: names; min-width: 0; font-weight: 700; font-size: 0.88rem; color: var(--text-main); display: flex; flex-wrap: wrap; column-gap: 0.35rem; }
 .mls-trade-fair-player { white-space: nowrap; }
 .mls-trade-fair-plus { color: var(--text-muted); font-weight: 600; }
 .mls-trade-fair-from { color: var(--text-muted); font-weight: 600; font-size: 0.75rem; }
 /* Round 5: where a suggestion lands the trade, under its name; "Or take off your side"; the Undo line. */
-.mls-trade-fair-lands { flex-basis: 100%; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }
+.mls-trade-fair-lands { grid-area: lands; min-width: 0; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }
 .mls-trade-fair-or { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.6rem; }
 /* Round 9: how Market Consensus sees it, when it disagrees with Your Rankings (amber, like other "check this" notes);
    on its own under a verdict that's fair by your rankings. */
 .mls-trade-fair-market { font-size: 0.8rem; color: #fbbf24; margin-top: 0.3rem; line-height: 1.45; }
 .mls-trade-fair-market.is-alone { margin: -0.25rem 0 0.9rem; }
-/* Round 10: on phones a pair's two names ran over its value (found in my review as a user). There a pair takes two
-   lines: badges stacked and the names across, then the value and Add both under them on the right. */
-@media (max-width: 839.98px) {
-    .mls-trade-fair-item.is-pair .mls-trade-fair-badges { flex-direction: column; }
-    .mls-trade-fair-item.is-pair .mls-trade-fair-names { flex: 1 1 calc(100% - 4.5rem); }
-}
+/* Round 10: a pair's two badges stand one above the other, so the row stays as tall as its two lines. */
+.mls-trade-fair-item.is-pair .mls-trade-fair-badges { flex-direction: column; }
 .mls-trade-fair-undo { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.82rem; color: var(--text-muted); margin: -0.35rem 0 0.75rem; }
 .mls-trade-fair-undo-btn { color: var(--primary-green); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: inherit; padding: 0.2rem 0.1rem; }
 .mls-trade-fair-val { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); font-size: 0.88rem; }
 .mls-trade-fair-add { flex: 0 0 auto; }
-/* The value and its button move together, to the right of the second line when the row wraps (round 14). */
-.mls-trade-fair-act { flex: 0 0 auto; margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+/* The value and its button stay together on the second line, at the right (round 14). */
+.mls-trade-fair-act { grid-area: act; justify-self: end; display: flex; align-items: center; gap: 0.5rem; }
 @media (min-width: 840px) {
     .mls-trade-fair-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
@@ -1180,6 +1176,8 @@ button.close-chip {
 .mls-trade-export-mkt { color: var(--text-muted); }
 .mls-trade-export-ur { color: var(--text-muted); font-weight: 600; }
 .mls-trade-export-foot { font-size: 0.7rem; color: var(--text-muted); margin: 0.2rem 0 0.8rem; }
+/* FantasyCalc's credit (improvements F14, K8's ask): only when its values are on the image; an uploaded file isn't credited to it. */
+.mls-trade-export-credit { font-size: 0.7rem; color: var(--text-muted); margin: -0.5rem 0 0.8rem; text-align: right; }
 .mls-trade-impact-headline { font-size: 0.9rem; font-weight: 700; color: var(--text-main); margin-top: 0.5rem; line-height: 1.4; }
 .mls-trade-impact-key { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.35rem; }
 

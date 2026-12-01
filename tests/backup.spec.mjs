@@ -62,6 +62,8 @@ async function roundTrip(page, state, { app, inputId, junkKey, dropKey }) {
         page.waitForEvent('download'),
         page.getByRole('button', { name: 'Export Backup' }).click(),
     ]);
+    // F14: the app, then the thing, then the date (underscores).
+    expect(download.suggestedFilename()).toMatch(new RegExp(`^${app.toUpperCase()}_Backup_\\d{4}_\\d{2}_\\d{2}\\.json$`));
     const backupPath = await download.path();
     const payload = JSON.parse(readFileSync(backupPath, 'utf8'));
 

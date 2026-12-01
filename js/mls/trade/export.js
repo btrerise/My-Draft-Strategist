@@ -5,6 +5,7 @@ import { State } from '../state.js';
 import { slotDisplayName } from '../constants.js';
 import { getActiveLeague } from '../helpers.js';
 import { showToast } from '../../shared/ui/toast.js';
+import { exportFileName } from '../../shared/exportName.js';
 import { flashButton } from '../../shared/ui/flashButton.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
 import { useProportionalDigits, EXPORT_WINDOW, fitClonedPseudoElements } from '../../shared/ui/exportImage.js';
@@ -133,7 +134,7 @@ function splitBlendedBorders(root) {
         });
 
         const link = document.createElement('a');
-        link.download = `My_Lineup_Strategist.png`; 
+        link.download = exportFileName({ name: (getActiveLeague() || {}).name && !getActiveLeague().name.includes('Manual') ? getActiveLeague().name : '', week: State.currentNflWeek, thing: 'Lineup', app: 'MLS' }); 
         link.href = canvas.toDataURL('image/png'); 
         link.click();
     } catch (err) {
@@ -181,6 +182,7 @@ function tradeExportHTML(data, verdictHTML, powerHTML) {
         ${side('You get', 'mls-trade-export-get', data.get)}
         ${side('You give', 'mls-trade-export-give', data.give)}
         <div class="mls-trade-export-foot">${data.dual ? 'Dyn: estimated from my dynasty rankings, Now: from my In-Season rankings (0-10,000).' : 'Value: estimated from my ROS rankings (0-10,000).'}${data.market ? ' Mkt: market consensus.' : ''}${marketPick ? ' Draft picks: market value.' : ''} UR: unranked.${data.get.concat(data.give).some(r => r.pos === 'Pick' && r.value == null) ? ' &ndash;: no market value loaded for the pick.' : ''}</div>
+        ${data.market && State.marketFormat ? '<div class="mls-trade-export-credit">Market values: FantasyCalc</div>' : ''}
         ${verdictHTML}
         ${powerHTML}`;
 }
@@ -246,7 +248,7 @@ export const exportTrade = async function() {
             }
         });
         const link = document.createElement('a');
-        link.download = 'My_Trade_Lineup_Strategist.png';
+        link.download = exportFileName({ name: _tradeExport.league, week: State.currentNflWeek, thing: 'Trade', app: 'MLS' });
         link.href = canvas.toDataURL('image/png');
         link.click();
     } catch (err) {

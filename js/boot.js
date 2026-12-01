@@ -242,8 +242,8 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = (mls ? 'my-lineup-strategist' : 'my-draft-strategist')
-                + '-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+            a.download = (mls ? 'MLS' : 'MDS')
+                + '_Backup_' + new Date().toISOString().slice(0, 10).replace(/-/g, '_') + '.json'; // js/shared/exportName.js's pattern
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
