@@ -1500,4 +1500,4 @@ from `js/mls/init.js` (its `keys.js` entry stays). Both Open follow-ups removed 
 **Tests.** `tests/unit/exportName.test.mjs`; names checked in export-flex, export-numerals, mls-mvp-lvp,
 mls-trade-impact, backup; credit and two-line rows in mls-trade-fair. No screenshot baseline shows these rows or images.
 
-**Left over.** The rescue backup in `boot.js` (the error banner's button) has no spec for its name.
+**Left over.** Nothing. `boot.js`'s hand-spelled rescue backup name is checked against the helper in `exportName.test.mjs`.

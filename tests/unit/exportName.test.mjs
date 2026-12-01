@@ -22,3 +22,15 @@ test('a long league name is cut, and the rest of the name stays whole', () => {
 test('backups keep their date, with underscores', () => {
     assert.match(backupFileName('MDS'), /^MDS_Backup_\d{4}_\d{2}_\d{2}\.json$/);
 });
+
+// js/boot.js is a plain script and can't import the helper, so it spells the backup name by hand (the rescue backup on
+// the fatal-error banner). Run that line for both apps and compare it with the helper.
+test("boot.js's rescue backup name matches backupFileName", async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../../js/boot.js', import.meta.url), 'utf8');
+    const m = src.match(/a\.download = (\(mls \? 'MLS' : 'MDS'\)[\s\S]*?\.json');/);
+    assert.ok(m, "boot.js's a.download expression changed: update this test and js/shared/exportName.js together");
+    for (const [mls, app] of [[true, 'MLS'], [false, 'MDS']]) {
+        assert.equal(new Function('mls', `return ${m[1]};`)(mls), backupFileName(app));
+    }
+});
