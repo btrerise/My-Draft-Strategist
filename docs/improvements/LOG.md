@@ -1576,6 +1576,9 @@ and Factory Reset clears it), `sw.js` (both files, CACHE_NAME), CHANGELOG.
 **Tests.** `tests/unit/askRules.test.mjs`; `tests/mls-support-ask.spec.mjs` (Tuesday fixture: shown after the 2nd Final
 week, title by result, not after the 1st, not before week 4, not Provisional, not in the quiet window or without kickoff
 times, not on a past week, other tabs, each button surviving a reload, Share, the thank-you). No screenshot fixture
-reaches week 4 Final, so no baseline changes.
+reaches week 4 Final, so the card itself is in no baseline.
+
+**Screenshots re-taken (CI).** `desktop/mls-league-guide.png` and `phone/mls-league-guide.png`: the Guide's "About this project"
+note has one more line (taller by 46px and 69px). Predicted wrongly at first; CI's first run showed it.
 
 **Left over.** K6 (Draft's moment). A Sunday-crunch check beyond the quiet window isn't needed: Final means every game is over.
