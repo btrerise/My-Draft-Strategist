@@ -21,7 +21,7 @@ import { toggleMlsHeadshots } from './lineup/headshots.js';
 import './players.js';
 import { addEarlyTeam, dismissEarlySwaps, removeEarlyTeam, restoreEarlyTeam, setEarlyFromSchedule } from './lineup/earlyGames.js';
 import { dismissByeCrunch, explainIrSlot, setByeCrunchOn, toggleLineupNeeds, toggleLockCountdown } from './lineup/gameInfo.js';
-import { activeOwnRankings, activePowerRankings, activeSeasonRankings, addAndSyncLeague, leagueQbMarketPricing, setQbMarketPrices, createManualLeague, cycleLeague, deleteLeagueManager, getLeagueRankings, getLeagueSeasonRankings, moveLeague, saveRequirements, setLeagueStyle, switchActiveLeague, syncActiveLeague } from './leagues/sync.js';
+import { activeOwnRankings, activePowerRankings, activeSeasonRankings, addAndSyncLeague, leagueQbMarketPricing, setQbMarketPrices, createManualLeague, cycleLeague, deleteLeagueManager, getLeagueRankings, getLeagueSeasonRankings, moveLeague, saveRequirements, setLeagueStyle, setLeagueType, switchActiveLeague, syncActiveLeague } from './leagues/sync.js';
 import './leagues/scoutResults.js';
 import { toggleSetupFold } from './leagues/setupFolds.js';
 import { checkForDraftStrategistHandoff, dismissDraftStrategistHandoff, importDraftStrategistRoster } from './leagues/handoff.js';
@@ -331,6 +331,7 @@ const changeActions = {
     onRankingSetSelectChange() { onRankingSetSelectChange(this.dataset.type, this); },
     onSeasonSetChange() { onSeasonSetChange(this); },
     setLeagueStyle() { setLeagueStyle(this.value); },
+    setLeagueType() { setLeagueType(this.value); },
     toggleUploadMode() { toggleUploadMode(this.dataset.type); },
     togglePosInput() { togglePosInput(this.dataset.type, this.dataset.pos); },
     updateMarketSetting() { updateMarketSetting(this.dataset.setting, this.value); },

@@ -431,6 +431,23 @@
             <div class="input-group"><label for="reqDEF">DEF</label><input type="number" id="reqDEF" class="form-input text-center" value="1" aria-label="DEF lineup slots"></div>
         </div>
         <button class="btn btn-primary" data-action="saveRequirements">Save Requirements</button>
+        <!-- League type, manual and hand-off leagues only (improvements S58): Sleeper gives a Sleeper league its type.
+             js/mls/leagues/sync.js, renderLeagueType. Keeper then shows League style below. -->
+        <div id="leagueTypeWrap" class="input-group mls-league-style" hidden>
+            <div class="cluster cluster-sm">
+                <label for="leagueTypeSelect" class="mb-0">League type</label>
+                <div class="tooltip-container">
+                    <div class="tooltip-icon">i</div>
+                    <span class="tooltip-text">A league you added by hand has no type from Sleeper, so it counts as redraft. Keeper and Dynasty leagues get a second rankings slot, In-Season, beside the ROS one, and Competing / Rebuilding labels. Draft picks in trades need a Sleeper league.</span>
+                </div>
+            </div>
+            <select id="leagueTypeSelect" class="form-input" data-action="setLeagueType" aria-label="League type">
+                <option value="redraft">Redraft</option>
+                <option value="keeper">Keeper</option>
+                <option value="dynasty">Dynasty</option>
+            </select>
+            <small class="text-helper">Changes as soon as you pick.</small>
+        </div>
         <!-- Keeper leagues only (improvements S23, round 10): js/mls/leagues/sync.js, renderLeagueStyle. Below Save
              Requirements (round 14): it applies as soon as it's picked, and above the button it looked as if it needed Save. -->
         <div id="leagueStyleWrap" class="input-group mls-league-style" hidden>
@@ -1754,6 +1771,7 @@
                     </li>
                     <li><strong class="text-main">Paid leagues:</strong> Tap Edit, then "$ Paid" on each league you pay for (or use Paid Leagues on the Settings page). Paid leagues get a "$" badge and their own record in the Week Recap.</li>
                     <li><strong class="text-main">Active League Requirements:</strong> Once you have a league this is one line showing its slots; tap it to open. The number of starting slots at each position for the active league. These auto-populate during Sleeper sync; for manual leagues, set them yourself and tap "Save Requirements".</li>
+                    <li><strong class="text-main">League type (manual leagues):</strong> A league you added by hand has no type from Sleeper, so it counts as redraft. Choose <strong class="text-main">Keeper</strong> or <strong class="text-main">Dynasty</strong> and it gets the second rankings slot (In-Season, beside ROS) and Competing / Rebuilding labels. Switching back to Redraft hides the In-Season slot but keeps your choice, so switching again restores it. Draft picks in trades still need a Sleeper league. A Sleeper league gets its type from Sleeper.</li>
                     <li><strong class="text-main">League style (keeper leagues):</strong> Keeper leagues differ, so choose whether this one <strong class="text-main">Plays like dynasty</strong> (the default: Contender / Retool / Rebuild labels, the Future column, draft picks, dynasty market values and In-Season rankings) or <strong class="text-main">Plays like redraft</strong> (treated as a redraft league everywhere). It shows how many players Sleeper lets each team keep. The Roster tab's Power Rankings card says which style a keeper league uses, with a link here.</li>
                 </ul>
             </div>
