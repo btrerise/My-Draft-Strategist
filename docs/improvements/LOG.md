@@ -1455,8 +1455,8 @@ From the owner, 2026-11-30: "Show player stat lines (while games are live would 
   Refresh (the Scoreboard's, forced; focus stays on it; gone once his game is final), then his last three games played (Wk,
   line, points). Points are the league's own: this week from the loaded matchup, earlier weeks from that week's matchups
   (small), falling back to Sleeper's total for the league's format.
-- Refresh updates them while games are on. None before his game or without a box score; no lines (no toast, no console error)
-  when stats fail. The line is the same in every league.
+- Refresh updates them while games are on. None before his game or without a box score; none (no toast, no console error)
+  when stats fail. Same line in every league.
 
 **Owner's decisions.** Scoreboard and Lineup, not MVP/LVP lines or the Final Window; Refresh only, no timer. Seeing inline lines
 make Lineup rows taller: a side sheet opened by tapping the points (Scoreboard stays inline); the last three games and this
@@ -1469,7 +1469,7 @@ week's points in it (this card). A **full season log** later.
 - `js/mls/week/statSheet.js` (new, in `PRECACHE_ASSETS`): the sheet. `thisWeek.js`: `lineupPointsHTML` etc. read the
   Scoreboard's `weekStats` and redraw the Lineup once when stats land. `render/lineup.js`: the points button.
   `shared/api/sleeperStats.js`: `getPastWeekStats` (IndexedDB copy of a finished week, warning not error). No new key.
-- `css/mls.css`, `sw.js` v2.10.31, `CHANGELOG.md`. No badge, so no legend line. The Guide's Lineup steps say where to tap the points. Screenshots: `desktop|phone/mls-league-guide.png` re-taken by CI for that sentence; no other baseline changes (fixtures' stats are points only).
+- `css/mls.css`, `sw.js` v2.10.31, `CHANGELOG.md`. No badge, so no legend line. The Guide's Lineup steps say where to tap the points. Screenshots: `desktop|phone/mls-league-guide.png` re-taken by CI (commit 03377c2) for that sentence (checked: only it differs, the rest 115px lower on the phone); no other baseline changes (fixtures' stats are points only).
 
 **Tests.** `tests/unit/statLine.test.mjs`; `tests/mls-stat-lines.spec.mjs` (Scoreboard live / finished / before the game, Refresh,
 Lineup rows plus the sheet, no earlier game, failed stats).
