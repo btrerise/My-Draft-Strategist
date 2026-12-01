@@ -70,6 +70,30 @@ function autoSubHTML(p, offer) {
     <p class="mls-autosub-note">Your opponent's auto-subs aren't counted: Sleeper doesn't share them.</p>`;
 }
 
+// The Auto-sub part for a sheet: '' when there's nothing to offer. In this sheet (every width) and the row's details
+// sheet (phones: the button after his name, render/lineupDetails.js), both wired with wireAutoSub.
+export function autoSubPartHTML(p) {
+    const offer = autoSubOffer(p.id);
+    return offer ? `<div class="mls-autosub" data-autosub>${autoSubHTML(p, offer)}</div>` : '';
+}
+// Picking an auto-sub in the sheet whose body is `body`: saved for this league and week, then the Scoreboard (and the
+// Lineup tab's strip) and the part drawn again, with focus back on the same choice.
+export function wireAutoSub(body, p) {
+    if (!body) return;
+    const part = () => body.querySelector('[data-autosub]');
+    body.addEventListener('change', (e) => {
+        const input = e.target.closest('input[name^="mlsAutoSub-"]');
+        const offer = input && autoSubOffer(p.id);
+        if (!offer) return;
+        setAutoSub(offer.league.leagueId, offer.season, offer.week, offer.starterId, input.value || null);
+        renderThisWeek();
+        if (part()) part().innerHTML = autoSubHTML(p, autoSubOffer(p.id));
+        const again = part() && [...part().querySelectorAll('input[name^="mlsAutoSub-"]')].find(x => x.value === input.value);
+        if (again) again.focus({ preventScroll: true });
+    });
+}
+const redrawAutoSub = (body, p) => { const el = body && body.querySelector('[data-autosub]'); if (el) el.innerHTML = autoSubHTML(p, autoSubOffer(p.id)); };
+
 // data-action="openStatSheet" (js/mls/main.js), on the points button of a Lineup row.
 export function openStatSheet(opener) {
     const p = opener && findPlayer(opener.dataset.id);
@@ -94,25 +118,13 @@ export function openStatSheet(opener) {
     };
     const earlierHTML = () => (earlier.length
         ? `<h3 class="mls-statsheet-h">Earlier games</h3><ul class="mls-statsheet-games">${earlier.map(gameRow).join('')}</ul>` : '');
-    const body = `<div class="mls-statsheet"><div data-now aria-live="polite">${nowHTML()}</div><div class="mls-autosub" data-autosub>${autoSubHTML(p, autoSubOffer(p.id))}</div><div id="${listId}" data-earlier></div></div>`;
+    const body = `<div class="mls-statsheet"><div data-now aria-live="polite">${nowHTML()}</div>${autoSubPartHTML(p)}<div id="${listId}" data-earlier></div></div>`;
     const closed = openSheet({ title: p.name, body, opener, className: 'mls-details-sheet mls-statsheet-sheet' });
 
     const live = () => document.getElementById(listId);
     const root = () => (live() ? live().parentElement : null);
-    const redrawSub = () => { const r = root(); if (r) r.querySelector('[data-autosub]').innerHTML = autoSubHTML(p, autoSubOffer(p.id)); };
-    const redrawNow = () => { const r = root(); if (r) r.querySelector('[data-now]').innerHTML = nowHTML(); redrawSub(); };
-    // Picking an auto-sub: saved for this league and week, then the Scoreboard (and the Lineup tab's strip) and this part
-    // drawn again, with focus back on the same choice.
-    document.querySelector('.mls-statsheet-sheet .sheet-body')?.addEventListener('change', (e) => {
-        const input = e.target.closest('input[name^="mlsAutoSub-"]');
-        const offer = input && autoSubOffer(p.id);
-        if (!offer) return;
-        setAutoSub(offer.league.leagueId, offer.season, offer.week, offer.starterId, input.value || null);
-        renderThisWeek();
-        redrawSub();
-        const again = root() && [...root().querySelectorAll('input[name^="mlsAutoSub-"]')].find(x => x.value === input.value);
-        if (again) again.focus({ preventScroll: true });
-    });
+    const redrawNow = () => { const r = root(); if (r) { r.querySelector('[data-now]').innerHTML = nowHTML(); redrawAutoSub(r, p); } };
+    wireAutoSub([...document.querySelectorAll('.mls-statsheet-sheet .sheet-body')].pop(), p);
     // Refresh: the Scoreboard's own, forced (matchups and week stats together), then this week's part is drawn again.
     document.querySelector('.mls-statsheet-sheet .sheet-body')?.addEventListener('click', async (e) => {
         const btn = e.target.closest('[data-refresh]');

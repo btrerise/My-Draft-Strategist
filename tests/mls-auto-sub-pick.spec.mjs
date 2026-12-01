@@ -87,7 +87,7 @@ test.describe('Auto-subs you name', () => {
         await lineupOf(page, 'Second Fixture League');
         // The one-time tip, naming the first such starter on the page.
         await expect(toast(page)).toBeVisible();
-        await expect(toast(page)).toContainText(/(CeeDee Lamb didn't play|Justin Jefferson is questionable)\. If you set an auto-sub for him in Sleeper, tap his points/);
+        await expect(toast(page)).toContainText(/(CeeDee Lamb didn't play|Justin Jefferson is questionable)\. If you set an auto-sub for him in Sleeper, tap (his points|the button after his name)/);
         await slot(page, 'Lamb').locator('[data-action="openStatSheet"]').click();
         await expect(sheet(page)).toBeVisible();
         await expect(sheet(page).locator('.mls-statsheet-h', { hasText: 'Auto-sub' })).toBeVisible();
@@ -151,6 +151,23 @@ test.describe('Auto-subs you name', () => {
         await showTab(page, 'scoreboard');
         await expect(pts(tile(page, 'Second Fixture League'))).toHaveText(['105.4', '95.2']);
         await expect(card(page).locator('.mls-autosub-badge')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+
+    test('on a phone, his details (where Lock and Don\'t start are) have the same Auto-sub part', async ({ page }) => {
+        test.skip(test.info().project.name !== 'phone', 'the details button is on phone rows only');
+        const state = await setup(page);
+        await lineupOf(page, 'Second Fixture League');
+        await expect(toast(page)).toContainText('tap the button after his name');
+        await slot(page, 'Lamb').locator('[data-action="openLineupDetails"]').click();
+        const details = page.locator('.mls-details-sheet .mls-details');
+        await expect(details).toBeVisible();
+        await expect(details.locator('.mls-autosub-opt')).toHaveCount(7);
+        await details.locator('.mls-autosub-opt').filter({ hasText: 'St. Brown' }).locator('input').check();
+        await expect(details.locator('.mls-autosub-status')).toHaveText("Counted: the Scoreboard has Amon-Ra St. Brown's 24.0 in place of CeeDee Lamb.");
+        await page.keyboard.press('Escape');
+        await showTab(page, 'scoreboard');
+        await expect(pts(tile(page, 'Second Fixture League'))).toHaveText(['129.4', '95.2']);
         await expectClean(page, state);
     });
 

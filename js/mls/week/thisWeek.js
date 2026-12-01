@@ -133,8 +133,8 @@ export function lineupPointsHTML(p, pointsHtml) {
     const label = line ? `Stats for ${escapeHtml(p.name)}` : `Auto-sub for ${escapeHtml(p.name)}`;
     return `<button type="button" class="btn-bare mls-pts-btn" data-action="openStatSheet" data-id="${escapeHtml(String(p.id))}" aria-label="${label}">${inner}${MORE_ICON}</button>`;
 }
-// Once ever (F32): the first time the Lineup tab shows one of your Sleeper starters the sheet can name an auto-sub for,
-// with none named yet, a toast says where. Called after the Lineup tab draws its rows.
+// Once ever (F32): the first time the Lineup tab shows one of your Sleeper starters the sheets can name an auto-sub for,
+// with none named yet, a toast says where (his details on a phone, his points otherwise). Called after the Lineup tab draws its rows.
 export function maybeAutoSubTip() {
     try { if (localStorage.getItem(KEYS.mls.autoSubTipShown) === '1') return; } catch (e) { return; }
     const btns = [...document.querySelectorAll('#lineupTab .mls-pts-btn[data-action="openStatSheet"]')];
@@ -146,9 +146,14 @@ export function maybeAutoSubTip() {
         const r = (offer.league.roster || []).find(x => String(x.id) === offer.starterId);
         const name = m && m.first_name ? `${m.first_name} ${m.last_name}`.trim() : (r ? r.name : 'A starter');
         const tag = offer.status === 'out' && !offer.injury ? "didn't play" : `is ${INJURY_WORDS[offer.injury] || 'injured'}`;
+        // On a phone, his details (the button after his name, where Lock and Don't start are); else his points.
+        const phone = !!(window.matchMedia && window.matchMedia('(max-width: 599.98px)').matches);
+        const row = btn.closest('.lineup-slot');
+        const details = phone && row && row.querySelector('[data-action="openLineupDetails"]');
+        const where = details ? 'tap the button after his name' : 'tap his points';
         try { localStorage.setItem(KEYS.mls.autoSubTipShown, '1'); } catch (e) { /* shown again next visit */ }
-        showToast(`${name} ${tag}. If you set an auto-sub for him in Sleeper, tap his points to name it here, and the Scoreboard counts it.`,
-            { action: { label: 'Name it', onClick: () => { if (btn.isConnected) btn.click(); } } });
+        showToast(`${name} ${tag}. If you set an auto-sub for him in Sleeper, ${where} to name it here, and the Scoreboard counts it.`,
+            { action: { label: 'Name it', onClick: () => { const to = details || btn; if (to.isConnected) to.click(); } } });
         return;
     }
 }

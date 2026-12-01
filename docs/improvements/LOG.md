@@ -1500,11 +1500,17 @@ applies.
   doesn't fit or left, past `max_subs`; `custom_points` stands), saved picks (`mls_auto_subs`, per league and week).
 - `thisWeek.js`: `buildRows` and `recapInput` use it, so every Scoreboard view counts the sub; `autoSubOffer`,
   `maybeAutoSubTip` (`mls_auto_sub_tip_shown`); AUTO-SUB chip (badges.js, legend line) on the tile and the Lineup strip.
-  Sync saves `maxSubs`; older leagues read it once per visit. `statSheet.js`: the Auto-sub radio list.
+  Sync saves `maxSubs`; older leagues read it once per visit. `statSheet.js`: the Auto-sub radio list
+  (`autoSubPartHTML`, `wireAutoSub`), also in the row's details sheet on phones (round 2, owner: where Lock and Don't
+  start are; the details button is phone-only, so the points sheet keeps it for desktop). The tip points to the details
+  button on a phone.
 - F18's comments (playerRecap.js, its spec, make-fixtures.mjs) corrected; its spec stays (nothing counts twice).
 - `CACHE_NAME` v2.10.32. No screenshot changes expected (fixture leagues have no auto-subs).
 
 **Tests.** `tests/unit/autoSubs.test.mjs` (the real week 12 entry: 164.4); `tests/mls-auto-sub-pick.spec.mjs`.
+**Checked on the owner's data** (round 2; he couldn't, the app had moved to week 13): his backup in Chromium, live
+Sleeper and ESPN week 12, `state/nfl` pinned to week 12. Before: 148.6–159.8 L, median 3rd of 6. Toast named Bowers;
+his sheet offered None / Hockenson; after: 164.4–159.8 W +4.6, median 1st, AUTO-SUB on tile and strip, both widths.
 
 **Left over.** Opponents' subs can't be counted. The starter's Lineup row still shows Sleeper's 0.0. Playoff chances
 (sim/playoffOdds.js) don't use your sub. A pre-game "set your auto-sub in Sleeper" reminder was left out.
