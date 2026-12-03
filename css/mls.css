@@ -3249,6 +3249,8 @@ button.mls-fw-sl-who { cursor: pointer; }
 button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-fw-sl-who .mls-root-pos { vertical-align: 1px; }
 .mls-fw-sl-verb { color: var(--text-muted); }
+/* Mid-game (round 6): what he has so far on the name line, and "full game" on the row that's shown. */
+.mls-fw-sl-sofar, .mls-fw-sl-full { font-size: 0.75rem; color: var(--text-muted); }
 .mls-fw-sl-who > .chevron { margin-left: auto; color: var(--text-muted); }
 .badge.mls-fw-swing-badge { margin-left: auto; flex-shrink: 0; white-space: nowrap; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.66rem; font-weight: 700; background: transparent; color: #f59e0b; font-variant-numeric: tabular-nums; }
 .mls-fw-sl-who > .mls-fw-swing-badge + .chevron { margin-left: 0; }
@@ -3262,6 +3264,7 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-fw-sl-all:hover { color: var(--text-main); }
 .mls-fw-sl-qb { margin: 0.1rem 0 0; padding-left: 0.9rem; font-size: 0.75rem; color: var(--text-muted); }
 .mls-fw-sl-note { margin: 0.5rem 0 0; font-size: 0.75rem; }
+.mls-fw-sub-row + .mls-fw-sl-fallback { margin: 0 0 0.5rem; }
 }
 .mls-fw-legend .mls-fw-bar { margin: 0; }
 

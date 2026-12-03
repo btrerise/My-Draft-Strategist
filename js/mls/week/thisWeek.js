@@ -1250,6 +1250,8 @@ function finalHTML(fm, ctx) {
     const asOf = loadedAt ? `<span class="mls-fw-asof">as of ${escapeHtml(new Date(loadedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}</span>` : '';
     if (items.length) {
         parts.push(`<div class="mls-fw-sub-row"><h4 class="mls-week-sub">What each matchup needs</h4>${how}${asOf}</div>`);
+        // Round 6: up here, before the cards it explains, not under the last one.
+        if (sl && sl.pointsOnly) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so the lines are in points. Tap Refresh to try again.</p>`);
         parts.push(`<ul class="mls-fw-list">${items.join('')}</ul>`);
         parts.push(moreButton('showAllFinal', null, open.length, FINAL_SHOWN, allShown));
     } else if (asOf) parts.push(`<div class="mls-fw-sub-row">${asOf}</div>`);
@@ -1321,9 +1323,12 @@ function cardLinesHTML(leagueId, lines) {
         const rowsId = `mlsFwRows-${escapeHtml(leagueId)}-${escapeHtml(z.id)}`;
         const rows = z.rows.map((r, i) => {
             const more = i !== z.likely;
-            return `<li${more ? ` class="is-more"${open ? '' : ' hidden'}` : ''}>${r.label ? `<span class="mls-fw-sl-td">${escapeHtml(r.label)}</span>` : ''}<span class="mls-fw-sl-val"><b>${escapeHtml(r.value)}</b>${r.note ? ` ${escapeHtml(r.note)}` : ''}</span></li>`;
+            // Mid-game (round 6): the lines are full-game totals, said once on the row that's always shown.
+            const full = z.sofar && !more && r.kind === 'line' ? ' <span class="mls-fw-sl-full">full game</span>' : '';
+            return `<li${more ? ` class="is-more"${open ? '' : ' hidden'}` : ''}>${r.label ? `<span class="mls-fw-sl-td">${escapeHtml(r.label)}</span>` : ''}<span class="mls-fw-sl-val"><b>${escapeHtml(r.value)}</b>${r.note ? ` ${escapeHtml(r.note)}` : ''}${full}</span></li>`;
         }).join('');
-        const head = `${fwName(z, escapeHtml)} <span class="mls-fw-sl-verb">${escapeHtml(z.verb)}</span>${chips ? swingWinsMarkup(z.swings) : ''}`;
+        const sofar = z.sofar ? ` <span class="mls-fw-sl-sofar">${escapeHtml(z.sofar)} so far ·</span>` : '';
+        const head = `${fwName(z, escapeHtml)}${sofar} <span class="mls-fw-sl-verb">${escapeHtml(z.verb)}</span>${chips ? swingWinsMarkup(z.swings) : ''}`;
         const who = z.rows.length > 1
             ? `<button type="button" class="btn-bare mls-fw-sl-who mls-fw-sl-more" data-action="toggleFinalLines" data-key="${escapeHtml(key)}" aria-expanded="${open}" aria-controls="${rowsId}">${head}${CHEVRON}</button>`
             : `<div class="mls-fw-sl-who">${head}</div>`;
@@ -1335,10 +1340,9 @@ function cardLinesHTML(leagueId, lines) {
     const all = capped ? `<button type="button" class="btn-bare mls-fw-sl-all" data-action="toggleFinalPlayers" data-league-id="${escapeHtml(leagueId)}" data-more="${moreAll}" aria-expanded="${allOpen}" aria-controls="${listId}">${allOpen ? 'Show fewer players' : moreAll}</button>` : '';
     return `<div class="mls-fw-lines" id="${listId}">${blocks}</div>${all}`;
 }
-// Under the cards (round 4 dropped the summary list): when the live stats didn't load, and who swings nothing.
+// Under the cards (round 4 dropped the summary list): who swings nothing.
 function statLinesNotes(sl) {
     const out = [];
-    if (sl.pointsOnly) out.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so the lines are in points. Tap Refresh to try again.</p>`);
     if (sl.quiet.length) out.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-quiet">Doesn't swing anything if everyone else hits projection: ${sl.quiet.map(q => escapeHtml(q.name)).join(', ')}.</p>`);
     return out.join('');
 }

@@ -44,7 +44,7 @@ test('a 6-point passing TD league: their QB, kept under, and two TDs lose it', (
     const qb = { pos: 'QB', side: -1, current: {}, left: 1, proj: { pass_cmp: 20, pass_att: 30, pass_yd: 240, rush_yd: 20, pass_td: 1.5 } };
     const six = solvePlayer(qb, { scoring: { ...DEFAULT_SCORING, pass_td: 6 }, base: 10 });
     assert.equal(six.dir, 'under');
-    assert.equal(linesText(six, 'QB'), 'keep him under: no TD 18/26 208 yds · 18 rush yds · 1 TD 7/11 84 yds · 7 rush yds · 2 TDs loses it');
+    assert.equal(linesText(six, 'QB'), 'keep him under: no TD 18/26 208 yds · 18 rush yds · 1 TD 7/11 84 yds · 7 rush yds · 2 TDs you lose');
     const four = solvePlayer(qb, { scoring: DEFAULT_SCORING, base: 10 });
     assert.match(linesText(four, 'QB'), /· 2 TDs \d+\/\d+ \d+ yds/); // 8 points of TDs leave room for a line
 });
@@ -55,7 +55,7 @@ test('less than one touch on top of the TDs reads as "any line"', () => {
     assert.equal(linesText(sol, 'WR'), 'needs: no TD 6 rec 77 yds · 1 TD 3 rec 42 yds · 2 TDs any line');
     // Theirs, the same the other way: a TD and next to nothing loses it.
     const theirs = solvePlayer({ ...WR, side: -1 }, { scoring: PPR, base: 7 });
-    assert.equal(linesText(theirs, 'WR'), 'keep him under: no TD 3 rec 42 yds · 1 TD loses it');
+    assert.equal(linesText(theirs, 'WR'), 'keep him under: no TD 3 rec 42 yds · 1 TD you lose');
 });
 
 test('TE premium: a tight end needs fewer catches where each one is worth 1.5', () => {
@@ -116,7 +116,7 @@ test('a player who can\'t flip it, a kicker in points, and one player across mat
     // A kicker you need: field goals rounded up.
     const k = solvePlayer({ pos: 'K', side: 1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base: -6 });
     assert.equal(linesText(k, 'K'), 'needs: 6.0+ pts (2 FGs)');
-    assert.equal(linesText(solvePlayer({ pos: 'K', side: -1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base: 2.3 }), 'K'), 'keep him under: 2.3 pts (no FG)');
+    assert.equal(linesText(solvePlayer({ pos: 'K', side: -1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base: 2.3 }), 'K'), 'keep him under: 2.3 pts (no FG; 2 XPs are fine)');
 });
 
 test('points only: no box score, so every line is in points', () => {
@@ -151,4 +151,24 @@ test('round 5: one line for a card whose players all swing the same, else a chip
     ]);
     assert.deepEqual(out.byMatchup.get('C').map(z => z.swings), [2, 1]);
     assert.equal(sameSwings(out.byMatchup.get('C')), null);
+});
+
+test('round 6: what he has so far, a collapsed row that isn\'t a dead end, extra points under a field goal', () => {
+    const mid = solvePlayer({ ...WR, side: 1, current: { rec: 3, rec_yd: 40 }, left: 0.5 }, { scoring: PPR, base: -5.5 });
+    assert.equal(mid.sofar, '3 rec 40 yds');
+    assert.equal(solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -20 }).sofar, null); // not started
+    // Half-PPR, down 20: his projected row (no TD) is out of reach, so collapsed shows 1 TD.
+    const yours = windowStatLines([{ key: 'A', scoring: HALF, margin: -20, players: [{ id: 'wr', name: 'X', pos: 'WR', team: 'MIN', side: 1, mean: 0, ...WR }] }]);
+    const z = yours.byMatchup.get('A')[0];
+    assert.equal(z.rows[0].value, 'out of reach');
+    assert.equal(z.likely, 1);
+    // Theirs, projected for a TD, where one loses it: collapsed shows no TD.
+    const theirs = windowStatLines([{ key: 'B', scoring: PPR, margin: 7, players: [{ id: 'wr', name: 'Y', pos: 'WR', team: 'MIN', side: -1, mean: 0, ...WR, proj: { ...WR.proj, rec_td: 1 } }] }]);
+    const y = theirs.byMatchup.get('B')[0];
+    assert.equal(y.rows[y.rows.length - 1].value, 'you lose');
+    assert.equal(y.likely, 0);
+    // A kicker kept under a field goal: the extra points that still leave you ahead.
+    const k = (base) => linesText(solvePlayer({ pos: 'K', side: -1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base }), 'K');
+    assert.equal(k(1.5), 'keep him under: 1.5 pts (no FG; 1 XP is fine)');
+    assert.equal(k(1), 'keep him under: 1.0 pts (no FG, not even an XP)');
 });

@@ -153,7 +153,7 @@ test.describe('Final Window: Optimal stat lines', () => {
             // Their kicker: one row, no label, no toggle.
             await expect(lines.nth(1).locator('.mls-fw-sl-who')).toHaveText('K Harrison Butker keep him under');
             await expect(lines.nth(1).locator('button')).toHaveCount(0);
-            await expect(lines.nth(1).locator('.mls-fw-sl-rows li')).toHaveText([/^\d+\.\d pts \((no FG|\d FGs? at most)\)$/]);
+            await expect(lines.nth(1).locator('.mls-fw-sl-rows li')).toHaveText([/^\d+\.\d pts \((no FG; (1 XP is|\d+ XPs are) fine|no FG, not even an XP|\d FGs? at most)\)$/]);
             await expect(m.locator('.mls-fw-whatif-toggle, .mls-fw-sl-all')).toHaveCount(0);
         }
         // Half-PPR (Third) and PPR (Fixture League) give different lines.
@@ -173,8 +173,12 @@ test.describe('Final Window: Optimal stat lines', () => {
         const state = await setup(page, LIVE);
         const line = section(page).locator('.mls-fw-lines .mls-fw-sl-line').filter({ hasText: 'Justin Jefferson' }).first();
         await expect(line).toBeVisible();
+        // Round 6: what he has so far on his name line, and the row shown says it's the full game.
+        await expect(line.locator('.mls-fw-sl-who')).toHaveText('WR Justin Jefferson 3 rec 40 yds so far · needs');
+        const shown = line.locator('.mls-fw-sl-rows li:not([hidden])');
+        await expect(shown.locator('.mls-fw-sl-full')).toHaveText('full game');
         // At least the 3 catches for 40 yards he has.
-        const [, rec, yds] = (await line.textContent()).match(/(\d+) rec (\d+) yds/);
+        const [, rec, yds] = (await shown.locator('b').textContent()).match(/(\d+) rec (\d+) yds/);
         expect(Number(rec)).toBeGreaterThanOrEqual(3);
         expect(Number(yds)).toBeGreaterThanOrEqual(40);
         await expectClean(page, state);
@@ -183,6 +187,8 @@ test.describe('Final Window: Optimal stat lines', () => {
     test('The live stats fail: points, the What if… tables stay, and a note says so', async ({ page }) => {
         const state = await setup(page, MONDAY, { failStats: true });
         await expect(section(page).locator('.mls-fw-sl-fallback')).toContainText("Live stats didn't load");
+        // Round 6: just under "What each matchup needs", above the cards.
+        await expect(section(page).locator('.mls-fw-sub-row + .mls-fw-sl-fallback + .mls-fw-list')).toHaveCount(1);
         const cards = section(page).locator('.mls-fw-match');
         await expect(cards.first().locator('.mls-fw-whatif-toggle')).toHaveCount(1);
         await expect(section(page).locator('.mls-fw-lines')).toHaveCount(0);

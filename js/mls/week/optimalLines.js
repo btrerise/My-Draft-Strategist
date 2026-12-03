@@ -125,10 +125,11 @@ export function solvePlayer(p, m) {
         const started = num(p.left) < 1 || Object.keys(p.current || {}).length > 0;
         // A kicker's points also as field goals, at the league's 30-39 yard value (Sleeper's default 3).
         const fg = p.pos === 'K' ? (num(m.scoring && (m.scoring.fgm_30_39 ?? m.scoring.fgm)) || 3) : null;
+        const xp = p.pos === 'K' ? (num(m.scoring && m.scoring.xpm) || 1) : null;
         const need = Math.abs(m.base);
         // How far from his projection the turn is, in projections (to pick the most realistic swings in a card).
         const dist = num(p.mean) > 0 ? Math.abs(need / num(p.mean) - 1) : need / 10;
-        return { points: true, dir, started, fg, need, dist, likely: 0, swings: (m.base > 1e-9) !== (m.base + side * most > 1e-9) };
+        return { points: true, dir, started, fg, xp, need, dist, likely: 0, swings: (m.base > 1e-9) !== (m.base + side * most > 1e-9) };
     }
     const cur = p.current || {};
     const left = Math.max(num(p.left), 0);
@@ -179,7 +180,9 @@ export function solvePlayer(p, m) {
     // projection, to pick a card's most realistic swings.
     const likely = Math.max(0, Math.min(TD_ROWS.length - 1, Math.round(projTds)));
     const dist = rows[likely].dist;
-    return { swings, dir, rows, likely, dist };
+    // Mid-game, what he has so far (round 6: a full-game line didn't say it was one).
+    const sofar = left < 1 && Object.values(cur).some(v => num(v)) ? formatLine(roundLine(cur), p.pos) : null;
+    return { swings, dir, rows, likely, dist, sofar };
 }
 
 // Whole numbers, up: a line he must reach (or stay under) is never shown short of where it turns.
@@ -206,7 +209,7 @@ const fgText = (n) => (n === 1 ? '1 FG' : `${n} FGs`);
 /**
  * One player's lines in one matchup: a verb for his name line and a row per TD count from here (round 5: the TD count
  * first, as a label, where "+ 2 TDs" at the end read as part of the line). { verb: 'needs' | 'keep him under', rows:
- * [{ label: 'no TD' | '1 TD' | '2 TDs' (with "more" once he's scored), value (drawn bold), note }] }. Rows past the
+ * [{ label: 'no TD' | '1 TD' | '2 TDs' (with "more" once he's scored), kind, value (drawn bold), note }] }. Rows past the
  * first that settles it either way are left out (more TDs can't undo it). Points: one row with no label, "5.0+ pts"
  * "(2 FGs)" / "2.3 pts" "(no FG)".
  */
@@ -218,21 +221,26 @@ export function phraseRows(sol, pos) {
         let note = '';
         if (sol.fg) {
             if (sol.dir === 'over') note = `(${fgText(Math.max(1, Math.ceil(n / sol.fg - 1e-9)))})`;
-            else { const most = Math.ceil(n / sol.fg - 1e-9) - 1; note = most <= 0 ? '(no FG)' : `(${fgText(most)} at most)`; }
+            else {
+                const most = Math.ceil(n / sol.fg - 1e-9) - 1;
+                // Under a field goal: how many extra points still leave you ahead (round 6).
+                const xps = Math.ceil(n / (sol.xp || 1) - 1e-9) - 1;
+                note = most > 0 ? `(${fgText(most)} at most)` : (xps > 0 ? `(no FG; ${xps === 1 ? '1 XP is' : `${xps} XPs are`} fine)` : '(no FG, not even an XP)');
+            }
         }
-        return { verb, rows: [{ label: '', value: sol.dir === 'over' ? `${n.toFixed(1)}+${more} pts` : `${n.toFixed(1)}${more} pts`, note }] };
+        return { verb, rows: [{ label: '', kind: 'line', value: sol.dir === 'over' ? `${n.toFixed(1)}+${more} pts` : `${n.toFixed(1)}${more} pts`, note }] };
     }
     const scored = sol.rows.length && sol.rows[0].tds > 0;
     const label = (k) => (k === 0 ? (scored ? 'no more TD' : 'no TD') : `${k}${scored ? ' more' : ''} TD${k === 1 ? '' : 's'}`);
     const rows = [];
     for (const r of sol.rows) {
-        const row = (value, note = '') => rows.push({ label: label(r.k), value, note });
+        const row = (value, note = '') => rows.push({ label: label(r.k), kind: r.kind, value, note });
         if (r.kind === 'line') { row(formatLine(r.line, pos)); continue; }
         if (sol.dir === 'over') {
             row(r.kind === 'any' ? 'any line' : 'out of reach');
             if (r.kind === 'any') break;
         } else {
-            row(r.kind === 'none' ? 'loses it' : 'safe whatever he does');
+            row(r.kind === 'none' ? 'you lose' : 'you win anyway');
             if (r.kind === 'none') break;
         }
     }
@@ -276,8 +284,13 @@ export function windowStatLines(matchups, { pointsOnly = false } = {}) {
             if (!byMatchup.has(m.key)) byMatchup.set(m.key, []);
             const { verb, rows } = phraseRows(sol, p.pos);
             // His collapsed row, within the rows shown (phraseRows stops at the first that settles it).
-            const likely = Math.min(sol.likely || 0, rows.length - 1);
-            byMatchup.get(m.key).push({ id: p.id, name: p.name, pos: p.pos, side, dir: sol.dir, verb, rows, likely, dist: sol.dist, text: linesText(sol, p.pos), qb, points: !!sol.points });
+            let likely = Math.min(sol.likely || 0, rows.length - 1);
+            // A dead end there (out of reach, or you lose): the nearest row with a real line instead (round 6).
+            if (rows[likely].kind === 'none') {
+                const real = rows.map((r, i) => (r.kind === 'none' ? -1 : i)).filter(i => i >= 0);
+                if (real.length) likely = real.reduce((a, i) => (Math.abs(i - likely) < Math.abs(a - likely) ? i : a));
+            }
+            byMatchup.get(m.key).push({ id: p.id, name: p.name, pos: p.pos, side, dir: sol.dir, verb, rows, likely, sofar: sol.sofar || null, dist: sol.dist, text: linesText(sol, p.pos), qb, points: !!sol.points });
         }
     }
     const all = [...byPlayer.values()];
