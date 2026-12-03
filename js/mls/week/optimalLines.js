@@ -12,7 +12,7 @@
 //
 // The model, per player and matchup:
 //   final line = box score so far + t × (his projected stats for the rest of his game) + k TDs of his kind
-//   (QB a passing TD, RB a rushing TD, WR/TE a receiving TD), for t from 0 (nothing more) to MAX_T (three times
+//   (QB a passing TD, RB a rushing TD, WR/TE a receiving TD), for t from 0 (nothing more) to MAX_T (twice
 //   the rest of his projection) and k = 0, 1, 2.
 //   The matchup ends at base + side × (points the line adds), where base is the margin with everyone else at his
 //   projection and this player adding nothing, and side is +1 for your player, −1 for theirs. A win is > 0.
@@ -20,7 +20,8 @@
 // against his own projection is added to the QB's passing (yards, completions, first downs, TDs) and scored at the
 // league's passing rates (a Lamb TD is a Dak TD).
 
-export const MAX_T = 3;
+// Twice the rest of his projection at most (round 4: three times let a QB "need 43/65 475 yds"); past it, out of reach.
+export const MAX_T = 2;
 const STEPS = 300;
 export const TD_ROWS = [0, 1, 2];
 
@@ -80,12 +81,25 @@ export function scoreLine(stats, scoring, pos) {
     return pts;
 }
 
-/** The counting stats of his projection (no TDs), or null when they don't add up to anything (a points-only projection). */
-export function mixOf(proj) {
+// The parts of a game a line shows, by position (round 4): a running back's catches only when he's projected 2 or more,
+// a QB's or a receiver's rushing only at 10 yards or more. Under that they only cluttered the line ("8 rush yds · 1 rec
+// 1 yd"); the line is then scaled on what's left, so it stays a line that flips the matchup.
+const PASS = ['pass_cmp', 'pass_att', 'pass_inc', 'pass_yd', 'pass_fd'];
+const RUSH = ['rush_att', 'rush_yd', 'rush_fd'];
+const CATCH = ['rec_tgt', 'rec', 'rec_yd', 'rec_fd'];
+function partsFor(proj, pos) {
+    const runs = num(proj.rush_yd) >= 10;
+    if (pos === 'QB') return runs ? [...PASS, ...RUSH] : PASS;
+    if (pos === 'RB') return num(proj.rec) >= 2 ? [...RUSH, ...CATCH] : RUSH;
+    return runs ? [...CATCH, ...RUSH] : CATCH;
+}
+
+/** The counting stats of his projection that his line shows (no TDs), or null when nothing's left (a points-only projection). */
+export function mixOf(proj, pos) {
     if (!proj) return null;
     const mix = {};
     let any = false;
-    for (const k of MIX) { const v = num(proj[k]); if (v > 0) { mix[k] = v; any = true; } }
+    for (const k of (pos ? partsFor(proj, pos) : MIX)) { const v = num(proj[k]); if (v > 0) { mix[k] = v; any = true; } }
     return any ? mix : null;
 }
 
@@ -103,7 +117,7 @@ const add = (a, b, f = 1) => { const o = { ...a }; for (const [k, v] of Object.e
 export function solvePlayer(p, m) {
     const side = p.side >= 0 ? 1 : -1;
     const dir = side > 0 ? 'over' : 'under';
-    const mix = m.points ? null : mixOf(p.proj);
+    const mix = m.points ? null : mixOf(p.proj, p.pos);
     const tdKey = TD_KEY[p.pos];
     if (!mix || !tdKey) {
         // Points: he wins it for you past −base (yours), or while under base (theirs).
@@ -111,7 +125,10 @@ export function solvePlayer(p, m) {
         const started = num(p.left) < 1 || Object.keys(p.current || {}).length > 0;
         // A kicker's points also as field goals, at the league's 30-39 yard value (Sleeper's default 3).
         const fg = p.pos === 'K' ? (num(m.scoring && (m.scoring.fgm_30_39 ?? m.scoring.fgm)) || 3) : null;
-        return { points: true, dir, started, fg, need: Math.abs(m.base), swings: (m.base > 1e-9) !== (m.base + side * most > 1e-9) };
+        const need = Math.abs(m.base);
+        // How far from his projection the turn is, in projections (to pick the most realistic swings in a card).
+        const dist = num(p.mean) > 0 ? Math.abs(need / num(p.mean) - 1) : need / 10;
+        return { points: true, dir, started, fg, need, dist, likely: 0, swings: (m.base > 1e-9) !== (m.base + side * most > 1e-9) };
     }
     const cur = p.current || {};
     const left = Math.max(num(p.left), 0);
@@ -139,22 +156,28 @@ export function solvePlayer(p, m) {
     // reads as "any line" (yours) or "k TDs lose it" (theirs): "2 rec 13 yds + 2 TDs" only means "anything".
     const touches = num(mix.rec) + num(mix.rush_att) + num(mix.pass_cmp);
     const perTouch = touches ? scoreLine(mix, m.scoring, p.pos) / touches : 0;
+    // His TDs still to come at projection, to say which row is closest to his projection.
+    const projTds = num(p.proj && p.proj[tdKey]) * left;
     const rows = TD_ROWS.map(k => {
         const quiet = wins(0, k);
-        const row = (kind, line) => ({ k, tds: curTds + k, kind, ...(line ? { line } : {}) });
-        if (dir === 'over' && quiet) return row('any');
-        if (dir === 'under' && !quiet) return row('none');
+        const row = (kind, t, line) => ({ k, tds: curTds + k, kind, t, dist: Math.abs(t - 1) + Math.abs(k - projTds), ...(line ? { line } : {}) });
+        if (dir === 'over' && quiet) return row('any', 0);
+        if (dir === 'under' && !quiet) return row('none', 0);
         // The first step where it turns (a win for yours, a loss for theirs).
         for (let i = 1; i <= STEPS; i++) {
             const t = MAX_T * i / STEPS;
             if (wins(t, k) === quiet) continue;
             const added = scoreLine(lineAt(t, 0), m.scoring, p.pos) - curPts;
-            if (k > 0 && added < perTouch) return row(dir === 'over' ? 'any' : 'none');
-            return row('line', roundLine(lineAt(t, k)));
+            if (k > 0 && added < perTouch) return row(dir === 'over' ? 'any' : 'none', 0);
+            return row('line', t, roundLine(lineAt(t, k)));
         }
-        return row(dir === 'over' ? 'none' : 'any');
+        return dir === 'over' ? row('none', Infinity) : row('any', Infinity);
     });
-    return { swings, dir, rows };
+    // The row closest to his projection: what a collapsed player shows (round 4).
+    let likely = 0;
+    rows.forEach((r, i) => { if (r.dist < rows[likely].dist) likely = i; });
+    const dist = rows[likely].dist;
+    return { swings, dir, rows, likely, dist };
 }
 
 // Whole numbers, up: a line he must reach (or stay under) is never shown short of where it turns.
@@ -168,9 +191,10 @@ function roundLine(line) {
 /** "18/28 215 yds · 35 rush yds", "11 rec 169 yds", "62 rush yds · 3 rec 21 yds": what the line says, by position. */
 export function formatLine(line, pos) {
     const l = line || {};
-    const pass = `${num(l.pass_cmp)}/${num(l.pass_att)} ${num(l.pass_yd)} yds`;
-    const rush = num(l.rush_yd) || num(l.rush_att) ? `${num(l.rush_yd)} rush yds` : '';
-    const rec = num(l.rec) || num(l.rec_yd) ? `${num(l.rec)} rec ${num(l.rec_yd)} yds` : '';
+    const yds = (n) => `${n} yd${n === 1 ? '' : 's'}`;
+    const pass = `${num(l.pass_cmp)}/${num(l.pass_att)} ${yds(num(l.pass_yd))}`;
+    const rush = num(l.rush_yd) || num(l.rush_att) ? `${num(l.rush_yd)} rush yd${num(l.rush_yd) === 1 ? '' : 's'}` : '';
+    const rec = num(l.rec) || num(l.rec_yd) ? `${num(l.rec)} rec ${yds(num(l.rec_yd))}` : '';
     const parts = pos === 'QB' ? [pass, rush] : (pos === 'RB' ? [rush, rec] : [rec, rush]);
     return parts.filter(Boolean).join(' · ') || '0 yds';
 }
@@ -179,10 +203,11 @@ const tdPlus = (k) => (k === 1 ? 'TD' : `${k} TDs`);
 const fgText = (n) => (n === 1 ? '1 FG' : `${n} FGs`);
 
 /**
- * One player's lines in one matchup, as parts { pre, value, post } (value is the line, drawn bold), joined with " · ".
- * The rows count TDs from here: "needs 7 rec 65 yds · or 3 rec 25 yds + TD · any line + 2 TDs"; "keep him under 18/28
- * 215 yds · 35 rush yds · or under 12/19 142 yds + TD · 2 TDs lose it". Rows past the first that settles it either way
- * are left out (more TDs can't undo it). Points: "needs 6.0+ pts (2 FGs)", "keep him under 2.3 pts (no FG)".
+ * One player's lines in one matchup, a part { pre, value, post } per row (value is the line, drawn bold). Each row stands
+ * alone (round 4: a collapsed player shows only his likeliest): "needs 7 rec 65 yds", "needs 3 rec 25 yds + TD", "any
+ * line + 2 TDs"; "keep him under 18/28 215 yds · 35 rush yds", "keep him under … + TD", "2 TDs lose it". TDs count from
+ * here. Rows past the first that settles it either way are left out (more TDs can't undo it). Points: "needs 6.0+ pts
+ * (2 FGs)", "keep him under 2.3 pts (no FG)".
  */
 export function phraseParts(sol, pos) {
     if (sol.points) {
@@ -200,11 +225,9 @@ export function phraseParts(sol, pos) {
     const out = [];
     for (const r of sol.rows) {
         const k = r.k;
+        const plus = k ? ` + ${tdPlus(k)}` : '';
         if (r.kind === 'line') {
-            const value = formatLine(r.line, pos);
-            const post = k ? ` + ${tdPlus(k)}` : '';
-            if (sol.dir === 'over') out.push({ pre: k ? 'or ' : 'needs ', value, post });
-            else out.push({ pre: k ? 'or under ' : 'keep him under ', value, post });
+            out.push({ pre: sol.dir === 'over' ? 'needs ' : 'keep him under ', value: formatLine(r.line, pos), post: plus });
             continue;
         }
         if (sol.dir === 'over') {
@@ -226,8 +249,9 @@ export const linesText = (sol, pos) => phraseParts(sol, pos).map(x => x.pre + x.
  *   margin: yours less theirs now; mean: his points still to come at projection (S36's remainingProfiles).
  * pointsOnly: no live box score (it didn't load), so every line is in points (the section's fallback).
  * Returns { players: [{ id, name, pos, team, swings, yours, keys }] (yours first, then most swings), quiet: [{ id,
- * name, pos }] (live players who swing nothing), byMatchup: Map key -> [{ id, name, pos, side, dir, parts, text, qb,
- * points }] (each matchup's lines, yours first; S37 round 2 draws them in the matchup's card) }.
+ * name, pos }] (live players who swing nothing), byMatchup: Map key -> [{ id, name, pos, side, dir, parts, likely (the
+ * row closest to his projection), dist (how far, in projections), swings, text, qb, points }] (yours first; drawn in
+ * each matchup's card) }.
  */
 export function windowStatLines(matchups, { pointsOnly = false } = {}) {
     const byPlayer = new Map();
@@ -238,7 +262,7 @@ export function windowStatLines(matchups, { pointsOnly = false } = {}) {
         for (const p of players) {
             const side = p.side >= 0 ? 1 : -1;
             const base = atProj - side * num(p.mean);
-            const qbP = ['WR', 'TE', 'RB'].includes(p.pos) && p.team
+            const qbP = ['WR', 'TE'].includes(p.pos) && p.team
                 ? players.find(x => x !== p && x.pos === 'QB' && x.team === p.team) : null;
             const sol = solvePlayer({ ...p, side }, { scoring: m.scoring || DEFAULT_SCORING, base, qb: qbP ? { side: qbP.side } : null, points: pointsOnly });
             if (!byPlayer.has(p.id)) byPlayer.set(p.id, { id: p.id, name: p.name, pos: p.pos, team: p.team, swings: 0, yours: 0, keys: [] });
@@ -249,7 +273,10 @@ export function windowStatLines(matchups, { pointsOnly = false } = {}) {
             entry.keys.push(m.key);
             const qb = qbP && !sol.points ? qbP.name : null;
             if (!byMatchup.has(m.key)) byMatchup.set(m.key, []);
-            byMatchup.get(m.key).push({ id: p.id, name: p.name, pos: p.pos, side, dir: sol.dir, parts: phraseParts(sol, p.pos), text: linesText(sol, p.pos), qb, points: !!sol.points });
+            const parts = phraseParts(sol, p.pos);
+            // The likeliest row, within the rows shown (phraseParts stops at the first that settles it).
+            const likely = Math.min(sol.likely || 0, parts.length - 1);
+            byMatchup.get(m.key).push({ id: p.id, name: p.name, pos: p.pos, side, dir: sol.dir, parts, likely, dist: sol.dist, text: linesText(sol, p.pos), qb, points: !!sol.points });
         }
     }
     const all = [...byPlayer.values()];
@@ -258,6 +285,10 @@ export function windowStatLines(matchups, { pointsOnly = false } = {}) {
     const players = all.filter(e => e.swings).sort((a, b) => mine(b) - mine(a) || b.swings - a.swings || String(a.name).localeCompare(String(b.name)));
     const quiet = all.filter(e => !e.swings).map(({ id, name, pos }) => ({ id, name, pos }));
     // In each matchup, yours first.
-    for (const list of byMatchup.values()) list.sort((a, b) => b.side - a.side);
+    // In each matchup, yours first; each with the wins his night swings (the chip beside his name).
+    for (const list of byMatchup.values()) {
+        list.sort((a, b) => b.side - a.side);
+        for (const z of list) z.swings = byPlayer.get(z.id).swings;
+    }
     return { players, quiet, byMatchup };
 }

@@ -43,7 +43,6 @@ const projections = () => {
 
 const card = (page) => page.locator('#thisWeekCard');
 const section = (page) => card(page).locator('.mls-week-fold[data-fold="final"]');
-const part = (page) => section(page).locator('.mls-fw-sl-part');
 
 async function addLeague(page, id, count) {
     await page.fill('#sleeperLeagueId', id);
@@ -76,43 +75,94 @@ async function setup(page, when, { failStats = false, sundayBestBall = false } =
     return state;
 }
 
+// A busier Monday: BUF @ BAL too, so Allen, Lamar, Henry, Tucker and the Ravens are live with Jefferson and Butker,
+// each projected with a stat line, and the margins set near even at projection.
+const BUSY_IDS = ['4984', '4881', '3198', '17', 'BAL', '5095', '6794'];
+const BUSY_PROJ = {
+    4984: { pass_cmp: 21, pass_att: 32, pass_yd: 235, pass_td: 1.7, rush_att: 6, rush_yd: 35, rush_td: 0.3, pts_ppr: 22, pts_half_ppr: 22, pts_std: 22 },
+    4881: { pass_cmp: 18, pass_att: 27, pass_yd: 210, pass_td: 1.5, rush_att: 9, rush_yd: 55, rush_td: 0.3, pts_ppr: 22, pts_half_ppr: 22, pts_std: 22 },
+    3198: { rush_att: 19, rush_yd: 88, rush_td: 0.8, rec: 1.5, rec_yd: 10, pts_ppr: 16, pts_half_ppr: 15, pts_std: 14 },
+    6794: { rec_tgt: 9, rec: 6, rec_yd: 85, rec_td: 0.5, pts_ppr: 17.5, pts_half_ppr: 14.5, pts_std: 11.5 },
+    17: { pts_ppr: 8, pts_half_ppr: 8, pts_std: 8 }, BAL: { pts_ppr: 7, pts_half_ppr: 7, pts_std: 7 }, 5095: { pts_ppr: 8, pts_half_ppr: 8, pts_std: 8 },
+};
+const busyBody = (name, offset) => {
+    const m = JSON.parse(fixture(name));
+    const sum = (e) => (e.starters || []).filter(id => BUSY_IDS.includes(id)).reduce((t, id) => t + (BUSY_PROJ[id]?.pts_ppr || 0), 0);
+    const out = m.map(e => ({ ...e, players_points: { ...e.players_points, ...Object.fromEntries(BUSY_IDS.map(id => [id, 0])) } }));
+    out[0].points = 70;
+    out[1].points = Math.round((70 + sum(m[0]) - sum(m[1]) - offset) * 10) / 10;
+    return JSON.stringify(out);
+};
+async function setupBusy(page) {
+    const when = MONDAY;
+    await page.clock.setFixedTime(when);
+    const state = await openApp(page, '/lineup/');
+    await page.clock.setFixedTime(when);
+    const games = GAMES.map(([a, b]) => [a, b, a === 'BUF' || a === 'MIN' ? '2026-09-22T00:15:00Z' : (a === 'KC' ? '2026-09-22T01:15:00Z' : null)]);
+    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: { events: games.map(([a, b, d]) => ({ date: d || '2026-09-20T17:00:00Z', status: { type: { state: d ? 'pre' : 'post' } }, competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }] })) } }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), route => route.fulfill({ json: withScoring('league.json') }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}$`), route => route.fulfill({ json: withScoring('league2.json', { pass_td: 6 }) }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}$`), route => route.fulfill({ json: withScoring('league3.json', { rec: 0.5 }) }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: busyBody('league-matchups-live.json', -4) }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: busyBody('league2-matchups.json', 3) }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: busyBody('league3-matchups.json', 1) }));
+    await page.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/2$/, route => route.fulfill({ json: { ...JSON.parse(fixture('projections-2026-2.json')), ...BUSY_PROJ } }));
+    await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/2$/, route => route.fulfill({ json: {} }));
+    await seedMls(page);
+    await addLeague(page, FIXTURE_LEAGUE2_ID, 2);
+    await addLeague(page, FIXTURE_LEAGUE3_ID, 3);
+    await page.waitForLoadState('networkidle');
+    await showTab(page, 'scoreboard');
+    await expect(section(page).locator('.mls-fw-lines').first()).toBeVisible();
+    return state;
+}
+
 test.describe('Final Window: Optimal stat lines', () => {
-    test('Monday night before kickoff: each card has its stat lines in its league\'s scoring; the summary, yours first', async ({ page }) => {
+    test('Monday night before kickoff: each card has its stat lines in its league\'s scoring, yours first, the likeliest row', async ({ page }) => {
         const state = await setup(page, MONDAY);
-        await expect(part(page)).toBeVisible();
-        await expect(part(page).locator('h4')).toHaveText('Optimal stat lines');
         // Scoring is stored at sync.
         const scoring = await page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues') || '[]').map(l => l.scoring && l.scoring.rec));
         expect(scoring.sort()).toEqual([0.5, 1, 1]);
 
-        // In each open matchup's card, in place of the points What if… table: yours first, the TD rows from here.
+        // In each open matchup's card, in place of the points What if… table, and with a short points line above.
         const matches = section(page).locator('.mls-fw-match');
         const first = matches.filter({ hasText: /^\s*Fixture League/ });
         const third = matches.filter({ hasText: 'Third Fixture League' });
+        await expect(first.locator('.mls-fw-need')).toHaveText('Down 6.0 · 2 still to play');
         for (const m of [first, third]) {
             const lines = m.locator('.mls-fw-lines .mls-fw-sl-line');
             await expect(lines).toHaveCount(2);
-            // His name, then a row per TD count.
-            await expect(lines.nth(0).locator('.mls-fw-sl-who')).toHaveText('WR Justin Jefferson');
-            const rows = lines.nth(0).locator('.mls-fw-sl-rows li');
-            await expect(rows.nth(0)).toHaveText(/^needs \d+ rec \d+ yds$/);
-            await expect(rows.nth(0).locator('b')).toHaveText(/^\d+ rec \d+ yds$/);
-            await expect(rows.nth(1)).toHaveText(/^(or \d+ rec \d+ yds \+ TD|any line \+ TD)$/);
-            await expect(lines.nth(1).locator('.mls-fw-sl-who')).toHaveText('K Harrison Butker');
+            // His name and the wins his night swings, then the row closest to his projection; the others behind "N more".
+            await expect(lines.nth(0).locator('.mls-fw-sl-who')).toHaveText('WR Justin Jeffersonswings 2 W');
+            const shown = lines.nth(0).locator('.mls-fw-sl-rows li:visible');
+            await expect(shown).toHaveCount(1);
+            await expect(shown).toHaveText(/^(needs \d+ rec \d+ yds( \+ (TD|2 TDs))?|any line \+ (TD|2 TDs))$/);
+            const more = lines.nth(0).locator('.mls-fw-sl-more');
+            await expect(more).toHaveAttribute('aria-expanded', 'false');
+            await more.click();
+            await expect(more).toHaveAttribute('aria-expanded', 'true');
+            await expect(more).toHaveText('Fewer');
+            const all = lines.nth(0).locator('.mls-fw-sl-rows li:visible');
+            expect(await all.count()).toBeGreaterThanOrEqual(2);
+            await expect(all.nth(0)).toHaveText(/^needs \d+ rec \d+ yds$/);
+            await expect(all.nth(0).locator('b')).toHaveText(/^\d+ rec \d+ yds$/);
+            await expect(all.nth(1)).toHaveText(/^(needs \d+ rec \d+ yds \+ TD|any line \+ TD)$/);
+            // Their kicker, one row, no toggle.
+            await expect(lines.nth(1).locator('.mls-fw-sl-who')).toHaveText('K Harrison Butkerswings 2 W');
             await expect(lines.nth(1).locator('.mls-fw-sl-rows li')).toHaveText([/^keep him under \d+\.\d pts \((no FG|\d FGs? at most)\)$/]);
-            await expect(m.locator('.mls-fw-whatif-toggle')).toHaveCount(0);
+            await expect(lines.nth(1).locator('.mls-fw-sl-more')).toHaveCount(0);
+            await expect(m.locator('.mls-fw-whatif-toggle, .mls-fw-sl-all')).toHaveCount(0);
         }
         // Half-PPR (Third) and PPR (Fixture League) give different lines.
-        expect(await first.locator('.mls-fw-sl-line').first().textContent()).not.toEqual(await third.locator('.mls-fw-sl-line').first().textContent());
-
-        // The summary under the cards: yours first, with the chip and the leagues.
-        const rows = part(page).locator('.mls-fw-sl');
-        await expect(rows).toHaveCount(2);
-        await expect(rows.nth(0)).toContainText('Justin Jefferson');
-        await expect(rows.nth(0).locator('.mls-fw-swing-badge')).toHaveText('swings 2 W');
-        await expect(rows.nth(0).locator('.mls-fw-sl-leagues')).toContainText('Fixture League');
-        await expect(rows.nth(1)).toContainText('Harrison Butker');
-        await expect(part(page).locator('.mls-fw-sl-fallback')).toHaveCount(0);
+        expect(await first.locator('.mls-fw-sl-rows').first().textContent()).not.toEqual(await third.locator('.mls-fw-sl-rows').first().textContent());
+        // An opened player stays open when the section is drawn again (folded and opened).
+        const fold = section(page).locator('.mls-week-fold-toggle').first();
+        await fold.click();
+        await fold.click();
+        await expect(first.locator('.mls-fw-sl-more').first()).toHaveAttribute('aria-expanded', 'true');
+        await expect(first.locator('.mls-fw-sl-line').first().locator('.mls-fw-sl-rows li:visible')).not.toHaveCount(1);
+        // No summary list under the cards (round 4), no fallback note.
+        await expect(section(page).locator('.mls-fw-sl-fallback, .mls-fw-sl-quiet')).toHaveCount(0);
         await expectClean(page, state);
     });
 
@@ -129,11 +179,12 @@ test.describe('Final Window: Optimal stat lines', () => {
 
     test('The live stats fail: points, the What if… tables stay, and a note says so', async ({ page }) => {
         const state = await setup(page, MONDAY, { failStats: true });
-        await expect(part(page).locator('.mls-fw-sl-fallback')).toContainText("Live stats didn't load");
+        await expect(section(page).locator('.mls-fw-sl-fallback')).toContainText("Live stats didn't load");
         const cards = section(page).locator('.mls-fw-match');
         await expect(cards.first().locator('.mls-fw-whatif-toggle')).toHaveCount(1);
         await expect(section(page).locator('.mls-fw-lines')).toHaveCount(0);
-        await expect(part(page).locator('.mls-fw-sl').first()).toContainText('Justin Jefferson');
+        // The points sentence stays where there are no stat lines.
+        await expect(cards.first().locator('.mls-fw-need')).toContainText('needs');
         await expectClean(page, state);
     });
 
@@ -143,6 +194,36 @@ test.describe('Final Window: Optimal stat lines', () => {
         await expect(section(page).locator('.mls-week-fold-toggle')).toContainText('MIN @ CHI');
         await expect(section(page).locator('.mls-week-fold-toggle')).not.toContainText('KC @ DEN');
         await expect(section(page).locator('.mls-fw-note')).toContainText(['Not counted, Best Ball']);
+        await expectClean(page, state);
+    });
+
+    test('A busy night: three players a card, the rest behind Show all; a running back doesn\'t move his QB', async ({ page }) => {
+        const state = await setupBusy(page);
+        const card1 = section(page).locator('.mls-fw-match').first();
+        const lines = card1.locator('.mls-fw-sl-line');
+        await expect(lines).toHaveCount(7);
+        await expect(card1.locator('.mls-fw-sl-line:visible')).toHaveCount(3);
+        await expect(card1.locator('.mls-fw-need')).toHaveText(/^Down \d+\.\d · 7 still to play$/);
+        const all = card1.locator('.mls-fw-sl-all');
+        await expect(all).toHaveText('Show all 7 players');
+        await all.click();
+        await expect(card1.locator('.mls-fw-sl-line:visible')).toHaveCount(7);
+        await expect(all).toHaveText('Show fewer players');
+        // Yours first, theirs after.
+        const names = await lines.locator('.mls-fw-sl-who strong').allTextContents();
+        // Their QB (Lamar, or Allen in Third) and their kicker are the last two.
+        expect(names.slice(-1)).toEqual(['Harrison Butker']);
+        expect(['Lamar Jackson', 'Josh Allen']).toContain(names[5]);
+        expect(names.slice(0, 5)).toContain('Derrick Henry');
+        // Henry's rushing isn't his QB's, and his 1.5 catches stay out of the line.
+        const henry = lines.filter({ hasText: 'Derrick Henry' });
+        await expect(henry.locator('.mls-fw-sl-qb')).toHaveCount(0);
+        await expect(henry.locator('.mls-fw-sl-rows')).not.toContainText('rec');
+        // A line past twice his projection reads "out of reach" rather than a 475-yard night.
+        for (const t of await card1.locator('.mls-fw-sl-rows li').allTextContents()) {
+            const m = t.match(/(\d+)\/(\d+) (\d+) yds/);
+            if (m) expect(Number(m[3])).toBeLessThanOrEqual(2 * 235 + 1);
+        }
         await expectClean(page, state);
     });
 });

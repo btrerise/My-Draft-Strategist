@@ -3208,7 +3208,7 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .mls-fw-bar-track > span { display: block; height: 100%; background: var(--primary-green); }
 .mls-fw-need { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--text-main); }
 .mls-fw-need .mls-root-pos { vertical-align: 1px; }
-.mls-fw-sub-row, .mls-fw-sl-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.4rem; }
+.mls-fw-sub-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.4rem; }
 .mls-fw-sub-row .mls-week-sub { flex: none; white-space: nowrap; }
 .mls-fw-sub-row .mls-week-sub { margin-bottom: 0.4rem; }
 .mls-fw-asof { margin: 0 0 0.4rem auto; display: inline-flex; align-items: baseline; gap: 0.4rem; font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
@@ -3238,26 +3238,23 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
     .mls-fw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .mls-fw-legend { display: inline-block; width: 150px; margin-right: 0.75rem; }
-/* The Final Window's Optimal stat lines (improvements S37): one row per player who swings a matchup, his chip at the right. */
-.mls-fw-sl-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; align-items: start; }
-.mls-fw-sl { min-width: 0; padding: 0.45rem 0.65rem; border: 1px solid var(--border); border-radius: 8px; }
-.mls-fw-sl-head { display: flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; color: var(--text-main); }
-.mls-fw-sl-head .mls-root-pos { vertical-align: 1px; }
-.mls-fw-sl-team { font-size: 0.75rem; color: var(--text-muted); }
-.badge.mls-fw-swing-badge { margin-left: auto; flex-shrink: 0; white-space: nowrap; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: transparent; color: #f59e0b; font-variant-numeric: tabular-nums; }
-.mls-fw-lines { margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--border); }
-.mls-fw-sl-line { margin: 0.3rem 0 0; font-size: 0.82rem; color: var(--text-main); }
-.mls-fw-sl-line .mls-root-pos { vertical-align: 1px; }
-.mls-fw-sl-rows { list-style: none; margin: 0.1rem 0 0; padding: 0 0 0 0.9rem; }
+/* The Final Window's stat lines (improvements S37), in each matchup's card: a player's name and chip, then his likeliest
+   row, the others behind "2 more" (round 4); the card's players past three behind "Show all". */
+.mls-fw-lines { margin-top: 0.35rem; padding-top: 0.1rem; border-top: 1px solid var(--border); }
+.mls-fw-sl-line { margin: 0.35rem 0 0; font-size: 0.82rem; color: var(--text-main); }
+.mls-fw-sl-who { display: flex; align-items: center; gap: 0.35rem; }
+.mls-fw-sl-who .mls-root-pos { vertical-align: 1px; }
+.badge.mls-fw-swing-badge { margin-left: auto; flex-shrink: 0; white-space: nowrap; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.66rem; font-weight: 700; background: transparent; color: #f59e0b; font-variant-numeric: tabular-nums; }
+.mls-fw-sl-body { padding-left: 0.9rem; }
+.mls-fw-sl-rows { list-style: none; margin: 0.1rem 0 0; padding: 0; }
 .mls-fw-sl-rows li { margin: 0.05rem 0 0; }
 .mls-fw-sl-line b { font-weight: 700; white-space: nowrap; }
 .mls-fw-sl-keep { white-space: nowrap; }
-.mls-fw-sl-qb, .mls-fw-sl-leagues { color: var(--text-muted); }
-.mls-fw-sl-leagues { margin: 0.15rem 0 0; font-size: 0.78rem; }
-.mls-fw-sl-qb { margin: 0.1rem 0 0; padding-left: 0.9rem; font-size: 0.75rem; }
+.mls-fw-sl-more, .mls-fw-sl-all { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 24px; padding: 0.05rem 0; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+.mls-fw-sl-more:hover, .mls-fw-sl-all:hover { color: var(--text-main); }
+.mls-fw-sl-all { margin-top: 0.3rem; }
+.mls-fw-sl-qb { margin: 0.1rem 0 0; padding-left: 0.9rem; font-size: 0.75rem; color: var(--text-muted); }
 .mls-fw-sl-note { margin: 0.5rem 0 0; font-size: 0.75rem; }
-@media (min-width: 900px) {
-    .mls-fw-sl-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .mls-fw-legend .mls-fw-bar { margin: 0; }
 

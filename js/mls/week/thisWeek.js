@@ -1023,6 +1023,11 @@ const FINAL_SHOWN = 5;
 // Each card's "What if…" table (round 5, owner's choice 2a): open on the first card, folded on the rest, so six cards
 // that hinge on the same two players don't repeat six tables. A tap is remembered for the visit (by league), in memory.
 const finalWhatIf = new Map();
+// The Final Window's stat lines (S37 round 4): a player's other TD rows opened ("leagueId|playerId" -> true), and a card's
+// players past the three closest to their projections shown (leagueId -> true). Kept across redraws, like finalWhatIf.
+const finalLinesOpen = new Map();
+const finalAllPlayers = new Map();
+const FINAL_PLAYERS_SHOWN = 3;
 export function toggleFinalWhatIf(leagueId) {
     const btn = [...document.querySelectorAll('#thisWeekCard .mls-fw-whatif-toggle')].find(b => b.dataset.leagueId === leagueId);
     if (!btn) return;
@@ -1031,6 +1036,24 @@ export function toggleFinalWhatIf(leagueId) {
     btn.setAttribute('aria-expanded', String(open));
     const body = document.getElementById(btn.getAttribute('aria-controls'));
     if (body) body.hidden = !open;
+}
+export function toggleFinalLines(key) {
+    const btn = [...document.querySelectorAll('#thisWeekCard .mls-fw-sl-more')].find(b => b.dataset.key === key);
+    if (!btn) return;
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    finalLinesOpen.set(key, open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.querySelector('.mls-fw-sl-more-text').textContent = open ? 'Fewer' : btn.dataset.more;
+    document.getElementById(btn.getAttribute('aria-controls'))?.querySelectorAll('li.is-more').forEach(li => { li.hidden = !open; });
+}
+export function toggleFinalPlayers(leagueId) {
+    const btn = [...document.querySelectorAll('#thisWeekCard .mls-fw-sl-all')].find(b => b.dataset.leagueId === leagueId);
+    if (!btn) return;
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    finalAllPlayers.set(leagueId, open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? 'Show fewer players' : btn.dataset.more;
+    document.getElementById(btn.getAttribute('aria-controls'))?.querySelectorAll('.mls-fw-sl-line.is-extra').forEach(el => { el.hidden = !open; });
 }
 export function showAllFinal() {
     const week = weekCtx().week;
@@ -1197,7 +1220,7 @@ function finalHTML(fm, ctx) {
         const statMode = lines.some(z => !z.points);
         // Not for a settled matchup: "if he goes quiet, the other must score under 42.2" says nothing new.
         const two = !statMode && sim && !settled(c) && twoPlayerTable(sim);
-        const linesHtml = lines.length && (statMode || !two) ? `<div class="mls-fw-lines">${lines.map(cardLineHTML).join('')}</div>` : '';
+        const linesHtml = lines.length && (statMode || !two) ? cardLinesHTML(l.leagueId, lines) : '';
         if (two) {
             // A player mid-game: the numbers are what he adds from here (round 4), so the words say so.
             const playing = (who) => [...mine, ...theirs].some(p => p.id === who.id && typeof p.actual === 'number');
@@ -1214,11 +1237,14 @@ function finalHTML(fm, ctx) {
                 <span class="mls-fw-score">You ${fmt(x.me.points)} &middot; ${escapeHtml(x.oppName)} ${fmt(x.them.points)}</span>
             </button>
             ${bar}
-            <p class="mls-fw-need">${needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>
+            <p class="mls-fw-need">${linesHtml && statMode
+                // The lines say who needs what (round 4: the points sentence ran to four lines with seven players).
+                ? `${x.margin < 0 ? 'Down' : (x.margin > 0 ? 'Up' : 'Tied')}${x.margin ? ` ${fmt(Math.abs(x.margin))}` : ''} &middot; ${mine.length + theirs.length} still to play`
+                : needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>
             ${linesHtml}${table}
         </li>`;
     });
-    const how = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">One simulation of ${DEFAULT_RUNS.toLocaleString('en-US')} runs across all your live matchups: each run draws every live player once and scores him in every league he's in, with that league's scoring, so one big night moves all his matchups together.</span></span>`;
+    const how = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">One simulation of ${DEFAULT_RUNS.toLocaleString('en-US')} runs across all your live matchups: each run draws every live player once and scores him in every league he's in, with that league's scoring, so one big night moves all his matchups together.${sl ? STAT_LINES_HOW : ''}</span></span>`;
     // How fresh the scores are (round 3): there's no timer, so during the game this says when they were loaded.
     const loadedAt = (view.loads.get(fm.week) || {}).loadedAt;
     // The time only (round 4: a second Refresh beside the header's was one too many).
@@ -1228,7 +1254,7 @@ function finalHTML(fm, ctx) {
         parts.push(`<ul class="mls-fw-list">${items.join('')}</ul>`);
         parts.push(moreButton('showAllFinal', null, open.length, FINAL_SHOWN, allShown));
     } else if (asOf) parts.push(`<div class="mls-fw-sub-row">${asOf}</div>`);
-    if (res && open.length) parts.push(statLinesHTML(open, res, ctx, fm.week));
+    if (sl) parts.push(statLinesNotes(sl));
     const notes = [];
     if (done.length) notes.push(`<strong>Settled:</strong> ${done.map(r => `${leagueName(r.league)} (${chance(r) > 0.5 ? 'W' : 'L'}, ${signed(r.res.margin)})`).join(', ')}.`);
     if (fm.bestBall.length) notes.push(`Not counted, Best Ball (anyone on the roster can still count, which the simulation can't play yet): ${fm.bestBall.map(r => leagueName(r.league)).join(', ')}.`);
@@ -1267,26 +1293,44 @@ function statLinesFor(open, res, ctx, week) {
     statLinesMemo = { res, stats, proj: ctx.projections, keys, value };
     return value;
 }
-// One player's lines in a matchup's card: his name, then a row each: "needs **7 rec 65 yds**", "or **3 rec 25 yds** + TD",
-// "any line + 2 TDs"; "keep him under **2.3 pts** (no FG)".
-function cardLineHTML(z) {
-    // One row per TD count (round 3: joined with dots they ran together); "+ 2 TDs" never breaks inside.
+const STAT_LINES_HOW = ' Under each matchup, the full-game line that flips it for each player, scored with that league\'s own settings, with everyone else at his projection: his box score so far plus the rest of his game shaped like his Sleeper projection, scaled up or down to twice it at most, with no TD, one or two more. Each shows the line closest to his projection; tap for the others. A receiver\'s yards and TDs count for his QB too when both are in the matchup. Kickers and defenses in points.';
+
+// A matchup's stat lines (S37): yours first; three players (stat lines first, then closest to their projections), the rest behind "Show all"
+// (round 4); each player with the wins his night swings and the row closest to his projection, the others behind
+// "2 more". "+ 2 TDs" never breaks inside.
+function cardLinesHTML(leagueId, lines) {
     const keep = (t) => (t ? `<span class="mls-fw-sl-keep">${escapeHtml(t)}</span>` : '');
-    const rows = z.parts.map(x => `<li>${x.value ? `${escapeHtml(x.pre)}<b>${escapeHtml(x.value)}</b>${keep(x.post)}` : escapeHtml(x.pre)}</li>`).join('');
-    const qb = z.qb ? `<p class="mls-fw-sl-qb">His yards and TDs count for ${escapeHtml(z.qb)} too.</p>` : '';
-    return `<div class="mls-fw-sl-line"><div class="mls-fw-sl-who">${fwName(z, escapeHtml)}</div><ul class="mls-fw-sl-rows">${rows}</ul>${qb}</div>`;
+    const capped = lines.length > FINAL_PLAYERS_SHOWN;
+    // Players with a stat line first (a kicker's points sit near his projection so easily that he crowded out the QBs),
+    // then the closest to their projections.
+    const shownIds = new Set([...lines].sort((a, b) => (a.points - b.points) || ((a.dist ?? 0) - (b.dist ?? 0))).slice(0, FINAL_PLAYERS_SHOWN).map(z => z.id));
+    const allOpen = !!finalAllPlayers.get(leagueId);
+    const listId = `mlsFwLines-${escapeHtml(leagueId)}`;
+    const blocks = lines.map(z => {
+        const key = `${leagueId}|${z.id}`;
+        const open = !!finalLinesOpen.get(key);
+        const rowsId = `mlsFwRows-${escapeHtml(leagueId)}-${escapeHtml(z.id)}`;
+        const rows = z.parts.map((x, i) => {
+            const more = i !== z.likely;
+            return `<li${more ? ` class="is-more"${open ? '' : ' hidden'}` : ''}>${x.value ? `${escapeHtml(x.pre)}<b>${escapeHtml(x.value)}</b>${keep(x.post)}` : escapeHtml(x.pre)}</li>`;
+        }).join('');
+        const n = z.parts.length - 1;
+        const moreText = `${n} more`;
+        const toggle = n > 0 ? `<button type="button" class="btn-bare mls-fw-sl-more" data-action="toggleFinalLines" data-key="${escapeHtml(key)}" data-more="${moreText}" aria-expanded="${open}" aria-controls="${rowsId}" aria-label="${escapeHtml(z.name)}: ${n === 1 ? 'the other line' : `the other ${n} lines`}">${CHEVRON}<span class="mls-fw-sl-more-text">${open ? 'Fewer' : moreText}</span></button>` : '';
+        const qb = z.qb ? `<p class="mls-fw-sl-qb">His yards and TDs count for ${escapeHtml(z.qb)} too.</p>` : '';
+        const extra = capped && !shownIds.has(z.id);
+        return `<div class="mls-fw-sl-line${extra ? ' is-extra' : ''}"${extra && !allOpen ? ' hidden' : ''}><div class="mls-fw-sl-who">${fwName(z, escapeHtml)}${swingWinsMarkup(z.swings)}</div><div class="mls-fw-sl-body"><ul class="mls-fw-sl-rows" id="${rowsId}">${rows}</ul>${toggle}</div>${qb}</div>`;
+    }).join('');
+    const moreAll = `Show all ${lines.length} players`;
+    const all = capped ? `<button type="button" class="btn-bare mls-fw-sl-all" data-action="toggleFinalPlayers" data-league-id="${escapeHtml(leagueId)}" data-more="${moreAll}" aria-expanded="${allOpen}" aria-controls="${listId}">${allOpen ? 'Show fewer players' : moreAll}</button>` : '';
+    return `<div class="mls-fw-lines" id="${listId}">${blocks}</div>${all}`;
 }
-// Under the cards: who swings what, yours first (the lines themselves are in each card since round 2).
-function statLinesHTML(open, res, ctx, week) {
-    const sl = statLinesFor(open, res, ctx, week);
-    const names = new Map(open.map(r => [r.league.leagueId, leagueName(r.league)]));
-    const how = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">Each matchup's card has the full-game line that flips it, scored with that league's own settings, with everyone else at his projection: his box score so far plus the rest of his game shaped like his Sleeper projection, scaled up or down, with no TD, one or two more. A pass-catcher's yards and TDs count for his QB too when both are in the matchup. Kickers and defenses in points.</span></span>`;
-    const rows = sl.players.map(p => `<li class="mls-fw-sl"><div class="mls-fw-sl-head">${posBadge(p.pos)} <strong>${escapeHtml(p.name)}</strong>${p.team ? ` <span class="mls-fw-sl-team">${escapeHtml(p.team)}</span>` : ''}${swingWinsMarkup(p.swings)}</div><p class="mls-fw-sl-leagues">${p.keys.map(k => names.get(k)).join(', ')}</p></li>`);
-    const parts = [`<div class="mls-fw-sl-sub"><h4 class="mls-week-sub">Optimal stat lines</h4>${how}</div>`];
-    if (sl.pointsOnly) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so the lines are in points. Tap Refresh to try again.</p>`);
-    if (rows.length) parts.push(`<ul class="mls-fw-sl-list">${rows.join('')}</ul>`);
-    if (sl.quiet.length) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-quiet">Doesn't swing anything if everyone else hits projection: ${sl.quiet.map(q => escapeHtml(q.name)).join(', ')}.</p>`);
-    return `<div class="mls-fw-sl-part">${parts.join('')}</div>`;
+// Under the cards (round 4 dropped the summary list): when the live stats didn't load, and who swings nothing.
+function statLinesNotes(sl) {
+    const out = [];
+    if (sl.pointsOnly) out.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so the lines are in points. Tap Refresh to try again.</p>`);
+    if (sl.quiet.length) out.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-quiet">Doesn't swing anything if everyone else hits projection: ${sl.quiet.map(q => escapeHtml(q.name)).join(', ')}.</p>`);
+    return out.join('');
 }
 
 // After a redraw: the first row Show all added (S27), or the root-for control focus was on.

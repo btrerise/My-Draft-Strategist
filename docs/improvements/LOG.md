@@ -1620,40 +1620,36 @@ what the rank fallback gives. The tab-level full suite is for the PR.
 
 ## S37 — Monday Night Miracle: the stat lines you need
 
-**User-visible effect.** In the Final Window (S36), each open matchup's card gets its stat lines, yours first, in that
-league's scoring, with everyone else at his projection: his name, then a row per TD count ("needs **7 rec 65 yds**", "or
-**3 rec 25 yds** + TD", "any line + 2 TDs"; "keep him under **18/28 215 yds · 35 rush yds**", "2 TDs lose it"; a kicker
-"keep him under **2.3 pts** (no FG)"); "His yards and TDs count for Dak Prescott too." when his QB is in the
-matchup. A card with a stat line drops the points What if… table. Under the cards, **Optimal stat lines** (with an
-(i)): who swings what, yours first, a "swings 2 W" chip and the leagues; players who swing nothing on one line. If the
-live stats fail: points, the tables stay, a note says so. Round 2: the window shows on Sunday night when only Best Ball
-or no-opponent leagues have Monday players (they no longer hold it back). Guide item and legend (the chip) updated.
+**User-visible effect.** In the Final Window (S36), each open matchup's card gets its stat lines, in that league's
+scoring, everyone else at projection: name, "swings 2 W" chip, the row closest to his projection ("needs **3 rec 25
+yds** + TD"); "2 more" opens the others ("any line + 2 TDs", "2 TDs lose it", a kicker's "under **2.3 pts** (no FG)").
+Three players a card (stat lines first, then closest to projection), the rest behind "Show all N players"; open states
+survive redraws. With stat lines the What if… table goes and the points line reads "Down 6.0 · 2 still to play".
+"His yards and TDs count for Dak Prescott too." for a WR/TE whose QB is in the matchup. Players who swing nothing on
+one line; stats failing: points, the tables stay, a note. The window shows on Sunday night when only Best Ball or
+no-opponent leagues have Monday players. Guide item and legend (the chip) updated.
 
-**Owner's decisions (2026-12-03).** Before building: (1) Sleeper's week stats (the live box score the app already loads
-with the scores since S22) plus the rest of his game shaped like his Sleeper projected stats, scaled to the flip point;
-ESPN's scoreboard has no player stats and its box score is a call per game under Disney's terms (K1's riskiest). (2)
-Rows for 0, 1 and 2 more TDs. (3) The chip in wins. (4) One note for players with nothing at stake. Round 2, after a
-user-hat review: lines into the cards (replacing the table), yours first, "swings N W", "any line" when less than one
-of his average touches is left after the TDs, kickers as FGs; Best Ball and no-opponent leagues stop holding the window. Round 3:
-a row per TD count under the player's name (dot-joined, they ran together).
+**Owner's decisions (2026-12-03).** Before building: (1) Sleeper's week stats (already loaded with the scores, S22)
+plus the rest of his game shaped like his Sleeper projected stats; ESPN has no player stats on its scoreboard and Disney's
+terms are K1's riskiest. (2) Rows for 0, 1, 2 more TDs. (3) The chip in wins. (4) One note for players at no stake.
+After two user-hat reviews: lines in the cards, yours first; a row per TD; three players a card, each collapsed to his
+likeliest row (owner's idea); summary dropped; QB link WR/TE only; 2× cap; small parts of a game left out (RB catches
+under 2, rushing under 10 yds); kickers as FGs; Best Ball and no-opponent leagues don't hold the window back.
 
 **What changed, and where.**
-- `js/mls/week/optimalLines.js` (new, pure; named apart from S57's `statLine.js`): `scoreLine` (TE premium, threshold
-  bonuses), `solvePlayer` (box score + t × rest of projection + k TDs, t up to 3×, 300 steps a row), `phraseParts`,
-  `windowStatLines` (`byMatchup`, players). "Swings" = a quiet night and a 3×, two-TD night end it differently. Everyone
-  else at S36's `remainingProfiles` mean. A catcher's gain over his projection goes to his QB's passing; not the reverse.
-- `leagues/sync.js`: `scoring` (non-zero `scoring_settings`) per league; older leagues use Sleeper's default with their
-  rec (`leagueScoring`) until synced. `week/thisWeek.js`: `statLinesFor`, `cardLineHTML`, `statLinesHTML`; `finalModel`
-  takes the window from counted matchups only. No new fetch or timer.
+- `js/mls/week/optimalLines.js` (new, pure; not S57's `statLine.js`): `scoreLine`, `solvePlayer` (box score + t × rest of
+  projection + k TDs, t ≤ 2, 300 steps; "swings" = quiet vs 2×-and-2-TDs differ; others at S36's `remainingProfiles`
+  mean; a WR/TE's gain over projection goes to his QB), `phraseParts`, `windowStatLines` (`byMatchup`).
+- `leagues/sync.js`: `scoring` per league (`leagueScoring` falls back to Sleeper's default). `week/thisWeek.js`:
+  `cardLinesHTML`, `toggleFinalLines`/`toggleFinalPlayers`; `finalModel`'s window from counted matchups only. No new fetch.
 - Follow-up "the simulator uses Sleeper's default scoring" is now easy (rescore week files with `scoreLine`); noted in
   `docs/TESTING.md`, not done.
 
-**Tests.** `tests/unit/optimalLines.test.mjs` (PPR/half-PPR, 6-pt passing TD, TE premium, QB-WR stack both sides, can't
-flip, less-than-a-touch, kicker FGs, yours first, points only); `tests/mls-final-window-lines.spec.mjs` (scoring stored,
-lines in cards, a live box score, stats failing, Sunday night with a Best Ball Monday player: fails on the old rule).
+**Tests.** `tests/unit/optimalLines.test.mjs` (PPR/half, 6-pt pass TD, TE premium, QB-WR stack, can't flip, kicker FGs,
+likeliest row, RB parts, points only); `tests/mls-final-window-lines.spec.mjs` (lines in cards, opening rows, live box
+score, stats failing, a seven-player night, Sunday night with a Best Ball Monday player: fails on the old rule).
 
-**Screenshots.** Main and this branch rendered here and compared (`npm run pxdiff`): only `desktop/mls-league-guide.png`
-and `phone/mls-league-guide.png` change (the Guide item and the chip's legend line); the screenshot league isn't in a
-final window. CI re-takes both each round (`update-screenshots.yml`, named in the commit message).
+**Screenshots.** Main and this branch compared here (`npm run pxdiff`): only `desktop/` and `phone/mls-league-guide.png`
+change (Guide item, legend line); CI re-takes them (`update-screenshots.yml`, named in the commit message).
 
 **Left over.** The rest of a game keeps his projected mix; the QB link is linear (no QB yardage bonuses).
