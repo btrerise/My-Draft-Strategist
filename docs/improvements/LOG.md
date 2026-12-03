@@ -1647,6 +1647,8 @@ point. ESPN's scoreboard has no player stats; its box score is a call per game u
 flip, kicker, shared lines, points only); `tests/mls-final-window-lines.spec.mjs` (scoring stored, Monday lines, a live
 box score, stats failing).
 
-**Screenshots.** SCREENSHOT_NOTE
+**Screenshots.** Main and this branch rendered here and compared (`npm run pxdiff`): only `desktop/mls-league-guide.png`
+and `phone/mls-league-guide.png` change (the Guide item and the chip's legend line); the screenshot league isn't in a final
+window. CI re-takes both (`update-screenshots.yml`, named in the commit message).
 
 **Left over.** The rest of a game keeps his projected mix; the QB link is linear (no QB yardage bonuses).
