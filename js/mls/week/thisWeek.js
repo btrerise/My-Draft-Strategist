@@ -36,12 +36,13 @@ import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFrom
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
 import { ensureLineupProjections, formatKickoffLabel, getLeagueScoringKey, storeLeagueMatchups } from '../lineup/gameInfo.js';
-import { ROOT_ICONS, autoSubBadgeMarkup, finalChanceMarkup, paidBadgeMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
+import { ROOT_ICONS, autoSubBadgeMarkup, finalChanceMarkup, paidBadgeMarkup, swingWinsMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
 import { buildRootFor, kickoffOrder, sideOrder, starterIdsOf } from './rootFor.js';
 import { attachPlayerAutocomplete } from '../players.js';
 import { matchupWinChances, remainingProfiles } from '../sim/winChance.js';
 import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, simulateWindow, twoPlayerTable } from './lastWindow.js';
+import { leagueScoring, windowStatLines } from './optimalLines.js';
 import { RECAP_SCALES, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
 import { getRecapLines } from './recapLines.js';
 import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
@@ -1219,12 +1220,64 @@ function finalHTML(fm, ctx) {
         parts.push(`<ul class="mls-fw-list">${items.join('')}</ul>`);
         parts.push(moreButton('showAllFinal', null, open.length, FINAL_SHOWN, allShown));
     } else if (asOf) parts.push(`<div class="mls-fw-sub-row">${asOf}</div>`);
+    if (res && open.length) parts.push(statLinesHTML(open, res, ctx, fm.week));
     const notes = [];
     if (done.length) notes.push(`<strong>Settled:</strong> ${done.map(r => `${leagueName(r.league)} (${chance(r) > 0.5 ? 'W' : 'L'}, ${signed(r.res.margin)})`).join(', ')}.`);
     if (fm.bestBall.length) notes.push(`Not counted, Best Ball (anyone on the roster can still count, which the simulation can't play yet): ${fm.bestBall.map(r => leagueName(r.league)).join(', ')}.`);
     if (fm.noOpp.length) notes.push(`No opponent to beat: ${fm.noOpp.map(r => leagueName(r.league)).join(', ')}.`);
     parts.push(notes.map(t2 => `<p class="text-helper mls-fw-note">${t2}</p>`).join(''));
     return parts.join('');
+}
+
+// --- Optimal stat lines (improvements S37, week/optimalLines.js) ---
+// Each live player's full-game line that flips each open matchup, in that league's scoring, with everyone else at his
+// projection (S36's points still to come). From Sleeper's week stats (loaded with the scores, so no fetch of its own: a
+// timer never asks, Refresh does) and its projected stats. Without the stats, the lines are in points, and a note says so.
+let statLinesMemo = { res: null, stats: undefined, proj: undefined, keys: '', value: null };
+function statLinesFor(open, res, ctx, week) {
+    const stats = weekStats.get(week) || null;
+    const keys = open.map(r => r.league.leagueId).join(',');
+    const memo = statLinesMemo;
+    if (memo.res === res && memo.stats === stats && memo.proj === ctx.projections && memo.keys === keys) return memo.value;
+    const own = (o) => { const out = {}; for (const [k, v] of Object.entries(o || {})) if (typeof v === 'number') out[k] = v; return out; };
+    const matchups = open.map(r => {
+        const sim = res.matchups.get(r.league.leagueId) || { mine: [], theirs: [] };
+        const meanOf = (list, id) => (list.find(p => p.id === id) || {}).mean || 0;
+        const player = (p, side, list) => ({
+            id: p.id, name: p.name, pos: p.pos, team: p.team, side, mean: meanOf(list, p.id),
+            // In his game: the share of it left (half when the clock isn't known); before it, all of it.
+            left: p.gameState === 'in' ? (p.shareLeft > 0 ? p.shareLeft : 0.5) : 1,
+            current: p.gameState === 'in' && stats ? own(stats[p.id]) : {},
+            proj: ctx.projections ? ctx.projections[p.id] || null : null,
+        });
+        return {
+            key: r.league.leagueId, scoring: leagueScoring(r.league), margin: r.res.margin,
+            players: [...r.res.me.live.map(p => player(p, 1, sim.mine)), ...r.res.them.live.map(p => player(p, -1, sim.theirs))],
+        };
+    });
+    const value = { ...windowStatLines(matchups, { pointsOnly: !stats }), pointsOnly: !stats };
+    statLinesMemo = { res, stats, proj: ctx.projections, keys, value };
+    return value;
+}
+function statLinesHTML(open, res, ctx, week) {
+    const sl = statLinesFor(open, res, ctx, week);
+    const names = new Map(open.map(r => [r.league.leagueId, leagueName(r.league)]));
+    const how = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">The full-game line that flips each matchup, scored with that league's own settings, with everyone else at his projection: his box score so far plus the rest of his game shaped like his Sleeper projection, scaled up or down. A pass-catcher's yards and TDs count for his QB too when both are in the matchup. Kickers and defenses in points.</span></span>`;
+    const rows = sl.players.map(p => {
+        const lines = p.groups.map(g => {
+            const text = escapeHtml(g.text);
+            const said = g.dir === 'over' ? `Needs ${text}` : (g.text.startsWith('under') ? `Keep him ${text}` : `Fine with ${text}`);
+            const wins = `wins ${g.keys.map(k => names.get(k)).join(', ')}${g.keys.length > 1 ? ` (${g.keys.length} W)` : ''}`;
+            const qb = g.qb ? ` <span class="mls-fw-sl-qb">His yards and TDs count for ${escapeHtml(g.qb)} too.</span>` : '';
+            return `<p class="mls-fw-sl-line">${said} <span class="mls-fw-sl-wins">&middot; ${wins}</span>${qb}</p>`;
+        }).join('');
+        return `<li class="mls-fw-sl"><div class="mls-fw-sl-head">${posBadge(p.pos)} <strong>${escapeHtml(p.name)}</strong>${p.team ? ` <span class="mls-fw-sl-team">${escapeHtml(p.team)}</span>` : ''}${swingWinsMarkup(p.swings)}</div>${lines}</li>`;
+    });
+    const parts = [`<div class="mls-fw-sl-sub"><h4 class="mls-week-sub">Optimal stat lines</h4>${how}</div>`];
+    if (sl.pointsOnly) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so these are in points. Tap Refresh to try again.</p>`);
+    if (rows.length) parts.push(`<ul class="mls-fw-sl-list">${rows.join('')}</ul>`);
+    if (sl.quiet.length) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-quiet">Doesn't swing anything if everyone else hits projection: ${sl.quiet.map(q => escapeHtml(q.name)).join(', ')}.</p>`);
+    return `<div class="mls-fw-sl-part">${parts.join('')}</div>`;
 }
 
 // After a redraw: the first row Show all added (S27), or the root-for control focus was on.

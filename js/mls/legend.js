@@ -15,7 +15,7 @@
 import {
     BYE_BADGE_HTML, DISMISS_ICON, PICK_BADGE_HTML, STARTS_ICON, UPGRADE_ICON,
     WARNING_ICON, bestBallBadgeMarkup, edgeBadgeMarkup, injuryBadgeMarkup, irSlotBadgeMarkup, kickoffBadgeMarkup, leagueStatusChipMarkup,
-    ROOT_ICONS, autoSubBadgeMarkup, moveChipMarkup, directionBadgeMarkup, paidBadgeMarkup, posCountChipMarkup, rankBadgeParts, rankGapChipMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, finalChanceMarkup, scoutPillMarkup,
+    ROOT_ICONS, autoSubBadgeMarkup, moveChipMarkup, directionBadgeMarkup, paidBadgeMarkup, posCountChipMarkup, rankBadgeParts, rankGapChipMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, finalChanceMarkup, swingWinsMarkup, scoutPillMarkup,
     DIVISION_LEADER_MARK, lockDotMarkup, opponentBadgeMarkup, rowMoreMarkup, sleeperLineupBadgeMarkup, sosBadgeMarkup, tierGapMarkup, trendBadgeMarkup, waiverChipMarkup, faabBidMarkup, dropBadgeMarkup, weekResultMarkup, weekStatusMarkup
 } from './badges.js';
 import { FANTASY_POSITIONS, slotDisplayName, tierTag } from './constants.js';
@@ -174,6 +174,8 @@ const GROUPS = [
             'Tap a player on both sides for his stake: how much of his weight is in your leagues. Each league weighs more when it\'s paid (1.5 times), when the matchup is close (a decided one counts for nothing) and the bigger his share of his side\'s points still to come, so it can differ from the counts.'],
         [`<span class="mls-fw-legend">${finalChanceMarkup(0.74, '74% to win')}</span><span class="mls-fw-legend">${finalChanceMarkup(0.26, '26% to win')}</span>`,
             'In the Scoreboard\'s Final Window (when only the last night games are left): each matchup\'s chance to win, the bar green for yours, from one simulation of every live player across all your leagues at once. Every chance to win in the app (here, the league tiles, Still in play, the Lineup tab\'s matchup) is green when you\'re favored (50% or more) and red when you\'re not.'],
+        [swingWinsMarkup(2),
+            'On the Final Window\'s Optimal stat lines: how many of your live matchups this player\'s night swings, with everyone else at his projection. Beside it, the full-game line that flips each one in that league\'s scoring, with no TD, 1 or 2.'],
     ]],
     ['Schedule', [
         [sosBadgeMarkup(1, '', { compact: true, sample: true }) + sosBadgeMarkup(16, '', { compact: true, sample: true }) + sosBadgeMarkup(32, '', { compact: true, sample: true }),

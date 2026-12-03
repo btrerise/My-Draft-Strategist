@@ -118,6 +118,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F32 | LOG.md | F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 - S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
+- S37 | LOG.md | S37 — Monday Night Miracle: the stat lines you need
 
 ## F23 — The flash when tapping things on phones
 
@@ -1616,3 +1617,36 @@ makes the page taller; nothing else changed). Removed the follow-up from `docs/T
 
 **Left over.** The Future column for manual dynasty leagues (needs player ages by name) was not asked for; it shows only
 what the rank fallback gives. The tab-level full suite is for the PR.
+
+## S37 — Monday Night Miracle: the stat lines you need
+
+**User-visible effect.** In the Final Window (S36), under What each matchup needs, **Optimal stat lines** (with an (i)):
+a card per live player who swings an open matchup (position badge, team, a "2 W" chip for the wins his night swings),
+one line per matchup, shared when equal: "Needs 7 rec 75 yds or more with no TD, 5 rec 44 yds with 1 TD, 2 rec 13 yds
+with 2 TDs · wins Fixture League", "Keep him under 18/28 215 yds · 35 rush yds with no TD, … · wins A, B (2 W)", "any
+line with 1 TD", "2 TDs loses it"; "His yards and TDs count for Dak Prescott too." when his QB is in the matchup.
+Kickers, defenses and players with no projected stats in points ("Needs 6.0+ pts"). One line names players who swing
+nothing. If the live stats fail, every line is in points, with a note. Guide item and legend (the chip) updated.
+
+**Owner's decisions (2026-12-03, asked before building).** (1) Sleeper's week stats (the live box score the app already
+loads with the scores since S22) plus the rest of his game shaped like his Sleeper projected stats, scaled to the flip
+point. ESPN's scoreboard has no player stats; its box score is a call per game under Disney's terms (K1's riskiest).
+(2) Rows for 0, 1 and 2 more TDs. (3) The chip in wins. (4) One note for players with nothing at stake.
+
+**What changed, and where.**
+- `js/mls/week/optimalLines.js` (new, pure; named apart from S57's `statLine.js`): `scoreLine` (TE premium, threshold
+  bonuses), `solvePlayer` (box score + t × rest of projection + k TDs, t up to 3×, 300 steps a row), `windowStatLines`.
+  "Swings" = a quiet night and a 3×, two-TD night end it differently. Everyone else at S36's `remainingProfiles` mean.
+  A catcher's gain over his projection goes to his QB's passing (QB's side, league's passing rates); not the reverse.
+- `leagues/sync.js`: `scoring` (non-zero `scoring_settings`) per league; older leagues use Sleeper's default with their
+  rec (`leagueScoring`) until synced. `week/thisWeek.js` `statLinesFor`/`statLinesHTML`: no new fetch or timer.
+- Follow-up "the simulator uses Sleeper's default scoring" is now easy (rescore week files with `scoreLine`); noted in
+  `docs/TESTING.md`, not done.
+
+**Tests.** `tests/unit/optimalLines.test.mjs` (PPR/half-PPR, 6-pt passing TD, TE premium, QB-WR stack both sides, can't
+flip, kicker, shared lines, points only); `tests/mls-final-window-lines.spec.mjs` (scoring stored, Monday lines, a live
+box score, stats failing).
+
+**Screenshots.** SCREENSHOT_NOTE
+
+**Left over.** The rest of a game keeps his projected mix; the QB link is linear (no QB yardage bonuses).

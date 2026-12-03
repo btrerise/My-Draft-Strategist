@@ -239,6 +239,14 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The Final Window's optimal stat lines.** Under what each matchup needs, a new **Optimal stat lines** part names each
+  live player's full-game line that flips each open matchup, in football terms and in that league's own scoring, with
+  everyone else at his projection: "Needs 7 rec 75 yds or more with no TD, 5 rec 44 yds with 1 TD, 2 rec 13 yds with 2
+  TDs · wins Fixture League", or "Keep him under 18/28 215 yds · 35 rush yds with no TD, …". A chip says how many wins
+  his night swings ("2 W"); a catcher's yards and TDs count for his QB when both are in the matchup; kickers and defenses
+  are in points; players who swing nothing share one line. If the live stats don't load, the lines are in points. Leagues
+  now keep their scoring settings when synced, so sync once for leagues with custom scoring.
+
 - **Manual leagues can be Keeper or Dynasty.** A league you added by hand used to count as redraft. The Setup tab now has
   a **League type** choice (Redraft, Keeper, Dynasty). Keeper and Dynasty give it the second rankings slot, In-Season,
   beside the ROS one, and the Competing / Rebuilding labels; a Keeper league also shows League style, as a Sleeper keeper
