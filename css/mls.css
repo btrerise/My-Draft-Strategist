@@ -3245,8 +3245,13 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .mls-fw-sl-head .mls-root-pos { vertical-align: 1px; }
 .mls-fw-sl-team { font-size: 0.75rem; color: var(--text-muted); }
 .badge.mls-fw-swing-badge { margin-left: auto; flex-shrink: 0; white-space: nowrap; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: transparent; color: #f59e0b; font-variant-numeric: tabular-nums; }
-.mls-fw-sl-line { margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--text-main); }
-.mls-fw-sl-wins, .mls-fw-sl-qb { color: var(--text-muted); }
+.mls-fw-lines { margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--border); }
+.mls-fw-sl-line { margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--text-main); }
+.mls-fw-sl-line .mls-root-pos { vertical-align: 1px; }
+.mls-fw-sl-line b { font-weight: 700; white-space: nowrap; }
+.mls-fw-sl-keep { white-space: nowrap; }
+.mls-fw-sl-qb, .mls-fw-sl-leagues { color: var(--text-muted); }
+.mls-fw-sl-leagues { margin: 0.15rem 0 0; font-size: 0.78rem; }
 .mls-fw-sl-qb { display: block; font-size: 0.75rem; }
 .mls-fw-sl-note { margin: 0.5rem 0 0; font-size: 0.75rem; }
 @media (min-width: 900px) {

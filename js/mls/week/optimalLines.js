@@ -96,8 +96,9 @@ const add = (a, b, f = 1) => { const o = { ...a }; for (const [k, v] of Object.e
  * p: { pos, current: box score so far ({} before kickoff), proj: his projected full-game stats, left: share of his game
  *   still to play (1 before kickoff), side: 1 yours, -1 theirs, mean: his points still to come (for points mode) }.
  * m: { scoring, base, qb: { side } | null (his QB, when in this matchup and the player catches passes), points: bool }.
- * Returns { swings, dir: 'over' | 'under', rows: [{ tds (full-game total), kind: 'line' | 'any' | 'none', line }] }
- * in stat mode, or { swings, dir, points: true, need } in points mode (need: points to add, from here).
+ * Returns { swings, dir: 'over' | 'under', rows: [{ k (TDs from here), tds (full-game total), kind: 'line' | 'any' |
+ * 'none', line }] } in stat mode, or { swings, dir, points: true, need, fg } in points mode (need: points to add, from
+ * here; fg: a kicker's field goal value).
  */
 export function solvePlayer(p, m) {
     const side = p.side >= 0 ? 1 : -1;
@@ -108,7 +109,9 @@ export function solvePlayer(p, m) {
         // Points: he wins it for you past −base (yours), or while under base (theirs).
         const most = Math.max(3 * num(p.mean), 10);
         const started = num(p.left) < 1 || Object.keys(p.current || {}).length > 0;
-        return { points: true, dir, started, need: Math.abs(m.base), swings: (m.base > 1e-9) !== (m.base + side * most > 1e-9) };
+        // A kicker's points also as field goals, at the league's 30-39 yard value (Sleeper's default 3).
+        const fg = p.pos === 'K' ? (num(m.scoring && (m.scoring.fgm_30_39 ?? m.scoring.fgm)) || 3) : null;
+        return { points: true, dir, started, fg, need: Math.abs(m.base), swings: (m.base > 1e-9) !== (m.base + side * most > 1e-9) };
     }
     const cur = p.current || {};
     const left = Math.max(num(p.left), 0);
@@ -132,16 +135,24 @@ export function solvePlayer(p, m) {
     };
     const wins = (t, k) => margin(t, k) > 1e-9;
     const swings = wins(0, 0) !== wins(MAX_T, TD_ROWS[TD_ROWS.length - 1]);
+    // Less than one of his average touches (a catch, a carry or a completion, in this league's points) on top of k TDs
+    // reads as "any line" (yours) or "k TDs lose it" (theirs): "2 rec 13 yds + 2 TDs" only means "anything".
+    const touches = num(mix.rec) + num(mix.rush_att) + num(mix.pass_cmp);
+    const perTouch = touches ? scoreLine(mix, m.scoring, p.pos) / touches : 0;
     const rows = TD_ROWS.map(k => {
         const quiet = wins(0, k);
-        if (dir === 'over' && quiet) return { tds: curTds + k, kind: 'any' };
-        if (dir === 'under' && !quiet) return { tds: curTds + k, kind: 'none' };
+        const row = (kind, line) => ({ k, tds: curTds + k, kind, ...(line ? { line } : {}) });
+        if (dir === 'over' && quiet) return row('any');
+        if (dir === 'under' && !quiet) return row('none');
         // The first step where it turns (a win for yours, a loss for theirs).
         for (let i = 1; i <= STEPS; i++) {
             const t = MAX_T * i / STEPS;
-            if (wins(t, k) !== quiet) return { tds: curTds + k, kind: 'line', line: roundLine(lineAt(t, k)) };
+            if (wins(t, k) === quiet) continue;
+            const added = scoreLine(lineAt(t, 0), m.scoring, p.pos) - curPts;
+            if (k > 0 && added < perTouch) return row(dir === 'over' ? 'any' : 'none');
+            return row('line', roundLine(lineAt(t, k)));
         }
-        return { tds: curTds + k, kind: dir === 'over' ? 'none' : 'any' };
+        return row(dir === 'over' ? 'none' : 'any');
     });
     return { swings, dir, rows };
 }
@@ -164,42 +175,63 @@ export function formatLine(line, pos) {
     return parts.filter(Boolean).join(' · ') || '0 yds';
 }
 
-const tdText = (n) => (n === 0 ? 'no TD' : `${n} TD${n === 1 ? '' : 's'}`);
+const tdPlus = (k) => (k === 1 ? 'TD' : `${k} TDs`);
+const fgText = (n) => (n === 1 ? '1 FG' : `${n} FGs`);
 
 /**
- * One player's lines in one matchup, as words. Over: "11 rec 169 yds or more with no TD, 6 rec 98 yds with 1 TD, any
- * line with 2 TDs". Under: "under 18/28 215 yds with no TD, 12/19 142 yds with 1 TD, 2 TDs loses it". Rows past the
- * first that settles it either way are left out (more TDs can't undo it).
+ * One player's lines in one matchup, as parts { pre, value, post } (value is the line, drawn bold), joined with " · ".
+ * The rows count TDs from here: "needs 7 rec 65 yds · or 3 rec 25 yds + TD · any line + 2 TDs"; "keep him under 18/28
+ * 215 yds · 35 rush yds · or under 12/19 142 yds + TD · 2 TDs lose it". Rows past the first that settles it either way
+ * are left out (more TDs can't undo it). Points: "needs 6.0+ pts (2 FGs)", "keep him under 2.3 pts (no FG)".
  */
-export function linesText(sol, pos) {
-    if (sol.points) { const more = sol.started ? ' more' : ''; return sol.dir === 'over' ? `${sol.need.toFixed(1)}+${more} pts` : `under ${sol.need.toFixed(1)}${more} pts`; }
+export function phraseParts(sol, pos) {
+    if (sol.points) {
+        const more = sol.started ? ' more' : '';
+        const n = sol.need;
+        let fg = '';
+        if (sol.fg) {
+            if (sol.dir === 'over') fg = ` (${fgText(Math.max(1, Math.ceil(n / sol.fg - 1e-9)))})`;
+            else { const most = Math.ceil(n / sol.fg - 1e-9) - 1; fg = most <= 0 ? ' (no FG)' : ` (${fgText(most)} at most)`; }
+        }
+        return sol.dir === 'over'
+            ? [{ pre: 'needs ', value: `${n.toFixed(1)}+${more} pts`, post: fg }]
+            : [{ pre: 'keep him under ', value: `${n.toFixed(1)}${more} pts`, post: fg }];
+    }
     const out = [];
-    let lines = 0;
     for (const r of sol.rows) {
+        const k = r.k;
         if (r.kind === 'line') {
-            const l = formatLine(r.line, pos);
-            if (sol.dir === 'over') out.push(`${l}${lines ? '' : ' or more'} with ${tdText(r.tds)}`);
-            else out.push(`${lines ? '' : 'under '}${l} with ${tdText(r.tds)}`);
-            lines++;
+            const value = formatLine(r.line, pos);
+            const post = k ? ` + ${tdPlus(k)}` : '';
+            if (sol.dir === 'over') out.push({ pre: k ? 'or ' : 'needs ', value, post });
+            else out.push({ pre: k ? 'or under ' : 'keep him under ', value, post });
             continue;
         }
-        if (sol.dir === 'over') out.push(r.kind === 'any' ? `any line with ${tdText(r.tds)}` : `out of reach with ${tdText(r.tds)}`);
-        else out.push(r.kind === 'none' ? `${tdText(r.tds)} loses it` : `anything with ${tdText(r.tds)}`);
-        if ((sol.dir === 'over' && r.kind === 'any') || (sol.dir === 'under' && r.kind === 'none')) break;
+        if (sol.dir === 'over') {
+            out.push({ pre: r.kind === 'any' ? (k ? `any line + ${tdPlus(k)}` : 'anything does it') : (k ? `out of reach even + ${tdPlus(k)}` : 'out of reach without a TD') });
+            if (r.kind === 'any') break;
+        } else {
+            out.push({ pre: r.kind === 'none' ? (k ? `${k === 1 ? 'a TD loses' : `${k} TDs lose`} it` : 'loses it whatever he does') : (k ? `safe even + ${tdPlus(k)}` : 'safe whatever he does') });
+            if (r.kind === 'none') break;
+        }
     }
-    return out.join(', ');
+    return out.map(x => ({ pre: x.pre, value: x.value || '', post: x.post || '' }));
 }
+/** phraseParts as plain text. */
+export const linesText = (sol, pos) => phraseParts(sol, pos).map(x => x.pre + x.value + x.post).join(' · ');
 
 /**
  * Every live player's lines across the window.
  * matchups: [{ key, scoring, margin, players: [{ id, name, pos, team, side: 1 | -1, mean, left, current, proj }] }]
  *   margin: yours less theirs now; mean: his points still to come at projection (S36's remainingProfiles).
  * pointsOnly: no live box score (it didn't load), so every line is in points (the section's fallback).
- * Returns { players: [{ id, name, pos, team, swings (matchups), groups: [{ dir, text, keys, qb }] }] (most swings
- * first), quiet: [{ id, name, pos }] (live players who swing nothing) }.
+ * Returns { players: [{ id, name, pos, team, swings, yours, keys }] (yours first, then most swings), quiet: [{ id,
+ * name, pos }] (live players who swing nothing), byMatchup: Map key -> [{ id, name, pos, side, dir, parts, text, qb,
+ * points }] (each matchup's lines, yours first; S37 round 2 draws them in the matchup's card) }.
  */
 export function windowStatLines(matchups, { pointsOnly = false } = {}) {
     const byPlayer = new Map();
+    const byMatchup = new Map();
     for (const m of matchups || []) {
         const players = m.players || [];
         const atProj = num(m.margin) + players.reduce((t, p) => t + (p.side >= 0 ? 1 : -1) * num(p.mean), 0);
@@ -209,19 +241,23 @@ export function windowStatLines(matchups, { pointsOnly = false } = {}) {
             const qbP = ['WR', 'TE', 'RB'].includes(p.pos) && p.team
                 ? players.find(x => x !== p && x.pos === 'QB' && x.team === p.team) : null;
             const sol = solvePlayer({ ...p, side }, { scoring: m.scoring || DEFAULT_SCORING, base, qb: qbP ? { side: qbP.side } : null, points: pointsOnly });
-            if (!byPlayer.has(p.id)) byPlayer.set(p.id, { id: p.id, name: p.name, pos: p.pos, team: p.team, swings: 0, groups: [] });
+            if (!byPlayer.has(p.id)) byPlayer.set(p.id, { id: p.id, name: p.name, pos: p.pos, team: p.team, swings: 0, yours: 0, keys: [] });
             const entry = byPlayer.get(p.id);
             if (!sol.swings) continue;
             entry.swings++;
-            const text = linesText(sol, p.pos);
+            if (side > 0) entry.yours++;
+            entry.keys.push(m.key);
             const qb = qbP && !sol.points ? qbP.name : null;
-            const same = entry.groups.find(g => g.dir === sol.dir && g.text === text && g.qb === qb);
-            if (same) same.keys.push(m.key);
-            else entry.groups.push({ dir: sol.dir, text, keys: [m.key], qb, points: !!sol.points });
+            if (!byMatchup.has(m.key)) byMatchup.set(m.key, []);
+            byMatchup.get(m.key).push({ id: p.id, name: p.name, pos: p.pos, side, dir: sol.dir, parts: phraseParts(sol, p.pos), text: linesText(sol, p.pos), qb, points: !!sol.points });
         }
     }
     const all = [...byPlayer.values()];
-    const players = all.filter(e => e.swings).sort((a, b) => b.swings - a.swings || String(a.name).localeCompare(String(b.name)));
+    // Yours first (yours in at least half the matchups he swings), then the most swings, then by name.
+    const mine = (e) => (e.yours * 2 >= e.swings ? 1 : 0);
+    const players = all.filter(e => e.swings).sort((a, b) => mine(b) - mine(a) || b.swings - a.swings || String(a.name).localeCompare(String(b.name)));
     const quiet = all.filter(e => !e.swings).map(({ id, name, pos }) => ({ id, name, pos }));
-    return { players, quiet };
+    // In each matchup, yours first.
+    for (const list of byMatchup.values()) list.sort((a, b) => b.side - a.side);
+    return { players, quiet, byMatchup };
 }

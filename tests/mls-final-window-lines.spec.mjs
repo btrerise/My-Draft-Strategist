@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 
 const MONDAY = new Date('2026-09-21T23:30:00Z'); // 7:30 PM ET, before both Monday kickoffs
 const LIVE = new Date('2026-09-22T01:00:00Z');   // MIN @ CHI in the 3rd quarter, KC @ DEN still to come
+const SUNDAY_NIGHT = new Date('2026-09-20T23:30:00Z'); // 7:30 PM ET Sunday, before SNF
 const BUTKER = '5095';
 const JEFFERSON = '6794';
 const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
@@ -20,13 +21,16 @@ const benchButker = (name) => JSON.stringify(JSON.parse(fixture(name)).map(e => 
     return { ...e, points: Math.round((e.points - pts) * 100) / 100, players_points: { ...e.players_points, [BUTKER]: 0 } };
 }));
 const GAMES = [['BUF', 'BAL'], ['CIN', 'DAL'], ['LV', 'ATL'], ['DET', 'NYG'], ['HOU', 'PHI'], ['KC', 'DEN'], ['MIN', 'CHI']];
-const scoreboard = (live) => ({
+// live: MIN @ CHI under way. sunday: Sunday night, MIN @ CHI on SNF and KC @ DEN on Monday.
+const scoreboard = (live, sunday = false) => ({
     events: GAMES.map(([a, b]) => {
-        const [date, state] = a === 'MIN' ? ['2026-09-22T00:15:00Z', live ? 'in' : 'pre'] : a === 'KC' ? ['2026-09-22T01:15:00Z', 'pre'] : ['2026-09-20T17:00:00Z', 'post'];
+        const [date, state] = a === 'MIN' ? [sunday ? '2026-09-21T00:20:00Z' : '2026-09-22T00:15:00Z', live ? 'in' : 'pre'] : a === 'KC' ? ['2026-09-22T01:15:00Z', 'pre'] : ['2026-09-20T17:00:00Z', 'post'];
         const status = state === 'in' ? { type: { state }, period: 3, clock: 600 } : { type: { state } };
         return { date, status, competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }] };
     }),
 });
+// Butker out of the lineup (an empty slot), for Sunday night: then only Jefferson (SNF) is live in these leagues.
+const dropButker = (name) => JSON.stringify(JSON.parse(benchButker(name)).map(e => ({ ...e, starters: (e.starters || []).map(id => (id === BUTKER ? '0' : id)) })));
 const withScoring = (name, extra) => {
     const l = JSON.parse(fixture(name));
     return { ...l, scoring_settings: { ...l.scoring_settings, pass_yd: 0.04, rush_yd: 0.1, rec_yd: 0.1, ...extra } };
@@ -46,16 +50,17 @@ async function addLeague(page, id, count) {
     await page.click('#mainSyncBtn');
     await expect(page.locator('#headerLeagueSelect option')).toHaveCount(count);
 }
-async function setup(page, when, { failStats = false } = {}) {
+async function setup(page, when, { failStats = false, sundayBestBall = false } = {}) {
+    const sunday = when === SUNDAY_NIGHT;
     await page.clock.setFixedTime(when);
     const state = await openApp(page, '/lineup/');
     await page.clock.setFixedTime(when);
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard(when === LIVE) }));
+    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard(when === LIVE, sunday) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), route => route.fulfill({ json: withScoring('league.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}$`), route => route.fulfill({ json: withScoring('league2.json') }));
-    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}$`), route => route.fulfill({ json: withScoring('league3.json', { rec: 0.5 }) }));
-    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: benchButker('league-matchups-live.json') }));
-    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: benchButker('league2-matchups.json') }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}$`), route => route.fulfill({ json: sundayBestBall ? (l => ({ ...l, settings: { ...l.settings, best_ball: 1 } }))(withScoring('league3.json', { rec: 0.5 })) : withScoring('league3.json', { rec: 0.5 }) }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: sundayBestBall ? dropButker('league-matchups-live.json') : benchButker('league-matchups-live.json') }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: sundayBestBall ? dropButker('league2-matchups.json') : benchButker('league2-matchups.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: benchButker('league3-matchups.json') }));
     await page.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/2$/, route => route.fulfill({ json: projections() }));
     // This week's box score: Jefferson has 3 catches for 40 yards in the 3rd quarter.
@@ -72,7 +77,7 @@ async function setup(page, when, { failStats = false } = {}) {
 }
 
 test.describe('Final Window: Optimal stat lines', () => {
-    test('Monday night before kickoff: each live player\'s line in each league\'s scoring, the wins it moves, his chip', async ({ page }) => {
+    test('Monday night before kickoff: each card has its stat lines in its league\'s scoring; the summary, yours first', async ({ page }) => {
         const state = await setup(page, MONDAY);
         await expect(part(page)).toBeVisible();
         await expect(part(page).locator('h4')).toHaveText('Optimal stat lines');
@@ -80,40 +85,59 @@ test.describe('Final Window: Optimal stat lines', () => {
         const scoring = await page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues') || '[]').map(l => l.scoring && l.scoring.rec));
         expect(scoring.sort()).toEqual([0.5, 1, 1]);
 
+        // In each open matchup's card, in place of the points What if… table: yours first, the TD rows from here.
+        const matches = section(page).locator('.mls-fw-match');
+        const first = matches.filter({ hasText: /^\s*Fixture League/ });
+        const third = matches.filter({ hasText: 'Third Fixture League' });
+        for (const m of [first, third]) {
+            const lines = m.locator('.mls-fw-lines .mls-fw-sl-line');
+            await expect(lines).toHaveCount(2);
+            await expect(lines.nth(0)).toHaveText(/^WR Justin Jefferson needs \d+ rec \d+ yds · (or \d+ rec \d+ yds \+ TD|any line \+ TD)/);
+            await expect(lines.nth(0).locator('b').first()).toHaveText(/^\d+ rec \d+ yds$/);
+            await expect(lines.nth(1)).toHaveText(/^K Harrison Butker: keep him under \d+\.\d pts \((no FG|\d FGs? at most)\)$/);
+            await expect(m.locator('.mls-fw-whatif-toggle')).toHaveCount(0);
+        }
+        // Half-PPR (Third) and PPR (Fixture League) give different lines.
+        expect(await first.locator('.mls-fw-sl-line').first().textContent()).not.toEqual(await third.locator('.mls-fw-sl-line').first().textContent());
+
+        // The summary under the cards: yours first, with the chip and the leagues.
         const rows = part(page).locator('.mls-fw-sl');
-        const jj = rows.filter({ hasText: 'Justin Jefferson' });
-        await expect(jj).toHaveCount(1);
-        // Two open matchups (Second is settled), each in its own scoring: PPR in Fixture League, half-PPR in Third.
-        await expect(jj.locator('.mls-fw-swing-badge')).toHaveText('2 W');
-        const lines = jj.locator('.mls-fw-sl-line');
-        await expect(lines).toHaveCount(2);
-        await expect(lines.filter({ hasText: 'wins Fixture League' })).toHaveText(/^Needs \d+ rec \d+ yds or more with no TD, (\d+ rec \d+ yds|any line) with 1 TD/);
-        await expect(lines.filter({ hasText: 'wins Third Fixture League' })).toHaveText(/^Needs \d+ rec \d+ yds or more with no TD/);
-        await expect(jj.locator('.badge.pos-badge')).toHaveText('WR');
-        // Butker is a kicker: points. Keep him under, one line per open matchup.
-        const bk = rows.filter({ hasText: 'Harrison Butker' });
-        await expect(bk.locator('.mls-fw-sl-line').first()).toHaveText(/^Keep him under \d+\.\d pts · wins /);
+        await expect(rows).toHaveCount(2);
+        await expect(rows.nth(0)).toContainText('Justin Jefferson');
+        await expect(rows.nth(0).locator('.mls-fw-swing-badge')).toHaveText('swings 2 W');
+        await expect(rows.nth(0).locator('.mls-fw-sl-leagues')).toContainText('Fixture League');
+        await expect(rows.nth(1)).toContainText('Harrison Butker');
         await expect(part(page).locator('.mls-fw-sl-fallback')).toHaveCount(0);
         await expectClean(page, state);
     });
 
     test('Mid-game: his box score so far is part of the line', async ({ page }) => {
         const state = await setup(page, LIVE);
-        const jj = part(page).locator('.mls-fw-sl').filter({ hasText: 'Justin Jefferson' });
-        await expect(jj).toHaveCount(1);
+        const line = section(page).locator('.mls-fw-lines .mls-fw-sl-line').filter({ hasText: 'Justin Jefferson' }).first();
+        await expect(line).toBeVisible();
         // At least the 3 catches for 40 yards he has.
-        const text = await jj.locator('.mls-fw-sl-line').first().textContent();
-        const [, rec, yds] = text.match(/(\d+) rec (\d+) yds/);
+        const [, rec, yds] = (await line.textContent()).match(/(\d+) rec (\d+) yds/);
         expect(Number(rec)).toBeGreaterThanOrEqual(3);
         expect(Number(yds)).toBeGreaterThanOrEqual(40);
         await expectClean(page, state);
     });
 
-    test('The live stats fail: the lines fall back to points, with a note', async ({ page }) => {
+    test('The live stats fail: points, the What if… tables stay, and a note says so', async ({ page }) => {
         const state = await setup(page, MONDAY, { failStats: true });
         await expect(part(page).locator('.mls-fw-sl-fallback')).toContainText("Live stats didn't load");
-        const jj = part(page).locator('.mls-fw-sl').filter({ hasText: 'Justin Jefferson' });
-        await expect(jj.locator('.mls-fw-sl-line').first()).toHaveText(/^Needs \d+\.\d\+ pts · wins /);
+        const cards = section(page).locator('.mls-fw-match');
+        await expect(cards.first().locator('.mls-fw-whatif-toggle')).toHaveCount(1);
+        await expect(section(page).locator('.mls-fw-lines')).toHaveCount(0);
+        await expect(part(page).locator('.mls-fw-sl').first()).toContainText('Justin Jefferson');
+        await expectClean(page, state);
+    });
+
+    test('Sunday night: a Best Ball league\'s Monday player no longer keeps the window off', async ({ page }) => {
+        const state = await setup(page, SUNDAY_NIGHT, { sundayBestBall: true });
+        await expect(section(page)).toBeVisible();
+        await expect(section(page).locator('.mls-week-fold-toggle')).toContainText('MIN @ CHI');
+        await expect(section(page).locator('.mls-week-fold-toggle')).not.toContainText('KC @ DEN');
+        await expect(section(page).locator('.mls-fw-note')).toContainText(['Not counted, Best Ball']);
         await expectClean(page, state);
     });
 });

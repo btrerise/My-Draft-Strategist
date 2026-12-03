@@ -1049,7 +1049,9 @@ function finalModel(m) {
     const counted = h2h.filter(r => !r.res.bestBall);
     if (!counted.length) return null;
     const noOpp = rows.filter(r => (r.res.kind === 'guillotine' || r.res.kind === 'nomatch') && liveOf2(r.res.me).length);
-    const teams = [...h2h.flatMap(r => [...liveOf2(r.res.me), ...liveOf2(r.res.them)]), ...noOpp.flatMap(r => liveOf2(r.res.me))].map(p => p.team);
+    // Only the counted matchups decide the window (S37 round 2): a Best Ball bench player or a league with no opponent
+    // playing Monday no longer keeps it off on Sunday night. They're still named in the notes.
+    const teams = counted.flatMap(r => [...r.res.me.live, ...r.res.them.live]).map(p => p.team);
     const win = finalWindow({ liveTeams: teams, times: ctx.times, games: ctx.games });
     if (!win) return null;
     const key = `${ctx.week}|` + counted.map(r => `${r.league.leagueId}:${r.res.me.points}:${r.res.them.points}:${r.res.me.live.map(p => p.id)}:${r.res.them.live.map(p => p.id)}`).join('|')
@@ -1181,6 +1183,7 @@ function finalHTML(fm, ctx) {
     const done = res ? order.filter(r => settled(chance(r))) : [];
     // Five cards, then "Show all N" (round 4: with 11 at stake, a phone scrolled four or five screens), as Still in play.
     const allShown = view.allFinalWeek === fm.week;
+    const sl = res && open.length ? statLinesFor(open, res, ctx, fm.week) : null;
     const items = (allShown ? open : open.slice(0, FINAL_SHOWN)).map((r, index) => {
         const l = r.league, x = r.res, c = chance(r);
         const sim = res && res.matchups.get(l.leagueId);
@@ -1188,8 +1191,13 @@ function finalHTML(fm, ctx) {
         const edge = c == null ? '' : (c > 0.5 ? ' is-ahead' : (c < 0.5 ? ' is-behind' : ''));
         const bar = c == null ? '' : finalChanceMarkup(c, `${pctText(c * 100)} to win`);
         let table = '';
+        // The stat lines (S37 round 2): in the card, in place of the points What if… table when any is in football terms
+        // (the table said the same in points); in points (a kicker, the stats fallback) only when there's no table.
+        const lines = (sl && sl.byMatchup.get(l.leagueId)) || [];
+        const statMode = lines.some(z => !z.points);
         // Not for a settled matchup: "if he goes quiet, the other must score under 42.2" says nothing new.
-        const two = sim && !settled(c) && twoPlayerTable(sim);
+        const two = !statMode && sim && !settled(c) && twoPlayerTable(sim);
+        const linesHtml = lines.length && (statMode || !two) ? `<div class="mls-fw-lines">${lines.map(cardLineHTML).join('')}</div>` : '';
         if (two) {
             // A player mid-game: the numbers are what he adds from here (round 4), so the words say so.
             const playing = (who) => [...mine, ...theirs].some(p => p.id === who.id && typeof p.actual === 'number');
@@ -1207,7 +1215,7 @@ function finalHTML(fm, ctx) {
             </button>
             ${bar}
             <p class="mls-fw-need">${needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>
-            ${table}
+            ${linesHtml}${table}
         </li>`;
     });
     const how = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">One simulation of ${DEFAULT_RUNS.toLocaleString('en-US')} runs across all your live matchups: each run draws every live player once and scores him in every league he's in, with that league's scoring, so one big night moves all his matchups together.</span></span>`;
@@ -1259,22 +1267,23 @@ function statLinesFor(open, res, ctx, week) {
     statLinesMemo = { res, stats, proj: ctx.projections, keys, value };
     return value;
 }
+// One player's lines in a matchup's card: "[WR] Justin Jefferson needs **7 rec 65 yds** · or **3 rec 25 yds** + TD · any
+// line + 2 TDs"; "[K] Harrison Butker: keep him under **2.3 pts** (no FG)".
+function cardLineHTML(z) {
+    // "+ 2 TDs" and the short phrases ("any line + TD") never break inside.
+    const keep = (t) => (t ? `<span class="mls-fw-sl-keep">${escapeHtml(t)}</span>` : '');
+    const said = z.parts.map(x => (x.value ? `${escapeHtml(x.pre)}<b>${escapeHtml(x.value)}</b>${keep(x.post)}` : keep(x.pre))).join(' &middot; ');
+    const qb = z.qb ? ` <span class="mls-fw-sl-qb">His yards and TDs count for ${escapeHtml(z.qb)} too.</span>` : '';
+    return `<p class="mls-fw-sl-line">${fwName(z, escapeHtml)}${z.dir === 'under' ? ':' : ''} ${said}${qb}</p>`;
+}
+// Under the cards: who swings what, yours first (the lines themselves are in each card since round 2).
 function statLinesHTML(open, res, ctx, week) {
     const sl = statLinesFor(open, res, ctx, week);
     const names = new Map(open.map(r => [r.league.leagueId, leagueName(r.league)]));
-    const how = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">The full-game line that flips each matchup, scored with that league's own settings, with everyone else at his projection: his box score so far plus the rest of his game shaped like his Sleeper projection, scaled up or down. A pass-catcher's yards and TDs count for his QB too when both are in the matchup. Kickers and defenses in points.</span></span>`;
-    const rows = sl.players.map(p => {
-        const lines = p.groups.map(g => {
-            const text = escapeHtml(g.text);
-            const said = g.dir === 'over' ? `Needs ${text}` : (g.text.startsWith('under') ? `Keep him ${text}` : `Fine with ${text}`);
-            const wins = `wins ${g.keys.map(k => names.get(k)).join(', ')}${g.keys.length > 1 ? ` (${g.keys.length} W)` : ''}`;
-            const qb = g.qb ? ` <span class="mls-fw-sl-qb">His yards and TDs count for ${escapeHtml(g.qb)} too.</span>` : '';
-            return `<p class="mls-fw-sl-line">${said} <span class="mls-fw-sl-wins">&middot; ${wins}</span>${qb}</p>`;
-        }).join('');
-        return `<li class="mls-fw-sl"><div class="mls-fw-sl-head">${posBadge(p.pos)} <strong>${escapeHtml(p.name)}</strong>${p.team ? ` <span class="mls-fw-sl-team">${escapeHtml(p.team)}</span>` : ''}${swingWinsMarkup(p.swings)}</div>${lines}</li>`;
-    });
+    const how = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">Each matchup's card has the full-game line that flips it, scored with that league's own settings, with everyone else at his projection: his box score so far plus the rest of his game shaped like his Sleeper projection, scaled up or down, with no TD, one or two more. A pass-catcher's yards and TDs count for his QB too when both are in the matchup. Kickers and defenses in points.</span></span>`;
+    const rows = sl.players.map(p => `<li class="mls-fw-sl"><div class="mls-fw-sl-head">${posBadge(p.pos)} <strong>${escapeHtml(p.name)}</strong>${p.team ? ` <span class="mls-fw-sl-team">${escapeHtml(p.team)}</span>` : ''}${swingWinsMarkup(p.swings)}</div><p class="mls-fw-sl-leagues">${p.keys.map(k => names.get(k)).join(', ')}</p></li>`);
     const parts = [`<div class="mls-fw-sl-sub"><h4 class="mls-week-sub">Optimal stat lines</h4>${how}</div>`];
-    if (sl.pointsOnly) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so these are in points. Tap Refresh to try again.</p>`);
+    if (sl.pointsOnly) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so the lines are in points. Tap Refresh to try again.</p>`);
     if (rows.length) parts.push(`<ul class="mls-fw-sl-list">${rows.join('')}</ul>`);
     if (sl.quiet.length) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-quiet">Doesn't swing anything if everyone else hits projection: ${sl.quiet.map(q => escapeHtml(q.name)).join(', ')}.</p>`);
     return `<div class="mls-fw-sl-part">${parts.join('')}</div>`;

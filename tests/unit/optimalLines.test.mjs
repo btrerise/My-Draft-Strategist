@@ -26,26 +26,35 @@ test('a PPR and a half-PPR league: the line he needs for each TD count', () => {
     // Down 20 with everyone else at projection; each "t" of his projection is 5 rec 70 yds.
     const ppr = solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -20 });
     assert.equal(ppr.swings, true);
-    assert.equal(linesText(ppr, 'WR'), '9 rec 117 yds or more with no TD, 6 rec 82 yds with 1 TD, 4 rec 47 yds with 2 TDs');
+    assert.equal(linesText(ppr, 'WR'), 'needs 9 rec 117 yds · or 6 rec 82 yds + TD · or 4 rec 47 yds + 2 TDs');
     const half = solvePlayer({ ...WR, side: 1 }, { scoring: HALF, base: -20 });
-    assert.equal(linesText(half, 'WR'), '11 rec 148 yds or more with no TD, 8 rec 104 yds with 1 TD, 5 rec 60 yds with 2 TDs');
+    assert.equal(linesText(half, 'WR'), 'needs 11 rec 148 yds · or 8 rec 104 yds + TD · or 5 rec 60 yds + 2 TDs');
 });
 
 test('"any line" when a TD alone is enough, and a box score already in', () => {
     const sol = solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -5 });
-    assert.equal(linesText(sol, 'WR'), '3 rec 30 yds or more with no TD, any line with 1 TD');
+    assert.equal(linesText(sol, 'WR'), 'needs 3 rec 30 yds · any line + TD');
     // Half his game played: 3 rec 40 yds so far, the rest shaped like half his projection, and he's already scored once.
     const mid = solvePlayer({ ...WR, side: 1, current: { rec: 3, rec_yd: 40, rec_td: 1 }, left: 0.5 }, { scoring: PPR, base: -5.5 });
-    assert.equal(linesText(mid, 'WR'), '6 rec 73 yds or more with 1 TD, any line with 2 TDs');
+    assert.equal(linesText(mid, 'WR'), 'needs 6 rec 73 yds · any line + TD');
 });
 
 test('a 6-point passing TD league: their QB, kept under, and two TDs lose it', () => {
     const qb = { pos: 'QB', side: -1, current: {}, left: 1, proj: { pass_cmp: 20, pass_att: 30, pass_yd: 240, rush_yd: 20, pass_td: 1.5 } };
     const six = solvePlayer(qb, { scoring: { ...DEFAULT_SCORING, pass_td: 6 }, base: 10 });
     assert.equal(six.dir, 'under');
-    assert.equal(linesText(six, 'QB'), 'under 18/27 209 yds · 18 rush yds with no TD, 7/11 84 yds · 7 rush yds with 1 TD, 2 TDs loses it');
+    assert.equal(linesText(six, 'QB'), 'keep him under 18/27 209 yds · 18 rush yds · or under 7/11 84 yds · 7 rush yds + TD · 2 TDs lose it');
     const four = solvePlayer(qb, { scoring: DEFAULT_SCORING, base: 10 });
-    assert.match(linesText(four, 'QB'), /with 2 TDs$/); // 8 points of TDs leave room for a line
+    assert.match(linesText(four, 'QB'), /\+ 2 TDs$/); // 8 points of TDs leave room for a line
+});
+
+test('less than one touch on top of the TDs reads as "any line"', () => {
+    // Down 13: two TDs leave 1 point, under one of his catches (2.4 points in PPR).
+    const sol = solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -13 });
+    assert.equal(linesText(sol, 'WR'), 'needs 6 rec 77 yds · or 3 rec 42 yds + TD · any line + 2 TDs');
+    // Theirs, the same the other way: a TD and next to nothing loses it.
+    const theirs = solvePlayer({ ...WR, side: -1 }, { scoring: PPR, base: 7 });
+    assert.equal(linesText(theirs, 'WR'), 'keep him under 3 rec 42 yds · a TD loses it');
 });
 
 test('TE premium: a tight end needs fewer catches where each one is worth 1.5', () => {
@@ -73,9 +82,9 @@ test('a QB and his WR in one matchup: the catcher\'s yards and TDs are his QB\'s
             { id: 'qb', name: 'Dak Prescott', pos: 'QB', team: 'DAL', side: 1, mean: 0, current: {}, left: 1, proj: { pass_cmp: 22, pass_att: 33, pass_yd: 250, pass_td: 1.6 } },
         ],
     }]);
-    const lamb = out.players.find(p => p.id === 'wr');
-    assert.equal(lamb.groups[0].qb, 'Dak Prescott');
-    assert.equal(out.players.find(p => p.id === 'qb').groups[0].qb, null);
+    const lines = out.byMatchup.get('L1');
+    assert.equal(lines.find(x => x.id === 'wr').qb, 'Dak Prescott');
+    assert.equal(lines.find(x => x.id === 'qb').qb, null);
 });
 
 test('a player who can\'t flip it, a kicker in points, and one player across matchups', () => {
@@ -93,16 +102,23 @@ test('a player who can\'t flip it, a kicker in points, and one player across mat
     ]);
     const addison = out.players.find(p => p.id === 'wr');
     assert.equal(addison.swings, 2); // not A: 100 down is out of reach
-    assert.equal(addison.groups.length, 1);
-    assert.deepEqual(addison.groups[0].keys, ['B', 'C']); // same scoring, same margin: one line, two wins
-    const butker = out.players.find(p => p.id === 'k');
-    assert.equal(butker.groups[0].points, true);
-    // B: down 8, Addison at his 12 and Butker adding nothing: up 4, so Butker must stay under 4.
-    assert.equal(butker.groups[0].text, 'under 4.0 pts');
+    assert.deepEqual(addison.keys, ['B', 'C']);
+    assert.equal(out.byMatchup.get('B')[0].text, out.byMatchup.get('C')[0].text); // same scoring, same margin
+    // Yours first, in the list and in each matchup.
+    assert.deepEqual(out.players.map(p => p.id), ['wr', 'k']);
+    assert.deepEqual(out.byMatchup.get('B').map(x => x.id), ['wr', 'k']);
+    const butker = out.byMatchup.get('B')[1];
+    assert.equal(butker.points, true);
+    // B: down 8, Addison at his 12 and Butker adding nothing: up 4, so Butker must stay under 4: one FG at most.
+    assert.equal(butker.text, 'keep him under 4.0 pts (1 FG at most)');
     assert.deepEqual(out.quiet.map(p => p.name), ['Aaron Jones']);
+    // A kicker you need: field goals rounded up.
+    const k = solvePlayer({ pos: 'K', side: 1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base: -6 });
+    assert.equal(linesText(k, 'K'), 'needs 6.0+ pts (2 FGs)');
+    assert.equal(linesText(solvePlayer({ pos: 'K', side: -1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base: 2.3 }), 'K'), 'keep him under 2.3 pts (no FG)');
 });
 
 test('points only: no box score, so every line is in points', () => {
     const out = windowStatLines([{ key: 'A', scoring: PPR, margin: -20, players: [{ id: 'wr', name: 'X', pos: 'WR', team: 'MIN', side: 1, mean: 12, ...WR }] }], { pointsOnly: true });
-    assert.equal(out.players[0].groups[0].text, '20.0+ pts');
+    assert.equal(out.byMatchup.get('A')[0].text, 'needs 20.0+ pts');
 });
