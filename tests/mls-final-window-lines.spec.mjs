@@ -92,9 +92,14 @@ test.describe('Final Window: Optimal stat lines', () => {
         for (const m of [first, third]) {
             const lines = m.locator('.mls-fw-lines .mls-fw-sl-line');
             await expect(lines).toHaveCount(2);
-            await expect(lines.nth(0)).toHaveText(/^WR Justin Jefferson needs \d+ rec \d+ yds · (or \d+ rec \d+ yds \+ TD|any line \+ TD)/);
-            await expect(lines.nth(0).locator('b').first()).toHaveText(/^\d+ rec \d+ yds$/);
-            await expect(lines.nth(1)).toHaveText(/^K Harrison Butker: keep him under \d+\.\d pts \((no FG|\d FGs? at most)\)$/);
+            // His name, then a row per TD count.
+            await expect(lines.nth(0).locator('.mls-fw-sl-who')).toHaveText('WR Justin Jefferson');
+            const rows = lines.nth(0).locator('.mls-fw-sl-rows li');
+            await expect(rows.nth(0)).toHaveText(/^needs \d+ rec \d+ yds$/);
+            await expect(rows.nth(0).locator('b')).toHaveText(/^\d+ rec \d+ yds$/);
+            await expect(rows.nth(1)).toHaveText(/^(or \d+ rec \d+ yds \+ TD|any line \+ TD)$/);
+            await expect(lines.nth(1).locator('.mls-fw-sl-who')).toHaveText('K Harrison Butker');
+            await expect(lines.nth(1).locator('.mls-fw-sl-rows li')).toHaveText([/^keep him under \d+\.\d pts \((no FG|\d FGs? at most)\)$/]);
             await expect(m.locator('.mls-fw-whatif-toggle')).toHaveCount(0);
         }
         // Half-PPR (Third) and PPR (Fixture League) give different lines.

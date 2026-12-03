@@ -1621,9 +1621,9 @@ what the rank fallback gives. The tab-level full suite is for the PR.
 ## S37 — Monday Night Miracle: the stat lines you need
 
 **User-visible effect.** In the Final Window (S36), each open matchup's card gets its stat lines, yours first, in that
-league's scoring, with everyone else at his projection: "[WR] Justin Jefferson needs **7 rec 65 yds** · or **3 rec 25
-yds** + TD · any line + 2 TDs", "[K] Harrison Butker: keep him under **2.3 pts** (no FG)", "keep him under 18/28 215 yds ·
-35 rush yds · or under … + TD · 2 TDs lose it"; "His yards and TDs count for Dak Prescott too." when his QB is in the
+league's scoring, with everyone else at his projection: his name, then a row per TD count ("needs **7 rec 65 yds**", "or
+**3 rec 25 yds** + TD", "any line + 2 TDs"; "keep him under **18/28 215 yds · 35 rush yds**", "2 TDs lose it"; a kicker
+"keep him under **2.3 pts** (no FG)"); "His yards and TDs count for Dak Prescott too." when his QB is in the
 matchup. A card with a stat line drops the points What if… table. Under the cards, **Optimal stat lines** (with an
 (i)): who swings what, yours first, a "swings 2 W" chip and the leagues; players who swing nothing on one line. If the
 live stats fail: points, the tables stay, a note says so. Round 2: the window shows on Sunday night when only Best Ball
@@ -1634,7 +1634,8 @@ with the scores since S22) plus the rest of his game shaped like his Sleeper pro
 ESPN's scoreboard has no player stats and its box score is a call per game under Disney's terms (K1's riskiest). (2)
 Rows for 0, 1 and 2 more TDs. (3) The chip in wins. (4) One note for players with nothing at stake. Round 2, after a
 user-hat review: lines into the cards (replacing the table), yours first, "swings N W", "any line" when less than one
-of his average touches is left after the TDs, kickers as FGs; Best Ball and no-opponent leagues stop holding the window.
+of his average touches is left after the TDs, kickers as FGs; Best Ball and no-opponent leagues stop holding the window. Round 3:
+a row per TD count under the player's name (dot-joined, they ran together).
 
 **What changed, and where.**
 - `js/mls/week/optimalLines.js` (new, pure; named apart from S57's `statLine.js`): `scoreLine` (TE premium, threshold

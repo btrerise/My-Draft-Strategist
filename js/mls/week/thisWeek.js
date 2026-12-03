@@ -1267,14 +1267,14 @@ function statLinesFor(open, res, ctx, week) {
     statLinesMemo = { res, stats, proj: ctx.projections, keys, value };
     return value;
 }
-// One player's lines in a matchup's card: "[WR] Justin Jefferson needs **7 rec 65 yds** · or **3 rec 25 yds** + TD · any
-// line + 2 TDs"; "[K] Harrison Butker: keep him under **2.3 pts** (no FG)".
+// One player's lines in a matchup's card: his name, then a row each: "needs **7 rec 65 yds**", "or **3 rec 25 yds** + TD",
+// "any line + 2 TDs"; "keep him under **2.3 pts** (no FG)".
 function cardLineHTML(z) {
-    // "+ 2 TDs" and the short phrases ("any line + TD") never break inside.
+    // One row per TD count (round 3: joined with dots they ran together); "+ 2 TDs" never breaks inside.
     const keep = (t) => (t ? `<span class="mls-fw-sl-keep">${escapeHtml(t)}</span>` : '');
-    const said = z.parts.map(x => (x.value ? `${escapeHtml(x.pre)}<b>${escapeHtml(x.value)}</b>${keep(x.post)}` : keep(x.pre))).join(' &middot; ');
-    const qb = z.qb ? ` <span class="mls-fw-sl-qb">His yards and TDs count for ${escapeHtml(z.qb)} too.</span>` : '';
-    return `<p class="mls-fw-sl-line">${fwName(z, escapeHtml)}${z.dir === 'under' ? ':' : ''} ${said}${qb}</p>`;
+    const rows = z.parts.map(x => `<li>${x.value ? `${escapeHtml(x.pre)}<b>${escapeHtml(x.value)}</b>${keep(x.post)}` : escapeHtml(x.pre)}</li>`).join('');
+    const qb = z.qb ? `<p class="mls-fw-sl-qb">His yards and TDs count for ${escapeHtml(z.qb)} too.</p>` : '';
+    return `<div class="mls-fw-sl-line"><div class="mls-fw-sl-who">${fwName(z, escapeHtml)}</div><ul class="mls-fw-sl-rows">${rows}</ul>${qb}</div>`;
 }
 // Under the cards: who swings what, yours first (the lines themselves are in each card since round 2).
 function statLinesHTML(open, res, ctx, week) {

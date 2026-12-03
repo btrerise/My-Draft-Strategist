@@ -240,8 +240,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **The Final Window's optimal stat lines.** Each open matchup's card now says, in football terms and in that league's
-  own scoring, the full-game line that flips it, with everyone else at his projection: "Justin Jefferson needs **7 rec
-  65 yds** · or **3 rec 25 yds** + TD · any line + 2 TDs", "Harrison Butker: keep him under **2.3 pts** (no FG)". It
+  own scoring, the full-game line that flips it, with everyone else at his projection: each player's name, then a row
+  per TD count ("needs **7 rec 65 yds**", "or **3 rec 25 yds** + TD", "any line + 2 TDs"; for a kicker, "keep him under
+  **2.3 pts** (no FG)"). It
   replaces the points What if… table when a player has a stat line. A catcher's yards and TDs count for his QB when both
   are in the matchup. Under the cards, **Optimal stat lines** lists who swings what, your players first, with a "swings
   2 W" chip and the leagues; players who swing nothing share one line. If the live stats don't load, the lines are in
