@@ -1624,15 +1624,15 @@ what the rank fallback gives. The tab-level full suite is for the PR.
 scoring, everyone else at projection: a name line with the verb (the toggle; mid-game "3 rec 40 yds so far ·"), then
 his projected-TD row ("with 1 TD  **71 rush yds**", "full game" mid-game; the nearest real row when that one is a dead end);
 opened: no TD, 1, 2 TDs ("any line", "out of reach", "you lose", "you win anyway"; a kicker "**2.3 pts** (no FG; 2 XPs
-are fine)"). Three players a card, the rest behind "Show all". With stat lines the What if… table goes and the points
-line reads "Down 6.0 now · up 2.3 at projection · 2 to play", then one "swings all 3" line (once for the section when
-every card agrees) or a "swings N W" chip each; a player's toggle is a down chevron (the card's ">" opens the lineup). WR/TE with his
+are fine)", "(1 FG and 2 XPs at most)"). Three players a card, the rest behind "Show all". With stat lines the What if… table goes and the points
+line reads "Down 6.0 now · up 2.3 at projection · 2 to play" (or "now and at projection"), then one "swings both" line
+(once for the section when every card agrees, with "Each line has everyone else at his projection") or a "swings N W" chip each; a player's toggle is a down chevron (the card's ">" opens the lineup). WR/TE with his
 QB: "His yards and TDs count for Dak Prescott too." Stats failing: points, tables stay, a note under the sub-heading.
 Sunday night shows when only Best Ball or no-opponent leagues have Monday players. Guide and legend updated.
 
 **Owner's decisions (2026-12-03).** Sleeper's week stats (already loaded, S22) plus the rest of his game shaped like his
 projected stats (ESPN has no player stats; Disney's terms are K1's riskiest); rows for 0, 1, 2 TDs; the chip in wins; one
-note for players at no stake. Six user-hat rounds then shaped the layout above (collapsed row and one line under the
+note for players at no stake. Seven user-hat rounds then shaped the layout above (collapsed row and one line under the
 score were the owner's ideas), the 2× cap, the QB link for WR/TE only, and small parts left out (RB catches under 2,
 rushing under 10 yds).
 

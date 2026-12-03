@@ -1208,6 +1208,7 @@ function finalHTML(fm, ctx) {
     const sl = res && open.length ? statLinesFor(open, res, ctx, fm.week) : null;
     // Round 7: when every card's players swing the same number of matchups, one line under the sub-heading, not one a card.
     const everyAll = sl && !sl.pointsOnly && open.length > 1 ? sameAcrossCards(open.map(r => sl.byMatchup.get(r.league.leagueId) || [])) : null;
+    const anyLines = sl && !sl.pointsOnly && open.some(r => (sl.byMatchup.get(r.league.leagueId) || []).length);
     const items = (allShown ? open : open.slice(0, FINAL_SHOWN)).map((r, index) => {
         const l = r.league, x = r.res, c = chance(r);
         const sim = res && res.matchups.get(l.leagueId);
@@ -1240,7 +1241,7 @@ function finalHTML(fm, ctx) {
             ${bar}
             <p class="mls-fw-need">${linesHtml && statMode
                 // The lines say who needs what (round 4: the points sentence ran to four lines with seven players).
-                ? `${upDown(x.margin, true)} now &middot; ${upDown(sl.projected.get(l.leagueId), false)} at projection &middot; ${mine.length + theirs.length} to play`
+                ? `${nowAndProjected(x.margin, sl.projected.get(l.leagueId))} &middot; ${mine.length + theirs.length} to play`
                 : needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>${linesHtml && !everyAll ? everyLineHTML(lines, open.length) : ''}
             ${linesHtml}${table}
         </li>`;
@@ -1254,7 +1255,8 @@ function finalHTML(fm, ctx) {
         parts.push(`<div class="mls-fw-sub-row"><h4 class="mls-week-sub">What each matchup needs</h4>${how}${asOf}</div>`);
         // Round 6: up here, before the cards it explains, not under the last one.
         if (sl && sl.pointsOnly) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so it's in points for now. Tap Refresh to try again.</p>`);
-        if (everyAll) parts.push(`<p class="mls-fw-sl-every mls-fw-sl-every-all">Every player tonight swings ${everyAll === open.length ? `all ${everyAll}` : everyAll} of your live matchups</p>`);
+        // Round 8: what every line assumes, said once where the cards start (it was only in the (i)).
+        if (anyLines) parts.push(`<p class="mls-fw-sl-every mls-fw-sl-intro">${everyAll ? `Every player tonight swings ${ofLive(everyAll, open.length)} of your live matchups. ` : ''}Each line has everyone else at his projection.</p>`);
         parts.push(`<ul class="mls-fw-list">${items.join('')}</ul>`);
         parts.push(moreButton('showAllFinal', null, open.length, FINAL_SHOWN, allShown));
     } else if (asOf) parts.push(`<div class="mls-fw-sub-row">${asOf}</div>`);
@@ -1314,11 +1316,21 @@ function upDown(margin, cap) {
     const text = m ? `${word} ${fmt(Math.abs(m))}` : word;
     return cap ? text[0].toUpperCase() + text.slice(1) : text;
 }
+// "both" / "all 3" / "2" (of your live matchups; round 8: "all 2" read oddly).
+function ofLive(n, live) {
+    return n === live ? (n === 2 ? 'both' : `all ${n}`) : String(n);
+}
+// "Down 37.5 now · up 3.0 at projection"; the same number twice (before kickoff, when the projections cancel) as
+// "Down 2.0 now and at projection" (round 8).
+function nowAndProjected(now, projected) {
+    const r = (m) => Math.round(Number(m) * 10) / 10 || 0;
+    return r(now) === r(projected) ? `${upDown(now, true)} now and at projection` : `${upDown(now, true)} now &middot; ${upDown(projected, false)} at projection`;
+}
 function everyLineHTML(lines, live) {
     const n = sameSwings(lines);
     if (!n || n < 2) return '';
     const who = lines.length === 1 ? 'His night swings' : 'Every player here swings';
-    return `<p class="mls-fw-sl-every">${who} ${n === live ? `all ${n}` : n} of your live matchups</p>`;
+    return `<p class="mls-fw-sl-every">${who} ${ofLive(n, live)} of your live matchups</p>`;
 }
 
 // A matchup's stat lines (S37): yours first; three players (stat lines first, then closest to their projections), the

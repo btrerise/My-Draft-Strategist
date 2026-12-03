@@ -128,11 +128,11 @@ test.describe('Final Window: Optimal stat lines', () => {
         const matches = section(page).locator('.mls-fw-match');
         const first = matches.filter({ hasText: /^\s*Fixture League/ });
         const third = matches.filter({ hasText: 'Third Fixture League' });
-        // Round 7: the margin at projection too (Jefferson's 8.3 less Butker's, from 6.0 down).
-        await expect(first.locator('.mls-fw-need')).toHaveText(/^Down 6\.0 now · (down|up) \d+\.\d at projection · 2 to play$/);
+        // Round 7: the margin at projection too; round 8: once, when it's the same (Jefferson's and Butker's cancel).
+        await expect(first.locator('.mls-fw-need')).toHaveText('Down 6.0 now and at projection · 2 to play');
         // Both players swing both matchups, in both cards: one line under the sub-heading (round 7), none in the cards,
         // no chip on each.
-        await expect(section(page).locator('.mls-fw-sl-every')).toHaveText(['Every player tonight swings all 2 of your live matchups']);
+        await expect(section(page).locator('.mls-fw-sl-every')).toHaveText(['Every player tonight swings both of your live matchups. Each line has everyone else at his projection.']);
         await expect(first.locator('.mls-fw-sl-every')).toHaveCount(0);
         await expect(first.locator('.mls-fw-swing-badge')).toHaveCount(0);
         for (const m of [first, third]) {
@@ -157,7 +157,7 @@ test.describe('Final Window: Optimal stat lines', () => {
             // Their kicker: one row, no label, no toggle.
             await expect(lines.nth(1).locator('.mls-fw-sl-who')).toHaveText('K Harrison Butker keep him under');
             await expect(lines.nth(1).locator('button')).toHaveCount(0);
-            await expect(lines.nth(1).locator('.mls-fw-sl-rows li')).toHaveText([/^\d+\.\d pts \((no FG; (1 XP is|\d+ XPs are) fine|no FG, not even an XP|\d FGs? at most)\)$/]);
+            await expect(lines.nth(1).locator('.mls-fw-sl-rows li')).toHaveText([/^\d+\.\d pts \((no FG; (1 XP is|\d+ XPs are) fine|no FG, not even an XP|\d FGs?( and (1 XP|\d+ XPs))? at most)\)$/]);
             await expect(m.locator('.mls-fw-whatif-toggle, .mls-fw-sl-all')).toHaveCount(0);
         }
         // Half-PPR (Third) and PPR (Fixture League) give different lines.
@@ -207,6 +207,8 @@ test.describe('Final Window: Optimal stat lines', () => {
         await expect(section(page).locator('.mls-week-fold-toggle')).toContainText('MIN @ CHI');
         await expect(section(page).locator('.mls-week-fold-toggle')).not.toContainText('KC @ DEN');
         await expect(section(page).locator('.mls-fw-note')).toContainText(['Not counted, Best Ball']);
+        // One matchup: no swings sentence, just what the lines assume (round 8).
+        await expect(section(page).locator('.mls-fw-sl-intro')).toHaveText('Each line has everyone else at his projection.');
         await expectClean(page, state);
     });
 
@@ -217,7 +219,7 @@ test.describe('Final Window: Optimal stat lines', () => {
         await expect(lines).toHaveCount(7);
         await expect(card1.locator('.mls-fw-sl-line:visible')).toHaveCount(3);
         await expect(card1.locator('.mls-fw-need')).toHaveText(/^Down \d+\.\d now · (up|down) \d+\.\d at projection · 7 to play$/);
-        await expect(section(page).locator('.mls-fw-sl-every-all')).toHaveText('Every player tonight swings all 3 of your live matchups');
+        await expect(section(page).locator('.mls-fw-sl-intro')).toHaveText('Every player tonight swings all 3 of your live matchups. Each line has everyone else at his projection.');
         await expect(card1.locator('.mls-fw-sl-every')).toHaveCount(0);
         const all = card1.locator('.mls-fw-sl-all');
         await expect(all).toHaveText('Show all 7 players');

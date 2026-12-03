@@ -225,7 +225,10 @@ export function phraseRows(sol, pos) {
                 const most = Math.ceil(n / sol.fg - 1e-9) - 1;
                 // Under a field goal: how many extra points still leave you ahead (round 6).
                 const xps = Math.ceil(n / (sol.xp || 1) - 1e-9) - 1;
-                note = most > 0 ? `(${fgText(most)} at most)` : (xps > 0 ? `(no FG; ${xps === 1 ? '1 XP is' : `${xps} XPs are`} fine)` : '(no FG, not even an XP)');
+                // Round 8: the extra points that still fit beside those field goals too ("1 FG and 2 XPs at most").
+                const after = most > 0 ? Math.ceil((n - most * sol.fg) / (sol.xp || 1) - 1e-9) - 1 : 0;
+                const plus = after > 0 ? ` and ${after === 1 ? '1 XP' : `${after} XPs`}` : '';
+                note = most > 0 ? `(${fgText(most)}${plus} at most)` : (xps > 0 ? `(no FG; ${xps === 1 ? '1 XP is' : `${xps} XPs are`} fine)` : '(no FG, not even an XP)');
             }
         }
         return { verb, rows: [{ label: '', kind: 'line', value: sol.dir === 'over' ? `${n.toFixed(1)}+${more} pts` : `${n.toFixed(1)}${more} pts`, note }] };

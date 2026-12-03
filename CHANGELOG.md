@@ -246,10 +246,10 @@ What changed for users in each version of the two apps, in plain language. Newes
   1 and 2 TDs. Mid-game, his name line says what he has so far ("3 rec 40 yds so far") and the row says "full game". Three players show per card,
   the rest behind "Show all". Lines go up to twice a player's projection; past that they read "out of reach". When a
   player has a stat line it replaces the points What if… table, and the points sentence shrinks to "Down 6.0 now · up 2.3
-  at projection · 2 to play". When every player in a card swings the same number of your matchups, one line says so
-  ("Every player here swings all 3 of your live matchups"; once for the section when every card agrees); otherwise each
+  at projection · 2 to play" ("Down 2.0 now and at projection" when they match). When every player in a card swings the same number of your matchups, one line says so
+  ("Every player here swings all 3 of your live matchups"; once for the section when every card agrees, with "Each line has everyone else at his projection"); otherwise each
   gets a "swings 2 W" chip. A receiver's yards and TDs count
-  for his QB when both are in the matchup. Kickers and defenses are in points ("**2.3 pts** (no FG; 2 XPs are fine)"). Players who
+  for his QB when both are in the matchup. Kickers and defenses are in points ("**2.3 pts** (no FG; 2 XPs are fine)", "**5.5 pts** (1 FG and 2 XPs at most)"). Players who
   swing nothing share one line. If the live stats don't load, the lines are in points, a note under "What each matchup
   needs" says so, and the tables stay. Leagues now keep
   their scoring settings when synced, so sync once for custom scoring.

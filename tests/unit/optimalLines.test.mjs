@@ -180,3 +180,10 @@ test('round 7: the margin with everyone at projection, for the card\'s "at proje
     ] }]);
     assert.equal(out.projected.get('A'), -2);
 });
+
+test('round 8: a kicker kept under counts the extra points beside his field goals', () => {
+    const k = (base) => linesText(solvePlayer({ pos: 'K', side: -1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base }), 'K');
+    assert.equal(k(5.5), 'keep him under: 5.5 pts (1 FG and 2 XPs at most)');
+    assert.equal(k(4.5), 'keep him under: 4.5 pts (1 FG and 1 XP at most)');
+    assert.equal(k(7), 'keep him under: 7.0 pts (2 FGs at most)');
+});
