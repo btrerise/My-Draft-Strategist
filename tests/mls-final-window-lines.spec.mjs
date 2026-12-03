@@ -118,7 +118,7 @@ async function setupBusy(page) {
 }
 
 test.describe('Final Window: Optimal stat lines', () => {
-    test('Monday night before kickoff: each card has its stat lines in its league\'s scoring, yours first, the likeliest row', async ({ page }) => {
+    test('Monday night before kickoff: each card has its stat lines in its league\'s scoring, yours first, a row per TD count', async ({ page }) => {
         const state = await setup(page, MONDAY);
         // Scoring is stored at sync.
         const scoring = await page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues') || '[]').map(l => l.scoring && l.scoring.rec));
@@ -128,29 +128,32 @@ test.describe('Final Window: Optimal stat lines', () => {
         const matches = section(page).locator('.mls-fw-match');
         const first = matches.filter({ hasText: /^\s*Fixture League/ });
         const third = matches.filter({ hasText: 'Third Fixture League' });
-        await expect(first.locator('.mls-fw-need')).toHaveText('Down 6.0 · 2 still to play');
+        await expect(first.locator('.mls-fw-need')).toHaveText('Down 6.0 now · 2 still to play');
+        // Both players swing both matchups: one line under the score, no chip on each.
+        await expect(first.locator('.mls-fw-sl-every')).toHaveText('Every player here swings all 2 of your live matchups');
+        await expect(first.locator('.mls-fw-swing-badge')).toHaveCount(0);
         for (const m of [first, third]) {
             const lines = m.locator('.mls-fw-lines .mls-fw-sl-line');
             await expect(lines).toHaveCount(2);
-            // His name and the wins his night swings, then the row closest to his projection; the others behind "N more".
-            await expect(lines.nth(0).locator('.mls-fw-sl-who')).toHaveText('WR Justin Jeffersonswings 2 W');
-            const shown = lines.nth(0).locator('.mls-fw-sl-rows li:visible');
+            // His name line says what he must do and opens his rows; closed, the row for his projected TDs (none here).
+            const who = lines.nth(0).locator('button.mls-fw-sl-who');
+            await expect(who).toHaveText('WR Justin Jefferson needs');
+            await expect(who).toHaveAttribute('aria-expanded', 'false');
+            await expect(who.locator('svg.chevron')).toHaveAttribute('aria-hidden', 'true');
+            const shown = lines.nth(0).locator('.mls-fw-sl-rows li:not([hidden])');
             await expect(shown).toHaveCount(1);
-            await expect(shown).toHaveText(/^(needs \d+ rec \d+ yds( \+ (TD|2 TDs))?|any line \+ (TD|2 TDs))$/);
-            const more = lines.nth(0).locator('.mls-fw-sl-more');
-            await expect(more).toHaveAttribute('aria-expanded', 'false');
-            await more.click();
-            await expect(more).toHaveAttribute('aria-expanded', 'true');
-            await expect(more).toHaveText('Fewer');
-            const all = lines.nth(0).locator('.mls-fw-sl-rows li:visible');
+            await expect(shown.locator('.mls-fw-sl-td')).toHaveText('no TD');
+            await expect(shown.locator('b')).toHaveText(/^\d+ rec \d+ yds$/);
+            await who.click();
+            await expect(who).toHaveAttribute('aria-expanded', 'true');
+            const all = lines.nth(0).locator('.mls-fw-sl-rows li:not([hidden])');
             expect(await all.count()).toBeGreaterThanOrEqual(2);
-            await expect(all.nth(0)).toHaveText(/^needs \d+ rec \d+ yds$/);
-            await expect(all.nth(0).locator('b')).toHaveText(/^\d+ rec \d+ yds$/);
-            await expect(all.nth(1)).toHaveText(/^(needs \d+ rec \d+ yds \+ TD|any line \+ TD)$/);
-            // Their kicker, one row, no toggle.
-            await expect(lines.nth(1).locator('.mls-fw-sl-who')).toHaveText('K Harrison Butkerswings 2 W');
-            await expect(lines.nth(1).locator('.mls-fw-sl-rows li')).toHaveText([/^keep him under \d+\.\d pts \((no FG|\d FGs? at most)\)$/]);
-            await expect(lines.nth(1).locator('.mls-fw-sl-more')).toHaveCount(0);
+            await expect(all.nth(1).locator('.mls-fw-sl-td')).toHaveText('1 TD');
+            await expect(all.nth(1).locator('b')).toHaveText(/^(\d+ rec \d+ yds|any line)$/);
+            // Their kicker: one row, no label, no toggle.
+            await expect(lines.nth(1).locator('.mls-fw-sl-who')).toHaveText('K Harrison Butker keep him under');
+            await expect(lines.nth(1).locator('button')).toHaveCount(0);
+            await expect(lines.nth(1).locator('.mls-fw-sl-rows li')).toHaveText([/^\d+\.\d pts \((no FG|\d FGs? at most)\)$/]);
             await expect(m.locator('.mls-fw-whatif-toggle, .mls-fw-sl-all')).toHaveCount(0);
         }
         // Half-PPR (Third) and PPR (Fixture League) give different lines.
@@ -159,8 +162,8 @@ test.describe('Final Window: Optimal stat lines', () => {
         const fold = section(page).locator('.mls-week-fold-toggle').first();
         await fold.click();
         await fold.click();
-        await expect(first.locator('.mls-fw-sl-more').first()).toHaveAttribute('aria-expanded', 'true');
-        await expect(first.locator('.mls-fw-sl-line').first().locator('.mls-fw-sl-rows li:visible')).not.toHaveCount(1);
+        await expect(first.locator('button.mls-fw-sl-who').first()).toHaveAttribute('aria-expanded', 'true');
+        await expect(first.locator('.mls-fw-sl-line').first().locator('.mls-fw-sl-rows li:not([hidden])')).not.toHaveCount(1);
         // No summary list under the cards (round 4), no fallback note.
         await expect(section(page).locator('.mls-fw-sl-fallback, .mls-fw-sl-quiet')).toHaveCount(0);
         await expectClean(page, state);
@@ -203,7 +206,8 @@ test.describe('Final Window: Optimal stat lines', () => {
         const lines = card1.locator('.mls-fw-sl-line');
         await expect(lines).toHaveCount(7);
         await expect(card1.locator('.mls-fw-sl-line:visible')).toHaveCount(3);
-        await expect(card1.locator('.mls-fw-need')).toHaveText(/^Down \d+\.\d · 7 still to play$/);
+        await expect(card1.locator('.mls-fw-need')).toHaveText(/^Down \d+\.\d now · 7 still to play$/);
+        await expect(card1.locator('.mls-fw-sl-every')).toHaveText('Every player here swings all 3 of your live matchups');
         const all = card1.locator('.mls-fw-sl-all');
         await expect(all).toHaveText('Show all 7 players');
         await all.click();

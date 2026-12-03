@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    DEFAULT_SCORING, compactScoring, formatLine, leagueScoring, linesText, mixOf, scoreLine, solvePlayer, windowStatLines,
+    DEFAULT_SCORING, compactScoring, formatLine, leagueScoring, linesText, mixOf, sameSwings, scoreLine, solvePlayer, windowStatLines,
 } from '../../js/mls/week/optimalLines.js';
 
 const PPR = { ...DEFAULT_SCORING, rec: 1 };
@@ -26,36 +26,36 @@ test('a PPR and a half-PPR league: the line he needs for each TD count', () => {
     // Down 20 with everyone else at projection; each "t" of his projection is 5 rec 70 yds.
     const ppr = solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -20 });
     assert.equal(ppr.swings, true);
-    assert.equal(linesText(ppr, 'WR'), 'needs 9 rec 118 yds · needs 6 rec 83 yds + TD · needs 4 rec 48 yds + 2 TDs');
+    assert.equal(linesText(ppr, 'WR'), 'needs: no TD 9 rec 118 yds · 1 TD 6 rec 83 yds · 2 TDs 4 rec 48 yds');
     // Half-PPR: no TD would take over twice his projection, so out of reach (round 4's cap).
     const half = solvePlayer({ ...WR, side: 1 }, { scoring: HALF, base: -20 });
-    assert.equal(linesText(half, 'WR'), 'out of reach without a TD · needs 8 rec 104 yds + TD · needs 5 rec 60 yds + 2 TDs');
+    assert.equal(linesText(half, 'WR'), 'needs: no TD out of reach · 1 TD 8 rec 104 yds · 2 TDs 5 rec 60 yds');
 });
 
 test('"any line" when a TD alone is enough, and a box score already in', () => {
     const sol = solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -5 });
-    assert.equal(linesText(sol, 'WR'), 'needs 3 rec 30 yds · any line + TD');
+    assert.equal(linesText(sol, 'WR'), 'needs: no TD 3 rec 30 yds · 1 TD any line');
     // Half his game played: 3 rec 40 yds so far, the rest shaped like half his projection, and he's already scored once.
     const mid = solvePlayer({ ...WR, side: 1, current: { rec: 3, rec_yd: 40, rec_td: 1 }, left: 0.5 }, { scoring: PPR, base: -5.5 });
-    assert.equal(linesText(mid, 'WR'), 'needs 6 rec 73 yds · any line + TD');
+    assert.equal(linesText(mid, 'WR'), 'needs: no more TD 6 rec 73 yds · 1 more TD any line');
 });
 
 test('a 6-point passing TD league: their QB, kept under, and two TDs lose it', () => {
     const qb = { pos: 'QB', side: -1, current: {}, left: 1, proj: { pass_cmp: 20, pass_att: 30, pass_yd: 240, rush_yd: 20, pass_td: 1.5 } };
     const six = solvePlayer(qb, { scoring: { ...DEFAULT_SCORING, pass_td: 6 }, base: 10 });
     assert.equal(six.dir, 'under');
-    assert.equal(linesText(six, 'QB'), 'keep him under 18/26 208 yds · 18 rush yds · keep him under 7/11 84 yds · 7 rush yds + TD · 2 TDs lose it');
+    assert.equal(linesText(six, 'QB'), 'keep him under: no TD 18/26 208 yds · 18 rush yds · 1 TD 7/11 84 yds · 7 rush yds · 2 TDs loses it');
     const four = solvePlayer(qb, { scoring: DEFAULT_SCORING, base: 10 });
-    assert.match(linesText(four, 'QB'), /\+ 2 TDs$/); // 8 points of TDs leave room for a line
+    assert.match(linesText(four, 'QB'), /· 2 TDs \d+\/\d+ \d+ yds/); // 8 points of TDs leave room for a line
 });
 
 test('less than one touch on top of the TDs reads as "any line"', () => {
     // Down 13: two TDs leave 1 point, under one of his catches (2.4 points in PPR).
     const sol = solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -13 });
-    assert.equal(linesText(sol, 'WR'), 'needs 6 rec 77 yds · needs 3 rec 42 yds + TD · any line + 2 TDs');
+    assert.equal(linesText(sol, 'WR'), 'needs: no TD 6 rec 77 yds · 1 TD 3 rec 42 yds · 2 TDs any line');
     // Theirs, the same the other way: a TD and next to nothing loses it.
     const theirs = solvePlayer({ ...WR, side: -1 }, { scoring: PPR, base: 7 });
-    assert.equal(linesText(theirs, 'WR'), 'keep him under 3 rec 42 yds · a TD loses it');
+    assert.equal(linesText(theirs, 'WR'), 'keep him under: no TD 3 rec 42 yds · 1 TD loses it');
 });
 
 test('TE premium: a tight end needs fewer catches where each one is worth 1.5', () => {
@@ -111,25 +111,26 @@ test('a player who can\'t flip it, a kicker in points, and one player across mat
     const butker = out.byMatchup.get('B')[1];
     assert.equal(butker.points, true);
     // B: down 8, Addison at his 12 and Butker adding nothing: up 4, so Butker must stay under 4: one FG at most.
-    assert.equal(butker.text, 'keep him under 4.0 pts (1 FG at most)');
+    assert.equal(butker.text, 'keep him under: 4.0 pts (1 FG at most)');
     assert.deepEqual(out.quiet.map(p => p.name), ['Aaron Jones']);
     // A kicker you need: field goals rounded up.
     const k = solvePlayer({ pos: 'K', side: 1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base: -6 });
-    assert.equal(linesText(k, 'K'), 'needs 6.0+ pts (2 FGs)');
-    assert.equal(linesText(solvePlayer({ pos: 'K', side: -1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base: 2.3 }), 'K'), 'keep him under 2.3 pts (no FG)');
+    assert.equal(linesText(k, 'K'), 'needs: 6.0+ pts (2 FGs)');
+    assert.equal(linesText(solvePlayer({ pos: 'K', side: -1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base: 2.3 }), 'K'), 'keep him under: 2.3 pts (no FG)');
 });
 
 test('points only: no box score, so every line is in points', () => {
     const out = windowStatLines([{ key: 'A', scoring: PPR, margin: -20, players: [{ id: 'wr', name: 'X', pos: 'WR', team: 'MIN', side: 1, mean: 12, ...WR }] }], { pointsOnly: true });
-    assert.equal(out.byMatchup.get('A')[0].text, 'needs 20.0+ pts');
+    assert.equal(out.byMatchup.get('A')[0].text, 'needs: 20.0+ pts');
 });
 
-test('round 4: the likeliest row, a running back\'s few catches left out, "1 yd", no QB link for a running back', () => {
-    // Down 20 in PPR: the 1-TD row (83 yds, near his 70 and 0.4 TDs) is closest to his projection.
-    assert.equal(solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -20 }).likely, 1);
+test('round 4-5: the collapsed row, a running back\'s few catches left out, "1 yd", no QB link for a running back', () => {
+    // His collapsed row is his projected TDs, rounded: 0.4 is none, the same in every league.
+    assert.equal(solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -20 }).likely, 0);
+    assert.equal(solvePlayer({ ...WR, side: 1, proj: { ...WR.proj, rec_td: 0.8 } }, { scoring: HALF, base: -12 }).likely, 1);
     // 1.5 projected catches: the line is all rushing.
     const rb = { pos: 'RB', side: 1, current: {}, left: 1, proj: { rush_att: 19, rush_yd: 88, rec: 1.5, rec_yd: 10, rush_td: 0.8 } };
-    assert.equal(linesText(solvePlayer(rb, { scoring: PPR, base: -14 }), 'RB'), 'needs 141 rush yds · needs 81 rush yds + TD · needs 21 rush yds + 2 TDs');
+    assert.equal(linesText(solvePlayer(rb, { scoring: PPR, base: -14 }), 'RB'), 'needs: no TD 141 rush yds · 1 TD 81 rush yds · 2 TDs 21 rush yds');
     assert.equal(formatLine({ rec: 1, rec_yd: 1 }, 'WR'), '1 rec 1 yd');
     const out = windowStatLines([{ key: 'L', scoring: PPR, margin: -14, players: [
         { id: 'rb', name: 'Derrick Henry', pos: 'RB', team: 'BAL', side: 1, mean: 0, ...rb },
@@ -137,4 +138,17 @@ test('round 4: the likeliest row, a running back\'s few catches left out, "1 yd"
     ] }]);
     assert.equal(out.byMatchup.get('L').find(x => x.id === 'rb').qb, null);
     assert.equal(out.byMatchup.get('L')[0].swings, 1);
+});
+
+test('round 5: one line for a card whose players all swing the same, else a chip each', () => {
+    assert.equal(sameSwings([{ swings: 3 }, { swings: 3 }]), 3);
+    assert.equal(sameSwings([{ swings: 3 }, { swings: 1 }]), null);
+    assert.equal(sameSwings([]), null);
+    // Addison swings B and C, Jones only D: in a card with both, they'd differ.
+    const out = windowStatLines([
+        { key: 'B', scoring: PPR, margin: -8, players: [{ id: 'wr', name: 'A', pos: 'WR', team: 'MIN', side: 1, mean: 12, ...WR }] },
+        { key: 'C', scoring: PPR, margin: -8, players: [{ id: 'wr', name: 'A', pos: 'WR', team: 'MIN', side: 1, mean: 12, ...WR }, { id: 'te', name: 'T', pos: 'TE', team: 'KC', side: -1, mean: 0, current: {}, left: 1, proj: { rec: 4, rec_yd: 40 } }] },
+    ]);
+    assert.deepEqual(out.byMatchup.get('C').map(z => z.swings), [2, 1]);
+    assert.equal(sameSwings(out.byMatchup.get('C')), null);
 });

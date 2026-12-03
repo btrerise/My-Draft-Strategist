@@ -174,8 +174,10 @@ export function solvePlayer(p, m) {
         return dir === 'over' ? row('none', Infinity) : row('any', Infinity);
     });
     // The row closest to his projection: what a collapsed player shows (round 4).
-    let likely = 0;
-    rows.forEach((r, i) => { if (r.dist < rows[likely].dist) likely = i; });
+    // The row a collapsed player shows: his projected TDs from here, rounded (round 5: the same row in every card he's
+    // in, where the closest row by distance could differ from league to league). dist: how far that row is from his
+    // projection, to pick a card's most realistic swings.
+    const likely = Math.max(0, Math.min(TD_ROWS.length - 1, Math.round(projTds)));
     const dist = rows[likely].dist;
     return { swings, dir, rows, likely, dist };
 }
@@ -199,49 +201,48 @@ export function formatLine(line, pos) {
     return parts.filter(Boolean).join(' · ') || '0 yds';
 }
 
-const tdPlus = (k) => (k === 1 ? 'TD' : `${k} TDs`);
 const fgText = (n) => (n === 1 ? '1 FG' : `${n} FGs`);
 
 /**
- * One player's lines in one matchup, a part { pre, value, post } per row (value is the line, drawn bold). Each row stands
- * alone (round 4: a collapsed player shows only his likeliest): "needs 7 rec 65 yds", "needs 3 rec 25 yds + TD", "any
- * line + 2 TDs"; "keep him under 18/28 215 yds · 35 rush yds", "keep him under … + TD", "2 TDs lose it". TDs count from
- * here. Rows past the first that settles it either way are left out (more TDs can't undo it). Points: "needs 6.0+ pts
- * (2 FGs)", "keep him under 2.3 pts (no FG)".
+ * One player's lines in one matchup: a verb for his name line and a row per TD count from here (round 5: the TD count
+ * first, as a label, where "+ 2 TDs" at the end read as part of the line). { verb: 'needs' | 'keep him under', rows:
+ * [{ label: 'no TD' | '1 TD' | '2 TDs' (with "more" once he's scored), value (drawn bold), note }] }. Rows past the
+ * first that settles it either way are left out (more TDs can't undo it). Points: one row with no label, "5.0+ pts"
+ * "(2 FGs)" / "2.3 pts" "(no FG)".
  */
-export function phraseParts(sol, pos) {
+export function phraseRows(sol, pos) {
+    const verb = sol.dir === 'over' ? 'needs' : 'keep him under';
     if (sol.points) {
         const more = sol.started ? ' more' : '';
         const n = sol.need;
-        let fg = '';
+        let note = '';
         if (sol.fg) {
-            if (sol.dir === 'over') fg = ` (${fgText(Math.max(1, Math.ceil(n / sol.fg - 1e-9)))})`;
-            else { const most = Math.ceil(n / sol.fg - 1e-9) - 1; fg = most <= 0 ? ' (no FG)' : ` (${fgText(most)} at most)`; }
+            if (sol.dir === 'over') note = `(${fgText(Math.max(1, Math.ceil(n / sol.fg - 1e-9)))})`;
+            else { const most = Math.ceil(n / sol.fg - 1e-9) - 1; note = most <= 0 ? '(no FG)' : `(${fgText(most)} at most)`; }
         }
-        return sol.dir === 'over'
-            ? [{ pre: 'needs ', value: `${n.toFixed(1)}+${more} pts`, post: fg }]
-            : [{ pre: 'keep him under ', value: `${n.toFixed(1)}${more} pts`, post: fg }];
+        return { verb, rows: [{ label: '', value: sol.dir === 'over' ? `${n.toFixed(1)}+${more} pts` : `${n.toFixed(1)}${more} pts`, note }] };
     }
-    const out = [];
+    const scored = sol.rows.length && sol.rows[0].tds > 0;
+    const label = (k) => (k === 0 ? (scored ? 'no more TD' : 'no TD') : `${k}${scored ? ' more' : ''} TD${k === 1 ? '' : 's'}`);
+    const rows = [];
     for (const r of sol.rows) {
-        const k = r.k;
-        const plus = k ? ` + ${tdPlus(k)}` : '';
-        if (r.kind === 'line') {
-            out.push({ pre: sol.dir === 'over' ? 'needs ' : 'keep him under ', value: formatLine(r.line, pos), post: plus });
-            continue;
-        }
+        const row = (value, note = '') => rows.push({ label: label(r.k), value, note });
+        if (r.kind === 'line') { row(formatLine(r.line, pos)); continue; }
         if (sol.dir === 'over') {
-            out.push({ pre: r.kind === 'any' ? (k ? `any line + ${tdPlus(k)}` : 'anything does it') : (k ? `out of reach even + ${tdPlus(k)}` : 'out of reach without a TD') });
+            row(r.kind === 'any' ? 'any line' : 'out of reach');
             if (r.kind === 'any') break;
         } else {
-            out.push({ pre: r.kind === 'none' ? (k ? `${k === 1 ? 'a TD loses' : `${k} TDs lose`} it` : 'loses it whatever he does') : (k ? `safe even + ${tdPlus(k)}` : 'safe whatever he does') });
+            row(r.kind === 'none' ? 'loses it' : 'safe whatever he does');
             if (r.kind === 'none') break;
         }
     }
-    return out.map(x => ({ pre: x.pre, value: x.value || '', post: x.post || '' }));
+    return { verb, rows };
 }
-/** phraseParts as plain text. */
-export const linesText = (sol, pos) => phraseParts(sol, pos).map(x => x.pre + x.value + x.post).join(' · ');
+/** phraseRows as plain text: "needs: no TD 7 rec 65 yds · 1 TD 3 rec 25 yds". */
+export const linesText = (sol, pos) => {
+    const { verb, rows } = phraseRows(sol, pos);
+    return `${verb}: ${rows.map(r => [r.label, r.value, r.note].filter(Boolean).join(' ')).join(' · ')}`;
+};
 
 /**
  * Every live player's lines across the window.
@@ -249,8 +250,8 @@ export const linesText = (sol, pos) => phraseParts(sol, pos).map(x => x.pre + x.
  *   margin: yours less theirs now; mean: his points still to come at projection (S36's remainingProfiles).
  * pointsOnly: no live box score (it didn't load), so every line is in points (the section's fallback).
  * Returns { players: [{ id, name, pos, team, swings, yours, keys }] (yours first, then most swings), quiet: [{ id,
- * name, pos }] (live players who swing nothing), byMatchup: Map key -> [{ id, name, pos, side, dir, parts, likely (the
- * row closest to his projection), dist (how far, in projections), swings, text, qb, points }] (yours first; drawn in
+ * name, pos }] (live players who swing nothing), byMatchup: Map key -> [{ id, name, pos, side, dir, verb, rows, likely (his
+ * projected TDs, rounded), dist (how far, in projections), swings, text, qb, points }] (yours first; drawn in
  * each matchup's card) }.
  */
 export function windowStatLines(matchups, { pointsOnly = false } = {}) {
@@ -273,10 +274,10 @@ export function windowStatLines(matchups, { pointsOnly = false } = {}) {
             entry.keys.push(m.key);
             const qb = qbP && !sol.points ? qbP.name : null;
             if (!byMatchup.has(m.key)) byMatchup.set(m.key, []);
-            const parts = phraseParts(sol, p.pos);
-            // The likeliest row, within the rows shown (phraseParts stops at the first that settles it).
-            const likely = Math.min(sol.likely || 0, parts.length - 1);
-            byMatchup.get(m.key).push({ id: p.id, name: p.name, pos: p.pos, side, dir: sol.dir, parts, likely, dist: sol.dist, text: linesText(sol, p.pos), qb, points: !!sol.points });
+            const { verb, rows } = phraseRows(sol, p.pos);
+            // His collapsed row, within the rows shown (phraseRows stops at the first that settles it).
+            const likely = Math.min(sol.likely || 0, rows.length - 1);
+            byMatchup.get(m.key).push({ id: p.id, name: p.name, pos: p.pos, side, dir: sol.dir, verb, rows, likely, dist: sol.dist, text: linesText(sol, p.pos), qb, points: !!sol.points });
         }
     }
     const all = [...byPlayer.values()];
@@ -292,3 +293,6 @@ export function windowStatLines(matchups, { pointsOnly = false } = {}) {
     }
     return { players, quiet, byMatchup };
 }
+
+/** A card's players' swing count when they all share it (the card says so once, round 5), else null (each gets a chip). */
+export const sameSwings = (lines) => (lines && lines.length && lines.every(z => z.swings === lines[0].swings) ? lines[0].swings : null);

@@ -1621,25 +1621,28 @@ what the rank fallback gives. The tab-level full suite is for the PR.
 ## S37 — Monday Night Miracle: the stat lines you need
 
 **User-visible effect.** In the Final Window (S36), each open matchup's card gets its stat lines, in that league's
-scoring, everyone else at projection: name, "swings 2 W" chip, the row closest to his projection ("needs **3 rec 25
-yds** + TD"); "2 more" opens the others ("any line + 2 TDs", "2 TDs lose it", a kicker's "under **2.3 pts** (no FG)").
-Three players a card (stat lines first, then closest to projection), the rest behind "Show all N players"; open states
-survive redraws. With stat lines the What if… table goes and the points line reads "Down 6.0 · 2 still to play".
-"His yards and TDs count for Dak Prescott too." for a WR/TE whose QB is in the matchup. Players who swing nothing on
-one line; stats failing: points, the tables stay, a note. The window shows on Sunday night when only Best Ball or
+scoring, everyone else at projection: a name line with the verb ("needs", "keep him under"; a button with a chevron when
+he has more rows), then the row for his projected TDs ("1 TD  **71 rush yds**"); opened: no TD, 1, 2 TDs ("any line",
+"loses it", "out of reach"; a kicker "**2.3 pts** (no FG)"). Three players a card (stat lines first), the rest behind
+"Show all N players"; open states survive redraws. With stat lines the What if… table goes and the points line reads
+"Down 6.0 now · 2 still to play", then "Every player here swings all 3 of your live matchups" when they all match (else
+a "swings N W" chip each). WR/TE with his QB in the matchup: "His yards and TDs count for Dak Prescott too." Players
+who swing nothing on one line; stats failing: points, tables stay, a note. Sunday night shows when only Best Ball or
 no-opponent leagues have Monday players. Guide item and legend (the chip) updated.
 
 **Owner's decisions (2026-12-03).** Before building: (1) Sleeper's week stats (already loaded with the scores, S22)
 plus the rest of his game shaped like his Sleeper projected stats; ESPN has no player stats on its scoreboard and Disney's
 terms are K1's riskiest. (2) Rows for 0, 1, 2 more TDs. (3) The chip in wins. (4) One note for players at no stake.
-After two user-hat reviews: lines in the cards, yours first; a row per TD; three players a card, each collapsed to his
-likeliest row (owner's idea); summary dropped; QB link WR/TE only; 2× cap; small parts of a game left out (RB catches
-under 2, rushing under 10 yds); kickers as FGs; Best Ball and no-opponent leagues don't hold the window back.
+After three user-hat reviews: lines in the cards, yours first, a TD label per row,
+verb on the name line (the toggle), collapsed to his projected TDs (owner's idea; the same row in every card), three
+players a card, summary dropped, chip only when players differ (owner: else one line under the score), QB link WR/TE
+only, 2× cap, small parts left out (RB catches under 2, rushing under 10 yds), kickers as FGs, "Down 37.5 now", and
+Best Ball and no-opponent leagues don't hold the window back.
 
 **What changed, and where.**
 - `js/mls/week/optimalLines.js` (new, pure; not S57's `statLine.js`): `scoreLine`, `solvePlayer` (box score + t × rest of
   projection + k TDs, t ≤ 2, 300 steps; "swings" = quiet vs 2×-and-2-TDs differ; others at S36's `remainingProfiles`
-  mean; a WR/TE's gain over projection goes to his QB), `phraseParts`, `windowStatLines` (`byMatchup`).
+  mean; a WR/TE's gain over projection goes to his QB), `phraseRows`, `windowStatLines` (`byMatchup`), `sameSwings`.
 - `leagues/sync.js`: `scoring` per league (`leagueScoring` falls back to Sleeper's default). `week/thisWeek.js`:
   `cardLinesHTML`, `toggleFinalLines`/`toggleFinalPlayers`; `finalModel`'s window from counted matchups only. No new fetch.
 - Follow-up "the simulator uses Sleeper's default scoring" is now easy (rescore week files with `scoreLine`); noted in

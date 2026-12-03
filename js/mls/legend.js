@@ -175,7 +175,7 @@ const GROUPS = [
         [`<span class="mls-fw-legend">${finalChanceMarkup(0.74, '74% to win')}</span><span class="mls-fw-legend">${finalChanceMarkup(0.26, '26% to win')}</span>`,
             'In the Scoreboard\'s Final Window (when only the last night games are left): each matchup\'s chance to win, the bar green for yours, from one simulation of every live player across all your leagues at once. Every chance to win in the app (here, the league tiles, Still in play, the Lineup tab\'s matchup) is green when you\'re favored (50% or more) and red when you\'re not.'],
         [swingWinsMarkup(2),
-            'In the Scoreboard\'s Final Window, beside a player\'s name under a matchup: how many of your live matchups his night swings, with everyone else at his projection. Under it, the full-game line closest to his projection that flips this matchup, in this league\'s scoring; tap "2 more" for the lines with more or fewer TDs.'],
+            'In the Scoreboard\'s Final Window, beside a player\'s name under a matchup: how many of your live matchups his night swings, with everyone else at his projection. It shows only when the players in that matchup swing different numbers; when they all swing the same, one line under the score says so. Under his name, the full-game line that flips this matchup, in this league\'s scoring, for his projected TDs; tap his name for no TD, one or two.'],
     ]],
     ['Schedule', [
         [sosBadgeMarkup(1, '', { compact: true, sample: true }) + sosBadgeMarkup(16, '', { compact: true, sample: true }) + sosBadgeMarkup(32, '', { compact: true, sample: true }),

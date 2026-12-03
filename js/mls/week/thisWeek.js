@@ -42,7 +42,7 @@ import { buildRootFor, kickoffOrder, sideOrder, starterIdsOf } from './rootFor.j
 import { attachPlayerAutocomplete } from '../players.js';
 import { matchupWinChances, remainingProfiles } from '../sim/winChance.js';
 import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, simulateWindow, twoPlayerTable } from './lastWindow.js';
-import { leagueScoring, windowStatLines } from './optimalLines.js';
+import { leagueScoring, sameSwings, windowStatLines } from './optimalLines.js';
 import { RECAP_SCALES, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
 import { getRecapLines } from './recapLines.js';
 import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
@@ -1043,7 +1043,6 @@ export function toggleFinalLines(key) {
     const open = btn.getAttribute('aria-expanded') !== 'true';
     finalLinesOpen.set(key, open);
     btn.setAttribute('aria-expanded', String(open));
-    btn.querySelector('.mls-fw-sl-more-text').textContent = open ? 'Fewer' : btn.dataset.more;
     document.getElementById(btn.getAttribute('aria-controls'))?.querySelectorAll('li.is-more').forEach(li => { li.hidden = !open; });
 }
 export function toggleFinalPlayers(leagueId) {
@@ -1239,8 +1238,8 @@ function finalHTML(fm, ctx) {
             ${bar}
             <p class="mls-fw-need">${linesHtml && statMode
                 // The lines say who needs what (round 4: the points sentence ran to four lines with seven players).
-                ? `${x.margin < 0 ? 'Down' : (x.margin > 0 ? 'Up' : 'Tied')}${x.margin ? ` ${fmt(Math.abs(x.margin))}` : ''} &middot; ${mine.length + theirs.length} still to play`
-                : needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>
+                ? `${x.margin < 0 ? 'Down' : (x.margin > 0 ? 'Up' : 'Tied')}${x.margin ? ` ${fmt(Math.abs(x.margin))}` : ''} now &middot; ${mine.length + theirs.length} still to play`
+                : needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>${linesHtml ? everyLineHTML(lines, open.length) : ''}
             ${linesHtml}${table}
         </li>`;
     });
@@ -1293,33 +1292,44 @@ function statLinesFor(open, res, ctx, week) {
     statLinesMemo = { res, stats, proj: ctx.projections, keys, value };
     return value;
 }
-const STAT_LINES_HOW = ' Under each matchup, the full-game line that flips it for each player, scored with that league\'s own settings, with everyone else at his projection: his box score so far plus the rest of his game shaped like his Sleeper projection, scaled up or down to twice it at most, with no TD, one or two more. Each shows the line closest to his projection; tap for the others. A receiver\'s yards and TDs count for his QB too when both are in the matchup. Kickers and defenses in points.';
+const STAT_LINES_HOW = ' Under each matchup, the full-game line that flips it for each player, scored with that league\'s own settings, with everyone else at his projection: his box score so far plus the rest of his game shaped like his Sleeper projection, scaled up or down to twice it at most, with no TD, one or two more. Each shows the row for his projected TDs; tap his name for the others. A receiver\'s yards and TDs count for his QB too when both are in the matchup. Kickers and defenses in points.';
 
-// A matchup's stat lines (S37): yours first; three players (stat lines first, then closest to their projections), the rest behind "Show all"
-// (round 4); each player with the wins his night swings and the row closest to his projection, the others behind
-// "2 more". "+ 2 TDs" never breaks inside.
+// When every player in a card swings the same number of your matchups, one line says so under the score (round 5,
+// owner's choice) instead of the same chip on each; with one (this matchup only), nothing.
+function everyLineHTML(lines, live) {
+    const n = sameSwings(lines);
+    if (!n || n < 2) return '';
+    const who = lines.length === 1 ? 'His night swings' : 'Every player here swings';
+    return `<p class="mls-fw-sl-every">${who} ${n === live ? `all ${n}` : n} of your live matchups</p>`;
+}
+
+// A matchup's stat lines (S37): yours first; three players (stat lines first, then closest to their projections), the
+// rest behind "Show all" (round 4). Each player's name line says what he must do ("needs", "keep him under") and, with
+// more than one row, opens and closes his rows (round 5: the chevron at the right, where "2 more" took a line); the row
+// shown closed is his projected TDs. Rows: the TD count as a label, then the line.
 function cardLinesHTML(leagueId, lines) {
-    const keep = (t) => (t ? `<span class="mls-fw-sl-keep">${escapeHtml(t)}</span>` : '');
     const capped = lines.length > FINAL_PLAYERS_SHOWN;
     // Players with a stat line first (a kicker's points sit near his projection so easily that he crowded out the QBs),
     // then the closest to their projections.
     const shownIds = new Set([...lines].sort((a, b) => (a.points - b.points) || ((a.dist ?? 0) - (b.dist ?? 0))).slice(0, FINAL_PLAYERS_SHOWN).map(z => z.id));
+    const chips = sameSwings(lines) == null;
     const allOpen = !!finalAllPlayers.get(leagueId);
     const listId = `mlsFwLines-${escapeHtml(leagueId)}`;
     const blocks = lines.map(z => {
         const key = `${leagueId}|${z.id}`;
         const open = !!finalLinesOpen.get(key);
         const rowsId = `mlsFwRows-${escapeHtml(leagueId)}-${escapeHtml(z.id)}`;
-        const rows = z.parts.map((x, i) => {
+        const rows = z.rows.map((r, i) => {
             const more = i !== z.likely;
-            return `<li${more ? ` class="is-more"${open ? '' : ' hidden'}` : ''}>${x.value ? `${escapeHtml(x.pre)}<b>${escapeHtml(x.value)}</b>${keep(x.post)}` : escapeHtml(x.pre)}</li>`;
+            return `<li${more ? ` class="is-more"${open ? '' : ' hidden'}` : ''}>${r.label ? `<span class="mls-fw-sl-td">${escapeHtml(r.label)}</span>` : ''}<span class="mls-fw-sl-val"><b>${escapeHtml(r.value)}</b>${r.note ? ` ${escapeHtml(r.note)}` : ''}</span></li>`;
         }).join('');
-        const n = z.parts.length - 1;
-        const moreText = `${n} more`;
-        const toggle = n > 0 ? `<button type="button" class="btn-bare mls-fw-sl-more" data-action="toggleFinalLines" data-key="${escapeHtml(key)}" data-more="${moreText}" aria-expanded="${open}" aria-controls="${rowsId}" aria-label="${escapeHtml(z.name)}: ${n === 1 ? 'the other line' : `the other ${n} lines`}">${CHEVRON}<span class="mls-fw-sl-more-text">${open ? 'Fewer' : moreText}</span></button>` : '';
+        const head = `${fwName(z, escapeHtml)} <span class="mls-fw-sl-verb">${escapeHtml(z.verb)}</span>${chips ? swingWinsMarkup(z.swings) : ''}`;
+        const who = z.rows.length > 1
+            ? `<button type="button" class="btn-bare mls-fw-sl-who mls-fw-sl-more" data-action="toggleFinalLines" data-key="${escapeHtml(key)}" aria-expanded="${open}" aria-controls="${rowsId}">${head}${CHEVRON}</button>`
+            : `<div class="mls-fw-sl-who">${head}</div>`;
         const qb = z.qb ? `<p class="mls-fw-sl-qb">His yards and TDs count for ${escapeHtml(z.qb)} too.</p>` : '';
         const extra = capped && !shownIds.has(z.id);
-        return `<div class="mls-fw-sl-line${extra ? ' is-extra' : ''}"${extra && !allOpen ? ' hidden' : ''}><div class="mls-fw-sl-who">${fwName(z, escapeHtml)}${swingWinsMarkup(z.swings)}</div><div class="mls-fw-sl-body"><ul class="mls-fw-sl-rows" id="${rowsId}">${rows}</ul>${toggle}</div>${qb}</div>`;
+        return `<div class="mls-fw-sl-line${extra ? ' is-extra' : ''}${z.rows.some(r => r.label) ? '' : ' is-points'}"${extra && !allOpen ? ' hidden' : ''}>${who}<ul class="mls-fw-sl-rows" id="${rowsId}">${rows}</ul>${qb}</div>`;
     }).join('');
     const moreAll = `Show all ${lines.length} players`;
     const all = capped ? `<button type="button" class="btn-bare mls-fw-sl-all" data-action="toggleFinalPlayers" data-league-id="${escapeHtml(leagueId)}" data-more="${moreAll}" aria-expanded="${allOpen}" aria-controls="${listId}">${allOpen ? 'Show fewer players' : moreAll}</button>` : '';

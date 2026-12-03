@@ -3238,21 +3238,28 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
     .mls-fw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .mls-fw-legend { display: inline-block; width: 150px; margin-right: 0.75rem; }
-/* The Final Window's stat lines (improvements S37), in each matchup's card: a player's name and chip, then his likeliest
-   row, the others behind "2 more" (round 4); the card's players past three behind "Show all". */
+/* The Final Window's stat lines (improvements S37), in each matchup's card: a player's name line ("needs", "keep him
+   under"; with more rows, a button that opens them, its chevron at the right), then his rows: the TD count, then the
+   line. Three players a card, the rest behind "Show all" (round 4). */
 .mls-fw-lines { margin-top: 0.35rem; padding-top: 0.1rem; border-top: 1px solid var(--border); }
+.mls-fw-sl-every { margin: 0.15rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
 .mls-fw-sl-line { margin: 0.35rem 0 0; font-size: 0.82rem; color: var(--text-main); }
-.mls-fw-sl-who { display: flex; align-items: center; gap: 0.35rem; }
+.mls-fw-sl-who { display: flex; align-items: center; flex-wrap: wrap; gap: 0 0.35rem; width: 100%; min-height: 24px; text-align: left; font-size: inherit; color: inherit; }
+button.mls-fw-sl-who { cursor: pointer; }
+button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-fw-sl-who .mls-root-pos { vertical-align: 1px; }
+.mls-fw-sl-verb { color: var(--text-muted); }
+.mls-fw-sl-who > .chevron { margin-left: auto; color: var(--text-muted); }
 .badge.mls-fw-swing-badge { margin-left: auto; flex-shrink: 0; white-space: nowrap; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.66rem; font-weight: 700; background: transparent; color: #f59e0b; font-variant-numeric: tabular-nums; }
-.mls-fw-sl-body { padding-left: 0.9rem; }
-.mls-fw-sl-rows { list-style: none; margin: 0.1rem 0 0; padding: 0; }
-.mls-fw-sl-rows li { margin: 0.05rem 0 0; }
-.mls-fw-sl-line b { font-weight: 700; white-space: nowrap; }
-.mls-fw-sl-keep { white-space: nowrap; }
-.mls-fw-sl-more, .mls-fw-sl-all { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 24px; padding: 0.05rem 0; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); cursor: pointer; }
-.mls-fw-sl-more:hover, .mls-fw-sl-all:hover { color: var(--text-main); }
-.mls-fw-sl-all { margin-top: 0.3rem; }
+.mls-fw-sl-who > .mls-fw-swing-badge + .chevron { margin-left: 0; }
+.mls-fw-sl-rows { list-style: none; margin: 0.1rem 0 0; padding: 0 0 0 0.9rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.6rem; row-gap: 0.05rem; }
+.mls-fw-sl-rows li { display: contents; }
+.mls-fw-sl-rows li[hidden] { display: none; }
+.mls-fw-sl-line.is-points .mls-fw-sl-rows { grid-template-columns: minmax(0, 1fr); }
+.mls-fw-sl-td { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; align-self: baseline; }
+.mls-fw-sl-val b { font-weight: 700; }
+.mls-fw-sl-all { display: inline-flex; align-items: center; min-height: 24px; margin-top: 0.3rem; padding: 0.05rem 0; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+.mls-fw-sl-all:hover { color: var(--text-main); }
 .mls-fw-sl-qb { margin: 0.1rem 0 0; padding-left: 0.9rem; font-size: 0.75rem; color: var(--text-muted); }
 .mls-fw-sl-note { margin: 0.5rem 0 0; font-size: 0.75rem; }
 }
