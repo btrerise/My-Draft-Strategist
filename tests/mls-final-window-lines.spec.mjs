@@ -128,9 +128,12 @@ test.describe('Final Window: Optimal stat lines', () => {
         const matches = section(page).locator('.mls-fw-match');
         const first = matches.filter({ hasText: /^\s*Fixture League/ });
         const third = matches.filter({ hasText: 'Third Fixture League' });
-        await expect(first.locator('.mls-fw-need')).toHaveText('Down 6.0 now · 2 still to play');
-        // Both players swing both matchups: one line under the score, no chip on each.
-        await expect(first.locator('.mls-fw-sl-every')).toHaveText('Every player here swings all 2 of your live matchups');
+        // Round 7: the margin at projection too (Jefferson's 8.3 less Butker's, from 6.0 down).
+        await expect(first.locator('.mls-fw-need')).toHaveText(/^Down 6\.0 now · (down|up) \d+\.\d at projection · 2 to play$/);
+        // Both players swing both matchups, in both cards: one line under the sub-heading (round 7), none in the cards,
+        // no chip on each.
+        await expect(section(page).locator('.mls-fw-sl-every')).toHaveText(['Every player tonight swings all 2 of your live matchups']);
+        await expect(first.locator('.mls-fw-sl-every')).toHaveCount(0);
         await expect(first.locator('.mls-fw-swing-badge')).toHaveCount(0);
         for (const m of [first, third]) {
             const lines = m.locator('.mls-fw-lines .mls-fw-sl-line');
@@ -140,6 +143,7 @@ test.describe('Final Window: Optimal stat lines', () => {
             await expect(who).toHaveText('WR Justin Jefferson needs');
             await expect(who).toHaveAttribute('aria-expanded', 'false');
             await expect(who.locator('svg.chevron')).toHaveAttribute('aria-hidden', 'true');
+            await expect(who.locator('svg.chevron')).toHaveClass(/chevron-flip/); // down when closed (round 7)
             const shown = lines.nth(0).locator('.mls-fw-sl-rows li:not([hidden])');
             await expect(shown).toHaveCount(1);
             await expect(shown.locator('.mls-fw-sl-td')).toHaveText('no TD');
@@ -148,7 +152,7 @@ test.describe('Final Window: Optimal stat lines', () => {
             await expect(who).toHaveAttribute('aria-expanded', 'true');
             const all = lines.nth(0).locator('.mls-fw-sl-rows li:not([hidden])');
             expect(await all.count()).toBeGreaterThanOrEqual(2);
-            await expect(all.nth(1).locator('.mls-fw-sl-td')).toHaveText('1 TD');
+            await expect(all.nth(1).locator('.mls-fw-sl-td')).toHaveText('with 1 TD');
             await expect(all.nth(1).locator('b')).toHaveText(/^(\d+ rec \d+ yds|any line)$/);
             // Their kicker: one row, no label, no toggle.
             await expect(lines.nth(1).locator('.mls-fw-sl-who')).toHaveText('K Harrison Butker keep him under');
@@ -212,8 +216,9 @@ test.describe('Final Window: Optimal stat lines', () => {
         const lines = card1.locator('.mls-fw-sl-line');
         await expect(lines).toHaveCount(7);
         await expect(card1.locator('.mls-fw-sl-line:visible')).toHaveCount(3);
-        await expect(card1.locator('.mls-fw-need')).toHaveText(/^Down \d+\.\d now · 7 still to play$/);
-        await expect(card1.locator('.mls-fw-sl-every')).toHaveText('Every player here swings all 3 of your live matchups');
+        await expect(card1.locator('.mls-fw-need')).toHaveText(/^Down \d+\.\d now · (up|down) \d+\.\d at projection · 7 to play$/);
+        await expect(section(page).locator('.mls-fw-sl-every-all')).toHaveText('Every player tonight swings all 3 of your live matchups');
+        await expect(card1.locator('.mls-fw-sl-every')).toHaveCount(0);
         const all = card1.locator('.mls-fw-sl-all');
         await expect(all).toHaveText('Show all 7 players');
         await all.click();

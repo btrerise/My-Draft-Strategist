@@ -3243,6 +3243,7 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
    line. Three players a card, the rest behind "Show all" (round 4). */
 .mls-fw-lines { margin-top: 0.35rem; padding-top: 0.1rem; border-top: 1px solid var(--border); }
 .mls-fw-sl-every { margin: 0.15rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
+.mls-fw-sl-every-all { margin: 0 0 0.5rem; }
 .mls-fw-sl-line { margin: 0.35rem 0 0; font-size: 0.82rem; color: var(--text-main); }
 .mls-fw-sl-who { display: flex; align-items: center; flex-wrap: wrap; gap: 0 0.35rem; width: 100%; min-height: 24px; text-align: left; font-size: inherit; color: inherit; }
 button.mls-fw-sl-who { cursor: pointer; }

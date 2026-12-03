@@ -231,7 +231,8 @@ export function phraseRows(sol, pos) {
         return { verb, rows: [{ label: '', kind: 'line', value: sol.dir === 'over' ? `${n.toFixed(1)}+${more} pts` : `${n.toFixed(1)}${more} pts`, note }] };
     }
     const scored = sol.rows.length && sol.rows[0].tds > 0;
-    const label = (k) => (k === 0 ? (scored ? 'no more TD' : 'no TD') : `${k}${scored ? ' more' : ''} TD${k === 1 ? '' : 's'}`);
+    // "with 2 TDs" (round 7): a bare "2 TDs" after "keep him under" read as "fewer than 2 TDs".
+    const label = (k) => (k === 0 ? (scored ? 'no more TD' : 'no TD') : `with ${k}${scored ? ' more' : ''} TD${k === 1 ? '' : 's'}`);
     const rows = [];
     for (const r of sol.rows) {
         const row = (value, note = '') => rows.push({ label: label(r.k), kind: r.kind, value, note });
@@ -260,14 +261,16 @@ export const linesText = (sol, pos) => {
  * Returns { players: [{ id, name, pos, team, swings, yours, keys }] (yours first, then most swings), quiet: [{ id,
  * name, pos }] (live players who swing nothing), byMatchup: Map key -> [{ id, name, pos, side, dir, verb, rows, likely (his
  * projected TDs, rounded), dist (how far, in projections), swings, text, qb, points }] (yours first; drawn in
- * each matchup's card) }.
+ * each matchup's card), projected: Map key -> the margin with everyone at projection }.
  */
 export function windowStatLines(matchups, { pointsOnly = false } = {}) {
     const byPlayer = new Map();
     const byMatchup = new Map();
+    const projected = new Map();
     for (const m of matchups || []) {
         const players = m.players || [];
         const atProj = num(m.margin) + players.reduce((t, p) => t + (p.side >= 0 ? 1 : -1) * num(p.mean), 0);
+        projected.set(m.key, atProj);
         for (const p of players) {
             const side = p.side >= 0 ? 1 : -1;
             const base = atProj - side * num(p.mean);
@@ -304,7 +307,7 @@ export function windowStatLines(matchups, { pointsOnly = false } = {}) {
         list.sort((a, b) => b.side - a.side);
         for (const z of list) z.swings = byPlayer.get(z.id).swings;
     }
-    return { players, quiet, byMatchup };
+    return { players, quiet, byMatchup, projected };
 }
 
 /** A card's players' swing count when they all share it (the card says so once, round 5), else null (each gets a chip). */

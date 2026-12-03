@@ -1206,6 +1206,8 @@ function finalHTML(fm, ctx) {
     // Five cards, then "Show all N" (round 4: with 11 at stake, a phone scrolled four or five screens), as Still in play.
     const allShown = view.allFinalWeek === fm.week;
     const sl = res && open.length ? statLinesFor(open, res, ctx, fm.week) : null;
+    // Round 7: when every card's players swing the same number of matchups, one line under the sub-heading, not one a card.
+    const everyAll = sl && !sl.pointsOnly && open.length > 1 ? sameAcrossCards(open.map(r => sl.byMatchup.get(r.league.leagueId) || [])) : null;
     const items = (allShown ? open : open.slice(0, FINAL_SHOWN)).map((r, index) => {
         const l = r.league, x = r.res, c = chance(r);
         const sim = res && res.matchups.get(l.leagueId);
@@ -1238,8 +1240,8 @@ function finalHTML(fm, ctx) {
             ${bar}
             <p class="mls-fw-need">${linesHtml && statMode
                 // The lines say who needs what (round 4: the points sentence ran to four lines with seven players).
-                ? `${x.margin < 0 ? 'Down' : (x.margin > 0 ? 'Up' : 'Tied')}${x.margin ? ` ${fmt(Math.abs(x.margin))}` : ''} now &middot; ${mine.length + theirs.length} still to play`
-                : needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>${linesHtml ? everyLineHTML(lines, open.length) : ''}
+                ? `${upDown(x.margin, true)} now &middot; ${upDown(sl.projected.get(l.leagueId), false)} at projection &middot; ${mine.length + theirs.length} to play`
+                : needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>${linesHtml && !everyAll ? everyLineHTML(lines, open.length) : ''}
             ${linesHtml}${table}
         </li>`;
     });
@@ -1251,7 +1253,8 @@ function finalHTML(fm, ctx) {
     if (items.length) {
         parts.push(`<div class="mls-fw-sub-row"><h4 class="mls-week-sub">What each matchup needs</h4>${how}${asOf}</div>`);
         // Round 6: up here, before the cards it explains, not under the last one.
-        if (sl && sl.pointsOnly) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so the lines are in points. Tap Refresh to try again.</p>`);
+        if (sl && sl.pointsOnly) parts.push(`<p class="text-helper mls-fw-sl-note mls-fw-sl-fallback">Live stats didn't load, so it's in points for now. Tap Refresh to try again.</p>`);
+        if (everyAll) parts.push(`<p class="mls-fw-sl-every mls-fw-sl-every-all">Every player tonight swings ${everyAll === open.length ? `all ${everyAll}` : everyAll} of your live matchups</p>`);
         parts.push(`<ul class="mls-fw-list">${items.join('')}</ul>`);
         parts.push(moreButton('showAllFinal', null, open.length, FINAL_SHOWN, allShown));
     } else if (asOf) parts.push(`<div class="mls-fw-sub-row">${asOf}</div>`);
@@ -1298,6 +1301,19 @@ const STAT_LINES_HOW = ' Under each matchup, the full-game line that flips it fo
 
 // When every player in a card swings the same number of your matchups, one line says so under the score (round 5,
 // owner's choice) instead of the same chip on each; with one (this matchup only), nothing.
+// The same number in every card (each with two or more players' worth of lines): that number, else null.
+function sameAcrossCards(cards) {
+    const ns = cards.map(ls => (ls.some(z => !z.points) ? sameSwings(ls) : null));
+    return ns.length && ns.every(n => n && n >= 2 && n === ns[0]) ? ns[0] : null;
+}
+// "Down 6.0" / "up 4.1" / "Tied" (round 7: the margin at projection beside the one now, so a green bar under
+// "Down 37.5" makes sense).
+function upDown(margin, cap) {
+    const m = Math.round(Number(margin) * 10) / 10 || 0;
+    const word = m < 0 ? 'down' : (m > 0 ? 'up' : (cap ? 'tied' : 'even'));
+    const text = m ? `${word} ${fmt(Math.abs(m))}` : word;
+    return cap ? text[0].toUpperCase() + text.slice(1) : text;
+}
 function everyLineHTML(lines, live) {
     const n = sameSwings(lines);
     if (!n || n < 2) return '';
@@ -1330,7 +1346,7 @@ function cardLinesHTML(leagueId, lines) {
         const sofar = z.sofar ? ` <span class="mls-fw-sl-sofar">${escapeHtml(z.sofar)} so far ·</span>` : '';
         const head = `${fwName(z, escapeHtml)}${sofar} <span class="mls-fw-sl-verb">${escapeHtml(z.verb)}</span>${chips ? swingWinsMarkup(z.swings) : ''}`;
         const who = z.rows.length > 1
-            ? `<button type="button" class="btn-bare mls-fw-sl-who mls-fw-sl-more" data-action="toggleFinalLines" data-key="${escapeHtml(key)}" aria-expanded="${open}" aria-controls="${rowsId}">${head}${CHEVRON}</button>`
+            ? `<button type="button" class="btn-bare mls-fw-sl-who mls-fw-sl-more" data-action="toggleFinalLines" data-key="${escapeHtml(key)}" aria-expanded="${open}" aria-controls="${rowsId}">${head}${CHEVRON_FLIP}</button>`
             : `<div class="mls-fw-sl-who">${head}</div>`;
         const qb = z.qb ? `<p class="mls-fw-sl-qb">His yards and TDs count for ${escapeHtml(z.qb)} too.</p>` : '';
         const extra = capped && !shownIds.has(z.id);
@@ -1490,6 +1506,9 @@ function setFoldOpen(which, open) {
     } catch (e) { /* this visit only */ }
 }
 const CHEVRON = `<svg class="chevron mls-week-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+// Down when closed, up when open (round 7): a player's rows open in place, and the right-pointing arrow beside the
+// card's name goes to the lineup.
+const CHEVRON_FLIP = CHEVRON.replace('class="chevron ', 'class="chevron chevron-flip ');
 // Umami counts a tap on these four folds (improvements A2): the attributes only, no code. A tap also counts when it closes.
 const FOLD_UMAMI = { player: 'player-scoreboard', root: 'root-for', recap: 'mvps', swings: 'still-in-play' };
 function sectionAttrs(which) {

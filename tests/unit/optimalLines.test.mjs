@@ -26,36 +26,36 @@ test('a PPR and a half-PPR league: the line he needs for each TD count', () => {
     // Down 20 with everyone else at projection; each "t" of his projection is 5 rec 70 yds.
     const ppr = solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -20 });
     assert.equal(ppr.swings, true);
-    assert.equal(linesText(ppr, 'WR'), 'needs: no TD 9 rec 118 yds · 1 TD 6 rec 83 yds · 2 TDs 4 rec 48 yds');
+    assert.equal(linesText(ppr, 'WR'), 'needs: no TD 9 rec 118 yds · with 1 TD 6 rec 83 yds · with 2 TDs 4 rec 48 yds');
     // Half-PPR: no TD would take over twice his projection, so out of reach (round 4's cap).
     const half = solvePlayer({ ...WR, side: 1 }, { scoring: HALF, base: -20 });
-    assert.equal(linesText(half, 'WR'), 'needs: no TD out of reach · 1 TD 8 rec 104 yds · 2 TDs 5 rec 60 yds');
+    assert.equal(linesText(half, 'WR'), 'needs: no TD out of reach · with 1 TD 8 rec 104 yds · with 2 TDs 5 rec 60 yds');
 });
 
 test('"any line" when a TD alone is enough, and a box score already in', () => {
     const sol = solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -5 });
-    assert.equal(linesText(sol, 'WR'), 'needs: no TD 3 rec 30 yds · 1 TD any line');
+    assert.equal(linesText(sol, 'WR'), 'needs: no TD 3 rec 30 yds · with 1 TD any line');
     // Half his game played: 3 rec 40 yds so far, the rest shaped like half his projection, and he's already scored once.
     const mid = solvePlayer({ ...WR, side: 1, current: { rec: 3, rec_yd: 40, rec_td: 1 }, left: 0.5 }, { scoring: PPR, base: -5.5 });
-    assert.equal(linesText(mid, 'WR'), 'needs: no more TD 6 rec 73 yds · 1 more TD any line');
+    assert.equal(linesText(mid, 'WR'), 'needs: no more TD 6 rec 73 yds · with 1 more TD any line');
 });
 
 test('a 6-point passing TD league: their QB, kept under, and two TDs lose it', () => {
     const qb = { pos: 'QB', side: -1, current: {}, left: 1, proj: { pass_cmp: 20, pass_att: 30, pass_yd: 240, rush_yd: 20, pass_td: 1.5 } };
     const six = solvePlayer(qb, { scoring: { ...DEFAULT_SCORING, pass_td: 6 }, base: 10 });
     assert.equal(six.dir, 'under');
-    assert.equal(linesText(six, 'QB'), 'keep him under: no TD 18/26 208 yds · 18 rush yds · 1 TD 7/11 84 yds · 7 rush yds · 2 TDs you lose');
+    assert.equal(linesText(six, 'QB'), 'keep him under: no TD 18/26 208 yds · 18 rush yds · with 1 TD 7/11 84 yds · 7 rush yds · with 2 TDs you lose');
     const four = solvePlayer(qb, { scoring: DEFAULT_SCORING, base: 10 });
-    assert.match(linesText(four, 'QB'), /· 2 TDs \d+\/\d+ \d+ yds/); // 8 points of TDs leave room for a line
+    assert.match(linesText(four, 'QB'), /· with 2 TDs \d+\/\d+ \d+ yds/); // 8 points of TDs leave room for a line
 });
 
 test('less than one touch on top of the TDs reads as "any line"', () => {
     // Down 13: two TDs leave 1 point, under one of his catches (2.4 points in PPR).
     const sol = solvePlayer({ ...WR, side: 1 }, { scoring: PPR, base: -13 });
-    assert.equal(linesText(sol, 'WR'), 'needs: no TD 6 rec 77 yds · 1 TD 3 rec 42 yds · 2 TDs any line');
+    assert.equal(linesText(sol, 'WR'), 'needs: no TD 6 rec 77 yds · with 1 TD 3 rec 42 yds · with 2 TDs any line');
     // Theirs, the same the other way: a TD and next to nothing loses it.
     const theirs = solvePlayer({ ...WR, side: -1 }, { scoring: PPR, base: 7 });
-    assert.equal(linesText(theirs, 'WR'), 'keep him under: no TD 3 rec 42 yds · 1 TD you lose');
+    assert.equal(linesText(theirs, 'WR'), 'keep him under: no TD 3 rec 42 yds · with 1 TD you lose');
 });
 
 test('TE premium: a tight end needs fewer catches where each one is worth 1.5', () => {
@@ -130,7 +130,7 @@ test('round 4-5: the collapsed row, a running back\'s few catches left out, "1 y
     assert.equal(solvePlayer({ ...WR, side: 1, proj: { ...WR.proj, rec_td: 0.8 } }, { scoring: HALF, base: -12 }).likely, 1);
     // 1.5 projected catches: the line is all rushing.
     const rb = { pos: 'RB', side: 1, current: {}, left: 1, proj: { rush_att: 19, rush_yd: 88, rec: 1.5, rec_yd: 10, rush_td: 0.8 } };
-    assert.equal(linesText(solvePlayer(rb, { scoring: PPR, base: -14 }), 'RB'), 'needs: no TD 141 rush yds · 1 TD 81 rush yds · 2 TDs 21 rush yds');
+    assert.equal(linesText(solvePlayer(rb, { scoring: PPR, base: -14 }), 'RB'), 'needs: no TD 141 rush yds · with 1 TD 81 rush yds · with 2 TDs 21 rush yds');
     assert.equal(formatLine({ rec: 1, rec_yd: 1 }, 'WR'), '1 rec 1 yd');
     const out = windowStatLines([{ key: 'L', scoring: PPR, margin: -14, players: [
         { id: 'rb', name: 'Derrick Henry', pos: 'RB', team: 'BAL', side: 1, mean: 0, ...rb },
@@ -171,4 +171,12 @@ test('round 6: what he has so far, a collapsed row that isn\'t a dead end, extra
     const k = (base) => linesText(solvePlayer({ pos: 'K', side: -1, current: {}, left: 1, mean: 8 }, { scoring: PPR, base }), 'K');
     assert.equal(k(1.5), 'keep him under: 1.5 pts (no FG; 1 XP is fine)');
     assert.equal(k(1), 'keep him under: 1.0 pts (no FG, not even an XP)');
+});
+
+test('round 7: the margin with everyone at projection, for the card\'s "at projection"', () => {
+    const out = windowStatLines([{ key: 'A', scoring: PPR, margin: -6, players: [
+        { id: 'wr', name: 'X', pos: 'WR', team: 'MIN', side: 1, mean: 12, ...WR },
+        { id: 'k', name: 'K', pos: 'K', team: 'KC', side: -1, mean: 8, current: {}, left: 1 },
+    ] }]);
+    assert.equal(out.projected.get('A'), -2);
 });
