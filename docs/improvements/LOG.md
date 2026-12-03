@@ -118,6 +118,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F32 | LOG.md | F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 - S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
+- S37 | LOG.md | S37 — Monday Night Miracle: the stat lines you need
 
 ## F23 — The flash when tapping things on phones
 
@@ -1616,3 +1617,39 @@ makes the page taller; nothing else changed). Removed the follow-up from `docs/T
 
 **Left over.** The Future column for manual dynasty leagues (needs player ages by name) was not asked for; it shows only
 what the rank fallback gives. The tab-level full suite is for the PR.
+
+## S37 — Monday Night Miracle: the stat lines you need
+
+**User-visible effect.** In the Final Window (S36), each open matchup's card gets its stat lines, in that league's
+scoring, everyone else at projection: a name line with the verb (the toggle; mid-game "3 rec 40 yds so far ·"), then
+his projected-TD row ("with 1 TD  **71 rush yds**", "full game" mid-game; the nearest real row when that one is a dead end);
+opened: no TD, 1, 2 TDs ("any line", "out of reach", "you lose", "you win anyway"; a kicker "**2.3 pts** (no FG; 2 XPs
+are fine)", "(1 FG and 2 XPs at most)"). Three players a card, the rest behind "Show all". With stat lines the What if… table goes and the points
+line reads "Down 6.0 now · up 2.3 at projection · 2 to play" (or "now and at projection"), then one "swings both" line
+(once for the section when every card agrees, with "Each line has everyone else at his projection") or a "swings N W" chip each; a player's toggle is a down chevron (the card's ">" opens the lineup). WR/TE with his
+QB: "His yards and TDs count for Dak Prescott too." Stats failing: points, tables stay, a note under the sub-heading.
+Sunday night shows when only Best Ball or no-opponent leagues have Monday players. Guide and legend updated.
+
+**Owner's decisions (2026-12-03).** Sleeper's week stats (already loaded, S22) plus the rest of his game shaped like his
+projected stats (ESPN has no player stats; Disney's terms are K1's riskiest); rows for 0, 1, 2 TDs; the chip in wins; one
+note for players at no stake. Seven user-hat rounds then shaped the layout above (collapsed row and one line under the
+score were the owner's ideas), the 2× cap, the QB link for WR/TE only, and small parts left out (RB catches under 2,
+rushing under 10 yds).
+
+**What changed, and where.**
+- `js/mls/week/optimalLines.js` (new, pure; not S57's `statLine.js`): `scoreLine`, `solvePlayer` (box score + t × rest of
+  projection + k TDs, t ≤ 2, 300 steps; "swings" = quiet vs 2×-and-2-TDs differ; others at S36's `remainingProfiles`
+  mean; a WR/TE's gain over projection goes to his QB), `phraseRows`, `windowStatLines` (`byMatchup`), `sameSwings`.
+- `leagues/sync.js`: `scoring` per league (`leagueScoring` falls back to Sleeper's default). `week/thisWeek.js`:
+  `cardLinesHTML`, `toggleFinalLines`/`toggleFinalPlayers`; `finalModel`'s window from counted matchups only. No new fetch.
+- Follow-up "the simulator uses Sleeper's default scoring" is now easy (rescore week files with `scoreLine`); noted in
+  `docs/TESTING.md`, not done.
+
+**Tests.** `tests/unit/optimalLines.test.mjs` (PPR/half, 6-pt pass TD, TE premium, QB-WR stack, can't flip, kicker FGs,
+likeliest row, RB parts, points only); `tests/mls-final-window-lines.spec.mjs` (lines in cards, opening rows, live box
+score, stats failing, a seven-player night, Sunday night with a Best Ball Monday player: fails on the old rule).
+
+**Screenshots.** Main and this branch compared here (`npm run pxdiff`): only `desktop/` and `phone/mls-league-guide.png`
+change (Guide item, legend line); CI re-takes them (`update-screenshots.yml`, named in the commit message).
+
+**Left over.** The rest of a game keeps his projected mix; the QB link is linear (no QB yardage bonuses).

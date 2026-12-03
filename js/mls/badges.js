@@ -252,6 +252,8 @@ export const finalChanceMarkup = (share, pctLabel) => {
     const pct = Math.max(0, Math.min(100, Math.round((Number(share) || 0) * 1000) / 10));
     return `<div class="mls-fw-bar"><span class="mls-fw-bar-track" aria-hidden="true"><span style="width:${pct}%"></span></span><span class="mls-week-chance ${pct >= 50 ? 'is-fav' : 'is-dog'}">${pctLabel}</span></div>`;
 };
+// How many of your matchups a player's night swings, on the Final Window's stat lines (improvements S37): "swings 2 W".
+export const swingWinsMarkup = (n) => `<span class="badge mls-fw-swing-badge">swings ${Number(n) || 0} W</span>`;
 // His stake, in the row's detail: a bar, green for the part of his weight that's in your leagues, red for the rest.
 export const rootShareMarkup = (share) => {
     const pct = Math.max(0, Math.min(100, Math.round(Number(share) || 0)));

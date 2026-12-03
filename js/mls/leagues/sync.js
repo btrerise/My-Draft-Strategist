@@ -7,6 +7,7 @@ import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSl
 import { pickOwnership } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
 import { isGuillotine, playsMedian, seasonRecord, teamNamesFrom } from '../week/scoreboard.js';
+import { compactScoring } from '../week/optimalLines.js';
 import { nextDraftYears } from '../trade/makeFair.js';
 import { clearSimResults } from '../sim/ui.js';
 import { escapeHtml } from '../../shared/html.js';
@@ -800,6 +801,9 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
                 // fields is the right one to read out of historical weekly stats.
                 rosterId: myTeam ? myTeam.roster_id : null,
                 pprVal: leagueData.scoring_settings?.rec || 0,
+                // The league's own scoring (improvements S37): Sleeper's scoring_settings without its zeros, for the Final
+                // Window's stat lines (week/optimalLines.js scores a box score with it). Missing on a league synced before.
+                scoring: compactScoring(leagueData.scoring_settings),
                 // Preserve this league's existing rankings assignment across a re-sync rather
                 // than rebuilding it from whatever happens to be currently active in State --
                 // a re-sync should only refresh roster/matchup data, not silently reassign
