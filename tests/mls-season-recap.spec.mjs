@@ -1,0 +1,133 @@
+// The Scoreboard's Season and Playoffs views (improvements S47, js/mls/week/seasonView.js and seasonRecap.js).
+// Fixtures: it's week 16 (Sleeper's state is stubbed), every game is final, and both leagues answer the same two
+// matchups for every week (Fixture League: you 118 to Rival's 110; Second Fixture League: you 130.4 to 95.2), so a
+// starter's boom shows up once a league and week. Both leagues' playoffs start in week 15. Fixture League's winners'
+// bracket has you winning round 1 (week 15) and playing round 2 (week 16, not decided); in Second Fixture League you
+// aren't in it.
+import { test, expect } from '@playwright/test';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { readFileSync } from 'node:fs';
+
+const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
+const GAMES = [['BUF', 'BAL'], ['CIN', 'DAL'], ['LV', 'ATL'], ['DET', 'NYG'], ['HOU', 'PHI'], ['KC', 'DEN'], ['MIN', 'CHI']];
+const SCOREBOARD = {
+    events: GAMES.map(([a, b]) => ({
+        date: '2026-12-20T18:00:00Z', status: { type: { state: 'post' } },
+        competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }],
+    })),
+};
+const card = (page) => page.locator('#thisWeekCard');
+const modes = (page) => card(page).locator('.mls-week-modes .mls-segmented-btn');
+
+// week: Sleeper's current week. bracket1: Fixture League's winners' bracket ('ok' | 'fail' | 'out').
+async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:00:00Z' } = {}) {
+    const requested = [];
+    await page.clock.setFixedTime(new Date(clock));
+    const state = await openApp(page, '/lineup/', {
+        beforeGoto: async (p) => {
+            await p.route(/sleeper\.app\/v1\/state\/nfl$/, route => route.fulfill({ json: { ...JSON.parse(fixture('state-nfl.json')), week, leg: week, display_week: week } }));
+        },
+    });
+    await page.clock.setFixedTime(new Date(clock));
+    await page.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/\d+$/, route => route.fulfill({ contentType: 'application/json', body: fixture('projections-2026-2.json') }));
+    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: SCOREBOARD }));
+    await page.route(/sleeper\.app\/v1\/league\/\d+\/matchups\/\d+$/, route => {
+        const m = route.request().url().match(/league\/(\d+)\/matchups\/(\d+)/);
+        requested.push(`${m[1]}|${m[2]}`);
+        return route.fulfill({ contentType: 'application/json', body: fixture(m[1] === FIXTURE_LEAGUE2_ID ? 'league2-matchups.json' : 'league-matchups-final.json') });
+    });
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/winners_bracket$`), route => {
+        if (bracket1 === 'fail') return route.fulfill({ status: 500, body: '' });
+        const rounds = bracket1 === 'out'
+            ? [{ r: 1, m: 1, t1: 1, t2: 4, w: 4, l: 1 }, { r: 2, m: 2, t1: 4, t2: 3, w: null, l: null }]
+            : [{ r: 1, m: 1, t1: 1, t2: 4, w: 1, l: 4 }, { r: 2, m: 2, t1: 1, t2: 3, w: null, l: null }];
+        return route.fulfill({ json: rounds });
+    });
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/winners_bracket$`), route =>
+        route.fulfill({ json: [{ r: 1, m: 1, t1: 2, t2: 3, w: 2, l: 3 }, { r: 2, m: 2, t1: 2, t2: 4, w: null, l: null }] }));
+    await seedMls(page);
+    await page.fill('#sleeperLeagueId', FIXTURE_LEAGUE2_ID);
+    await page.click('#mainSyncBtn');
+    await expect(page.locator('#headerLeagueSelect option')).toHaveCount(2);
+    await page.waitForLoadState('networkidle');
+    await showTab(page, 'scoreboard');
+    return { state, requested };
+}
+
+test.describe('Season and Playoffs MVPs and LVPs', () => {
+    test('before week 15 there is no choice: the Scoreboard is the week, as before', async ({ page }) => {
+        await setup(page, { week: 14, clock: '2026-12-08T12:00:00Z' });
+        await expect(card(page).locator('.mls-week-title')).toHaveText(/^Week 14/);
+        await expect(card(page).locator('.mls-week-modes')).toHaveCount(0);
+    });
+
+    test('week 16: Week, Season and Playoffs; Season adds up weeks 1 to 14 of both leagues, Final', async ({ page }) => {
+        const { state, requested } = await setup(page);
+        await expect(modes(page)).toHaveText(['Week 16', 'Season', 'Playoffs']);
+        await expect(modes(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
+        await modes(page).nth(1).click();
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Season MVPs & LVPs');
+        await expect(modes(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+        await expect(modes(page).nth(1)).toBeFocused();
+        await expect(card(page).locator('.mls-recap-table.is-mvp')).toBeVisible({ timeout: 20000 });
+        await expect(card(page).locator('.mls-week-summary').first()).toHaveText('2 leagues · 14 weeks');
+        await expect(card(page).locator('.mls-week-status')).toHaveText('Final');
+        // 14 regular-season weeks in each of two leagues, no playoff week.
+        expect(requested.filter(r => r.startsWith(FIXTURE_LEAGUE_ID)).map(r => Number(r.split('|')[1])).filter(w => w <= 14)).toHaveLength(14);
+        // (Week 16 is the weekly view's own read.)
+        expect(requested.some(r => { const w = Number(r.split('|')[1]); return w >= 15 && w !== 16; })).toBe(false);
+        // The top MVP started and boomed in both leagues in weeks 3 to 14: 24 booms in 12 weeks. (The fixtures have Sleeper's
+        // stats for weeks 1 and 2 only, and there Chase's own stat line doesn't reach his Boom line; a week whose stats
+        // didn't load is judged on each league's own points.)
+        const top = card(page).locator('.mls-recap-table.is-mvp .mls-recap-row:not(.mls-recap-headrow)').first();
+        await expect(top.locator('.mls-recap-verdict')).toContainText('24');
+        await expect(top.locator('.mls-recap-verdict')).toContainText('12 wks');
+        await expect(card(page).locator('.mls-recap-extra')).toContainText('Most started');
+        await expect(modes(page).nth(0)).toHaveText('Week 16');
+        await expectClean(page, state);
+    });
+
+    test('Playoffs: only the weeks you were in a winners\' bracket game, Provisional while one is open', async ({ page }) => {
+        const { state, requested } = await setup(page);
+        await modes(page).nth(2).click();
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Playoffs MVPs & LVPs');
+        await expect(card(page).locator('.mls-recap-table.is-mvp')).toBeVisible({ timeout: 20000 });
+        // Fixture League only: week 15 (won round 1) and week 16 (round 2, still open). Second Fixture League: not in it.
+        await expect(card(page).locator('.mls-week-summary').first()).toHaveText('1 league · 2 weeks');
+        await expect(card(page).locator('.mls-week-status')).toHaveText('Provisional');
+        await expect(card(page).locator('.mls-recap-foot')).toContainText('Provisional until your last bracket game is final');
+        await expect(card(page)).toContainText('1 league with no winners\' bracket game for you');
+        const top = card(page).locator('.mls-recap-table.is-mvp .mls-recap-row:not(.mls-recap-headrow)').first();
+        await expect(top.locator('.mls-recap-verdict')).toContainText('2 ');
+        // Only the weekly view's own week 16 was read for it; no week 15.
+        expect(requested.filter(r => r.startsWith(FIXTURE_LEAGUE2_ID) && !r.endsWith('|16'))).toHaveLength(0);
+        await expectClean(page, state);
+    });
+
+    test('Playoffs, out in round 1: that league counts its one week; Week brings the weekly view back', async ({ page }) => {
+        await setup(page, { bracket1: 'out' });
+        await modes(page).nth(2).click();
+        await expect(card(page).locator('.mls-recap-table.is-mvp')).toBeVisible({ timeout: 20000 });
+        await expect(card(page).locator('.mls-week-summary').first()).toHaveText('1 league · 1 week');
+        await expect(card(page).locator('.mls-week-status')).toHaveText('Final');
+        await modes(page).nth(0).click();
+        await expect(card(page).locator('.mls-week-title')).toHaveText(/^Week 16/);
+        await expect(card(page).locator('.mls-week-modes')).toHaveCount(1);
+    });
+
+    test('a bracket that did not load says so, and Refresh tries again', async ({ page }) => {
+        await setup(page, { bracket1: 'fail' });
+        await modes(page).nth(2).click();
+        await expect(card(page)).toContainText("Couldn't read from Sleeper: Fixture League", { timeout: 20000 });
+        await expect(card(page)).toContainText('None of your Sleeper leagues has you in a winners\' bracket game yet');
+    });
+
+    test('Export Recap is there for the view, and leaving the tab goes back to the week', async ({ page }) => {
+        await setup(page);
+        await modes(page).nth(1).click();
+        await expect(card(page).locator('#exportScoreboardBtn')).toBeVisible({ timeout: 20000 });
+        await showTab(page, 'lineup');
+        await showTab(page, 'scoreboard');
+        await expect(card(page).locator('.mls-week-title')).toHaveText(/^Week 16/);
+    });
+});

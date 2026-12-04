@@ -1,0 +1,289 @@
+// --- THE SCOREBOARD'S SEASON AND PLAYOFFS VIEWS (improvements S47) ---
+// "Season" and "Playoffs" beside the week in the Scoreboard's header: the MVPs and LVPs of week/seasonRecap.js across your
+// Sleeper leagues, for the regular season (week 1 to the week before each league's playoff_week_start) and for the playoff
+// weeks you were still alive in the winners' bracket. They show from week 15 (SEASON_FROM); the Playoffs fill in week by week
+// and read Provisional until your last bracket match is decided.
+// This module fetches (each league's settings and bracket, each league's matchups for each week, each week's stats: a few at
+// a time, kept in memory for the visit; finished weeks' stats also sit in IndexedDB, as the stat sheet's do) and draws; the
+// week/thisWeek.js `host` gives it the app's state (leagues, player map, auto-subs, games), so nothing here reaches into it.
+import { getSleeperLeague, getSleeperMatchups, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
+import { getLiveWeekStats, getPastWeekStats } from '../../shared/api/sleeperStats.js';
+import { escapeHtml } from '../../shared/html.js';
+import { RECAP_SCALES } from './playerRecap.js';
+import { buildSeasonRecap, playoffWeeks, regularWeeks } from './seasonRecap.js';
+
+export const SEASON_FROM = 15;
+const PARALLEL = 5;
+const FRESH_MS = 2 * 60 * 1000;
+const ROWS = 5;
+const NAMES = 3;
+const MODES = [['week', 'Week'], ['season', 'Season'], ['playoffs', 'Playoffs']];
+const TITLES = { season: 'Season', playoffs: 'Playoffs' };
+
+async function eachLimited(items, limit, fn) {
+    let next = 0;
+    const run = async () => { while (next < items.length) { const i = next++; await fn(items[i]); } };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+}
+const fmt = (n) => (Number(n) || 0).toFixed(1);
+const pointsOf = (e) => (typeof e.custom_points === 'number' ? e.custom_points : (Number(e.points) || 0));
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// host: { leagues() (Sleeper leagues with your rosterId), playerMap(), week() (the recap week), liveWeek(), season(),
+//   isBestBall(l), isGuillotine(settings), byeWeek(team), playerInfo(id) -> { name, pos, team } or null,
+//   autoSubbed(l, entry, week, past, games) -> entry, openGames(week) ({ TEAM: { state } } for a week not over),
+//   ensureOpenWeek(week), lines() (getRecapLines), redraw() }
+export function createSeasonView(host) {
+    const st = {
+        mode: 'week', loading: null, progress: null,
+        info: new Map(),     // leagueId -> { settings, bracket, bracketAt, failed }
+        mine: new Map(),     // `${leagueId}|${week}` -> { entry, margin, fetchedAt }
+        failed: new Set(),   // `${leagueId}|${week}`
+        pts: new Map(),      // week -> { playerId: { pts_half_ppr, pts_ppr, pts_std } }, null when the week's stats didn't load
+        showAll: { mvp: false, lvp: false },
+    };
+    const key = (l, week) => `${l.leagueId}|${week}`;
+    // A week still being played (or not yet): the app's live week or later. Earlier ones are over, whatever ESPN says.
+    const isOpen = (week) => week >= host.liveWeek();
+
+    const available = () => host.week() != null && host.week() >= SEASON_FROM && host.leagues().length > 0;
+    const active = () => st.mode !== 'week' && available();
+
+    // The weeks of league l that count for `kind`: [{ week, round? }], and whether the league is done (Playoffs).
+    function planFor(l, kind) {
+        const info = st.info.get(l.leagueId);
+        if (!info || !info.settings) return { weeks: [], done: true, unknown: true };
+        const cur = host.week();
+        if (kind === 'season') return { weeks: regularWeeks(info.settings, cur).map(week => ({ week })), done: true };
+        if (host.isGuillotine(info.settings)) return { weeks: [], done: true };
+        if (!info.bracket) return { weeks: [], done: true, unknown: info.failed };
+        const p = playoffWeeks({ settings: info.settings, bracket: info.bracket, rosterId: l.rosterId, through: cur });
+        return { weeks: p.weeks, done: p.done };
+    }
+
+    async function loadInfo(kind, force) {
+        await eachLimited(host.leagues(), PARALLEL, async (l) => {
+            const i = st.info.get(l.leagueId) || { settings: null, bracket: null, bracketAt: 0, failed: false };
+            st.info.set(l.leagueId, i);
+            if (!i.settings) {
+                try { const d = await getSleeperLeague(l.leagueId); i.settings = (d && d.settings) || {}; } catch (e) { i.failed = true; return; }
+            }
+            if (kind === 'playoffs' && !host.isGuillotine(i.settings) && (force || !i.bracket || Date.now() - i.bracketAt > FRESH_MS)) {
+                try { i.bracket = await getSleeperWinnersBracket(l.leagueId); i.bracketAt = Date.now(); i.failed = false; } catch (e) { i.failed = true; }
+            }
+        });
+    }
+
+    async function load(kind, force) {
+        const cur = host.week(), season = host.season();
+        await loadInfo(kind, force);
+        const leagues = host.leagues();
+        const tasks = [];
+        leagues.forEach(l => planFor(l, kind).weeks.forEach(({ week }) => {
+            const c = st.mine.get(key(l, week));
+            const open = isOpen(week);
+            if (!c || (open && (force || Date.now() - c.fetchedAt > FRESH_MS)) || (force && st.failed.has(key(l, week)))) tasks.push({ l, week });
+        }));
+        const weeks = [...new Set(leagues.flatMap(l => planFor(l, kind).weeks.map(w => w.week)))].sort((a, b) => a - b);
+        st.progress = { done: 0, total: tasks.length };
+        let lastDraw = 0;
+        await Promise.all([
+            eachLimited(tasks, PARALLEL, async ({ l, week }) => {
+                try {
+                    const got = await getSleeperMatchups(l.leagueId, week);
+                    const list = Array.isArray(got) ? got : [];
+                    const me = list.find(e => e.roster_id === l.rosterId);
+                    const opp = me && me.matchup_id != null ? list.find(e => e.matchup_id === me.matchup_id && e.roster_id !== me.roster_id) : null;
+                    if (me) st.mine.set(key(l, week), { entry: me, margin: opp ? pointsOf(me) - pointsOf(opp) : null, fetchedAt: Date.now() });
+                    st.failed.delete(key(l, week));
+                } catch (e) { st.failed.add(key(l, week)); }
+                st.progress.done++;
+                if (Date.now() - lastDraw > 400) { lastDraw = Date.now(); host.redraw(); }
+            }),
+            eachLimited(weeks.filter(w => (force && (isOpen(w) || st.pts.get(w) === null)) || !st.pts.has(w)), 3, async (week) => {
+                const raw = isOpen(week) ? await getLiveWeekStats(season, week) : await getPastWeekStats(season, week);
+                if (!raw) { st.pts.set(week, null); return; }
+                if (host.keepStats) host.keepStats(week, raw);
+                const out = {};
+                Object.keys(raw).forEach(id => {
+                    const s = raw[id];
+                    if (s && typeof s === 'object') out[id] = { pts_half_ppr: s.pts_half_ppr, pts_ppr: s.pts_ppr, pts_std: s.pts_std };
+                });
+                st.pts.set(week, out);
+            }),
+            ...weeks.filter(isOpen).map(w => host.ensureOpenWeek(w)),
+        ]);
+    }
+
+    function run(kind, force) {
+        if (st.loading) return st.loading;
+        st.loading = load(kind, force).catch(e => console.warn('Season view: did not load.', e)).finally(() => { st.loading = null; st.progress = null; host.redraw(); });
+        host.redraw();
+        return st.loading;
+    }
+
+    // What the view shows, from what's loaded: { recap, weeks, leagues, failed, unknown, provisional, empty }.
+    function model(kind) {
+        const lines = host.lines();
+        const players = {};
+        const leagues = [];
+        const failed = [], unknown = [];
+        let provisional = false;
+        host.leagues().forEach(l => {
+            const plan = planFor(l, kind);
+            if (plan.unknown) { unknown.push(l.name || 'Unnamed league'); return; }
+            if (!plan.done) provisional = true;
+            const weeks = [];
+            plan.weeks.forEach(({ week }) => {
+                const c = st.mine.get(key(l, week));
+                if (!c) { if (st.failed.has(key(l, week))) failed.push(l.name || 'Unnamed league'); return; }
+                const games = isOpen(week) ? host.openGames(week) : null;
+                const entry = host.autoSubbed(l, c.entry, week, !isOpen(week), games || {});
+                if (!entry) return;
+                (entry.players || []).forEach(id => {
+                    const p = !players[id] && host.playerInfo(id);
+                    if (p) players[id] = { name: p.name, pos: p.pos, team: p.team || null, injured: false };
+                });
+                weeks.push({ week, entry, margin: c.margin });
+            });
+            if (weeks.length) leagues.push({ id: l.leagueId, name: l.name || 'Unnamed league', bestBall: host.isBestBall(l), slots: l.starterSlots || null, weeks });
+        });
+        const key2 = RECAP_SCALES[lines.scale].key;
+        const weekInput = (week) => {
+            const open = isOpen(week);
+            const teams = [...new Set(Object.values(players).map(p => p.team).filter(Boolean))];
+            const games = open ? host.openGames(week) : Object.fromEntries(teams.map(t => [t, { state: 'post' }]));
+            const stats = st.pts.get(week);
+            let verdict = null;
+            if (stats) {
+                const points = {};
+                Object.keys(stats).forEach(id => { if (typeof stats[id][key2] === 'number') points[id] = stats[id][key2]; });
+                verdict = { points };
+            }
+            if (open && !teams.every(t => games[t] && games[t].state === 'post')) provisional = true;
+            return { games, byeTeams: teams.filter(t => host.byeWeek(t) === week), verdict };
+        };
+        const recap = buildSeasonRecap({ leagues, players, lines, weekInput });
+        return { recap, leagues, failed: [...new Set(failed)], unknown, provisional };
+    }
+
+    // --- Drawing ---
+    const modeButtons = () => `<div class="mls-week-modes"><div class="mls-segmented" role="group" aria-label="Scoreboard view">${MODES.map(([m, label]) =>
+        `<button type="button" class="mls-segmented-btn${st.mode === m ? ' active' : ''}" data-action="setScoreboardMode" data-mode="${m}" aria-pressed="${st.mode === m}">${m === 'week' ? `${label}${host.week() != null ? ` ${host.week()}` : ''}` : label}</button>`).join('')}</div></div>`;
+
+    const name = (r) => `<span class="mls-recap-name">${escapeHtml(r.name)} <span class="mls-week-pos">${escapeHtml(r.pos)}</span></span>`;
+    const cell = (cls, label, html) => `<span class="mls-recap-cell mls-recap-${cls}" role="cell"><span class="mls-recap-cell-label">${label} </span>${html}</span>`;
+    function table(list, which) {
+        const third = which === 'mvp' ? 'Booms' : 'Busts';
+        const cols = [['player', 'Player'], ['own', 'Rostered'], ['verdict', third], ['pts', 'Pts started'], ['started', 'Started']];
+        const shown = st.showAll[which] ? list : list.slice(0, ROWS);
+        const row = (r) => `<li class="mls-recap-row" role="row">${[
+            cell('player', '', name(r)), cell('own', 'Rostered', String(r.own)),
+            cell('verdict', third, which === 'mvp' ? `${r.booms} <span class="mls-recap-extra-note">(${plural(r.boomWeeks, 'wk')})</span>` : String(r.busts)),
+            cell('pts', 'Pts', r.started ? fmt(r.pts) : '–'), cell('started', 'Started', String(r.started)),
+        ].join('')}</li>`;
+        const head = `<li class="mls-recap-row mls-recap-headrow" role="row">${cols.map(([c, label]) => `<span class="mls-recap-cell mls-recap-${c}" role="columnheader">${label}</span>`).join('')}</li>`;
+        const more = list.length <= ROWS ? '' : `<button type="button" class="btn-bare mls-week-show-all" data-action="showAllSeason" data-list="${which}" data-focus-key="more|season-${which}" aria-expanded="${st.showAll[which]}">${st.showAll[which] ? 'Show less' : `Show all ${list.length}`}</button>`;
+        return `<ol class="mls-recap-table is-${which}" role="table" aria-label="${which === 'mvp' ? 'MVPs' : 'LVPs'}">${head}${shown.map(row).join('')}</ol>${more}`;
+    }
+    function extra(title, note, items) {
+        const shown = items.slice(0, NAMES).map(i => `<li>${i}</li>`).join('');
+        const more = items.length > NAMES ? `<li class="mls-recap-more">and ${items.length - NAMES} more</li>` : '';
+        return `<li><strong>${title}</strong>${note ? ` <span class="mls-recap-extra-note">${note}</span>` : ''}<ul class="mls-recap-sublist">${shown}${more}</ul></li>`;
+    }
+
+    function summaryOf(m) {
+        const r = m.recap;
+        if (!r.leagueCount) return '';
+        return `${plural(r.leagueCount, 'league')} · ${plural(r.weekCount, 'week')}`;
+    }
+
+    // The body: the loading line, the empty states, or the tables.
+    function bodyHTML(kind) {
+        const m = model(kind);
+        const r = m.recap;
+        const out = [];
+        const label = kind === 'season' ? 'Season' : 'Playoffs';
+        if (st.loading && !r.leagueCount) {
+            const p = st.progress;
+            out.push(`<p class="text-helper mls-week-empty" role="status">Loading your ${label.toLowerCase()}${p && p.total ? `: ${p.done} of ${p.total} league-weeks` : '…'}</p>`);
+            return { html: out.join(''), m };
+        }
+        if (!r.leagueCount) {
+            out.push(`<p class="text-helper mls-week-empty">${kind === 'playoffs'
+                ? 'None of your Sleeper leagues has you in a winners\' bracket game yet. This fills in as the playoffs go.'
+                : 'No regular-season matchups loaded from your Sleeper leagues. Tap Refresh to try again.'}</p>`);
+        } else {
+            const tip = [
+                `<strong>Booms:</strong> the times he reached his Boom line while you started him, one for each league and week. <strong>Busts:</strong> the same under his Bust line, games final, and only for players whose busts outnumber their booms. Boom and Bust lines and the scale are the weekly view's (Advanced Settings).`,
+                `<strong>Rostered:</strong> league-weeks he was on your roster (a player you held half the season counts half). <strong>Started</strong> and <strong>Pts started</strong>: league-weeks you started him, and his points in them (Best Ball: the lineup it picks).`,
+                kind === 'season' ? `Season: week 1 to the end of each league's regular season.` : `Playoffs: only the weeks you were in a winners' bracket game; out in round 1 is one week, a first-round bye isn't a game.`,
+            ].join('<br><br>');
+            out.push(`<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">MVPs</h4><span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${tip}</span></span></div>`);
+            out.push(r.mvps.length ? table(r.mvps, 'mvp') : `<p class="text-helper">No MVPs${m.provisional ? ' yet' : ''}: nobody you started reached his Boom line.</p>`);
+            out.push(`<h4 class="mls-week-sub mls-recap-sub">LVPs</h4>`);
+            out.push(r.lvps.length ? table(r.lvps, 'lvp') : `<p class="text-helper">No LVPs${m.provisional ? ' yet' : ''}: nobody you started busted more often than he boomed.</p>`);
+            const ex = [];
+            if (r.mostStarted.length) ex.push(extra('Most started', 'league-weeks in your lineups', r.mostStarted.map(p => `${escapeHtml(p.name)} <span class="mls-week-pos">${escapeHtml(p.pos)}</span> · ${p.started}`)));
+            if (r.costly.length) ex.push(extra(kind === 'playoffs' ? 'Benchings that cost you a playoff game' : 'Benchings that cost you a game', 'a loss by less than the benching gave up',
+                r.costly.map(c => `${escapeHtml(c.bench.name)} <span class="mls-week-pos">${escapeHtml(c.bench.pos)}</span> ${fmt(c.bench.points)} over ${escapeHtml(c.starter.name)} ${fmt(c.starter.points)}, lost by ${fmt(-c.margin)} <span class="mls-recap-league">· week ${c.week}, ${escapeHtml(c.league.name)}</span>`)));
+            if (!r.scale) ex.push(`<li><strong>Week stats didn't load</strong> <span class="mls-recap-extra-note">so Boom and Bust use each league's own points until the next Refresh.</span></li>`);
+            if (ex.length) out.push(`<ul class="mls-recap-extra">${ex.join('')}</ul>`);
+        }
+        const notes = [];
+        if (m.unknown.length) notes.push(`<li class="mls-week-failed">Couldn't read from Sleeper: ${m.unknown.map(escapeHtml).join(', ')}. Tap Refresh to try again.</li>`);
+        if (m.failed.length) notes.push(`<li class="mls-week-failed">Some weeks didn't load in: ${m.failed.map(escapeHtml).join(', ')}. Tap Refresh to try again.</li>`);
+        if (kind === 'playoffs' && r.leagueCount) {
+            const skipped = host.leagues().length - r.leagueCount - m.unknown.length;
+            if (skipped > 0) notes.push(`<li>${plural(skipped, 'league')} with no winners' bracket game for you (out of the playoffs, or no bracket)</li>`);
+        }
+        if (notes.length) out.push(`<ul class="mls-week-notes">${notes.join('')}</ul>`);
+        if (m.provisional && r.leagueCount) out.push(`<p class="text-helper mls-recap-foot">Provisional until your last bracket game is final.</p>`);
+        return { html: out.join(''), m };
+    }
+
+    // The whole card for the Season / Playoffs view. refreshBtn and info are the Scoreboard's own markup.
+    function cardHTML({ refreshBtn, info, statusMarkup, exportHTML = '' }) {
+        const kind = st.mode;
+        const { html, m } = bodyHTML(kind);
+        const summary = summaryOf(m);
+        const status = m.recap.leagueCount ? statusMarkup(!m.provisional) : '';
+        return `<header class="mls-week-head">
+            <div class="mls-week-heading"><h3 class="mls-week-title">${TITLES[kind]} MVPs &amp; LVPs</h3><span class="mls-week-summary">${summary}</span></div>
+            ${info}
+            <span class="mls-week-actions">${status}${refreshBtn}</span>
+            ${modeButtons()}
+        </header><div class="mls-week-body">${html}${m.recap.leagueCount ? exportHTML : ''}</div>`;
+    }
+
+    // The share image's data (week/shareImage.js), or null while there's nothing to share.
+    function summary() {
+        if (!active()) return null;
+        const m = model(st.mode);
+        const r = m.recap;
+        if (!r.leagueCount) return null;
+        const scaleLabel = r.scale ? RECAP_SCALES[r.scale].label : null;
+        const one = (p, n, word) => ({ name: p.name, pos: p.pos, detail: `started ${p.started}`, value: plural(n, word) });
+        return {
+            title: `${TITLES[st.mode]} Recap`, kind: st.mode, final: !m.provisional, leagueCount: r.leagueCount, weekCount: r.weekCount, scaleLabel,
+            mvps: r.mvps.map(p => one(p, p.booms, 'boom')), lvps: r.lvps.map(p => one(p, p.busts, 'bust')),
+        };
+    }
+
+    function setMode(mode) {
+        if (!MODES.some(([m]) => m === mode) || (mode !== 'week' && !available())) return Promise.resolve();
+        st.mode = mode;
+        st.showAll = { mvp: false, lvp: false };
+        host.redraw();
+        return mode === 'week' ? Promise.resolve() : run(mode, false);
+    }
+
+    return {
+        available, active, modeButtons, cardHTML, summary, setMode,
+        get mode() { return st.mode; },
+        refresh: (force) => run(st.mode, !!force),
+        leave() { if (st.mode !== 'week') { st.mode = 'week'; } },
+        toggleAll(list) { if (list === 'mvp' || list === 'lvp') { st.showAll[list] = !st.showAll[list]; host.redraw(); } },
+        loading: () => !!st.loading,
+    };
+}

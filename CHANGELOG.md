@@ -239,6 +239,13 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Season and Playoffs MVPs and LVPs.** From week 15, the Scoreboard has Week, Season and Playoffs choices under its
+  title. Season adds up the MVPs and LVPs of weeks 1 to the end of each league's regular season; Playoffs, the weeks you
+  were still alive in each league's winners' bracket (out in round 1 is one week; a first-round bye isn't a game), marked
+  Provisional until your last bracket game is final. A player counts in the leagues where he was on your roster that
+  week; MVPs are ranked by booms in leagues where you started him, LVPs by busts when they outnumber his booms. Also
+  the most started players and the benchings that cost you a game, and Export Recap saves the view as an image.
+
 - **The Final Window's optimal stat lines.** Each open matchup's card now says, in football terms and in that league's
   own scoring, the full-game line that flips it for each live player, with everyone else at his projection. Each
   player's name line says what he must do ("Derrick Henry needs", "Lamar Jackson keep him under"); under it, the row

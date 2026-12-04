@@ -45,6 +45,7 @@ import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, si
 import { leagueScoring, sameSwings, windowStatLines } from './optimalLines.js';
 import { RECAP_SCALES, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
 import { getRecapLines } from './recapLines.js';
+import { createSeasonView } from './seasonView.js';
 import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
 import { formatStatLine } from './statLine.js';
 import { scoreboardImageHTML } from './shareImage.js';
@@ -401,6 +402,7 @@ const hasWeek = (l, week) => !!cachedFor(l, week);
 // Called when the Dashboard is shown (render/leagueCards.js) and by Refresh (force). Draws at once from what's
 // loaded, fetches what's older than FRESH_MS (everything, with force), draws again, then adds the win chances.
 export function refreshThisWeek({ force = false } = {}) {
+    if (seasonView.active() && onScoreboard()) return seasonView.refresh(force);
     const leagues = (State.leagues || []).filter(isSleeperLeague);
     const { week, season, other: isOther, past } = weekCtx();
     if (!leagues.length || week == null) { renderThisWeek(); return Promise.resolve(); }
@@ -544,6 +546,41 @@ function buildRows(ctx) {
 
 // The player map and each league's names, resolved after each load for the draws (which are synchronous).
 let cachedPlayerMap = null;
+// The Season and Playoffs views (S47, week/seasonView.js): it fetches and draws; this is what it reads of the app.
+const seasonView = createSeasonView({
+    leagues: () => (State.leagues || []).filter(l => isSleeperLeague(l) && l.rosterId),
+    week: () => State.recapNflWeek ?? State.currentNflWeek,
+    liveWeek: () => State.currentNflWeek ?? 0,
+    season: () => State.currentNflSeason,
+    isBestBall: isBestBallLeague,
+    isGuillotine,
+    byeWeek: (team) => getByeWeek(team, State.currentNflSeason),
+    playerInfo: (id) => {
+        const p = (cachedPlayerMap || {})[id];
+        return p ? { name: p.first_name ? `${p.first_name} ${p.last_name}`.trim() : (p.full_name || p.last_name || id), pos: fantasyPosition(p) || p.position || '', team: p.team || null } : null;
+    },
+    autoSubbed: (l, entry, week, past, games) => autoSubbedEntry(l, entry, { week, season: State.currentNflSeason, games, past, playerMap: cachedPlayerMap || {} }).entry,
+    // A week's stats are kept (for the auto-subs' status) only where you named auto-subs that week.
+    keepStats: (week, raw) => {
+        if ((State.leagues || []).some(l => isSleeperLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length)) weekStats.set(week, raw);
+    },
+    openGames: (week) => (week === State.currentNflWeek ? (State.gamesByTeam || {}) : {}),
+    ensureOpenWeek: () => Promise.resolve(refreshGameTimes()).catch(() => null),
+    lines: getRecapLines,
+    redraw: () => renderThisWeek(),
+});
+export const setScoreboardMode = (mode) => {
+    const done = seasonView.setMode(mode);
+    document.querySelector('#thisWeekCard .mls-segmented-btn[aria-pressed="true"]')?.focus();
+    announceMode();
+    return done;
+};
+export const showAllSeason = (list) => seasonView.toggleAll(list);
+function announceMode() {
+    const el = document.getElementById('scoreboardWeekAnnouncer');
+    if (el && seasonView.mode !== 'week') el.textContent = `${seasonView.mode === 'season' ? 'Season' : 'Playoffs'} MVPs and LVPs`;
+    else if (el) announceWeek();
+}
 const resolvedMeta = new Map();
 const maxSubsAsked = new Map(); // leagueId -> Promise of its max_subs (undefined when the fetch failed)
 async function resolveForDraw() {
@@ -845,6 +882,7 @@ export function scoreboardThisWeek() {
     return done;
 }
 export function leaveScoreboardWeek() {
+    if (seasonView.mode !== 'week') { seasonView.leave(); if (view.chosen == null) renderThisWeek(); }
     if (view.chosen == null) return;
     view.chosen = null;
     renderThisWeek();
@@ -864,7 +902,7 @@ function renderScoreboard(m) {
         el.innerHTML = `<div class="mls-week-head"><h3 class="mls-week-title">Scoreboard</h3></div><p class="text-helper">Sync a Sleeper league on the Dashboard to see your matchups here. Manual leagues have no Sleeper matchup to show.</p>`;
         return;
     }
-    const loading = !!view.loading;
+    const loading = !!view.loading || (seasonView.active() && seasonView.loading());
     const refreshBtn = `<button type="button" class="btn-bare mls-week-refresh" data-action="refreshThisWeek"${loading ? ' disabled aria-busy="true"' : ''} aria-label="Refresh this week's scores">${REFRESH_ICON(loading)}<span class="mls-week-refresh-label">Refresh</span></button>`;
     const info = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${TOOLTIP}</span></span>`;
     if (ctx.week == null) {
@@ -872,6 +910,16 @@ function renderScoreboard(m) {
         return;
     }
 
+    // Season / Playoffs (S47): their own card body under the same header controls.
+    // A redraw keeps focus on the view button it was on (the card's HTML is replaced, buttons and all).
+    const modeFocus = (() => { const a = document.activeElement; return a && el.contains(a) && a.classList.contains('mls-segmented-btn') ? a.dataset.mode : null; })();
+    const restoreMode = () => { if (modeFocus) el.querySelector(`.mls-segmented-btn[data-mode="${modeFocus}"]`)?.focus(); };
+    if (seasonView.active()) {
+        el.innerHTML = seasonView.cardHTML({ refreshBtn, info: '', statusMarkup: weekStatusMarkup,
+            exportHTML: `<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Save this view's MVPs and LVPs as an image">${CAMERA_ICON}<span class="mls-week-export-label">Export Recap</span></button></div>` });
+        restoreMode();
+        return;
+    }
     // ‹ Week 7 Recap › (S28): real buttons, disabled at week 1 and at this week.
     const step = (dir, label, icon) => {
         const off = stepWeek(ctx.week, dir, ctx.last) == null;
@@ -883,6 +931,7 @@ function renderScoreboard(m) {
         <div class="mls-week-heading"><span class="mls-week-nav">${step(-1, 'Previous week', PREV_ICON)}<h3 class="mls-week-title">${titleText(m)}</h3>${step(1, 'Next week', NEXT_ICON)}</span>${backHTML}<span class="mls-week-summary">${summaryText(m)}</span></div>
         ${info}
         <span class="mls-week-actions">${started && listed.length ? weekStatusMarkup(final) : ''}${refreshBtn}</span>
+        ${seasonView.available() ? seasonView.modeButtons() : ''}
     </header>`;
 
     // S27 (owner's choice): the card's body is two folding halves under the header, League Scoreboard (everything about
@@ -1011,6 +1060,7 @@ function renderScoreboard(m) {
     mountRootFind(el, inFind);
     if (focused) focusStep(focused);
     restoreFocus(el, focusKey);
+    restoreMode();
 }
 // --- THE FINAL WINDOW (improvements S36) ---
 // When every live player in your matchups is in one night window (Sunday night, or Monday's one or two games), a section
@@ -1400,6 +1450,7 @@ const CAMERA_ICON = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0
 
 // What the image shows, from the same model and recap the tab draws. null before kickoff.
 export function scoreboardSummary() {
+    if (seasonView.active()) { const d = seasonView.summary(); return d && { ...d, statusHTML: weekStatusMarkup(d.final) }; }
     const m = buildModel();
     if (!m.started || !m.listed.length) return null;
     const callable = m.h2h.filter(r => !r.res.early);
@@ -1444,7 +1495,7 @@ export async function exportScoreboard() {
             }
         });
         const link = document.createElement('a');
-        link.download = exportFileName({ week: data.week, thing: 'Recap', app: 'MLS' });
+        link.download = exportFileName({ week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ Recap$/, '')}_Recap` : 'Recap', app: 'MLS' });
         link.href = canvas.toDataURL('image/png');
         link.click();
     } catch (err) {

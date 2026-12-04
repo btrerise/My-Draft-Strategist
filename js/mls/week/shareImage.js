@@ -23,25 +23,29 @@ const rec = (r) => `${r.W}–${r.L}${r.T ? `–${r.T}` : ''}`;
 //   mvps / lvps: [{ name, pos, started, own, value }]: value is his points on the verdict's scale ("28.4"), or each
 //   league's range without one; scaleLabel ("Half PPR") or null, single (one league counted), leagueCount,
 // }
+// Season and Playoffs (S47): `title` ("Season Recap") replaces "Week 7 Recap", `weekCount` joins the summary line, and each
+// player brings `detail` ("started 11") with `value` ("9 booms").
 // Round 8: both lists read "started X of N" and the number Boom / Bust was judged on; the footer names the scale.
 export function scoreboardImageHTML(d) {
     const summary = [
         d.record ? `Record ${rec(d.record)}` : '',
         d.stillLive ? `${d.stillLive} still live` : '',
         d.tooEarly ? `${d.tooEarly} too early to call` : '',
+        d.weekCount ? `${d.weekCount} week${d.weekCount === 1 ? '' : 's'}` : '',
     ].filter(Boolean).join(' · ');
     const splits = (d.splits || []).filter(g => g.groups.length).map(g =>
         `<span class="mls-share-split">${g.groups.map(([name, r]) => `<span class="mls-share-split-part"><span class="mls-share-muted">${escapeHtml(name)}</span> ${rec(r)}</span>`).join('')}</span>`).join('');
     const sections = [];
     const row = (left, right, extra = '') => `<div class="mls-share-row"><span class="mls-share-name">${left}</span>${extra}<span class="mls-share-num">${right}</span></div>`;
     // With one league, "started 1 of 1" on every row says nothing (round 10): just the name and the number.
-    const player = (p) => row(`${escapeHtml(p.name)} <span class="mls-share-muted">${escapeHtml(p.pos)}</span>`, escapeHtml(p.value), d.single ? '' : `<span class="mls-share-detail">started ${p.started} of ${p.own}</span>`);
+    // Season and Playoffs (S47): each player brings his own detail line ("9 booms · started 11") and number.
+    const player = (p) => row(`${escapeHtml(p.name)} <span class="mls-share-muted">${escapeHtml(p.pos)}</span>`, escapeHtml(p.value), p.detail ? `<span class="mls-share-detail">${escapeHtml(p.detail)}</span>` : (d.single ? '' : `<span class="mls-share-detail">started ${p.started} of ${p.own}</span>`));
     const mvps = (d.mvps || []).slice(0, SHARE_PLAYERS), lvps = (d.lvps || []).slice(0, SHARE_PLAYERS);
     if (mvps.length) sections.push(`<div class="mls-share-sub">MVPs</div>` + mvps.map(player).join(''));
     if (lvps.length) sections.push(`<div class="mls-share-sub">LVPs</div>` + lvps.map(player).join(''));
     return `
         <div class="mls-share-head">
-            <span class="mls-share-title">My Lineup Strategist &middot; Week ${escapeHtml(d.week)} Recap</span>${d.statusHTML || ''}
+            <span class="mls-share-title">My Lineup Strategist &middot; ${d.title ? escapeHtml(d.title) : `Week ${escapeHtml(d.week)} Recap`}</span>${d.statusHTML || ''}
         </div>
         ${summary ? `<div class="mls-share-summary">${summary}</div>` : ''}
         ${splits ? `<div class="mls-share-splits">${splits}</div>` : ''}

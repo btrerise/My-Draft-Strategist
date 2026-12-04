@@ -2089,6 +2089,10 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-step:disabled { color: var(--text-muted); opacity: 0.4; cursor: default; }
 .mls-week-summary { font-size: 0.85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .mls-week-info { flex-shrink: 0; }
+/* Week | Season | Playoffs (improvements S47): the Scoreboard's view, a row of its own under the title. */
+.mls-week-modes { flex: 1 1 100%; }
+.mls-week-modes .mls-segmented { max-width: 22rem; }
+.mls-week-modes .mls-segmented-btn { padding: 0.45rem 0.5rem; }
 /* Provisional / Final and Refresh wrap together, so Refresh never sits on a line alone. */
 .mls-week-actions { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.6rem; }
 .mls-week-refresh { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--primary-green); font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 0.2rem 0.1rem; }

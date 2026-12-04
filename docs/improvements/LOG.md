@@ -119,6 +119,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 - S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
 - S37 | LOG.md | S37 — Monday Night Miracle: the stat lines you need
+- S47 | LOG.md | S47 — Season and Playoffs MVPs and LVPs
 
 ## F23 — The flash when tapping things on phones
 
@@ -1653,3 +1654,39 @@ score, stats failing, a seven-player night, Sunday night with a Best Ball Monday
 change (Guide item, legend line); CI re-takes them (`update-screenshots.yml`, named in the commit message).
 
 **Left over.** The rest of a game keeps his projected mix; the QB link is linear (no QB yardage bonuses).
+
+## S47 — Season and Playoffs MVPs and LVPs
+
+From the owner, 2026-11-12: "Create Playoffs MVP/LVP, Season MVP/LVP (for end of the season)." S22's week rules, run per
+week and added up.
+
+**User-visible effect.** From week 15 the Scoreboard's header has **Week 16 | Season | Playoffs** (a segmented control under
+the title). Season and Playoffs replace the body with MVPs and LVPs tables (Rostered, Booms / Busts, Pts started, Started),
+a "Most started" line and "Benchings that cost you a game", the Provisional / Final pill, Refresh, and Export Recap (the
+share image with a Season / Playoffs title). Before week 15 nothing changes (no screenshot baseline changes).
+
+**Owner's answers (all the suggestions).** (1) Rank by booms in leagues where you *started* him that week (S22's rule
+summed; ties: weeks boomed, then league-weeks rostered); LVPs by started busts with the game final, only when busts > booms.
+(2) Playoffs: only weeks you're in a winners' bracket match (third-place game included, as `winners_bracket` lists it).
+(3) In the week control. (4) Extras: most started, benchings that cost a game (a loss by less than the benching gave up).
+(5) Both from week 15 (`SEASON_FROM`); Playoffs fill in week by week, Provisional until your last bracket match is decided.
+
+**Where.** `js/mls/week/seasonRecap.js` (pure: `buildSeasonRecap`, `playoffWeeks`, `regularWeeks`, `roundWeeks`; runs
+`buildPlayerRecap` per week, which now also returns its per-player `rows`). `week/seasonView.js` (fetch, model, drawing;
+`thisWeek.js` hands it the app through a `host`). `getSleeperWinnersBracket` in `shared/api/sleeper.js`. `shareImage.js`
+takes `title` / `weekCount` / per-player `detail`. Tests: `tests/unit/seasonRecap.test.mjs` (half-season player, bye week,
+Best Ball, out in round 1, first-round bye, two-week rounds, costly benching), `tests/mls-season-recap.spec.mjs`.
+
+**Rules chosen.** Ownership by week (a bye week isn't rostered). Guillotine: Season counts every week, no Playoffs.
+A league with no `playoff_week_start` has no playoffs (regular weeks to 17). Two-week rounds from `playoff_round_type`.
+A bracket that fails to load is named in the view. Verdict (one scale, Half PPR by default) per week from that week's
+stats (`getPastWeekStats`, IndexedDB copy of finished weeks, the stat sheet's existing one); a week without stats falls back
+to each league's own points. Auto-subs counted as on the Scoreboard.
+
+**Data cost, not measured.** About 17 requests per league (settings, bracket, 14 regular + playoff matchups) plus one stats
+request per week, five at a time, kept in memory for the visit; Refresh refetches only the open week and brackets. I couldn't
+run it against your 21 leagues here (about 300 matchup requests; by estimate 10-20 s the first time). Said honestly: if it
+feels slow, the next step is keeping finished weeks' own matchups in IndexedDB (needs a key in `keys.js`; ask first).
+
+**Left over.** A mixed season (some weeks with stats, some without) isn't flagged. The Guide doesn't mention the new
+choices (a Guide edit retakes two screenshots). The Final Window and win chances aren't part of these views.

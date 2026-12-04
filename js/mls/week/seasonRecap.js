@@ -1,0 +1,104 @@
+// --- THE SEASON'S AND THE PLAYOFFS' MVPs AND LVPs (improvements S47) ---
+// S22's week rules (week/playerRecap.js) run once per week and added up: the Scoreboard's "Season" (week 1 to the end of
+// each league's regular season) and "Playoffs" (each league's playoff weeks you were still alive in the winners' bracket).
+// No app state, DOM, storage or fetches, so tests/unit/seasonRecap.test.mjs can run it under node --test.
+//
+// The owner's answers (S47):
+// - Ownership is by week: a player counts in the leagues where he was on your roster THAT week (a player you held half the
+//   season counts half the season). A bye week isn't a week he was rostered (playerRecap leaves byes out).
+// - MVPs: ranked by booms, one for each (league, week) where he boomed while you started him (S22's rule, summed); then
+//   the weeks he boomed, then league-weeks rostered. LVPs: busts in (league, week)s where you started him and his game
+//   was final, and only when his busts outnumber his booms (a player isn't on both lists).
+// - Playoffs: only your games in the winners' bracket (Sleeper's winners_bracket): a week counts when your roster is in a
+//   match of that round. Knocked out in round 1 = one week; a first-round bye = that round isn't a game.
+// - Extras: most started (league-weeks), and benchings that cost you the game (a loss by less than what the benching gave up).
+
+import { buildPlayerRecap, normalizeLines } from './playerRecap.js';
+
+const round1 = (n) => Math.round(n * 10) / 10;
+
+// Sleeper's playoff_round_type: 0 = every round one week, 1 = the championship two weeks, 2 = every round two weeks.
+// The weeks of bracket round `round` (1-based) of `rounds`.
+export function roundWeeks(settings, round, rounds) {
+    const start = Number(settings && settings.playoff_week_start) || 0;
+    if (!(start > 0) || !(round >= 1)) return [];
+    const type = Number(settings && settings.playoff_round_type) || 0;
+    if (type === 2) return [start + 2 * (round - 1), start + 2 * (round - 1) + 1];
+    if (type === 1 && round === rounds) return [start + round - 1, start + round];
+    return [start + round - 1];
+}
+
+// The weeks of the regular season: 1 to the week before playoff_week_start (`through` caps it at the latest week to count;
+// a league with no playoff_week_start has no playoffs, so every week up to 17).
+export function regularWeeks(settings, through = 18) {
+    const start = Number(settings && settings.playoff_week_start) || 0;
+    const last = Math.min(through, start > 0 ? start - 1 : 17);
+    return Array.from({ length: Math.max(0, last) }, (_, i) => i + 1);
+}
+
+// The playoff weeks you were in a winners' bracket match for: [{ week, round, result: 'W' | 'L' | null }], earliest first.
+// bracket: Sleeper's list [{ r, m, t1, t2, w, l }] (roster ids; w / l null until played). Weeks past `through` aren't
+// counted (not played yet). done: your last match is decided (you won the final, or lost out).
+export function playoffWeeks({ settings, bracket, rosterId, through = 18 }) {
+    const list = Array.isArray(bracket) ? bracket.filter(x => x && Number(x.r) >= 1) : [];
+    const rounds = list.reduce((m, x) => Math.max(m, Number(x.r)), 0);
+    const mine = list.filter(x => x.t1 === rosterId || x.t2 === rosterId).sort((a, b) => a.r - b.r);
+    const weeks = [];
+    mine.forEach(x => {
+        const result = x.w == null ? null : (x.w === rosterId ? 'W' : 'L');
+        roundWeeks(settings, Number(x.r), rounds).forEach(week => { if (week <= through) weeks.push({ week, round: Number(x.r), result }); });
+    });
+    const last = mine[mine.length - 1];
+    return { weeks, rounds, done: !mine.length || (!!last && last.w != null && (last.w !== rosterId || Number(last.r) === rounds)) };
+}
+
+// leagues: [{ id, name, bestBall, slots, weeks: [{ week, entry (your matchup entry, auto-subs counted), margin (your
+//   points minus the opponent's, or null) }] }] -- only the weeks that count for the view.
+// players: { id: { name, pos, team, injured } } (every id in the entries).
+// weekInput(week): { games ({ TEAM: { state } }), byeTeams, verdict ({ points }) or null } for that week.
+// Returns { leagueCount, weekCount, mvps, lvps, mostStarted, costly, scale, final }: each player row is { id, name, pos,
+// team, booms, boomWeeks, busts, own (league-weeks rostered), weeksRostered, started (league-weeks), pts (his points where
+// you started him) }; costly: [{ week, league, bench, starter, gap, margin }].
+export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput = () => ({}) } = {}) {
+    const weeks = [...new Set(leagues.flatMap(l => (l.weeks || []).filter(w => w && w.entry).map(w => w.week)))].sort((a, b) => a - b);
+    const byId = new Map();
+    const costly = [];
+    let verdicts = 0;
+    weeks.forEach(week => {
+        const input = weekInput(week) || {};
+        const wl = leagues.map(l => {
+            const w = (l.weeks || []).find(x => x && x.week === week && x.entry);
+            return w ? { id: l.id, name: l.name, bestBall: !!l.bestBall, slots: l.slots || null, entry: w.entry, margin: w.margin } : null;
+        }).filter(Boolean);
+        const rc = buildPlayerRecap({ leagues: wl, players, games: input.games || {}, byeTeams: input.byeTeams || [], lines, verdict: input.verdict || null });
+        if (rc.scale) verdicts++;
+        rc.rows.forEach(r => {
+            const g = byId.get(r.id) || { id: r.id, name: r.name, pos: r.pos, team: r.team, booms: 0, boomWeeks: 0, busts: 0, own: 0, started: 0, pts: 0, weeks: new Set() };
+            g.own += r.own;
+            g.started += r.started;
+            g.weeks.add(week);
+            g.pts += r.leagues.filter(x => x.started).reduce((s, x) => s + x.points, 0);
+            g.booms += r.startedBoomed;
+            if (r.startedBoomed) g.boomWeeks++;
+            if (r.state === 'post') g.busts += r.startedBusted;
+            byId.set(r.id, g);
+        });
+        rc.worstBenchings.forEach(b => {
+            const l = wl.find(x => x.id === b.league.id);
+            if (l && typeof l.margin === 'number' && l.margin < 0 && b.gap > -l.margin) costly.push({ week, league: b.league, bench: b.bench, starter: b.starter, gap: b.gap, margin: round1(l.margin) });
+        });
+    });
+    const rows = [...byId.values()].map(g => ({ ...g, pts: round1(g.pts), weeksRostered: g.weeks.size, weeks: undefined }));
+    const mvps = rows.filter(r => r.booms > 0)
+        .sort((a, b) => b.booms - a.booms || b.boomWeeks - a.boomWeeks || b.own - a.own || a.name.localeCompare(b.name));
+    const lvps = rows.filter(r => r.busts > 0 && r.busts > r.booms)
+        .sort((a, b) => b.busts - a.busts || (b.busts - b.booms) - (a.busts - a.booms) || b.own - a.own || a.name.localeCompare(b.name));
+    const mostStarted = rows.filter(r => r.started > 0)
+        .sort((a, b) => b.started - a.started || b.pts - a.pts || a.name.localeCompare(b.name));
+    costly.sort((a, b) => b.gap - a.gap || a.week - b.week);
+    return {
+        leagueCount: leagues.filter(l => (l.weeks || []).some(w => w && w.entry)).length, weekCount: weeks.length,
+        mvps, lvps, mostStarted, costly,
+        scale: verdicts ? normalizeLines(lines).scale : null,
+    };
+}

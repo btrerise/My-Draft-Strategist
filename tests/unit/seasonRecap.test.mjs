@@ -1,0 +1,152 @@
+// The Season's and the Playoffs' MVPs and LVPs (improvements S47, js/mls/week/seasonRecap.js): S22's week rules added up
+// over weeks; ownership by week; byes; Best Ball; the winners' bracket's weeks (a team out in round 1, a first-round bye,
+// two-week rounds); the extras.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildSeasonRecap, playoffWeeks, regularWeeks, roundWeeks } from '../../js/mls/week/seasonRecap.js';
+
+const PLAYERS = {
+    chase: { name: "Ja'Marr Chase", pos: 'WR', team: 'CIN' },
+    lamb: { name: 'CeeDee Lamb', pos: 'WR', team: 'DAL' },
+    henry: { name: 'Derrick Henry', pos: 'RB', team: 'BAL' },
+    cook: { name: 'James Cook', pos: 'RB', team: 'BUF' },
+    allen: { name: 'Josh Allen', pos: 'QB', team: 'BUF' },
+};
+const ALL_POST = { CIN: { state: 'post' }, DAL: { state: 'post' }, BAL: { state: 'post' }, BUF: { state: 'post' } };
+// One week of one league: points by player; `start` the starters.
+const wk = (week, pts, start, margin = null) => ({ week, margin, entry: { players: Object.keys(pts), starters: start, players_points: pts } });
+const league = (id, weeks, extra = {}) => ({ id, name: `League ${id}`, bestBall: false, weeks, ...extra });
+const input = (extra = {}) => () => ({ games: ALL_POST, byeTeams: [], verdict: null, ...extra });
+const build = (leagues, weekInput = input()) => buildSeasonRecap({ leagues, players: PLAYERS, weekInput });
+const row = (list, id) => list.find(r => r.id === id);
+
+test('booms add up over weeks, in the leagues where you started him', () => {
+    const r = build([
+        league('A', [wk(1, { chase: 25 }, ['chase']), wk(2, { chase: 8 }, ['chase']), wk(3, { chase: 22 }, ['chase'])]),
+        league('B', [wk(1, { chase: 24 }, ['chase']), wk(2, { chase: 21 }, [])]),
+    ]);
+    const c = row(r.mvps, 'chase');
+    assert.equal(c.booms, 3, 'A wk1, A wk3, B wk1; B wk2 he boomed on the bench');
+    assert.equal(c.boomWeeks, 2);
+    assert.equal(c.own, 5);
+    assert.equal(c.started, 4);
+    assert.equal(c.weeksRostered, 3);
+    assert.equal(r.leagueCount, 2);
+    assert.equal(r.weekCount, 3);
+});
+
+test('ownership is by week: a player rostered half the season counts only those weeks', () => {
+    const weeks = [];
+    for (let w = 1; w <= 6; w++) weeks.push(wk(w, w <= 3 ? { lamb: 21, cook: 5 } : { cook: 5 }, w <= 3 ? ['lamb'] : []));
+    const r = build([league('A', weeks)]);
+    const l = row(r.mvps, 'lamb');
+    assert.equal(l.own, 3);
+    assert.equal(l.weeksRostered, 3);
+    assert.equal(l.booms, 3);
+    assert.equal(r.weekCount, 6);
+});
+
+test('a bye week is not a week he was rostered', () => {
+    const r = build([league('A', [wk(1, { chase: 22 }, ['chase']), wk(2, { chase: 0 }, ['chase'])])],
+        (week) => ({ games: ALL_POST, byeTeams: week === 2 ? ['CIN'] : [] }));
+    const c = row(r.mvps, 'chase');
+    assert.equal(c.own, 1);
+    assert.equal(c.busts, 0);
+    assert.equal(row(r.lvps, 'chase'), undefined);
+});
+
+test('LVPs: busts where you started him and his game was final, and only when busts outnumber booms', () => {
+    const r = build([league('A', [
+        wk(1, { henry: 2, cook: 25 }, ['henry', 'cook']), wk(2, { henry: 3, cook: 3 }, ['henry', 'cook']),
+        wk(3, { henry: 4, cook: 2 }, ['henry', 'cook']), wk(4, { henry: 2, cook: 1 }, ['henry']),
+    ])]);
+    assert.equal(row(r.lvps, 'henry').busts, 4);
+    assert.equal(row(r.lvps, 'cook').busts, 2, 'one boom, two started busts: net 1, still more busts than booms');
+    assert.equal(row(r.mvps, 'cook').booms, 1);
+    // He busted on 2 of 3 starts but boomed twice as often: not an LVP.
+    const both = build([league('A', [wk(1, { cook: 25 }, ['cook']), wk(2, { cook: 24 }, ['cook']), wk(3, { cook: 2 }, ['cook'])])]);
+    assert.equal(row(both.lvps, 'cook'), undefined);
+    // A game still open is no bust.
+    const open = build([league('A', [wk(1, { henry: 1 }, ['henry'])])], () => ({ games: { BAL: { state: 'in' } } }));
+    assert.equal(open.lvps.length, 0);
+});
+
+test('Best Ball: started is the lineup it would pick, not the one Sleeper left', () => {
+    const entry = { players: ['lamb', 'chase'], starters: ['lamb'], players_points: { lamb: 2, chase: 25 } };
+    const r = build([{ id: 'BB', name: 'Best Ball', bestBall: true, slots: ['WR'], weeks: [{ week: 1, margin: null, entry }] }]);
+    assert.equal(row(r.mvps, 'chase').booms, 1, 'Chase is the WR best ball picks');
+    assert.equal(row(r.lvps, 'lamb'), undefined, 'Lamb sat behind him');
+});
+
+test('verdict points: one answer for every league, per week', () => {
+    const r = build([
+        league('A', [wk(1, { chase: 17 }, ['chase'])]), league('B', [wk(1, { chase: 19 }, ['chase'])]),
+    ], () => ({ games: ALL_POST, verdict: { points: { chase: 21 } } }));
+    assert.equal(row(r.mvps, 'chase').booms, 2);
+    assert.equal(r.scale, 'half');
+});
+
+test('most started, and the benching that cost you the game', () => {
+    const lost = wk(1, { chase: 3, lamb: 24 }, ['chase'], -6);
+    const won = wk(2, { chase: 3, lamb: 24 }, ['chase'], 12);
+    const r = build([league('A', [lost, won])]);
+    assert.equal(r.mostStarted[0].id, 'chase');
+    assert.equal(r.mostStarted[0].started, 2);
+    assert.equal(r.costly.length, 1, 'only the loss, which the 21-point gap more than covers');
+    assert.equal(r.costly[0].week, 1);
+    assert.equal(r.costly[0].bench.id, 'lamb');
+    assert.equal(r.costly[0].gap, 21);
+    assert.equal(r.costly[0].margin, -6);
+    // A loss by more than the gap isn't the benching's doing.
+    const big = build([league('A', [wk(1, { chase: 3, lamb: 24 }, ['chase'], -40)])]);
+    assert.equal(big.costly.length, 0);
+});
+
+test('nothing counted: an empty recap', () => {
+    const r = build([league('A', [])]);
+    assert.deepEqual([r.mvps, r.lvps, r.mostStarted, r.costly], [[], [], [], []]);
+    assert.equal(r.leagueCount, 0);
+    assert.equal(r.scale, null);
+});
+
+test('regular season weeks, and the weeks of a round', () => {
+    assert.deepEqual(regularWeeks({ playoff_week_start: 15 }), Array.from({ length: 14 }, (_, i) => i + 1));
+    assert.deepEqual(regularWeeks({ playoff_week_start: 15 }, 6), [1, 2, 3, 4, 5, 6]);
+    assert.equal(regularWeeks({}).length, 17, 'no playoff_week_start: no playoffs');
+    assert.deepEqual(roundWeeks({ playoff_week_start: 15 }, 2, 3), [16]);
+    assert.deepEqual(roundWeeks({ playoff_week_start: 15, playoff_round_type: 1 }, 3, 3), [17, 18], 'a two-week final');
+    assert.deepEqual(roundWeeks({ playoff_week_start: 15, playoff_round_type: 2 }, 2, 3), [17, 18]);
+    assert.deepEqual(roundWeeks({}, 1, 3), []);
+});
+
+const BRACKET = [
+    { r: 1, m: 1, t1: 3, t2: 6, w: 3, l: 6 }, { r: 1, m: 2, t1: 4, t2: 5, w: 5, l: 4 },
+    { r: 2, m: 3, t1: 1, t2: 3, w: 1, l: 3 }, { r: 2, m: 4, t1: 2, t2: 5, w: 2, l: 5 },
+    { r: 3, m: 5, t1: 1, t2: 2, w: 2, l: 1, p: 1 }, { r: 3, m: 6, t1: 3, t2: 5, w: 3, l: 5, p: 3 },
+];
+const S = { playoff_week_start: 15 };
+
+test('playoff weeks: out in round 1 is one week; a first-round bye is no game', () => {
+    const out = playoffWeeks({ settings: S, bracket: BRACKET, rosterId: 6 });
+    assert.deepEqual(out.weeks, [{ week: 15, round: 1, result: 'L' }]);
+    assert.equal(out.done, true);
+    const bye = playoffWeeks({ settings: S, bracket: BRACKET, rosterId: 1 });
+    assert.deepEqual(bye.weeks.map(w => w.week), [16, 17], 'no week 15: the bye');
+    assert.equal(bye.done, true, 'lost the final');
+    const champ = playoffWeeks({ settings: S, bracket: BRACKET, rosterId: 2 });
+    assert.deepEqual(champ.weeks.map(w => w.result), ['W', 'W']);
+    assert.equal(champ.done, true);
+    const never = playoffWeeks({ settings: S, bracket: BRACKET, rosterId: 9 });
+    assert.deepEqual(never.weeks, []);
+    assert.equal(never.done, true);
+});
+
+test('playoff weeks: only weeks played so far, and provisional while your last match is open', () => {
+    const live = BRACKET.map(m => (m.r >= 2 ? { ...m, w: null, l: null } : m));
+    const r = playoffWeeks({ settings: S, bracket: live, rosterId: 3, through: 16 });
+    assert.deepEqual(r.weeks.map(w => w.week), [15, 16]);
+    assert.equal(r.done, false);
+    const early = playoffWeeks({ settings: S, bracket: live, rosterId: 3, through: 15 });
+    assert.deepEqual(early.weeks.map(w => w.week), [15]);
+    assert.equal(playoffWeeks({ settings: S, bracket: null, rosterId: 3 }).weeks.length, 0);
+});
