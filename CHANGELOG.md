@@ -241,7 +241,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **The Dashboard remembers where you were.** Coming back to it from another tab returns you to the same spot instead
   of the top. If you switched league while away, or switch with the header's arrows while on it, the new league's card
-  comes into view when it's off screen.
+  scrolls into view when it's off screen, only as far as needed to show it.
 - **Switching leagues is instant again, and quick taps count.** The page no longer fades out and back in: the new
   league's content shows at once on every tab, and only the league's name rolls up in the header (on the Dashboard,
   the green edge moves to the new league's card). Tapping the ‹ › arrows quickly to flip through leagues now moves one
