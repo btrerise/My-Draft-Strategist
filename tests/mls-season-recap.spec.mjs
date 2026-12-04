@@ -92,7 +92,7 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         const detail = card(page).locator('.mls-season-detail').first();
         await expect(detail.locator('li')).toHaveCount(2);
         await expect(detail.locator('li').first()).toContainText('weeks 2–5, 7–14'); // week 6 is his bye
-        await expect(detail).toContainText('started 14 weeks in 2 leagues');
+        await expect(detail).toContainText('On your roster 13 weeks in 2 leagues; started 13 weeks in 2 leagues'); // not week 6
         await expect(top.locator('.mls-season-open')).toHaveAttribute('aria-expanded', 'true');
         await expect(top.locator('.mls-season-open')).toBeFocused();
         await top.locator('.mls-season-open').click();
