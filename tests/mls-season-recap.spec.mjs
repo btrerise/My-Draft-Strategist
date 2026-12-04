@@ -70,6 +70,8 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await expect(modes(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
         await expect(modes(page).nth(1)).toBeFocused();
         await expect(card(page).locator('.mls-recap-table.is-mvp')).toBeVisible({ timeout: 20000 });
+        // Never "Final" while the weeks are still coming in: the pill waits for the last one.
+        await expect(card(page).locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
         await expect(card(page).locator('.mls-week-summary').first()).toHaveText('2 leagues · 14 weeks');
         await expect(card(page).locator('.mls-week-status')).toHaveText('Final');
         // 14 regular-season weeks in each of two leagues, no playoff week.

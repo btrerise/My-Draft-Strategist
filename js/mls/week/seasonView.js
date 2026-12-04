@@ -285,13 +285,17 @@ export function createSeasonView(host) {
         const kind = st.mode;
         const { html, m } = bodyHTML(kind);
         const summary = summaryOf(m);
-        const status = m.recap.leagueCount ? statusMarkup(!m.provisional) : '';
+        // Still loading: the numbers so far aren't a season yet, so no Final / Provisional pill, and a line that says so.
+        const loading = st.loading && m.recap.leagueCount;
+        const status = m.recap.leagueCount && !loading ? statusMarkup(!m.provisional) : '';
+        const p = st.progress;
+        const wait = loading ? `<p class="text-helper mls-season-loading" role="status">Still loading${p && p.total ? ` (${Math.round(p.done / p.total * 100)}%)` : ''}: the numbers below are partial.</p>` : '';
         return `<header class="mls-week-head">
             <div class="mls-week-heading"><h3 class="mls-week-title">${TITLES[kind]} MVPs &amp; LVPs</h3><span class="mls-week-summary">${summary}</span></div>
             ${info}
             <span class="mls-week-actions">${status}${refreshBtn}</span>
             ${modeButtons()}
-        </header><div class="mls-week-body">${html}${m.recap.leagueCount ? exportHTML : ''}</div>`;
+        </header><div class="mls-week-body">${wait}${html}${m.recap.leagueCount ? exportHTML : ''}</div>`;
     }
 
     // The share image's data (week/shareImage.js), or null while there's nothing to share.
