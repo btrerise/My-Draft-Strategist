@@ -375,6 +375,7 @@ when your change touches one of these areas, mention the item to the owner (don'
 done or dropped, remove its line here in the same change. Background for each is in the LOG entry named in brackets.
 
 **On a date**
+- **After NFL week 17 (about January 6, 2027):** check what Sleeper's `/v1/state/nfl` reports once the championship week is over, to confirm the Lineup Strategist's Full season button (`FULL_FROM = 18` in `js/mls/week/seasonView.js`) appears; if the week resets or `display_week` stops at 17, change the rule. Also look at Rock Steady, Steals of your drafts and Decisive starts on a finished season (improvements S47, round 11).
 - **May 2027:** run `node scripts/update-byes.mjs 2027` once the NFL schedule is out (7C). Until then 2027 has no
   byes. Draft Strategist uses the calendar year for byes, not the draft's season.
 - **After the NFL regular season (early January 2027):** value draft picks by their slot. In season FantasyCalc
