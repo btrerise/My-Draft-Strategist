@@ -57,3 +57,13 @@ test('one row per player across leagues, the cost averaged', () => {
     assert.equal(p.picks.length, 2);
     assert.equal(p.drafted, 1.5);
 });
+
+test('a steal has to finish as a starter: a late pick who climbed to WR40 is not one', () => {
+    const ids = Array.from({ length: 45 }, (_, i) => `w${i + 1}`);
+    // Picked in order, scoring in reverse order: w45 goes last and finishes first; w44 goes 44th and finishes 2nd...
+    const w = [1, 2, 3, 4].map(() => Object.fromEntries(ids.map((id, i) => [id, { pts: 10 + i * 0.1, gp: 1 }])));
+    const reversed = ids.slice().reverse();
+    const r = buildDraftValue({ weeks: w, posOf: () => 'WR', nameOf, drafts: [{ id: 'L', name: 'L', rounds: 45, rosterId: 1, picks: ids.map((id, i) => pick(i + 1, id, 1)) }] });
+    assert.ok(r.steals.every(s => s.finish <= 30), 'nobody listed finished below WR30');
+    assert.ok(reversed.length === 45);
+});
