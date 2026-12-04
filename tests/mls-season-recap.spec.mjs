@@ -82,25 +82,32 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         // stats for weeks 1 and 2 only, and there Chase's own stat line doesn't reach his Boom line; a week whose stats
         // didn't load is judged on each league's own points.)
         const top = card(page).locator('.mls-recap-table.is-mvp .mls-recap-row:not(.mls-recap-headrow)').first();
-        await expect(top.locator('.mls-recap-verdict')).toContainText('24');
+        // Points added (a signed number): his points above a typical WR start, over every start in both leagues.
+        await expect(top.locator('.mls-recap-verdict')).toHaveText(/^\+\d+$/);
         // The sentence under his name, and the top picks above the tables.
         await expect(top.locator('.mls-season-sub')).toHaveText('Boomed in 12 of 13 started weeks, across 2 leagues');
-        await expect(card(page).locator('.mls-season-pick')).toHaveCount(4); // MVP, Boom or bust, Biggest boom, Most started (no LVP left)
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Season MVP");
+        await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText('points added');
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Ja'Marr Chase");
-        await expect(card(page).locator('.mls-season-pick.is-started')).toContainText('Most started');
         await expect(card(page).locator('.mls-season-pick.is-boom')).toContainText('Biggest boom');
         await expect(card(page).locator('.mls-season-pick.is-boom')).toContainText(/\d+\.\d points in week \d+/);
         // Average points per start, not a season total.
+        await expect(card(page).locator('.mls-recap-table.is-mvp .mls-recap-headrow')).toContainText('Pts added');
         await expect(card(page).locator('.mls-recap-table.is-mvp .mls-recap-headrow')).toContainText('Avg pts');
         await expect(top.locator('.mls-recap-pts')).toHaveText(/^\d{1,2}\.\d$/);
-        // Jefferson boomed and busted in about as many weeks: Boom or bust, in neither list (and no LVPs left).
-        await expect(card(page).locator('.mls-season-pick')).toHaveCount(4); // MVP, Boom or bust, Biggest boom, Most started (no LVP left)
+        // Jefferson boomed and busted in about as many weeks: Boom or bust, in neither list.
         await expect(card(page).locator('.mls-season-pick.is-bb')).toContainText('Justin Jefferson');
         await expect(card(page).locator('.mls-recap-table.is-bb')).toContainText('Boomed in 11 weeks, busted in 13, across 2 leagues');
         await expect(card(page).locator('.mls-recap-table.is-mvp')).not.toContainText('Justin Jefferson');
         await expect(card(page).locator('.mls-recap-table.is-lvp')).toHaveCount(0);
-        await expect(card(page)).toContainText('No LVPs: nobody you started busted more often than he boomed.');
+        await expect(card(page)).toContainText('No LVPs: nobody you started lost points and busted.');
+        // The steady one: positive points added, never a bust, no boom weeks to be an MVP.
+        await expect(card(page).locator('.mls-season-pick.is-rock')).toContainText('Brock Bowers');
+        await expect(card(page).locator('.mls-recap-table.is-rock')).toContainText('Never busted in 13 started weeks, across 2 leagues');
+        await expect(card(page).locator('.mls-recap-table.is-rock .mls-recap-verdict').last()).toHaveText(/^\+\d+$/);
+        await card(page).locator('.mls-recap-table.is-rock .mls-season-open').click();
+        await expect(card(page).locator('.mls-season-detail').first()).toContainText('a start, 13 weeks');
+        await card(page).locator('.mls-recap-table.is-rock .mls-season-open').click();
         await card(page).locator('.mls-recap-table.is-bb .mls-season-open').click();
         await expect(card(page).locator('.mls-season-detail').first()).toContainText('boomed weeks');
         await card(page).locator('.mls-recap-table.is-bb .mls-season-open').click();
@@ -129,7 +136,7 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await expect(card(page).locator('.mls-recap-foot')).toContainText('Provisional until your last bracket game is final');
         await expect(card(page)).toContainText('1 league with no winners\' bracket game for you');
         const top = card(page).locator('.mls-recap-table.is-mvp .mls-recap-row:not(.mls-recap-headrow)').first();
-        await expect(top.locator('.mls-recap-verdict')).toContainText('2 ');
+        await expect(top.locator('.mls-recap-verdict')).toHaveText(/^\+\d+$/);
         // Only the weekly view's own week 16 was read for it; no week 15.
         expect(requested.filter(r => r.startsWith(FIXTURE_LEAGUE2_ID) && !r.endsWith('|16'))).toHaveLength(0);
         await expectClean(page, state);

@@ -81,7 +81,8 @@ test('LVPs: busts where you started him and his game was final, and only when bu
     ])]);
     assert.equal(row(r.lvps, 'henry').busts, 4);
     assert.equal(row(r.lvps, 'cook').busts, 2, 'one boom, two started busts: net 1, still more busts than booms');
-    assert.equal(row(r.mvps, 'cook').booms, 1);
+    assert.equal(row(r.mvps, 'cook'), undefined, 'one boom, but his starts added less than they cost');
+    assert.ok(row(r.lvps, 'cook').added < 0);
     // He busted on 2 of 3 starts but boomed twice as often: not an LVP.
     const both = build([league('A', [wk(1, { cook: 25 }, ['cook']), wk(2, { cook: 24 }, ['cook']), wk(3, { cook: 2 }, ['cook'])])]);
     assert.equal(row(both.lvps, 'cook'), undefined);
@@ -241,8 +242,8 @@ test('boom or bust: the most extreme first', () => {
     assert.deepEqual(r.boomOrBust.map(p => p.id), ['lamb', 'chase']);
 });
 
-test('MVPs and LVPs rank by weeks first: a player in more leagues is not a bigger story for it', () => {
-    // Chase: 4 boom weeks in 3 leagues (12 booms); Lamb: 5 boom weeks in 1 league (5 booms). Lamb ranks first.
+test('MVPs and LVPs rank by points added: the players who moved your results most, in your leagues', () => {
+    // Chase: 4 boom weeks (25) in 3 leagues, 12 otherwise; Lamb: 5 boom weeks (25) in 1 league. Typical WR start: 13.75.
     const A = [], B = [], C = [];
     for (let w = 1; w <= 8; w++) {
         A.push(wk(w, { chase: w <= 4 ? 25 : 12, lamb: w <= 5 ? 25 : 12 }, ['chase', 'lamb']));
@@ -250,15 +251,46 @@ test('MVPs and LVPs rank by weeks first: a player in more leagues is not a bigge
         C.push(wk(w, { chase: w <= 4 ? 25 : 12 }, ['chase']));
     }
     const r = build([league('A', A), league('B', B), league('C', C)]);
-    assert.equal(row(r.mvps, 'chase').booms, 12);
-    assert.equal(row(r.mvps, 'chase').boomWeeks, 4);
-    assert.deepEqual(r.mvps.map(p => p.id), ['lamb', 'chase']);
-    // Henry busts in 3 weeks in 3 leagues (9 busts), Cook in 4 weeks in 1 (4 busts): Cook first.
+    const chase = row(r.mvps, 'chase'), lamb = row(r.mvps, 'lamb');
+    assert.equal(chase.added, 3 * (4 * 11.25 + 4 * -1.75), 'three leagues: 114 x 3 over eight weeks');
+    assert.equal(lamb.added, 5 * 11.25 + 3 * -1.75);
+    assert.deepEqual(r.mvps.map(p => p.id), ['chase', 'lamb'], 'in more of your leagues, so he moved more');
+    // The other way round: three leagues of Henry at 2 points for 3 weeks (-35.25 x 3) against Cook's 4 in one (-47).
     const D = [], E = [], F = [];
     for (let w = 1; w <= 8; w++) {
-        D.push(wk(w, { henry: w <= 3 ? 2 : 12, cook: w <= 4 ? 2 : 12 }, ['henry', 'cook']));
-        E.push(wk(w, { henry: w <= 3 ? 2 : 12 }, ['henry']));
-        F.push(wk(w, { henry: w <= 3 ? 2 : 12 }, ['henry']));
+        D.push(wk(w, { henry: w <= 3 ? 2 : 14, cook: w <= 4 ? 2 : 14 }, ['henry', 'cook']));
+        E.push(wk(w, { henry: w <= 3 ? 2 : 14 }, ['henry']));
+        F.push(wk(w, { henry: w <= 3 ? 2 : 14 }, ['henry']));
     }
-    assert.deepEqual(build([league('D', D), league('E', E), league('F', F)]).lvps.map(p => p.id), ['cook', 'henry']);
+    const l = build([league('D', D), league('E', E), league('F', F)]);
+    assert.deepEqual(l.lvps.map(p => p.id), ['henry', 'cook']);
+    assert.ok(l.lvps[0].added < l.lvps[1].added);
+});
+
+test('Rock: positive points added, almost never a bust, too few boom weeks to be an MVP', () => {
+    // 12 weeks of 16 points (WR: above the typical 13.75, above Bust, under Boom): a Rock, in two leagues.
+    const steady = (id, pts) => [league('A', Array.from({ length: 12 }, (_, i) => wk(i + 1, { [id]: pts }, [id]))), league('B', Array.from({ length: 12 }, (_, i) => wk(i + 1, { [id]: pts }, [id])))];
+    const r = build(steady('chase', 16));
+    assert.equal(r.rocks.length, 1);
+    assert.equal(r.rocks[0].id, 'chase');
+    assert.equal(r.rocks[0].added, 2 * 12 * 2.25);
+    assert.equal(r.mvps.length + r.lvps.length + r.boomOrBust.length, 0);
+    // One bust week in 12 is allowed (15%); three are not.
+    // 18 is a good week without being a boom (the WR line is 20).
+    const mk = (n) => build([league('A', Array.from({ length: 12 }, (_, i) => wk(i + 1, { chase: i < n ? 3 : 18 }, ['chase'])))]);
+    assert.equal(mk(1).rocks.length, 1);
+    assert.equal(mk(3).rocks.length, 0);
+    // A boomer is an MVP, not a Rock: 4 boom weeks of 12 (25) and the rest 14.
+    const boomer = build([league('A', Array.from({ length: 12 }, (_, i) => wk(i + 1, { chase: i < 4 ? 25 : 14 }, ['chase'])))]);
+    assert.equal(boomer.rocks.length, 0);
+    assert.equal(boomer.mvps.length, 1);
+    // Started in half the weeks (6 of 12), not 5.
+    const startedIn = (n) => build([league('A', Array.from({ length: 12 }, (_, i) => wk(i + 1, { chase: 16 }, i < n ? ['chase'] : [])))]).rocks.length;
+    assert.equal(startedIn(6), 1);
+    assert.equal(startedIn(5), 0);
+    // Started in too few weeks: none.
+    assert.equal(build([league('A', Array.from({ length: 12 }, (_, i) => wk(i + 1, { chase: 16 }, i < 2 ? ['chase'] : [])))]).rocks.length, 0);
+    // A short view (the Playoffs): two started weeks, no bust.
+    assert.equal(season(3, [16, 16, 3]).rocks.length, 0, 'a bust week in three is too many');
+    assert.equal(season(3, [16, 16, 16]).rocks.length, 1);
 });

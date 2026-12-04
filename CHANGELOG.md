@@ -240,17 +240,16 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **Season and Playoffs MVPs and LVPs.** From week 15, the Scoreboard has Week, Season and Playoffs choices under its
-  title. Season adds up the MVPs and LVPs of weeks 1 to the end of each league's regular season; Playoffs, the weeks you
-  were still alive in each league's winners' bracket (out in round 1 is one week; a first-round bye isn't a game), marked
-  Provisional until your last bracket game is final. The top of the view names the Season (or Playoffs) MVP, LVP and
-  most-started player, the biggest boom (and a Boom or bust player); each row says "Boomed in 12 weeks, across 2 leagues", and tapping a player shows the weeks in each
-  league. A player counts in the leagues where he was on your roster that week; MVPs are ranked by booms in leagues where
-  you started him, LVPs by busts when they outnumber his booms; over a full season, boom (or bust) weeks in a quarter of the weeks to be listed,
-  with his average points per start. MVPs and LVPs rank by the weeks first ("Boomed in 8 of 11 started weeks, across 2
-  leagues"), sit side by side on a wide screen, and show five, then ten more at a time. A player who both boomed and busted in at least a
-  quarter of the weeks, neither more than twice the other, is listed under Boom or bust instead (not in the Playoffs, which
-  are too short). Benchings that cost you a game are listed, and Export
-  Recap saves the view as an image.
+  title. Season adds up weeks 1 to the end of each league's regular season; Playoffs, the weeks you were still alive in
+  each league's winners' bracket (out in round 1 is one week; a first-round bye isn't a game), marked Provisional until
+  your last bracket game is final. Players are ranked by points added: his points above a typical start at his position,
+  summed over every league and week you started him, so it measures how much he moved your results. MVPs added points and
+  boomed in a quarter of the weeks; LVPs lost points and busted in a quarter; Rock is the steady player (points added
+  without the boom weeks, started in half the weeks, almost never a bust); Boom or bust is a player who did both a lot
+  (a quarter of the weeks each, within 2:1; not in the Playoffs, which are too short). The top names each and the biggest
+  boom; each row says "Boomed in 8 of 11 started weeks, across 2 leagues" and tapping shows the weeks in each league.
+  MVPs and LVPs sit side by side on a wide screen and show five rows, then ten more at a time. Benchings that cost you a
+  game are listed, and Export Recap saves the view as an image.
 
 - **The Final Window's optimal stat lines.** Each open matchup's card now says, in football terms and in that league's
   own scoring, the full-game line that flips it for each live player, with everyone else at his projection. Each

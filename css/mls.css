@@ -3531,6 +3531,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-season-pick.is-mvp .mls-season-pick-label { color: var(--primary-green); }
 .mls-season-pick.is-lvp .mls-season-pick-label { color: var(--error-text); }
 .mls-season-pick.is-bb .mls-season-pick-label { color: #f59e0b; }
+.mls-season-pick.is-rock .mls-season-pick-label { color: #60a5fa; }
 .mls-season-pick-name { font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
 .mls-season-pick-line { font-size: 0.78rem; color: var(--text-muted); }
 .mls-season-pick.is-boom .mls-season-pick-label { color: var(--primary-green); }

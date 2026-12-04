@@ -6,10 +6,11 @@
 // The owner's answers (S47):
 // - Ownership is by week: a player counts in the leagues where he was on your roster THAT week (a player you held half the
 //   season counts half the season). A bye week isn't a week he was rostered (playerRecap leaves byes out).
-// - MVPs: ranked by the weeks he boomed while you started him (round 5, owner: a player in more leagues isn't a bigger
-//   story for it), then by booms (one for each league and week, S22's rule summed), then league-weeks rostered. LVPs: the
-//   weeks he busted in a lineup of yours with his game final, then busts, and only when his busts outnumber his booms (a
-//   player isn't on both lists).
+// - Ranked by POINTS ADDED (round 7, owner: the players who moved your results most): his points above a typical start at his
+//   position (halfway between its Bust and Boom lines), summed over every league and week you started him. MVPs: positive,
+//   with boom weeks in a quarter of the weeks (one in a short view). LVPs: negative, with bust weeks in a quarter. A player
+//   isn't on both lists, and one who did both a lot is Boom or bust. Rock: the steady ones, positive without the boom weeks
+//   to be an MVP and almost never busting.
 // - Playoffs: only your games in the winners' bracket (Sleeper's winners_bracket): a week counts when your roster is in a
 //   match of that round. Knocked out in round 1 = one week; a first-round bye = that round isn't a game.
 // - Extras: most started (league-weeks), and benchings that cost you the game (a loss by less than what the benching gave up).
@@ -29,6 +30,11 @@ export const boomBustMin = (weekCount) => (weekCount >= MIN_WEEKS_FOR_BOOM_BUST 
 // MVP and bust weeks for an LVP (one bad week in six leagues isn't a season; at two weeks the lists ran to 41 and 102 of 12
 // weeks). In a short view (the Playoffs), one.
 const minListed = (weekCount) => boomBustMin(weekCount) ?? 1;
+
+// Rock (owner, S47 round 7): the steady one. Positive points added without enough boom weeks to be an MVP, started in half
+// the weeks (two in a short view: a Rock is steady for long enough), and busted in no more than ROCK_BUST_SHARE of the weeks you started him.
+export const ROCK_BUST_SHARE = 0.15;
+export const ROCK_START_SHARE = 0.5;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -144,10 +150,14 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
     const boomOrBust = rows.filter(isBoomBust)
         .sort((a, b) => (b.booms + b.busts) - (a.booms + a.busts) || (b.boomWeeks + b.bustWeeks) - (a.boomWeeks + a.bustWeeks) || a.name.localeCompare(b.name));
     const listed = minListed(weeks.length);
-    const mvps = rows.filter(r => r.booms > 0 && r.boomWeeks >= listed && !isBoomBust(r))
-        .sort((a, b) => b.boomWeeks - a.boomWeeks || b.booms - a.booms || b.own - a.own || a.name.localeCompare(b.name));
-    const lvps = rows.filter(r => r.busts > 0 && r.bustWeeks >= listed && r.busts > r.booms && !isBoomBust(r))
-        .sort((a, b) => b.bustWeeks - a.bustWeeks || b.busts - a.busts || (b.busts - b.booms) - (a.busts - a.booms) || b.own - a.own || a.name.localeCompare(b.name));
+    // Ranked by points added (round 7, owner: the players who moved YOUR results most, in your lineups and leagues).
+    const byAdded = (a, b) => b.added - a.added || b.boomWeeks - a.boomWeeks || a.name.localeCompare(b.name);
+    const mvps = rows.filter(r => r.added > 0 && r.boomWeeks >= listed && !isBoomBust(r)).sort(byAdded);
+    const lvps = rows.filter(r => r.added < 0 && r.bustWeeks >= listed && !isBoomBust(r))
+        .sort((a, b) => a.added - b.added || b.bustWeeks - a.bustWeeks || a.name.localeCompare(b.name));
+    const rockMin = min == null ? 2 : Math.ceil(weeks.length * ROCK_START_SHARE);
+    const rocks = rows.filter(r => r.added > 0 && r.boomWeeks < listed && !isBoomBust(r) && r.startedWeekCount >= rockMin
+        && r.bustWeeks <= Math.floor(ROCK_BUST_SHARE * r.startedWeekCount)).sort(byAdded);
     const mostStarted = rows.filter(r => r.started > 0)
         .sort((a, b) => b.started - a.started || b.pts - a.pts || a.name.localeCompare(b.name));
     // The biggest boom: the best single game by a player who boomed (his points, and the week).
@@ -155,7 +165,7 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
     costly.sort((a, b) => b.gap - a.gap || a.week - b.week);
     return {
         leagueCount: leagues.filter(l => (l.weeks || []).some(w => w && w.entry)).length, weekCount: weeks.length,
-        mvps, lvps, boomOrBust, boomBustMin: min, mostStarted, costly,
+        mvps, lvps, rocks, boomOrBust, boomBustMin: min, mostStarted, costly,
         biggestBoom: biggestBoom && { id: biggestBoom.id, name: biggestBoom.name, pos: biggestBoom.pos, points: biggestBoom.best.points, week: biggestBoom.best.week },
         scale: verdicts ? normalizeLines(lines).scale : null,
     };
