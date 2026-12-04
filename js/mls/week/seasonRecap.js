@@ -89,7 +89,7 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
         const rc = buildPlayerRecap({ leagues: wl, players, games: input.games || {}, byeTeams: input.byeTeams || [], lines, verdict: input.verdict || null });
         if (rc.scale) verdicts++;
         rc.rows.forEach(r => {
-            const g = byId.get(r.id) || { id: r.id, name: r.name, pos: r.pos, team: r.team, booms: 0, boomWeeks: 0, busts: 0, own: 0, started: 0, pts: 0, best: null, weeks: new Set(), startedWeeks: new Set(), bustWeekList: [], byLeague: new Map() };
+            const g = byId.get(r.id) || { id: r.id, name: r.name, pos: r.pos, team: r.team, booms: 0, boomWeeks: 0, busts: 0, own: 0, started: 0, pts: 0, added: 0, best: null, weeks: new Set(), startedWeeks: new Set(), bustWeekList: [], byLeague: new Map() };
             g.own += r.own;
             g.started += r.started;
             g.weeks.add(week);
@@ -99,6 +99,13 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
             if (r.started) {
                 const top = r.ref != null ? r.ref : Math.max(...r.leagues.filter(x => x.started).map(x => x.points));
                 if (!g.best || top > g.best.points) g.best = { points: round1(top), week };
+            }
+            // Points added: his points above a typical start for his position (halfway between its Bust and Boom lines), for
+            // every league where you started him: what he did to your teams, up or down.
+            if (r.started) {
+                const mid = (lineSet[r.pos].boom + lineSet[r.pos].bust) / 2;
+                const value = r.ref != null ? r.ref : r.leagues.filter(x => x.started).reduce((t, x) => t + x.points, 0) / r.started;
+                g.added += (value - mid) * r.started;
             }
             g.booms += r.startedBoomed;
             if (r.startedBoomed) g.boomWeeks++;
@@ -127,7 +134,7 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
     const rows = [...byId.values()].map(g => {
         const leagues = [...g.byLeague.values()].map(d => ({ ...d, pts: round1(d.pts) }));
         return {
-            ...g, pts: round1(g.pts), avgPts: g.started ? round1(g.pts / g.started) : null, weeksRostered: g.weeks.size, weeks: undefined, startedWeeks: undefined, startedWeekCount: g.startedWeeks.size, startedLeagues: leagues.filter(d => d.started).length, byLeague: undefined, bustWeekList: undefined,
+            ...g, pts: round1(g.pts), avgPts: g.started ? round1(g.pts / g.started) : null, added: round1(g.added), weeksRostered: g.weeks.size, weeks: undefined, startedWeeks: undefined, startedWeekCount: g.startedWeeks.size, startedLeagues: leagues.filter(d => d.started).length, byLeague: undefined, bustWeekList: undefined,
             bustWeeks: g.bustWeekList.length, leagues: leagues.sort((a, b) => b.boomWeeks.length - a.boomWeeks.length || b.bustWeeks.length - a.bustWeeks.length || b.started - a.started || a.name.localeCompare(b.name)),
             boomLeagues: leagues.filter(d => d.boomWeeks.length).length, bustLeagues: leagues.filter(d => d.bustWeeks.length).length,
         };
