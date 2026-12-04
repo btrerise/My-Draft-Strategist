@@ -30,7 +30,7 @@ import { flashButton } from '../../shared/ui/flashButton.js';
 import { normalizeName } from '../../shared/names.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
 import { showToast } from '../../shared/ui/toast.js';
-import { withViewTransition } from '../../shared/ui/viewTransition.js';
+import { rollText } from '../../shared/ui/viewTransition.js';
 import { resolveSeasonRankings, roomsUseSeason, seasonSetFor, seasonStamp } from '../rankings/season.js';
 import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '../rankings/nowAndLater.js';
 
@@ -251,19 +251,17 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         return { start: season, rooms: roomsUseSeason(league, State.rankingSets.ros) ? season : dynasty, future: dynasty, sfQbPrices };
     }
 
-    // `animate`: a switch you make yourself (the header's drop-down and arrows, a card's name, Switch on a
-    // Scout result) fades to the new league where the browser can (improvements S16); the DOM then
-    // changes a frame later, and the returned promise resolves once it has. Every other caller (Sync
-    // All, Optimize All, adding a league, the Dashboard's buttons that also change tab) switches at once.
-    const LEAGUE_FREE_TABS = ['setupTab', 'scoreboardTab', 'guideTab', 'settingsTab'];
+    // `animate`: a switch you make yourself (the header's drop-down and arrows, a card's name, Switch on a Scout
+    // result). Its content changes at once and the header's name rolls up (owner's choice, improvements F22; S16 faded
+    // the page through a view transition, which swallowed quick taps on the arrows). Every other caller (Sync All,
+    // Optimize All, adding a league, the Dashboard's buttons that also change tab) switches without the roll. Returns a
+    // promise (resolved: the switch has happened), as callers that scroll afterwards expect.
     export const switchActiveLeague = function(leagueId, { animate = false } = {}) {
         if (!leagueId) return Promise.resolve();
-        // On a tab where nothing shows the league, only the header's name rolls up and the page holds still (owner's
-        // choice, improvements F22): the Dashboard (its active card's green edge just moves), the Scoreboard, the Guide
-        // and Settings. Lineup, Roster and Scout fade to the new league.
-        const tab = document.querySelector('.tab-content.active')?.id;
-        const still = LEAGUE_FREE_TABS.includes(tab);
-        return withViewTransition(() => applyActiveLeague(leagueId, { ownSwitch: animate }), { kind: 'league', still, instant: !animate });
+        const oldName = document.getElementById('headerLeagueLabel')?.textContent ?? '';
+        applyActiveLeague(leagueId, { ownSwitch: animate });
+        if (animate) rollText(document.getElementById('headerLeagueLabel'), oldName);
+        return Promise.resolve();
     };
 
     function applyActiveLeague(leagueId, { ownSwitch = false } = {}) {
@@ -366,8 +364,7 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         
         const newLeagueId = State.leagues[newIndex].leagueId;
 
-        // switchActiveLeague sets the header's drop-down too, inside the transition, so its old
-        // picture still shows the league you're leaving.
+        // switchActiveLeague sets the header's drop-down too, and rolls its name.
         switchActiveLeague(newLeagueId, { animate: true });
     };
 

@@ -1,4 +1,4 @@
-// View Transitions (improvements S16): tab and league switches animate between the old and the new
+// View Transitions (improvements S16): tab switches and the Dashboard's cards animate between the old and the new
 // screen with the browser's View Transitions API and plain CSS (css/base.css, "VIEW TRANSITIONS").
 // Browsers without document.startViewTransition, Reduce Motion, and a hidden page all run the
 // update straight away, as before.
@@ -9,12 +9,12 @@
 // this returns. Calling it again before an earlier transition has finished skips that one (its
 // update still runs, first), so rapid taps end on the last one and every update runs once.
 //
-// While a transition runs, <html> carries data-vt (the kind: "tab", "league" or "cards"), data-vt-dir
-// ("forward" / "back", tabs only) and data-vt-still (a league switch on a tab that doesn't show the league: only the
-// header's name animates, improvements F22) for the CSS, and data-vt-busy, which the tests wait on.
+// While a transition runs, <html> carries data-vt (the kind: "tab" or "cards"), data-vt-dir
+// ("forward" / "back", tabs only) for the CSS, and data-vt-busy, which the tests wait on. A league switch doesn't use
+// one any more (improvements F22): see rollText below.
 //
 // Owner's choices (S16): tabs slide on phones (in the direction of the swipe or of the tab tapped) and
-// fade on wider screens; 275 ms on phones, 375 ms wider; a league switch fades; the tab bar has a
+// fade on wider screens (timings: the motion tokens, M18); the tab bar has a
 // marker that slides to the active tab; League Command Center cards fold and reorder in place.
 
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -41,12 +41,11 @@ let current = null;
 /**
  * Runs `update` inside a view transition when the browser can animate, else right away.
  * @param {() => void} update the DOM change (synchronous).
- * @param {{ kind?: 'tab'|'league'|'cards', direction?: 'forward'|'back'|'', still?: boolean, instant?: boolean, onEnd?: () => void }} [opts]
- *   still: the page itself doesn't animate, only what has its own name (the header's league name).
+ * @param {{ kind?: 'tab'|'cards', direction?: 'forward'|'back'|'', instant?: boolean, onEnd?: () => void }} [opts]
  *   onEnd runs once the transition is over (or straight after `update` without one).
  * @returns {Promise<void>} resolves once `update` has run.
  */
-export function withViewTransition(update, { kind = 'tab', direction = '', still = false, instant = false, onEnd = null } = {}) {
+export function withViewTransition(update, { kind = 'tab', direction = '', instant = false, onEnd = null } = {}) {
     if (instant || !canViewTransition()) {
         runReporting(update);
         if (onEnd) onEnd();
@@ -56,8 +55,6 @@ export function withViewTransition(update, { kind = 'tab', direction = '', still
     root.dataset.vt = kind;
     if (direction) root.dataset.vtDir = direction;
     else delete root.dataset.vtDir;
-    if (still) root.dataset.vtStill = '';
-    else delete root.dataset.vtStill;
     root.dataset.vtBusy = '';
 
     const transition = document.startViewTransition(() => runReporting(update));
@@ -71,10 +68,35 @@ export function withViewTransition(update, { kind = 'tab', direction = '', still
         current = null;
         delete root.dataset.vt;
         delete root.dataset.vtDir;
-        delete root.dataset.vtStill;
         delete root.dataset.vtBusy;
     });
     return transition.updateCallbackDone.catch(() => {});
+}
+
+// A text that just changed rolls up: the old text leaves upward while the new one comes in from below (css/base.css,
+// .is-rolling-out / .is-rolling-in). The header's league name on a switch you make (improvements F22, owner's choice):
+// the page's content changes at once, and only the name moves. Not a view transition: while one runs the browser sends
+// taps to the page as a whole, so quick taps on the league arrows were lost. `el` already shows the new text; a copy
+// with the old one is put beside it and removed when its animation ends. The element is swapped for a fresh copy, so
+// its animation starts over without reading the layout. Nothing moves with Reduce Motion, or where the browser has no
+// View Transitions (as before F22). Returns the element now in the page.
+export function rollText(el, oldText) {
+    if (!el || el.textContent === oldText || !canViewTransition()) return el;
+    const out = el.cloneNode(false);
+    out.removeAttribute('id');
+    out.textContent = oldText;
+    out.classList.remove('is-rolling-in');
+    out.classList.add('is-rolling-out');
+    out.setAttribute('aria-hidden', 'true');
+    const fresh = el.cloneNode(true);
+    fresh.classList.add('is-rolling-in');
+    el.replaceWith(fresh);
+    fresh.before(out);
+    const drop = () => out.remove();
+    out.addEventListener('animationend', drop, { once: true });
+    setTimeout(drop, 2000); // if the animation never ran (a hidden page)
+    fresh.addEventListener('animationend', () => fresh.classList.remove('is-rolling-in'), { once: true });
+    return fresh;
 }
 
 // "forward" when `to` comes after `from` in `order` (the tab bar's order), "back" before it.

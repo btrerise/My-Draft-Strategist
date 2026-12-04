@@ -8,8 +8,8 @@
 // Lineup Strategist with the fixture league synced and ranked, cloned 20 times in storage (21 leagues), reloaded, and
 // the CPU slowed 4x. On each tab the league is switched ROUNDS times the way the header's arrows do it
 // (switchActiveLeague with animate), alternating between two leagues. For each it records the time until the new
-// frame (the switch's promise, which resolves once the update has run inside the transition, plus one frame), the
-// longest main-thread task, the total time in long tasks until the transition ended, and what the switch rewrote:
+// frame (the switch's promise plus one frame; before F22's round 2 the update ran inside a view transition), the
+// longest main-thread task, the total time in long tasks until any transition ended, and what the switch rewrote:
 // the elements added to the page, by where they were added (each tab, the header, anything else). The printed table
 // is the median per tab.
 import { test } from '@playwright/test';

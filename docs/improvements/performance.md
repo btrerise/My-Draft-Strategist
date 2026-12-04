@@ -254,23 +254,24 @@ Preview `188a0a73` (everything above, including the marker and start-up request 
 `cd tests && npm run perf:leagues` (`tests/tools/league-switch.tool.mjs`): the same 21 leagues at 4x CPU; on each tab the
 header's arrow is pressed 5 times (`switchActiveLeague` with `animate`). Columns: tap to the first frame after the
 update (ms), the longest task, all long tasks, tap to the transition's end, and the elements each switch added, by tab.
-Medians; before is main at 08d6df6, after is this branch, measured back to back in one container (runs vary ±20 ms).
+Medians; before is main at 08d6df6, then the branch after each round, all in one container (runs vary ±20 ms).
 
-| Tab (phone) | Before: new frame | longest task | elements added | After: new frame | longest task | elements added |
-|---|---|---|---|---|---|---|
-| Dashboard | 124 | 83 | 4,980 | 53 | 0 | 22 |
-| Roster | 129 | 72 | 3,975 | 93 | 0 | 647 |
-| Lineup | 126 | 88 | 5,837 | 100 | 64 | 533 |
-| Scoreboard | 123 | 60 | 3,350 | 49 | 0 | 22 |
-| Scout | 97 | 56 | 3,359 | 69 | 0 | 29 |
-| Guide | 102 | 57 | 3,350 | 49 | 0 | 22 |
-| Settings | 85 | 0 | 3,350 | 55 | 0 | 22 |
+| Tab (phone) | Before: new frame | longest task | elements added | Round 1 (b): new frame | **Final: new frame** | longest task | elements added |
+|---|---|---|---|---|---|---|---|
+| Dashboard | 124 | 83 | 4,980 | 53 | **33** | 0 | 24 |
+| Roster | 129 | 72 | 3,975 | 93 | **100** | 0 | 649 |
+| Lineup | 126 | 88 | 5,837 | 100 | **80** | 52 | 535 |
+| Scoreboard | 123 | 60 | 3,350 | 49 | **30** | 0 | 24 |
+| Scout | 97 | 56 | 3,359 | 69 | **34** | 0 | 31 |
+| Guide | 102 | 57 | 3,350 | 49 | **31** | 0 | 24 |
+| Settings | 85 | 0 | 3,350 | 55 | **23** | 0 | 24 |
 
-Desktop (1280px), new frame before → after: Dashboard 180 → 46, Roster 115 → 83, Lineup 194 → 92, Scoreboard 113 → 44,
-Scout 114 → 73, Guide 98 → 62, Settings 83 → 49. Every switch used to redraw the hidden Dashboard (1,270–1,629
-elements), Settings' league lists (84) and the hidden Scoreboard (1,968; twice on Lineup); now each tab redraws only
-its own league-dependent parts. Tap to the transition's end stays ~450–600 ms (the 300 ms fade plus the frames
-around it; on the four still tabs only the name's roll plays).
+Desktop (1280px), new frame before → final: Dashboard 180 → 30, Roster 115 → 80, Lineup 194 → 86, Scoreboard 113 → 23,
+Scout 114 → 37, Guide 98 → 24, Settings 83 → 23. Round 1 kept the view transition (the browser's picture of the page
+and a frame's wait before the update); the final version has none: the content changes in the tap's own task and only
+the header's name animates (its 2 elements: the old name's copy and the label). Taps were blocked until the view
+transition ended, ~500–650 ms after the tap; now nothing blocks them (the name's 350 ms roll doesn't). Every switch used to redraw the hidden Dashboard (1,270–1,629 elements), Settings' league
+lists (84) and the hidden Scoreboard (1,968; twice on Lineup); now each tab redraws only its own league-dependent parts.
 
 **`PERF_REF` before F22 measured the working tree.** The tools' route for the ref was a page route; the service worker
 fetches its precache itself and then serves every reload, so those requests never reached it. It's a context route now

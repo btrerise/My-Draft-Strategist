@@ -1,69 +1,106 @@
-// A league switch you make yourself (improvements F22). The header and the tab bar never animate; on Lineup, Roster and
-// Scout the tab fades to the new league, and on the Dashboard, the Scoreboard, the Guide and Settings (nothing there
-// shows the league) the page holds still and only the header's name rolls up (owner's choice). Underneath, a switch no
-// longer redraws the Dashboard (only its active card's mark moves, while it shows) or the hidden Scoreboard (drawn when
-// it's opened). Elements are told apart by a mark the test puts on them, which a redraw drops.
+// A league switch you make yourself (improvements F22, owner's choices). The content changes at once on every tab and
+// only the header's league name rolls up (a CSS animation on the name, no view transition), so every tap on the
+// league arrows registers, however quick. Underneath, a switch no longer redraws the Dashboard (only its active card's
+// mark moves, while it shows) or the hidden Scoreboard (drawn when it's opened). Elements are told apart by a mark the
+// test puts on them, which a redraw drops.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, seedMls, showTab, transitionsDone, FIXTURE_LEAGUE_ID } from './helpers.mjs';
 
 const SECOND_LEAGUE_ID = '1000000000000000002';
+const THIRD_LEAGUE_ID = '1000000000000000003';
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8'));
 
-async function twoLeagues(page) {
-    await page.route(new RegExp(`sleeper\\.app/v1/league/${SECOND_LEAGUE_ID}$`), route =>
-        route.fulfill({ json: { ...fixture('league.json'), league_id: SECOND_LEAGUE_ID, name: 'Second League' } }));
+// Leagues beyond the fixture's, with their own ids and names.
+async function addLeagues(page, extra) {
+    for (const [id, name] of extra) {
+        await page.route(new RegExp(`sleeper\\.app/v1/league/${id}$`), route =>
+            route.fulfill({ json: { ...fixture('league.json'), league_id: id, name } }));
+    }
     await seedMls(page);
-    await page.fill('#sleeperLeagueId', SECOND_LEAGUE_ID);
-    await page.click('#mainSyncBtn');
-    await expect(page.locator('#headerLeagueSelect option')).toHaveCount(2);
+    for (const [i, [id]] of extra.entries()) {
+        await page.fill('#sleeperLeagueId', id);
+        await page.click('#mainSyncBtn');
+        await expect(page.locator('#headerLeagueSelect option')).toHaveCount(2 + i);
+    }
     await transitionsDone(page);
 }
-
-// Taps the header's next-league arrow and returns the view transition's animations once they start, as
-// "pseudo-element animation-name" strings.
-async function switchAnimations(page) {
-    const anims = await page.evaluate(async () => {
-        document.getElementById('nextLeagueBtn').click();
-        for (let i = 0; i < 60; i++) {
-            await new Promise(r => requestAnimationFrame(r));
-            const a = document.getAnimations().filter(x => x.effect?.pseudoElement?.startsWith('::view-transition'));
-            if (a.length) return a.map(x => `${x.effect.pseudoElement} ${x.animationName || ''}`);
-        }
-        return [];
-    });
-    await transitionsDone(page);
-    return anims;
-}
-const on = (anims, name) => anims.filter(a => a.startsWith(`::view-transition-old(${name})`) || a.startsWith(`::view-transition-new(${name})`));
+const twoLeagues = (page) => addLeagues(page, [[SECOND_LEAGUE_ID, 'Second League']]);
 
 const mark = (page, sel) => page.evaluate((s) => { document.querySelector(s).dataset.probe = '1'; }, sel);
 const kept = (page, sel) => page.evaluate((s) => document.querySelector(s)?.dataset.probe === '1', sel);
+const otherId = (id) => (id === FIXTURE_LEAGUE_ID ? SECOND_LEAGUE_ID : FIXTURE_LEAGUE_ID);
+const nameOf = (id) => (id === FIXTURE_LEAGUE_ID ? 'Fixture League' : 'Second League');
+
+// Taps the next-league arrow and reports, in the same task: the drop-down's value, whether a view transition started,
+// and the CSS animations the tap started, in the header and in the page (CSS transitions aside: the Dashboard card's
+// green edge has one).
+const tapNext = (page) => page.evaluate(() => {
+    const before = new Set(document.getAnimations());
+    document.getElementById('nextLeagueBtn').click();
+    const anims = document.getAnimations().filter(a => !before.has(a) && a.constructor.name === 'CSSAnimation')
+        .map(a => ({ name: a.animationName, el: a.effect?.target }));
+    return {
+        value: document.getElementById('headerLeagueSelect').value,
+        vt: document.documentElement.hasAttribute('data-vt'),
+        header: anims.filter(a => a.el?.closest?.('.header')).map(a => `${a.el.id || 'old'} ${a.name}`).sort(),
+        page: anims.filter(a => a.el && !a.el.closest?.('.header')).map(a => a.name),
+        labels: [...document.querySelectorAll('.header-picker-label')].map(l => l.textContent),
+    };
+});
 
 test.describe('A league switch changes only what belongs to the league', () => {
-    test('on Lineup the tab fades and the name rolls; the header and the tab bar hold still', async ({ page }) => {
+    for (const tab of ['lineup', 'setup', 'roster', 'scout', 'scoreboard', 'guide', 'settings']) {
+        test(`on ${tab}: the content changes at once, the name rolls up, nothing else moves`, async ({ page }) => {
+            const state = await openApp(page, '/lineup/');
+            await twoLeagues(page);
+            await showTab(page, tab);
+            const fromId = await page.locator('#headerLeagueSelect').inputValue();
+            const r = await tapNext(page);
+            expect(r.value).toBe(otherId(fromId));
+            expect(r.vt).toBe(false);
+            // The new name rolls in, a copy of the old one rolls out; nothing else in the header or the page animates.
+            expect(r.header).toEqual(['headerLeagueLabel name-in-up', 'old name-out-up']);
+            expect(r.page).toEqual([]);
+            expect(r.labels).toEqual([nameOf(fromId), nameOf(otherId(fromId))]);
+            // The old name's copy goes once it has rolled out; the label is still the one the app reads.
+            await expect(page.locator('.header-picker-label')).toHaveCount(1);
+            await expect(page.locator('#headerLeagueLabel')).toHaveText(nameOf(otherId(fromId)));
+            await expect(page.locator('#headerLeagueLabel')).not.toHaveClass(/is-rolling/);
+            await expectClean(page, state);
+        });
+    }
+
+    test('quick taps on the arrow each move one league (a view transition swallowed every other one)', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await addLeagues(page, [[SECOND_LEAGUE_ID, 'Second League'], [THIRD_LEAGUE_ID, 'Third League']]);
+        for (const tab of ['lineup', 'setup']) {
+            await showTab(page, tab);
+            const index = () => page.locator('#headerLeagueSelect').evaluate(s => s.selectedIndex);
+            const before = await index();
+            const box = await page.locator('#nextLeagueBtn').boundingBox();
+            for (let i = 0; i < 2; i++) {
+                await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+                await page.waitForTimeout(100); // inside the name's 350 ms roll
+            }
+            expect(await index()).toBe((before + 2) % 3);
+        }
+        await expectClean(page, state);
+    });
+
+    test('on Lineup the hidden Dashboard and Scoreboard aren\'t redrawn; showing them brings them up to date', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await twoLeagues(page);
         await showTab(page, 'scoreboard');
         await showTab(page, 'lineup');
         const fromId = await page.locator('#headerLeagueSelect').inputValue();
-        const toId = fromId === FIXTURE_LEAGUE_ID ? SECOND_LEAGUE_ID : FIXTURE_LEAGUE_ID;
         await mark(page, '#leagueCards > .mls-lc-card');
         await mark(page, '#thisWeekCard > *');
-
-        const anims = await switchAnimations(page);
-        expect(on(anims, 'root').sort()).toEqual(['::view-transition-new(root) vt-fade-in-rise', '::view-transition-old(root) vt-fade-out']);
-        expect(on(anims, 'vt-league-name').sort()).toEqual(['::view-transition-new(vt-league-name) vt-in-up', '::view-transition-old(vt-league-name) vt-out-up']);
-        expect(on(anims, 'vt-header')).toEqual([]);
-        expect(on(anims, 'vt-nav')).toEqual([]);
-        await expect(page.locator('#headerLeagueSelect')).toHaveValue(toId);
-        await expect(page.locator('#headerLeagueLabel')).toHaveText(toId === FIXTURE_LEAGUE_ID ? 'Fixture League' : 'Second League');
-
-        // The hidden Dashboard and Scoreboard weren't redrawn; both are brought up to date when shown.
+        await tapNext(page);
         expect(await kept(page, '#leagueCards > .mls-lc-card')).toBe(true);
         expect(await kept(page, '#thisWeekCard > *')).toBe(true);
         await showTab(page, 'setup');
-        await expect(page.locator(`#leagueCards > .mls-lc-card[data-league-id="${toId}"]`)).toHaveClass(/\bis-active\b/);
+        await expect(page.locator(`#leagueCards > .mls-lc-card[data-league-id="${otherId(fromId)}"]`)).toHaveClass(/\bis-active\b/);
         await expect(page.locator(`#leagueCards > .mls-lc-card[data-league-id="${fromId}"]`)).not.toHaveClass(/\bis-active\b/);
         await showTab(page, 'scoreboard');
         expect(await kept(page, '#thisWeekCard > *')).toBe(false);
@@ -71,56 +108,35 @@ test.describe('A league switch changes only what belongs to the league', () => {
         await expectClean(page, state);
     });
 
-    test('on the Dashboard the page holds still: only the name rolls and the active card\'s mark moves', async ({ page }) => {
+    test('on the Dashboard the cards stay; the green edge and aria-current move', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await twoLeagues(page);
         await showTab(page, 'setup');
-        const active = (id) => page.locator(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`);
+        const card = (id) => page.locator(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`);
         const fromId = await page.locator('#headerLeagueSelect').inputValue();
-        const toId = fromId === FIXTURE_LEAGUE_ID ? SECOND_LEAGUE_ID : FIXTURE_LEAGUE_ID;
+        const toId = otherId(fromId);
         await mark(page, '#leagueCards > .mls-lc-card');
-
-        const anims = await switchAnimations(page);
-        expect(on(anims, 'root')).toEqual([]);
-        expect(on(anims, 'vt-league-name')).toHaveLength(2);
-        expect(on(anims, 'vt-header')).toEqual([]);
-        expect(on(anims, 'vt-nav')).toEqual([]);
-
-        // Same card elements; the green edge and aria-current moved.
+        await tapNext(page);
         expect(await kept(page, '#leagueCards > .mls-lc-card')).toBe(true);
-        await expect(active(toId)).toHaveClass(/\bis-active\b/);
-        await expect(active(fromId)).not.toHaveClass(/\bis-active\b/);
-        await expect(active(toId).locator('.mls-lc-name-btn')).toHaveAttribute('aria-current', 'true');
-        await expect(active(fromId).locator('.mls-lc-name-btn')).not.toHaveAttribute('aria-current');
+        await expect(card(toId)).toHaveClass(/\bis-active\b/);
+        await expect(card(fromId)).not.toHaveClass(/\bis-active\b/);
+        await expect(card(toId).locator('.mls-lc-name-btn')).toHaveAttribute('aria-current', 'true');
+        await expect(card(fromId).locator('.mls-lc-name-btn')).not.toHaveAttribute('aria-current');
         await expectClean(page, state);
     });
 
-    for (const tab of ['scoreboard', 'guide', 'settings']) {
-        test(`on ${tab} the page holds still and only the name rolls`, async ({ page }) => {
-            const state = await openApp(page, '/lineup/');
-            await twoLeagues(page);
-            await showTab(page, tab);
-            const anims = await switchAnimations(page);
-            expect(on(anims, 'root')).toEqual([]);
-            expect(on(anims, 'vt-league-name')).toHaveLength(2);
-            expect(await page.evaluate(() => document.documentElement.hasAttribute('data-vt-still'))).toBe(false);
-            await expectClean(page, state);
-        });
-    }
-
-    test('with Reduce Motion a switch is immediate, on any tab', async ({ page }) => {
+    test('with Reduce Motion the name doesn\'t move either', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         const state = await openApp(page, '/lineup/');
         await twoLeagues(page);
         for (const tab of ['lineup', 'setup']) {
             await showTab(page, tab);
-            const before = await page.locator('#headerLeagueSelect').inputValue();
-            const after = await page.evaluate(() => {
-                document.getElementById('nextLeagueBtn').click();
-                return [document.getElementById('headerLeagueSelect').value, document.documentElement.hasAttribute('data-vt')];
-            });
-            expect(after[0]).not.toBe(before);
-            expect(after[1]).toBe(false);
+            const fromId = await page.locator('#headerLeagueSelect').inputValue();
+            const r = await tapNext(page);
+            expect(r.value).toBe(otherId(fromId));
+            expect(r.vt).toBe(false);
+            expect(r.header).toEqual([]);
+            expect(r.labels).toEqual([nameOf(otherId(fromId))]);
         }
         await expectClean(page, state);
     });

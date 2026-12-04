@@ -2606,23 +2606,22 @@ button.pos-filter {
 }
 
 /* --- VIEW TRANSITIONS (improvements S16) ---
-   js/shared/ui/viewTransition.js runs tab switches, your own league switches, and the League Command Center's
+   js/shared/ui/viewTransition.js runs tab switches and the League Command Center's
    folds and reorders through document.startViewTransition, and marks <html> while one runs: data-vt="tab" |
-   "league" | "cards", data-vt-dir="forward" | "back" (tabs, by the tab bar's order), data-vt-still (a league switch on
-   a tab that doesn't show the league, F22). The header and the tab bar
+   "cards", data-vt-dir="forward" | "back" (tabs, by the tab bar's order). A league switch has no view transition since
+   improvements F22: its content changes at once and the header's name rolls (below). The header and the tab bar
    get names only then, so they stay put while the page between them moves, and nothing changes outside a
-   transition. Owner's choices: tabs slide on phones and fade ("soft + rise") wider; 275 ms on phones; wider, 500 ms
-   for tab and league fades and 375 ms for the Dashboard cards.
+   transition. Owner's choices: tabs slide on phones and fade ("soft + rise") wider (timings: the motion tokens, M18).
    Reduce Motion: the helper never starts one, and none of this applies. */
 :root {
     /* On the motion tokens since improvements M18 (they were 275 ms on phones, 375 ms wider, and 500 ms for the wider
        fades, all on cubic-bezier(0.2, 0, 0, 1)). What moves (the phone slide, the Dashboard's cards) uses Material 3
-       Expressive's default spatial spring, in 300 ms (F27, below); the fades ("soft + rise", tab and league) are effects, the slow one, 300 ms
+       Expressive's default spatial spring, in 300 ms (F27, below); the tab fades ("soft + rise") are effects, the slow one, 300 ms
        at every width (a fade has no overshoot, and Material keeps effects at 300 ms or less). */
     /* 300 ms, not the spring's own 500 (improvements F27): while a view transition runs the browser sends taps to the
        page behind it, so a tap right after a Dashboard card folded or moved did nothing for half a second, though the
-       move looked done at 200 ms. The same spring shape, played in Material's 300 ms (medium2). (Tab and league
-       switches use --vt-fade-ms below, 300 ms already.) */
+       move looked done at 200 ms. The same spring shape, played in Material's 300 ms (medium2). (Tab switches use
+       --vt-fade-ms below, 300 ms already.) */
     --vt-ms: var(--motion-duration-medium2);
     --vt-ease: var(--motion-spatial-default);
     --vt-fade-ms: var(--motion-effects-slow-ms);
@@ -2632,8 +2631,6 @@ button.pos-filter {
 @media (prefers-reduced-motion: no-preference) {
     html[data-vt] .header { view-transition-name: vt-header; }
     html[data-vt] .nav-bar { view-transition-name: vt-nav; }
-    /* The league's name changes on its own, a short slide up, while the page fades. */
-    html[data-vt="league"] #headerLeagueLabel { view-transition-name: vt-league-name; }
 
     ::view-transition-group(*),
     ::view-transition-old(*),
@@ -2644,43 +2641,15 @@ button.pos-filter {
 
     /* "Soft + rise" (owner's choice after two reviews as a user): the old screen fades out over the first 60%, the new
        one fades in from 25% while rising 8px, over the page's own navy (round 6: the owner preferred it to the card
-       navy), at --vt-fade-ms (500 ms on wider screens). A plain crossfade showed both screens at once (the same layout's text ghosting on a
-       league switch); a full fade-through dipped to near-black, which read as a flash. For a league switch, and for
-       tabs where they don't slide (wider screens, below). */
-    html[data-vt="league"]::view-transition,
+       navy), at --vt-fade-ms. A plain crossfade showed both screens at once (text ghosting); a full fade-through dipped
+       to near-black, which read as a flash. For tabs where they don't slide (wider screens, below). */
     html[data-vt="tab"]::view-transition { background: var(--bg-color); }
-    html[data-vt="league"]::view-transition-group(*),
-    html[data-vt="league"]::view-transition-old(*),
-    html[data-vt="league"]::view-transition-new(*),
     html[data-vt="tab"]::view-transition-group(*),
     html[data-vt="tab"]::view-transition-old(*),
     html[data-vt="tab"]::view-transition-new(*) { animation-duration: var(--vt-fade-ms); animation-timing-function: var(--vt-fade-ease); }
-    html[data-vt="league"]::view-transition-old(root),
     html[data-vt="tab"]::view-transition-old(root) { animation-name: vt-fade-out; }
-    html[data-vt="league"]::view-transition-new(root),
     html[data-vt="tab"]::view-transition-new(root) { animation-name: vt-fade-in-rise; }
 
-    /* A league switch changes neither the header (its name has its own picture, below) nor the tab bar: the new pictures
-       show from the start, without the default crossfade (improvements F22). */
-    html[data-vt="league"]::view-transition-old(vt-header),
-    html[data-vt="league"]::view-transition-old(vt-nav) { animation: none; opacity: 0; }
-    html[data-vt="league"]::view-transition-new(vt-header),
-    html[data-vt="league"]::view-transition-new(vt-nav) { animation: none; }
-    /* A league switch on a tab that doesn't show the league (the Dashboard, the Scoreboard, the Guide, Settings): the page
-       holds still and only the name rolls (owner's choice, improvements F22). The old picture is hidden at once and the new
-       page shows without a fade. */
-    html[data-vt="league"][data-vt-still]::view-transition-old(root) { animation: none; opacity: 0; }
-    html[data-vt="league"][data-vt-still]::view-transition-new(root) { animation: none; }
-
-    html[data-vt="league"]::view-transition-old(vt-league-name) { animation-name: vt-out-up; }
-    html[data-vt="league"]::view-transition-new(vt-league-name) { animation-name: vt-in-up; }
-    /* The name is small and moves: the fast spatial spring. */
-    html[data-vt="league"]::view-transition-group(vt-league-name),
-    html[data-vt="league"]::view-transition-old(vt-league-name),
-    html[data-vt="league"]::view-transition-new(vt-league-name) {
-        animation-duration: var(--motion-spatial-fast-ms);
-        animation-timing-function: var(--motion-spatial-fast);
-    }
 
     /* League Command Center cards (js/mls/render/leagueCards.js names each one while a "cards" transition runs):
        a card that folds or unfolds changes height in place, and the cards below or around it move to their new
@@ -2720,8 +2689,13 @@ button.pos-filter {
 @keyframes vt-in-left { from { transform: translateX(calc(-1 * var(--vt-shift))); opacity: 0; } }
 @keyframes vt-fade-out { 0% { opacity: 1; } 60%, 100% { opacity: 0; } }
 @keyframes vt-fade-in-rise { 0%, 25% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: none; } }
-@keyframes vt-out-up { to { transform: translateY(-40%); opacity: 0; } }
-@keyframes vt-in-up { from { transform: translateY(40%); opacity: 0; } }
+/* The header's league name on a switch you make (improvements F22; js/shared/ui/viewTransition.js, rollText): the old
+   name leaves upward as the new one comes in from below, on the fast spatial spring (it's small and moves). `translate`,
+   so the label's own centring transform stays. The script adds the classes only without Reduce Motion. */
+.header-picker-label.is-rolling-in { animation: name-in-up var(--motion-spatial-fast-ms) var(--motion-spatial-fast) both; }
+.header-picker-label.is-rolling-out { animation: name-out-up var(--motion-spatial-fast-ms) var(--motion-spatial-fast) both; }
+@keyframes name-out-up { to { translate: 0 -40%; opacity: 0; } }
+@keyframes name-in-up { from { translate: 0 40%; opacity: 0; } }
 
 /* The tab bar's marker (js/shared/ui/viewTransition.js, placeTabMarker): a short green bar along the top of the
    active tab. */

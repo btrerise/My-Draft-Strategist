@@ -333,8 +333,8 @@ const clickActions = {
 };
 
 const changeActions = {
-    // The drop-down already shows the new league; put the old one back for the transition's first picture
-    // (switchActiveLeague sets the new one again), so the league name changes with the page.
+    // The drop-down already shows the new league; put the old one back (switchActiveLeague sets the new one again and
+    // rolls the header's name from the old league's, improvements F22).
     selectActiveLeague() { const id = this.value; if (State.activeLeagueId) this.value = State.activeLeagueId; switchActiveLeague(id, { animate: true }); },
     onRankingSetSelectChange() { onRankingSetSelectChange(this.dataset.type, this); },
     onSeasonSetChange() { onSeasonSetChange(this); },

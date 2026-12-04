@@ -1657,40 +1657,38 @@ change (Guide item, legend line); CI re-takes them (`update-screenshots.yml`, na
 
 ## F22 — Switching leagues: only what belongs to the league changes
 
-**Found.** The header and the tab bar already held still (S16 names them during a transition); what read as a redraw
-was the whole tab fading out and rising back in, Dashboard included, where only the active card's green edge changes.
-Underneath, every switch ran `renderLeagueManager`, redrawing the hidden Dashboard, Settings' league lists and the
-whole Scoreboard (~3,300 elements; the Scoreboard twice on Lineup). Measured with the new
-`npm run perf:leagues` (21 leagues, 4x CPU); numbers in performance.md (to the new frame, phone: Dashboard 124 → 53 ms,
-Lineup 126 → 100, Guide 102 → 49; desktop: Dashboard 180 → 46, Lineup 194 → 92).
+**Found.** The header and the tab bar already held still (S16 names them during a view transition); what read as a
+redraw was the whole tab fading out and rising back in, Dashboard included. Every switch also ran `renderLeagueManager`,
+redrawing the hidden Dashboard, Settings' league lists and the whole Scoreboard (~3,300 elements; the Scoreboard twice
+on Lineup). Measured with the new `npm run perf:leagues` (21 leagues, 4x CPU; performance.md).
 
-**Owner's decisions** (recordings of a, b, c on Lineup and the Dashboard, phone and desktop, 2026-12-04):
-1. **(b):** no fade on tabs where nothing shows the league (Dashboard, Scoreboard, Guide, Settings): only the name
-   rolls. Lineup, Roster and Scout keep S16's fade (M18's 300 ms values unchanged).
-2. **Both redraw cuts** (below).
+**Owner's decisions.** Round 1 (recordings of a / b / c): (b), no fade where nothing shows the league, and both redraw
+cuts. Round 2, after a review as a user found that **a view transition swallows taps** (the browser sends them to the
+page as a whole while one runs: 4 quick taps on › moved 2 leagues, on main too since S16) and that the fade makes
+flipping through leagues to compare harder: Material's guidance (fade through, its "switching mailboxes" example) and
+two recordings, (1) instant + name roll, (2) fade through without a view transition. **Chosen: (1).**
 
-**User-visible effect.** On the Dashboard, Scoreboard, Guide and Settings a switch leaves the page still: the name rolls
-up and the green edge jumps to the new card. Header and tab bar no longer crossfade (identical pictures before, so
-nothing visible). Switches are about twice as fast with many leagues. Reduce Motion and browsers without View
-Transitions: unchanged (instant).
+**User-visible effect.** A switch you make changes the content at once on every tab; only the header's name rolls up
+(350 ms, fast spatial spring) and on the Dashboard the green edge jumps. Every tap on the arrows counts. Faster with many
+leagues (phone, to the new frame: Dashboard 124 → 33 ms, Lineup 126 → 80). Reduce Motion and browsers without View
+Transitions: instant, no roll (as before).
 
 **What changed.**
-- `viewTransition.js`: `still` option → `data-vt-still`. `css/base.css` (VIEW TRANSITIONS): with it, root isn't
-  animated; on any league switch, `vt-header` / `vt-nav` show their new picture without a crossfade.
-- `leagues/sync.js`: `switchActiveLeague` sets `still` on the four tabs (`LEAGUE_FREE_TABS`). A switch you make
-  (`animate`) no longer calls `renderLeagueManager`; it calls `markActiveLeagueCard` while the Dashboard shows (showing
-  it redraws the cards anyway). Switches from code (Sync All, Optimize All, adding a league) still redraw in full.
-- `render/leagueCards.js`: the active mark (`is-active`, `aria-current`) is set by `markActiveLeagueCard`, not in the
-  cards' HTML, so S17's "unchanged cards are kept" holds across switches.
-- `week/thisWeek.js`: `renderThisWeek` draws the Scoreboard (and the Final-week ask) only while it shows; opening it
-  draws it, also while a load is under way. Redraws skipped: the Dashboard (except the mark), Settings' Competing /
-  Paid lists, the hidden Scoreboard. Kept: the open tab's own work, the matchup strip, the rankings headers.
-- Tools: `tests/tools/league-switch.tool.mjs`, `perf-helpers.mjs` (shared with `tab-switch`), `npm run perf:leagues`.
-  `PERF_REF` now routes on the context: a page route missed the service worker's requests, so it measured the
-  working tree (performance.md).
+- `viewTransition.js`: `rollText(el, oldText)` (the name: a copy with the old text rolls out, a fresh copy of the label
+  rolls in, classes `.is-rolling-out` / `.is-rolling-in`, keyframes `name-out-up` / `name-in-up` in base.css on
+  `translate`). The "league" kind and its CSS are gone.
+- `leagues/sync.js`: `switchActiveLeague` is synchronous (still returns a resolved promise). A switch you make doesn't
+  call `renderLeagueManager`; it calls `markActiveLeagueCard` while the Dashboard shows. Switches from code (Sync All,
+  Optimize All, adding a league) still redraw in full.
+- `render/leagueCards.js`: `markActiveLeagueCard` sets `is-active` / `aria-current`, out of the cards' HTML, so S17's
+  "unchanged cards are kept" holds across switches.
+- `week/thisWeek.js`: the Scoreboard (and the Final-week ask) is drawn only while it shows; opening it draws it, also
+  mid-load.
+- Tools: `tests/tools/league-switch.tool.mjs`, `perf-helpers.mjs` (shared with `tab-switch`). `PERF_REF` now routes on
+  the context: a page route missed the service worker's requests, so it measured the working tree.
 
-**Tests.** `tests/league-switch.spec.mjs` (which pictures animate on each tab, what's kept, the mark, Reduce Motion).
-Screenshots: main and the branch rendered here are pixel-identical (all 48); none re-taken.
+**Tests.** `tests/league-switch.spec.mjs`: per tab, no view transition and only the name's two animations; quick taps
+(fails on main); hidden Dashboard / Scoreboard kept until shown; the mark; Reduce Motion. `view-transitions.spec`'s
+league test now expects no transition. Screenshots: pixel-identical to main (all 48), none re-taken.
 
 **Left over.** Nothing.
-

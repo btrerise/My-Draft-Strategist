@@ -239,10 +239,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
-- **Switching leagues no longer redraws the whole page.** On the Dashboard, the Scoreboard, the Guide and Settings,
-  where nothing depends on the league, the page holds still: only the league's name rolls up in the header and, on the
-  Dashboard, the green edge moves to the new league's card. Lineup, Roster and Scout still fade to the new league. The
-  header and the tab bar never move. A switch is quicker too: with many leagues, about twice as fast on a slow phone.
+- **Switching leagues is instant again, and quick taps count.** The page no longer fades out and back in: the new
+  league's content shows at once on every tab, and only the league's name rolls up in the header (on the Dashboard,
+  the green edge moves to the new league's card). Tapping the ‹ › arrows quickly to flip through leagues now moves one
+  league per tap; before, a tap during the fade was lost. With many leagues a switch is also about twice as fast.
 - **The Final Window's optimal stat lines.** Each open matchup's card now says, in football terms and in that league's
   own scoring, the full-game line that flips it for each live player, with everyone else at his projection. Each
   player's name line says what he must do ("Derrick Henry needs", "Lamar Jackson keep him under"); under it, the row
