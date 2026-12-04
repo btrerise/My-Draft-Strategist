@@ -20,7 +20,7 @@ import { clearLeagueScopedResults } from './scoutResults.js';
 import { renderManualAddLog, setManualAddMsg } from './addPlayer.js';
 import { isManualLeague } from './manualInjuries.js';
 import { runScout } from '../scout/engine.js';
-import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, markActiveLeagueCard, refreshTopAvailable, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
+import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, markActiveLeagueCard, refreshTopAvailable, revealActiveLeagueCard, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { applyMarketSettingsToUI } from '../settings.js';
 import { waiverSettingsFrom } from '../scout/waiverStatus.js';
@@ -278,7 +278,10 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         // Dashboard here also redrew the hidden Scoreboard and Settings' league lists on every switch (improvements
         // F22). Sync All, Optimize All, adding a league and the rest change more than the active league: a full redraw.
         if (!ownSwitch) renderLeagueManager();
-        else if (document.getElementById('setupTab')?.classList.contains('active')) markActiveLeagueCard();
+        else if (document.getElementById('setupTab')?.classList.contains('active')) {
+            markActiveLeagueCard();
+            revealActiveLeagueCard({ smooth: true }); // the new league's card, if it's off screen (F22)
+        }
 
         // HYDRATION: Unpack rankings for this specific league. Priority: named set assignment,
         // then legacy per-league data (from before named ranking sets existed), then empty --

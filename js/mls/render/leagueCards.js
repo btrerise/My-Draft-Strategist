@@ -231,6 +231,25 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         }
     }
 
+    // Brings the active league's card into view when its name row isn't on screen, clear of the sticky header and of the
+    // bottom tab bar on phones and tablets (improvements F22, owner's choice): after a switch made on the Dashboard (the
+    // header's arrows or drop-down; `smooth`), and on coming back to the Dashboard when the league changed while it was
+    // hidden. Its top lands under the header (html's scroll-padding-top). Reduce Motion: no smooth scroll.
+    export function revealActiveLeagueCard({ smooth = false } = {}) {
+        const card = document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${CSS.escape(String(State.activeLeagueId))}"]`);
+        const row = card && card.querySelector('.mls-lc-name-btn');
+        if (!row || !row.offsetParent) return;
+        const header = document.querySelector('.header');
+        const bar = document.querySelector('.nav-bar');
+        const top = header ? header.getBoundingClientRect().bottom : 0;
+        const barRect = bar ? bar.getBoundingClientRect() : null;
+        const bottom = barRect && barRect.top > window.innerHeight / 2 ? barRect.top : window.innerHeight;
+        const r = row.getBoundingClientRect();
+        if (r.top >= top && r.bottom <= bottom) return;
+        const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        card.scrollIntoView({ block: 'start', behavior: smooth && !still ? 'smooth' : 'auto' });
+    }
+
     // The Command Center's league list, the strip above it, and the toolbar. Called by renderLeagueManager
     // (leagues/sync.js) on every Dashboard render, after a lineup render while the Dashboard shows, sync, switch,
     // reorder and delete.

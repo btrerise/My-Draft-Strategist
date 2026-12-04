@@ -148,4 +148,80 @@ test.describe('A league switch changes only what belongs to the league', () => {
         }
         await expectClean(page, state);
     });
+
+    // Coming back to the Dashboard (owner, F22): where you left it, or at the active league's card when the league
+    // changed meanwhile and its card is off screen. The cards are made tall so the last one is below the fold at every
+    // size (the test's own style).
+    async function tallDashboard(page) {
+        await addLeagues(page, [[SECOND_LEAGUE_ID, 'Second League'], [THIRD_LEAGUE_ID, 'Third League']]);
+        await page.addStyleTag({ content: '#leagueCards > .mls-lc-card { min-height: 900px; }' });
+        await showTab(page, 'setup');
+    }
+    const lastCardName = (page) => page.locator(`#leagueCards > .mls-lc-card[data-league-id="${THIRD_LEAGUE_ID}"] .mls-lc-name-btn`);
+    const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
+    // Waits for a smooth scroll to finish (the same position over a few frames).
+    const scrollSettled = (page) => page.evaluate(async () => {
+        let last = -1, same = 0;
+        while (same < 5) { await new Promise(r => requestAnimationFrame(r)); same = scrollY === last ? same + 1 : 0; last = scrollY; }
+    });
+
+    // Where a card's name is on screen (its top, in the window): "where you left it" means the same thing in the same place
+    // (the browser's scroll anchoring keeps it there when a section above fills in after the Dashboard shows).
+    const nameTop = (page, id) => page.evaluate((i) => Math.round(document.querySelector(
+        `#leagueCards > .mls-lc-card[data-league-id="${i}"] .mls-lc-name-btn`).getBoundingClientRect().top), id);
+
+    test('back on the Dashboard from another tab: where you left it', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await tallDashboard(page);
+        await page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID);
+        await scrollSettled(page);
+        await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`).scrollIntoView(), SECOND_LEAGUE_ID);
+        const before = await nameTop(page, SECOND_LEAGUE_ID);
+        await showTab(page, 'lineup');
+        expect(await scrollY(page)).toBe(0); // other tabs still start at the top
+        await showTab(page, 'setup');
+        await expect.poll(() => nameTop(page, SECOND_LEAGUE_ID)).toBe(before);
+        expect(await scrollY(page)).toBeGreaterThan(0);
+        // Tapping the Dashboard while on it still goes to the top.
+        await showTab(page, 'setup');
+        expect(await scrollY(page)).toBe(0);
+        await expectClean(page, state);
+    });
+
+    test('back on the Dashboard after switching league elsewhere: the new league\'s card comes into view', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await tallDashboard(page);
+        await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await showTab(page, 'lineup');
+        await page.selectOption('#headerLeagueSelect', THIRD_LEAGUE_ID);
+        await showTab(page, 'setup');
+        await expect(lastCardName(page)).toBeInViewport();
+        // Its name is under the sticky header, not behind it.
+        const [nameTop, headerBottom] = await page.evaluate((id) => [
+            document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"] .mls-lc-name-btn`).getBoundingClientRect().top,
+            document.querySelector('.header').getBoundingClientRect().bottom,
+        ], THIRD_LEAGUE_ID);
+        expect(nameTop).toBeGreaterThanOrEqual(headerBottom);
+        await expectClean(page, state);
+    });
+
+    test('a switch made on the Dashboard brings the new league\'s card into view; one on screen doesn\'t scroll', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await tallDashboard(page);
+        await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(lastCardName(page)).not.toBeInViewport();
+        await page.selectOption('#headerLeagueSelect', THIRD_LEAGUE_ID);
+        await expect(lastCardName(page)).toBeInViewport(); // smooth, so polled
+        await scrollSettled(page);
+        // A card's name tapped where it is, on screen: nothing moves. (A click from code: Playwright's would scroll first.)
+        await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`).scrollIntoView(), SECOND_LEAGUE_ID);
+        const y = await scrollY(page);
+        await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"] .mls-lc-name-btn`).click(), SECOND_LEAGUE_ID);
+        await expect(page.locator('#headerLeagueSelect')).toHaveValue(SECOND_LEAGUE_ID);
+        await page.waitForTimeout(300);
+        expect(await scrollY(page)).toBe(y);
+        await expectClean(page, state);
+    });
 });
