@@ -2,6 +2,7 @@
 // Pure: no DOM, no network. What each player you drafted cost, in his own position's terms, against where he finished.
 //   Cost: his position rank among the picks of that draft when he went (the 3rd RB taken is RB3), averaged over the leagues
 //   where you drafted him. Finish: his rank by points per game among every player at his position with enough games.
+//   Fell short = the same gap the other way, from first-half picks only, and finishing below the tier (TIER) he was taken in.
 //   Steal = cost rank - finish rank, finishing inside STARTABLE for his position (RB3 who finished RB14 is -11; RB30 who finished RB12 is +18).
 // Only QB, RB, WR and TE. Keeper picks and auction drafts are left out by the caller (an auction's pick number isn't a price).
 // Players under the games minimum get no finish rank; the ones you drafted early are listed as missed time instead.
@@ -9,6 +10,8 @@ export const POSITIONS = ['QB', 'RB', 'WR', 'TE'];
 export const MIN_GAP = 3;            // a steal or a fall-short is at least this many spots
 // A steal has to finish where it helps you: inside this many at his position (a late pick who climbed to RB40 isn't one).
 export const STARTABLE = { QB: 12, RB: 24, WR: 30, TE: 12 };
+// A fall-short has to finish below the tier he was taken in (blocks of 12: RB1 to RB12, RB13 to RB24, ...): a WR1 who finished WR7 hasn't.
+export const TIER = 12;
 export const MIN_GAMES_FLOOR = 4;
 export const MIN_GAMES_SHARE = 0.5;
 // Half of the weeks played, at least four, so a 14-week regular season asks for seven.
@@ -68,7 +71,7 @@ export function buildDraftValue({ weeks, drafts, posOf, nameOf }) {
         const all = row(g.picks);
         if (all.gap >= MIN_GAP && f.rank <= STARTABLE[g.pos]) steals.push(all);
         // A late pick that flopped cost you little: only the early rounds (the first half of each draft) count against him.
-        if (early.length) { const e = row(early); if (e.gap <= -MIN_GAP) fellShort.push(e); }
+        if (early.length) { const e = row(early); if (e.gap <= -MIN_GAP && e.finish > Math.ceil(Math.round(e.drafted) / TIER) * TIER) fellShort.push(e); }
     });
     steals.sort((a, b) => b.gap - a.gap || a.name.localeCompare(b.name));
     fellShort.sort((a, b) => a.gap - b.gap || a.name.localeCompare(b.name));

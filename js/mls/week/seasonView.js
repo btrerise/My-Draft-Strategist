@@ -19,6 +19,7 @@ const FRESH_MS = 2 * 60 * 1000;
 const ROWS = 5;
 const PAGE = 10;
 const NAMES = 3;
+const EXTRA_START = { costly: NAMES, decisive: NAMES, missed: NAMES };   // the lists under the tables start at three
 const MODES = [['week', 'Week'], ['season', 'Season'], ['playoffs', 'Playoffs']];
 const TITLES = { season: 'Season', playoffs: 'Playoffs' };
 
@@ -45,7 +46,7 @@ export function createSeasonView(host) {
         failed: new Set(),   // `${leagueId}|${week}`
         pts: new Map(),      // week -> { playerId: { pts_half_ppr, pts_ppr, pts_std } }, null when the week's stats didn't load
         drafts: new Map(),   // leagueId -> { rounds, picks } for a finished snake draft of this season, null when there's none to use
-        shown: { mvp: ROWS, lvp: ROWS, bb: ROWS, rock: ROWS, steal: ROWS, short: ROWS },   // rows showing in each table: five, then ten more at a time
+        shown: { mvp: ROWS, lvp: ROWS, bb: ROWS, rock: ROWS, steal: ROWS, short: ROWS, ...EXTRA_START },   // rows showing in each table: five, then ten more at a time
         total: {},
         open: new Set(),     // player ids whose league breakdown is open
     };
@@ -222,7 +223,7 @@ export function createSeasonView(host) {
         ? `Boomed in ${r.boomWeeks} of ${plural(r.startedWeekCount, 'started week')}, across ${plural(r.boomLeagues, 'league')}`
         : which === 'lvp' ? `Busted in ${r.bustWeeks} of ${plural(r.startedWeekCount, 'started week')}, across ${plural(r.bustLeagues, 'league')}`
             : which === 'rock' ? `${r.bustWeeks ? `Busted in ${r.bustWeeks} of` : 'Never busted in'} ${plural(r.startedWeekCount, 'started week')}, across ${plural(r.startedLeagues, 'league')}`
-            : which === 'steal' || which === 'short' ? `Drafted ${r.picks.length > 1 ? `as ${r.pos}${Math.round(r.drafted)} on average` : `as ${r.pos}${r.drafted}`}, finished ${r.pos}${r.finish} of ${r.of}${r.picks.length > 1 ? `, across ${plural(r.picks.length, 'league')}` : ''}`
+            : which === 'steal' || which === 'short' ? `Drafted ${r.picks.length > 1 ? `around ${r.pos}${Math.round(r.drafted)}` : `as ${r.pos}${r.drafted}`}, finished ${r.pos}${r.finish}${r.picks.length > 1 ? ` (${plural(r.picks.length, 'league')})` : ''}`
             : `Boomed in ${plural(r.boomWeeks, 'week')}, busted in ${r.bustWeeks}, across ${plural(r.leagues.filter(d => d.boomWeeks.length || d.bustWeeks.length).length, 'league')}`;
     // Where he did it: each league with the weeks, then what the rest was.
     function detail(r, which) {
@@ -264,9 +265,12 @@ export function createSeasonView(host) {
         if (r.biggestBoom) picks.push(pick('is-boom', 'Biggest boom', r.biggestBoom, `${fmt(r.biggestBoom.points)} points in week ${r.biggestBoom.week}`));
         return picks.length ? `<div class="mls-season-strip">${picks.join('')}</div>` : '';
     }
-    function extra(title, note, items) {
-        const shown = items.slice(0, NAMES).map(i => `<li>${i}</li>`).join('');
-        const more = items.length > NAMES ? `<li class="mls-recap-more">and ${items.length - NAMES} more</li>` : '';
+    function extra(title, note, items, list) {
+        st.total[list] = items.length;
+        const n = st.shown[list];
+        const shown = items.slice(0, n).map(i => `<li>${i}</li>`).join('');
+        const left = items.length - n;
+        const more = items.length > NAMES ? `<li class="mls-recap-more"><button type="button" class="btn-bare mls-week-show-all" data-action="showAllSeason" data-list="${list}" data-focus-key="more|season-${list}" aria-expanded="${left <= 0}">${left > 0 ? `Show ${Math.min(PAGE, left)} more (${left} left)` : 'Show less'}</button></li>` : '';
         return `<li><strong>${title}</strong>${note ? ` <span class="mls-recap-extra-note">${note}</span>` : ''}<ul class="mls-recap-sublist">${shown}${more}</ul></li>`;
     }
 
@@ -316,15 +320,20 @@ export function createSeasonView(host) {
             if (dv && (dv.steals.length || dv.fellShort.length)) {
                 const tipOf = (t) => `<span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${t}</span></span>`;
                 out.push(`<div class="mls-season-cols"><section class="mls-season-col" aria-label="Steals of your drafts"><div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Steals of your drafts</h4>${tipOf(`What a pick cost in his own position (the 3rd RB taken is RB3, averaged over your leagues) against where he finished by points per game among players with at least ${dv.minGames} games. <strong>Spots:</strong> cost minus finish. A steal also has to finish as a starter (top 12 QB or TE, top 24 RB, top 30 WR). Keeper picks and auction drafts are left out.`)}</div>${dv.steals.length ? table(dv.steals, 'steal') : '<p class="text-helper">No steals of three spots or more.</p>'}</section>`);
-                out.push(`<section class="mls-season-col" aria-label="Fell short"><div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Fell short</h4>${tipOf(`Picks from the first half of a draft who finished three or more spots below their cost. A later pick costs little, so it isn't listed.`)}</div>${dv.fellShort.length ? table(dv.fellShort, 'short') : '<p class="text-helper">Nobody you picked early fell short.</p>'}</section></div>`);
+                out.push(`<section class="mls-season-col" aria-label="Fell short"><div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Fell short</h4>${tipOf(`Picks from the first half of a draft who finished three or more spots below their cost and out of the tier they were taken in (RB1 to RB12, RB13 to RB24, and so on). A later pick costs little, so it isn't listed.`)}</div>${dv.fellShort.length ? table(dv.fellShort, 'short') : '<p class="text-helper">Nobody you picked early fell short.</p>'}</section></div>`);
             }
             const ex = [];
-            if (dv && dv.missed.length) ex.push(extra('Early picks who missed time', `under ${dv.minGames} games, so not ranked`,
-                dv.missed.map(x => `${escapeHtml(x.name)} <span class="mls-week-pos">${escapeHtml(x.pos)}</span> ${plural(x.games, 'game')} <span class="mls-recap-league">· ${plural(x.picks.length, 'league')}</span>`)));
             if (r.costly.length) ex.push(extra(kind === 'playoffs' ? 'Benchings that cost you a playoff game' : 'Benchings that cost you a game', 'a loss by less than the benching gave up',
-                r.costly.map(c => `${escapeHtml(c.bench.name)} <span class="mls-week-pos">${escapeHtml(c.bench.pos)}</span> ${fmt(c.bench.points)} over ${escapeHtml(c.starter.name)} ${fmt(c.starter.points)}, lost by ${fmt(-c.margin)} <span class="mls-recap-league">· week ${c.week}, ${escapeHtml(c.league.name)}</span>`)));
-            if (r.decisive.length) ex.push(extra(kind === 'playoffs' ? 'Decisive starts in your playoff wins' : 'Decisive starts in your wins', 'the starter whose points above a typical start beat the winning margin',
-                r.decisive.map(d => `${escapeHtml(d.player.name)} <span class="mls-week-pos">${escapeHtml(d.player.pos)}</span> ${fmt(d.points)}, won by ${fmt(d.margin)} <span class="mls-recap-league">· week ${d.week}, ${escapeHtml(d.league.name)}</span>`)));
+                r.costly.map(c => `${escapeHtml(c.bench.name)} <span class="mls-week-pos">${escapeHtml(c.bench.pos)}</span> ${fmt(c.bench.points)} over ${escapeHtml(c.starter.name)} ${fmt(c.starter.points)}, lost by ${fmt(-c.margin)} <span class="mls-recap-league">· week ${c.week}, ${escapeHtml(c.league.name)}</span>`), 'costly'));
+            if (r.decisive.length) {
+                // One line per player: his biggest win, and how many he decided.
+                const by = new Map();
+                r.decisive.forEach(d => { const g = by.get(d.player.id) || { best: d, n: 0 }; g.n++; by.set(d.player.id, g); });
+                ex.push(extra(kind === 'playoffs' ? 'Decisive starts in your playoff wins' : 'Decisive starts in your wins', 'the starter whose points above a typical start beat the winning margin',
+                    [...by.values()].map(({ best: d, n }) => `${escapeHtml(d.player.name)} <span class="mls-week-pos">${escapeHtml(d.player.pos)}</span> ${n > 1 ? `${n} wins, best ` : ''}${fmt(d.points)}, won by ${fmt(d.margin)} <span class="mls-recap-league">· week ${d.week}, ${escapeHtml(d.league.name)}</span>`), 'decisive'));
+            }
+            if (dv && dv.missed.length) ex.push(extra('Early picks who missed time', `under ${dv.minGames} games, so not ranked`,
+                dv.missed.map(x => `${escapeHtml(x.name)} <span class="mls-week-pos">${escapeHtml(x.pos)}</span> ${plural(x.games, 'game')} <span class="mls-recap-league">· ${plural(x.picks.length, 'league')}</span>`), 'missed'));
             if (!r.scale) ex.push(`<li><strong>Week stats didn't load</strong> <span class="mls-recap-extra-note">so Boom and Bust use each league's own points until the next Refresh.</span></li>`);
             if (ex.length) out.push(`<ul class="mls-recap-extra">${ex.join('')}</ul>`);
         }
@@ -375,7 +384,7 @@ export function createSeasonView(host) {
     function setMode(mode) {
         if (!MODES.some(([m]) => m === mode) || (mode !== 'week' && !available())) return Promise.resolve();
         st.mode = mode;
-        st.shown = { mvp: ROWS, lvp: ROWS, bb: ROWS, rock: ROWS, steal: ROWS, short: ROWS };
+        st.shown = { mvp: ROWS, lvp: ROWS, bb: ROWS, rock: ROWS, steal: ROWS, short: ROWS, ...EXTRA_START };
         st.open.clear();
         host.redraw();
         return mode === 'week' ? Promise.resolve() : run(mode, false);
@@ -389,7 +398,7 @@ export function createSeasonView(host) {
         toggleOpen(key) { if (st.open.has(key)) st.open.delete(key); else st.open.add(key); host.redraw(); },
         toggleAll(list) {
             if (!(list in st.shown)) return;
-            st.shown[list] = st.shown[list] >= (st.total[list] || 0) ? ROWS : st.shown[list] + PAGE;
+            st.shown[list] = st.shown[list] >= (st.total[list] || 0) ? (EXTRA_START[list] || ROWS) : st.shown[list] + PAGE;
             host.redraw();
         },
         loading: () => !!st.loading,
