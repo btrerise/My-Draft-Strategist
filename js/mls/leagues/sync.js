@@ -20,7 +20,7 @@ import { clearLeagueScopedResults } from './scoutResults.js';
 import { renderManualAddLog, setManualAddMsg } from './addPlayer.js';
 import { isManualLeague } from './manualInjuries.js';
 import { runScout } from '../scout/engine.js';
-import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, refreshTopAvailable, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
+import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, markActiveLeagueCard, refreshTopAvailable, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { applyMarketSettingsToUI } from '../settings.js';
 import { waiverSettingsFrom } from '../scout/waiverStatus.js';
@@ -255,12 +255,18 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
     // Scout result) fades to the new league where the browser can (improvements S16); the DOM then
     // changes a frame later, and the returned promise resolves once it has. Every other caller (Sync
     // All, Optimize All, adding a league, the Dashboard's buttons that also change tab) switches at once.
+    const LEAGUE_FREE_TABS = ['setupTab', 'scoreboardTab', 'guideTab', 'settingsTab'];
     export const switchActiveLeague = function(leagueId, { animate = false } = {}) {
         if (!leagueId) return Promise.resolve();
-        return withViewTransition(() => applyActiveLeague(leagueId), { kind: 'league', instant: !animate });
+        // On a tab where nothing shows the league, only the header's name rolls up and the page holds still (owner's
+        // choice, improvements F22): the Dashboard (its active card's green edge just moves), the Scoreboard, the Guide
+        // and Settings. Lineup, Roster and Scout fade to the new league.
+        const tab = document.querySelector('.tab-content.active')?.id;
+        const still = LEAGUE_FREE_TABS.includes(tab);
+        return withViewTransition(() => applyActiveLeague(leagueId, { ownSwitch: animate }), { kind: 'league', still, instant: !animate });
     };
 
-    function applyActiveLeague(leagueId) {
+    function applyActiveLeague(leagueId, { ownSwitch = false } = {}) {
         State.activeLeagueId = leagueId;
         localStorage.setItem(KEYS.mls.activeLeague, State.activeLeagueId);
         
@@ -268,8 +274,14 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         const headerSelect = document.getElementById('headerLeagueSelect');
         if (headerSelect && headerSelect.value !== leagueId) headerSelect.value = leagueId;
         syncHeaderLeagueLabel();
-        if (typeof renderLeagueManager === 'function') renderLeagueManager();
-        
+        // A switch you make yourself: the Dashboard shows which league is active (its card's green edge), and nothing
+        // else on it, on the Scoreboard, in Settings or in the Guide depends on it. So that mark moves, and only while
+        // the Dashboard shows: showing it redraws the cards anyway (showTab's refreshLeagueDropdown). Redrawing the whole
+        // Dashboard here also redrew the hidden Scoreboard and Settings' league lists on every switch (improvements
+        // F22). Sync All, Optimize All, adding a league and the rest change more than the active league: a full redraw.
+        if (!ownSwitch) renderLeagueManager();
+        else if (document.getElementById('setupTab')?.classList.contains('active')) markActiveLeagueCard();
+
         // HYDRATION: Unpack rankings for this specific league. Priority: named set assignment,
         // then legacy per-league data (from before named ranking sets existed), then empty --
         // deliberately NOT falling back to the global flat key anymore. That fallback used to

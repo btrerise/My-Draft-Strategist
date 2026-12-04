@@ -404,7 +404,8 @@ export function refreshThisWeek({ force = false } = {}) {
     const leagues = (State.leagues || []).filter(isSleeperLeague);
     const { week, season, other: isOther, past } = weekCtx();
     if (!leagues.length || week == null) { renderThisWeek(); return Promise.resolve(); }
-    if (view.loading) return view.loading;
+    // Opening the Scoreboard while a load is under way draws it from what's loaded (it isn't drawn while hidden, F22).
+    if (view.loading) { if (onScoreboard()) renderThisWeek(); return view.loading; }
     // Loaded in the last 2 minutes, and every league has the week's matchups (or failed then): just redraw. A league
     // added since is fetched. Each week keeps its own 2 minutes (S28), so stepping back and forth doesn't fetch again.
     const load = view.loads.get(week);
@@ -803,10 +804,14 @@ function tileOrder(rows, started, final, ctx) {
 
 // The Scoreboard draws the week chosen with its arrows; the Dashboard's line and the Lineup strip stay on this week
 // (S28, the owner's choice), so they get their own model when the two differ.
+// The Scoreboard itself is drawn only while it shows (improvements F22): showing it draws it (showTab's refreshThisWeek),
+// and redrawing it hidden, about 2,000 elements, was most of what a Lineup render or a league switch rewrote.
 export function renderThisWeek() {
     const m = buildModel();
-    renderScoreboard(m);
-    syncSupportAsk(m);
+    if (onScoreboard()) {
+        renderScoreboard(m);
+        syncSupportAsk(m);
+    }
     const home = m.ctx.chosen ? buildModel(weekCtx({ scoreboard: false })) : m;
     renderSummaryLine(home);
     renderMatchupStrip(home);

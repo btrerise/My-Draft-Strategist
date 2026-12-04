@@ -248,3 +248,32 @@ Preview `188a0a73` (everything above, including the marker and start-up request 
 - **`/`:** no forced reflow listed any more (both of ours fixed). Largest paint is still the draft drop-down (render delay
   2,230 ms, filled in by the script; left, see follow-ups).
 - PageSpeed's numbers vary from run to run (the same build can move a few points), so compare trends, not single points.
+
+## League switches (improvements F22, 2026-12-04)
+
+`cd tests && npm run perf:leagues` (`tests/tools/league-switch.tool.mjs`): the same 21 leagues at 4x CPU; on each tab the
+header's arrow is pressed 5 times (`switchActiveLeague` with `animate`). Columns: tap to the first frame after the
+update (ms), the longest task, all long tasks, tap to the transition's end, and the elements each switch added, by tab.
+Medians; before is main at 08d6df6, after is this branch, measured back to back in one container (runs vary ±20 ms).
+
+| Tab (phone) | Before: new frame | longest task | elements added | After: new frame | longest task | elements added |
+|---|---|---|---|---|---|---|
+| Dashboard | 124 | 83 | 4,980 | 53 | 0 | 22 |
+| Roster | 129 | 72 | 3,975 | 93 | 0 | 647 |
+| Lineup | 126 | 88 | 5,837 | 100 | 64 | 533 |
+| Scoreboard | 123 | 60 | 3,350 | 49 | 0 | 22 |
+| Scout | 97 | 56 | 3,359 | 69 | 0 | 29 |
+| Guide | 102 | 57 | 3,350 | 49 | 0 | 22 |
+| Settings | 85 | 0 | 3,350 | 55 | 0 | 22 |
+
+Desktop (1280px), new frame before → after: Dashboard 180 → 46, Roster 115 → 83, Lineup 194 → 92, Scoreboard 113 → 44,
+Scout 114 → 73, Guide 98 → 62, Settings 83 → 49. Every switch used to redraw the hidden Dashboard (1,270–1,629
+elements), Settings' league lists (84) and the hidden Scoreboard (1,968; twice on Lineup); now each tab redraws only
+its own league-dependent parts. Tap to the transition's end stays ~450–600 ms (the 300 ms fade plus the frames
+around it; on the four still tabs only the name's roll plays).
+
+**`PERF_REF` before F22 measured the working tree.** The tools' route for the ref was a page route; the service worker
+fetches its precache itself and then serves every reload, so those requests never reached it. It's a context route now
+(`tests/tools/perf-helpers.mjs`), checked: with it, `PERF_REF=origin/main` shows main's redraws. Any earlier "main"
+column made with `PERF_REF` (not with main checked out) may have measured the working tree; S17's entry doesn't say
+which way its main numbers were taken.

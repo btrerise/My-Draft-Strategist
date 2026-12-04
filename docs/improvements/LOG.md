@@ -119,6 +119,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 - S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
 - S37 | LOG.md | S37 — Monday Night Miracle: the stat lines you need
+- F22 | LOG.md | F22 — Switching leagues: only what belongs to the league changes
 
 ## F23 — The flash when tapping things on phones
 
@@ -1653,3 +1654,43 @@ score, stats failing, a seven-player night, Sunday night with a Best Ball Monday
 change (Guide item, legend line); CI re-takes them (`update-screenshots.yml`, named in the commit message).
 
 **Left over.** The rest of a game keeps his projected mix; the QB link is linear (no QB yardage bonuses).
+
+## F22 — Switching leagues: only what belongs to the league changes
+
+**Found.** The header and the tab bar already held still (S16 names them during a transition); what read as a redraw
+was the whole tab fading out and rising back in, Dashboard included, where only the active card's green edge changes.
+Underneath, every switch ran `renderLeagueManager`, redrawing the hidden Dashboard, Settings' league lists and the
+whole Scoreboard (~3,300 elements; the Scoreboard twice on Lineup). Measured with the new
+`npm run perf:leagues` (21 leagues, 4x CPU); numbers in performance.md (to the new frame, phone: Dashboard 124 → 53 ms,
+Lineup 126 → 100, Guide 102 → 49; desktop: Dashboard 180 → 46, Lineup 194 → 92).
+
+**Owner's decisions** (recordings of a, b, c on Lineup and the Dashboard, phone and desktop, 2026-12-04):
+1. **(b):** no fade on tabs where nothing shows the league (Dashboard, Scoreboard, Guide, Settings): only the name
+   rolls. Lineup, Roster and Scout keep S16's fade (M18's 300 ms values unchanged).
+2. **Both redraw cuts** (below).
+
+**User-visible effect.** On the Dashboard, Scoreboard, Guide and Settings a switch leaves the page still: the name rolls
+up and the green edge jumps to the new card. Header and tab bar no longer crossfade (identical pictures before, so
+nothing visible). Switches are about twice as fast with many leagues. Reduce Motion and browsers without View
+Transitions: unchanged (instant).
+
+**What changed.**
+- `viewTransition.js`: `still` option → `data-vt-still`. `css/base.css` (VIEW TRANSITIONS): with it, root isn't
+  animated; on any league switch, `vt-header` / `vt-nav` show their new picture without a crossfade.
+- `leagues/sync.js`: `switchActiveLeague` sets `still` on the four tabs (`LEAGUE_FREE_TABS`). A switch you make
+  (`animate`) no longer calls `renderLeagueManager`; it calls `markActiveLeagueCard` while the Dashboard shows (showing
+  it redraws the cards anyway). Switches from code (Sync All, Optimize All, adding a league) still redraw in full.
+- `render/leagueCards.js`: the active mark (`is-active`, `aria-current`) is set by `markActiveLeagueCard`, not in the
+  cards' HTML, so S17's "unchanged cards are kept" holds across switches.
+- `week/thisWeek.js`: `renderThisWeek` draws the Scoreboard (and the Final-week ask) only while it shows; opening it
+  draws it, also while a load is under way. Redraws skipped: the Dashboard (except the mark), Settings' Competing /
+  Paid lists, the hidden Scoreboard. Kept: the open tab's own work, the matchup strip, the rankings headers.
+- Tools: `tests/tools/league-switch.tool.mjs`, `perf-helpers.mjs` (shared with `tab-switch`), `npm run perf:leagues`.
+  `PERF_REF` now routes on the context: a page route missed the service worker's requests, so it measured the
+  working tree (performance.md).
+
+**Tests.** `tests/league-switch.spec.mjs` (which pictures animate on each tab, what's kept, the mark, Reduce Motion).
+Screenshots: main and the branch rendered here are pixel-identical (all 48); none re-taken.
+
+**Left over.** Nothing.
+

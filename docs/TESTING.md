@@ -37,6 +37,7 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 | `npm run pxdiff` | pixel comparison of PNG folders, or of repeated screenshot runs | no, opt-in |
 | `npm run perf` | Lighthouse load numbers for the three pages, PageSpeed's mobile setup (~15 s a run) | no, opt-in |
 | `npm run perf:tabs` | tab-switch timing with 21 leagues on a 4x-slowed CPU | no, opt-in |
+| `npm run perf:leagues` | league-switch timing on each tab, and what a switch rewrites, the same way | no, opt-in |
 | `npm run og-images` | redraws the link-preview PNGs (`images/og-*-N.png`, improvements K3; see the tool's header) | no, opt-in |
 
 - **CI:** `.github/workflows/check.yml` runs `npm run check` on every pull request and every push to `main`
@@ -244,7 +245,9 @@ shot and S10 took four runs for 14.)
   `--root <dir>` measures something other than the working tree; `--server`, `--visit`, `--pages` and `--runs` narrow
   it. Prints the median per page. **`npm run perf:tabs`** (`tests/tools/tab-switch.tool.mjs`): the fixture league cloned
   to 21, the CPU slowed 4x, each tab switch timed five times; `PERF_REF=<ref>` for another commit, `PERF_PROFILE=1` for
-  the functions that took the time. Both are how `docs/improvements/performance.md` was measured: rerun them the same
+  the functions that took the time. **`npm run perf:leagues`** (`tests/tools/league-switch.tool.mjs`, improvements F22):
+  the same setup, the header's arrow on each tab five times, with the elements each switch adds by tab (what it
+  redrew); same variables. The tools share `tests/tools/perf-helpers.mjs`. All three are how `docs/improvements/performance.md` was measured: rerun them the same
   way for a before/after.
 - **Backup timing** (`tests/tools/backup-perf.tool.mjs`, improvements F25): `PERF_BACKUP=<a Lineup Strategist backup
   file> npx playwright test -c tools/playwright.config.mjs backup-perf --project phone` loads that backup, slows the CPU 4x

@@ -2608,7 +2608,8 @@ button.pos-filter {
 /* --- VIEW TRANSITIONS (improvements S16) ---
    js/shared/ui/viewTransition.js runs tab switches, your own league switches, and the League Command Center's
    folds and reorders through document.startViewTransition, and marks <html> while one runs: data-vt="tab" |
-   "league" | "cards", data-vt-dir="forward" | "back" (tabs, by the tab bar's order). The header and the tab bar
+   "league" | "cards", data-vt-dir="forward" | "back" (tabs, by the tab bar's order), data-vt-still (a league switch on
+   a tab that doesn't show the league, F22). The header and the tab bar
    get names only then, so they stay put while the page between them moves, and nothing changes outside a
    transition. Owner's choices: tabs slide on phones and fade ("soft + rise") wider; 275 ms on phones; wider, 500 ms
    for tab and league fades and 375 ms for the Dashboard cards.
@@ -2658,6 +2659,18 @@ button.pos-filter {
     html[data-vt="tab"]::view-transition-old(root) { animation-name: vt-fade-out; }
     html[data-vt="league"]::view-transition-new(root),
     html[data-vt="tab"]::view-transition-new(root) { animation-name: vt-fade-in-rise; }
+
+    /* A league switch changes neither the header (its name has its own picture, below) nor the tab bar: the new pictures
+       show from the start, without the default crossfade (improvements F22). */
+    html[data-vt="league"]::view-transition-old(vt-header),
+    html[data-vt="league"]::view-transition-old(vt-nav) { animation: none; opacity: 0; }
+    html[data-vt="league"]::view-transition-new(vt-header),
+    html[data-vt="league"]::view-transition-new(vt-nav) { animation: none; }
+    /* A league switch on a tab that doesn't show the league (the Dashboard, the Scoreboard, the Guide, Settings): the page
+       holds still and only the name rolls (owner's choice, improvements F22). The old picture is hidden at once and the new
+       page shows without a fade. */
+    html[data-vt="league"][data-vt-still]::view-transition-old(root) { animation: none; opacity: 0; }
+    html[data-vt="league"][data-vt-still]::view-transition-new(root) { animation: none; }
 
     html[data-vt="league"]::view-transition-old(vt-league-name) { animation-name: vt-out-up; }
     html[data-vt="league"]::view-transition-new(vt-league-name) { animation-name: vt-in-up; }

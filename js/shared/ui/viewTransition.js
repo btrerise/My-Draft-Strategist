@@ -10,7 +10,8 @@
 // update still runs, first), so rapid taps end on the last one and every update runs once.
 //
 // While a transition runs, <html> carries data-vt (the kind: "tab", "league" or "cards"), data-vt-dir
-// ("forward" / "back", tabs only) for the CSS, and data-vt-busy, which the tests wait on.
+// ("forward" / "back", tabs only) and data-vt-still (a league switch on a tab that doesn't show the league: only the
+// header's name animates, improvements F22) for the CSS, and data-vt-busy, which the tests wait on.
 //
 // Owner's choices (S16): tabs slide on phones (in the direction of the swipe or of the tab tapped) and
 // fade on wider screens; 275 ms on phones, 375 ms wider; a league switch fades; the tab bar has a
@@ -40,11 +41,12 @@ let current = null;
 /**
  * Runs `update` inside a view transition when the browser can animate, else right away.
  * @param {() => void} update the DOM change (synchronous).
- * @param {{ kind?: 'tab'|'league'|'cards', direction?: 'forward'|'back'|'', instant?: boolean, onEnd?: () => void }} [opts]
+ * @param {{ kind?: 'tab'|'league'|'cards', direction?: 'forward'|'back'|'', still?: boolean, instant?: boolean, onEnd?: () => void }} [opts]
+ *   still: the page itself doesn't animate, only what has its own name (the header's league name).
  *   onEnd runs once the transition is over (or straight after `update` without one).
  * @returns {Promise<void>} resolves once `update` has run.
  */
-export function withViewTransition(update, { kind = 'tab', direction = '', instant = false, onEnd = null } = {}) {
+export function withViewTransition(update, { kind = 'tab', direction = '', still = false, instant = false, onEnd = null } = {}) {
     if (instant || !canViewTransition()) {
         runReporting(update);
         if (onEnd) onEnd();
@@ -54,6 +56,8 @@ export function withViewTransition(update, { kind = 'tab', direction = '', insta
     root.dataset.vt = kind;
     if (direction) root.dataset.vtDir = direction;
     else delete root.dataset.vtDir;
+    if (still) root.dataset.vtStill = '';
+    else delete root.dataset.vtStill;
     root.dataset.vtBusy = '';
 
     const transition = document.startViewTransition(() => runReporting(update));
@@ -67,6 +71,7 @@ export function withViewTransition(update, { kind = 'tab', direction = '', insta
         current = null;
         delete root.dataset.vt;
         delete root.dataset.vtDir;
+        delete root.dataset.vtStill;
         delete root.dataset.vtBusy;
     });
     return transition.updateCallbackDone.catch(() => {});
