@@ -1665,10 +1665,11 @@ that **a view transition swallows taps** (4 quick taps on › moved 2 leagues; m
 flipping leagues to compare, and Material's guidance (fade through; its "switching mailboxes" example): instant content
 + name roll, over fade through without a view transition. (3) A second review: the names overlapped in the roll's first
 frames and quick taps piled up old names; fixed. (4) The review's suggestion, taken: the Dashboard keeps your place.
+(5) A third review: the reveal scrolls only as far as needed (a card nearly in view barely moves; Sync All stays put).
 
 **User-visible effect.** A switch you make changes the content at once; only the header's name rolls up (move 350 ms on
 the fast spatial spring, fade on effects curves) and on the Dashboard the green edge moves, its card scrolled into view if
-off screen. Every tap counts. Coming back to the Dashboard returns to where you were (or to the active card if the league
+partly off screen (just enough to show it). Every tap counts. Coming back to the Dashboard returns to where you were (or to the active card if the league
 changed). Phone, to the new frame: Dashboard 124 → 33 ms, Lineup 126 → 80. Reduce Motion / no View Transitions: no roll.
 
 **What changed.**

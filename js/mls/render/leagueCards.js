@@ -231,23 +231,31 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         }
     }
 
-    // Brings the active league's card into view when its name row isn't on screen, clear of the sticky header and of the
-    // bottom tab bar on phones and tablets (improvements F22, owner's choice): after a switch made on the Dashboard (the
-    // header's arrows or drop-down; `smooth`), and on coming back to the Dashboard when the league changed while it was
-    // hidden. Its top lands under the header (html's scroll-padding-top). Reduce Motion: no smooth scroll.
+    // Scrolls just enough to show the active league's card (improvements F22, owner's choice): after a switch made on
+    // the Dashboard (the header's arrows or drop-down; `smooth`), and on coming back to the Dashboard when the league
+    // changed while it was hidden. Clear of the sticky header and of the bottom tab bar on phones and tablets. A card
+    // above the screen comes to just under the header; one partly below it moves up only until its bottom shows, so a
+    // card that's nearly in view barely moves and the rest of the page stays where it was. One taller than the screen
+    // moves only when its top is in the lower half. One already in full view doesn't move. Reduce Motion: no smooth scroll.
     export function revealActiveLeagueCard({ smooth = false } = {}) {
         const card = document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${CSS.escape(String(State.activeLeagueId))}"]`);
-        const row = card && card.querySelector('.mls-lc-name-btn');
-        if (!row || !row.offsetParent) return;
+        if (!card || !card.offsetParent) return;
         const header = document.querySelector('.header');
         const bar = document.querySelector('.nav-bar');
-        const top = header ? header.getBoundingClientRect().bottom : 0;
+        const top = (header ? header.getBoundingClientRect().bottom : 0) + 8;
         const barRect = bar ? bar.getBoundingClientRect() : null;
-        const bottom = barRect && barRect.top > window.innerHeight / 2 ? barRect.top : window.innerHeight;
-        const r = row.getBoundingClientRect();
-        if (r.top >= top && r.bottom <= bottom) return;
+        const bottom = (barRect && barRect.top > window.innerHeight / 2 ? barRect.top : window.innerHeight) - 8;
+        const r = card.getBoundingClientRect();
+        let by = 0;
+        if (r.top < top) by = r.top - top;
+        else if (r.bottom > bottom) {
+            // Taller than the screen: left alone while its top is in the upper half.
+            if (r.height > bottom - top) by = r.top > top + (bottom - top) / 2 ? r.top - top : 0;
+            else by = r.bottom - bottom;
+        }
+        if (Math.abs(by) < 1) return;
         const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        card.scrollIntoView({ block: 'start', behavior: smooth && !still ? 'smooth' : 'auto' });
+        window.scrollBy({ top: by, behavior: smooth && !still ? 'smooth' : 'auto' });
     }
 
     // The Command Center's league list, the strip above it, and the toolbar. Called by renderLeagueManager
