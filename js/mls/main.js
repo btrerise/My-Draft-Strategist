@@ -59,7 +59,7 @@ import { openLineupDetails } from './render/lineupDetails.js';
 import { openStatSheet } from './week/statSheet.js';
 import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, openLeagueLineup, optimizeAllLineups, renderSyncLogs, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
 import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert, setStarterAlertLead, toggleStaleRankingsAlert, toggleStarterAlerts } from './lineup/starterAlert.js';
-import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, renderLeagueCards, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
+import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, markActiveLeagueCard, renderLeagueCards, revealActiveLeagueCard, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
 import { dismissPaidHint, exportScoreboard, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisWeek, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
 import { resetRecapLines, saveRecapLines } from './week/recapLines.js';
 import './shortcuts.js';
@@ -86,7 +86,7 @@ import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 // out of mls.js order. main.js is the entry module, so it is always mid-evaluation while the
 // others evaluate, and importing from it never triggers an evaluation.
 export { activeOwnRankings, activePowerRankings, activeSeasonRankings, getLeagueSeasonRankings, leagueQbMarketPricing };
-export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, lookupSimPlayer, onScoutTabShown, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, refreshTopAvailable, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, reoptimizeProjectionlessLeagues, runMarketDisconnectAnalysis, runScout, showTab, switchActiveLeague, updateMarketMetaDisplay };
+export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, lookupSimPlayer, markActiveLeagueCard, onScoutTabShown, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, refreshTopAvailable, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, reoptimizeProjectionlessLeagues, runMarketDisconnectAnalysis, runScout, showTab, switchActiveLeague, updateMarketMetaDisplay };
 // For the Playwright tests, which import this module (`import('/js/mls/main.js')` in the page returns
 // this same instance) instead of reading the functions off window.
 export { confirmRankingsPreview, createManualLeague, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, stepScoreboardWeek, openRankingSetLeagues, setWaiverCompare, setWaiverMode, setWaiverPos, setWaiverScope, toggleDrawer };
@@ -337,8 +337,8 @@ const clickActions = {
 };
 
 const changeActions = {
-    // The drop-down already shows the new league; put the old one back for the transition's first picture
-    // (switchActiveLeague sets the new one again), so the league name changes with the page.
+    // The drop-down already shows the new league; put the old one back (switchActiveLeague sets the new one again and
+    // rolls the header's name from the old league's, improvements F22).
     selectActiveLeague() { const id = this.value; if (State.activeLeagueId) this.value = State.activeLeagueId; switchActiveLeague(id, { animate: true }); },
     onRankingSetSelectChange() { onRankingSetSelectChange(this.dataset.type, this); },
     onSeasonSetChange() { onSeasonSetChange(this); },

@@ -140,7 +140,6 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     function cardHTML(l, index, entry, ctx) {
         const id = escapeHtml(l.leagueId);
         const name = escapeHtml(l.name || 'Unnamed league');
-        const active = l.leagueId === State.activeLeagueId;
         const st = leagueStatus(l, entry.sleeper ? entry.sleeper.changes : null);
         // Your own choice; the default (folded when there's nothing to do) is applied by applyDefaultFolds.
         const collapsed = ctx.folds.folded.has(l.leagueId);
@@ -178,11 +177,11 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         const meta = (facts ? `<span class="mls-lc-facts">${facts}</span>` : '')
             + (direction ? directionBadgeMarkup(direction, { leagueId: l.leagueId, name: l.name || 'this league' }) : '');
         return `
-            <li class="mls-lc-card${active ? ' is-active' : ''}${needsYou ? ' needs-you' : ''}${collapsed ? ' is-collapsed' : ''}" data-league-id="${id}">
+            <li class="mls-lc-card${needsYou ? ' needs-you' : ''}${collapsed ? ' is-collapsed' : ''}" data-league-id="${id}">
                 <div class="mls-lc-head">
                     <button type="button" class="btn-bare mls-lc-fold" data-focus-key="fold:${id}" data-action="toggleLeagueCard" data-league-id="${id}" aria-expanded="${collapsed ? 'false' : 'true'}" aria-label="${collapsed ? 'Unfold' : 'Fold'} ${name}">${CHEVRON}</button>
                     <div class="mls-lc-titles">
-                    <button type="button" class="mls-lc-name-btn" data-focus-key="row:${id}" data-action="switchActiveLeague" data-league-id="${id}"${active ? ' aria-current="true"' : ''}>
+                    <button type="button" class="mls-lc-name-btn" data-focus-key="row:${id}" data-action="switchActiveLeague" data-league-id="${id}">
                         <strong class="mls-lc-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}${name}</strong>
                     </button>
                     ${meta ? `<div class="mls-lc-meta" data-action="switchActiveLeague" data-league-id="${id}">${meta}</div>` : ''}
@@ -215,6 +214,49 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     // phone. Best Available's sections and the folds are filled in after each write, and the next draw carries both
     // (ctx below), so an unchanged draw matches what's on screen.
     let lastCards = null;
+
+    // The active league's card: a green edge and aria-current on its name. Set here rather than in cardHTML, so a
+    // league switch made on the Dashboard moves only this (improvements F22) and the cards' HTML doesn't depend on
+    // which league is active (an unchanged list is kept, S17).
+    export function markActiveLeagueCard() {
+        const list = document.getElementById('leagueCards');
+        if (!list) return;
+        for (const card of list.children) {
+            const active = card.dataset.leagueId === String(State.activeLeagueId);
+            card.classList.toggle('is-active', active);
+            const btn = card.querySelector('.mls-lc-name-btn');
+            if (!btn) continue;
+            if (active) btn.setAttribute('aria-current', 'true');
+            else btn.removeAttribute('aria-current');
+        }
+    }
+
+    // Scrolls just enough to show the active league's card (improvements F22, owner's choice): after a switch made on
+    // the Dashboard (the header's arrows or drop-down; `smooth`), and on coming back to the Dashboard when the league
+    // changed while it was hidden. Clear of the sticky header and of the bottom tab bar on phones and tablets. A card
+    // above the screen comes to just under the header; one partly below it moves up only until its bottom shows, so a
+    // card that's nearly in view barely moves and the rest of the page stays where it was. One taller than the screen
+    // moves only when its top is in the lower half. One already in full view doesn't move. Reduce Motion: no smooth scroll.
+    export function revealActiveLeagueCard({ smooth = false } = {}) {
+        const card = document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${CSS.escape(String(State.activeLeagueId))}"]`);
+        if (!card || !card.offsetParent) return;
+        const header = document.querySelector('.header');
+        const bar = document.querySelector('.nav-bar');
+        const top = (header ? header.getBoundingClientRect().bottom : 0) + 8;
+        const barRect = bar ? bar.getBoundingClientRect() : null;
+        const bottom = (barRect && barRect.top > window.innerHeight / 2 ? barRect.top : window.innerHeight) - 8;
+        const r = card.getBoundingClientRect();
+        let by = 0;
+        if (r.top < top) by = r.top - top;
+        else if (r.bottom > bottom) {
+            // Taller than the screen: left alone while its top is in the upper half.
+            if (r.height > bottom - top) by = r.top > top + (bottom - top) / 2 ? r.top - top : 0;
+            else by = r.bottom - bottom;
+        }
+        if (Math.abs(by) < 1) return;
+        const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollBy({ top: by, behavior: smooth && !still ? 'smooth' : 'auto' });
+    }
 
     // The Command Center's league list, the strip above it, and the toolbar. Called by renderLeagueManager
     // (leagues/sync.js) on every Dashboard render, after a lineup render while the Dashboard shows, sync, switch,
@@ -260,6 +302,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
             list.innerHTML = html;
             lastCards = { html, first: list.firstElementChild, count: list.childElementCount };
         }
+        markActiveLeagueCard();
         if (focusKey && !unchanged) {
             const leagueId = focusKey.slice(focusKey.indexOf(':') + 1);
             const same = list.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`);

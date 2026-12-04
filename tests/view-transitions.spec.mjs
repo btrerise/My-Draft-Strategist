@@ -1,6 +1,6 @@
-// View transitions (improvements S16, js/shared/ui/viewTransition.js). Tab switches in both apps, your own league
-// switches and the League Command Center's folds and moves animate with document.startViewTransition; the DOM change
-// lands a frame after the tap. What's checked here: a switch really starts a transition and ends on the right tab,
+// View transitions (improvements S16, js/shared/ui/viewTransition.js). Tab switches in both apps (a league switch no
+// longer has one, F22: league-switch.spec.mjs) and the League Command Center's folds and moves animate with
+// document.startViewTransition; the DOM change lands a frame after the tap. What's checked here: a switch really starts a transition and ends on the right tab,
 // several taps in a row end on the last one with each tap's work done once (one history entry and one announcement
 // each), the tab bar's marker ends under the active tab, the cards' names come off afterwards, and with Reduce
 // Motion or without the API nothing animates and the switch is immediate.
@@ -89,7 +89,7 @@ test.describe('Lineup Strategist', () => {
         await expectClean(page, state);
     });
 
-    test('your own league switch fades; Sync All and the like switch without one', async ({ page }) => {
+    test('a league switch starts no view transition, yours or Sync All\'s (improvements F22)', async ({ page }) => {
         await countTransitions(page);
         const state = await openApp(page, '/lineup/');
         await page.route(new RegExp(`sleeper\\.app/v1/league/${SECOND_LEAGUE_ID}$`), route =>
@@ -110,22 +110,20 @@ test.describe('Lineup Strategist', () => {
         expect(active).toBe(FIXTURE_LEAGUE_ID);
         expect((await vt(page)).starts).toBe(before);
 
-        // The header's arrow: a "league" transition, ending on the next league.
+        // The header's arrow: no view transition either (F22: the content changes at once, the name rolls).
         await page.locator('#nextLeagueBtn').click();
         await transitionsDone(page);
         await expect(page.locator('#headerLeagueSelect')).toHaveValue(SECOND_LEAGUE_ID);
         // The header's name is a label over the drop-down (so a long name can end in "…"); it follows the switch.
         await expect(page.locator('#headerLeagueLabel')).toHaveText('Second League');
-        const after = await vt(page);
-        expect(after.starts).toBe(before + 1);
-        expect(after.kinds.at(-1)).toBe('league');
+        expect((await vt(page)).starts).toBe(before);
 
         // The drop-down: the same.
         await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID);
         await transitionsDone(page);
         await expect(page.locator('#headerLeagueSelect')).toHaveValue(FIXTURE_LEAGUE_ID);
         await expect(page.locator('#headerLeagueLabel')).toHaveText('Fixture League');
-        expect((await vt(page)).kinds.at(-1)).toBe('league');
+        expect((await vt(page)).starts).toBe(before);
         await expectClean(page, state);
     });
 

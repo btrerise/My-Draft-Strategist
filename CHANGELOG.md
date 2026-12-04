@@ -251,6 +251,13 @@ What changed for users in each version of the two apps, in plain language. Newes
   MVPs and LVPs sit side by side on a wide screen and show five rows, then ten more at a time. Benchings that cost you a
   game and Decisive starts (the starter who won you a game) are listed, the regular season adds Steals of your drafts and Fell short (what each pick cost in his own position against where he finished), and Export Recap saves the view as an image.
 
+- **The Dashboard remembers where you were.** Coming back to it from another tab returns you to the same spot instead
+  of the top. If you switched league while away, or switch with the header's arrows while on it, the new league's card
+  scrolls into view when it's off screen, only as far as needed to show it.
+- **Switching leagues is instant again, and quick taps count.** The page no longer fades out and back in: the new
+  league's content shows at once on every tab, and only the league's name rolls up in the header (on the Dashboard,
+  the green edge moves to the new league's card). Tapping the ‹ › arrows quickly to flip through leagues now moves one
+  league per tap; before, a tap during the fade was lost. With many leagues a switch is also about twice as fast.
 - **The Final Window's optimal stat lines.** Each open matchup's card now says, in football terms and in that league's
   own scoring, the full-game line that flips it for each live player, with everyone else at his projection. Each
   player's name line says what he must do ("Derrick Henry needs", "Lamar Jackson keep him under"); under it, the row

@@ -20,7 +20,7 @@ import { clearLeagueScopedResults } from './scoutResults.js';
 import { renderManualAddLog, setManualAddMsg } from './addPlayer.js';
 import { isManualLeague } from './manualInjuries.js';
 import { runScout } from '../scout/engine.js';
-import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, refreshTopAvailable, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
+import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, markActiveLeagueCard, refreshTopAvailable, revealActiveLeagueCard, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { applyMarketSettingsToUI } from '../settings.js';
 import { waiverSettingsFrom } from '../scout/waiverStatus.js';
@@ -30,7 +30,7 @@ import { flashButton } from '../../shared/ui/flashButton.js';
 import { normalizeName } from '../../shared/names.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
 import { showToast } from '../../shared/ui/toast.js';
-import { withViewTransition } from '../../shared/ui/viewTransition.js';
+import { rollText } from '../../shared/ui/viewTransition.js';
 import { resolveSeasonRankings, roomsUseSeason, seasonSetFor, seasonStamp } from '../rankings/season.js';
 import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '../rankings/nowAndLater.js';
 
@@ -251,16 +251,20 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         return { start: season, rooms: roomsUseSeason(league, State.rankingSets.ros) ? season : dynasty, future: dynasty, sfQbPrices };
     }
 
-    // `animate`: a switch you make yourself (the header's drop-down and arrows, a card's name, Switch on a
-    // Scout result) fades to the new league where the browser can (improvements S16); the DOM then
-    // changes a frame later, and the returned promise resolves once it has. Every other caller (Sync
-    // All, Optimize All, adding a league, the Dashboard's buttons that also change tab) switches at once.
+    // `animate`: a switch you make yourself (the header's drop-down and arrows, a card's name, Switch on a Scout
+    // result). Its content changes at once and the header's name rolls up (owner's choice, improvements F22; S16 faded
+    // the page through a view transition, which swallowed quick taps on the arrows). Every other caller (Sync All,
+    // Optimize All, adding a league, the Dashboard's buttons that also change tab) switches without the roll. Returns a
+    // promise (resolved: the switch has happened), as callers that scroll afterwards expect.
     export const switchActiveLeague = function(leagueId, { animate = false } = {}) {
         if (!leagueId) return Promise.resolve();
-        return withViewTransition(() => applyActiveLeague(leagueId), { kind: 'league', instant: !animate });
+        const oldName = document.getElementById('headerLeagueLabel')?.textContent ?? '';
+        applyActiveLeague(leagueId, { ownSwitch: animate });
+        if (animate) rollText(document.getElementById('headerLeagueLabel'), oldName);
+        return Promise.resolve();
     };
 
-    function applyActiveLeague(leagueId) {
+    function applyActiveLeague(leagueId, { ownSwitch = false } = {}) {
         State.activeLeagueId = leagueId;
         localStorage.setItem(KEYS.mls.activeLeague, State.activeLeagueId);
         
@@ -268,8 +272,17 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         const headerSelect = document.getElementById('headerLeagueSelect');
         if (headerSelect && headerSelect.value !== leagueId) headerSelect.value = leagueId;
         syncHeaderLeagueLabel();
-        if (typeof renderLeagueManager === 'function') renderLeagueManager();
-        
+        // A switch you make yourself: the Dashboard shows which league is active (its card's green edge), and nothing
+        // else on it, on the Scoreboard, in Settings or in the Guide depends on it. So that mark moves, and only while
+        // the Dashboard shows: showing it redraws the cards anyway (showTab's refreshLeagueDropdown). Redrawing the whole
+        // Dashboard here also redrew the hidden Scoreboard and Settings' league lists on every switch (improvements
+        // F22). Sync All, Optimize All, adding a league and the rest change more than the active league: a full redraw.
+        if (!ownSwitch) renderLeagueManager();
+        else if (document.getElementById('setupTab')?.classList.contains('active')) {
+            markActiveLeagueCard();
+            revealActiveLeagueCard({ smooth: true }); // the new league's card, if it's off screen (F22)
+        }
+
         // HYDRATION: Unpack rankings for this specific league. Priority: named set assignment,
         // then legacy per-league data (from before named ranking sets existed), then empty --
         // deliberately NOT falling back to the global flat key anymore. That fallback used to
@@ -354,8 +367,7 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
         
         const newLeagueId = State.leagues[newIndex].leagueId;
 
-        // switchActiveLeague sets the header's drop-down too, inside the transition, so its old
-        // picture still shows the league you're leaving.
+        // switchActiveLeague sets the header's drop-down too, and rolls its name.
         switchActiveLeague(newLeagueId, { animate: true });
     };
 
