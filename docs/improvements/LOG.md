@@ -1696,8 +1696,8 @@ feels slow, the next step is keeping finished weeks' own matchups in IndexedDB (
 Owner's 3-week minimum was too small and impossible in the Playoffs, so it scales. On the owner's 12 weeks: 7 players
 (Chase, Taylor, Nabers, Mahomes, Kincaid, Maye, Pickens); 35 had been on both lists. Tested in `seasonRecap.test.mjs`.
 
-**Round 4 (owner, after a pass on his real data).** Full-season lists need 2 boom weeks (MVP) or 2 bust weeks (LVP): on his
-12 weeks LVPs 132 to 98. The phone strip is two cards a row; the Boom or bust table sorts by booms + busts; the last column is
+**Round 4 (owner, after a pass on his real data).** Full-season lists need a quarter of the weeks (the Boom or bust rule: 3 of 12, 4 of 14) in boom weeks (MVP) or
+bust weeks (LVP): on his 12 weeks MVPs 78 to 23, LVPs 132 to 60 (a fixed 2 gave 41 and 102). The phone strip is two cards a row; the Boom or bust table sorts by booms + busts; the last column is
 Avg pts (points per start) instead of a season total; a Biggest boom card (best single game of a player who boomed) and "Best
 game" in an MVP's breakdown; no Final pill or partial numbers while weeks are still loading. Not changed: costly benchings with a
 0.0 starter (owner: a genuine zero, Lamar hurt after one pass). Real-data screenshots were made by loading his backup into the

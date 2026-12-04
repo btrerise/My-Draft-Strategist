@@ -24,10 +24,10 @@ export const BOOM_BUST_RATIO = 2;
 export const MIN_WEEKS_FOR_BOOM_BUST = 8;
 export const boomBustMin = (weekCount) => (weekCount >= MIN_WEEKS_FOR_BOOM_BUST ? Math.ceil(weekCount * BOOM_BUST_SHARE) : null);
 
-// A season's lists (owner, S47 round 4): with the full regular season a player needs two boom weeks to be an MVP and two bust
-// weeks to be an LVP (one bad week in six leagues isn't a season), or the lists ran to 78 and 132. In a short view, one.
-export const MIN_LISTED_WEEKS = 2;
-const minListed = (weekCount) => (weekCount >= MIN_WEEKS_FOR_BOOM_BUST ? MIN_LISTED_WEEKS : 1);
+// A season's lists (owner, S47 rounds 4 and 5): the same quarter of the weeks that Boom or bust asks for, in boom weeks for an
+// MVP and bust weeks for an LVP (one bad week in six leagues isn't a season; at two weeks the lists ran to 41 and 102 of 12
+// weeks). In a short view (the Playoffs), one.
+const minListed = (weekCount) => boomBustMin(weekCount) ?? 1;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 

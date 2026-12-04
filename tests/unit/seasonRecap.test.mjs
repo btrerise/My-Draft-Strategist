@@ -193,23 +193,26 @@ test('boom or bust: lopsided, too few, or too few weeks stay on their own list',
     const lopsided = season(12, [25, 25, 25, 25, 25, 25, 25, 3, 3, 3, 12, 12]);
     assert.equal(lopsided.boomOrBust.length, 0);
     assert.equal(lopsided.mvps.length, 1);
-    // 2 booms and 2 busts of 12 weeks: under a quarter each.
+    // 2 booms and 2 busts of 12 weeks: under a quarter each, so in no list.
     const few = season(12, [25, 25, 3, 3, 12, 12, 12, 12, 12, 12, 12, 12]);
     assert.equal(few.boomOrBust.length, 0);
-    assert.equal(few.mvps.length, 1);
+    assert.equal(few.mvps.length, 0);
     // Three weeks, 2 booms and 1 bust: no category in a short view.
     const short = season(3, [25, 25, 3]);
     assert.equal(short.boomOrBust.length, 0);
     assert.equal(short.boomBustMin, null);
 });
 
-test('a full season needs two boom weeks to be an MVP and two bust weeks to be an LVP; a short view needs one', () => {
-    // One boom week and one bust week of 12: neither list. (Not Boom or bust either: under a quarter of the weeks each.)
-    const one = season(12, [25, 3, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]);
-    assert.deepEqual([one.mvps.length, one.lvps.length, one.boomOrBust.length], [0, 0, 0]);
-    // Two boom weeks of 12: an MVP.
-    assert.equal(season(12, [25, 25, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]).mvps.length, 1);
-    assert.equal(season(12, [3, 3, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]).lvps.length, 1);
+test('a full season needs a quarter of the weeks in boom weeks to be an MVP, in bust weeks to be an LVP; a short view needs one', () => {
+    const rest = [12, 12, 12, 12, 12, 12, 12, 12, 12, 12];
+    // 12 weeks: 3 needed. Two boom weeks and two bust weeks: neither list (and not Boom or bust either).
+    const two = season(12, [25, 25, 3, 3, ...rest]);
+    assert.deepEqual([two.mvps.length, two.lvps.length, two.boomOrBust.length], [0, 0, 0]);
+    assert.equal(season(12, [25, 25, 25, ...rest.slice(1), 12]).mvps.length, 1);
+    assert.equal(season(12, [3, 3, 3, ...rest.slice(1), 12]).lvps.length, 1);
+    // 14 weeks: 4 needed.
+    assert.equal(season(14, [25, 25, 25, ...Array(11).fill(12)]).mvps.length, 0);
+    assert.equal(season(14, [25, 25, 25, 25, ...Array(10).fill(12)]).mvps.length, 1);
     // Three playoff weeks: one boom is enough.
     assert.equal(season(3, [25, 12, 12]).mvps.length, 1);
 });
