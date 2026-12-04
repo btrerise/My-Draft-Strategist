@@ -1691,5 +1691,14 @@ request per week, five at a time, kept in memory for the visit; Refresh refetche
 run it against your 21 leagues here (about 300 matchup requests; by estimate 10-20 s the first time). Said honestly: if it
 feels slow, the next step is keeping finished weeks' own matchups in IndexedDB (needs a key in `keys.js`; ask first).
 
-**Left over.** A mixed season (some weeks with stats, some without) isn't flagged. The Guide doesn't mention the new
-choices (a Guide edit retakes two screenshots). The Final Window and win chances aren't part of these views.
+**Guide.** A Season / Playoffs item under MVPs & LVPs in the Lineup Guide (skipped in round 1 for the screenshot cost, wrongly:
+every other Scoreboard feature is in it). Re-taken by CI: `desktop/mls-league-guide.png`, `phone/mls-league-guide.png` (the
+Guide's text grew; nothing else on them changes).
+
+**Measured on the owner's 21 Sleeper leagues (week 13).** 252 matchup requests (weeks 1-12) took 3.7 s at 5 parallel, 2.1 MB;
+stats for 12 weeks 6.5 MB in 0.1 s; the aggregator 50 ms. So no IndexedDB for matchups (no new key). Real data has a
+guillotine league (no playoffs), a two-week-final league (`playoff_round_type` 1), 7 Best Ball leagues, a league with 6 weeks.
+Real result: a player (Nabers) can be on both lists (14 booms, 21 busts); kept, as the busts > booms rule says.
+
+**Left over.** A mixed season (some weeks with stats, some without) isn't flagged. The Final Window and win chances aren't
+part of these views.
