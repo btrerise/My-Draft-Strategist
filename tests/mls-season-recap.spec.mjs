@@ -45,6 +45,11 @@ async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:
     });
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/winners_bracket$`), route =>
         route.fulfill({ json: [{ r: 1, m: 1, t1: 2, t2: 3, w: 2, l: 3 }, { r: 2, m: 2, t1: 2, t2: 4, w: null, l: null }] }));
+    // Fixture League's finished snake draft: you took Jefferson first (WR1, finished 12th of the fixture's 12) and London sixth (WR6, finished 1st).
+    await page.route(/sleeper\.app\/v1\/draft\/2000000000000000001$/, route => route.fulfill({ json: { draft_id: '2000000000000000001', status: 'complete', type: 'snake', season: '2026', settings: { rounds: 10 } } }));
+    await page.route(/sleeper\.app\/v1\/draft\/2000000000000000001\/picks$/, route => route.fulfill({
+        json: [[1, '6794', 1], [2, '7569', 2], [3, '7523', 2], [4, '9493', 2], [5, '9997', 2], [6, '7564', 1]].map(([n, id, roster]) => ({ pick_no: n, round: 1, roster_id: roster, player_id: id })),
+    }));
     await seedMls(page);
     await page.fill('#sleeperLeagueId', FIXTURE_LEAGUE2_ID);
     await page.click('#mainSyncBtn');
@@ -167,5 +172,20 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await showTab(page, 'lineup');
         await showTab(page, 'scoreboard');
         await expect(card(page).locator('.mls-week-title')).toHaveText(/^Week 16/);
+    });
+
+    test('Season: Steals of your drafts and Fell short, from pick cost in his own position against finish', async ({ page }) => {
+        const { state } = await setup(page);
+        // Every regular-season week's stats, from the 2025 fixtures (the helpers only have a few 2026 weeks).
+        await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/\d+$/, route => route.fulfill({ contentType: 'application/json', body: fixture(`stats-2025-${route.request().url().match(/\/(\d+)$/)[1]}.json`) }));
+        await modes(page).nth(1).click();
+        await expect(card(page).locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
+        const steals = card(page).locator('.mls-recap-table.is-steal');
+        await expect(steals).toBeVisible();
+        await expect(steals.locator('.mls-recap-name').first()).toContainText('London');
+        await expect(steals).toContainText('finished WR1');
+        const short = card(page).locator('.mls-recap-table.is-short');
+        await expect(short.locator('.mls-recap-name').first()).toContainText('Jefferson');
+        await expectClean(page, state);
     });
 });

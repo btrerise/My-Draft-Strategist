@@ -249,7 +249,7 @@ What changed for users in each version of the two apps, in plain language. Newes
   (a quarter of the weeks each, within 2:1; not in the Playoffs, which are too short). The top names each and the biggest
   boom; each row says "Boomed in 8 of 11 started weeks, across 2 leagues" and tapping shows the weeks in each league.
   MVPs and LVPs sit side by side on a wide screen and show five rows, then ten more at a time. Benchings that cost you a
-  game and Decisive starts (the starter who won you a game) are listed, and Export Recap saves the view as an image.
+  game and Decisive starts (the starter who won you a game) are listed, Season adds Steals of your drafts and Fell short (what each pick cost in his own position against where he finished), and Export Recap saves the view as an image.
 
 - **The Final Window's optimal stat lines.** Each open matchup's card now says, in football terms and in that league's
   own scoring, the full-game line that flips it for each live player, with everyone else at his projection. Each
