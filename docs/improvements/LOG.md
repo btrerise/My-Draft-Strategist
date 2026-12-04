@@ -1686,6 +1686,8 @@ changed). Phone, to the new frame: Dashboard 124 → 33 ms, Lineup 126 → 80. R
 
 **Tests.** `tests/league-switch.spec.mjs`: per tab, only the name's animations; quick taps (fail on main); the
 Dashboard's place and the revealed card; hidden tabs not redrawn; the mark; Reduce Motion. `view-transitions.spec`'s
-league test expects no transition. Screenshots: identical to main (all 48).
+league test expects no transition. Screenshots: identical to main (all 48). **Full check** (once, before the pull
+request): check-precache OK, `node --test` 823 passed, Playwright 1382 passed, 82 skipped, 4 failed: all four
+`visual.spec.mjs`'s environment guard (this container's fonts), as on main.
 
 **Left over.** Nothing.
