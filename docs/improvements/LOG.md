@@ -1657,16 +1657,18 @@ change (Guide item, legend line); CI re-takes them (`update-screenshots.yml`, na
 
 ## F22 — Switching leagues: only what belongs to the league changes
 
-**Found.** The header and the tab bar already held still (S16 names them during a view transition); what read as a
-redraw was the whole tab fading out and rising back in, Dashboard included. Every switch also ran `renderLeagueManager`,
-redrawing the hidden Dashboard, Settings' league lists and the whole Scoreboard (~3,300 elements; the Scoreboard twice
-on Lineup). Measured with the new `npm run perf:leagues` (21 leagues, 4x CPU; performance.md).
+**Found.** The "redraw" was the whole tab fading and rising back in (header and tab bar already held still). Every
+switch also redrew the hidden Dashboard, Settings' league lists and the Scoreboard (~3,300 elements). Measured with the
+new `npm run perf:leagues` (21 leagues, 4x CPU; performance.md).
 
 **Owner's decisions.** Round 1 (recordings of a / b / c): (b), no fade where nothing shows the league, and both redraw
 cuts. Round 2, after a review as a user found that **a view transition swallows taps** (the browser sends them to the
 page as a whole while one runs: 4 quick taps on › moved 2 leagues, on main too since S16) and that the fade makes
 flipping through leagues to compare harder: Material's guidance (fade through, its "switching mailboxes" example) and
-two recordings, (1) instant + name roll, (2) fade through without a view transition. **Chosen: (1).**
+two recordings, (1) instant + name roll, (2) fade through without a view transition. **Chosen: (1).** Round 3, a
+second review as a user: the two names overlapped in the roll's first frames and quick taps piled up old names; the
+fade now has its own effects curve (old out in 150 ms, new in by 200) while the move keeps the spring, and a new tap
+removes the previous copy.
 
 **User-visible effect.** A switch you make changes the content at once on every tab; only the header's name rolls up
 (350 ms, fast spatial spring) and on the Dashboard the green edge jumps. Every tap on the arrows counts. Faster with many
@@ -1674,9 +1676,8 @@ leagues (phone, to the new frame: Dashboard 124 → 33 ms, Lineup 126 → 80). R
 Transitions: instant, no roll (as before).
 
 **What changed.**
-- `viewTransition.js`: `rollText(el, oldText)` (the name: a copy with the old text rolls out, a fresh copy of the label
-  rolls in, classes `.is-rolling-out` / `.is-rolling-in`, keyframes `name-out-up` / `name-in-up` in base.css on
-  `translate`). The "league" kind and its CSS are gone.
+- `viewTransition.js`: `rollText(el, oldText)`: a copy with the old text rolls out, a fresh copy of the label rolls
+  in (`.is-rolling-out` / `.is-rolling-in`; a move on `translate` and a fade, base.css). The "league" kind is gone.
 - `leagues/sync.js`: `switchActiveLeague` is synchronous (still returns a resolved promise). A switch you make doesn't
   call `renderLeagueManager`; it calls `markActiveLeagueCard` while the Dashboard shows. Switches from code (Sync All,
   Optimize All, adding a league) still redraw in full.
@@ -1688,7 +1689,7 @@ Transitions: instant, no roll (as before).
   the context: a page route missed the service worker's requests, so it measured the working tree.
 
 **Tests.** `tests/league-switch.spec.mjs`: per tab, no view transition and only the name's two animations; quick taps
-(fails on main); hidden Dashboard / Scoreboard kept until shown; the mark; Reduce Motion. `view-transitions.spec`'s
+(fails on main) leave one old name; hidden Dashboard / Scoreboard kept until shown; the mark; Reduce Motion. `view-transitions.spec`'s
 league test now expects no transition. Screenshots: pixel-identical to main (all 48), none re-taken.
 
 **Left over.** Nothing.

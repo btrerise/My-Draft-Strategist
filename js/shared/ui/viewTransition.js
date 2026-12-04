@@ -82,6 +82,8 @@ export function withViewTransition(update, { kind = 'tab', direction = '', insta
 // View Transitions (as before F22). Returns the element now in the page.
 export function rollText(el, oldText) {
     if (!el || el.textContent === oldText || !canViewTransition()) return el;
+    // Quick taps: only the name you're leaving rolls out, not every one before it (they piled up, F22 round 3).
+    el.parentNode.querySelectorAll('.is-rolling-out').forEach(o => o.remove());
     const out = el.cloneNode(false);
     out.removeAttribute('id');
     out.textContent = oldText;
@@ -92,10 +94,16 @@ export function rollText(el, oldText) {
     fresh.classList.add('is-rolling-in');
     el.replaceWith(fresh);
     fresh.before(out);
+    // Each has a move and a fade (css/base.css); done when the move, the longer, ends.
     const drop = () => out.remove();
-    out.addEventListener('animationend', drop, { once: true });
+    out.addEventListener('animationend', (e) => { if (e.animationName.endsWith('-move')) drop(); });
     setTimeout(drop, 2000); // if the animation never ran (a hidden page)
-    fresh.addEventListener('animationend', () => fresh.classList.remove('is-rolling-in'), { once: true });
+    const settle = (e) => {
+        if (!e.animationName.endsWith('-move')) return;
+        fresh.classList.remove('is-rolling-in');
+        fresh.removeEventListener('animationend', settle);
+    };
+    fresh.addEventListener('animationend', settle);
     return fresh;
 }
 

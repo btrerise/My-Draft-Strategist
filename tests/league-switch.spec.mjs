@@ -60,7 +60,7 @@ test.describe('A league switch changes only what belongs to the league', () => {
             expect(r.value).toBe(otherId(fromId));
             expect(r.vt).toBe(false);
             // The new name rolls in, a copy of the old one rolls out; nothing else in the header or the page animates.
-            expect(r.header).toEqual(['headerLeagueLabel name-in-up', 'old name-out-up']);
+            expect(r.header).toEqual(['headerLeagueLabel name-fade-in', 'headerLeagueLabel name-in-move', 'old name-fade-out', 'old name-out-move']);
             expect(r.page).toEqual([]);
             expect(r.labels).toEqual([nameOf(fromId), nameOf(otherId(fromId))]);
             // The old name's copy goes once it has rolled out; the label is still the one the app reads.
@@ -84,6 +84,14 @@ test.describe('A league switch changes only what belongs to the league', () => {
                 await page.waitForTimeout(100); // inside the name's 350 ms roll
             }
             expect(await index()).toBe((before + 2) % 3);
+            // Only the name just left rolls out: one copy, not one per tap.
+            const labels = await page.evaluate(() => {
+                document.getElementById('nextLeagueBtn').click();
+                document.getElementById('nextLeagueBtn').click();
+                return document.querySelectorAll('.header-picker-label').length;
+            });
+            expect(labels).toBe(2);
+            await expect(page.locator('.header-picker-label')).toHaveCount(1);
         }
         await expectClean(page, state);
     });

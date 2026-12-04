@@ -2692,10 +2692,21 @@ button.pos-filter {
 /* The header's league name on a switch you make (improvements F22; js/shared/ui/viewTransition.js, rollText): the old
    name leaves upward as the new one comes in from below, on the fast spatial spring (it's small and moves). `translate`,
    so the label's own centring transform stays. The script adds the classes only without Reduce Motion. */
-.header-picker-label.is-rolling-in { animation: name-in-up var(--motion-spatial-fast-ms) var(--motion-spatial-fast) both; }
-.header-picker-label.is-rolling-out { animation: name-out-up var(--motion-spatial-fast-ms) var(--motion-spatial-fast) both; }
-@keyframes name-out-up { to { translate: 0 -40%; opacity: 0; } }
-@keyframes name-in-up { from { translate: 0 40%; opacity: 0; } }
+.header-picker-label.is-rolling-in {
+    animation: name-in-move var(--motion-spatial-fast-ms) var(--motion-spatial-fast) both,
+        name-fade-in var(--motion-effects-default-ms) var(--motion-effects-default) both;
+}
+.header-picker-label.is-rolling-out {
+    animation: name-out-move var(--motion-spatial-fast-ms) var(--motion-spatial-fast) both,
+        name-fade-out var(--motion-effects-fast-ms) var(--motion-effects-fast) both;
+}
+/* The move on the spring, the fade on an effects curve of its own (F22 round 3): on the spring, the fade's keyframes
+   were passed in the first few frames, the two names overlapping or both gone. The old name is gone in 150 ms, the new
+   one fully in at 200 ms, by when the two are apart. */
+@keyframes name-out-move { to { translate: 0 -60%; } }
+@keyframes name-in-move { from { translate: 0 60%; } }
+@keyframes name-fade-out { to { opacity: 0; } }
+@keyframes name-fade-in { from { opacity: 0; } }
 
 /* The tab bar's marker (js/shared/ui/viewTransition.js, placeTabMarker): a short green bar along the top of the
    active tab. */
