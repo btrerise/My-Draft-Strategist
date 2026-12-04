@@ -1658,83 +1658,41 @@ change (Guide item, legend line); CI re-takes them (`update-screenshots.yml`, na
 
 ## S47 — Season and Playoffs MVPs and LVPs
 
-From the owner, 2026-11-12: "Create Playoffs MVP/LVP, Season MVP/LVP (for end of the season)." S22's week rules, run per
-week and added up.
+From the owner, 2026-11-12: "Create Playoffs MVP/LVP, Season MVP/LVP (for end of the season)." S22's week rules, run per week
+and added up; grown over eleven owner rounds (hat passes on his real backup and live Sleeper data).
 
-**User-visible effect.** From week 15 the Scoreboard's header has **Week 16 | Season | Playoffs** (a segmented control under
-the title). Season and Playoffs replace the body with: a strip of three picks (Season MVP, LVP, Most started); MVPs and LVPs
-tables (player, Booms / Busts, Pts started) where each row says "Boomed in 12 weeks, across 2 leagues" and a tap opens each
-league's weeks ("weeks 2–5, 7–14"; byes are gaps); "Benchings that cost you a game"; the Provisional / Final pill, Refresh and
-Export Recap (share image with a Season / Playoffs title). Before week 15 nothing changes (no screenshot baseline changes).
-Round 2 (owner, after a user-hat review): wording as above instead of league-week counts, the tap-through, and the strip in
-place of the "Most started" list. Checked against the shape of the owner's backup (19 leagues, 2 Best Ball).
+**User-visible effect.** From week 15 the Scoreboard header has Week | Regular season | Playoffs (| Full season from week 18).
+Weeks 12 to 14 show a line saying when they open (no key, not dismissible). Each view: a strip (MVP, LVP, Rock Steady, Boom or
+bust, Biggest boom); MVPs beside LVPs from 840px, then Rock Steady and Boom or bust; Steals of your drafts and Fell short
+(Regular and Full season); lists for Benchings that cost you a game, Decisive starts and Early picks who missed time; Provisional /
+Final pill; Export Recap. Rows read "Boomed in 8 of 13 started weeks, across 2 leagues"; a tap lists each league's weeks.
+Tables show 5, then 10 more per tap; the lists under them 3, then 10.
 
-**Owner's answers (all the suggestions).** (1) Rank by booms in leagues where you *started* him that week (S22's rule
-summed; ties: weeks boomed, then league-weeks rostered); LVPs by started busts with the game final, only when busts > booms.
-(2) Playoffs: only weeks you're in a winners' bracket match (third-place game included, as `winners_bracket` lists it).
-(3) In the week control. (4) Extras: most started, benchings that cost a game (a loss by less than the benching gave up).
-(5) Both from week 15 (`SEASON_FROM`); Playoffs fill in week by week, Provisional until your last bracket match is decided.
+**Rules.**
+- Counted only where you started him with his game final (a bye isn't rostered; a benched or IR player never counts).
+- Points added = sum over every started league-week of (his points on the verdict's scale minus the midpoint of his position's
+  Bust and Boom lines): exposure counts. MVP: added > 0 and boom weeks in a quarter of the weeks; LVP: added < 0 and bust weeks
+  in a quarter; both lists rank by points added. Boom or bust: a quarter of the weeks each, within 2:1 (in neither list; off
+  under 8 weeks). Rock Steady: added > 0, under the MVP bar, started in half the weeks, busts in at most 15% of them.
+- Playoffs: only weeks you're in a winners' bracket match (two-week rounds from `playoff_round_type`; no bracket for guillotine
+  or a league without `playoff_week_start`). Full season = regular season + those weeks; Provisional until the last game.
+- Decisive start: in a win, the one starter whose points above his position's midpoint beat the margin. Costly benching: a
+  loss by less than the benching gave up.
+- Steals: pick cost = position rank among that draft's picks (averaged over leagues); finish = points-per-game rank among
+  players with at least half the weeks (min 4). Steal: 3+ spots and a finish inside top 12 QB/TE, 24 RB, 30 WR. Fell short:
+  first-half picks, 3+ spots, finishing below the tier of 12 they were taken in. Keepers, auctions and dynasty drafts skipped.
+  Sleeper's projections ADP is current, not preseason, so no market ADP.
 
-**Where.** `js/mls/week/seasonRecap.js` (pure: `buildSeasonRecap`, `playoffWeeks`, `regularWeeks`, `roundWeeks`; runs
-`buildPlayerRecap` per week, which now also returns its per-player `rows`). `week/seasonView.js` (fetch, model, drawing;
-`thisWeek.js` hands it the app through a `host`). `getSleeperWinnersBracket` in `shared/api/sleeper.js`. `shareImage.js`
-takes `title` / `weekCount` / per-player `detail`. Tests: `tests/unit/seasonRecap.test.mjs` (half-season player, bye week,
-Best Ball, out in round 1, first-round bye, two-week rounds, costly benching), `tests/mls-season-recap.spec.mjs`.
+**Where.** `js/mls/week/seasonRecap.js` and `draftValue.js` (pure), `seasonView.js` (fetch, model, drawing; `thisWeek.js` hands it
+the app through a `host`), `getSleeperWinnersBracket` in `shared/api/sleeper.js`. Tests: `tests/unit/seasonRecap.test.mjs`,
+`tests/unit/draftValue.test.mjs`, `tests/mls-season-recap.spec.mjs`. Guide item re-taken by CI (`mls-league-guide.png`, both).
 
-**Rules chosen.** Ownership by week (a bye week isn't rostered). Guillotine: Season counts every week, no Playoffs.
-A league with no `playoff_week_start` has no playoffs (regular weeks to 17). Two-week rounds from `playoff_round_type`.
-A bracket that fails to load is named in the view. Verdict (one scale, Half PPR by default) per week from that week's
-stats (`getPastWeekStats`, IndexedDB copy of finished weeks, the stat sheet's existing one); a week without stats falls back
-to each league's own points. Auto-subs counted as on the Scoreboard.
+**Measured on the owner's 21 leagues (week 13).** 252 matchup requests took 3.7 s, 2.1 MB; stats 6.5 MB; aggregation 50 ms; drafts
+two requests a league. So no IndexedDB for matchups and no new key.
 
-**Data cost, not measured.** About 17 requests per league (settings, bracket, 14 regular + playoff matchups) plus one stats
-request per week, five at a time, kept in memory for the visit; Refresh refetches only the open week and brackets. I couldn't
-run it against your 21 leagues here (about 300 matchup requests; by estimate 10-20 s the first time). Said honestly: if it
-feels slow, the next step is keeping finished weeks' own matchups in IndexedDB (needs a key in `keys.js`; ask first).
+**Left over.** A mixed season (some weeks with stats, some without) isn't flagged. Full season shows from week 18: check it
+against Sleeper's real season-end state after week 17 (`docs/TESTING.md`, "On a date").
 
-**Boom or bust (round 3, owner).** A player with at least ceil(25% of the weeks) boom weeks AND bust weeks, neither more than
-2x the other, is in neither list: his own table and a fourth strip card (amber label). Off under 8 weeks (the Playoffs).
-Owner's 3-week minimum was too small and impossible in the Playoffs, so it scales. On the owner's 12 weeks: 7 players
-(Chase, Taylor, Nabers, Mahomes, Kincaid, Maye, Pickens); 35 had been on both lists. Tested in `seasonRecap.test.mjs`.
-
-**Round 4 (owner, after a pass on his real data).** Full-season lists need a quarter of the weeks (the Boom or bust rule: 3 of 12, 4 of 14) in boom weeks (MVP) or
-bust weeks (LVP): on his 12 weeks MVPs 78 to 23, LVPs 132 to 60 (a fixed 2 gave 41 and 102). The phone strip is two cards a row; the Boom or bust table sorts by booms + busts; the last column is
-Avg pts (points per start) instead of a season total; a Biggest boom card (best single game of a player who boomed) and "Best
-game" in an MVP's breakdown; no Final pill or partial numbers while weeks are still loading. Not changed: costly benchings with a
-0.0 starter (owner: a genuine zero, Lamar hurt after one pass). Real-data screenshots were made by loading his backup into the
-app with Sleeper's live API (weeks 13+ stubbed empty); they aren't committed.
-
-**Round 6 (owner).** MVPs and LVPs rank by weeks first, then league-weeks (a widely owned player isn't a bigger story): "Busted in 6
-of 11 started weeks, across 7 leagues". MVPs beside LVPs from 840px. Tables show 5, then 10 more per tap (owner chose paging over a hard
-cap: the 40th-worst starter is still information). Counted only where you started him with his game final, so a benched or IR
-injury never counts. Trade-off seen on his data: Lamb (30 booms, 6 leagues) is 5th behind 8-week players in 1-2 leagues.
-
-**Round 11 (owner): notice, rename, Full season.** Weeks 12-14 show a line saying the recaps open after week 14's games (no storage key, not dismissible). "Season" renamed "Regular season"; a "Full season" mode (regular season + your winners'-bracket weeks, Provisional until the last game) shows from week 18; steals use only the weeks of the view's own mode.
-
-**Round 9 (owner): Steals of your drafts** (js/mls/week/draftValue.js; Season only): pick cost = position rank among the draft's picks, finish = ppg rank among players with >= half the weeks (min 4); steals >= 3 spots and a top-24 RB, top-30 WR, top-12 QB or TE finish, fell-short only first-half picks that finish below their tier of 12; grouped per player; keepers, auctions, dynasty skipped; 2 requests per league, no new key.
-
-**Round 8 (owner): Rock Steady rename; Decisive starts** (one credited starter per win, edge over position midpoint > margin; beside costly benchings). ADP "steals" deferred: Sleeper's projections ADP is current, not preseason.
-
-**Round 7 (owner): ranking by points added, and Rock.** Owner: the view should say who moved HIS results (listeners hear
-about the best players overall). Points added = Σ over every started (league, week) of (his points on the verdict's scale
-- the midpoint of his position's Bust and Boom lines), so exposure counts (a 24-point game in six leagues counts six times).
-MVP: added > 0 with boom weeks in a quarter of the weeks; LVP: added < 0 with bust weeks in a quarter; Boom or bust
-unchanged and in neither. Column: Pts added (+384) and Avg pts. Replaced the Most started card with Rock. Rock (owner's idea
-of a steady award; named "Rock" (renamed Rock Steady in round 8) because "Anchor" reads as a drag; one label, `Rock`, in seasonView.js): added > 0, boom weeks
-under the MVP bar, started in half the weeks, busts in at most 15% of them. On his data: Lamb +384, Metcalf -360; Rock
-Emmett Johnson, Jonah Coleman. Not in it: "decisive starts" (weighing points by how close the matchup was).
-
-**Guide.** A Season / Playoffs item under MVPs & LVPs in the Lineup Guide (skipped in round 1 for the screenshot cost, wrongly:
-every other Scoreboard feature is in it). Re-taken by CI: `desktop/mls-league-guide.png`, `phone/mls-league-guide.png` (the
-Guide's text grew; nothing else on them changes).
-
-**Measured on the owner's 21 Sleeper leagues (week 13).** 252 matchup requests (weeks 1-12) took 3.7 s at 5 parallel, 2.1 MB;
-stats for 12 weeks 6.5 MB in 0.1 s; the aggregator 50 ms. So no IndexedDB for matchups (no new key). Real data has a
-guillotine league (no playoffs), a two-week-final league (`playoff_round_type` 1), 7 Best Ball leagues, a league with 6 weeks.
-Real result: a player (Nabers) can be on both lists (14 booms, 21 busts); kept, as the busts > booms rule says.
-
-**Left over.** A mixed season (some weeks with stats, some without) isn't flagged. The Final Window and win chances aren't
-part of these views.
 ## F22 — Switching leagues: only what belongs to the league changes
 
 **Found.** The "redraw" was the tab fading and rising back in; every switch also redrew the hidden Dashboard, Settings'
