@@ -24,6 +24,11 @@ export const BOOM_BUST_RATIO = 2;
 export const MIN_WEEKS_FOR_BOOM_BUST = 8;
 export const boomBustMin = (weekCount) => (weekCount >= MIN_WEEKS_FOR_BOOM_BUST ? Math.ceil(weekCount * BOOM_BUST_SHARE) : null);
 
+// A season's lists (owner, S47 round 4): with the full regular season a player needs two boom weeks to be an MVP and two bust
+// weeks to be an LVP (one bad week in six leagues isn't a season), or the lists ran to 78 and 132. In a short view, one.
+export const MIN_LISTED_WEEKS = 2;
+const minListed = (weekCount) => (weekCount >= MIN_WEEKS_FOR_BOOM_BUST ? MIN_LISTED_WEEKS : 1);
+
 const round1 = (n) => Math.round(n * 10) / 10;
 
 // Sleeper's playoff_round_type: 0 = every round one week, 1 = the championship two weeks, 2 = every round two weeks.
@@ -83,12 +88,17 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
         const rc = buildPlayerRecap({ leagues: wl, players, games: input.games || {}, byeTeams: input.byeTeams || [], lines, verdict: input.verdict || null });
         if (rc.scale) verdicts++;
         rc.rows.forEach(r => {
-            const g = byId.get(r.id) || { id: r.id, name: r.name, pos: r.pos, team: r.team, booms: 0, boomWeeks: 0, busts: 0, own: 0, started: 0, pts: 0, weeks: new Set(), startedWeeks: new Set(), bustWeekList: [], byLeague: new Map() };
+            const g = byId.get(r.id) || { id: r.id, name: r.name, pos: r.pos, team: r.team, booms: 0, boomWeeks: 0, busts: 0, own: 0, started: 0, pts: 0, best: null, weeks: new Set(), startedWeeks: new Set(), bustWeekList: [], byLeague: new Map() };
             g.own += r.own;
             g.started += r.started;
             g.weeks.add(week);
             if (r.started) g.startedWeeks.add(week);
             g.pts += r.leagues.filter(x => x.started).reduce((s, x) => s + x.points, 0);
+            // His best game in a lineup of yours: the verdict's points, else his best league score where you started him.
+            if (r.started) {
+                const top = r.ref != null ? r.ref : Math.max(...r.leagues.filter(x => x.started).map(x => x.points));
+                if (!g.best || top > g.best.points) g.best = { points: round1(top), week };
+            }
             g.booms += r.startedBoomed;
             if (r.startedBoomed) g.boomWeeks++;
             if (r.state === 'post') g.busts += r.startedBusted;
@@ -116,7 +126,7 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
     const rows = [...byId.values()].map(g => {
         const leagues = [...g.byLeague.values()].map(d => ({ ...d, pts: round1(d.pts) }));
         return {
-            ...g, pts: round1(g.pts), weeksRostered: g.weeks.size, weeks: undefined, startedWeeks: undefined, startedWeekCount: g.startedWeeks.size, startedLeagues: leagues.filter(d => d.started).length, byLeague: undefined, bustWeekList: undefined,
+            ...g, pts: round1(g.pts), avgPts: g.started ? round1(g.pts / g.started) : null, weeksRostered: g.weeks.size, weeks: undefined, startedWeeks: undefined, startedWeekCount: g.startedWeeks.size, startedLeagues: leagues.filter(d => d.started).length, byLeague: undefined, bustWeekList: undefined,
             bustWeeks: g.bustWeekList.length, leagues: leagues.sort((a, b) => b.boomWeeks.length - a.boomWeeks.length || b.bustWeeks.length - a.bustWeeks.length || b.started - a.started || a.name.localeCompare(b.name)),
             boomLeagues: leagues.filter(d => d.boomWeeks.length).length, bustLeagues: leagues.filter(d => d.bustWeeks.length).length,
         };
@@ -124,17 +134,21 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
     const min = boomBustMin(weeks.length);
     const isBoomBust = (r) => min != null && r.boomWeeks >= min && r.bustWeeks >= min && Math.max(r.boomWeeks, r.bustWeeks) <= BOOM_BUST_RATIO * Math.min(r.boomWeeks, r.bustWeeks);
     const boomOrBust = rows.filter(isBoomBust)
-        .sort((a, b) => (b.boomWeeks + b.bustWeeks) - (a.boomWeeks + a.bustWeeks) || b.booms - a.booms || a.name.localeCompare(b.name));
-    const mvps = rows.filter(r => r.booms > 0 && !isBoomBust(r))
+        .sort((a, b) => (b.booms + b.busts) - (a.booms + a.busts) || (b.boomWeeks + b.bustWeeks) - (a.boomWeeks + a.bustWeeks) || a.name.localeCompare(b.name));
+    const listed = minListed(weeks.length);
+    const mvps = rows.filter(r => r.booms > 0 && r.boomWeeks >= listed && !isBoomBust(r))
         .sort((a, b) => b.booms - a.booms || b.boomWeeks - a.boomWeeks || b.own - a.own || a.name.localeCompare(b.name));
-    const lvps = rows.filter(r => r.busts > 0 && r.busts > r.booms && !isBoomBust(r))
+    const lvps = rows.filter(r => r.busts > 0 && r.bustWeeks >= listed && r.busts > r.booms && !isBoomBust(r))
         .sort((a, b) => b.busts - a.busts || (b.busts - b.booms) - (a.busts - a.booms) || b.own - a.own || a.name.localeCompare(b.name));
     const mostStarted = rows.filter(r => r.started > 0)
         .sort((a, b) => b.started - a.started || b.pts - a.pts || a.name.localeCompare(b.name));
+    // The biggest boom: the best single game by a player who boomed (his points, and the week).
+    const biggestBoom = rows.filter(r => r.booms > 0 && r.best).sort((a, b) => b.best.points - a.best.points || a.best.week - b.best.week)[0] || null;
     costly.sort((a, b) => b.gap - a.gap || a.week - b.week);
     return {
         leagueCount: leagues.filter(l => (l.weeks || []).some(w => w && w.entry)).length, weekCount: weeks.length,
         mvps, lvps, boomOrBust, boomBustMin: min, mostStarted, costly,
+        biggestBoom: biggestBoom && { id: biggestBoom.id, name: biggestBoom.name, pos: biggestBoom.pos, points: biggestBoom.best.points, week: biggestBoom.best.week },
         scale: verdicts ? normalizeLines(lines).scale : null,
     };
 }

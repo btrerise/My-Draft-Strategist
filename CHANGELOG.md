@@ -243,9 +243,10 @@ What changed for users in each version of the two apps, in plain language. Newes
   title. Season adds up the MVPs and LVPs of weeks 1 to the end of each league's regular season; Playoffs, the weeks you
   were still alive in each league's winners' bracket (out in round 1 is one week; a first-round bye isn't a game), marked
   Provisional until your last bracket game is final. The top of the view names the Season (or Playoffs) MVP, LVP and
-  most-started player (and a Boom or bust player); each row says "Boomed in 12 weeks, across 2 leagues", and tapping a player shows the weeks in each
+  most-started player, the biggest boom (and a Boom or bust player); each row says "Boomed in 12 weeks, across 2 leagues", and tapping a player shows the weeks in each
   league. A player counts in the leagues where he was on your roster that week; MVPs are ranked by booms in leagues where
-  you started him, LVPs by busts when they outnumber his booms. A player who both boomed and busted in at least a
+  you started him, LVPs by busts when they outnumber his booms; over a full season, two boom or bust weeks to be listed,
+  with his average points per start. A player who both boomed and busted in at least a
   quarter of the weeks, neither more than twice the other, is listed under Boom or bust instead (not in the Playoffs, which
   are too short). Benchings that cost you a game are listed, and Export
   Recap saves the view as an image.

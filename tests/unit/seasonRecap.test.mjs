@@ -202,3 +202,38 @@ test('boom or bust: lopsided, too few, or too few weeks stay on their own list',
     assert.equal(short.boomOrBust.length, 0);
     assert.equal(short.boomBustMin, null);
 });
+
+test('a full season needs two boom weeks to be an MVP and two bust weeks to be an LVP; a short view needs one', () => {
+    // One boom week and one bust week of 12: neither list. (Not Boom or bust either: under a quarter of the weeks each.)
+    const one = season(12, [25, 3, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]);
+    assert.deepEqual([one.mvps.length, one.lvps.length, one.boomOrBust.length], [0, 0, 0]);
+    // Two boom weeks of 12: an MVP.
+    assert.equal(season(12, [25, 25, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]).mvps.length, 1);
+    assert.equal(season(12, [3, 3, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]).lvps.length, 1);
+    // Three playoff weeks: one boom is enough.
+    assert.equal(season(3, [25, 12, 12]).mvps.length, 1);
+});
+
+test('average points per start, and the biggest boom', () => {
+    const r = build([
+        league('A', [wk(1, { chase: 30, lamb: 5 }, ['chase']), wk(2, { chase: 20 }, ['chase']), wk(3, { chase: 10 }, [])]),
+        league('B', [wk(1, { chase: 24, lamb: 26 }, ['lamb'])]),
+    ]);
+    const c = row(r.mvps, 'chase');
+    assert.equal(c.started, 2);
+    assert.equal(c.avgPts, 25, '(30 + 20) over two starts');
+    assert.equal(c.best.points, 30);
+    assert.equal(c.best.week, 1);
+    assert.deepEqual(r.biggestBoom, { id: 'chase', name: "Ja'Marr Chase", pos: 'WR', points: 30, week: 1 });
+    // Nobody boomed: none.
+    assert.equal(build([league('A', [wk(1, { chase: 5 }, ['chase'])])]).biggestBoom, null);
+});
+
+test('boom or bust: the most extreme first', () => {
+    const wkRow = (week, a, b) => wk(week, { chase: a, lamb: b }, ['chase', 'lamb']);
+    // Chase: 4 boom / 4 bust weeks in one league; Lamb the same weeks but in two leagues, so twice the booms and busts.
+    const A = [], B = [];
+    for (let w = 1; w <= 12; w++) { const v = w <= 4 ? 25 : w <= 8 ? 3 : 12; A.push(wkRow(w, v, v)); B.push(wk(w, { lamb: v }, ['lamb'])); }
+    const r = build([league('A', A), league('B', B)]);
+    assert.deepEqual(r.boomOrBust.map(p => p.id), ['lamb', 'chase']);
+});

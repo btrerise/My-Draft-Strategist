@@ -194,7 +194,8 @@ export function createSeasonView(host) {
         const list = r.leagues.filter(d => (which === 'lvp' ? d.bustWeeks : which === 'mvp' ? d.boomWeeks : [...d.boomWeeks, ...d.bustWeeks]).length);
         const said = (d) => (which === 'mvp' ? wk(d.boomWeeks) : which === 'lvp' ? wk(d.bustWeeks) : [d.boomWeeks.length ? `boomed ${wk(d.boomWeeks)}` : '', d.bustWeeks.length ? `busted ${wk(d.bustWeeks)}` : ''].filter(Boolean).join('; '));
         const rows = list.map(d => `<li><span class="mls-season-lg">${escapeHtml(d.name)}</span> <span class="mls-season-wks">${said(d)}</span></li>`).join('');
-        const rest = `On your roster ${plural(r.weeksRostered, 'week')} in ${plural(r.leagues.length, 'league')}; started ${plural(r.startedWeekCount, 'week')} in ${plural(r.startedLeagues, 'league')}.`;
+        const best = r.best && which !== 'lvp' ? ` Best game ${fmt(r.best.points)} in week ${r.best.week}.` : '';
+        const rest = `On your roster ${plural(r.weeksRostered, 'week')} in ${plural(r.leagues.length, 'league')}; started ${plural(r.startedWeekCount, 'week')} in ${plural(r.startedLeagues, 'league')}.${best}`;
         return `<li class="mls-recap-row mls-season-detail" role="row"><ul class="mls-season-leagues">${rows}</ul><p class="mls-season-rest">${rest}</p></li>`;
     }
     function table(list, which) {
@@ -204,9 +205,9 @@ export function createSeasonView(host) {
         const row = (r) => {
             const open = st.open.has(`${which}|${r.id}`);
             const player = `<button type="button" class="btn-bare mls-season-open" data-action="toggleSeasonPlayer" data-key="${which}|${escapeHtml(r.id)}" data-focus-key="season|${which}|${escapeHtml(r.id)}" aria-expanded="${open}" aria-label="${escapeHtml(r.name)}: which leagues and weeks">${CHEVRON}<span class="mls-recap-name">${escapeHtml(r.name)} <span class="mls-week-pos">${escapeHtml(r.pos)}</span></span></button><span class="mls-season-sub">${saying(r, which)}</span>`;
-            return `<li class="mls-recap-row${open ? ' is-open' : ''}" role="row">${cell('player', player)}${both ? cell('verdict', String(r.booms)) + cell('pts', String(r.busts)) : cell('verdict', String(which === 'mvp' ? r.booms : r.busts)) + cell('pts', r.started ? fmt(r.pts) : '–')}</li>${open ? detail(r, which) : ''}`;
+            return `<li class="mls-recap-row${open ? ' is-open' : ''}" role="row">${cell('player', player)}${both ? cell('verdict', String(r.booms)) + cell('pts', String(r.busts)) : cell('verdict', String(which === 'mvp' ? r.booms : r.busts)) + cell('pts', r.avgPts != null ? fmt(r.avgPts) : '–')}</li>${open ? detail(r, which) : ''}`;
         };
-        const head = `<li class="mls-recap-row mls-recap-headrow" role="row"><span class="mls-recap-cell mls-recap-player" role="columnheader">Player</span><span class="mls-recap-cell mls-recap-verdict" role="columnheader">${both ? 'Booms' : third}</span><span class="mls-recap-cell mls-recap-pts" role="columnheader">${both ? 'Busts' : 'Pts started'}</span></li>`;
+        const head = `<li class="mls-recap-row mls-recap-headrow" role="row"><span class="mls-recap-cell mls-recap-player" role="columnheader">Player</span><span class="mls-recap-cell mls-recap-verdict" role="columnheader">${both ? 'Booms' : third}</span><span class="mls-recap-cell mls-recap-pts" role="columnheader">${both ? 'Busts' : 'Avg pts'}</span></li>`;
         const more = list.length <= ROWS ? '' : `<button type="button" class="btn-bare mls-week-show-all" data-action="showAllSeason" data-list="${which}" data-focus-key="more|season-${which}" aria-expanded="${st.showAll[which]}">${st.showAll[which] ? 'Show less' : `Show all ${list.length}`}</button>`;
         return `<ol class="mls-recap-table is-single is-season is-${which}" role="table" aria-label="${which === 'mvp' ? 'MVPs' : which === 'lvp' ? 'LVPs' : 'Boom or bust'}">${head}${shown.map(row).join('')}</ol>${more}`;
     }
@@ -217,6 +218,7 @@ export function createSeasonView(host) {
         if (r.mvps[0]) picks.push(pick('is-mvp', `${TITLES[kind]} MVP`, r.mvps[0], saying(r.mvps[0], 'mvp')));
         if (r.lvps[0]) picks.push(pick('is-lvp', `${TITLES[kind]} LVP`, r.lvps[0], saying(r.lvps[0], 'lvp')));
         if (r.boomOrBust[0]) picks.push(pick('is-bb', 'Boom or bust', r.boomOrBust[0], saying(r.boomOrBust[0], 'bb')));
+        if (r.biggestBoom) picks.push(pick('is-boom', 'Biggest boom', r.biggestBoom, `${fmt(r.biggestBoom.points)} points in week ${r.biggestBoom.week}`));
         if (r.mostStarted[0]) picks.push(pick('is-started', 'Most started', r.mostStarted[0], `Started in ${plural(r.mostStarted[0].startedWeekCount, 'week')}, in ${plural(r.mostStarted[0].startedLeagues, 'league')}`));
         return picks.length ? `<div class="mls-season-strip">${picks.join('')}</div>` : '';
     }
@@ -250,7 +252,7 @@ export function createSeasonView(host) {
         } else {
             const tip = [
                 `<strong>Booms:</strong> the times he reached his Boom line while you started him, one for each league and week. <strong>Busts:</strong> the same under his Bust line, games final, and only for players whose busts outnumber their booms. Boom and Bust lines and the scale are the weekly view's (Advanced Settings).`,
-                `Tap a player for the leagues and weeks. A player who boomed and busted a lot (at least a quarter of the weeks each, within 2:1) is under Boom or bust instead. A player counts in the weeks he was on your roster (held half the season, half counts). <strong>Pts started:</strong> his points in the leagues and weeks you started him (Best Ball: the lineup it picks).`,
+                `<strong>Avg pts:</strong> his points per start. Tap a player for the leagues and weeks. A player who boomed and busted a lot (at least a quarter of the weeks each, within 2:1) is under Boom or bust instead. A player counts in the weeks he was on your roster (held half the season, half counts). (Best Ball: the lineup it picks.)`,
                 kind === 'season' ? `Season: week 1 to the end of each league's regular season.` : `Playoffs: only the weeks you were in a winners' bracket game; out in round 1 is one week, a first-round bye isn't a game.`,
             ].join('<br><br>');
             out.push(strip(r, kind));

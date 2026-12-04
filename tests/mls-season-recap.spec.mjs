@@ -85,12 +85,17 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await expect(top.locator('.mls-recap-verdict')).toContainText('24');
         // The sentence under his name, and the top picks above the tables.
         await expect(top.locator('.mls-season-sub')).toHaveText('Boomed in 12 weeks, across 2 leagues');
-        await expect(card(page).locator('.mls-season-pick')).toHaveCount(3); // MVP, Boom or bust, Most started (no LVP left)
+        await expect(card(page).locator('.mls-season-pick')).toHaveCount(4); // MVP, Boom or bust, Biggest boom, Most started (no LVP left)
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Season MVP");
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Ja'Marr Chase");
         await expect(card(page).locator('.mls-season-pick.is-started')).toContainText('Most started');
+        await expect(card(page).locator('.mls-season-pick.is-boom')).toContainText('Biggest boom');
+        await expect(card(page).locator('.mls-season-pick.is-boom')).toContainText(/\d+\.\d points in week \d+/);
+        // Average points per start, not a season total.
+        await expect(card(page).locator('.mls-recap-table.is-mvp .mls-recap-headrow')).toContainText('Avg pts');
+        await expect(top.locator('.mls-recap-pts')).toHaveText(/^\d{1,2}\.\d$/);
         // Jefferson boomed and busted in about as many weeks: Boom or bust, in neither list (and no LVPs left).
-        await expect(card(page).locator('.mls-season-pick')).toHaveCount(3); // MVP, Boom or bust, Most started (no LVP left)
+        await expect(card(page).locator('.mls-season-pick')).toHaveCount(4); // MVP, Boom or bust, Biggest boom, Most started (no LVP left)
         await expect(card(page).locator('.mls-season-pick.is-bb')).toContainText('Justin Jefferson');
         await expect(card(page).locator('.mls-recap-table.is-bb')).toContainText('Boomed in 11 weeks, busted in 13, across 2 leagues');
         await expect(card(page).locator('.mls-recap-table.is-mvp')).not.toContainText('Justin Jefferson');
