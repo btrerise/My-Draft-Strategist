@@ -1708,12 +1708,14 @@ of 11 started weeks, across 7 leagues". MVPs beside LVPs from 840px. Tables show
 cap: the 40th-worst starter is still information). Counted only where you started him with his game final, so a benched or IR
 injury never counts. Trade-off seen on his data: Lamb (30 booms, 6 leagues) is 5th behind 8-week players in 1-2 leagues.
 
+**Round 8 (owner): Rock Steady rename; Decisive starts** (one credited starter per win, edge over position midpoint > margin; beside costly benchings). ADP "steals" deferred: Sleeper's projections ADP is current, not preseason.
+
 **Round 7 (owner): ranking by points added, and Rock.** Owner: the view should say who moved HIS results (listeners hear
 about the best players overall). Points added = Σ over every started (league, week) of (his points on the verdict's scale
 - the midpoint of his position's Bust and Boom lines), so exposure counts (a 24-point game in six leagues counts six times).
 MVP: added > 0 with boom weeks in a quarter of the weeks; LVP: added < 0 with bust weeks in a quarter; Boom or bust
 unchanged and in neither. Column: Pts added (+384) and Avg pts. Replaced the Most started card with Rock. Rock (owner's idea
-of a steady award; named "Rock" because "Anchor" reads as a drag; one label, `Rock`, in seasonView.js): added > 0, boom weeks
+of a steady award; named "Rock" (renamed Rock Steady in round 8) because "Anchor" reads as a drag; one label, `Rock`, in seasonView.js): added > 0, boom weeks
 under the MVP bar, started in half the weeks, busts in at most 15% of them. On his data: Lamb +384, Metcalf -360; Rock
 Emmett Johnson, Jonah Coleman. Not in it: "decisive starts" (weighing points by how close the matchup was).
 

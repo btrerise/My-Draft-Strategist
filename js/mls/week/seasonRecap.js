@@ -84,6 +84,7 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
     const weeks = [...new Set(leagues.flatMap(l => (l.weeks || []).filter(w => w && w.entry).map(w => w.week)))].sort((a, b) => a - b);
     const byId = new Map();
     const costly = [];
+    const decisive = [];
     const lineSet = normalizeLines(lines);
     let verdicts = 0;
     weeks.forEach(week => {
@@ -132,6 +133,19 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
             if (r.state === 'post' && r.startedBusted) g.bustWeekList.push(week);
             byId.set(r.id, g);
         });
+        // Decisive starts: in a game you won, the starter whose points above a typical start (his position's midpoint) beat
+        // the winning margin: without that edge the game was lost. One per win, the biggest edge.
+        wl.forEach(l => {
+            if (typeof l.margin !== 'number' || l.margin <= 0) return;
+            let top = null;
+            rc.rows.forEach(r => {
+                const x = r.leagues.find(y => y.id === l.id && y.started);
+                if (!x) return;
+                const edge = x.points - (lineSet[r.pos].boom + lineSet[r.pos].bust) / 2;
+                if (!top || edge > top.edge) top = { edge, r, x };
+            });
+            if (top && top.edge > l.margin) decisive.push({ week, league: { id: l.id, name: l.name }, player: { id: top.r.id, name: top.r.name, pos: top.r.pos }, points: round1(top.x.points), edge: round1(top.edge), margin: round1(l.margin) });
+        });
         rc.worstBenchings.forEach(b => {
             const l = wl.find(x => x.id === b.league.id);
             if (l && typeof l.margin === 'number' && l.margin < 0 && b.gap > -l.margin) costly.push({ week, league: b.league, bench: b.bench, starter: b.starter, gap: b.gap, margin: round1(l.margin) });
@@ -163,9 +177,10 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
     // The biggest boom: the best single game by a player who boomed (his points, and the week).
     const biggestBoom = rows.filter(r => r.booms > 0 && r.best).sort((a, b) => b.best.points - a.best.points || a.best.week - b.best.week)[0] || null;
     costly.sort((a, b) => b.gap - a.gap || a.week - b.week);
+    decisive.sort((a, b) => b.edge - a.edge || a.week - b.week);
     return {
         leagueCount: leagues.filter(l => (l.weeks || []).some(w => w && w.entry)).length, weekCount: weeks.length,
-        mvps, lvps, rocks, boomOrBust, boomBustMin: min, mostStarted, costly,
+        mvps, lvps, rocks, boomOrBust, boomBustMin: min, mostStarted, costly, decisive,
         biggestBoom: biggestBoom && { id: biggestBoom.id, name: biggestBoom.name, pos: biggestBoom.pos, points: biggestBoom.best.points, week: biggestBoom.best.week },
         scale: verdicts ? normalizeLines(lines).scale : null,
     };

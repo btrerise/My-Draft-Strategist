@@ -224,7 +224,7 @@ export function createSeasonView(host) {
         const picks = [];
         if (r.mvps[0]) picks.push(pick('is-mvp', `${TITLES[kind]} MVP`, r.mvps[0], `${signed(r.mvps[0].added)} points added. ${saying(r.mvps[0], 'mvp')}`));
         if (r.lvps[0]) picks.push(pick('is-lvp', `${TITLES[kind]} LVP`, r.lvps[0], `${signed(r.lvps[0].added)} points added. ${saying(r.lvps[0], 'lvp')}`));
-        if (r.rocks[0]) picks.push(pick('is-rock', 'Rock', r.rocks[0], saying(r.rocks[0], 'rock')));
+        if (r.rocks[0]) picks.push(pick('is-rock', 'Rock Steady', r.rocks[0], saying(r.rocks[0], 'rock')));
         if (r.boomOrBust[0]) picks.push(pick('is-bb', 'Boom or bust', r.boomOrBust[0], saying(r.boomOrBust[0], 'bb')));
         if (r.biggestBoom) picks.push(pick('is-boom', 'Biggest boom', r.biggestBoom, `${fmt(r.biggestBoom.points)} points in week ${r.biggestBoom.week}`));
         return picks.length ? `<div class="mls-season-strip">${picks.join('')}</div>` : '';
@@ -259,7 +259,7 @@ export function createSeasonView(host) {
         } else {
             const tip = [
                 `<strong>Pts added:</strong> his points above a typical start at his position (halfway between its Bust and Boom lines), added up over every league and week you started him: how much he moved your results. <strong>Avg pts:</strong> his points per start. Tap a player for the leagues and weeks.`,
-                `<strong>MVPs</strong> added points and boomed in a quarter of the weeks; <strong>LVPs</strong> lost points and busted in a quarter (games final). <strong>Rock:</strong> added points without the boom weeks, and almost never busted. <strong>Boom or bust:</strong> both a lot (a quarter of the weeks each, within 2:1). A player counts in the weeks he was on your roster. Lines and scale: Advanced Settings (Best Ball: the lineup it picks).`,
+                `<strong>MVPs</strong> added points and boomed in a quarter of the weeks; <strong>LVPs</strong> lost points and busted in a quarter (games final). <strong>Rock Steady:</strong> added points without the boom weeks, and almost never busted. <strong>Boom or bust:</strong> both a lot (a quarter of the weeks each, within 2:1). A player counts in the weeks he was on your roster. Lines and scale: Advanced Settings (Best Ball: the lineup it picks).`,
                 kind === 'season' ? `Season: week 1 to the end of each league's regular season.` : `Playoffs: only the weeks you were in a winners' bracket game; out in round 1 is one week, a first-round bye isn't a game.`,
             ].join('<br><br>');
             out.push(strip(r, kind));
@@ -273,13 +273,15 @@ export function createSeasonView(host) {
             if (r.rocks.length || r.boomOrBust.length) {
                 const tipOf = (t) => `<span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${t}</span></span>`;
                 out.push('<div class="mls-season-cols">');
-                out.push(`<section class="mls-season-col" aria-label="Rock">${r.rocks.length ? `<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Rock</h4>${tipOf(`The steady ones: players who added points to your teams without enough boom weeks to be an MVP, and who busted in almost none of the weeks you started them (at most one in seven).`)}</div>${table(r.rocks, 'rock')}` : ''}</section>`);
+                out.push(`<section class="mls-season-col" aria-label="Rock Steady">${r.rocks.length ? `<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Rock Steady</h4>${tipOf(`The steady ones: players who added points to your teams without enough boom weeks to be an MVP, and who busted in almost none of the weeks you started them (at most one in seven).`)}</div>${table(r.rocks, 'rock')}` : ''}</section>`);
                 out.push(`<section class="mls-season-col" aria-label="Boom or bust">${r.boomOrBust.length ? `<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Boom or bust</h4>${tipOf(`Players who both boomed and busted in at least ${r.boomBustMin ?? 'a few'} weeks, neither more than twice the other. They're in neither list above.`)}</div>${table(r.boomOrBust, 'bb')}` : ''}</section>`);
                 out.push('</div>');
             }
             const ex = [];
             if (r.costly.length) ex.push(extra(kind === 'playoffs' ? 'Benchings that cost you a playoff game' : 'Benchings that cost you a game', 'a loss by less than the benching gave up',
                 r.costly.map(c => `${escapeHtml(c.bench.name)} <span class="mls-week-pos">${escapeHtml(c.bench.pos)}</span> ${fmt(c.bench.points)} over ${escapeHtml(c.starter.name)} ${fmt(c.starter.points)}, lost by ${fmt(-c.margin)} <span class="mls-recap-league">· week ${c.week}, ${escapeHtml(c.league.name)}</span>`)));
+            if (r.decisive.length) ex.push(extra(kind === 'playoffs' ? 'Decisive starts in your playoff wins' : 'Decisive starts in your wins', 'the starter whose points above a typical start beat the winning margin',
+                r.decisive.map(d => `${escapeHtml(d.player.name)} <span class="mls-week-pos">${escapeHtml(d.player.pos)}</span> ${fmt(d.points)}, won by ${fmt(d.margin)} <span class="mls-recap-league">· week ${d.week}, ${escapeHtml(d.league.name)}</span>`)));
             if (!r.scale) ex.push(`<li><strong>Week stats didn't load</strong> <span class="mls-recap-extra-note">so Boom and Bust use each league's own points until the next Refresh.</span></li>`);
             if (ex.length) out.push(`<ul class="mls-recap-extra">${ex.join('')}</ul>`);
         }

@@ -122,6 +122,18 @@ test('most started, and the benching that cost you the game', () => {
     assert.equal(big.costly.length, 0);
 });
 
+test('decisive starts: in a win, the starter whose edge beats the margin; one per win', () => {
+    // WR midpoint 13.75: Chase 30 is +16.25, Lamb 20 is +6.25. Won by 10: Chase decides it. Won by 20: nobody. Lost: none.
+    const r = build([league('A', [wk(1, { chase: 30, lamb: 20 }, ['chase', 'lamb'], 10), wk(2, { chase: 30, lamb: 20 }, ['chase', 'lamb'], 20), wk(3, { chase: 30 }, ['chase'], -5)])]);
+    assert.equal(r.decisive.length, 1);
+    assert.equal(r.decisive[0].week, 1);
+    assert.equal(r.decisive[0].player.id, 'chase');
+    assert.equal(r.decisive[0].margin, 10);
+    // A benched player isn't credited.
+    const b = build([league('A', [wk(1, { chase: 30, lamb: 9 }, ['lamb'], 3)])]);
+    assert.equal(b.decisive.length, 0);
+});
+
 test('nothing counted: an empty recap', () => {
     const r = build([league('A', [])]);
     assert.deepEqual([r.mvps, r.lvps, r.mostStarted, r.costly], [[], [], [], []]);
