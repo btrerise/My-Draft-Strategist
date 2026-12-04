@@ -6,9 +6,10 @@
 // The owner's answers (S47):
 // - Ownership is by week: a player counts in the leagues where he was on your roster THAT week (a player you held half the
 //   season counts half the season). A bye week isn't a week he was rostered (playerRecap leaves byes out).
-// - MVPs: ranked by booms, one for each (league, week) where he boomed while you started him (S22's rule, summed); then
-//   the weeks he boomed, then league-weeks rostered. LVPs: busts in (league, week)s where you started him and his game
-//   was final, and only when his busts outnumber his booms (a player isn't on both lists).
+// - MVPs: ranked by the weeks he boomed while you started him (round 5, owner: a player in more leagues isn't a bigger
+//   story for it), then by booms (one for each league and week, S22's rule summed), then league-weeks rostered. LVPs: the
+//   weeks he busted in a lineup of yours with his game final, then busts, and only when his busts outnumber his booms (a
+//   player isn't on both lists).
 // - Playoffs: only your games in the winners' bracket (Sleeper's winners_bracket): a week counts when your roster is in a
 //   match of that round. Knocked out in round 1 = one week; a first-round bye = that round isn't a game.
 // - Extras: most started (league-weeks), and benchings that cost you the game (a loss by less than what the benching gave up).
@@ -137,9 +138,9 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
         .sort((a, b) => (b.booms + b.busts) - (a.booms + a.busts) || (b.boomWeeks + b.bustWeeks) - (a.boomWeeks + a.bustWeeks) || a.name.localeCompare(b.name));
     const listed = minListed(weeks.length);
     const mvps = rows.filter(r => r.booms > 0 && r.boomWeeks >= listed && !isBoomBust(r))
-        .sort((a, b) => b.booms - a.booms || b.boomWeeks - a.boomWeeks || b.own - a.own || a.name.localeCompare(b.name));
+        .sort((a, b) => b.boomWeeks - a.boomWeeks || b.booms - a.booms || b.own - a.own || a.name.localeCompare(b.name));
     const lvps = rows.filter(r => r.busts > 0 && r.bustWeeks >= listed && r.busts > r.booms && !isBoomBust(r))
-        .sort((a, b) => b.busts - a.busts || (b.busts - b.booms) - (a.busts - a.booms) || b.own - a.own || a.name.localeCompare(b.name));
+        .sort((a, b) => b.bustWeeks - a.bustWeeks || b.busts - a.busts || (b.busts - b.booms) - (a.busts - a.booms) || b.own - a.own || a.name.localeCompare(b.name));
     const mostStarted = rows.filter(r => r.started > 0)
         .sort((a, b) => b.started - a.started || b.pts - a.pts || a.name.localeCompare(b.name));
     // The biggest boom: the best single game by a player who boomed (his points, and the week).

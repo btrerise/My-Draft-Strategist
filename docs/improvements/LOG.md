@@ -1703,6 +1703,11 @@ game" in an MVP's breakdown; no Final pill or partial numbers while weeks are st
 0.0 starter (owner: a genuine zero, Lamar hurt after one pass). Real-data screenshots were made by loading his backup into the
 app with Sleeper's live API (weeks 13+ stubbed empty); they aren't committed.
 
+**Round 6 (owner).** MVPs and LVPs rank by weeks first, then league-weeks (a widely owned player isn't a bigger story): "Busted in 6
+of 11 started weeks, across 7 leagues". MVPs beside LVPs from 840px. Tables show 5, then 10 more per tap (owner chose paging over a hard
+cap: the 40th-worst starter is still information). Counted only where you started him with his game final, so a benched or IR
+injury never counts. Trade-off seen on his data: Lamb (30 booms, 6 leagues) is 5th behind 8-week players in 1-2 leagues.
+
 **Guide.** A Season / Playoffs item under MVPs & LVPs in the Lineup Guide (skipped in round 1 for the screenshot cost, wrongly:
 every other Scoreboard feature is in it). Re-taken by CI: `desktop/mls-league-guide.png`, `phone/mls-league-guide.png` (the
 Guide's text grew; nothing else on them changes).

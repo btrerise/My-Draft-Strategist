@@ -3548,3 +3548,9 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-season-lg { color: var(--text-main); }
 .mls-season-wks { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .mls-season-rest { margin: 0.3rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
+/* Season / Playoffs: MVPs beside LVPs once the card is wide (840px, Material's medium window), one under the other before. */
+.mls-season-cols { display: block; }
+.mls-season-col { min-width: 0; }
+@media (min-width: 840px) {
+    .mls-season-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; align-items: start; }
+}

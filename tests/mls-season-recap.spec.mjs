@@ -84,7 +84,7 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         const top = card(page).locator('.mls-recap-table.is-mvp .mls-recap-row:not(.mls-recap-headrow)').first();
         await expect(top.locator('.mls-recap-verdict')).toContainText('24');
         // The sentence under his name, and the top picks above the tables.
-        await expect(top.locator('.mls-season-sub')).toHaveText('Boomed in 12 weeks, across 2 leagues');
+        await expect(top.locator('.mls-season-sub')).toHaveText('Boomed in 12 of 13 started weeks, across 2 leagues');
         await expect(card(page).locator('.mls-season-pick')).toHaveCount(4); // MVP, Boom or bust, Biggest boom, Most started (no LVP left)
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Season MVP");
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Ja'Marr Chase");

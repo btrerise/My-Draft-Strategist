@@ -240,3 +240,25 @@ test('boom or bust: the most extreme first', () => {
     const r = build([league('A', A), league('B', B)]);
     assert.deepEqual(r.boomOrBust.map(p => p.id), ['lamb', 'chase']);
 });
+
+test('MVPs and LVPs rank by weeks first: a player in more leagues is not a bigger story for it', () => {
+    // Chase: 4 boom weeks in 3 leagues (12 booms); Lamb: 5 boom weeks in 1 league (5 booms). Lamb ranks first.
+    const A = [], B = [], C = [];
+    for (let w = 1; w <= 8; w++) {
+        A.push(wk(w, { chase: w <= 4 ? 25 : 12, lamb: w <= 5 ? 25 : 12 }, ['chase', 'lamb']));
+        B.push(wk(w, { chase: w <= 4 ? 25 : 12 }, ['chase']));
+        C.push(wk(w, { chase: w <= 4 ? 25 : 12 }, ['chase']));
+    }
+    const r = build([league('A', A), league('B', B), league('C', C)]);
+    assert.equal(row(r.mvps, 'chase').booms, 12);
+    assert.equal(row(r.mvps, 'chase').boomWeeks, 4);
+    assert.deepEqual(r.mvps.map(p => p.id), ['lamb', 'chase']);
+    // Henry busts in 3 weeks in 3 leagues (9 busts), Cook in 4 weeks in 1 (4 busts): Cook first.
+    const D = [], E = [], F = [];
+    for (let w = 1; w <= 8; w++) {
+        D.push(wk(w, { henry: w <= 3 ? 2 : 12, cook: w <= 4 ? 2 : 12 }, ['henry', 'cook']));
+        E.push(wk(w, { henry: w <= 3 ? 2 : 12 }, ['henry']));
+        F.push(wk(w, { henry: w <= 3 ? 2 : 12 }, ['henry']));
+    }
+    assert.deepEqual(build([league('D', D), league('E', E), league('F', F)]).lvps.map(p => p.id), ['cook', 'henry']);
+});
