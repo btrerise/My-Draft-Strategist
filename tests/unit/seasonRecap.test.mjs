@@ -35,6 +35,25 @@ test('booms add up over weeks, in the leagues where you started him', () => {
     assert.equal(r.weekCount, 3);
 });
 
+test('per league: the weeks he boomed and busted there, and how many leagues', () => {
+    const r = build([
+        league('A', [wk(1, { chase: 25 }, ['chase']), wk(2, { chase: 3 }, ['chase']), wk(3, { chase: 22 }, ['chase']), wk(4, { chase: 2 }, ['chase']), wk(5, { chase: 1 }, ['chase'])]),
+        league('B', [wk(1, { chase: 24 }, ['chase']), wk(2, { chase: 30 }, [])]),
+    ]);
+    const c = row(r.lvps, 'chase') || row(r.mvps, 'chase');
+    const A = c.leagues.find(l => l.id === 'A'), B = c.leagues.find(l => l.id === 'B');
+    assert.deepEqual(A.boomWeeks, [1, 3]);
+    assert.deepEqual(A.bustWeeks, [2, 4, 5]);
+    assert.deepEqual(B.boomWeeks, [1], 'the week 2 boom was on his bench');
+    assert.equal(c.boomWeeks, 2);
+    assert.equal(c.boomLeagues, 2);
+    assert.equal(c.bustWeeks, 3);
+    assert.equal(c.bustLeagues, 1);
+    assert.equal(c.startedWeekCount, 5);
+    assert.equal(c.startedLeagues, 2);
+    assert.equal(c.leagues[0].id, 'A', 'the league he did most in first');
+});
+
 test('ownership is by week: a player rostered half the season counts only those weeks', () => {
     const weeks = [];
     for (let w = 1; w <= 6; w++) weeks.push(wk(w, w <= 3 ? { lamb: 21, cook: 5 } : { cook: 5 }, w <= 3 ? ['lamb'] : []));

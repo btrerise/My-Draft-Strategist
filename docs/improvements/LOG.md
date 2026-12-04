@@ -1661,9 +1661,12 @@ From the owner, 2026-11-12: "Create Playoffs MVP/LVP, Season MVP/LVP (for end of
 week and added up.
 
 **User-visible effect.** From week 15 the Scoreboard's header has **Week 16 | Season | Playoffs** (a segmented control under
-the title). Season and Playoffs replace the body with MVPs and LVPs tables (Rostered, Booms / Busts, Pts started, Started),
-a "Most started" line and "Benchings that cost you a game", the Provisional / Final pill, Refresh, and Export Recap (the
-share image with a Season / Playoffs title). Before week 15 nothing changes (no screenshot baseline changes).
+the title). Season and Playoffs replace the body with: a strip of three picks (Season MVP, LVP, Most started); MVPs and LVPs
+tables (player, Booms / Busts, Pts started) where each row says "Boomed in 12 weeks, across 2 leagues" and a tap opens each
+league's weeks ("weeks 2–5, 7–14"; byes are gaps); "Benchings that cost you a game"; the Provisional / Final pill, Refresh and
+Export Recap (share image with a Season / Playoffs title). Before week 15 nothing changes (no screenshot baseline changes).
+Round 2 (owner, after a user-hat review): wording as above instead of league-week counts, the tap-through, and the strip in
+place of the "Most started" list. Checked against the shape of the owner's backup (19 leagues, 2 Best Ball).
 
 **Owner's answers (all the suggestions).** (1) Rank by booms in leagues where you *started* him that week (S22's rule
 summed; ties: weeks boomed, then league-weeks rostered); LVPs by started busts with the game final, only when busts > booms.

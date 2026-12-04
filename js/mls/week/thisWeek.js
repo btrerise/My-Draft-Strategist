@@ -576,6 +576,7 @@ export const setScoreboardMode = (mode) => {
     return done;
 };
 export const showAllSeason = (list) => seasonView.toggleAll(list);
+export const toggleSeasonPlayer = (key) => { seasonView.toggleOpen(key); const f = [...document.querySelectorAll('#thisWeekCard [data-key]')].find(b => b.dataset.key === key); f?.focus(); };
 function announceMode() {
     const el = document.getElementById('scoreboardWeekAnnouncer');
     if (el && seasonView.mode !== 'week') el.textContent = `${seasonView.mode === 'season' ? 'Season' : 'Playoffs'} MVPs and LVPs`;

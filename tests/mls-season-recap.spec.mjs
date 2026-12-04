@@ -81,8 +81,22 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         // didn't load is judged on each league's own points.)
         const top = card(page).locator('.mls-recap-table.is-mvp .mls-recap-row:not(.mls-recap-headrow)').first();
         await expect(top.locator('.mls-recap-verdict')).toContainText('24');
-        await expect(top.locator('.mls-recap-verdict')).toContainText('12 wks');
-        await expect(card(page).locator('.mls-recap-extra')).toContainText('Most started');
+        // The sentence under his name, and the top picks above the tables.
+        await expect(top.locator('.mls-season-sub')).toHaveText('Boomed in 12 weeks, across 2 leagues');
+        await expect(card(page).locator('.mls-season-pick')).toHaveCount(3);
+        await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Season MVP");
+        await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Ja'Marr Chase");
+        await expect(card(page).locator('.mls-season-pick.is-started')).toContainText('Most started');
+        // Tap him: each league with the weeks he boomed there.
+        await top.locator('.mls-season-open').click();
+        const detail = card(page).locator('.mls-season-detail').first();
+        await expect(detail.locator('li')).toHaveCount(2);
+        await expect(detail.locator('li').first()).toContainText('weeks 2–5, 7–14'); // week 6 is his bye
+        await expect(detail).toContainText('started 14 weeks in 2 leagues');
+        await expect(top.locator('.mls-season-open')).toHaveAttribute('aria-expanded', 'true');
+        await expect(top.locator('.mls-season-open')).toBeFocused();
+        await top.locator('.mls-season-open').click();
+        await expect(card(page).locator('.mls-season-detail')).toHaveCount(0);
         await expect(modes(page).nth(0)).toHaveText('Week 16');
         await expectClean(page, state);
     });
