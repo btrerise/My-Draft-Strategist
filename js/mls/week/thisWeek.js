@@ -579,7 +579,7 @@ export const showAllSeason = (list) => seasonView.toggleAll(list);
 export const toggleSeasonPlayer = (key) => { seasonView.toggleOpen(key); const f = [...document.querySelectorAll('#thisWeekCard [data-key]')].find(b => b.dataset.key === key); f?.focus(); };
 function announceMode() {
     const el = document.getElementById('scoreboardWeekAnnouncer');
-    if (el && seasonView.mode !== 'week') el.textContent = `${seasonView.mode === 'season' ? 'Season' : 'Playoffs'} MVPs and LVPs`;
+    if (el && seasonView.mode !== 'week') el.textContent = `${seasonView.title} MVPs and LVPs`;
     else if (el) announceWeek();
 }
 const resolvedMeta = new Map();
@@ -932,7 +932,7 @@ function renderScoreboard(m) {
         <div class="mls-week-heading"><span class="mls-week-nav">${step(-1, 'Previous week', PREV_ICON)}<h3 class="mls-week-title">${titleText(m)}</h3>${step(1, 'Next week', NEXT_ICON)}</span>${backHTML}<span class="mls-week-summary">${summaryText(m)}</span></div>
         ${info}
         <span class="mls-week-actions">${started && listed.length ? weekStatusMarkup(final) : ''}${refreshBtn}</span>
-        ${seasonView.available() ? seasonView.modeButtons() : ''}
+        ${seasonView.available() ? seasonView.modeButtons() : seasonView.notice()}
     </header>`;
 
     // S27 (owner's choice): the card's body is two folding halves under the header, League Scoreboard (everything about

@@ -1708,6 +1708,8 @@ of 11 started weeks, across 7 leagues". MVPs beside LVPs from 840px. Tables show
 cap: the 40th-worst starter is still information). Counted only where you started him with his game final, so a benched or IR
 injury never counts. Trade-off seen on his data: Lamb (30 booms, 6 leagues) is 5th behind 8-week players in 1-2 leagues.
 
+**Round 11 (owner): notice, rename, Full season.** Weeks 12-14 show a line saying the recaps open after week 14's games (no storage key, not dismissible). "Season" renamed "Regular season"; a "Full season" mode (regular season + your winners'-bracket weeks, Provisional until the last game) shows from week 18; steals use only the weeks of the view's own mode.
+
 **Round 9 (owner): Steals of your drafts** (js/mls/week/draftValue.js; Season only): pick cost = position rank among the draft's picks, finish = ppg rank among players with >= half the weeks (min 4); steals >= 3 spots and a top-24 RB, top-30 WR, top-12 QB or TE finish, fell-short only first-half picks that finish below their tier of 12; grouped per player; keepers, auctions, dynasty skipped; 2 requests per league, no new key.
 
 **Round 8 (owner): Rock Steady rename; Decisive starts** (one credited starter per win, edge over position midpoint > margin; beside costly benchings). ADP "steals" deferred: Sleeper's projections ADP is current, not preseason.

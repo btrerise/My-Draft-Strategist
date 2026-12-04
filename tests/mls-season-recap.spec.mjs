@@ -68,10 +68,10 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
 
     test('week 16: Week, Season and Playoffs; Season adds up weeks 1 to 14 of both leagues, Final', async ({ page }) => {
         const { state, requested } = await setup(page);
-        await expect(modes(page)).toHaveText(['Week 16', 'Season', 'Playoffs']);
+        await expect(modes(page)).toHaveText(['Week 16', 'Regular season', 'Playoffs']);
         await expect(modes(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
         await modes(page).nth(1).click();
-        await expect(card(page).locator('.mls-week-title')).toHaveText('Season MVPs & LVPs');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Regular season MVPs & LVPs');
         await expect(modes(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
         await expect(modes(page).nth(1)).toBeFocused();
         await expect(card(page).locator('.mls-recap-table.is-mvp')).toBeVisible({ timeout: 20000 });
@@ -91,7 +91,7 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await expect(top.locator('.mls-recap-verdict')).toHaveText(/^\+\d+$/);
         // The sentence under his name, and the top picks above the tables.
         await expect(top.locator('.mls-season-sub')).toHaveText('Boomed in 12 of 13 started weeks, across 2 leagues');
-        await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Season MVP");
+        await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Regular season MVP");
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText('points added');
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Ja'Marr Chase");
         await expect(card(page).locator('.mls-season-pick.is-boom')).toContainText('Biggest boom');
@@ -187,5 +187,21 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         // Jefferson went WR1 and finished 12th of the fixture's 12: still inside the first tier of twelve, so not a fall-short.
         await expect(card(page).locator('[aria-label="Fell short"]')).toContainText('Nobody you picked early fell short');
         await expectClean(page, state);
+    });
+
+    test('weeks 12 to 14 say when the recaps open, with no mode choice yet', async ({ page }) => {
+        await setup(page, { week: 13, clock: '2026-12-01T12:00:00Z' });
+        await expect(card(page).locator('.mls-season-soon')).toContainText("open here after week 14's games");
+        await expect(card(page).locator('.mls-week-modes')).toHaveCount(0);
+    });
+
+    test('once the championship week is behind us there is a Full season: the regular season plus your playoff games', async ({ page }) => {
+        await setup(page, { week: 18, clock: '2027-01-05T12:00:00Z' });
+        await expect(modes(page)).toHaveText(['Week 18', 'Regular season', 'Playoffs', 'Full season']);
+        await expect(card(page).locator('.mls-season-soon')).toHaveCount(0);
+        await modes(page).nth(3).click();
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Full season MVPs & LVPs');
+        await expect(card(page).locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
+        await expect(card(page).locator('.mls-week-summary').first()).toHaveText('2 leagues · 16 weeks');
     });
 });

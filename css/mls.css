@@ -3555,3 +3555,5 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 @media (min-width: 840px) {
     .mls-season-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; align-items: start; }
 }
+/* Weeks 12 to 14, before the Season and Playoffs views open (S47). */
+.mls-season-soon { flex: 1 1 100%; margin: 0; font-size: 0.78rem; }

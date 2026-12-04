@@ -20,8 +20,9 @@ const ROWS = 5;
 const PAGE = 10;
 const NAMES = 3;
 const EXTRA_START = { costly: NAMES, decisive: NAMES, missed: NAMES };   // the lists under the tables start at three
-const MODES = [['week', 'Week'], ['season', 'Season'], ['playoffs', 'Playoffs']];
-const TITLES = { season: 'Season', playoffs: 'Playoffs' };
+export const SOON_FROM = 12;   // the weeks before SEASON_FROM that say the recaps are coming
+export const FULL_FROM = 18;   // Full season (regular season plus your playoff games) shows once the championship week is behind us
+const TITLES = { season: 'Regular season', playoffs: 'Playoffs', full: 'Full season' };
 
 async function eachLimited(items, limit, fn) {
     let next = 0;
@@ -54,6 +55,10 @@ export function createSeasonView(host) {
     // A week still being played (or not yet): the app's live week or later. Earlier ones are over, whatever ESPN says.
     const isOpen = (week) => week >= host.liveWeek();
 
+    const modes = () => [['week', 'Week'], ['season', 'Regular season'], ['playoffs', 'Playoffs'], ...(host.week() >= FULL_FROM ? [['full', 'Full season']] : [])];
+    // Weeks 12 to 14: nothing to open yet, so say when it opens (a user out of the playoffs has no other reason to come back).
+    const notice = () => (host.week() != null && host.week() >= SOON_FROM && host.week() < SEASON_FROM && host.leagues().length
+        ? `<p class="text-helper mls-season-soon">Regular season and Playoffs recaps (MVPs, LVPs, steals of your drafts) open here after week ${SEASON_FROM - 1}'s games.</p>` : '');
     const available = () => host.week() != null && host.week() >= SEASON_FROM && host.leagues().length > 0;
     const active = () => st.mode !== 'week' && available();
 
@@ -62,11 +67,15 @@ export function createSeasonView(host) {
         const info = st.info.get(l.leagueId);
         if (!info || !info.settings) return { weeks: [], done: true, unknown: true };
         const cur = host.week();
-        if (kind === 'season') return { weeks: regularWeeks(info.settings, cur).map(week => ({ week })), done: true };
-        if (host.isGuillotine(info.settings)) return { weeks: [], done: true };
-        if (!info.bracket) return { weeks: [], done: true, unknown: info.failed };
-        const p = playoffWeeks({ settings: info.settings, bracket: info.bracket, rosterId: l.rosterId, through: cur });
-        return { weeks: p.weeks, done: p.done };
+        const regular = regularWeeks(info.settings, cur).map(week => ({ week }));
+        if (kind === 'season') return { weeks: regular, done: true };
+        let playoffs;
+        if (host.isGuillotine(info.settings)) playoffs = { weeks: [], done: true };
+        else if (!info.bracket) playoffs = { weeks: [], done: true, unknown: info.failed };
+        else { const p = playoffWeeks({ settings: info.settings, bracket: info.bracket, rosterId: l.rosterId, through: cur }); playoffs = { weeks: p.weeks, done: p.done }; }
+        // Full season: the regular season and the winners' bracket games you played. A bracket that didn't load leaves the playoff part out and the view Provisional.
+        if (kind === 'full') return { weeks: [...regular, ...playoffs.weeks], done: playoffs.unknown ? false : playoffs.done, playoffCount: playoffs.weeks.length };
+        return playoffs;
     }
 
     async function loadInfo(kind, force) {
@@ -76,7 +85,7 @@ export function createSeasonView(host) {
             if (!i.settings) {
                 try { const d = await getSleeperLeague(l.leagueId); i.settings = (d && d.settings) || {}; i.draftId = (d && d.draft_id) || null; } catch (e) { i.failed = true; return; }
             }
-            if (kind === 'playoffs' && !host.isGuillotine(i.settings) && (force || !i.bracket || Date.now() - i.bracketAt > FRESH_MS)) {
+            if (kind !== 'season' && !host.isGuillotine(i.settings) && (force || !i.bracket || Date.now() - i.bracketAt > FRESH_MS)) {
                 try { i.bracket = await getSleeperWinnersBracket(l.leagueId); i.bracketAt = Date.now(); i.failed = false; } catch (e) { i.failed = true; }
             }
         });
@@ -135,7 +144,7 @@ export function createSeasonView(host) {
                 st.pts.set(week, out);
             }),
             ...weeks.filter(isOpen).map(w => host.ensureOpenWeek(w)),
-            kind === 'season' ? loadDrafts(leagues, season) : null,
+            kind !== 'playoffs' ? loadDrafts(leagues, season) : null,
         ]);
     }
 
@@ -148,9 +157,9 @@ export function createSeasonView(host) {
 
     // Steals of your drafts (week/draftValue.js) from the drafts and every loaded week's stats; null with nothing to judge.
     const posCache = new Map();
-    function draftModel(key2) {
+    function draftModel(key2, weekSet) {
         const drafts = host.leagues().filter(l => st.drafts.get(l.leagueId)).map(l => ({ id: l.leagueId, name: l.name || 'Unnamed league', rosterId: l.rosterId, ...st.drafts.get(l.leagueId) }));
-        const stats = [...st.pts.values()].filter(Boolean);
+        const stats = [...st.pts].filter(([w, v]) => v && weekSet.has(w)).map(([, v]) => v);
         if (!drafts.length || !stats.length) return null;
         const info = (id) => { if (!posCache.has(id)) posCache.set(id, host.playerInfo(id)); return posCache.get(id); };
         const weeks = stats.map(w => { const o = {}; Object.keys(w).forEach(id => { if (typeof w[id][key2] === 'number') o[id] = { pts: w[id][key2], gp: w[id].gp }; }); return o; });
@@ -163,9 +172,10 @@ export function createSeasonView(host) {
         const players = {};
         const leagues = [];
         const failed = [], unknown = [];
-        let provisional = false;
+        let provisional = false, playoffGames = 0;
         host.leagues().forEach(l => {
             const plan = planFor(l, kind);
+            playoffGames += plan.playoffCount || 0;
             if (plan.unknown) { unknown.push(l.name || 'Unnamed league'); return; }
             if (!plan.done) provisional = true;
             const weeks = [];
@@ -199,11 +209,11 @@ export function createSeasonView(host) {
             return { games, byeTeams: teams.filter(t => host.byeWeek(t) === week), verdict };
         };
         const recap = buildSeasonRecap({ leagues, players, lines, weekInput });
-        return { recap, leagues, failed: [...new Set(failed)], unknown, provisional, draft: kind === 'season' ? draftModel(key2) : null };
+        return { recap, leagues, failed: [...new Set(failed)], unknown, provisional, draft: kind !== 'playoffs' ? draftModel(key2, new Set(leagues.flatMap(l => l.weeks.map(w => w.week)))) : null, playoffGames };
     }
 
     // --- Drawing ---
-    const modeButtons = () => `<div class="mls-week-modes"><div class="mls-segmented" role="group" aria-label="Scoreboard view">${MODES.map(([m, label]) =>
+    const modeButtons = () => `<div class="mls-week-modes"><div class="mls-segmented" role="group" aria-label="Scoreboard view">${modes().map(([m, label]) =>
         `<button type="button" class="mls-segmented-btn${st.mode === m ? ' active' : ''}" data-action="setScoreboardMode" data-mode="${m}" aria-pressed="${st.mode === m}">${m === 'week' ? `${label}${host.week() != null ? ` ${host.week()}` : ''}` : label}</button>`).join('')}</div></div>`;
 
     const CHEVRON = '<svg class="mls-season-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
@@ -285,7 +295,7 @@ export function createSeasonView(host) {
         const m = model(kind);
         const r = m.recap;
         const out = [];
-        const label = kind === 'season' ? 'Season' : 'Playoffs';
+        const label = TITLES[kind];
         if (st.loading && !r.leagueCount) {
             const p = st.progress;
             out.push(`<p class="text-helper mls-week-empty" role="status">Loading your ${label.toLowerCase()}${p && p.total ? `: ${p.done} of ${p.total} league-weeks` : '…'}</p>`);
@@ -299,7 +309,7 @@ export function createSeasonView(host) {
             const tip = [
                 `<strong>Pts added:</strong> his points above a typical start at his position (halfway between its Bust and Boom lines), added up over every league and week you started him: how much he moved your results. <strong>Avg pts:</strong> his points per start. Tap a player for the leagues and weeks.`,
                 `<strong>MVPs</strong> added points and boomed in a quarter of the weeks; <strong>LVPs</strong> lost points and busted in a quarter (games final). <strong>Rock Steady:</strong> added points without the boom weeks, and almost never busted. <strong>Boom or bust:</strong> both a lot (a quarter of the weeks each, within 2:1). A player counts in the weeks he was on your roster. Lines and scale: Advanced Settings (Best Ball: the lineup it picks).`,
-                kind === 'season' ? `Season: week 1 to the end of each league's regular season.` : `Playoffs: only the weeks you were in a winners' bracket game; out in round 1 is one week, a first-round bye isn't a game.`,
+                kind === 'season' ? `Regular season: week 1 to the end of each league's regular season.` : kind === 'full' ? `Full season: the regular season plus every winners' bracket game you played (out in round 1 is one week, a first-round bye isn't a game).` : `Playoffs: only the weeks you were in a winners' bracket game; out in round 1 is one week, a first-round bye isn't a game.`,
             ].join('<br><br>');
             out.push(strip(r, kind));
             out.push('<div class="mls-season-cols"><section class="mls-season-col" aria-label="MVPs">');
@@ -340,6 +350,7 @@ export function createSeasonView(host) {
         const notes = [];
         if (m.unknown.length) notes.push(`<li class="mls-week-failed">Couldn't read from Sleeper: ${m.unknown.map(escapeHtml).join(', ')}. Tap Refresh to try again.</li>`);
         if (m.failed.length) notes.push(`<li class="mls-week-failed">Some weeks didn't load in: ${m.failed.map(escapeHtml).join(', ')}. Tap Refresh to try again.</li>`);
+        if (kind === 'full' && r.leagueCount && !m.provisional && !m.playoffGames) notes.push(`<li>You had no winners' bracket games, so this matches the Regular season.</li>`);
         if (kind === 'playoffs' && r.leagueCount) {
             const skipped = host.leagues().length - r.leagueCount - m.unknown.length;
             if (skipped > 0) notes.push(`<li>${plural(skipped, 'league')} with no winners' bracket game for you (out of the playoffs, or no bracket)</li>`);
@@ -382,7 +393,7 @@ export function createSeasonView(host) {
     }
 
     function setMode(mode) {
-        if (!MODES.some(([m]) => m === mode) || (mode !== 'week' && !available())) return Promise.resolve();
+        if (!modes().some(([m]) => m === mode) || (mode !== 'week' && !available())) return Promise.resolve();
         st.mode = mode;
         st.shown = { mvp: ROWS, lvp: ROWS, bb: ROWS, rock: ROWS, steal: ROWS, short: ROWS, ...EXTRA_START };
         st.open.clear();
@@ -391,8 +402,9 @@ export function createSeasonView(host) {
     }
 
     return {
-        available, active, modeButtons, cardHTML, summary, setMode,
+        available, active, modeButtons, notice, cardHTML, summary, setMode,
         get mode() { return st.mode; },
+        get title() { return TITLES[st.mode] || ''; },
         refresh: (force) => run(st.mode, !!force),
         leave() { if (st.mode !== 'week') { st.mode = 'week'; } },
         toggleOpen(key) { if (st.open.has(key)) st.open.delete(key); else st.open.add(key); host.redraw(); },
