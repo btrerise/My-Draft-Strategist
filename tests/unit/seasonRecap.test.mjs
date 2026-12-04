@@ -3,7 +3,7 @@
 // two-week rounds); the extras.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSeasonRecap, playoffWeeks, regularWeeks, roundWeeks } from '../../js/mls/week/seasonRecap.js';
+import { boomBustMin, buildSeasonRecap, playoffWeeks, regularWeeks, roundWeeks } from '../../js/mls/week/seasonRecap.js';
 
 const PLAYERS = {
     chase: { name: "Ja'Marr Chase", pos: 'WR', team: 'CIN' },
@@ -168,4 +168,37 @@ test('playoff weeks: only weeks played so far, and provisional while your last m
     const early = playoffWeeks({ settings: S, bracket: live, rosterId: 3, through: 15 });
     assert.deepEqual(early.weeks.map(w => w.week), [15]);
     assert.equal(playoffWeeks({ settings: S, bracket: null, rosterId: 3 }).weeks.length, 0);
+});
+
+// A starter in league A with these weekly points (week 1 on), games all final.
+const season = (weeks, pts) => build([league('A', pts.map((p, i) => wk(i + 1, { chase: p }, ['chase'])).slice(0, weeks))]);
+
+test('boom or bust: a quarter of the weeks each, within 2:1, and out of the MVP and LVP lists', () => {
+    assert.equal(boomBustMin(14), 4);
+    assert.equal(boomBustMin(12), 3);
+    assert.equal(boomBustMin(8), 2);
+    assert.equal(boomBustMin(3), null, 'the Playoffs: off');
+    // 4 booms, 4 busts, 4 middling in 12 weeks.
+    const r = season(12, [25, 3, 12, 25, 3, 12, 25, 3, 12, 25, 3, 12]);
+    assert.equal(r.boomOrBust.length, 1);
+    assert.equal(r.boomOrBust[0].id, 'chase');
+    assert.equal(r.mvps.length, 0);
+    assert.equal(r.lvps.length, 0);
+    assert.equal(r.boomBustMin, 3);
+});
+
+test('boom or bust: lopsided, too few, or too few weeks stay on their own list', () => {
+    // 6 boom weeks to 3 bust weeks is 2:1, in; 7 to 3 is not (an MVP).
+    assert.equal(season(12, [25, 25, 25, 25, 25, 25, 3, 3, 3, 12, 12, 12]).boomOrBust.length, 1);
+    const lopsided = season(12, [25, 25, 25, 25, 25, 25, 25, 3, 3, 3, 12, 12]);
+    assert.equal(lopsided.boomOrBust.length, 0);
+    assert.equal(lopsided.mvps.length, 1);
+    // 2 booms and 2 busts of 12 weeks: under a quarter each.
+    const few = season(12, [25, 25, 3, 3, 12, 12, 12, 12, 12, 12, 12, 12]);
+    assert.equal(few.boomOrBust.length, 0);
+    assert.equal(few.mvps.length, 1);
+    // Three weeks, 2 booms and 1 bust: no category in a short view.
+    const short = season(3, [25, 25, 3]);
+    assert.equal(short.boomOrBust.length, 0);
+    assert.equal(short.boomBustMin, null);
 });

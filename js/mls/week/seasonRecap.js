@@ -16,6 +16,14 @@
 import { buildPlayerRecap, normalizeLines } from './playerRecap.js';
 
 
+// Boom or bust (owner, S47 round 3): a player who both boomed and busted a lot is neither an MVP nor an LVP. Each of his boom
+// weeks and bust weeks must reach a quarter of the weeks in the view (14 of a regular season: 4), and neither may be more
+// than twice the other. Under MIN_WEEKS_FOR_BOOM_BUST weeks (the Playoffs) the category is off.
+export const BOOM_BUST_SHARE = 0.25;
+export const BOOM_BUST_RATIO = 2;
+export const MIN_WEEKS_FOR_BOOM_BUST = 8;
+export const boomBustMin = (weekCount) => (weekCount >= MIN_WEEKS_FOR_BOOM_BUST ? Math.ceil(weekCount * BOOM_BUST_SHARE) : null);
+
 const round1 = (n) => Math.round(n * 10) / 10;
 
 // Sleeper's playoff_round_type: 0 = every round one week, 1 = the championship two weeks, 2 = every round two weeks.
@@ -57,7 +65,7 @@ export function playoffWeeks({ settings, bracket, rosterId, through = 18 }) {
 //   points minus the opponent's, or null) }] }] -- only the weeks that count for the view.
 // players: { id: { name, pos, team, injured } } (every id in the entries).
 // weekInput(week): { games ({ TEAM: { state } }), byeTeams, verdict ({ points }) or null } for that week.
-// Returns { leagueCount, weekCount, mvps, lvps, mostStarted, costly, scale, final }: each player row is { id, name, pos,
+// Returns { leagueCount, weekCount, mvps, lvps, boomOrBust (boomed and busted in at least boomBustMin weeks each, within 2:1), mostStarted, costly, scale, final }: each player row is { id, name, pos,
 // team, booms, boomWeeks, boomLeagues, busts, bustWeeks, bustLeagues, leagues (per league: boomWeeks, bustWeeks lists), own (league-weeks rostered), weeksRostered, started (league-weeks), pts (his points where
 // you started him) }; costly: [{ week, league, bench, starter, gap, margin }].
 export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput = () => ({}) } = {}) {
@@ -113,16 +121,20 @@ export function buildSeasonRecap({ leagues = [], players = {}, lines, weekInput 
             boomLeagues: leagues.filter(d => d.boomWeeks.length).length, bustLeagues: leagues.filter(d => d.bustWeeks.length).length,
         };
     });
-    const mvps = rows.filter(r => r.booms > 0)
+    const min = boomBustMin(weeks.length);
+    const isBoomBust = (r) => min != null && r.boomWeeks >= min && r.bustWeeks >= min && Math.max(r.boomWeeks, r.bustWeeks) <= BOOM_BUST_RATIO * Math.min(r.boomWeeks, r.bustWeeks);
+    const boomOrBust = rows.filter(isBoomBust)
+        .sort((a, b) => (b.boomWeeks + b.bustWeeks) - (a.boomWeeks + a.bustWeeks) || b.booms - a.booms || a.name.localeCompare(b.name));
+    const mvps = rows.filter(r => r.booms > 0 && !isBoomBust(r))
         .sort((a, b) => b.booms - a.booms || b.boomWeeks - a.boomWeeks || b.own - a.own || a.name.localeCompare(b.name));
-    const lvps = rows.filter(r => r.busts > 0 && r.busts > r.booms)
+    const lvps = rows.filter(r => r.busts > 0 && r.busts > r.booms && !isBoomBust(r))
         .sort((a, b) => b.busts - a.busts || (b.busts - b.booms) - (a.busts - a.booms) || b.own - a.own || a.name.localeCompare(b.name));
     const mostStarted = rows.filter(r => r.started > 0)
         .sort((a, b) => b.started - a.started || b.pts - a.pts || a.name.localeCompare(b.name));
     costly.sort((a, b) => b.gap - a.gap || a.week - b.week);
     return {
         leagueCount: leagues.filter(l => (l.weeks || []).some(w => w && w.entry)).length, weekCount: weeks.length,
-        mvps, lvps, mostStarted, costly,
+        mvps, lvps, boomOrBust, boomBustMin: min, mostStarted, costly,
         scale: verdicts ? normalizeLines(lines).scale : null,
     };
 }

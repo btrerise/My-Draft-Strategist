@@ -83,10 +83,20 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await expect(top.locator('.mls-recap-verdict')).toContainText('24');
         // The sentence under his name, and the top picks above the tables.
         await expect(top.locator('.mls-season-sub')).toHaveText('Boomed in 12 weeks, across 2 leagues');
-        await expect(card(page).locator('.mls-season-pick')).toHaveCount(3);
+        await expect(card(page).locator('.mls-season-pick')).toHaveCount(3); // MVP, Boom or bust, Most started (no LVP left)
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Season MVP");
         await expect(card(page).locator('.mls-season-pick.is-mvp')).toContainText("Ja'Marr Chase");
         await expect(card(page).locator('.mls-season-pick.is-started')).toContainText('Most started');
+        // Jefferson boomed and busted in about as many weeks: Boom or bust, in neither list (and no LVPs left).
+        await expect(card(page).locator('.mls-season-pick')).toHaveCount(3); // MVP, Boom or bust, Most started (no LVP left)
+        await expect(card(page).locator('.mls-season-pick.is-bb')).toContainText('Justin Jefferson');
+        await expect(card(page).locator('.mls-recap-table.is-bb')).toContainText('Boomed in 11 weeks, busted in 13, across 2 leagues');
+        await expect(card(page).locator('.mls-recap-table.is-mvp')).not.toContainText('Justin Jefferson');
+        await expect(card(page).locator('.mls-recap-table.is-lvp')).toHaveCount(0);
+        await expect(card(page)).toContainText('No LVPs: nobody you started busted more often than he boomed.');
+        await card(page).locator('.mls-recap-table.is-bb .mls-season-open').click();
+        await expect(card(page).locator('.mls-season-detail').first()).toContainText('boomed weeks');
+        await card(page).locator('.mls-recap-table.is-bb .mls-season-open').click();
         // Tap him: each league with the weeks he boomed there.
         await top.locator('.mls-season-open').click();
         const detail = card(page).locator('.mls-season-detail').first();

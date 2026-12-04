@@ -3530,6 +3530,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-season-pick-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
 .mls-season-pick.is-mvp .mls-season-pick-label { color: var(--primary-green); }
 .mls-season-pick.is-lvp .mls-season-pick-label { color: var(--error-text); }
+.mls-season-pick.is-bb .mls-season-pick-label { color: #f59e0b; }
 .mls-season-pick-name { font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
 .mls-season-pick-line { font-size: 0.8rem; color: var(--text-muted); }
 .mls-season-open { display: inline-flex; align-items: center; gap: 0.3rem; text-align: left; color: inherit; cursor: pointer; padding: 0.1rem 0; }

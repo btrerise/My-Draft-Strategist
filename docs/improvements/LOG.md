@@ -1691,6 +1691,11 @@ request per week, five at a time, kept in memory for the visit; Refresh refetche
 run it against your 21 leagues here (about 300 matchup requests; by estimate 10-20 s the first time). Said honestly: if it
 feels slow, the next step is keeping finished weeks' own matchups in IndexedDB (needs a key in `keys.js`; ask first).
 
+**Boom or bust (round 3, owner).** A player with at least ceil(25% of the weeks) boom weeks AND bust weeks, neither more than
+2x the other, is in neither list: his own table and a fourth strip card (amber label). Off under 8 weeks (the Playoffs).
+Owner's 3-week minimum was too small and impossible in the Playoffs, so it scales. On the owner's 12 weeks: 7 players
+(Chase, Taylor, Nabers, Mahomes, Kincaid, Maye, Pickens); 35 had been on both lists. Tested in `seasonRecap.test.mjs`.
+
 **Guide.** A Season / Playoffs item under MVPs & LVPs in the Lineup Guide (skipped in round 1 for the screenshot cost, wrongly:
 every other Scoreboard feature is in it). Re-taken by CI: `desktop/mls-league-guide.png`, `phone/mls-league-guide.png` (the
 Guide's text grew; nothing else on them changes).

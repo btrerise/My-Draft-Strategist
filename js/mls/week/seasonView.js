@@ -40,7 +40,7 @@ export function createSeasonView(host) {
         mine: new Map(),     // `${leagueId}|${week}` -> { entry, margin, fetchedAt }
         failed: new Set(),   // `${leagueId}|${week}`
         pts: new Map(),      // week -> { playerId: { pts_half_ppr, pts_ppr, pts_std } }, null when the week's stats didn't load
-        showAll: { mvp: false, lvp: false },
+        showAll: { mvp: false, lvp: false, bb: false },
         open: new Set(),     // player ids whose league breakdown is open
     };
     const key = (l, week) => `${l.leagueId}|${week}`;
@@ -186,25 +186,29 @@ export function createSeasonView(host) {
     // "Boomed in 12 weeks, across 2 leagues".
     const saying = (r, which) => which === 'mvp'
         ? `Boomed in ${plural(r.boomWeeks, 'week')}, across ${plural(r.boomLeagues, 'league')}`
-        : `Busted in ${plural(r.bustWeeks, 'week')}, across ${plural(r.bustLeagues, 'league')}`;
+        : which === 'lvp' ? `Busted in ${plural(r.bustWeeks, 'week')}, across ${plural(r.bustLeagues, 'league')}`
+            : `Boomed in ${plural(r.boomWeeks, 'week')}, busted in ${r.bustWeeks}, across ${plural(r.leagues.filter(d => d.boomWeeks.length || d.bustWeeks.length).length, 'league')}`;
     // Where he did it: each league with the weeks, then what the rest was.
     function detail(r, which) {
-        const list = r.leagues.filter(d => (which === 'mvp' ? d.boomWeeks : d.bustWeeks).length);
-        const rows = list.map(d => `<li><span class="mls-season-lg">${escapeHtml(d.name)}</span> <span class="mls-season-wks">week${(which === 'mvp' ? d.boomWeeks : d.bustWeeks).length === 1 ? '' : 's'} ${weekText(which === 'mvp' ? d.boomWeeks : d.bustWeeks)}</span></li>`).join('');
+        const wk = (a) => `week${a.length === 1 ? '' : 's'} ${weekText(a)}`;
+        const list = r.leagues.filter(d => (which === 'lvp' ? d.bustWeeks : which === 'mvp' ? d.boomWeeks : [...d.boomWeeks, ...d.bustWeeks]).length);
+        const said = (d) => (which === 'mvp' ? wk(d.boomWeeks) : which === 'lvp' ? wk(d.bustWeeks) : [d.boomWeeks.length ? `boomed ${wk(d.boomWeeks)}` : '', d.bustWeeks.length ? `busted ${wk(d.bustWeeks)}` : ''].filter(Boolean).join('; '));
+        const rows = list.map(d => `<li><span class="mls-season-lg">${escapeHtml(d.name)}</span> <span class="mls-season-wks">${said(d)}</span></li>`).join('');
         const rest = `On your roster ${plural(r.weeksRostered, 'week')} in ${plural(r.leagues.length, 'league')}; started ${plural(r.startedWeekCount, 'week')} in ${plural(r.startedLeagues, 'league')}.`;
         return `<li class="mls-recap-row mls-season-detail" role="row"><ul class="mls-season-leagues">${rows}</ul><p class="mls-season-rest">${rest}</p></li>`;
     }
     function table(list, which) {
+        const both = which === 'bb';
         const third = which === 'mvp' ? 'Booms' : 'Busts';
         const shown = st.showAll[which] ? list : list.slice(0, ROWS);
         const row = (r) => {
             const open = st.open.has(`${which}|${r.id}`);
             const player = `<button type="button" class="btn-bare mls-season-open" data-action="toggleSeasonPlayer" data-key="${which}|${escapeHtml(r.id)}" data-focus-key="season|${which}|${escapeHtml(r.id)}" aria-expanded="${open}" aria-label="${escapeHtml(r.name)}: which leagues and weeks">${CHEVRON}<span class="mls-recap-name">${escapeHtml(r.name)} <span class="mls-week-pos">${escapeHtml(r.pos)}</span></span></button><span class="mls-season-sub">${saying(r, which)}</span>`;
-            return `<li class="mls-recap-row${open ? ' is-open' : ''}" role="row">${cell('player', player)}${cell('verdict', String(which === 'mvp' ? r.booms : r.busts))}${cell('pts', r.started ? fmt(r.pts) : '–')}</li>${open ? detail(r, which) : ''}`;
+            return `<li class="mls-recap-row${open ? ' is-open' : ''}" role="row">${cell('player', player)}${both ? cell('verdict', String(r.booms)) + cell('pts', String(r.busts)) : cell('verdict', String(which === 'mvp' ? r.booms : r.busts)) + cell('pts', r.started ? fmt(r.pts) : '–')}</li>${open ? detail(r, which) : ''}`;
         };
-        const head = `<li class="mls-recap-row mls-recap-headrow" role="row"><span class="mls-recap-cell mls-recap-player" role="columnheader">Player</span><span class="mls-recap-cell mls-recap-verdict" role="columnheader">${third}</span><span class="mls-recap-cell mls-recap-pts" role="columnheader">Pts started</span></li>`;
+        const head = `<li class="mls-recap-row mls-recap-headrow" role="row"><span class="mls-recap-cell mls-recap-player" role="columnheader">Player</span><span class="mls-recap-cell mls-recap-verdict" role="columnheader">${both ? 'Booms' : third}</span><span class="mls-recap-cell mls-recap-pts" role="columnheader">${both ? 'Busts' : 'Pts started'}</span></li>`;
         const more = list.length <= ROWS ? '' : `<button type="button" class="btn-bare mls-week-show-all" data-action="showAllSeason" data-list="${which}" data-focus-key="more|season-${which}" aria-expanded="${st.showAll[which]}">${st.showAll[which] ? 'Show less' : `Show all ${list.length}`}</button>`;
-        return `<ol class="mls-recap-table is-single is-season is-${which}" role="table" aria-label="${which === 'mvp' ? 'MVPs' : 'LVPs'}">${head}${shown.map(row).join('')}</ol>${more}`;
+        return `<ol class="mls-recap-table is-single is-season is-${which}" role="table" aria-label="${which === 'mvp' ? 'MVPs' : which === 'lvp' ? 'LVPs' : 'Boom or bust'}">${head}${shown.map(row).join('')}</ol>${more}`;
     }
     // The top of the view: the MVP, the LVP and the most started, one line each.
     function strip(r, kind) {
@@ -212,6 +216,7 @@ export function createSeasonView(host) {
         const picks = [];
         if (r.mvps[0]) picks.push(pick('is-mvp', `${TITLES[kind]} MVP`, r.mvps[0], saying(r.mvps[0], 'mvp')));
         if (r.lvps[0]) picks.push(pick('is-lvp', `${TITLES[kind]} LVP`, r.lvps[0], saying(r.lvps[0], 'lvp')));
+        if (r.boomOrBust[0]) picks.push(pick('is-bb', 'Boom or bust', r.boomOrBust[0], saying(r.boomOrBust[0], 'bb')));
         if (r.mostStarted[0]) picks.push(pick('is-started', 'Most started', r.mostStarted[0], `Started in ${plural(r.mostStarted[0].startedWeekCount, 'week')}, in ${plural(r.mostStarted[0].startedLeagues, 'league')}`));
         return picks.length ? `<div class="mls-season-strip">${picks.join('')}</div>` : '';
     }
@@ -245,7 +250,7 @@ export function createSeasonView(host) {
         } else {
             const tip = [
                 `<strong>Booms:</strong> the times he reached his Boom line while you started him, one for each league and week. <strong>Busts:</strong> the same under his Bust line, games final, and only for players whose busts outnumber their booms. Boom and Bust lines and the scale are the weekly view's (Advanced Settings).`,
-                `Tap a player for the leagues and weeks. A player counts in the weeks he was on your roster (held half the season, half counts). <strong>Pts started:</strong> his points in the leagues and weeks you started him (Best Ball: the lineup it picks).`,
+                `Tap a player for the leagues and weeks. A player who boomed and busted a lot (at least a quarter of the weeks each, within 2:1) is under Boom or bust instead. A player counts in the weeks he was on your roster (held half the season, half counts). <strong>Pts started:</strong> his points in the leagues and weeks you started him (Best Ball: the lineup it picks).`,
                 kind === 'season' ? `Season: week 1 to the end of each league's regular season.` : `Playoffs: only the weeks you were in a winners' bracket game; out in round 1 is one week, a first-round bye isn't a game.`,
             ].join('<br><br>');
             out.push(strip(r, kind));
@@ -253,6 +258,10 @@ export function createSeasonView(host) {
             out.push(r.mvps.length ? table(r.mvps, 'mvp') : `<p class="text-helper">No MVPs${m.provisional ? ' yet' : ''}: nobody you started reached his Boom line.</p>`);
             out.push(`<h4 class="mls-week-sub mls-recap-sub">LVPs</h4>`);
             out.push(r.lvps.length ? table(r.lvps, 'lvp') : `<p class="text-helper">No LVPs${m.provisional ? ' yet' : ''}: nobody you started busted more often than he boomed.</p>`);
+            if (r.boomOrBust.length) {
+                out.push(`<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Boom or bust</h4><span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">Players who both boomed and busted in at least ${r.boomBustMin} weeks, neither more than twice the other. They're in neither list above.</span></span></div>`);
+                out.push(table(r.boomOrBust, 'bb'));
+            }
             const ex = [];
             if (r.costly.length) ex.push(extra(kind === 'playoffs' ? 'Benchings that cost you a playoff game' : 'Benchings that cost you a game', 'a loss by less than the benching gave up',
                 r.costly.map(c => `${escapeHtml(c.bench.name)} <span class="mls-week-pos">${escapeHtml(c.bench.pos)}</span> ${fmt(c.bench.points)} over ${escapeHtml(c.starter.name)} ${fmt(c.starter.points)}, lost by ${fmt(-c.margin)} <span class="mls-recap-league">· week ${c.week}, ${escapeHtml(c.league.name)}</span>`)));
@@ -302,7 +311,7 @@ export function createSeasonView(host) {
     function setMode(mode) {
         if (!MODES.some(([m]) => m === mode) || (mode !== 'week' && !available())) return Promise.resolve();
         st.mode = mode;
-        st.showAll = { mvp: false, lvp: false };
+        st.showAll = { mvp: false, lvp: false, bb: false };
         st.open.clear();
         host.redraw();
         return mode === 'week' ? Promise.resolve() : run(mode, false);
@@ -314,7 +323,7 @@ export function createSeasonView(host) {
         refresh: (force) => run(st.mode, !!force),
         leave() { if (st.mode !== 'week') { st.mode = 'week'; } },
         toggleOpen(key) { if (st.open.has(key)) st.open.delete(key); else st.open.add(key); host.redraw(); },
-        toggleAll(list) { if (list === 'mvp' || list === 'lvp') { st.showAll[list] = !st.showAll[list]; host.redraw(); } },
+        toggleAll(list) { if (list === 'mvp' || list === 'lvp' || list === 'bb') { st.showAll[list] = !st.showAll[list]; host.redraw(); } },
         loading: () => !!st.loading,
     };
 }
