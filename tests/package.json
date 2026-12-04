@@ -13,6 +13,7 @@
     "pxdiff": "node tools/pxdiff.mjs",
     "perf": "node tools/perf.mjs",
     "perf:tabs": "playwright test -c tools/playwright.config.mjs tab-switch",
+    "perf:leagues": "playwright test -c tools/playwright.config.mjs league-switch",
     "og-images": "node tools/og-images.mjs"
   },
   "devDependencies": {

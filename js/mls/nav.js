@@ -2,7 +2,7 @@
 import { State } from './state.js';
 import { updatePulsePrompts } from './init.js';
 import { refreshLeagueDropdown } from './leagues/sync.js';
-import { leaveScoreboardWeek, loadRosterTab, onScoutTabShown, optimizeLineup, refreshThisWeek } from './main.js';
+import { leaveScoreboardWeek, loadRosterTab, onScoutTabShown, optimizeLineup, refreshThisWeek, revealActiveLeagueCard } from './main.js';
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { renderBadgeLegend } from './legend.js';
@@ -122,7 +122,38 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         return withViewTransition(() => applyTab(tabId, skipHistory), { kind: 'tab', direction: tabDirection(TAB_ORDER, fromId, tabId), instant });
     };
 
+    // Where you left the Dashboard (owner, improvements F22): coming back to it from another tab returns there instead of
+    // to the top, and if the active league changed meanwhile and its card is off screen, that card comes into view. The
+    // first visit after loading the page starts at the top, as every other tab does. Kept as what was just under the
+    // header (a league card, by its id, as the cards are redrawn; else one of the tab's sections) and how far down the
+    // screen it was: parts of the Dashboard fill in a moment after it shows, so the same scroll offset alone landed
+    // further down the page, by up to a card's Best Available section.
+    let dashboardSpot = null;
+    // Measured, not hit-tested: this runs inside the tab's view transition, where elementFromPoint finds only <html>. And
+    // by layout offsets, not getBoundingClientRect: the tab's own fade-in starts 8px lower, which would be counted.
+    const pageTop = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+    function dashboardTopItem() {
+        const tab = document.getElementById('setupTab');
+        const line = window.scrollY + (document.querySelector('.header')?.getBoundingClientRect().bottom || 0) + 1;
+        const bottom = window.scrollY + window.innerHeight;
+        const spans = (el) => { const t = pageTop(el); return el.offsetHeight > 0 && t <= line && t + el.offsetHeight > line; };
+        // The first card whose top is on screen (what you're reading), else the one under the header, else a section.
+        const cards = [...document.querySelectorAll('#leagueCards > .mls-lc-card')];
+        const card = cards.find(c => { const t = pageTop(c); return t >= line && t < bottom; }) || cards.find(spans);
+        const at = (el) => pageTop(el) - window.scrollY;
+        if (card) return { cardId: card.dataset.leagueId, top: at(card) };
+        const el = [...tab.children].find(spans);
+        return el ? { el, top: at(el) } : null;
+    }
+    function dashboardItemNow(item) {
+        return item.cardId != null
+            ? document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${CSS.escape(item.cardId)}"]`)
+            : (item.el && item.el.isConnected ? item.el : null);
+    }
+
     function applyTab(tabId, skipHistory) {
+        const fromTab = document.querySelector('.tab-content.active')?.id;
+        if (fromTab === 'setupTab' && tabId !== 'setup') dashboardSpot = { y: window.scrollY, item: window.scrollY > 0 ? dashboardTopItem() : null, leagueId: State.activeLeagueId };
         document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
         const targetTab = document.getElementById(tabId + 'Tab');
         if (targetTab) targetTab.classList.add('active');
@@ -159,7 +190,11 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         else leaveScoreboardWeek();
         // The Guide's badge legend is built the first time the Guide is shown (improvements S10).
         if (tabId === 'guide') renderBadgeLegend();
-        window.scrollTo(0, 0);
+        if (tabId === 'setup' && fromTab !== 'setupTab' && dashboardSpot) {
+            const item = dashboardSpot.item && dashboardItemNow(dashboardSpot.item);
+            window.scrollTo(0, item ? pageTop(item) - dashboardSpot.item.top : dashboardSpot.y);
+            if (dashboardSpot.leagueId !== State.activeLeagueId) revealActiveLeagueCard();
+        } else window.scrollTo(0, 0);
 
         if (typeof updatePulsePrompts === 'function') updatePulsePrompts();
 

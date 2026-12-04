@@ -119,6 +119,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 - S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
 - S37 | LOG.md | S37 — Monday Night Miracle: the stat lines you need
+- F22 | LOG.md | F22 — Switching leagues: only what belongs to the league changes
 
 ## F23 — The flash when tapping things on phones
 
@@ -1653,3 +1654,40 @@ score, stats failing, a seven-player night, Sunday night with a Best Ball Monday
 change (Guide item, legend line); CI re-takes them (`update-screenshots.yml`, named in the commit message).
 
 **Left over.** The rest of a game keeps his projected mix; the QB link is linear (no QB yardage bonuses).
+
+## F22 — Switching leagues: only what belongs to the league changes
+
+**Found.** The "redraw" was the tab fading and rising back in; every switch also redrew the hidden Dashboard, Settings'
+lists and the Scoreboard (~3,300 elements). Measured with `npm run perf:leagues` (21 leagues, 4x CPU; performance.md).
+
+**Owner's decisions.** (1) From recordings of a / b / c: (b) and both redraw cuts. (2) After a review as a user found
+that **a view transition swallows taps** (4 quick taps on › moved 2 leagues; main too, since S16) and that a fade hinders
+flipping leagues to compare, and Material's guidance (fade through; its "switching mailboxes" example): instant content
++ name roll, over fade through without a view transition. (3) A second review: the names overlapped in the roll's first
+frames and quick taps piled up old names; fixed. (4) The review's suggestion, taken: the Dashboard keeps your place.
+(5) A third review: the reveal scrolls only as far as needed (a card nearly in view barely moves; Sync All stays put).
+
+**User-visible effect.** A switch you make changes the content at once; only the header's name rolls up (move 350 ms on
+the fast spatial spring, fade on effects curves) and on the Dashboard the green edge moves, its card scrolled into view if
+partly off screen (just enough to show it). Every tap counts. Coming back to the Dashboard returns to where you were (or to the active card if the league
+changed). Phone, to the new frame: Dashboard 124 → 33 ms, Lineup 126 → 80. Reduce Motion / no View Transitions: no roll.
+
+**What changed.**
+- `viewTransition.js`: `rollText` (a copy with the old text rolls out, a fresh label rolls in; a tap removes the last
+  copy). The "league" view-transition kind and its CSS are gone.
+- `leagues/sync.js`: `switchActiveLeague` is synchronous. Your own switch calls `markActiveLeagueCard` and
+  `revealActiveLeagueCard` (on the Dashboard) instead of `renderLeagueManager`; switches from code redraw in full.
+- `render/leagueCards.js`: the active mark is out of the cards' HTML (S17's kept cards hold across switches).
+- `week/thisWeek.js`: the Scoreboard is drawn only while it shows (opening it draws it, also mid-load).
+- `nav.js`: leaving the Dashboard saves the first card (or section) on screen and its offset, by layout offsets (the
+  tab's fade-in is shifted 8px); coming back puts it there, and scroll anchoring holds it as parts fill in.
+- Tools: `league-switch.tool.mjs`, `perf-helpers.mjs`. `PERF_REF` routes on the context (a page route missed the
+  service worker's requests, so it measured the working tree).
+
+**Tests.** `tests/league-switch.spec.mjs`: per tab, only the name's animations; quick taps (fail on main); the
+Dashboard's place and the revealed card; hidden tabs not redrawn; the mark; Reduce Motion. `view-transitions.spec`'s
+league test expects no transition. Screenshots: identical to main (all 48). **Full check** (once, before the pull
+request): check-precache OK, `node --test` 823 passed, Playwright 1382 passed, 82 skipped, 4 failed: all four
+`visual.spec.mjs`'s environment guard (this container's fonts), as on main.
+
+**Left over.** Nothing.
