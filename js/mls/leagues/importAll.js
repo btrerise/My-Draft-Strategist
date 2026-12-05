@@ -23,9 +23,12 @@ import { setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.j
             return;
         }
 
-        const origText = btn ? btn.innerText : "";
+        // The whole label, icon included: restoring innerText left the button without its icon after an import.
+        const origHTML = btn ? btn.innerHTML : "";
         if (btn) { btn.innerText = "Finding your leagues…"; btn.disabled = true; btn.style.opacity = "0.7"; }
-        let progressBar = null;
+        // Material's progress bar under the button (improvements M3): indeterminate while your leagues and the player
+        // file load, then a step per league imported.
+        const progressBar = showProgressUnder(btn, 'Importing your leagues', null, { unit: 'leagues' });
 
         try {
             const userId = (await getSleeperUser(username)).user_id;
@@ -56,8 +59,6 @@ import { setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.j
             // won't show up on the dashboard with a "Last sync failed" row either -- this toast
             // is the only signal there is.
             let failedLeagueNames = [];
-            // Material's determinate progress bar under the button (improvements M3): a step per league imported.
-            progressBar = showProgressUnder(btn, 'Importing your leagues', leagues.length);
             for (let i = 0; i < leagues.length; i++) {
                 if (btn) btn.innerText = `Syncing ${i + 1}/${leagues.length}…`;
                 setProgress(progressBar, i, leagues.length);
@@ -104,6 +105,6 @@ import { setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.j
             showToast(`Could not import leagues:\n${err.message}`, { isError: true });
         } finally {
             if (progressBar) progressBar.remove();
-            if (btn) { btn.innerText = origText; btn.disabled = false; btn.style.opacity = "1"; }
+            if (btn) { btn.innerHTML = origHTML; btn.disabled = false; btn.style.opacity = "1"; }
         }
     };

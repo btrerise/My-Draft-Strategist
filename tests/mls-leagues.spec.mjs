@@ -22,6 +22,20 @@ test.describe('Lineup Strategist league entry', () => {
         await expectClean(page, state);
     });
 
+    test('Import All Leagues gets its icon back afterwards', async ({ page }) => {
+        // It restored its innerText, which dropped the icon (found in improvements M3's review).
+        const state = await openApp(page, '/lineup/');
+        const btn = page.locator('#importAllLeaguesBtn');
+        const before = await btn.innerHTML();
+        await page.fill('#sleeperUsername', 'mds_test');
+        await btn.click();
+        await expect(toast(page, 'Imported 1 league!')).toBeVisible();
+        await expect(btn).toBeEnabled();
+        await expect(btn.locator('svg')).toHaveCount(1);
+        expect(await btn.innerHTML()).toBe(before);
+        await expectClean(page, state);
+    });
+
     test('a roster sent from Draft Strategist imports as a new league', async ({ page }) => {
         const state = await openApp(page, '/');
         await seedMds(page);

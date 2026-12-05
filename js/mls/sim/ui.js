@@ -85,7 +85,7 @@ function renderProgress(simOutputDiv, count) {
     // Material's determinate progress bar under the line (improvements M3), in place of a spinner. It follows the
     // count every frame, so it doesn't ease (is-continuous).
     simOutputDiv.innerHTML = `<p class="sim-progress-line">Simulating matchups… <span class="sim-progress-count" aria-hidden="true">${countText}</span></p>`;
-    const bar = createProgressBar('Simulating matchups', SIMULATION_ITERATIONS, { continuous: true });
+    const bar = createProgressBar('Simulating matchups', SIMULATION_ITERATIONS, { continuous: true, unit: 'simulations' });
     setProgress(bar, count, SIMULATION_ITERATIONS);
     simOutputDiv.appendChild(bar);
 }

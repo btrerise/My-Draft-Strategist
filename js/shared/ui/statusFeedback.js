@@ -33,43 +33,71 @@ export const loadingShape = (size = 48) =>
 // The loading shape at a button icon's size, for "Fetching…" buttons and the status lines below.
 export const SPINNER_SVG = loadingShape(20);
 
-// Material's determinate linear progress indicator (.m3-progress in css/base.css: a 4px bar and track with rounded
-// ends, a 4px gap between them, a 4px stop dot at the track's end), for long waits whose progress is known: Sync All,
-// Import All My Leagues and the Matchup Simulator. The count stays in text (the button's label, the Simulator's line);
-// the bar is a role="progressbar" with its own name and value. `continuous`: the value changes every frame (the
-// Simulator's count), so the bar follows it without easing.
-export function createProgressBar(label, max, { continuous = false } = {}) {
+// Material's linear progress indicator (.m3-progress in css/base.css: a 4px bar and track with rounded ends, a 4px gap
+// between them, a 4px stop dot at the track's end), for long waits: Sync All, Import All My Leagues and the Matchup
+// Simulator. Determinate once the count is known; before that (max null: Sync All's player file, Import All finding
+// your leagues) indeterminate, a segment that slides along the track. The count stays in text (the button's label, the
+// Simulator's line); the bar is a role="progressbar" with its own name and value, read as "1 of 5 leagues" (`unit`).
+// `continuous`: the value changes every frame (the Simulator's count), so the bar follows it without easing, and its
+// value for screen readers moves only every quarter (some, NVDA by default, beep on every change of any progress bar).
+export function createProgressBar(label, max, { continuous = false, unit = '' } = {}) {
     const bar = document.createElement('div');
     bar.className = `m3-progress${continuous ? ' is-continuous' : ''}`;
     bar.setAttribute('role', 'progressbar');
     bar.setAttribute('aria-label', label);
     bar.setAttribute('aria-valuemin', '0');
     bar.innerHTML = '<span class="m3-progress-track"></span>';
+    bar._unit = unit;
+    bar._continuous = continuous;
     setProgress(bar, 0, max);
     return bar;
 }
 
-// Moves the bar to value / max. Material draws no gap at 0 (the track is whole) or at the end (no track left).
+// Moves the bar to value / max, or makes it indeterminate (max null or undefined). Material draws no gap at 0 (the
+// track is whole) or at the end (no track left).
 export function setProgress(bar, value, max) {
     if (!bar) return;
+    if (max == null) {
+        bar.classList.add('is-indeterminate');
+        bar.style.setProperty('--m3-progress', '0');
+        bar.style.setProperty('--m3-progress-gap', '0px');
+        // ARIA's indeterminate progress bar: no value at all.
+        ['aria-valuenow', 'aria-valuemax', 'aria-valuetext'].forEach(a => bar.removeAttribute(a));
+        return;
+    }
+    if (bar.classList.contains('is-indeterminate')) {
+        // From the sliding segment to the count: start from the new value, don't ease down from the segment's width.
+        bar.classList.add('is-continuous');
+        bar.classList.remove('is-indeterminate');
+        bar.style.setProperty('--m3-progress', max > 0 ? String(Math.max(0, Math.min(value, max)) / max) : '0');
+        getComputedStyle(bar, '::before').width; // applies it now, with no transition
+        if (!bar._continuous) bar.classList.remove('is-continuous');
+    }
     const v = Math.max(0, Math.min(value, max));
     bar.style.setProperty('--m3-progress', max > 0 ? String(v / max) : '0');
     bar.style.setProperty('--m3-progress-gap', v > 0 && v < max ? '4px' : '0px');
+    let said = v;
+    if (bar.classList.contains('is-continuous') && max > 0) said = Math.floor((v / max) * 4) * max / 4;
+    if (bar.getAttribute('aria-valuenow') === String(said) && bar.getAttribute('aria-valuemax') === String(max)) return;
     bar.setAttribute('aria-valuemax', String(max));
-    bar.setAttribute('aria-valuenow', String(v));
-    bar.setAttribute('aria-valuetext', `${v} of ${max}`);
+    bar.setAttribute('aria-valuenow', String(said));
+    const unit = max === 1 ? bar._unit.replace(/s$/, '') : bar._unit; // "0 of 1 league"
+    bar.setAttribute('aria-valuetext', `${said.toLocaleString()} of ${max.toLocaleString()}${unit ? ` ${unit}` : ''}`);
 }
 
 // A bar just under `btn`, for the length of a long wait: removed by the returned element's remove(). In a two-button
-// row (.button-row-dual, a grid) it hangs below its own button without moving the other one (css/base.css).
-export function showProgressUnder(btn, label, max) {
+// row (.button-row-dual, a grid) it hangs below its own button without moving the other one (css/base.css); elsewhere
+// (Import All) it sits in the space the button's own bottom margin keeps (.m3-progress-under), so nothing below moves.
+export function showProgressUnder(btn, label, max, opts) {
     if (!btn || !btn.parentElement) return null;
     btn.parentElement.querySelectorAll(':scope > .m3-progress').forEach(el => el.remove());
-    const bar = createProgressBar(label, max);
+    const bar = createProgressBar(label, max, opts);
     if (btn.parentElement.classList.contains('button-row-dual')) {
         // Both lines: an absolutely placed grid child's `auto` end line is the grid's edge, not the next line.
         const col = [...btn.parentElement.children].indexOf(btn) + 1;
         bar.style.gridColumn = `${col} / ${col + 1}`;
+    } else {
+        bar.classList.add('m3-progress-under');
     }
     btn.after(bar);
     return bar;

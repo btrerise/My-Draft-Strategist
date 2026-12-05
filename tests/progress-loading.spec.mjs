@@ -18,6 +18,13 @@ async function gateRosters(page, leagueId) {
     return release;
 }
 
+// Holds a route until release().
+const gate = () => {
+    let release;
+    const released = new Promise((resolve) => { release = resolve; });
+    return { hold: async (route) => { await released; await route.fallback(); }, release };
+};
+
 const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
 
 test.describe('Progress and loading indicators', () => {
@@ -29,6 +36,9 @@ test.describe('Progress and loading indicators', () => {
         await expect(page.locator('#headerLeagueSelect option')).toHaveCount(2);
         await page.waitForLoadState('networkidle');
 
+        // The Sleeper user is looked up before the first league starts: the bar is indeterminate meanwhile.
+        const user = gate();
+        await page.route(/api\.sleeper\.app\/v1\/user\//, user.hold);
         const releaseFirst = await gateRosters(page, FIXTURE_LEAGUE_ID);
         const releaseSecond = await gateRosters(page, SECOND_LEAGUE_ID);
         const btn = page.locator('#syncAllBtn');
@@ -39,9 +49,19 @@ test.describe('Progress and loading indicators', () => {
         await btn.click();
 
         const bar = page.getByRole('progressbar', { name: 'Syncing your leagues' });
+        await expect(bar).toHaveClass(/is-indeterminate/);
+        // ARIA's indeterminate progress bar has no value.
+        for (const a of ['aria-valuenow', 'aria-valuemax', 'aria-valuetext']) await expect(bar).not.toHaveAttribute(a);
+        expect(await bar.evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('m3-progress-slide');
+        user.release();
+
         await expect(btn).toContainText('Syncing 1/2…');
+        await expect(bar).not.toHaveClass(/is-indeterminate/);
         await expect(bar).toHaveAttribute('aria-valuenow', '0');
         await expect(bar).toHaveAttribute('aria-valuemax', '2');
+        await expect(bar).toHaveAttribute('aria-valuetext', '0 of 2 leagues');
+        // From the sliding segment to 0: the bar starts empty, it doesn't shrink from the segment's width.
+        expect(await bar.evaluate((el) => getComputedStyle(el, '::before').width)).toBe('0px');
         // No spinner in the button: the bar is the indicator (owner, M3), and the count stays in the label.
         await expect(btn.locator('svg, .m3-loading')).toHaveCount(0);
 
@@ -63,6 +83,7 @@ test.describe('Progress and loading indicators', () => {
         releaseFirst();
         await expect(btn).toContainText('Syncing 2/2…');
         await expect(bar).toHaveAttribute('aria-valuenow', '1');
+        await expect(bar).toHaveAttribute('aria-valuetext', '1 of 2 leagues');
         // Halfway: the bar ends 4px before the track starts.
         await expect.poll(() => bar.evaluate((el) => {
             const r = el.getBoundingClientRect();
@@ -79,17 +100,31 @@ test.describe('Progress and loading indicators', () => {
         await expectClean(page, state);
     });
 
-    test('Import All My Leagues: a bar under the button', async ({ page }) => {
+    test('Import All My Leagues: a bar under the button, indeterminate until the leagues are known', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
+        const user = gate();
+        await page.route(/api\.sleeper\.app\/v1\/user\//, user.hold);
         const release = await gateRosters(page, FIXTURE_LEAGUE_ID);
         await page.fill('#sleeperUsername', 'mds_test');
         const btn = page.locator('#importAllLeaguesBtn');
+        // The line under the button, against the button (the click may scroll the page).
+        const helper = btn.locator('xpath=following-sibling::p[1]');
+        const gap = async () => (await box(helper)).top - (await box(btn)).bottom;
+        const gapBefore = await gap();
         await btn.click();
         const bar = page.getByRole('progressbar', { name: 'Importing your leagues' });
+        await expect(btn).toContainText('Finding your leagues…');
+        await expect(bar).toHaveClass(/is-indeterminate/);
+        await expect(bar).not.toHaveAttribute('aria-valuenow');
+        user.release();
         await expect(btn).toContainText('Syncing 1/1…');
         await expect(bar).toHaveAttribute('aria-valuenow', '0');
         await expect(bar).toHaveAttribute('aria-valuemax', '1');
-        expect((await box(bar)).top).toBeGreaterThanOrEqual((await box(btn)).bottom);
+        await expect(bar).toHaveAttribute('aria-valuetext', '0 of 1 league');
+        // 4px under the button, and the line below it hasn't moved.
+        const [b, s] = [await box(bar), await box(btn)];
+        expect(Math.round(b.top - s.bottom)).toBe(4);
+        expect(await gap()).toBeCloseTo(gapBefore, 1);
         release();
         await expect(page.locator('.toast-message').filter({ hasText: 'Imported 1 league!' })).toBeVisible();
         await expect(bar).toHaveCount(0);
@@ -118,6 +153,8 @@ test.describe('Progress and loading indicators', () => {
         expect(values.length).toBeGreaterThan(1);
         expect(values.at(-1)).toBe(10000);
         expect([...values].sort((a, b) => a - b)).toEqual(values);
+        // The bar moves every frame, but screen readers hear it only every quarter (some beep on every change).
+        expect(values.every((v) => v % 2500 === 0), `values: ${values}`).toBe(true);
         await expectClean(page, state);
     });
 
@@ -145,31 +182,68 @@ test.describe('Progress and loading indicators', () => {
         expect(look.inline[0]).toBe('20px');
         expect(parseFloat(look.inline[1])).toBeCloseTo(15.83, 1);
         expect(look.inline.slice(3)).toEqual(['m3-loading-morph', 'true']);
+        // The turn is a transform on the box, so it runs on the compositor and keeps going while the page is busy
+        // (Optimize All); the clip-path morph can't.
+        await page.evaluate(() => { for (const a of document.querySelector('#t48 .m3-loading').getAnimations({ subtree: true })) a.play(); });
+        expect(await shape.evaluate((el) => getComputedStyle(el).animationName)).toBe('m3-loading-in, m3-loading-turn');
+        const cdp = await page.context().newCDPSession(page);
+        let layers = [];
+        cdp.on('LayerTree.layerTreeDidChange', (e) => { if (e.layers) layers = e.layers; });
+        await cdp.send('DOM.enable');
+        await cdp.send('LayerTree.enable');
+        const { root } = await cdp.send('DOM.getDocument');
+        const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#t48 .m3-loading' });
+        const { node } = await cdp.send('DOM.describeNode', { nodeId });
+        await expect.poll(async () => {
+            const layer = layers.find((l) => l.backendNodeId === node.backendNodeId);
+            if (!layer) return [];
+            return (await cdp.send('LayerTree.compositingReasons', { layerId: layer.layerId })).compositingReasonIds;
+        }).toContain('ActiveTransformAnimation');
         await expectClean(page, state);
     });
 
-    test('a wait under 200 ms shows nothing: Optimize All', async ({ page }) => {
+    test('a wait under 200 ms shows nothing; a longer one shows the shape (Optimize All)', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await showTab(page, 'setup');
-        // Every opacity the loading shape is drawn with, frame by frame, while it's in the button.
-        await page.evaluate(() => {
+        // Every opacity a loading shape is drawn with, frame by frame, wherever it is.
+        const watch = () => page.evaluate(() => {
             window.__shapeOpacities = [];
             const tick = () => {
-                const el = document.querySelector('#optimizeAllBtn .m3-loading');
-                if (el) window.__shapeOpacities.push(Number(getComputedStyle(el).opacity));
+                document.querySelectorAll('.m3-loading').forEach((el) => window.__shapeOpacities.push(Number(getComputedStyle(el).opacity)));
                 window.__raf = requestAnimationFrame(tick);
             };
             tick();
         });
-        const started = Date.now();
+        const seen = () => page.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__shapeOpacities; });
+
+        // A 120 ms wait: the shape is in place for it, and never drawn.
+        await watch();
+        await page.evaluate(async () => {
+            const { loadingShape } = await import('/js/shared/ui/statusFeedback.js');
+            const host = document.createElement('div');
+            host.innerHTML = loadingShape(20);
+            document.body.appendChild(host);
+            await new Promise((r) => setTimeout(r, 120));
+            host.remove();
+        });
+        const quick = await seen();
+        expect(quick.length).toBeGreaterThan(0);
+        expect(Math.max(...quick)).toBe(0);
+
+        // Optimize All held for 600 ms (its projections request): the shape shows in the button.
+        const projections = gate();
+        await page.route(/projections\/nfl\/regular/, projections.hold);
+        await page.evaluate(async () => { const { State } = await import('/js/mls/state.js'); State.lineupProjections = { week: null, data: null, fetchedAt: 0 }; });
+        await watch();
         await page.click('#optimizeAllBtn');
+        await expect(page.locator('#optimizeAllBtn .m3-loading')).toHaveCount(1);
+        await page.waitForTimeout(600);
+        projections.release();
         await expect(page.locator('#optimizeAllBtn')).toContainText('Optimize All Lineups');
-        const took = Date.now() - started;
-        const opacities = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__shapeOpacities; });
-        expect(opacities.length, 'the shape was in the button during the run').toBeGreaterThan(0);
-        // The fixture's Optimize All is quick; when it is under 200 ms the shape never became visible.
-        if (took < 180) expect(Math.max(...opacities)).toBe(0);
+        const held = await seen();
+        expect(held[0]).toBe(0);
+        expect(Math.max(...held)).toBe(1);
         await expectClean(page, state);
     });
 
@@ -180,16 +254,20 @@ test.describe('Progress and loading indicators', () => {
             const { loadingShape, createProgressBar } = await import('/js/shared/ui/statusFeedback.js');
             document.body.insertAdjacentHTML('beforeend', `<div id="rm">${loadingShape()}</div>`);
             const bar = createProgressBar('Test', 4);
-            document.body.appendChild(bar);
+            const waiting = createProgressBar('Waiting', null);
+            document.body.append(bar, waiting);
             const el = document.querySelector('#rm .m3-loading');
             return {
+                turn: getComputedStyle(el).animationName,
+                segment: getComputedStyle(waiting, '::before').display,
                 morph: getComputedStyle(el, '::before').animationName,
                 shape: getComputedStyle(el, '::before').clipPath.startsWith('polygon('),
                 bar: getComputedStyle(bar, '::before').transitionDuration,
                 track: getComputedStyle(bar.querySelector('.m3-progress-track')).transitionDuration,
             };
         });
-        expect(look).toEqual({ morph: 'none', shape: true, bar: '0s', track: '0s' });
+        // It still fades in after 200 ms; it doesn't turn or morph. The indeterminate bar is the track alone.
+        expect(look).toEqual({ turn: 'm3-loading-in', segment: 'none', morph: 'none', shape: true, bar: '0s', track: '0s' });
         await expectClean(page, state);
     });
 });

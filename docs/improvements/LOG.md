@@ -1733,36 +1733,36 @@ request): check-precache OK, `node --test` 823 passed, Playwright 1382 passed, 8
 
 ## M3 — Material 3: progress and loading indicators
 
-**Asked:** the rest of M3 after M18 (toasts and motion done there): Material's determinate linear progress indicator
-for long waits with a known count, and Expressive's loading indicator for the others. Values from
-`material3-review-3.md` (Compose LinearProgressIndicatorTokens, LoadingIndicatorTokens).
+**Asked:** the rest of M3 after M18 (toasts and motion done there): Material's linear progress indicator for long
+waits with a known count, Expressive's loading indicator for the others. Values from `material3-review-3.md` (Compose
+LinearProgressIndicatorTokens, LoadingIndicatorTokens).
 
-**Owner's decisions (ask 6, 2026-12-05, after a recording of a mock-up):** build it as shown: a thin green bar under
-Sync All, Import All and the Simulator; the loading shape elsewhere, only after 200 ms, still under Reduce Motion. The
-Sync All and Import All buttons drop their spinner: the bar is the indicator and the count stays in the label.
+**Owner's decisions (2026-12-05):** ask 6 as shown in a recorded mock-up: a thin green bar under Sync All, Import All
+and the Simulator; the loading shape elsewhere, only after 200 ms, still under Reduce Motion. Sync All and Import All
+drop their spinner (the bar is the indicator; the count stays in the label). Round 2: all eight of my review points.
 
 **Built** (`js/shared/ui/statusFeedback.js`, `css/base.css` "Loading and progress"):
-- `createProgressBar` / `setProgress` / `showProgressUnder`: `role="progressbar"` with a name ("Syncing your leagues",
-  "Importing your leagues", "Simulating matchups"), `aria-valuenow` / `max` / `valuetext`. 4px bar and track, full
-  corners, 4px gap (none at 0 or full), 4px stop dot; moves on the default spatial spring (the Simulator's, which
-  changes every frame, doesn't ease). Under Sync All it hangs in the grid row's bottom margin, in its own column, so
-  Optimize All doesn't move (an absolute grid child needs both lines: `auto` means the grid's edge).
-- `loadingShape(size)`: CSS only. Seven 60-point `clip-path` polygons (polar approximations of Material's soft burst,
-  9-sided cookie, pentagon, pill, sunny, 4-sided cookie, oval) morph with three turns per cycle, each step on the slow
-  spatial spring; 38px in 48px (status lines), 20px box in buttons, 18px for the Scoreboard's refresh icon. Fades in
-  after the new `--motion-loading-delay-ms` (200 ms). It replaces every `.sync-spinner` (Optimize All, the roster sync,
-  the Simulator's button, MDS's Sleeper sync, the upload and market-value buttons via `SPINNER_SVG`, the processing
-  lines, the Scoreboard and stat-sheet refresh); `.sync-spinner`, `spin` and `spin-reduced` are gone, and so are their
-  `ALLOWED_ANIMATIONS` entries in `motionTokens.test.mjs`.
+- `createProgressBar` / `setProgress` / `showProgressUnder`: `role="progressbar"`, named ("Syncing your leagues",
+  "Importing your leagues", "Simulating matchups"), read as "1 of 2 leagues". 4px bar and track, full corners, 4px gap
+  (none at 0 or full), 4px stop dot, on the default spatial spring. Indeterminate (`max` null: a segment slides on a
+  transform, no value, no dot) until the count is known: Sync All's player file and user lookup, Import All finding
+  your leagues; the switch to the count snaps to 0 rather than shrinking. The Simulator's bar follows every frame but
+  its ARIA value moves only per quarter (NVDA beeps on every change). Under Sync All it hangs in the grid row's margin
+  in its own column (an absolute grid child needs both lines); under Import All a negative margin gives its space back.
+- `loadingShape(size)`: seven 60-point `clip-path` polygons (polar approximations of Material's shapes; lobes deepened
+  so they survive at 16px) morph on the slow spatial spring; 38px in 48px in status lines (brand green), 20px in
+  buttons, 18px for the Scoreboard's refresh. **The turn is a separate transform animation on the box**: Chrome's layer
+  tree showed the clip-path morph isn't composited, so with the turn inside it the shape froze on a busy page
+  (Optimize All); now the turn runs on the compositor like the old arrow. Fades in after `--motion-loading-delay-ms`.
+  Replaces every `.sync-spinner` (gone, with `spin` / `spin-reduced` and their `motionTokens.test.mjs` allowances).
+- Fix: Import All restored `innerText`, dropping its icon (`mls-leagues.spec.mjs`; fails on main).
 
-**User-visible:** a thin green bar fills under Sync All / Import All (a step per league) and under "Simulating
-matchups…"; the turning arrow is now a small morphing shape that doesn't appear for waits under 0.2 s.
+**Checked on the real pages** (desktop and phone, each wait held open): the bars, the shape in buttons, status lines
+and the Scoreboard; the line under Import All doesn't move; Optimize All doesn't move.
 
-**Tests:** new `progress-loading.spec.mjs` (Sync All's bar with two fixture leagues: name, value 0 → 1 of 2, placement,
-sizes, the 4px gap, removed after; Import All; the Simulator's values rising to 10,000; the shape's 200 ms delay and
-sizes; Optimize All under 200 ms shows nothing; Reduce Motion). `mls-busy-spinner` now keeps Sync All's label element
-(F2's point); `mds-freshness` and `mls-trade-picks-market` look for `.m3-loading`. Screenshots: none change (nothing
-loads in the baselines). Removed two TESTING.md follow-ups labelled M3 that M18 had done (press morph and state layers
-on the tokens; no toast over a sheet).
+**Tests:** `progress-loading.spec.mjs`: Sync All (indeterminate, then 0 → 1 of 2 leagues, placement, sizes, the gap,
+removed after), Import All, the Simulator (rising, quarters only), the shape's sizes, delay and compositor layer, a
+120 ms wait never drawn and a 600 ms Optimize All drawn, Reduce Motion. Updated `mls-busy-spinner`, `mds-freshness`,
+`mls-trade-picks-market`. Screenshots: none change. Removed two TESTING.md follow-ups M18 had done.
 
-**Left over.** Nothing.
+**Left over.** Not tried with a real screen reader (NVDA / VoiceOver); the quarter steps are a guess at calm.

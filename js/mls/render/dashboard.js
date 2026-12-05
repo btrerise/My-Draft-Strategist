@@ -483,14 +483,15 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
         btn = quiet ? null : btn;
         const origText = btn ? btn.innerHTML : '';
         // The label is built once; the loop below changes only the span's text for "Syncing 2/5…" (F2). The wait is
-        // long and its progress known, so it's shown by Material's determinate progress bar under the button
-        // (improvements M3), not a spinner: one league's step of the bar per league synced.
+        // long and its progress known, so it's shown by Material's progress bar under the button (improvements M3),
+        // not a spinner: one step per league synced.
         let progressBar = null;
         if (btn) {
             btn.innerHTML = `<span class="sync-progress-label">Syncing All…</span>`;
             btn.disabled = true;
             btn.style.opacity = '0.8';
-            if (sleeperLeagues.length > 0) progressBar = showProgressUnder(btn, 'Syncing your leagues', sleeperLeagues.length);
+            // Indeterminate until the first league starts (the player file comes first, seconds on a phone).
+            if (sleeperLeagues.length > 0) progressBar = showProgressUnder(btn, 'Syncing your leagues', null, { unit: 'leagues' });
         }
         const progressLabel = btn ? btn.querySelector('.sync-progress-label') : null;
 
