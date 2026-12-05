@@ -119,6 +119,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 - S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
 - S37 | LOG.md | S37 — Monday Night Miracle: the stat lines you need
+- S47 | LOG.md | S47 — Season and Playoffs MVPs and LVPs
 - F22 | LOG.md | F22 — Switching leagues: only what belongs to the league changes
 
 ## F23 — The flash when tapping things on phones
@@ -1654,6 +1655,43 @@ score, stats failing, a seven-player night, Sunday night with a Best Ball Monday
 change (Guide item, legend line); CI re-takes them (`update-screenshots.yml`, named in the commit message).
 
 **Left over.** The rest of a game keeps his projected mix; the QB link is linear (no QB yardage bonuses).
+
+## S47 — Season and Playoffs MVPs and LVPs
+
+From the owner, 2026-11-12: "Create Playoffs MVP/LVP, Season MVP/LVP (for end of the season)." S22's week rules, run per week
+and added up; grown over eleven owner rounds (hat passes on his real backup and live Sleeper data).
+
+**User-visible effect.** From week 15 the Scoreboard header has Week | Regular season | Playoffs (| Full season from week 18).
+Weeks 12 to 14 show a line saying when they open (no key, not dismissible). Each view: a strip (MVP, LVP, Rock Steady, Boom or
+bust, Biggest boom); MVPs beside LVPs from 840px, then Rock Steady and Boom or bust; Steals of your drafts and Fell short
+(Regular and Full season); lists for Benchings that cost you a game, Decisive starts and Early picks who missed time; Provisional /
+Final pill; Export Recap. Rows read "Boomed in 8 of 13 started weeks, across 2 leagues"; a tap lists each league's weeks.
+Tables show 5, then 10 more per tap; the lists under them 3, then 10.
+
+**Rules.**
+- Counted only where you started him with his game final (a bye isn't rostered; a benched or IR player never counts).
+- Points added = sum over every started league-week of (his points on the verdict's scale minus the midpoint of his position's
+  Bust and Boom lines): exposure counts. MVP: added > 0 and boom weeks in a quarter of the weeks; LVP: added < 0 and bust weeks
+  in a quarter; both lists rank by points added. Boom or bust: a quarter of the weeks each, within 2:1 (in neither list; off
+  under 8 weeks). Rock Steady: added > 0, under the MVP bar, started in half the weeks, busts in at most 15% of them.
+- Playoffs: only weeks you're in a winners' bracket match (two-week rounds from `playoff_round_type`; no bracket for guillotine
+  or a league without `playoff_week_start`). Full season = regular season + those weeks; Provisional until the last game.
+- Decisive start: in a win, the one starter whose points above his position's midpoint beat the margin. Costly benching: a
+  loss by less than the benching gave up.
+- Steals: pick cost = position rank among that draft's picks (averaged over leagues); finish = points-per-game rank among
+  players with at least half the weeks (min 4). Steal: 3+ spots and a finish inside top 12 QB/TE, 24 RB, 30 WR. Fell short:
+  first-half picks, 3+ spots, finishing below the tier of 12 they were taken in. Keepers, auctions and dynasty drafts skipped.
+  Sleeper's projections ADP is current, not preseason, so no market ADP.
+
+**Where.** `js/mls/week/seasonRecap.js` and `draftValue.js` (pure), `seasonView.js` (fetch, model, drawing; `thisWeek.js` hands it
+the app through a `host`), `getSleeperWinnersBracket` in `shared/api/sleeper.js`. Tests: `tests/unit/seasonRecap.test.mjs`,
+`tests/unit/draftValue.test.mjs`, `tests/mls-season-recap.spec.mjs`. Guide item re-taken by CI (`mls-league-guide.png`, both).
+
+**Measured on the owner's 21 leagues (week 13).** 252 matchup requests took 3.7 s, 2.1 MB; stats 6.5 MB; aggregation 50 ms; drafts
+two requests a league. So no IndexedDB for matchups and no new key.
+
+**Left over.** A mixed season (some weeks with stats, some without) isn't flagged. Full season shows from week 18: check it
+against Sleeper's real season-end state after week 17 (`docs/TESTING.md`, "On a date").
 
 ## F22 — Switching leagues: only what belongs to the league changes
 

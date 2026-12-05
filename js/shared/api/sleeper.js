@@ -151,6 +151,18 @@ export async function getSleeperMatchups(leagueId, week) {
 }
 
 /**
+ * One league's winners' bracket (improvements S47): [{ r (round), m (match), t1, t2 (roster ids, null until known), w, l
+ * (the winner's and loser's roster ids, null until played), p (the place it decides) }]. Lineup Strategist's Playoffs view
+ * reads it to see which rounds you were still alive in. Throws on a non-ok response; a league with no playoffs answers [].
+ */
+export async function getSleeperWinnersBracket(leagueId) {
+    const res = await mdsFetch(`https://api.sleeper.app/v1/league/${leagueId}/winners_bracket`);
+    if (!res.ok) throw new Error("Could not fetch the winners' bracket.");
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+}
+
+/**
  * One league's moves in one week (Sleeper calls it a round, `leg`): trades, waiver claims, free-agent adds and drops,
  * commissioner moves. Each: { transaction_id, type, status ('complete' | 'failed' | ...), roster_ids, adds
  * ({ player_id: roster_id } or null), drops (the same), draft_picks ([{ season, round, roster_id, previous_owner_id,

@@ -152,7 +152,7 @@ export function buildPlayerRecap({ leagues = [], players = {}, games = {}, byeTe
     const byes = byeTeams instanceof Set ? byeTeams : new Set(byeTeams || []);
     const counted = leagues.filter(l => l && l.entry && Array.isArray(l.entry.players) && l.entry.players.length);
     const n = counted.length;
-    const empty = { leagueCount: n, mvps: [], lvps: [], partial: [], benchBooms: [], startedZeros: [], deadWeight: [], stillOpen: [], worstBenchings: [], unresolved: [], bestBallNote: false, bestBallUnslotted: [], scale: refPts ? lines.scale : null, benchedBooms: [] };
+    const empty = { leagueCount: n, mvps: [], lvps: [], partial: [], benchBooms: [], startedZeros: [], deadWeight: [], stillOpen: [], worstBenchings: [], unresolved: [], bestBallNote: false, bestBallUnslotted: [], scale: refPts ? lines.scale : null, benchedBooms: [], rows: [] };
     if (!n) return empty;
 
     const stateOf = (team) => (team && games[team] && games[team].state) || null;
@@ -290,7 +290,7 @@ export function buildPlayerRecap({ leagues = [], players = {}, games = {}, byeTe
     const unresolvedList = [...unresolved.values()].map(u => ({ ...u, max: round1(u.max), boomLevel: u.max >= floor }))
         .sort((a, b) => b.max - a.max);
 
-    return { leagueCount: n, mvps, lvps, partial, benchBooms, startedZeros, deadWeight, stillOpen, worstBenchings, unresolved: unresolvedList, bestBallNote, bestBallUnslotted, scale: refPts ? lines.scale : null, benchedBooms };
+    return { leagueCount: n, mvps, lvps, partial, benchBooms, startedZeros, deadWeight, stillOpen, worstBenchings, unresolved: unresolvedList, bestBallNote, bestBallUnslotted, scale: refPts ? lines.scale : null, benchedBooms, rows };
 }
 
 // "26% (5)".

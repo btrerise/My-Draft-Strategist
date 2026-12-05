@@ -239,6 +239,18 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Season and Playoffs MVPs and LVPs.** From week 15, the Scoreboard has Week, Regular season and Playoffs choices (and, once the championship week is over, Full season: the regular season plus your playoff games; weeks 12 to 14 say when they open) under its
+  title. Season adds up weeks 1 to the end of each league's regular season; Playoffs, the weeks you were still alive in
+  each league's winners' bracket (out in round 1 is one week; a first-round bye isn't a game), marked Provisional until
+  your last bracket game is final. Players are ranked by points added: his points above a typical start at his position,
+  summed over every league and week you started him, so it measures how much he moved your results. MVPs added points and
+  boomed in a quarter of the weeks; LVPs lost points and busted in a quarter; Rock Steady is the steady player (points added
+  without the boom weeks, started in half the weeks, almost never a bust); Boom or bust is a player who did both a lot
+  (a quarter of the weeks each, within 2:1; not in the Playoffs, which are too short). The top names each and the biggest
+  boom; each row says "Boomed in 8 of 11 started weeks, across 2 leagues" and tapping shows the weeks in each league.
+  MVPs and LVPs sit side by side on a wide screen and show five rows, then ten more at a time. Benchings that cost you a
+  game and Decisive starts (the starter who won you a game) are listed, the regular season adds Steals of your drafts and Fell short (what each pick cost in his own position against where he finished), and Export Recap saves the view as an image.
+
 - **The Dashboard remembers where you were.** Coming back to it from another tab returns you to the same spot instead
   of the top. If you switched league while away, or switch with the header's arrows while on it, the new league's card
   scrolls into view when it's off screen, only as far as needed to show it.

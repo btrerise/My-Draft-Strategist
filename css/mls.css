@@ -2089,6 +2089,10 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-step:disabled { color: var(--text-muted); opacity: 0.4; cursor: default; }
 .mls-week-summary { font-size: 0.85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .mls-week-info { flex-shrink: 0; }
+/* Week | Season | Playoffs (improvements S47): the Scoreboard's view, a row of its own under the title. */
+.mls-week-modes { flex: 1 1 100%; }
+.mls-week-modes .mls-segmented { max-width: 22rem; }
+.mls-week-modes .mls-segmented-btn { padding: 0.45rem 0.5rem; }
 /* Provisional / Final and Refresh wrap together, so Refresh never sits on a line alone. */
 .mls-week-actions { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.6rem; }
 .mls-week-refresh { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--primary-green); font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 0.2rem 0.1rem; }
@@ -3519,3 +3523,37 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-support-ask-text { margin: 0.5rem 0 0.9rem; color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; }
 .mls-support-ask-quiet { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 0.5rem; }
 .mls-support-ask-link { min-height: 44px; padding: 0 0.25rem; color: var(--text-muted); font-size: 0.9rem; text-decoration: underline; }
+
+/* The Season and Playoffs views (improvements S47): the top picks, and each row's one-line saying and its league breakdown. */
+.mls-season-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.5rem; margin-bottom: 0.8rem; }
+.mls-season-pick { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
+.mls-season-pick-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.mls-season-pick.is-mvp .mls-season-pick-label { color: var(--primary-green); }
+.mls-season-pick.is-lvp .mls-season-pick-label { color: var(--error-text); }
+.mls-season-pick.is-bb .mls-season-pick-label { color: #f59e0b; }
+.mls-season-pick.is-rock .mls-season-pick-label { color: #60a5fa; }
+.mls-season-pick-name { font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
+.mls-season-pick-line { font-size: 0.78rem; color: var(--text-muted); }
+.mls-season-pick.is-boom .mls-season-pick-label { color: var(--primary-green); }
+/* On a phone the cards are two to a row; an odd one out takes the whole row. */
+@media (max-width: 599.98px) {
+    .mls-season-pick { padding: 0.45rem 0.6rem; }
+    .mls-season-pick:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.mls-season-open { display: inline-flex; align-items: center; gap: 0.3rem; text-align: left; color: inherit; cursor: pointer; padding: 0.1rem 0; }
+.mls-season-chev { flex-shrink: 0; color: var(--text-muted); transition: transform var(--motion-effects-fast-ms) var(--motion-effects-fast); }
+.mls-season-open[aria-expanded="true"] .mls-season-chev { transform: rotate(90deg); }
+.mls-season-sub { display: block; margin-left: 1.15rem; font-size: 0.75rem; color: var(--text-muted); white-space: normal; }
+.mls-season-detail { display: block; padding: 0.2rem 0 0.5rem 1.15rem; }
+.mls-season-leagues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; }
+.mls-season-lg { color: var(--text-main); }
+.mls-season-wks { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.mls-season-rest { margin: 0.3rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
+/* Season / Playoffs: MVPs beside LVPs once the card is wide (840px, Material's medium window), one under the other before. */
+.mls-season-cols { display: block; }
+.mls-season-col { min-width: 0; }
+@media (min-width: 840px) {
+    .mls-season-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; align-items: start; }
+}
+/* Weeks 12 to 14, before the Season and Playoffs views open (S47). */
+.mls-season-soon { flex: 1 1 100%; margin: 0; font-size: 0.78rem; }
