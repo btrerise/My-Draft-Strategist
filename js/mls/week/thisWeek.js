@@ -60,13 +60,15 @@ import {
 import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { exportFileName } from '../../shared/exportName.js';
+import { loadingShape } from '../../shared/ui/statusFeedback.js';
 
 const FRESH_MS = 2 * 60 * 1000;
 // How many matchups "Still in play" lists before "Show all".
 const SWINGS_SHOWN = 5;
 const PARALLEL = 5;
 const isSleeperLeague = (l) => l && l.leagueId && !/^(manual|handoff)_/.test(l.leagueId);
-export const REFRESH_ICON = (spin) => `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"${spin ? ' class="sync-spinner"' : ''}><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg>`;
+// While it loads, the loading shape takes the arrow's place (improvements M3), at the arrow's size.
+export const REFRESH_ICON = (spin) => spin ? loadingShape(18) : `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg>`;
 // Short labelled lines, not one paragraph (owner, after the Thursday-night pass: on a phone it filled the screen).
 const TOOLTIP = [
     'Your matchup in every Sleeper league this week, from Sleeper\'s live scores.',

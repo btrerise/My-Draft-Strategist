@@ -7,6 +7,7 @@ import { getActiveLeague } from '../helpers.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
+import { setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.js';
 
     // --- IMPORT ALL LEAGUES (by username only) ---
     // Pulls every league a Sleeper username belongs to for the current NFL season and syncs
@@ -24,6 +25,7 @@ import { showToast } from '../../shared/ui/toast.js';
 
         const origText = btn ? btn.innerText : "";
         if (btn) { btn.innerText = "Finding your leagues…"; btn.disabled = true; btn.style.opacity = "0.7"; }
+        let progressBar = null;
 
         try {
             const userId = (await getSleeperUser(username)).user_id;
@@ -54,12 +56,16 @@ import { showToast } from '../../shared/ui/toast.js';
             // won't show up on the dashboard with a "Last sync failed" row either -- this toast
             // is the only signal there is.
             let failedLeagueNames = [];
+            // Material's determinate progress bar under the button (improvements M3): a step per league imported.
+            progressBar = showProgressUnder(btn, 'Importing your leagues', leagues.length);
             for (let i = 0; i < leagues.length; i++) {
                 if (btn) btn.innerText = `Syncing ${i + 1}/${leagues.length}…`;
+                setProgress(progressBar, i, leagues.length);
                 const ok = await processSleeperData(username, leagues[i].league_id, null, true, preloaded, true, false, true);
                 if (ok) successCount++;
                 else failedLeagueNames.push(leagues[i].name || leagues[i].league_id);
             }
+            setProgress(progressBar, leagues.length, leagues.length);
 
             // Single write after the loop instead of one localStorage.setItem per league.
             localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
@@ -97,6 +103,7 @@ import { showToast } from '../../shared/ui/toast.js';
             console.error(err);
             showToast(`Could not import leagues:\n${err.message}`, { isError: true });
         } finally {
+            if (progressBar) progressBar.remove();
             if (btn) { btn.innerText = origText; btn.disabled = false; btn.style.opacity = "1"; }
         }
     };

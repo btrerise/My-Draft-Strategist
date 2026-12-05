@@ -15,6 +15,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A new loading shape.** While Sync with Sleeper or a rankings or market-value fetch runs, a small shape that changes
+  form as it turns replaces the spinning arrow (Material 3's loading indicator). It only appears if the wait lasts
+  longer than 0.2 seconds, so quick actions don't flash, and it holds still when your device is set to Reduce Motion.
+
 - **Exported files have one name pattern.** Export Team saves `<draft name>_Team_MDS.png` (for example
   `Dynasty_Mock_Team_MDS.png`) and the backup `MDS_Backup_2026_12_01.json`: letters, digits and underscores only.
   Restore still accepts backups saved under the old names.
@@ -238,6 +242,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 ## Lineup Strategist
 
 ### Unreleased
+
+- **A progress bar for long syncs.** Sync All Leagues, Import All My Leagues and the Matchup Simulator show a thin
+  green bar that fills as each league (or the simulation) finishes, under the button or the "Simulating matchups…"
+  line. The count stays in the label. Other waits show a small shape that changes form as it turns, in place of the
+  spinning arrow, and only after 0.2 seconds, so quick actions don't flash. With Reduce Motion the shape holds still
+  and the bar doesn't animate.
 
 - **Season and Playoffs MVPs and LVPs.** From week 15, the Scoreboard has Week, Regular season and Playoffs choices (and, once the championship week is over, Full season: the regular season plus your playoff games; weeks 12 to 14 say when they open) under its
   title. Season adds up weeks 1 to the end of each league's regular season; Playoffs, the weeks you were still alive in

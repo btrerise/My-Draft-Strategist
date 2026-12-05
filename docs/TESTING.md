@@ -462,11 +462,6 @@ The card named does the item in its own session; remove the line when it's done.
   Strategist's segmented controls (26 to 35px tall). When M4 resizes them, give them room for 48px, remove their
   `ALLOW` entry, and keep `.mls-segmented` free of `overflow: hidden` (M2 removed it: it clipped the buttons' hit
   areas; the end buttons round their own corners, which moved 9 to 10 anti-aliased pixels at one end of each).
-- **M3 (motion tokens): move M2's two timings onto the tokens.** `--press-morph` in css/base.css's `:root` (350ms
-  `cubic-bezier(0.42, 1.67, 0.21, 0.90)`, Expressive's fast spatial curve: a pressed button's corners going 6 → 4px)
-  and the state layer's 150ms `background-color` fade (css/base.css, STATE LAYERS, the `::before` rule, and since
-  improvements F23 the same fade on the folds' and links' `::before` and the rankings card toggle's `::after`). Reduce
-  Motion keeps turning them off.
 - **No card yet (a Dashboard card, or M16):** the other dense spots on `ALLOW`, each with its reason there: the phone
   header's menu button, the Scoreboard's lists and fold toggles (rows 2 to 6px apart), the Command Center's Edit /
   Fold all and first card, "This lineup needs you" above its fix button, the Trade Analyzer's Clear above its search,
@@ -474,10 +469,6 @@ The card named does the item in its own session; remove the line when it's done.
   `ALLOW` in S32.)
 
 **From S32's reviews as a user (owner, 2026-11-15)**
-- **M3 (toasts as snackbars): no toast over an open sheet.** A toast (z-index 9999) still shows on top of the shared sheet
-  (`js/shared/ui/sheet.js`) and its scrim, e.g. over a Lineup row's details on a phone. Material 3 proposal 4 already says
-  a toast waits while a dialog is open; the sheet counts as one. While S32's swap snackbar shows, a toast is lifted 80px
-  above it (`css/mls.css`, "The swap snackbar"); keep that, or fold the two into one snackbar queue.
 - **M16 (the last dense touch targets): a phone on its side.** From 600px wide the Lineup rows keep the computer layout
   (S32 left tablets and computers unchanged), so a phone turned sideways (about 844x390) gets the ~30px swap and lock
   buttons; `tests/touch-targets.spec.mjs` only measures at 375px. Measure at 844x390 too, and give those buttons 48px

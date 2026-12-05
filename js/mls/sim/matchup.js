@@ -16,6 +16,7 @@ import { getWaiverInsights } from '../scout/waiverInsights.js';
 import { slotAcceptsPos } from '../render/lineup.js';
 import { normalizeName } from '../../shared/names.js';
 import { showToast } from '../../shared/ui/toast.js';
+import { loadingShape } from '../../shared/ui/statusFeedback.js';
 
 // --- MATCHUP SIMULATOR (MONTE CARLO) ---
 // Bound to #run-sim-btn through its data-action="runMatchupSim" (the click table in
@@ -50,7 +51,7 @@ export const runMatchupSim = async function() {
     const origText = btn ? btn.innerHTML : "";
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = `<span style="display: flex; align-items: center; justify-content: center; gap: 6px;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sync-spinner"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg> Simulating…</span>`;
+        btn.innerHTML = `<span style="display: flex; align-items: center; justify-content: center; gap: 6px;">${loadingShape(20)} Simulating…</span>`;
     }
 
     try {

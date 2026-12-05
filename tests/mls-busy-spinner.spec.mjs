@@ -1,7 +1,8 @@
 // Counting spinners keep spinning (improvements F2). Sync All ("Syncing 2/5…") and the multi-file rankings
 // upload ("Processing 2/3…") used to rewrite the button's whole innerHTML for every count, spinner SVG included.
 // Each rewrite made a new spinner element, so the animation restarted from the top. Now the spinner is built
-// once and only the text beside it changes.
+// once and only the text beside it changes. Since improvements M3, Sync All shows its progress with a bar under the
+// button (tests/progress-loading.spec.mjs) and has no spinner: its label is the element that must stay.
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, showTab, seedMls, RANKINGS_CSV, FIXTURE_LEAGUE_ID } from './helpers.mjs';
 
@@ -19,7 +20,7 @@ async function gateRosters(page, leagueId) {
 }
 
 test.describe('Counting spinners', () => {
-    test('Sync All keeps one spinner element while the count goes from 1/2 to 2/2', async ({ page }) => {
+    test('Sync All keeps one label element while the count goes from 1/2 to 2/2', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
 
@@ -39,16 +40,16 @@ test.describe('Counting spinners', () => {
 
         // League 1 is held at its rosters request, so the button reads 1/2.
         await expect(btn).toContainText('Syncing 1/2…');
-        const spinner = btn.locator('.sync-spinner');
-        await expect(spinner).toHaveCount(1);
-        const spinnerHandle = await spinner.elementHandle();
+        const label = btn.locator('.sync-progress-label');
+        await expect(label).toHaveCount(1);
+        const labelHandle = await label.elementHandle();
 
         releaseFirst();
         await expect(btn).toContainText('Syncing 2/2…');
 
-        // Same spinner element, still on screen, still inside the same button.
-        const sameSpinner = await spinnerHandle.evaluate((el) => el.isConnected && el === document.querySelector('#syncAllBtn .sync-spinner'));
-        expect(sameSpinner, 'the spinner element on screen at 2/2 is the one that was there at 1/2').toBe(true);
+        // Same label element, still on screen, still inside the same button.
+        const sameLabel = await labelHandle.evaluate((el) => el.isConnected && el === document.querySelector('#syncAllBtn .sync-progress-label'));
+        expect(sameLabel, 'the label element on screen at 2/2 is the one that was there at 1/2').toBe(true);
         const sameButton = await buttonHandle.evaluate((el) => el === document.querySelector('#syncAllBtn'));
         expect(sameButton, 'a re-render during the loop did not replace the Sync All button').toBe(true);
 
@@ -56,9 +57,9 @@ test.describe('Counting spinners', () => {
         // "Synced 2 leagues · …": the fixture lineup's empty RB slot adds "2 lineups need you" (improvements S11).
         await expect(page.locator('.toast-message').filter({ hasText: 'Synced 2 leagues' })).toBeVisible();
 
-        // Restored as before: label back, spinner gone, clickable.
+        // Restored as before: label back, clickable.
         await expect(btn).toContainText('Sync All Leagues');
-        await expect(btn.locator('.sync-spinner')).toHaveCount(0);
+        await expect(btn.locator('.sync-progress-label')).toHaveCount(0);
         await expect(btn).toBeEnabled();
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);
         await expectClean(page, state);
@@ -82,7 +83,7 @@ test.describe('Counting spinners', () => {
         await page.evaluate(() => {
             const btn = document.getElementById('weeklyMultiProcessBtn');
             window.__spinnersSeen = new Set();
-            const note = () => btn.querySelectorAll('.sync-spinner').forEach((el) => window.__spinnersSeen.add(el));
+            const note = () => btn.querySelectorAll('.m3-loading').forEach((el) => window.__spinnersSeen.add(el));
             new MutationObserver(note).observe(btn, { childList: true, subtree: true });
         });
 
@@ -92,7 +93,7 @@ test.describe('Counting spinners', () => {
 
         const seen = await page.evaluate(() => window.__spinnersSeen.size);
         expect(seen, 'spinner elements created during the run').toBe(1);
-        await expect(page.locator('#weeklyMultiProcessBtn .sync-spinner')).toHaveCount(0);
+        await expect(page.locator('#weeklyMultiProcessBtn .m3-loading')).toHaveCount(0);
         await expectClean(page, state);
     });
 });

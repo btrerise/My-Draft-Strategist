@@ -121,6 +121,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S37 | LOG.md | S37 — Monday Night Miracle: the stat lines you need
 - S47 | LOG.md | S47 — Season and Playoffs MVPs and LVPs
 - F22 | LOG.md | F22 — Switching leagues: only what belongs to the league changes
+- M3 | LOG.md | M3 — Material 3: progress and loading indicators
 
 ## F23 — The flash when tapping things on phones
 
@@ -1727,5 +1728,41 @@ Dashboard's place and the revealed card; hidden tabs not redrawn; the mark; Redu
 league test expects no transition. Screenshots: identical to main (all 48). **Full check** (once, before the pull
 request): check-precache OK, `node --test` 823 passed, Playwright 1382 passed, 82 skipped, 4 failed: all four
 `visual.spec.mjs`'s environment guard (this container's fonts), as on main.
+
+**Left over.** Nothing.
+
+## M3 — Material 3: progress and loading indicators
+
+**Asked:** the rest of M3 after M18 (toasts and motion done there): Material's determinate linear progress indicator
+for long waits with a known count, and Expressive's loading indicator for the others. Values from
+`material3-review-3.md` (Compose LinearProgressIndicatorTokens, LoadingIndicatorTokens).
+
+**Owner's decisions (ask 6, 2026-12-05, after a recording of a mock-up):** build it as shown: a thin green bar under
+Sync All, Import All and the Simulator; the loading shape elsewhere, only after 200 ms, still under Reduce Motion. The
+Sync All and Import All buttons drop their spinner: the bar is the indicator and the count stays in the label.
+
+**Built** (`js/shared/ui/statusFeedback.js`, `css/base.css` "Loading and progress"):
+- `createProgressBar` / `setProgress` / `showProgressUnder`: `role="progressbar"` with a name ("Syncing your leagues",
+  "Importing your leagues", "Simulating matchups"), `aria-valuenow` / `max` / `valuetext`. 4px bar and track, full
+  corners, 4px gap (none at 0 or full), 4px stop dot; moves on the default spatial spring (the Simulator's, which
+  changes every frame, doesn't ease). Under Sync All it hangs in the grid row's bottom margin, in its own column, so
+  Optimize All doesn't move (an absolute grid child needs both lines: `auto` means the grid's edge).
+- `loadingShape(size)`: CSS only. Seven 60-point `clip-path` polygons (polar approximations of Material's soft burst,
+  9-sided cookie, pentagon, pill, sunny, 4-sided cookie, oval) morph with three turns per cycle, each step on the slow
+  spatial spring; 38px in 48px (status lines), 20px box in buttons, 18px for the Scoreboard's refresh icon. Fades in
+  after the new `--motion-loading-delay-ms` (200 ms). It replaces every `.sync-spinner` (Optimize All, the roster sync,
+  the Simulator's button, MDS's Sleeper sync, the upload and market-value buttons via `SPINNER_SVG`, the processing
+  lines, the Scoreboard and stat-sheet refresh); `.sync-spinner`, `spin` and `spin-reduced` are gone, and so are their
+  `ALLOWED_ANIMATIONS` entries in `motionTokens.test.mjs`.
+
+**User-visible:** a thin green bar fills under Sync All / Import All (a step per league) and under "Simulating
+matchups…"; the turning arrow is now a small morphing shape that doesn't appear for waits under 0.2 s.
+
+**Tests:** new `progress-loading.spec.mjs` (Sync All's bar with two fixture leagues: name, value 0 → 1 of 2, placement,
+sizes, the 4px gap, removed after; Import All; the Simulator's values rising to 10,000; the shape's 200 ms delay and
+sizes; Optimize All under 200 ms shows nothing; Reduce Motion). `mls-busy-spinner` now keeps Sync All's label element
+(F2's point); `mds-freshness` and `mls-trade-picks-market` look for `.m3-loading`. Screenshots: none change (nothing
+loads in the baselines). Removed two TESTING.md follow-ups labelled M3 that M18 had done (press morph and state layers
+on the tokens; no toast over a sheet).
 
 **Left over.** Nothing.

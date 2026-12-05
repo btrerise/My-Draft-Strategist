@@ -1,5 +1,6 @@
 // js/mls/sim/ui.js (lineup/monteCarloUi.js until refactor chunk 3F)
 import { getPlayerVarianceProfile, getBoomBustRates } from './stats.js';
+import { createProgressBar, setProgress } from '../../shared/ui/statusFeedback.js';
 
 // 1. Initialize the Web Worker.
 // Guarded because this runs at module-import time: a worker that can't be constructed (the
@@ -78,9 +79,15 @@ function renderProgress(simOutputDiv, count) {
     const countEl = simOutputDiv.querySelector('.sim-progress-count');
     if (countEl) {
         countEl.textContent = countText;
+        setProgress(simOutputDiv.querySelector('.m3-progress'), count, SIMULATION_ITERATIONS);
         return;
     }
-    simOutputDiv.innerHTML = `<p style="display: flex; align-items: center; gap: 8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sync-spinner" aria-hidden="true"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg> Simulating matchups… <span class="sim-progress-count" aria-hidden="true">${countText}</span></p>`;
+    // Material's determinate progress bar under the line (improvements M3), in place of a spinner. It follows the
+    // count every frame, so it doesn't ease (is-continuous).
+    simOutputDiv.innerHTML = `<p class="sim-progress-line">Simulating matchups… <span class="sim-progress-count" aria-hidden="true">${countText}</span></p>`;
+    const bar = createProgressBar('Simulating matchups', SIMULATION_ITERATIONS, { continuous: true });
+    setProgress(bar, count, SIMULATION_ITERATIONS);
+    simOutputDiv.appendChild(bar);
 }
 
 // Abandons the run currently on screen: stops the progress animation, drops the state it left
@@ -99,7 +106,7 @@ function cancelProgressAnimation() {
 // Writes a message into the results container in place of whatever is there. This is what the
 // worker's failure paths use: the progress animation reveals the container and counts up to
 // 10,000 on its own schedule, so a worker that dies would otherwise leave "Simulating
-// matchups... 10,000 / 10,000" and a spinning icon on screen permanently -- a progress display
+// matchups... 10,000 / 10,000" and a full progress bar on screen permanently -- a progress display
 // for work that already failed, with no way for the user to tell.
 function renderSimMessage(message, { isError = false } = {}) {
     cancelProgressAnimation();

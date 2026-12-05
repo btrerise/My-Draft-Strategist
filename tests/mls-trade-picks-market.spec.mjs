@@ -182,7 +182,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await expect(analyzeBtn(page)).toBeDisabled();
         await expect(analyzeBtn(page)).toHaveText('Fetching market values…');
         await expect(analyzeBtn(page)).toHaveAttribute('aria-busy', 'true');
-        await expect(analyzeBtn(page).locator('svg.sync-spinner')).toHaveCount(1); // it looks busy: the spinner, dimmed
+        await expect(analyzeBtn(page).locator('.m3-loading')).toHaveCount(1); // it looks busy: the loading shape, dimmed
         await expect(analyzeBtn(page)).toHaveCSS('opacity', '0.7');
         release();
         await expect(marketBanner(page)).toHaveCount(1);

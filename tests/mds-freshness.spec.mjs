@@ -121,7 +121,7 @@ test('a rankings import shows the processing line, then the success line and a f
     const processing = page.locator('#rankingsProcessingStatus');
     await expect(processing).toBeVisible();
     await expect(processing).toHaveText('Processing players and building database…');
-    await expect(processing.locator('svg.sync-spinner')).toHaveCount(1);
+    await expect(processing.locator('.m3-loading')).toHaveCount(1);
     await expect(processing).toHaveAttribute('role', 'status');
     // The status box keeps what it said before the import.
     await expect(page.locator('#metaDisplay')).toHaveText(`Loaded: 220 players on ${OLD_DATE}`);
@@ -172,7 +172,7 @@ test('Fetch Market Value shows the processing line, then the success line; a fai
     const processing = page.locator('#adpProcessingStatus');
     await expect(processing).toBeVisible();
     await expect(processing).toHaveText('Fetching market value…');
-    await expect(processing.locator('svg.sync-spinner')).toHaveCount(1);
+    await expect(processing.locator('.m3-loading')).toHaveCount(1);
 
     ffc.release();
     await expect(toast(page, 'Market Value (ADP) updated')).toBeVisible();
