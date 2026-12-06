@@ -1801,6 +1801,9 @@ names, already stacked lines); `title=` attributes (58, the longest 28 words); w
 called the list "Auto-Find"; it now has Top Available (the list) and Auto-Find (the scan, with Show Top and Only
 Would-Starts), as the tooltips and legend do. Step 5 says "Lock starters", as the tooltip does.
 
+**Screenshots re-taken by CI:** `desktop/mls-league-guide.png`, `phone/mls-league-guide.png` (the Guide gained text:
+Best available, Top Available, Would Start and upgrades). Compared main and this branch in one container: nothing else changed.
+
 **Tests.** `tooltips-lists.spec.mjs`: lists stay inside their tooltip, lead + at most four bullets, no long prose, the
 Draft Recap shape, the screen-reader description, the link opening the Guide step (every link names a step that exists),
 and the keyboard route. Updated `mls-mvp-lvp`, `mls-root-for`.
