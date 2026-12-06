@@ -1783,7 +1783,7 @@ lists. Long explanations go to the Guide with a link. Then: polish the wording a
 
 **What changed.** 74 tooltips found by opening every tab of both apps and T-Score; 22 were over 40 words and were
 rewritten (static ones in `lineup/index.html` and `index.html`; built ones in `js/mls/week/thisWeek.js`, `seasonView.js`,
-`trade/verdict.js`, `power/tradeLine.js`). Shared: `css/base.css` styles `.tt-lead`, `ul`/`li` and `.tt-more`;
+`trade/verdict.js`, `power/tradeLine.js`). Shared: `css/base.css` styles `.tt-lead`, `ul`/`li` and `.tt-more` (and drops F16's phone-only padding block, no longer needed);
 `openGuideSection` (`js/mls/main.js`, `legend.js` `focusGuideSection`) shows the Guide at an id. Guide steps 2, 4, 5, 6,
 8, 9, 10 and the Scoreboard bullet got ids; the Guide gained "Best available" (step 2) and "Top Available" and "Would
 Start and upgrades" (step 8), the facts the tooltips dropped. The shared tooltip needed no JS change: a `<ul>` is read

@@ -70,11 +70,11 @@ const isSleeperLeague = (l) => l && l.leagueId && !/^(manual|handoff)_/.test(l.l
 // While it loads, the loading shape takes the arrow's place (improvements M3), at the arrow's size.
 export const REFRESH_ICON = (spin) => spin ? loadingShape(18) : `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg>`;
 // Short labelled lines, not one paragraph (owner, after the Thursday-night pass: on a phone it filled the screen).
-const TOOLTIP = `<span class="tt-lead">Your matchup in every Sleeper league this week, from Sleeper's live scores.</span><ul>
+const TOOLTIP = `<span class="tt-lead">Your matchup in every Sleeper league this week, from Sleeper's live scores. Tap a league to open its lineup; tap Refresh for the latest.</span><ul>
     <li><strong>Record / Median:</strong> how each head-to-head matchup stands (once at least 4 players a side have played), and your record against the league median in the leagues that play one.</li>
     <li><strong>Still in play:</strong> the side that's behind can still turn it around; your chance to win is the Matchup Simulator's (none for Best Ball). <strong>Effectively decided:</strong> the side that's behind has nobody left, or too little.</li>
     <li><strong>Who to root for:</strong> a paid league counts 1.5 times, a close matchup more than a lopsided one, and a player more the bigger his share of his side's points still to come.</li>
-    <li><strong>Provisional</strong> until the week's last game is final. Tap a league to open its lineup; tap Refresh for the latest.</li></ul>
+    <li><strong>Provisional</strong> until the week's last game is final. Best Ball is scored by the lineup Best Ball would pick from the points so far, so it can differ from the Sleeper app until Sleeper sets it.</li></ul>
     <button type="button" class="tt-more" data-action="openGuideSection" data-guide="guideScoreboard">More in the Guide</button>`;
 
 // --- What this card last loaded (in memory) ---

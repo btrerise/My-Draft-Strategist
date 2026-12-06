@@ -1403,12 +1403,6 @@ label.toggle-title,
 /* A long tooltip opens wider, and scrolls inside if it still runs past the window's bottom (js/shared/ui/tooltips.js,
    place; improvements S27 round 2). Set each time one is about to show, from its own length. */
 .tooltip .tooltip-text.tt-wide, .tooltip-container .tooltip-text.tt-wide { width: 480px; }
-/* On a phone a wide one fills the window, and M3's 16px sides cost the Scoreboard's 197-word tip its last line (it would
-   scroll inside at 375px): keep 12px there until F19 shortens it (improvements F16, round 2). Improvements F19: once
-   no tooltip needs this, delete this block (tooltips-onscreen.spec.mjs's "a long tooltip opens wider" checks the fit). */
-@media (max-width: 480px) {
-    .tooltip .tooltip-text.tt-wide, .tooltip-container .tooltip-text.tt-wide { padding-left: 12px; padding-right: 12px; }
-}
 .tooltip .tooltip-text.tt-scroll, .tooltip-container .tooltip-text.tt-scroll { max-height: var(--tt-maxh, 60vh); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
 
 /* Lingering after the mouse leaves (Material 3: a hovered tooltip stays 1.5s after the pointer leaves its trigger;
@@ -1427,8 +1421,9 @@ label.toggle-title,
 .tooltip-text li::marker { color: var(--text-muted); }
 /* "More in the Guide" (improvements F19): the one tappable thing in a tooltip. pointer-events: auto because a closed-by-
    default tooltip ignores the pointer; a keyboard user Tabs from the (i) into it, and focus-within keeps the tooltip open. */
-.tooltip-text .tt-more { display: inline-block; margin: 4px 0; padding: 0; border: 0; background: none; font: inherit;
+.tooltip-text .tt-more { display: block; width: fit-content; margin: 0; padding: 6px 0 4px; border: 0; background: none; font: inherit;
     color: var(--primary-green); text-decoration: underline; cursor: pointer; pointer-events: auto; text-align: left; }
+.tooltip-text .tt-more::after { content: none; } /* the site-wide touch-target ::after would poke out of the box and make it scroll */
 .tooltip-text .tt-more:focus-visible { outline: 2px solid var(--primary-green); outline-offset: 2px; border-radius: 2px; }
 .tooltip-icon + .tooltip-text:focus-within {
     display: block; visibility: visible; opacity: 1; transform: translateY(0);
