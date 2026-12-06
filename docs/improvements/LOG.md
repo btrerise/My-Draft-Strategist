@@ -1804,7 +1804,7 @@ section 2).
 **Screenshots.** The Guide is shot in 8,000px parts (`visual.spec.mjs`, `shotInParts`): the phone Guide was cut at
 16,464px by one full-page capture and is now 5 parts, all painted (checked end to end). Old `mds-empty-guide.png` and
 `mls-league-guide.png` (both widths) deleted; new `-partN.png`: desktop `mds-empty-guide-part1`,
-`mls-league-guide-part1..3`; phone `mds-empty-guide-part1..2`, `mls-league-guide-part1..5`. All differ because the
+`mls-league-guide-part1..3`; phone `mds-empty-guide-part1..2`, `mls-league-guide-part1..5`. CI re-took them (round 1) and again after round 2 (six rows, no focus box). All differ because the
 Guide has a contents (and Lineup's, a Settings section and the paragraph gap).
 
 **Left over.** F19 (not merged when this was written) adds ids on Lineup's step headings; the helper only sets
