@@ -248,7 +248,7 @@ What changed for users in each version of the two apps, in plain language. Newes
   line. Until the count is known (while the player list downloads), a short segment slides along it. The count stays
   in the label. Other waits show a small shape that changes form as it turns, in place of the spinning arrow, and only
   after 0.2 seconds, so quick actions don't flash; it keeps turning while the page is busy. With Reduce Motion the
-  shape holds still and the bar doesn't animate.
+  shape holds still and the bar doesn't animate. Screen readers hear the progress ("1 of 2 leagues") on the button too.
 - **Import All My Leagues keeps its icon.** After an import the button came back without its people icon.
 
 - **Season and Playoffs MVPs and LVPs.** From week 15, the Scoreboard has Week, Regular season and Playoffs choices (and, once the championship week is over, Full season: the regular season plus your playoff games; weeks 12 to 14 say when they open) under its

@@ -63,6 +63,7 @@ export function setProgress(bar, value, max) {
         bar.style.setProperty('--m3-progress-gap', '0px');
         // ARIA's indeterminate progress bar: no value at all.
         ['aria-valuenow', 'aria-valuemax', 'aria-valuetext'].forEach(a => bar.removeAttribute(a));
+        describe(bar);
         return;
     }
     if (bar.classList.contains('is-indeterminate')) {
@@ -83,14 +84,25 @@ export function setProgress(bar, value, max) {
     bar.setAttribute('aria-valuenow', String(said));
     const unit = max === 1 ? bar._unit.replace(/s$/, '') : bar._unit; // "0 of 1 league"
     bar.setAttribute('aria-valuetext', `${said.toLocaleString()} of ${max.toLocaleString()}${unit ? ` ${unit}` : ''}`);
+    describe(bar);
 }
+
+// The button's description while its bar shows (showProgressUnder): the bar's name and value in a hidden line, since a
+// description that pointed at the bar itself would read only its name. Not a live region: it's read when the button is.
+function describe(bar) {
+    if (!bar._desc) return;
+    const value = bar.getAttribute('aria-valuetext');
+    bar._desc.textContent = value ? `${bar.getAttribute('aria-label')}: ${value}` : `${bar.getAttribute('aria-label')}…`;
+}
+
+let progressIds = 0;
 
 // A bar just under `btn`, for the length of a long wait: removed by the returned element's remove(). In a two-button
 // row (.button-row-dual, a grid) it hangs below its own button without moving the other one (css/base.css); elsewhere
 // (Import All) it sits in the space the button's own bottom margin keeps (.m3-progress-under), so nothing below moves.
 export function showProgressUnder(btn, label, max, opts) {
     if (!btn || !btn.parentElement) return null;
-    btn.parentElement.querySelectorAll(':scope > .m3-progress').forEach(el => el.remove());
+    btn.parentElement.querySelectorAll(':scope > .m3-progress').forEach(endProgress);
     const bar = createProgressBar(label, max, opts);
     if (btn.parentElement.classList.contains('button-row-dual')) {
         // Both lines: an absolutely placed grid child's `auto` end line is the grid's edge, not the next line.
@@ -99,8 +111,30 @@ export function showProgressUnder(btn, label, max, opts) {
     } else {
         bar.classList.add('m3-progress-under');
     }
-    btn.after(bar);
+    // The button points at the progress (aria-describedby), so a screen reader on it hears "Syncing your leagues: 1 of
+    // 2 leagues" as well as its "Syncing 2/2…" label (improvements M3).
+    const desc = document.createElement('span');
+    desc.className = 'sr-only';
+    desc.id = `m3-progress-desc-${++progressIds}`;
+    bar._desc = desc;
+    bar._describes = btn;
+    describe(bar);
+    btn.setAttribute('aria-describedby', [btn.getAttribute('aria-describedby'), desc.id].filter(Boolean).join(' '));
+    btn.after(bar, desc);
     return bar;
+}
+
+// Takes a bar away when its wait ends: the bar, its hidden description and the button's pointer to it.
+export function endProgress(bar) {
+    if (!bar) return;
+    const btn = bar._describes;
+    if (btn && bar._desc) {
+        const ids = (btn.getAttribute('aria-describedby') || '').split(' ').filter(id => id && id !== bar._desc.id);
+        if (ids.length) btn.setAttribute('aria-describedby', ids.join(' '));
+        else btn.removeAttribute('aria-describedby');
+    }
+    bar._desc?.remove();
+    bar.remove();
 }
 
 // Shows/hides an inline "Processing..." status line (a .upload-processing element). Lineup

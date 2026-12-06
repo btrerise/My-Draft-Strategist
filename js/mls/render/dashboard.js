@@ -20,7 +20,7 @@ import { isManualLeague, refreshManualInjuries } from '../leagues/manualInjuries
 import { INFO_ICON, WARNING_ICON } from '../badges.js';
 import { showTab, updateDrawerActiveState } from '../nav.js';
 import { lastSyncedSummary } from '../leagues/lastSynced.js';
-import { loadingShape, setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.js';
+import { endProgress, loadingShape, setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.js';
 
 
     export const renderSyncLogs = function() {
@@ -654,7 +654,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 endFetchAhead();
                 setToastsSuppressed(false);
 
-                if (progressBar) progressBar.remove();
+                endProgress(progressBar);
                 if (btn) {
                     btn.innerHTML = origText;
                     btn.disabled = false;

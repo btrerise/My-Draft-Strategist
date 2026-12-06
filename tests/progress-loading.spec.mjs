@@ -50,6 +50,8 @@ test.describe('Progress and loading indicators', () => {
 
         const bar = page.getByRole('progressbar', { name: 'Syncing your leagues' });
         await expect(bar).toHaveClass(/is-indeterminate/);
+        // The button is described by its progress, for a screen reader on it.
+        await expect(btn).toHaveAccessibleDescription('Syncing your leagues…');
         // ARIA's indeterminate progress bar has no value.
         for (const a of ['aria-valuenow', 'aria-valuemax', 'aria-valuetext']) await expect(bar).not.toHaveAttribute(a);
         expect(await bar.evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('m3-progress-slide');
@@ -60,6 +62,7 @@ test.describe('Progress and loading indicators', () => {
         await expect(bar).toHaveAttribute('aria-valuenow', '0');
         await expect(bar).toHaveAttribute('aria-valuemax', '2');
         await expect(bar).toHaveAttribute('aria-valuetext', '0 of 2 leagues');
+        await expect(btn).toHaveAccessibleDescription('Syncing your leagues: 0 of 2 leagues');
         // From the sliding segment to 0: the bar starts empty, it doesn't shrink from the segment's width.
         expect(await bar.evaluate((el) => getComputedStyle(el, '::before').width)).toBe('0px');
         // No spinner in the button: the bar is the indicator (owner, M3), and the count stays in the label.
@@ -84,6 +87,7 @@ test.describe('Progress and loading indicators', () => {
         await expect(btn).toContainText('Syncing 2/2…');
         await expect(bar).toHaveAttribute('aria-valuenow', '1');
         await expect(bar).toHaveAttribute('aria-valuetext', '1 of 2 leagues');
+        await expect(btn).toHaveAccessibleDescription('Syncing your leagues: 1 of 2 leagues');
         // Halfway: the bar ends 4px before the track starts.
         await expect.poll(() => bar.evaluate((el) => {
             const r = el.getBoundingClientRect();
@@ -96,6 +100,9 @@ test.describe('Progress and loading indicators', () => {
         await expect(page.locator('.toast-message').filter({ hasText: 'Synced 2 leagues' })).toBeVisible();
         await expect(page.locator('.m3-progress')).toHaveCount(0);
         await expect(btn).toContainText('Sync All Leagues');
+        // Its description goes with the bar.
+        await expect(btn).not.toHaveAttribute('aria-describedby');
+        await expect(page.locator('[id^="m3-progress-desc-"]')).toHaveCount(0);
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);
         await expectClean(page, state);
     });
@@ -121,6 +128,7 @@ test.describe('Progress and loading indicators', () => {
         await expect(bar).toHaveAttribute('aria-valuenow', '0');
         await expect(bar).toHaveAttribute('aria-valuemax', '1');
         await expect(bar).toHaveAttribute('aria-valuetext', '0 of 1 league');
+        await expect(btn).toHaveAccessibleDescription('Importing your leagues: 0 of 1 league');
         // 4px under the button, and the line below it hasn't moved.
         const [b, s] = [await box(bar), await box(btn)];
         expect(Math.round(b.top - s.bottom)).toBe(4);

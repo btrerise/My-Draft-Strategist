@@ -7,7 +7,7 @@ import { getActiveLeague } from '../helpers.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
-import { setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.js';
+import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.js';
 
     // --- IMPORT ALL LEAGUES (by username only) ---
     // Pulls every league a Sleeper username belongs to for the current NFL season and syncs
@@ -104,7 +104,7 @@ import { setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.j
             console.error(err);
             showToast(`Could not import leagues:\n${err.message}`, { isError: true });
         } finally {
-            if (progressBar) progressBar.remove();
+            endProgress(progressBar);
             if (btn) { btn.innerHTML = origHTML; btn.disabled = false; btn.style.opacity = "1"; }
         }
     };

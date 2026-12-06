@@ -1739,7 +1739,8 @@ LinearProgressIndicatorTokens, LoadingIndicatorTokens).
 
 **Owner's decisions (2026-12-05):** ask 6 as shown in a recorded mock-up: a thin green bar under Sync All, Import All
 and the Simulator; the loading shape elsewhere, only after 200 ms, still under Reduce Motion. Sync All and Import All
-drop their spinner (the bar is the indicator; the count stays in the label). Round 2: all eight of my review points.
+drop their spinner (the bar is the indicator; the count stays in the label). Round 2: all eight of my review points;
+round 3: the button described by its progress, then the pull request.
 
 **Built** (`js/shared/ui/statusFeedback.js`, `css/base.css` "Loading and progress"):
 - `createProgressBar` / `setProgress` / `showProgressUnder`: `role="progressbar"`, named ("Syncing your leagues",
@@ -1749,6 +1750,8 @@ drop their spinner (the bar is the indicator; the count stays in the label). Rou
   your leagues; the switch to the count snaps to 0 rather than shrinking. The Simulator's bar follows every frame but
   its ARIA value moves only per quarter (NVDA beeps on every change). Under Sync All it hangs in the grid row's margin
   in its own column (an absolute grid child needs both lines); under Import All a negative margin gives its space back.
+  The button is `aria-describedby` a hidden line with the bar's name and value (pointing at the bar would read only its
+  name); `endProgress` removes the bar, the line and the pointer.
 - `loadingShape(size)`: seven 60-point `clip-path` polygons (polar approximations of Material's shapes; lobes deepened
   so they survive at 16px) morph on the slow spatial spring; 38px in 48px in status lines (brand green), 20px in
   buttons, 18px for the Scoreboard's refresh. **The turn is a separate transform animation on the box**: Chrome's layer
