@@ -181,13 +181,107 @@ inside a `<span>` tooltip is fine when written from JS; I'll use `<div>` tooltip
   - **Rank Basis:** Overall or within-position.
   - Positional is more accurate for Superflex / TE Premium, where market data prices whole positions differently.
 
-## Questions for the owner
+## Decisions (owner, 2026-12-06)
 
-1. **Budget.** Proposed: about 40 words of prose, or a lead line (about 12 words) plus up to four bullets (about 15 words
-   each). Use bullets only where a tooltip lists several things (settings, columns, labels); one idea stays prose.
-2. **Overflow.** Facts that don't fit go to the Guide (new or extended entries), and the tooltip ends with a
-   "More in the Guide" link that opens that Guide section. Caveat: a link inside a tooltip needs taps to land on it
-   (tooltips already stay open on taps inside) and keyboard users reach it only with `:focus-within` keeping it open;
-   I'd add both. Alternative: plain text "More in the Guide" with no link.
-3. **Full list before it lands.** After you pick A or B per style, I'd send the complete rewrites for all 22 tooltips
-   over 40 words (plus any found in the grep gap) before editing code; the shorter ones I'd only tighten.
+1. Budget: about 40 words of prose, or a lead line plus up to four bullets. Bullets where a tooltip lists several
+   things, prose for a single idea.
+2. Long explanations go to the Guide; the tooltip ends "More in the Guide" as a link (opens when tapped or clicked and
+   stays open while focus is inside it, so a keyboard user can reach it).
+3. The full list before it lands: below.
+
+## The full list for approval
+
+**Rule for what's not listed:** every tooltip of 40 words or fewer stays word for word, except the ones below that
+list several things. The player-list tooltips (Power Rankings cells, "Top of the roster after", the trade lineup
+tips: 29 to 44 words, nearly all names) stay as they are: they're already stacked lines capped at 8 names plus "+ N more".
+Items 1 to 10 are the ten above (A = prose, B = bullets: **I'd use B for 1, 2, 3, 4, 5, 8, 9 (lists) and A for 6, 7, 10**).
+
+### 11 to 17: remaining static tooltips over 40 words
+
+11. **ROS set picker (51), bullets.** *Any saved ROS set (usually your redraft leagues') for this-season questions:*
+    Power Rankings' Start column and labels · the lineup when no Weekly set is loaded · In-Season Rank in the Waiver
+    Wire Assistant · **Future** stays on your dynasty rankings; **None** keeps everything there.
+12. **Roster (51), bullets.** *Every player on your active league's roster, taxi and IR included.* The chips count
+    them by position; tap one to show only that position, All for everyone · Upload ROS Rankings above, or an SoS
+    matrix below, to unlock trade/roster analysis.
+13. **Positional SoS (49), prose (40).** Upload a CSV or enter positional matchup ranks (1-32; 1 = easiest, 32
+    hardest). They become color-coded badges on player cards. If your source ranks 1 = hardest, upload it and turn on
+    "My SoS files rank 1 = hardest" below.
+14. **Weekly "1 = hardest" switch (48), prose (38).** Weekly matchup ranks (the colored "@ MIN 32" after kickoff) read as
+    1 = easiest, 32 = hardest. Turn this on if your file lists the toughest matchup as 1. Season SoS has its own
+    switch on the Roster tab's SoS card.
+15. **Draft Recap, Draft Strategist (47), bullets.** *How your draft is graded:* **Draft Archetype:** the earliest
+    rounds you took core positions · **Positional Grades:** Draft Value Efficiency (pick number minus Custom Rank)
+    for your starters · **Steals & Reaches:** your Custom Rank against the pick number.
+16. **Simulator's waiver option (47), prose (35).** Also compares your weakest eligible starter at each position with
+    the best free agent there, like the Lineup Insights bench comparison but for waivers. If none would beat your
+    starters, the results say so.
+17. **Matchup Simulator (43), prose (33).** 10,000 simulations from historical data, Sleeper's weekly projections and
+    estimated variance. For exploring possibilities, not start/sit advice: it can't know a role, coaching or
+    opportunity change that isn't in the data yet.
+
+### 18 to 24: tooltips built from data in code (not in the table above)
+
+18. **Trade verdict, "your value" (i) (about 70 with the waiver line), prose.** Value from your ROS rank (set name
+    first, waiver line kept): *Estimated, not entered: your ROS rank converted to points on a 0-10,000 scale that
+    weights top players disproportionately (#1 ≈ 10,000, about 1.8% less per rank), so you can compare players on
+    your own board.* (36)
+19. **Market Consensus verdict (about 50), prose (38).** *Same estimate, applied to the market rank you loaded (Trade
+    Finder). Only its overall rank is stored, not its own value points, so this estimates market value; it isn't the
+    source's number.*
+20. **Scoreboard MVPs / LVPs (about 115), bullets.** *Boom and Bust are judged on his points this week from Sleeper's
+    stats, the same in every league.* (If those didn't load: *each league's own points are judged.*)
+    **Pts:** what he scored (each league in its own scoring) · **Own:** of your N Sleeper leagues, those with him on your
+    roster (manual ones aren't counted) · **Started:** of those, where you started him (Best Ball: the lineup it
+    would pick so far) · **MVPs** reached their Boom line, **LVPs** finished under Bust (games over), started either way.
+    Lines: QB x / y, … ; change them in Advanced Settings. No K or DEF. (The last bullet runs about 35 words.)
+21. **Season MVPs (about 165), bullets.** *Pts added: his points above a typical start at his position (halfway
+    between its Bust and Boom lines), summed over every league and week you started him.* **Avg pts:** per start; tap a
+    player for the leagues and weeks · **MVPs** added points and boomed in a quarter of the weeks; **LVPs** lost points and
+    busted in a quarter (games final) · **Rock Steady** and **Boom or bust** have their own (i), so their lines leave
+    this one (nothing lost) · Counts the weeks he was on your roster; lines and scale in Advanced Settings (Best
+    Ball: the lineup it picks) · the scope line (Regular season / Full season / Playoffs) stays as the last line.
+22. **Steals of your drafts (about 60), bullets.** *Pick cost vs finish, in his own position.* **Cost:** where he
+    went at his position (3rd RB taken = RB3), averaged over your leagues · **Finish:** points per game among players
+    with at least N games · **Spots:** cost minus finish; a steal must also finish as a starter (top 12 QB or TE, top
+    24 RB, top 30 WR) · Keeper picks and auction drafts are left out. **Fell short (42), prose (33):** first-half picks
+    that finished three or more spots below cost and out of their tier (RB1-12, RB13-24, …); a later pick costs
+    little, so it isn't listed. Rock Steady (38) and Boom or bust (28) stay.
+23. **Simulator "how it works" (about 90, or 190 with stat lines), bullets.** *One simulation of 10,000 runs across all
+    your live matchups.* Each run draws every live player once and scores him in every league he's in, with that
+    league's scoring, so one big night moves all his matchups together · With stat lines on: *under each matchup, the
+    full-game line that flips it for each player (that league's scoring, everyone else at his projection)* · **More in
+    the Guide** for how the line is built (box score so far plus the rest of his game shaped like his projection,
+    capped at twice it, with no TD, one or two more; the row shown is for his projected TDs, tap his name for the
+    others; a receiver's yards and TDs count for his QB too; kickers and defenses in points). That detail moves to the
+    Guide whole.
+24. **Who to root for, "3 of 4 yours" (about 60), bullets.** *For you in 3 of his matchups, against you in 1.* Mostly
+    yours (75%+) puts him in Root for, mostly theirs (25% or less) in Against you · **Order:** by kickoff while games
+    are left, then paid, close and high-scoring matchups first · Tap a player for his stake; "Decided": none of his
+    matchups can change. **Trade impact "How this is worked out" (about 45), prose (38):** *Your team right before and
+    right after the trade, rebuilt from Sleeper's moves, both ranked by today's rankings out of N teams (1 =
+    strongest). Later moves are left out, so "after" can differ from the table above.*
+
+### 25 to 26: short ones that list things, bullets
+
+25. **Add/Sync League (35).** *Three ways to add leagues:* one league with Sleeper (Username + League ID) · all your
+    leagues at once (Username only) · a manual league (leave the Sleeper info blank, click Create Manual).
+26. **Waiver Wire Assistant etc.:** as items 1 to 10. Everything else of 40 words or fewer is unchanged.
+
+### Guide changes this needs (Guide text moves, nothing is dropped)
+
+New or extended Guide entries for: Waiver Wire Assistant (trending icon and Show: Trending, Drop 1 order, upgrade
+rule, Looking To, Search In), League Command Center (upgrade rules, FA vs W, folding), Scoreboard (grouping,
+guillotine, Best Ball scoring) and the Matchup Simulator's stat-line construction. Each tooltip gets "More in the
+Guide" linking to its entry. Where the Guide or legend already says something differently I'll note it in LOG and
+ask before changing it.
+
+### Tooltips that still need a grep pass
+
+Draft Tracker cards, Power Rankings cells (data-only), roster badges and League Command Center chips: I'll check
+each for prose over the budget and add anything found to this list before building.
+
+## Please confirm
+
+Approve this list (or mark changes) and I'll build it: the list CSS, the rewrites, the Guide entries and links,
+specs, CHANGELOG lines under both apps, the LOG entry; then delete this page.
