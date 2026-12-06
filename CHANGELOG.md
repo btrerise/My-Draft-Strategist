@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Shorter tooltips.** The Draft Recap's "i" now opens a one-line lead and three bullets instead of a paragraph, with
+  the same three explanations.
+
 - **A new loading shape.** While Sync with Sleeper or a rankings or market-value fetch runs, a small shape that changes
   form as it turns replaces the spinning arrow (Material 3's loading indicator). It only appears if the wait lasts
   longer than 0.2 seconds, so quick actions don't flash, and it holds still when your device is set to Reduce Motion.
@@ -242,6 +245,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 ## Lineup Strategist
 
 ### Unreleased
+
+- **Shorter tooltips, with bullets where they list things.** The "i" tooltips on the Dashboard, Scout, Roster, Lineup
+  and Scoreboard are shorter: one line saying what it is, then up to four bullets (or a couple of sentences when it's
+  one idea). The longest (the Waiver Wire Assistant, League Command Center and Scoreboard ones) end with "More in the
+  Guide", which opens the matching Guide step; the details they used to carry (trending, upgrades, Best available)
+  now live there. No fact changed.
 
 - **A progress bar for long syncs.** Sync All Leagues, Import All My Leagues and the Matchup Simulator show a thin
   green bar that fills as each league (or the simulation) finishes, under the button or the "Simulating matchups…"

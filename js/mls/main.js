@@ -14,7 +14,7 @@ import './constants.js';
 import { State, redoLineupChange, undoLineupChange, updateLineupSetting } from './state.js';
 import './helpers.js';
 import { navigateFromDrawer, showTab, toggleDrawer, updateDrawerActiveState } from './nav.js';
-import { focusBadgeLegend, openBadgeLegendSheet } from './legend.js';
+import { focusBadgeLegend, focusGuideSection, openBadgeLegendSheet } from './legend.js';
 import { exportMlsSettings, factoryReset, importMlsSettings } from './backup.js';
 import { goToSetupStep, onload } from './init.js';
 import { toggleMlsHeadshots } from './lineup/headshots.js';
@@ -129,6 +129,15 @@ const clickActions = {
     // "What do these mean?" on the Waiver Wire Assistant and the Lineup and Roster tabs (improvements S10): the
     // legend in the shared sheet over the tab (M11); its foot opens the Guide tab, scrolled to the legend.
     openBadgeLegend() { openBadgeLegendSheet(this, () => { updateDrawerActiveState('guide'); showTab('guide').then(focusBadgeLegend); }); },
+    // A tooltip's "More in the Guide" link (improvements F19): closes the tooltip, then shows the Guide at that step.
+    openGuideSection() {
+        const id = this.dataset.guide;
+        const tip = this.closest('.tooltip-text');
+        if (tip) tip.classList.remove('mobile-visible');
+        this.blur();
+        updateDrawerActiveState('guide');
+        showTab('guide').then(() => focusGuideSection(id));
+    },
     cycleLeague() { cycleLeague(Number(this.dataset.direction)); },
     // Setup tab: banners, Draft Strategist handoff, Command Center, Add/Sync League, requirements
     dismissBannerAndReveal() { dismissBannerAndReveal(this.dataset.banner, this.dataset.storageKey, this.dataset.nextBanner, this.dataset.nextStorageKey); },

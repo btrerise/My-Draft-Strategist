@@ -109,8 +109,8 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
         // What the columns mean is in the (i) beside MVPs (round 5), not a paragraph above the table.
         await expect(section(page).locator('.mls-recap-info .tooltip-text')).toContainText('Own: of your 2 leagues on Sleeper');
         await expect(section(page).locator('.mls-recap-info .tooltip-text')).toContainText('the one number Boom and Bust are judged on, the same in every league');
-        // Three short lines (round 10), not five paragraphs.
-        expect(await section(page).locator('.mls-recap-info .tooltip-text').evaluate(el => el.innerHTML.split('<br><br>').length)).toBe(3);
+        // A lead line and four bullets (round 10, then F19), not five paragraphs.
+        expect(await section(page).locator('.mls-recap-info .tooltip-text').evaluate(el => el.querySelectorAll(':scope > .tt-lead').length + el.querySelectorAll(':scope > ul > li').length)).toBe(5);
         await expect(section(page).locator('.mls-recap-intro')).toHaveCount(0);
         // MVPs (round 8): Allen 25.0 and Chase 21.0 in half PPR, both started in 2 of 2. Lamb scored 25.0 in Second Fixture
         // League's own scoring but 18.0 in half PPR, so he isn't one; nor is Henry (22.0 there, 18.0 in half PPR).
