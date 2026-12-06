@@ -12,6 +12,9 @@
 // that stays in view, with the section being read marked.
 
 const CONTENTS = 'contents';
+// On phones and tablets the list shows this many rows until "Show all" (from 1024px it's always whole, beside the Guide).
+const COLLAPSED_ROWS = 6;
+const MORE_ICON = '<svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
 const BACK_ICON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>';
 
 const guideTab = () => document.getElementById('guideTab');
@@ -49,13 +52,15 @@ export function renderGuideToc() {
     if (!content || content.querySelector('.guide-toc')) return;
     const sections = guideSections(root);
     if (!sections.length) return;
-    const items = sections.map(s => `<li><a href="#guide-${s.slug}" data-action="guideJump" data-guide-target="${s.slug}">` +
+    const items = sections.map(s => `<li><a class="${s.num ? '' : 'no-num'}" href="#guide-${s.slug}" data-action="guideJump" data-guide-target="${s.slug}">` +
         `<span class="guide-toc-num" aria-hidden="true">${s.num}</span><span>${escapeHtml(s.label)}</span></a></li>`).join('');
     const nav = document.createElement('nav');
     nav.className = 'guide-toc';
     nav.dataset.guideSlug = CONTENTS;
     nav.setAttribute('aria-labelledby', 'guideTocTitle');
-    nav.innerHTML = `<h4 class="guide-toc-title" id="guideTocTitle" tabindex="-1">In this guide</h4><ol class="guide-toc-list">${items}</ol>`;
+    nav.innerHTML = `<h4 class="guide-toc-title" id="guideTocTitle" tabindex="-1">In this guide</h4><ol class="guide-toc-list">${items}</ol>` +
+        (sections.length > COLLAPSED_ROWS ? `<button type="button" class="guide-toc-more" data-action="guideTocMore" aria-expanded="false">` +
+            `<span>Show all ${sections.length} sections</span>${MORE_ICON}</button>` : '');
     const first = sections[0].section;
     first.parentElement.insertBefore(nav, first);
     for (const s of sections) {
@@ -94,21 +99,28 @@ function headingOf(section) {
     return section.querySelector('.guide-toc-title, .step-title, h4');
 }
 
-function reveal(slug, smooth) {
+// `ring`: focus shows its outline (a keyboard jump). A tap or a reload moves focus just the same, without the box.
+function reveal(slug, smooth, ring = false) {
     const root = guideTab();
     const section = root && [...root.querySelectorAll('[data-guide-slug]')].find(s => s.dataset.guideSlug === slug);
     if (!section) return false;
     section.scrollIntoView({ behavior: smooth && !reduceMotion() ? 'smooth' : 'auto', block: 'start' });
     const heading = headingOf(section);
-    if (heading) heading.focus({ preventScroll: true });
+    if (heading) {
+        if (!ring) {
+            heading.classList.add('guide-quiet-focus');
+            heading.addEventListener('blur', () => heading.classList.remove('guide-quiet-focus'), { once: true });
+        }
+        heading.focus({ preventScroll: true });
+    }
     return true;
 }
 
 // A contents link, or a "Back to contents" link: scroll there, focus the heading, and put the section in the address.
 // `replace`: the Guide was just opened for this (the legend's links), so its history entry is rewritten, not added to.
-export function goToGuideSection(slug, { replace = false } = {}) {
+export function goToGuideSection(slug, { replace = false, ring = false } = {}) {
     renderGuideToc();
-    if (!reveal(slug, true)) return false;
+    if (!reveal(slug, true, ring)) return false;
     const hash = `#guide-${slug}`;
     if (window.location.hash !== hash) history[replace ? 'replaceState' : 'pushState']({ tab: 'guide' }, '', hash);
     return true;
@@ -150,5 +162,13 @@ export function revealGuideHash() {
 
 // The legend's "What do these mean?" (and its sheet's "Open the Guide") land on a section the same way a link does.
 export function openGuideSection(slug) {
-    return goToGuideSection(slug, { replace: true });
+    return goToGuideSection(slug, { replace: true, ring: true });
+}
+
+// "Show all N sections" / "Show fewer" under the list on phones and tablets.
+export function toggleGuideToc(button) {
+    const nav = button.closest('.guide-toc');
+    const open = nav.classList.toggle('is-open');
+    button.setAttribute('aria-expanded', String(open));
+    button.querySelector('span').textContent = open ? 'Show fewer' : `Show all ${nav.querySelectorAll('.guide-toc-list li').length} sections`;
 }

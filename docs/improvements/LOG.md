@@ -1782,7 +1782,10 @@ Addresses are `#guide-<slug>` (pushState; the legend's replaces its entry so Bac
 `getTabFromHash` reads `guide-*` as the Guide tab, each `showTab` calls `revealGuideHash`, and MLS `init.js` keeps the
 hash on load. After a reload the browser restores its old scroll after the first jump, so `settleAt` repeats the jump
 for 1.2 s until the user touches the page.
-From 1024px the list is a sticky column inside the card (the card is wider by that column; the reading column keeps
+On phones and tablets the list shows 6 rows until "Show all N sections" (`toggleGuideToc`). A tap or reload moves focus to the
+heading without the focus box (`.guide-quiet-focus`); a keyboard jump (click `detail` 0) and the legend keep it. Rows without
+a number (About, Keyboard Shortcuts in Lineup) start at the left edge.
+From 1024px the list (15rem wide) is a sticky column inside the card (the card is wider by that column; the reading column keeps
 70ch) and marks the section being read (`aria-current`, IntersectionObserver); "Back to contents" is hidden there.
 `.step-desc.mt-2 { margin-top: var(--space-2) }` fixes N2's gap (only Lineup's Guide uses it).
 Lineup's Guide has a new section 13 "Settings" (a list of what the page holds); the legend is now 14. Draft's

@@ -1861,7 +1861,7 @@ label.toggle-title,
 
 /* The Guide's table of contents (improvements G1; js/shared/ui/guideToc.js). A list at the top on phones and tablets,
    each section ending with "Back to contents"; from 1024px a column beside the Guide that stays in view. */
-:root { --guide-toc-w: 13rem; }
+:root { --guide-toc-w: 15rem; }
 .guide-toc {
     background: var(--surface-inset);
     border: 1px solid var(--border);
@@ -1886,6 +1886,17 @@ label.toggle-title,
 }
 .guide-toc-list li:last-child a { border-bottom: 0; }
 .guide-toc-list a:hover { color: var(--text-main); }
+.guide-toc:not(.is-open) .guide-toc-list li:nth-child(n+7) { display: none; }
+.guide-toc-more {
+    display: flex; align-items: center; gap: var(--space-2);
+    min-height: 44px; margin-top: var(--space-1); padding: 0;
+    background: none; border: 0; color: #60a5fa; font: inherit; font-size: 0.9rem; cursor: pointer;
+}
+.guide-toc-more .chevron { transition: transform var(--motion-effects-default-ms) var(--motion-effects-default); }
+.guide-toc.is-open .guide-toc-more .chevron { transform: rotate(180deg); }
+/* A jump by tap or reload moves focus to the heading without drawing the focus box; a keyboard jump keeps it. */
+.guide-quiet-focus:focus, .guide-quiet-focus:focus-visible { outline: none; }
+.guide-toc-list a.no-num .guide-toc-num { display: none; }
 .guide-toc-num { flex: 0 0 1.5rem; text-align: right; color: #60a5fa; font-variant-numeric: tabular-nums; }
 .guide-back {
     display: inline-flex;
@@ -1919,7 +1930,8 @@ label.toggle-title,
     .guide-toc-list a { min-height: 0; padding: var(--space-1) var(--space-2); border-bottom: 0; border-left: 2px solid var(--border); font-size: 0.85rem; }
     .guide-toc-list a[aria-current] { color: var(--text-main); border-left-color: #60a5fa; }
     .guide-toc-num { flex-basis: 1.25rem; }
-    .guide-back { display: none; }
+    .guide-back, .guide-toc-more { display: none; }
+    .guide-toc:not(.is-open) .guide-toc-list li:nth-child(n+7) { display: list-item; }
 }
 
 .guide-list {

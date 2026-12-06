@@ -97,3 +97,28 @@ test('from 1024px the list stays in view beside the Guide and marks the section 
     await expect(toc).toBeInViewport();
     await expect.poll(() => toc.locator('a[aria-current]').getAttribute('data-guide-target')).toBe('scout-trade-analyzer');
 });
+
+test('on a phone the list shows six rows until "Show all", and a tap jump leaves no focus box', async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'phones and tablets');
+    await openApp(page, '/lineup/');
+    await showTab(page, 'guide');
+    const rows = page.locator('#guideTab .guide-toc-list li');
+    const more = page.locator('#guideTab .guide-toc-more');
+    expect(await rows.evaluateAll(r => r.filter(li => li.offsetParent).length)).toBe(6);
+    await expect(more).toHaveText(/Show all 16 sections/);
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(await rows.evaluateAll(r => r.filter(li => li.offsetParent).length)).toBe(16);
+    await more.click();
+    expect(await rows.evaluateAll(r => r.filter(li => li.offsetParent).length)).toBe(6);
+    // a tap: focus moves, the box doesn't show; the keyboard: it does
+    await page.locator('#guideTab .guide-toc-list a[data-guide-target="syncing-adding-leagues"]').tap();
+    const heading = page.locator('#guideTab [data-guide-slug="syncing-adding-leagues"] .step-title');
+    await expect(heading).toBeFocused();
+    expect(await heading.evaluate(h => getComputedStyle(h).outlineStyle)).toBe('none');
+    await page.locator('#guideTab .guide-toc-list a[data-guide-target="league-command-center-requirements"]').focus();
+    await page.keyboard.press('Enter');
+    const h2 = page.locator('#guideTab [data-guide-slug="league-command-center-requirements"] .step-title');
+    await expect(h2).toBeFocused();
+    expect(await h2.evaluate(h => getComputedStyle(h).outlineStyle)).not.toBe('none');
+});

@@ -16,7 +16,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **The Guide has a table of contents.** A list of the Guide's sections at the top, each tapping to its section (focus
-  moves to its heading), and a "Back to contents" link after each section. On a computer the list stays beside the Guide
+  moves to its heading), and a "Back to contents" link after each section (on a phone the list shows six rows, with "Show all" for the rest). On a computer the list stays beside the Guide
   and marks the section you're reading. A section has its own address (for example `#guide-the-tracker`), so you can share it
   or come back to it with Back, and "What do these mean?" opens the Guide at the badge legend by the same address.
 
@@ -249,7 +249,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **The Guide has a table of contents.** A list of its sections at the top, each tapping to its section (focus moves to
-  its heading), and a "Back to contents" link after each section. On a computer the list stays beside the Guide and marks the
+  its heading), and a "Back to contents" link after each section (on a phone the list shows six rows, with "Show all" for the rest). On a computer the list stays beside the Guide and marks the
   section you're reading. A section has its own address (for example `#guide-scout-trade-analyzer`), so you can share it
   or come back to it with Back, and "What do these mean?" opens the Guide at the badge legend by the same address.
 - **A Settings section in the Guide.** It lists what's on the Settings page (Lineup, Paid Leagues, Competing or
