@@ -910,7 +910,9 @@ html { scroll-padding-top: 5rem; }
     font-size: 0.9rem;
     line-height: 1.6;
     color: var(--text-muted);
-    text-wrap: pretty;
+    /* Lines run to the box's edge: with "pretty", a short last word pulled the words before it down, so the lines
+       broke early (G1). The sentences are separated by <br>, so each still starts a line. */
+    text-wrap: wrap;
 }
 
 /* The header's Ko-fi cup (K2): computers only, from 840px (where the menu is in the rail), at the header's right end.
@@ -1886,7 +1888,15 @@ label.toggle-title,
 }
 .guide-toc-list li:last-child a { border-bottom: 0; }
 .guide-toc-list a:hover { color: var(--text-main); }
-.guide-toc:not(.is-open) .guide-toc-list li:nth-child(n+7) { display: none; }
+/* Phones: six rows, then "Show all". From 600px the list is two columns and shown whole. */
+@media (max-width: 599.98px) {
+    .guide-toc:not(.is-open) .guide-toc-list li:nth-child(n+7) { display: none; }
+}
+@media (min-width: 600px) {
+    .guide-toc-list { columns: 2; column-gap: var(--space-6); }
+    .guide-toc-list li { break-inside: avoid; }
+    .guide-toc-more { display: none !important; }
+}
 .guide-toc-more {
     display: flex; align-items: center; gap: var(--space-2);
     min-height: 44px; margin-top: var(--space-1); padding: 0;
@@ -1930,8 +1940,8 @@ label.toggle-title,
     .guide-toc-list a { min-height: 0; padding: var(--space-1) var(--space-2); border-bottom: 0; border-left: 2px solid var(--border); font-size: 0.85rem; }
     .guide-toc-list a[aria-current] { color: var(--text-main); border-left-color: #60a5fa; }
     .guide-toc-num { flex-basis: 1.25rem; }
-    .guide-back, .guide-toc-more { display: none; }
-    .guide-toc:not(.is-open) .guide-toc-list li:nth-child(n+7) { display: list-item; }
+    .guide-toc-list { columns: 1; }
+    .guide-back { display: none; }
 }
 
 .guide-list {

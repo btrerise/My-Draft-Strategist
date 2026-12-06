@@ -98,6 +98,16 @@ test('from 1024px the list stays in view beside the Guide and marks the section 
     await expect.poll(() => toc.locator('a[aria-current]').getAttribute('data-guide-target')).toBe('scout-trade-analyzer');
 });
 
+test('on a tablet the list is two columns and whole', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await openApp(page, '/lineup/');
+    await showTab(page, 'guide');
+    await expect(page.locator('#guideTab .guide-toc-more')).toBeHidden();
+    const lefts = await page.locator('#guideTab .guide-toc-list li').evaluateAll(r => [...new Set(r.map(li => Math.round(li.getBoundingClientRect().left)))]);
+    expect(lefts.length).toBe(2);
+    expect(await page.locator('#guideTab .guide-toc-list li').evaluateAll(r => r.every(li => li.offsetParent))).toBe(true);
+});
+
 test('on a phone the list shows six rows until "Show all", and a tap jump leaves no focus box', async ({ page }, info) => {
     test.skip(info.project.name !== 'phone', 'phones and tablets');
     await openApp(page, '/lineup/');

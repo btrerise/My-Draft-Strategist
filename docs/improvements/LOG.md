@@ -1783,7 +1783,8 @@ Addresses are `#guide-<slug>` (pushState; the legend's replaces its entry so Bac
 hash on load. After a reload the browser restores its old scroll after the first jump, so `settleAt` repeats the jump
 for 1.2 s until the user touches the page.
 On phones and tablets the list shows 6 rows until "Show all N sections" (`toggleGuideToc`). A tap or reload moves focus to the
-heading without the focus box (`.guide-quiet-focus`); a keyboard jump (click `detail` 0) and the legend keep it. Rows without
+heading without the focus box (`.guide-quiet-focus`); a keyboard jump (click `detail` 0) and the legend keep it. From 600px the list is two columns and whole (no fold). The About box's `text-wrap: pretty` made its lines break early;
+it is `wrap` now (both apps). Rows without
 a number (About, Keyboard Shortcuts in Lineup) start at the left edge.
 From 1024px the list (15rem wide) is a sticky column inside the card (the card is wider by that column; the reading column keeps
 70ch) and marks the section being read (`aria-current`, IntersectionObserver); "Back to contents" is hidden there.
