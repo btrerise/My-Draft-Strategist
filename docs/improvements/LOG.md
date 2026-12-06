@@ -123,6 +123,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F22 | LOG.md | F22 — Switching leagues: only what belongs to the league changes
 - M3 | LOG.md | M3 — Material 3: progress and loading indicators
 - F19 | LOG.md | F19 — Tooltips: shorter, and bullets where they list things
+- G1 | LOG.md | G1 — The Guide: a table of contents in both apps, its phone screenshot whole again
 
 ## F23 — The flash when tapping things on phones
 
@@ -1810,3 +1811,41 @@ and the keyboard route. Updated `mls-mvp-lvp`, `mls-root-for`.
 
 **Left over.** Checked in screenshots at 375px (Command Center, Scoreboard, Waiver Wire); not the Draft Recap's. Not tried
 with a real screen reader or on a phone.
+## G1 — The Guide: a table of contents in both apps, its phone screenshot whole again
+
+**What changed.** `js/shared/ui/guideToc.js` builds "In this guide" from each Guide's headings (`.about-project > h4`,
+`.guide-step > .step-title`) the first time the Guide is shown, so a new section joins it by being written. It marks
+each section with `data-guide-slug` (the heading's words; give the section the attribute to keep an address when a
+heading is renamed), adds a "Back to contents" link to each step, and focuses the heading on a jump. `guideJump` is a
+`data-action` in both `main.js` files. The legend's links (`focusBadgeLegend`) use it too.
+Addresses are `#guide-<slug>` (pushState; the legend's replaces its entry so Back still leaves the Guide).
+`getTabFromHash` reads `guide-*` as the Guide tab, each `showTab` calls `revealGuideHash`, and MLS `init.js` keeps the
+hash on load. After a reload the browser restores its old scroll after the first jump, so `settleAt` repeats the jump
+for 1.2 s until the user touches the page.
+On phones and tablets the list shows 6 rows until "Show all N sections" (`toggleGuideToc`). A tap or reload moves focus to the
+heading without the focus box (`.guide-quiet-focus`); a keyboard jump (click `detail` 0) and the legend keep it. From 600px the list is two columns and whole (no fold). The About box's `text-wrap: pretty` made its lines break early;
+it is `wrap` now (both apps). Rows without
+a number (About, Keyboard Shortcuts in Lineup) start at the left edge.
+From 1024px the list (15rem wide) is a sticky column inside the card (the card is wider by that column; the reading column keeps
+70ch) and marks the section being read (`aria-current`, IntersectionObserver); "Back to contents" is hidden there.
+`.step-desc.mt-2 { margin-top: var(--space-2) }` fixes N2's gap (only Lineup's Guide uses it).
+Lineup's Guide has a new section 13 "Settings" (a list of what the page holds); the legend is now 14. Draft's
+Settings page holds only Backup & Reset, which section 9 covers, so it got none.
+Specs: `guide-toc.spec.mjs` (every section listed, every link lands and focuses, Back to contents, reload and Back, a
+bad address, the gap, the side list); `badge-legend.spec.mjs` and `medium-windows.spec.mjs` follow the new address and width.
+
+**Visible difference.** A contents list above the Guide's first section in both apps (15 rows in Lineup, 13 in Draft),
+a "Back to contents" link after each section on phones and tablets, a side list on computers, shareable section
+addresses, a gap between a section's two paragraphs in Lineup's Guide, and Lineup's Settings section.
+
+**Owner's decisions.** Plain list at the top plus a sticky side list on wide screens; "Back to contents" after each
+section (no floating button); links change the address; add Settings to the Guide (Final Window stays a bullet in
+section 2).
+
+**Screenshots.** The Guide is shot in 8,000px parts (`visual.spec.mjs`, `shotInParts`): the phone Guide was cut at
+16,464px by one full-page capture and is now 5 parts, all painted (checked end to end). Old `mds-empty-guide.png` and
+`mls-league-guide.png` (both widths) deleted; new `-partN.png`: desktop `mds-empty-guide-part1`,
+`mls-league-guide-part1..3`; phone `mds-empty-guide-part1..2`, `mls-league-guide-part1..5`. CI re-took them (round 1) and again after round 2 (six rows, no focus box). All differ because the
+Guide has a contents (and Lineup's, a Settings section and the paragraph gap).
+
+**Left over.** F19 merged first; its heading ids and my contents coexist (merged, specs pass). Draft's Guide mentions the Settings page nowhere by name.

@@ -23,6 +23,7 @@ import { toggleRecapMath } from './recap.js';
 import { exportTeam } from './export.js';
 import { cycleAffinity } from './affinity.js';
 import { delegate } from '../shared/ui/delegate.js';
+import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
 import { dismissBanner } from '../shared/ui/banners.js';
 import { goToSetupStep } from './setupGuide.js';
@@ -50,6 +51,9 @@ const clickActions = {
     showTab() { showTab(this.dataset.tab); },
     // "Share this site" (drawer), "Share with your league" (Guide note, Dashboard foot): improvements K2
     shareSite() { shareSite(this.dataset.share); },
+    // The Guide's contents and its "Back to contents" links (improvements G1; js/shared/ui/guideToc.js).
+    guideJump(e) { e.preventDefault(); goToGuideSection(this.dataset.guideTarget, { ring: e.detail === 0 }); }, // detail 0: the keyboard
+    guideTocMore() { toggleGuideToc(this); },
     // "What do these mean?" on the Tracker (improvements S10): the legend in the shared sheet over the tab (M11);
     // its foot opens the Guide tab, scrolled to the legend.
     openBadgeLegend() { openBadgeLegendSheet(this, () => showTab('guide').then(focusBadgeLegend)); },

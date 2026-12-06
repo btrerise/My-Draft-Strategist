@@ -6,6 +6,7 @@ import { leaveScoreboardWeek, loadRosterTab, onScoutTabShown, optimizeLineup, re
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { renderBadgeLegend } from './legend.js';
+import { renderGuideToc, revealGuideHash } from '../shared/ui/guideToc.js';
 import { placeTabMarker, tabDirection, withViewTransition } from '../shared/ui/viewTransition.js';
 import { syncTradePicker } from './trade/picker.js';
 import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/ui/navMenu.js';
@@ -189,12 +190,14 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         // A week chosen with the Scoreboard's arrows lasts until you leave the tab (S28, the owner's choice).
         else leaveScoreboardWeek();
         // The Guide's badge legend is built the first time the Guide is shown (improvements S10).
-        if (tabId === 'guide') renderBadgeLegend();
+        if (tabId === 'guide') { renderBadgeLegend(); renderGuideToc(); }
         if (tabId === 'setup' && fromTab !== 'setupTab' && dashboardSpot) {
             const item = dashboardSpot.item && dashboardItemNow(dashboardSpot.item);
             window.scrollTo(0, item ? pageTop(item) - dashboardSpot.item.top : dashboardSpot.y);
             if (dashboardSpot.leagueId !== State.activeLeagueId) revealActiveLeagueCard();
         } else window.scrollTo(0, 0);
+        // An address that names a Guide section (#guide-trade-analyzer, improvements G1) lands on it.
+        if (tabId === 'guide') revealGuideHash();
 
         if (typeof updatePulsePrompts === 'function') updatePulsePrompts();
 

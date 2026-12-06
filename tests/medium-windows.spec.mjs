@@ -77,9 +77,11 @@ test('the Guide is a centred reading column on a computer', async ({ page }, inf
     for (const path of ['/lineup/', '/']) {
         await openApp(page, path);
         await showTab(page, 'guide');
+        // The reading column is the sections' width; from 1024px the card also holds the contents beside it (G1).
         const box = await page.locator('#guideTab > .settings-card').evaluate(c => {
             const r = c.getBoundingClientRect(), p = c.parentElement.getBoundingClientRect();
-            return { width: r.width, left: Math.round(r.left - p.left), right: Math.round(p.right - r.right) };
+            const step = c.querySelector('.guide-step').getBoundingClientRect();
+            return { width: step.width, left: Math.round(r.left - p.left), right: Math.round(p.right - r.right) };
         });
         expect(box.width).toBeLessThan(800);
         expect(Math.abs(box.left - box.right)).toBeLessThanOrEqual(1);

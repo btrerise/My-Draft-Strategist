@@ -28,7 +28,7 @@ async function expectGuideLegendOpen(page) {
     await expect(page.locator('#guideTab')).toHaveClass(/\bactive\b/);
     await expect(page.locator('#badgeLegendTitle')).toBeInViewport();
     await expect(page.locator('#badgeLegendTitle')).toBeFocused();
-    await expect(page).toHaveURL(/#guide$/);
+    await expect(page).toHaveURL(/#guide-what-the-badges-mean$/); // the legend is a Guide section (G1)
 }
 
 test.describe('Badge legend', () => {

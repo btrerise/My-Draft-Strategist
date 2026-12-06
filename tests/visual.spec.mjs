@@ -39,11 +39,28 @@ const shot = async (page, name) => {
     await expect.soft(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
 };
 
+// The Guide is shot in parts (improvements G1). Since M17 its phone page is taller than Chromium paints in one full-page
+// capture (about 16,400px of 24,000 came out, the rest blank), so the badge legend at its foot wasn't checked. Each part
+// is a clip of the full page at most PART_HEIGHT tall; the last one is whatever is left. A guard fails if the page is
+// taller than the parts cover, or if a part comes out blank. A Guide that grows past a part boundary gets a new baseline.
+const PART_HEIGHT = 8000;
+const shotInParts = async (page, name) => {
+    await transitionsDone(page);
+    await page.mouse.move(0, 0);
+    const { width, height } = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: document.documentElement.scrollHeight }));
+    for (let i = 0, y = 0; y < height; i++, y += PART_HEIGHT) {
+        await expect.soft(page).toHaveScreenshot(`${name}-part${i + 1}.png`, {
+            fullPage: true, clip: { x: 0, y, width, height: Math.min(PART_HEIGHT, height - y) },
+        });
+    }
+};
+const shotTab = (page, tab, name) => (tab === 'guide' ? shotInParts : shot)(page, name);
+
 test('MDS empty tabs', async ({ page }) => {
     await openApp(page, '/');
     for (const tab of MDS_TABS) {
         await showTab(page, tab);
-        await shot(page, `mds-empty-${tab}`);
+        await shotTab(page, tab, `mds-empty-${tab}`);
     }
 });
 
@@ -74,7 +91,7 @@ test('MLS synced league tabs', async ({ page }) => {
     await expect(page.locator('#mainSyncBtn')).toHaveText('Synced Successfully');
     for (const tab of MLS_TABS) {
         await showTab(page, tab);
-        await shot(page, `mls-league-${tab}`);
+        await shotTab(page, tab, `mls-league-${tab}`);
     }
 });
 

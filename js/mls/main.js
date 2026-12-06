@@ -75,6 +75,7 @@ import { selectPastTrade } from './power/tradeLine.js';
 import './scout/waiverInsights.js';
 import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
 import { delegate } from '../shared/ui/delegate.js';
+import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
 import { countSupportRun, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
@@ -126,6 +127,9 @@ const clickActions = {
     navigateFromDrawer() { navigateFromDrawer(this.dataset.tab); },
     showTab() { showTab(this.dataset.tab); },
     sendTestStarterAlert() { sendTestStarterAlert(); }, // Advanced Settings, Starter Alerts (improvements N2)
+    // The Guide's contents and its "Back to contents" links (improvements G1; js/shared/ui/guideToc.js).
+    guideJump(e) { e.preventDefault(); goToGuideSection(this.dataset.guideTarget, { ring: e.detail === 0 }); }, // detail 0: the keyboard
+    guideTocMore() { toggleGuideToc(this); },
     // "What do these mean?" on the Waiver Wire Assistant and the Lineup and Roster tabs (improvements S10): the
     // legend in the shared sheet over the tab (M11); its foot opens the Guide tab, scrolled to the legend.
     openBadgeLegend() { openBadgeLegendSheet(this, () => { updateDrawerActiveState('guide'); showTab('guide').then(focusBadgeLegend); }); },

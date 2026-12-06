@@ -21,6 +21,7 @@ import {
 import { FANTASY_POSITIONS, slotDisplayName, tierTag } from './constants.js';
 import { CRUNCH_ICON, crunchRowsHTML } from './lineup/byeCrunch.js';
 import { openSheet } from '../shared/ui/sheet.js';
+import { openGuideSection } from '../shared/ui/guideToc.js';
 
 const GUIDE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>';
 
@@ -210,12 +211,7 @@ export function renderBadgeLegend() {
 // user lands on it too.
 export function focusBadgeLegend() {
     renderBadgeLegend();
-    const section = document.getElementById('badgeLegend');
-    const title = document.getElementById('badgeLegendTitle');
-    if (!section) return;
-    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    if (title) title.focus({ preventScroll: true });
+    openGuideSection('what-the-badges-mean');
 }
 
 // "What do these mean?" (data-action="openBadgeLegend") opens the legend in the shared sheet over the tab you're on

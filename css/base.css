@@ -910,7 +910,9 @@ html { scroll-padding-top: 5rem; }
     font-size: 0.9rem;
     line-height: 1.6;
     color: var(--text-muted);
-    text-wrap: pretty;
+    /* Lines run to the box's edge: with "pretty", a short last word pulled the words before it down, so the lines
+       broke early (G1). The sentences are separated by <br>, so each still starts a line. */
+    text-wrap: wrap;
 }
 
 /* The header's Ko-fi cup (K2): computers only, from 840px (where the menu is in the rail), at the header's right end.
@@ -1862,6 +1864,93 @@ label.toggle-title,
     line-height: 1.6;
     margin: 0 0 0 2.2rem; /* Indents the text to align perfectly past the circle number */
     text-wrap: pretty;
+}
+
+/* The Guide's second paragraph (improvements N2/G1): .step-desc sets all four margins and comes after .mt-2, so the
+   0.5rem gap the markup asks for never applied. */
+.step-desc.mt-2 { margin-top: var(--space-2); }
+
+/* The Guide's table of contents (improvements G1; js/shared/ui/guideToc.js). A list at the top on phones and tablets,
+   each section ending with "Back to contents"; from 1024px a column beside the Guide that stays in view. */
+:root { --guide-toc-w: 15rem; }
+.guide-toc {
+    background: var(--surface-inset);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: var(--space-3) var(--space-4);
+}
+.guide-toc-title { margin: 0 0 var(--space-1); font-size: 1rem; color: var(--text-main); }
+.guide-toc-title:focus-visible { outline-offset: 4px; }
+.guide-toc-list { list-style: none; margin: 0; padding: 0; }
+.guide-toc-list a {
+    display: flex;
+    gap: var(--space-3);
+    min-height: 49px; /* touching rows: a 48px square centred on a row reaches the next row's first pixel (tests/touch-targets.spec.mjs) */
+    padding: var(--space-2) 0;
+    box-sizing: border-box;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.35;
+    text-decoration: none;
+    border-bottom: 1px solid var(--border);
+}
+.guide-toc-list li:last-child a { border-bottom: 0; }
+.guide-toc-list a:hover { color: var(--text-main); }
+/* Phones: six rows, then "Show all". From 600px the list is two columns and shown whole. */
+@media (max-width: 599.98px) {
+    .guide-toc:not(.is-open) .guide-toc-list li:nth-child(n+7) { display: none; }
+}
+@media (min-width: 600px) {
+    .guide-toc-list { columns: 2; column-gap: var(--space-6); }
+    .guide-toc-list li { break-inside: avoid; }
+    .guide-toc-more { display: none !important; }
+}
+.guide-toc-more {
+    display: flex; align-items: center; gap: var(--space-2);
+    min-height: 44px; margin-top: var(--space-1); padding: 0;
+    background: none; border: 0; color: #60a5fa; font: inherit; font-size: 0.9rem; cursor: pointer;
+}
+.guide-toc-more .chevron { transition: transform var(--motion-effects-default-ms) var(--motion-effects-default); }
+.guide-toc.is-open .guide-toc-more .chevron { transform: rotate(180deg); }
+/* A jump by tap or reload moves focus to the heading without drawing the focus box; a keyboard jump keeps it. */
+.guide-quiet-focus:focus, .guide-quiet-focus:focus-visible { outline: none; }
+.guide-toc-list a.no-num .guide-toc-num { display: none; }
+.guide-toc-num { flex: 0 0 1.5rem; text-align: right; color: #60a5fa; font-variant-numeric: tabular-nums; }
+.guide-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 48px;
+    margin: var(--space-1) 0 0 2.2rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+.guide-back:hover { color: var(--text-main); text-decoration: underline; }
+@media (min-width: 1024px) {
+    #guideTab > .settings-card { max-width: calc(var(--reading-width) + 3rem + var(--guide-toc-w) + var(--space-6)); }
+    .guide-content { display: grid; grid-template-columns: var(--guide-toc-w) minmax(0, 1fr); column-gap: var(--space-6); row-gap: 0; }
+    .guide-content > * { grid-column: 2; margin-bottom: 1.75rem; }
+    /* Spans more rows than the Guide has: the extra ones are empty (no row gap), so the list can stay in view the whole way. */
+    .guide-content > .guide-toc {
+        grid-column: 1;
+        grid-row: 1 / span 60;
+        align-self: start;
+        position: sticky;
+        top: 5.5rem;
+        max-height: calc(100vh - 7rem);
+        overflow-y: auto;
+        margin-bottom: 0;
+        background: none;
+        border: 0;
+        padding: 0;
+    }
+    .guide-toc-list a { min-height: 0; padding: var(--space-1) var(--space-2); border-bottom: 0; border-left: 2px solid var(--border); font-size: 0.85rem; }
+    .guide-toc-list a[aria-current] { color: var(--text-main); border-left-color: #60a5fa; }
+    .guide-toc-num { flex-basis: 1.25rem; }
+    .guide-toc-list { columns: 1; }
+    .guide-back { display: none; }
 }
 
 .guide-list {
