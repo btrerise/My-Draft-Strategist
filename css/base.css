@@ -1855,6 +1855,73 @@ label.toggle-title,
     text-wrap: pretty;
 }
 
+/* The Guide's second paragraph (improvements N2/G1): .step-desc sets all four margins and comes after .mt-2, so the
+   0.5rem gap the markup asks for never applied. */
+.step-desc.mt-2 { margin-top: var(--space-2); }
+
+/* The Guide's table of contents (improvements G1; js/shared/ui/guideToc.js). A list at the top on phones and tablets,
+   each section ending with "Back to contents"; from 1024px a column beside the Guide that stays in view. */
+:root { --guide-toc-w: 13rem; }
+.guide-toc {
+    background: var(--surface-inset);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: var(--space-3) var(--space-4);
+}
+.guide-toc-title { margin: 0 0 var(--space-1); font-size: 1rem; color: var(--text-main); }
+.guide-toc-title:focus-visible { outline-offset: 4px; }
+.guide-toc-list { list-style: none; margin: 0; padding: 0; }
+.guide-toc-list a {
+    display: flex;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: var(--space-2) 0;
+    box-sizing: border-box;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.35;
+    text-decoration: none;
+    border-bottom: 1px solid var(--border);
+}
+.guide-toc-list li:last-child a { border-bottom: 0; }
+.guide-toc-list a:hover { color: var(--text-main); }
+.guide-toc-num { flex: 0 0 1.5rem; text-align: right; color: #60a5fa; font-variant-numeric: tabular-nums; }
+.guide-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+    margin: var(--space-1) 0 0 2.2rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+.guide-back:hover { color: var(--text-main); text-decoration: underline; }
+@media (min-width: 1024px) {
+    #guideTab > .settings-card { max-width: calc(var(--reading-width) + 3rem + var(--guide-toc-w) + var(--space-6)); }
+    .guide-content { display: grid; grid-template-columns: var(--guide-toc-w) minmax(0, 1fr); column-gap: var(--space-6); row-gap: 0; }
+    .guide-content > * { grid-column: 2; margin-bottom: 1.75rem; }
+    /* Spans more rows than the Guide has: the extra ones are empty (no row gap), so the list can stay in view the whole way. */
+    .guide-content > .guide-toc {
+        grid-column: 1;
+        grid-row: 1 / span 60;
+        align-self: start;
+        position: sticky;
+        top: 5.5rem;
+        max-height: calc(100vh - 7rem);
+        overflow-y: auto;
+        margin-bottom: 0;
+        background: none;
+        border: 0;
+        padding: 0;
+    }
+    .guide-toc-list a { min-height: 0; padding: var(--space-1) var(--space-2); border-bottom: 0; border-left: 2px solid var(--border); font-size: 0.85rem; }
+    .guide-toc-list a[aria-current] { color: var(--text-main); border-left-color: #60a5fa; }
+    .guide-toc-num { flex-basis: 1.25rem; }
+    .guide-back { display: none; }
+}
+
 .guide-list {
     margin: 0.75rem 0 0 2.2rem;
     padding-left: 1.25rem;

@@ -21,6 +21,7 @@ import { applyRecapLinesToUI } from './week/recapLines.js';
 import { checkForDraftStrategistHandoff, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts } from './main.js';
 import { KEYS, RETIRED_KEYS } from '../shared/storage/keys.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
+import { guideSectionFromHash } from '../shared/ui/guideToc.js';
 import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/ui/setupChecklist.js';
 
     // --- INITIALIZATION ---
@@ -246,7 +247,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         // Stamping this entry with its tab also means Back to it restores the right tab.
         const initialTab = getTabFromHash() || 'setup';
         showTab(initialTab, true, { instant: true });
-        history.replaceState({ tab: initialTab }, '', `#${initialTab}`);
+        // A Guide section's address (#guide-trade-analyzer, improvements G1) stays as it is.
+        history.replaceState({ tab: initialTab }, '', initialTab === 'guide' && guideSectionFromHash() ? window.location.hash : `#${initialTab}`);
 
         // Last line of init on purpose: tells the safety net in js/boot.js that this module --
         // and every module it imports -- evaluated all the way through and the page is

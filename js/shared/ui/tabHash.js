@@ -11,6 +11,8 @@ export const getTabFromHash = function(toElementId = id => id + 'Tab') {
   let id = '';
   try { id = decodeURIComponent((window.location.hash || '').slice(1)); } catch (e) { return null; }
   if (!id) return null;
+  // The Guide's sections (#guide-trade-analyzer, improvements G1) are the Guide tab, scrolled to the section.
+  if (id.startsWith('guide-') && document.getElementById('guideTab')) return 'guide';
   const el = document.getElementById(toElementId(id));
   return el && el.classList.contains('tab-content') ? id : null;
 };

@@ -9,6 +9,7 @@ import { updateSetupGuidance } from './setupGuide.js';
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { renderBadgeLegend } from './legend.js';
+import { renderGuideToc, revealGuideHash } from '../shared/ui/guideToc.js';
 import { placeTabMarker, tabDirection, withViewTransition } from '../shared/ui/viewTransition.js';
 import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/ui/navMenu.js';
 
@@ -97,8 +98,10 @@ closeMenuOnBack(() => {
     else updateSetupGuidance(); // the logo pulse depends on the tab (8A); renderBoard runs it on the others
     if (tabId === 'setup') refreshDraftDropdown();
     // The Guide's badge legend is built the first time the Guide is shown (improvements S10).
-    if (tabId === 'guide') renderBadgeLegend();
+    if (tabId === 'guide') { renderBadgeLegend(); renderGuideToc(); }
     window.scrollTo(0, 0);
+    // An address that names a Guide section (#guide-the-tracker, improvements G1) lands on it.
+    if (tabId === 'guide') revealGuideHash();
 
     // --- NEW: Push to browser history so the back button works ---
     if (!skipHistory) {

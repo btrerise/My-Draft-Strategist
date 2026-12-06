@@ -138,7 +138,9 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 
 ### Screenshots
 
-- `visual.spec.mjs` takes 20 screenshots per width (40 PNGs) into `tests/baselines/linux/{desktop,phone}/`.
+- `visual.spec.mjs` takes 20 screenshots per width (40 PNGs) into `tests/baselines/linux/{desktop,phone}/`. Except the Guides, which are shot in parts of 8,000px
+  (`<name>-part1.png`, ...; improvements G1): one full-page capture of the phone Guide painted only its first 16,464px. A Guide that
+  grows past a part boundary gets a new `-partN.png`, so name it in the `[update screenshots: ...]` list.
 - **Tolerance** (owner's decision after 0C, in `playwright.config.mjs`): any colour change counts
   (`threshold: 0`) and at most 10 pixels may differ per PNG (`maxDiffPixels: 10`). Don't loosen it without the
   owner.
@@ -399,11 +401,6 @@ done or dropped, remove its line here in the same change. Background for each is
   split the Playwright run across parallel jobs (`--shard=1/3` and so on; one shard also runs check-precache and
   `node --test`, and screenshots, `update-screenshots.yml` and the rendering-environment step must keep working), or to
   trim the slowest specs (`--reporter=json` gives each spec's time). Aim for under 12 minutes with room to grow.
-- **The phone Guide screenshot stops halfway** (S34, round 6): since M17, `phone/mls-league-guide.png` paints only its
-  first 16,464px (it cuts mid-sentence in section 10, Trade Finder & Market Disconnects); the remaining ~7,100px are
-  blank page, so the badge legend isn't checked on phones any more. Before M17 the full 24,384px painted. Likely
-  Chromium's limit for one full-page capture after M17's layout change; a fix is to shoot the Guide in two parts (or
-  the legend on its own) in `visual.spec.mjs`, or find what M17 made too tall to paint.
 
 **Needs the owner's decision first**
 - Draft Strategist's T-Score badges are frozen (T3): the T-Score page's Sync button, the only thing that wrote
@@ -526,9 +523,6 @@ The card named does the item in its own session; remove the line when it's done.
   Lineup tab show a past week's lineup and points (read-only) would let those tiles open it again.
 
 **Small polish, one session each**
-- The Guide's second paragraphs have no gap (improvements N2, round 6): `class="step-desc mt-2"` in both apps' Guides
-  meant a 0.5rem gap, but `.step-desc` (css/base.css) comes after `.mt-2` and sets all four margins, so it never
-  applies. A fix (e.g. `.step-desc.mt-2 { margin-top: var(--space-2); }`) re-takes both apps' Guide screenshots.
 - Draft Strategist's setup checklist doesn't say when rankings or ADP are stale; `getSetupState()` in
   `js/mds/setupGuide.js` would read `State.rankingsMeta.updatedAt` / `State.adpMeta.updatedAt` (8B).
 - After saving from Draft Strategist's upload preview, the unclosed-quote error toast still shows, though the

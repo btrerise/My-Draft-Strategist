@@ -15,6 +15,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The Guide has a table of contents.** A list of the Guide's sections at the top, each tapping to its section (focus
+  moves to its heading), and a "Back to contents" link after each section. On a computer the list stays beside the Guide
+  and marks the section you're reading. A section has its own address (for example `#guide-the-tracker`), so you can share it
+  or come back to it with Back, and "What do these mean?" opens the Guide at the badge legend by the same address.
+
 - **A new loading shape.** While Sync with Sleeper or a rankings or market-value fetch runs, a small shape that changes
   form as it turns replaces the spinning arrow (Material 3's loading indicator). It only appears if the wait lasts
   longer than 0.2 seconds, so quick actions don't flash, and it holds still when your device is set to Reduce Motion.
@@ -242,6 +247,14 @@ What changed for users in each version of the two apps, in plain language. Newes
 ## Lineup Strategist
 
 ### Unreleased
+
+- **The Guide has a table of contents.** A list of its sections at the top, each tapping to its section (focus moves to
+  its heading), and a "Back to contents" link after each section. On a computer the list stays beside the Guide and marks the
+  section you're reading. A section has its own address (for example `#guide-scout-trade-analyzer`), so you can share it
+  or come back to it with Back, and "What do these mean?" opens the Guide at the badge legend by the same address.
+- **A Settings section in the Guide.** It lists what's on the Settings page (Lineup, Paid Leagues, Competing or
+  Rebuilding, Notifications, FAAB Bids, MVP / LVP Lines, Backup & Restore); the badge legend is now section 14.
+- **A gap between the Guide's paragraphs.** The second paragraph of a Guide section sat flush against the first.
 
 - **A progress bar for long syncs.** Sync All Leagues, Import All My Leagues and the Matchup Simulator show a thin
   green bar that fills as each league (or the simulation) finishes, under the button or the "Simulating matchups…"
