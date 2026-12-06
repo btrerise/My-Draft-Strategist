@@ -73,6 +73,8 @@
     --motion-legacy-accelerate: cubic-bezier(0.4, 0, 1, 1);
     --motion-snackbar-enter-ms: 150ms;
     --motion-snackbar-exit-ms: 75ms;
+    /* Loading (improvements M3): Material shows no loading indicator for a wait under 200 ms. */
+    --motion-loading-delay-ms: 200ms;
     /* A pressed button's corners tighten (improvements M2): the fast spatial spring. */
     --press-morph: var(--motion-spatial-fast-ms) var(--motion-spatial-fast);
     /* Deeper, more premium dark mode backgrounds */
@@ -1696,17 +1698,125 @@ label.toggle-title,
 .tscore-article-note,
 .tscore-support p,
 .tscore-privacy { max-width: var(--reading-width); }
-/* Sync Loading Spinner */
-@keyframes spin {
-    100% { transform: rotate(360deg); }
+/* Loading and progress (improvements M3: Material 3 Expressive's loading indicator and determinate linear progress
+   indicator, Compose LoadingIndicatorTokens and LinearProgressIndicatorTokens; js/shared/ui/statusFeedback.js).
+   The loading indicator: for waits of about 200 ms to 5 s, a shape that morphs through Material's seven (soft burst,
+   9-sided cookie, pentagon, pill, sunny, 4-sided cookie, oval) as it turns, a 38px shape in a 48px container
+   (--m3-loading-size scales both). Each polygon has the same 60 points so clip-path can morph between them; each
+   morph runs on the slow spatial spring, while the box makes three steady turns per cycle. It fades in only after
+   --motion-loading-delay-ms, so a shorter wait shows nothing; with Reduce Motion it holds still (the soft burst). */
+@keyframes m3-loading-morph {
+    0% { clip-path: polygon(50.0% 16.7%, 53.9% 12.7%, 59.5% 5.2%, 65.5% 2.4%, 68.6% 8.1%, 68.8% 17.5%, 69.6% 23.0%, 75.1% 22.1%, 84.1% 19.3%, 90.5% 20.6%, 89.7% 27.1%, 84.3% 34.7%, 81.7% 39.7%, 86.7% 42.2%, 95.6% 45.2%, 100.0% 50.0%, 95.6% 54.8%, 86.7% 57.8%, 81.7% 60.3%, 84.3% 65.3%, 89.7% 72.9%, 90.5% 79.4%, 84.1% 80.7%, 75.1% 77.9%, 69.6% 77.0%, 68.8% 82.5%, 68.6% 91.9%, 65.5% 97.6%, 59.5% 94.8%, 53.9% 87.3%, 50.0% 83.3%, 46.1% 87.3%, 40.5% 94.8%, 34.5% 97.6%, 31.4% 91.9%, 31.3% 82.5%, 30.4% 77.0%, 24.9% 77.9%, 15.9% 80.7%, 9.5% 79.4%, 10.3% 72.9%, 15.7% 65.3%, 18.3% 60.3%, 13.3% 57.8%, 4.4% 54.8%, 0.0% 50.0%, 4.4% 45.2%, 13.3% 42.2%, 18.3% 39.7%, 15.7% 34.7%, 10.3% 27.1%, 9.5% 20.6%, 15.9% 19.3%, 24.9% 22.1%, 30.4% 23.0%, 31.3% 17.5%, 31.4% 8.1%, 34.5% 2.4%, 40.5% 5.2%, 46.1% 12.7%); }
+    14.29% { clip-path: polygon(50.0% 5.0%, 55.1% 1.2%, 60.3% 1.3%, 64.4% 5.7%, 67.1% 11.5%, 70.0% 15.3%, 74.8% 15.9%, 81.2% 15.4%, 87.0% 16.7%, 89.7% 21.2%, 89.0% 27.5%, 87.5% 33.3%, 88.4% 37.5%, 92.6% 41.0%, 97.7% 45.0%, 100.0% 50.0%, 97.7% 55.0%, 92.6% 59.0%, 88.4% 62.5%, 87.5% 66.7%, 89.0% 72.5%, 89.7% 78.8%, 87.0% 83.3%, 81.2% 84.6%, 74.8% 84.1%, 70.0% 84.7%, 67.1% 88.5%, 64.4% 94.3%, 60.3% 98.7%, 55.1% 98.8%, 50.0% 95.0%, 45.7% 90.8%, 41.6% 89.5%, 36.6% 91.4%, 30.5% 93.8%, 25.0% 93.3%, 21.8% 88.8%, 20.9% 82.3%, 20.0% 77.0%, 16.8% 74.1%, 11.0% 72.5%, 5.2% 70.0%, 2.7% 65.4%, 4.4% 59.7%, 8.1% 54.4%, 9.9% 50.0%, 8.1% 45.6%, 4.4% 40.3%, 2.7% 34.6%, 5.2% 30.0%, 11.0% 27.5%, 16.8% 25.9%, 20.0% 23.0%, 20.9% 17.7%, 21.8% 11.2%, 25.0% 6.7%, 30.5% 6.2%, 36.6% 8.6%, 41.6% 10.5%, 45.7% 9.2%); }
+    28.57% { clip-path: polygon(50.0% 4.6%, 54.9% 3.8%, 60.0% 3.1%, 65.5% 2.4%, 69.5% 6.2%, 73.2% 9.7%, 76.7% 13.3%, 79.9% 16.8%, 82.8% 20.4%, 85.6% 24.1%, 88.3% 27.9%, 90.8% 31.9%, 93.2% 36.0%, 95.5% 40.3%, 97.7% 45.0%, 100.0% 50.0%, 97.7% 55.0%, 95.5% 59.7%, 93.2% 64.0%, 90.8% 68.1%, 88.3% 72.1%, 85.6% 75.9%, 82.8% 79.6%, 79.9% 83.2%, 76.7% 86.7%, 73.2% 90.3%, 69.5% 93.8%, 65.5% 97.6%, 60.0% 96.9%, 54.9% 96.2%, 50.0% 95.4%, 45.3% 94.4%, 40.8% 93.2%, 36.4% 91.9%, 32.0% 90.4%, 27.7% 88.6%, 23.3% 86.7%, 18.9% 84.5%, 14.3% 82.1%, 9.5% 79.4%, 8.4% 74.0%, 7.5% 68.9%, 6.8% 64.0%, 6.4% 59.3%, 6.1% 54.6%, 6.0% 50.0%, 6.1% 45.4%, 6.4% 40.7%, 6.8% 36.0%, 7.5% 31.1%, 8.4% 26.0%, 9.5% 20.6%, 14.3% 17.9%, 18.9% 15.5%, 23.3% 13.3%, 27.7% 11.4%, 32.0% 9.6%, 36.4% 8.1%, 40.8% 6.8%, 45.3% 5.6%); }
+    42.86% { clip-path: polygon(50.0% 19.0%, 53.3% 19.1%, 56.5% 19.3%, 59.9% 19.6%, 63.3% 20.1%, 66.9% 20.8%, 70.5% 21.7%, 74.4% 22.9%, 78.4% 24.5%, 82.5% 26.4%, 86.6% 28.9%, 90.6% 31.9%, 94.3% 35.6%, 97.3% 39.9%, 99.3% 44.8%, 100.0% 50.0%, 99.3% 55.2%, 97.3% 60.1%, 94.3% 64.4%, 90.6% 68.1%, 86.6% 71.1%, 82.5% 73.6%, 78.4% 75.5%, 74.4% 77.1%, 70.5% 78.3%, 66.9% 79.2%, 63.3% 79.9%, 59.9% 80.4%, 56.5% 80.7%, 53.3% 80.9%, 50.0% 81.0%, 46.7% 80.9%, 43.5% 80.7%, 40.1% 80.4%, 36.7% 79.9%, 33.1% 79.2%, 29.5% 78.3%, 25.6% 77.1%, 21.6% 75.5%, 17.5% 73.6%, 13.4% 71.1%, 9.4% 68.1%, 5.7% 64.4%, 2.7% 60.1%, 0.7% 55.2%, 0.0% 50.0%, 0.7% 44.8%, 2.7% 39.9%, 5.7% 35.6%, 9.4% 31.9%, 13.4% 28.9%, 17.5% 26.4%, 21.6% 24.5%, 25.6% 22.9%, 29.5% 21.7%, 33.1% 20.8%, 36.7% 20.1%, 40.1% 19.6%, 43.5% 19.3%, 46.7% 19.1%); }
+    57.14% { clip-path: polygon(50.0% 0.0%, 55.1% 1.8%, 59.4% 6.0%, 62.9% 10.3%, 66.7% 12.5%, 71.6% 12.6%, 77.5% 12.1%, 83.2% 13.1%, 86.9% 16.8%, 87.9% 22.5%, 87.4% 28.4%, 87.5% 33.3%, 89.7% 37.1%, 94.0% 40.6%, 98.2% 44.9%, 100.0% 50.0%, 98.2% 55.1%, 94.0% 59.4%, 89.7% 62.9%, 87.5% 66.7%, 87.4% 71.6%, 87.9% 77.5%, 86.9% 83.2%, 83.2% 86.9%, 77.5% 87.9%, 71.6% 87.4%, 66.7% 87.5%, 62.9% 89.7%, 59.4% 94.0%, 55.1% 98.2%, 50.0% 100.0%, 44.9% 98.2%, 40.6% 94.0%, 37.1% 89.7%, 33.3% 87.5%, 28.4% 87.4%, 22.5% 87.9%, 16.8% 86.9%, 13.1% 83.2%, 12.1% 77.5%, 12.6% 71.6%, 12.5% 66.7%, 10.3% 62.9%, 6.0% 59.4%, 1.8% 55.1%, 0.0% 50.0%, 1.8% 44.9%, 6.0% 40.6%, 10.3% 37.1%, 12.5% 33.3%, 12.6% 28.4%, 12.1% 22.5%, 13.1% 16.8%, 16.8% 13.1%, 22.5% 12.1%, 28.4% 12.6%, 33.3% 12.5%, 37.1% 10.3%, 40.6% 6.0%, 44.9% 1.8%); }
+    71.43% { clip-path: polygon(50.0% 0.0%, 55.2% 0.7%, 60.0% 2.8%, 64.3% 6.0%, 67.9% 9.7%, 71.0% 13.7%, 73.7% 17.4%, 76.4% 20.7%, 79.3% 23.6%, 82.6% 26.3%, 86.3% 29.0%, 90.3% 32.1%, 94.0% 35.7%, 97.2% 40.0%, 99.3% 44.8%, 100.0% 50.0%, 99.3% 55.2%, 97.2% 60.0%, 94.0% 64.3%, 90.3% 67.9%, 86.3% 71.0%, 82.6% 73.7%, 79.3% 76.4%, 76.4% 79.3%, 73.7% 82.6%, 71.0% 86.3%, 67.9% 90.3%, 64.3% 94.0%, 60.0% 97.2%, 55.2% 99.3%, 50.0% 100.0%, 44.8% 99.3%, 40.0% 97.2%, 35.7% 94.0%, 32.1% 90.3%, 29.0% 86.3%, 26.3% 82.6%, 23.6% 79.3%, 20.7% 76.4%, 17.4% 73.7%, 13.7% 71.0%, 9.7% 67.9%, 6.0% 64.3%, 2.8% 60.0%, 0.7% 55.2%, 0.0% 50.0%, 0.7% 44.8%, 2.8% 40.0%, 6.0% 35.7%, 9.7% 32.1%, 13.7% 29.0%, 17.4% 26.3%, 20.7% 23.6%, 23.6% 20.7%, 26.3% 17.4%, 29.0% 13.7%, 32.1% 9.7%, 35.7% 6.0%, 40.0% 2.8%, 44.8% 0.7%); }
+    85.71% { clip-path: polygon(50.0% 11.0%, 54.1% 11.1%, 58.2% 11.5%, 62.3% 12.2%, 66.4% 13.2%, 70.5% 14.4%, 74.7% 16.1%, 78.7% 18.1%, 82.7% 20.5%, 86.6% 23.4%, 90.2% 26.8%, 93.4% 30.7%, 96.2% 35.0%, 98.2% 39.7%, 99.6% 44.8%, 100.0% 50.0%, 99.6% 55.2%, 98.2% 60.3%, 96.2% 65.0%, 93.4% 69.3%, 90.2% 73.2%, 86.6% 76.6%, 82.7% 79.5%, 78.7% 81.9%, 74.7% 83.9%, 70.5% 85.6%, 66.4% 86.8%, 62.3% 87.8%, 58.2% 88.5%, 54.1% 88.9%, 50.0% 89.0%, 45.9% 88.9%, 41.8% 88.5%, 37.7% 87.8%, 33.6% 86.8%, 29.5% 85.6%, 25.3% 83.9%, 21.3% 81.9%, 17.3% 79.5%, 13.4% 76.6%, 9.8% 73.2%, 6.6% 69.3%, 3.8% 65.0%, 1.8% 60.3%, 0.4% 55.2%, 0.0% 50.0%, 0.4% 44.8%, 1.8% 39.7%, 3.8% 35.0%, 6.6% 30.7%, 9.8% 26.8%, 13.4% 23.4%, 17.3% 20.5%, 21.3% 18.1%, 25.3% 16.1%, 29.5% 14.4%, 33.6% 13.2%, 37.7% 12.2%, 41.8% 11.5%, 45.9% 11.1%); }
+    100% { clip-path: polygon(50.0% 16.7%, 53.9% 12.7%, 59.5% 5.2%, 65.5% 2.4%, 68.6% 8.1%, 68.8% 17.5%, 69.6% 23.0%, 75.1% 22.1%, 84.1% 19.3%, 90.5% 20.6%, 89.7% 27.1%, 84.3% 34.7%, 81.7% 39.7%, 86.7% 42.2%, 95.6% 45.2%, 100.0% 50.0%, 95.6% 54.8%, 86.7% 57.8%, 81.7% 60.3%, 84.3% 65.3%, 89.7% 72.9%, 90.5% 79.4%, 84.1% 80.7%, 75.1% 77.9%, 69.6% 77.0%, 68.8% 82.5%, 68.6% 91.9%, 65.5% 97.6%, 59.5% 94.8%, 53.9% 87.3%, 50.0% 83.3%, 46.1% 87.3%, 40.5% 94.8%, 34.5% 97.6%, 31.4% 91.9%, 31.3% 82.5%, 30.4% 77.0%, 24.9% 77.9%, 15.9% 80.7%, 9.5% 79.4%, 10.3% 72.9%, 15.7% 65.3%, 18.3% 60.3%, 13.3% 57.8%, 4.4% 54.8%, 0.0% 50.0%, 4.4% 45.2%, 13.3% 42.2%, 18.3% 39.7%, 15.7% 34.7%, 10.3% 27.1%, 9.5% 20.6%, 15.9% 19.3%, 24.9% 22.1%, 30.4% 23.0%, 31.3% 17.5%, 31.4% 8.1%, 34.5% 2.4%, 40.5% 5.2%, 46.1% 12.7%); }
 }
-.sync-spinner {
-    animation: spin 1s linear infinite; /* a turn at a constant speed: linear is the curve (tests/unit/motionTokens.test.mjs) */
+
+/* The turn is its own transform animation on the box, which the browser runs off the page's main work: a busy page
+   (Optimize All) pauses the morph, never the turn (a clip-path animation isn't composited). */
+/* A status line's shape is in the brand green, as Material draws its loading indicator (in a button it takes the
+   button's text colour). */
+.upload-processing .m3-loading { color: var(--primary-green); }
+@keyframes m3-loading-turn { to { transform: rotate(1080deg); } }
+@keyframes m3-loading-in { to { opacity: 1; } }
+.m3-loading {
+    --m3-loading-size: 48px;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--m3-loading-size);
+    height: var(--m3-loading-size);
+    vertical-align: middle;
+    opacity: 0;
+    animation:
+        m3-loading-in var(--motion-effects-fast-ms) var(--motion-effects-fast) var(--motion-loading-delay-ms) forwards,
+        m3-loading-turn calc(var(--motion-spatial-slow-ms) * 7) linear infinite;
 }
-/* Reduce Motion (improvements M18): the spinner stops turning and fades softly instead, so a wait still shows. */
-@keyframes spin-reduced { to { opacity: 0.35; } }
+.m3-loading::before {
+    content: '';
+    width: calc(var(--m3-loading-size) * 38 / 48);
+    height: calc(var(--m3-loading-size) * 38 / 48);
+    background: currentColor;
+    clip-path: polygon(50.0% 16.7%, 53.9% 12.7%, 59.5% 5.2%, 65.5% 2.4%, 68.6% 8.1%, 68.8% 17.5%, 69.6% 23.0%, 75.1% 22.1%, 84.1% 19.3%, 90.5% 20.6%, 89.7% 27.1%, 84.3% 34.7%, 81.7% 39.7%, 86.7% 42.2%, 95.6% 45.2%, 100.0% 50.0%, 95.6% 54.8%, 86.7% 57.8%, 81.7% 60.3%, 84.3% 65.3%, 89.7% 72.9%, 90.5% 79.4%, 84.1% 80.7%, 75.1% 77.9%, 69.6% 77.0%, 68.8% 82.5%, 68.6% 91.9%, 65.5% 97.6%, 59.5% 94.8%, 53.9% 87.3%, 50.0% 83.3%, 46.1% 87.3%, 40.5% 94.8%, 34.5% 97.6%, 31.4% 91.9%, 31.3% 82.5%, 30.4% 77.0%, 24.9% 77.9%, 15.9% 80.7%, 9.5% 79.4%, 10.3% 72.9%, 15.7% 65.3%, 18.3% 60.3%, 13.3% 57.8%, 4.4% 54.8%, 0.0% 50.0%, 4.4% 45.2%, 13.3% 42.2%, 18.3% 39.7%, 15.7% 34.7%, 10.3% 27.1%, 9.5% 20.6%, 15.9% 19.3%, 24.9% 22.1%, 30.4% 23.0%, 31.3% 17.5%, 31.4% 8.1%, 34.5% 2.4%, 40.5% 5.2%, 46.1% 12.7%);
+    animation: m3-loading-morph calc(var(--motion-spatial-slow-ms) * 7) var(--motion-spatial-slow) infinite;
+}
+/* The determinate linear progress indicator: a 4px bar and track, rounded (full) ends, 4px between the bar and the
+   track, and a 4px stop dot at the track's end. --m3-progress (0 to 1) and --m3-progress-gap are set by setProgress.
+   The bar moves on the default spatial spring; the Simulator's (.is-continuous) changes every frame and follows it. */
+.m3-progress {
+    --m3-progress: 0;
+    --m3-progress-gap: 0px;
+    position: relative;
+    height: 4px;
+    margin-top: 8px;
+}
+.m3-progress::before,
+.m3-progress-track {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+}
+.m3-progress::before {
+    left: 0;
+    width: calc(var(--m3-progress) * 100%);
+    background: var(--primary-green);
+    transition: width var(--motion-spatial-default-ms) var(--motion-spatial-default);
+}
+.m3-progress-track {
+    left: min(100%, calc(var(--m3-progress) * 100% + var(--m3-progress-gap)));
+    right: 0;
+    background: color-mix(in srgb, var(--primary-green) 30%, transparent);
+    transition: left var(--motion-spatial-default-ms) var(--motion-spatial-default);
+}
+.m3-progress::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--primary-green);
+}
+.m3-progress.is-continuous::before,
+.m3-progress.is-continuous .m3-progress-track { transition: none; }
+/* Indeterminate (before the count is known): a segment slides along the whole track, on a transform so a busy page
+   doesn't stop it; no stop dot. */
+@keyframes m3-progress-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.m3-progress.is-indeterminate { overflow: hidden; border-radius: 999px; }
+.m3-progress.is-indeterminate::before {
+    width: 35%;
+    transition: none;
+    animation: m3-progress-slide calc(var(--motion-spatial-slow-ms) * 3) var(--motion-emphasized) infinite;
+}
+.m3-progress.is-indeterminate::after { display: none; }
+/* Under a button in the page's flow (Import All): 4px below it, and the negative margin gives the space back, so the
+   line under the button (its 8px top margin) doesn't move while the bar shows. */
+.m3-progress.m3-progress-under { margin-top: 4px; margin-bottom: -8px; }
+/* Under one button of a two-button row (Sync All): the bar hangs in the row's bottom margin, in its button's column,
+   so the other button doesn't move. */
+.button-row-dual { position: relative; }
+.button-row-dual > .m3-progress {
+    position: absolute;
+    grid-row: 1 / 2;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 4px;
+}
 @media (prefers-reduced-motion: reduce) {
-    .sync-spinner { animation: spin-reduced 1s var(--motion-emphasized) infinite alternate; }
+    .m3-loading { animation: m3-loading-in var(--motion-effects-fast-ms) var(--motion-effects-fast) var(--motion-loading-delay-ms) forwards; }
+    .m3-loading::before { animation: none; }
+    .m3-progress::before,
+    .m3-progress-track { transition: none; }
+    /* No sliding segment: the track alone, until the count is known. */
+    .m3-progress.is-indeterminate::before { animation: none; display: none; }
 }
 /* --- INFO & GUIDE TAB --- */
 .guide-content {

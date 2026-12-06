@@ -121,6 +121,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S37 | LOG.md | S37 — Monday Night Miracle: the stat lines you need
 - S47 | LOG.md | S47 — Season and Playoffs MVPs and LVPs
 - F22 | LOG.md | F22 — Switching leagues: only what belongs to the league changes
+- M3 | LOG.md | M3 — Material 3: progress and loading indicators
 
 ## F23 — The flash when tapping things on phones
 
@@ -1729,3 +1730,42 @@ request): check-precache OK, `node --test` 823 passed, Playwright 1382 passed, 8
 `visual.spec.mjs`'s environment guard (this container's fonts), as on main.
 
 **Left over.** Nothing.
+
+## M3 — Material 3: progress and loading indicators
+
+**Asked:** the rest of M3 after M18 (toasts and motion done there): Material's linear progress indicator for long
+waits with a known count, Expressive's loading indicator for the others. Values from `material3-review-3.md` (Compose
+LinearProgressIndicatorTokens, LoadingIndicatorTokens).
+
+**Owner's decisions (2026-12-05):** ask 6 as shown in a recorded mock-up: a thin green bar under Sync All, Import All
+and the Simulator; the loading shape elsewhere, only after 200 ms, still under Reduce Motion. Sync All and Import All
+drop their spinner (the bar is the indicator; the count stays in the label). Round 2: all eight of my review points;
+round 3: the button described by its progress, then the pull request.
+
+**Built** (`js/shared/ui/statusFeedback.js`, `css/base.css` "Loading and progress"):
+- `createProgressBar` / `setProgress` / `showProgressUnder`: `role="progressbar"`, named ("Syncing your leagues",
+  "Importing your leagues", "Simulating matchups"), read as "1 of 2 leagues". 4px bar and track, full corners, 4px gap
+  (none at 0 or full), 4px stop dot, on the default spatial spring. Indeterminate (`max` null: a segment slides on a
+  transform, no value, no dot) until the count is known: Sync All's player file and user lookup, Import All finding
+  your leagues; the switch to the count snaps to 0 rather than shrinking. The Simulator's bar follows every frame but
+  its ARIA value moves only per quarter (NVDA beeps on every change). Under Sync All it hangs in the grid row's margin
+  in its own column (an absolute grid child needs both lines); under Import All a negative margin gives its space back.
+  The button is `aria-describedby` a hidden line with the bar's name and value (pointing at the bar would read only its
+  name); `endProgress` removes the bar, the line and the pointer.
+- `loadingShape(size)`: seven 60-point `clip-path` polygons (polar approximations of Material's shapes; lobes deepened
+  so they survive at 16px) morph on the slow spatial spring; 38px in 48px in status lines (brand green), 20px in
+  buttons, 18px for the Scoreboard's refresh. **The turn is a separate transform animation on the box**: Chrome's layer
+  tree showed the clip-path morph isn't composited, so with the turn inside it the shape froze on a busy page
+  (Optimize All); now the turn runs on the compositor like the old arrow. Fades in after `--motion-loading-delay-ms`.
+  Replaces every `.sync-spinner` (gone, with `spin` / `spin-reduced` and their `motionTokens.test.mjs` allowances).
+- Fix: Import All restored `innerText`, dropping its icon (`mls-leagues.spec.mjs`; fails on main).
+
+**Checked on the real pages** (desktop and phone, each wait held open): the bars, the shape in buttons, status lines
+and the Scoreboard; the line under Import All doesn't move; Optimize All doesn't move.
+
+**Tests:** `progress-loading.spec.mjs`: Sync All (indeterminate, then 0 → 1 of 2 leagues, placement, sizes, the gap,
+removed after), Import All, the Simulator (rising, quarters only), the shape's sizes, delay and compositor layer, a
+120 ms wait never drawn and a 600 ms Optimize All drawn, Reduce Motion. Updated `mls-busy-spinner`, `mds-freshness`,
+`mls-trade-picks-market`. Screenshots: none change. Removed two TESTING.md follow-ups M18 had done.
+
+**Left over.** Not tried with a real screen reader (NVDA / VoiceOver); the quarter steps are a guess at calm.

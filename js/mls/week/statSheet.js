@@ -149,7 +149,7 @@ export function openStatSheet(opener) {
         if (!btn || btn.disabled) return;
         btn.disabled = true;
         btn.setAttribute('aria-busy', 'true');
-        btn.querySelector('svg').classList.add('sync-spinner');
+        btn.querySelector('svg')?.replaceWith(document.createRange().createContextualFragment(REFRESH_ICON(true)));
         try { await refreshThisWeek({ force: true }); } catch (err) { /* the stats stay as they were */ }
         redrawNow();
         // The block was drawn again, so the button is a new one: focus goes back to it (none once his game is final).

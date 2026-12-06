@@ -33,6 +33,7 @@ import { showToast } from '../../shared/ui/toast.js';
 import { rollText } from '../../shared/ui/viewTransition.js';
 import { resolveSeasonRankings, roomsUseSeason, seasonSetFor, seasonStamp } from '../rankings/season.js';
 import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '../rankings/nowAndLater.js';
+import { loadingShape } from '../../shared/ui/statusFeedback.js';
 
     // --- LEAGUE & SYNC LOGIC ---
     export function refreshLeagueDropdown() {
@@ -983,7 +984,7 @@ import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '.
     }
 
     // The Roster tab's Sync button while a sync runs (its own, or S29's automatic one).
-    const ROSTER_SYNC_BUSY_HTML = `<span style="display: flex; align-items: center; justify-content: center; gap: 6px;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sync-spinner"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg> Syncing\u2026</span>`;
+    const ROSTER_SYNC_BUSY_HTML = `<span style="display: flex; align-items: center; justify-content: center; gap: 6px;">${loadingShape(20)} Syncing\u2026</span>`;
 
     // S29's automatic sync after a trade made since the last sync (improvements S29, rounds 6 and 7): the Sync button's
     // own sync, with its spinner and summary, the summary saying why ("Synced for your trade on Sep 8: Added: …"), and

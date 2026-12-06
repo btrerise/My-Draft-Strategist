@@ -7,6 +7,7 @@ import { getActiveLeague } from '../helpers.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
+import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.js';
 
     // --- IMPORT ALL LEAGUES (by username only) ---
     // Pulls every league a Sleeper username belongs to for the current NFL season and syncs
@@ -22,8 +23,12 @@ import { showToast } from '../../shared/ui/toast.js';
             return;
         }
 
-        const origText = btn ? btn.innerText : "";
+        // The whole label, icon included: restoring innerText left the button without its icon after an import.
+        const origHTML = btn ? btn.innerHTML : "";
         if (btn) { btn.innerText = "Finding your leagues…"; btn.disabled = true; btn.style.opacity = "0.7"; }
+        // Material's progress bar under the button (improvements M3): indeterminate while your leagues and the player
+        // file load, then a step per league imported.
+        const progressBar = showProgressUnder(btn, 'Importing your leagues', null, { unit: 'leagues' });
 
         try {
             const userId = (await getSleeperUser(username)).user_id;
@@ -56,10 +61,12 @@ import { showToast } from '../../shared/ui/toast.js';
             let failedLeagueNames = [];
             for (let i = 0; i < leagues.length; i++) {
                 if (btn) btn.innerText = `Syncing ${i + 1}/${leagues.length}…`;
+                setProgress(progressBar, i, leagues.length);
                 const ok = await processSleeperData(username, leagues[i].league_id, null, true, preloaded, true, false, true);
                 if (ok) successCount++;
                 else failedLeagueNames.push(leagues[i].name || leagues[i].league_id);
             }
+            setProgress(progressBar, leagues.length, leagues.length);
 
             // Single write after the loop instead of one localStorage.setItem per league.
             localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
@@ -97,6 +104,7 @@ import { showToast } from '../../shared/ui/toast.js';
             console.error(err);
             showToast(`Could not import leagues:\n${err.message}`, { isError: true });
         } finally {
-            if (btn) { btn.innerText = origText; btn.disabled = false; btn.style.opacity = "1"; }
+            endProgress(progressBar);
+            if (btn) { btn.innerHTML = origHTML; btn.disabled = false; btn.style.opacity = "1"; }
         }
     };

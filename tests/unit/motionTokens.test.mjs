@@ -6,8 +6,9 @@
 //    button-group easing.
 // 2. In the four stylesheets, a transition or animation names its curve and time through a var(--motion-…) token (or
 //    a var() that resolves to one), never a literal cubic-bezier(), ease or time. Allowed literals: `linear` (Material's
-//    linear easing: state layers, discrete visibility flips, a spinner's turn), 0s, the 1 ms view-transition cut (S16),
-//    and the endless "look here" pulses and the spinner listed in ALLOWED_ANIMATIONS.
+//    linear easing: state layers, discrete visibility flips), 0s, the 1 ms view-transition cut (S16),
+//    and the endless "look here" pulses listed in ALLOWED_ANIMATIONS. The loading shape (improvements M3) is on the
+//    tokens like the rest.
 // 3. Media queries use Material 3's window sizes (600, 840) or the few content-sized tweaks in ALLOWED_WIDTHS.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,7 +51,7 @@ test('the motion tokens are Compose\'s Expressive springs, sampled into linear()
 // Endless animations that aren't a change of state: they keep their own rhythm.
 const ALLOWED_ANIMATIONS = [
     /^btn-pulse-anim 2s infinite$/, /^border-pulse-anim 2\.5s infinite$/, /^nav-pulse-anim 2s infinite$/,
-    /^pulse 2s infinite$/, /^spin 1s linear infinite$/, /^spin-reduced 1s var\(--motion-emphasized\) infinite alternate$/,
+    /^pulse 2s infinite$/,
 ];
 
 test('every transition and animation uses the motion tokens', () => {
