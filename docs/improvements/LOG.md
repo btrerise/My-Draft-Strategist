@@ -1790,9 +1790,21 @@ Start and upgrades" (step 8), the facts the tooltips dropped. The shared tooltip
 through `aria-describedby` as one description (the "list of N" announcement is lost). The link opens on tap or click and
 the tooltip stays open while focus is inside it, so a keyboard user can Tab from the (i) into it.
 
+**Keyboard.** `tooltips.js` gained `tt-keep`: a tooltip with a "More in the Guide" link stays open while focus moves from
+its (i) to the link (without it, the tooltip hid in the instant between the two and the link could not take focus; found
+by `tooltips-lists.spec.mjs`). Escape on the link closes it and returns focus to the (i).
+
 **Not changed.** The 52 tooltips of 40 words or fewer; the player-list tooltips (Power Rankings cells, trade lineup tips:
 names, already stacked lines); `title=` attributes (58, the longest 28 words); when and where tooltips open; badges.
-Guide wording that differs from a tooltip (for example the Scoreboard grouping) was left as the Guide has it.
 
-**Left over.** Tooltips I could not reach in the inventory pass (Draft Tracker cards on a synced draft, roster badges,
-League Command Center chips) were read in code and are short; none needed a change. Not tried with a real screen reader.
+**For the owner to decide (Guide/legend wording differs from the tooltips; nothing changed).** No fact conflicts. Guide
+step 8 calls the list itself "Auto-Find" ("Lists the top available players"), while the tooltips and the legend call the
+list Top Available and the scan against your team Auto-Find. Guide step 5 says "Lock foundational starters", the
+tooltip "Lock starters". The legend's "Would Start" line matches the tooltip.
+
+**Tests.** `tooltips-lists.spec.mjs`: lists stay inside their tooltip, lead + at most four bullets, no long prose, the
+Draft Recap shape, the screen-reader description, the link opening the Guide step (every link names a step that exists),
+and the keyboard route. Updated `mls-mvp-lvp`, `mls-root-for`.
+
+**Left over.** Checked in screenshots at 375px (Command Center, Scoreboard, Waiver Wire); not the Draft Recap's. Not tried
+with a real screen reader or on a phone.

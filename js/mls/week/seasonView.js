@@ -310,7 +310,7 @@ export function createSeasonView(host) {
             const tip = `<span class="tt-lead"><strong>Pts added:</strong> his points above a typical start at his position (halfway between its Bust and Boom lines), added up over every league and week you started him: how much he moved your results.</span><ul>
                 <li><strong>Avg pts:</strong> his points per start. Tap a player for the leagues and weeks.</li>
                 <li><strong>MVPs</strong> added points and boomed in a quarter of the weeks; <strong>LVPs</strong> lost points and busted in a quarter (games final).</li>
-                <li><strong>Rock Steady</strong> and <strong>Boom or bust</strong> have their own (i) below.</li>
+                <li><strong>Rock Steady</strong> and <strong>Boom or bust</strong> have their own (i) when they show.</li>
                 <li>A player counts in the weeks he was on your roster. Lines and scale: Advanced Settings (Best Ball: the lineup it picks).</li></ul>${scopeLine}`;
             out.push(strip(r, kind));
             out.push('<div class="mls-season-cols"><section class="mls-season-col" aria-label="MVPs">');

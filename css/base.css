@@ -1420,12 +1420,11 @@ label.toggle-title,
 .tooltip-text li { margin: 2px 0; padding: 0; }
 .tooltip-text li::marker { color: var(--text-muted); }
 /* "More in the Guide" (improvements F19): the one tappable thing in a tooltip. pointer-events: auto because a closed-by-
-   default tooltip ignores the pointer; a keyboard user Tabs from the (i) into it, and focus-within keeps the tooltip open. */
+   default tooltip ignores the pointer; a keyboard user Tabs from the (i) into it, and tt-keep (js/shared/ui/tooltips.js) holds the tooltip open. */
 .tooltip-text .tt-more { display: block; width: fit-content; margin: 0; padding: 6px 0 4px; border: 0; background: none; font: inherit;
     color: var(--primary-green); text-decoration: underline; cursor: pointer; pointer-events: auto; text-align: left; }
 .tooltip-text .tt-more::after { content: none; } /* the site-wide touch-target ::after would poke out of the box and make it scroll */
-.tooltip-text .tt-more:focus-visible { outline: 2px solid var(--primary-green); outline-offset: 2px; border-radius: 2px; }
-.tooltip-icon + .tooltip-text:focus-within {
+.tooltip-text.tt-keep:not(.tt-dismissed) {
     display: block; visibility: visible; opacity: 1; transform: translateY(0);
 }
 
