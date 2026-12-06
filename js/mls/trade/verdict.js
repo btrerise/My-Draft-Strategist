@@ -26,7 +26,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         return priced ? { ...set, data: priced, sfQbPrices: true } : set;
     }
 
-    const YOUR_METHOD = "This value isn't something you entered; it's estimated by converting your ROS rank into a point value on a 0-10,000 scale, weighted so top-ranked players are worth disproportionately more (rank #1 &asymp; 10,000, decaying ~1.8% per rank). This provides a way to compare players on your own board.";
+    const YOUR_METHOD = "This value isn't entered by you: it's estimated from your ROS rank on a 0-10,000 scale that weights top players disproportionately (rank #1 &asymp; 10,000, about 1.8% less per rank), so you can compare players on your own board.";
 
     // --- TRADE FAIRNESS VERDICT(S) ---
     // Returns the verdict banner(s) runScout puts above the Trade Analyzer's player cards, for a trade
@@ -87,7 +87,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         }
         const market = renderTradeVerdict(
             "Market Consensus",
-            "Same estimation method, applied to the market-consensus rank you loaded (Trade Finder section below). This only stores that source's overall rank, not its own internal value points, so this is an estimate of market value - not the source's official number.",
+            "Same estimate, applied to the market-consensus rank you loaded (Trade Finder section below). Only that source's overall rank is stored, not its own value points, so this estimates market value rather than quoting the source's official number.",
             getResults, giveResults, "marketValue", "marketMatched", State.marketRankings.length > 0
         );
         // Both lenses side by side from tablet width up (improvements S19, round 9: stacked, they filled the first
@@ -230,7 +230,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         return `
         <div class="mls-trade-market-strip ${p.verdictClass}" data-trade-market-strip>
             <span class="mls-trade-market-strip-head"><span class="mls-trade-market-strip-label">Market</span>
-                <span class="tooltip-container"><span class="tooltip-icon">i</span><span class="tooltip-text">By Market Consensus: the same estimate applied to the market's ranks (Trade Finder below), for comparison.${totalsWaiver(nums)}</span></span></span>
+                <span class="tooltip-container"><span class="tooltip-icon">i</span><span class="tooltip-text">By Market Consensus: the same estimate, applied to the market's ranks (Trade Finder below), for comparison.${totalsWaiver(nums)}</span></span></span>
             <span class="mls-trade-market-strip-result">${p.verdictText}</span>
             ${p.incomplete ? '' : `<span class="mls-nowrap">${signedPts(nums.diff)} &middot; ${nums.swingPct.toFixed(0)}%</span>`}
             <span class="mls-nowrap">Get ${nums.getTotal.toLocaleString()} &middot; Give ${nums.giveTotal.toLocaleString()}${cardMark(mark)}</span>

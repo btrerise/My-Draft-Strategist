@@ -70,19 +70,12 @@ const isSleeperLeague = (l) => l && l.leagueId && !/^(manual|handoff)_/.test(l.l
 // While it loads, the loading shape takes the arrow's place (improvements M3), at the arrow's size.
 export const REFRESH_ICON = (spin) => spin ? loadingShape(18) : `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg>`;
 // Short labelled lines, not one paragraph (owner, after the Thursday-night pass: on a phone it filled the screen).
-const TOOLTIP = [
-    'Your matchup in every Sleeper league this week, from Sleeper\'s live scores.',
-    '<strong>Record:</strong> how each head-to-head matchup stands, once at least 4 players a side have played. Grouped Paid / Free (mark paid leagues with "$ Paid" under Edit on the Dashboard), Redraft / Dynasty (keeper counts as Redraft) and, for dynasty and keeper, Competing / Rebuilding ("I\'m competing this year", in Settings). A guillotine league has no opponent, so it isn\'t in it.',
-    '<strong>Median:</strong> your record against the league median, in the leagues that play one.',
-    '<strong>Still in play:</strong> the side that\'s behind can still turn it around; your chance to win is the Matchup Simulator\'s (none for Best Ball).',
-    '<strong>Effectively decided:</strong> the side that\'s behind has nobody left, or too little.',
-    // S22 round 6: a Best Ball tile can differ from the Sleeper app during the week (round 5 scores the lineup it would pick).
-    // Kept short (round 8): a closed tooltip still takes up layout, and a longer tip stretched the short pre-kickoff page.
-    '<strong>Best Ball:</strong> scored by the lineup Best Ball would pick from the points so far, so it can differ from the Sleeper app until Sleeper sets it.',
-    // S27: Who to root for's weights, short (see the Best Ball line's note on a closed tooltip's layout).
-    '<strong>Who to root for:</strong> a paid league counts 1.5 times, a close matchup more than a lopsided one, and a player more the bigger his share of his side\'s points still to come.',
-    '<strong>Provisional</strong> until the week\'s last game is final. Tap a league to open its lineup; tap Refresh for the latest.',
-].join('<br><br>');
+const TOOLTIP = `<span class="tt-lead">Your matchup in every Sleeper league this week, from Sleeper's live scores.</span><ul>
+    <li><strong>Record / Median:</strong> how each head-to-head matchup stands (once at least 4 players a side have played), and your record against the league median in the leagues that play one.</li>
+    <li><strong>Still in play:</strong> the side that's behind can still turn it around; your chance to win is the Matchup Simulator's (none for Best Ball). <strong>Effectively decided:</strong> the side that's behind has nobody left, or too little.</li>
+    <li><strong>Who to root for:</strong> a paid league counts 1.5 times, a close matchup more than a lopsided one, and a player more the bigger his share of his side's points still to come.</li>
+    <li><strong>Provisional</strong> until the week's last game is final. Tap a league to open its lineup; tap Refresh for the latest.</li></ul>
+    <button type="button" class="tt-more" data-action="openGuideSection" data-guide="guideScoreboard">More in the Guide</button>`;
 
 // --- What this card last loaded (in memory) ---
 // loads: per week, when it last loaded and which leagues' fetches failed then. chances: the swing matchups' win chances,
@@ -1304,7 +1297,7 @@ function finalHTML(fm, ctx) {
             ${linesHtml}${table}
         </li>`;
     });
-    const how = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">One simulation of ${DEFAULT_RUNS.toLocaleString('en-US')} runs across all your live matchups: each run draws every live player once and scores him in every league he's in, with that league's scoring, so one big night moves all his matchups together.${sl ? STAT_LINES_HOW : ''}</span></span>`;
+    const how = `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text"><span class="tt-lead">One simulation of ${DEFAULT_RUNS.toLocaleString('en-US')} runs across all your live matchups.</span><ul><li>Each run draws every live player once and scores him in every league he's in, with that league's scoring, so one big night moves all his matchups together.</li>${sl ? STAT_LINES_HOW : ''}</ul><button type="button" class="tt-more" data-action="openGuideSection" data-guide="guideScoreboard">More in the Guide</button></span></span>`;
     // How fresh the scores are (round 3): there's no timer, so during the game this says when they were loaded.
     const loadedAt = (view.loads.get(fm.week) || {}).loadedAt;
     // The time only (round 4: a second Refresh beside the header's was one too many).
@@ -1357,7 +1350,7 @@ function statLinesFor(open, res, ctx, week) {
     statLinesMemo = { res, stats, proj: ctx.projections, keys, value };
     return value;
 }
-const STAT_LINES_HOW = ' Under each matchup, the full-game line that flips it for each player, scored with that league\'s own settings, with everyone else at his projection: his box score so far plus the rest of his game shaped like his Sleeper projection, scaled up or down to twice it at most, with no TD, one or two more. Each shows the row for his projected TDs; tap his name for the others. A receiver\'s yards and TDs count for his QB too when both are in the matchup. Kickers and defenses in points.';
+const STAT_LINES_HOW = "<li>Under each matchup, the full-game line that flips it for each player, in that league's own scoring, with everyone else at his projection.</li>";
 
 // When every player in a card swings the same number of your matchups, one line says so under the score (round 5,
 // owner's choice) instead of the same chip on each; with one (this matchup only), nothing.
@@ -1721,13 +1714,17 @@ function recapHTML(m) {
     const scaleLabel = rc.scale ? RECAP_SCALES[rc.scale].label : null;
     // Three short lines (round 10: five paragraphs filled a phone screen).
     const single = rc.leagueCount === 1;
-    const tip = [
-        scaleLabel
-            ? `<strong>${scaleLabel}:</strong> his points this week from Sleeper's stats, the one number Boom and Bust are judged on, the same in every league. <strong>Pts:</strong> what he scored in ${single ? 'your league' : 'your leagues, each in its own scoring'}.`
-            : `<strong>Boomed / Busted:</strong> Sleeper's week stats didn't load, so ${single ? 'your league\'s' : 'each league\'s'} own points are judged. <strong>Pts:</strong> what he scored.`,
-        ...(single ? [] : [`<strong>Own:</strong> of your ${leaguesText(rc.leagueCount)} on Sleeper${offSleeper ? ' (manual ones aren\'t counted)' : ''}, those with him on your roster. <strong>Started:</strong> of those, where you started him (Best Ball: the lineup it would pick so far).`]),
+    const lead = scaleLabel
+        ? `<strong>${scaleLabel}:</strong> his points this week from Sleeper's stats, the one number Boom and Bust are judged on, the same in every league.`
+        : `<strong>Boomed / Busted:</strong> Sleeper's week stats didn't load, so ${single ? 'your league\'s' : 'each league\'s'} own points are judged.`;
+    const items = [
+        scaleLabel ? `<strong>Pts:</strong> what he scored in ${single ? 'your league' : 'your leagues, each in its own scoring'}.` : `<strong>Pts:</strong> what he scored.`,
+        ...(single ? [] : [
+            `<strong>Own:</strong> of your ${leaguesText(rc.leagueCount)} on Sleeper${offSleeper ? ' (manual ones aren\'t counted)' : ''}, those with him on your roster.`,
+            `<strong>Started:</strong> of those, where you started him (Best Ball: the lineup it would pick so far).`]),
         `<strong>MVPs</strong> reached their Boom line, <strong>LVPs</strong> finished under Bust (games over), started either way. Lines${scaleLabel ? ` (${scaleLabel})` : ''}: ${['QB', 'RB', 'WR', 'TE'].map(p => `${p} ${lines[p].boom} / ${lines[p].bust}`).join(', ')}; change them in Advanced Settings. No K or DEF.`,
-    ].join('<br><br>');
+    ];
+    const tip = `<span class="tt-lead">${lead}</span><ul>${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
     parts.push(`<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">MVPs</h4><span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${tip}</span></span></div>`);
     parts.push(rc.mvps.length ? recapTable('mvp', rc.mvps, ctx.week, rc.scale, rc.leagueCount === 1) : `<p class="text-helper">No MVPs${m.final ? '' : ' yet'}: nobody you started has reached his Boom line.</p>`);
     if (rc.partial.length) {
@@ -1998,7 +1995,7 @@ function rootHTML(m) {
             <div id="${finId}" class="mls-root-fin-body"${finOpen ? '' : ' hidden'}>${rootList(finished, `fin:${kind}`, ctx, ROOT_SPOT_ROWS, {})}</div>
         </div>`;
         // Both sides explains its chip and the stake (round 2, owner: "at bare minimum, a tooltip").
-        const tip = kind === 'both' ? `<span class="tooltip-container mls-week-info mls-root-info"><span class="tooltip-icon">i</span><span class="tooltip-text"><strong>3 of 4 yours:</strong> for you in 3 of his matchups, against you in 1. Mostly yours (75%+) puts him in Root for, mostly theirs (25% or less) in Against you.<br><br><strong>Order:</strong> by kickoff while games are left, then paid, close and high-scoring matchups first; tap a player for his stake. "Decided": none of his matchups can change.</span></span>` : '';
+        const tip = kind === 'both' ? `<span class="tooltip-container mls-week-info mls-root-info"><span class="tooltip-icon">i</span><span class="tooltip-text"><span class="tt-lead"><strong>3 of 4 yours:</strong> for you in 3 of his matchups, against you in 1.</span><ul><li>Mostly yours (75%+) puts him in Root for; mostly theirs (25% or less) in Against you.</li><li><strong>Order:</strong> by kickoff while games are left, then paid, close and high-scoring matchups first.</li><li>Tap a player for his stake. "Decided" means none of his matchups can change.</li></ul></span></span>` : '';
         return `<div class="mls-root-group is-${kind}"><h5 class="mls-root-group-title">${ROOT_ICONS[kind]}${title} <span class="mls-root-group-n">${rows.length}</span>${tip}</h5>${rows.length
             ? rootList(rows, `spot:${kind}`, ctx, ROOT_SPOT_ROWS, { dividers: toCome, noTime: toCome })
             : `<p class="mls-root-none">${none}</p>`}${finHTML}</div>`;

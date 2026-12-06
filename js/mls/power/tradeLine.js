@@ -182,7 +182,7 @@ function tradeLineHTML(trade, trades, changesFor, verdict, teams) {
             <div class="${o === 'You' ? 'mls-roster-trade-you' : 'mls-roster-trade-other'}"><dt>${escapeHtml(teamName(o))}</dt><dd>${changesHTML(changesFor(o))}</dd></div>`).join('');
     // A parenthesis never breaks inside (round 5: "(1st →" ended a line on phones).
     const keepTogether = (text) => escapeHtml(text).replace(/\([^)]*\)/g, m => `<span class="mls-roster-trade-nowrap">${m}</span>`);
-    const about = `Your team as it was right before and right after this trade, rebuilt from Sleeper's list of moves, and both ranked by today's rankings (the table's), out of ${teams} teams. Moves since the trade are left out, so "after" can differ from the table above. 1 = strongest.`;
+    const about = `Your team right before and right after this trade, rebuilt from Sleeper's moves and both ranked by today's rankings (the table's), out of ${teams} teams (1 = strongest). Later moves are left out, so "after" can differ from the table above.`;
     return `
         <div class="mls-roster-trade-head">
             <span class="mls-roster-trade-title">${tradeTitle(trade)}</span>

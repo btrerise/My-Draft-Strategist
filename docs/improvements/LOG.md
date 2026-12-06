@@ -122,6 +122,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S47 | LOG.md | S47 — Season and Playoffs MVPs and LVPs
 - F22 | LOG.md | F22 — Switching leagues: only what belongs to the league changes
 - M3 | LOG.md | M3 — Material 3: progress and loading indicators
+- F19 | LOG.md | F19 — Tooltips: shorter, and bullets where they list things
 
 ## F23 — The flash when tapping things on phones
 
@@ -1769,3 +1770,29 @@ removed after), Import All, the Simulator (rising, quarters only), the shape's s
 `mls-trade-picks-market`. Screenshots: none change. Removed two TESTING.md follow-ups M18 had done.
 
 **Left over.** Not tried with a real screen reader (NVDA / VoiceOver); the quarter steps are a guess at calm.
+
+## F19 — Tooltips: shorter, and bullets where they list things
+
+**User-visible.** The long "i" tooltips are shorter: a one-line lead, then up to four bullets where the tooltip lists
+things (settings, columns, labels), or about 40 words of prose for one idea. The three longest (Waiver Wire Assistant
+347 words, League Command Center 320, Scoreboard 217) end with a "More in the Guide" link that opens the matching Guide
+step. Facts are unchanged (SoS 1 = easiest, the Boom and Bust lines, and so on). Draft Recap (MDS) is bullets too.
+
+**Owner's decisions (2026-12-06).** Budget: about 40 words, or a lead line plus up to four bullets; bullets only for
+lists. Long explanations go to the Guide with a link. Then: polish the wording and build without another round.
+
+**What changed.** 74 tooltips found by opening every tab of both apps and T-Score; 22 were over 40 words and were
+rewritten (static ones in `lineup/index.html` and `index.html`; built ones in `js/mls/week/thisWeek.js`, `seasonView.js`,
+`trade/verdict.js`, `power/tradeLine.js`). Shared: `css/base.css` styles `.tt-lead`, `ul`/`li` and `.tt-more`;
+`openGuideSection` (`js/mls/main.js`, `legend.js` `focusGuideSection`) shows the Guide at an id. Guide steps 2, 4, 5, 6,
+8, 9, 10 and the Scoreboard bullet got ids; the Guide gained "Best available" (step 2) and "Top Available" and "Would
+Start and upgrades" (step 8), the facts the tooltips dropped. The shared tooltip needed no JS change: a `<ul>` is read
+through `aria-describedby` as one description (the "list of N" announcement is lost). The link opens on tap or click and
+the tooltip stays open while focus is inside it, so a keyboard user can Tab from the (i) into it.
+
+**Not changed.** The 52 tooltips of 40 words or fewer; the player-list tooltips (Power Rankings cells, trade lineup tips:
+names, already stacked lines); `title=` attributes (58, the longest 28 words); when and where tooltips open; badges.
+Guide wording that differs from a tooltip (for example the Scoreboard grouping) was left as the Guide has it.
+
+**Left over.** Tooltips I could not reach in the inventory pass (Draft Tracker cards on a synced draft, roster badges,
+League Command Center chips) were read in code and are short; none needed a change. Not tried with a real screen reader.

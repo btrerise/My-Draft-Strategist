@@ -1419,6 +1419,21 @@ label.toggle-title,
     display: block; visibility: visible; opacity: 1; transform: translateY(0);
 }
 
+/* Lists inside a tooltip (improvements F19): a one-line lead, then a short <ul> (up to four bullets). The text is read
+   through the trigger's aria-describedby as one description, items in order. */
+.tooltip-text .tt-lead { display: block; }
+.tooltip-text ul { display: block; margin: 4px 0; padding-left: 16px; list-style: disc; }
+.tooltip-text li { margin: 2px 0; padding: 0; }
+.tooltip-text li::marker { color: var(--text-muted); }
+/* "More in the Guide" (improvements F19): the one tappable thing in a tooltip. pointer-events: auto because a closed-by-
+   default tooltip ignores the pointer; a keyboard user Tabs from the (i) into it, and focus-within keeps the tooltip open. */
+.tooltip-text .tt-more { display: inline-block; margin: 4px 0; padding: 0; border: 0; background: none; font: inherit;
+    color: var(--primary-green); text-decoration: underline; cursor: pointer; pointer-events: auto; text-align: left; }
+.tooltip-text .tt-more:focus-visible { outline: 2px solid var(--primary-green); outline-offset: 2px; border-radius: 2px; }
+.tooltip-icon + .tooltip-text:focus-within {
+    display: block; visibility: visible; opacity: 1; transform: translateY(0);
+}
+
 /* Mobile tap-to-toggle class */
 .tooltip-text.mobile-visible {
     display: block;
