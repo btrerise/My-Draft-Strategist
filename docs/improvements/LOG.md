@@ -1797,10 +1797,9 @@ by `tooltips-lists.spec.mjs`). Escape on the link closes it and returns focus to
 **Not changed.** The 52 tooltips of 40 words or fewer; the player-list tooltips (Power Rankings cells, trade lineup tips:
 names, already stacked lines); `title=` attributes (58, the longest 28 words); when and where tooltips open; badges.
 
-**For the owner to decide (Guide/legend wording differs from the tooltips; nothing changed).** No fact conflicts. Guide
-step 8 calls the list itself "Auto-Find" ("Lists the top available players"), while the tooltips and the legend call the
-list Top Available and the scan against your team Auto-Find. Guide step 5 said "Lock foundational starters"; the
-owner had it changed to "Lock starters", as in the tooltip. The legend's "Would Start" line matches the tooltip.
+**Guide wording aligned (owner, 2026-12-06).** No fact conflicts between the Guide, legend and tooltips. Guide step 8 had
+called the list "Auto-Find"; it now has Top Available (the list) and Auto-Find (the scan, with Show Top and Only
+Would-Starts), as the tooltips and legend do. Step 5 says "Lock starters", as the tooltip does.
 
 **Tests.** `tooltips-lists.spec.mjs`: lists stay inside their tooltip, lead + at most four bullets, no long prose, the
 Draft Recap shape, the screen-reader description, the link opening the Guide step (every link names a step that exists),
