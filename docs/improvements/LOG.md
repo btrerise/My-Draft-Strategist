@@ -1799,8 +1799,8 @@ names, already stacked lines); `title=` attributes (58, the longest 28 words); w
 
 **For the owner to decide (Guide/legend wording differs from the tooltips; nothing changed).** No fact conflicts. Guide
 step 8 calls the list itself "Auto-Find" ("Lists the top available players"), while the tooltips and the legend call the
-list Top Available and the scan against your team Auto-Find. Guide step 5 says "Lock foundational starters", the
-tooltip "Lock starters". The legend's "Would Start" line matches the tooltip.
+list Top Available and the scan against your team Auto-Find. Guide step 5 said "Lock foundational starters"; the
+owner had it changed to "Lock starters", as in the tooltip. The legend's "Would Start" line matches the tooltip.
 
 **Tests.** `tooltips-lists.spec.mjs`: lists stay inside their tooltip, lead + at most four bullets, no long prose, the
 Draft Recap shape, the screen-reader description, the link opening the Guide step (every link names a step that exists),

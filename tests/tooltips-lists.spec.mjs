@@ -102,6 +102,20 @@ test.describe('Tooltip lists and budget', () => {
         await expectClean(page, state);
     });
 
+    test('mouse: the link can be reached from the (i) and opens the Guide step', async ({ page }) => {
+        test.skip(test.info().project.name === 'phone', 'hover only');
+        const state = await openApp(page, '/lineup/');
+        await seedMls(page);
+        await showTab(page, 'setup');
+        const icon = page.locator('#dashboardCommandCenter .card-header .tooltip-icon');
+        const more = page.locator('#dashboardCommandCenter .card-header .tt-more');
+        await icon.hover();
+        await expect(more).toBeVisible();
+        await more.click(); // the pointer crosses the gap under the (i) on its way; the tooltip lingers
+        await expect(page.locator('#guideCommand')).toBeFocused();
+        await expectClean(page, state);
+    });
+
     test('keyboard: Tab from the (i) reaches the link and keeps the tooltip open', async ({ page }) => {
         test.skip(test.info().project.name === 'phone', 'keyboard only');
         const state = await openApp(page, '/lineup/');
