@@ -164,10 +164,11 @@ test.describe('Scoreboard: who to root for', () => {
         expect(heights).toHaveLength(1);
         // The (i) beside Both sides explains the chip, the stake and the 75% / 25% lines.
         const tip = group(page, 'both').locator('.mls-root-group-title .tooltip-text');
-        // Two short lines (round 8).
+        // A lead line and three bullets (round 8, then F19).
         await expect(tip).toContainText('for you in 3 of his matchups, against you in 1');
         await expect(tip).toContainText('75%+');
-        expect((await tip.evaluate(t => t.innerHTML)).split('<br><br>')).toHaveLength(2);
+        await expect(tip.locator(':scope > .tt-lead')).toHaveCount(1);
+        await expect(tip.locator(':scope > ul > li')).toHaveCount(3);
         await expect(allen.locator('.mls-root-meta')).toHaveText('BUF @ BAL · Final');
         await allen.locator('.mls-root-player').click();
         const detail = allen.locator('.mls-root-detail');

@@ -229,3 +229,14 @@ export function openBadgeLegendSheet(opener, openGuide) {
         footer: { label: 'Open the Guide', icon: GUIDE_ICON, onClick: openGuide },
     });
 }
+
+// A tooltip's "More in the Guide" link (improvements F19): shows the Guide tab and scrolls to the step or paragraph
+// whose id the link names (data-guide), then focuses it (those headings carry tabindex="-1").
+export function focusGuideSection(id) {
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    renderBadgeLegend();
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    target.focus({ preventScroll: true });
+}

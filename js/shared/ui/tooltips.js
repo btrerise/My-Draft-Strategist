@@ -198,6 +198,16 @@
       e.stopPropagation();
       toggle(trigger);
     } else if (e.key === 'Escape') {
+      // Focus is on a "More in the Guide" link inside a kept-open tooltip: close it and go back to its (i) (improvements F19).
+      const kept = e.target.closest && e.target.closest('.tooltip-text.tt-keep');
+      if (kept) {
+        const back = kept.previousElementSibling && kept.previousElementSibling.matches(TRIGGER) ? kept.previousElementSibling : kept.parentElement.closest(TRIGGER);
+        kept.classList.remove('tt-keep');
+        kept.classList.add('tt-dismissed');
+        if (back) back.focus();
+        e.stopPropagation();
+        return;
+      }
       const lingering = document.querySelector('.tooltip-text.tt-linger');
       endLinger(null);
       const open = document.querySelectorAll('.tooltip-text.mobile-visible');
@@ -221,14 +231,29 @@
     tipsOf(e.target).forEach(place);
   }, true);
   document.addEventListener('focusin', e => {
-    if (e.target.matches && e.target.matches(TRIGGER)) { endLinger(null); place(textFor(e.target)); }
+    if (e.target.matches && e.target.matches(TRIGGER)) {
+      endLinger(null);
+      const text = textFor(e.target);
+      place(text);
+      // A tooltip with a link (improvements F19): moving focus from the (i) into the link would hide the tooltip in the
+      // instant between the two, and the link couldn't take focus. tt-keep holds it open until focus leaves both.
+      if (text && text.querySelector('.tt-more') && e.target.matches(':focus-visible')) text.classList.add('tt-keep');
+    }
   }, true);
 
   // Leaving a trigger resets it, so the next visit (focus or tap) starts from "closed".
   document.addEventListener('focusout', e => {
+    const kept = e.target.closest && e.target.closest('.tooltip-text.tt-keep');
+    if (kept) { // leaving the link: kept open only while focus goes back to the (i)
+      const to = e.relatedTarget;
+      if (!to || (!kept.contains(to) && to !== kept.previousElementSibling && !(kept.parentElement && to === kept.parentElement.closest(TRIGGER)))) kept.classList.remove('tt-keep');
+      return;
+    }
     if (!e.target.matches || !e.target.matches(TRIGGER)) return;
     const text = textFor(e.target);
-    if (text) text.classList.remove('tt-dismissed', 'mobile-visible');
+    if (!text) return;
+    if (e.relatedTarget && text.classList.contains('tt-keep') && text.contains(e.relatedTarget)) return; // into its link
+    text.classList.remove('tt-dismissed', 'mobile-visible', 'tt-keep');
   });
 
   const start = () => {
