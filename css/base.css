@@ -1876,7 +1876,7 @@ label.toggle-title,
 .guide-toc-list a {
     display: flex;
     gap: var(--space-3);
-    min-height: 44px;
+    min-height: 49px; /* touching rows: a 48px square centred on a row reaches the next row's first pixel (tests/touch-targets.spec.mjs) */
     padding: var(--space-2) 0;
     box-sizing: border-box;
     align-items: center;
@@ -1912,7 +1912,7 @@ label.toggle-title,
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-height: 44px;
+    min-height: 48px;
     margin: var(--space-1) 0 0 2.2rem;
     color: var(--text-muted);
     font-size: 0.85rem;
