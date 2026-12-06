@@ -1848,5 +1848,4 @@ section 2).
 `mls-league-guide-part1..3`; phone `mds-empty-guide-part1..2`, `mls-league-guide-part1..5`. CI re-took them (round 1) and again after round 2 (six rows, no focus box). All differ because the
 Guide has a contents (and Lineup's, a Settings section and the paragraph gap).
 
-**Left over.** F19 (not merged when this was written) adds ids on Lineup's step headings; the helper only sets
-`tabindex`, so they don't clash, but check the rebase. Draft's Guide mentions the Settings page nowhere by name.
+**Left over.** F19 merged first; its heading ids and my contents coexist (merged, specs pass). Draft's Guide mentions the Settings page nowhere by name.
