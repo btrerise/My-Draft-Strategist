@@ -1912,7 +1912,7 @@ bench-vs-starter on the same shape; S55's live week aligned now (option B).
 
 **Why not lognormal** (`simulator-backtest/shapes.mjs`, owner's backup, weeks 2-12, 3,925 player-weeks). Weeks under a
 quarter of projection: seen 11.5%, normal 10.4%, lognormal 3.4%, ex-Gaussian 9.1%. 2+ spreads over: 6.9 / 2.3 / 4.2 /
-3.6%. Per-player log score 3.504 / 3.767 / 3.464. Same-position "A beats B" Brier 0.2211 / 0.2237 / 0.2214. Boom/Bust
+3.6%. Same-position "A beats B" Brier 0.2211 / 0.2237 / 0.2214. Boom/Bust
 Brier 1.283 / 1.270 / 1.275. Student-t did worse. b = 0.7 picked from 0.5-0.8 on the same data.
 
 **Before → after (app worker).** Kickoff Brier 0.1840 → 0.1842, calibration bins unchanged (chart not redrawn). Sunday
@@ -1921,12 +1921,10 @@ evening 0.105 → 0.105, wrong 99% calls 2 → 1. Monday 0.0411 → 0.0410, log 
 
 **S55 (`playoffStrength.js` `liveDraws`, `playoffs.js` `week.live`).** The week being played: final points fixed,
 each starter still to play drawn as the Simulator draws him (canSimulate's rule, spreads from his past weeks via
-`liveHistory`, only for players still to play, stacks), plus the lasting miss × share. Was one normal per team (40%
-spreads ×1.5). `s55-live.mjs`: Brier better at every checkpoint (Monday 0.0420 → 0.0410, log loss 0.145 → 0.135, wrong
-99% calls 3 → 1). Cost: a 12-team league with 9 starters each left (Thursday night) 34 → 82 ms on a fast machine
-(Chromium, CPU slowed 4x, 12 teams, 3 weeks left, a league: 139 ms before; Thursday night 401, Sunday morning 288,
-Sunday evening 187, Monday 167; 18 leagues +4.7 s on Thursday, off the main thread, views update as leagues finish).
-Other weeks unchanged. `getProbabilityBeats` sums 500 steps (2,000: ≤ 0.2 points different, 4x slower).
+`liveHistory`, only for players still to play, stacks), plus the lasting miss × share. `s55-live.mjs`: Brier better at every checkpoint (Monday 0.0420 → 0.0410, log loss 0.145 → 0.135, wrong
+99% calls 3 → 1). Cap (owner's choice): each team's 3 widest spreads drawn (`LIVE_DRAWN`), the rest one normal: same
+scores in `s55-live.mjs`. Chromium, CPU 4x slowed, 12 teams: ~135-155 ms a league before, ~200-300 ms during the week
+(uncapped Thursday: 401), so 18 leagues +1.5-2.5 s, off the main thread. Other weeks unchanged. `getProbabilityBeats` sums 500 steps (2,000: ≤ 0.2 points different, 4x slower).
 
 **User-visible.** Monday-night and Sunday-evening chances (Simulator, This week, Final Window, playoff odds) stop reading
 99.9% when one big game can flip it; a kicker or WR can still dud. Boom/Bust from the model moves a few points (WR 15±6:
@@ -1935,7 +1933,8 @@ bust 10.6 → 8.5, boom 20.2 → 18); bench-vs-starter a point or so. Screenshot
 **Tests.** `scoreShape.test.mjs` (new); pinned numbers re-taken, old ones in comments; fixtures that were just
 "settled" moved off the 0.5% line.
 
-**Left over.** Q4d (shrinking single-player spreads) is where low-spread players' fat tails both ways come from (seen:
+**Left over.** New card (owner): the Simulator's player ranges as the 16th-84th percentiles of the curve (today
+mean ± spread, symmetric).  Q4d (shrinking single-player spreads) is where low-spread players' fat tails both ways come from (seen:
 28% of weeks under mean − 1.5 sd for players with spread under 35% of projection); "A beats B" stays a little
 over-sure at 80%+ (said 86, won 81) on any shape until then.
 

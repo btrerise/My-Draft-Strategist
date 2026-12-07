@@ -13,6 +13,8 @@
 import { SKEW_SHARE, scoreShape } from './stats.js';
 
 const SKEW_A = Math.sqrt(1 - SKEW_SHARE * SKEW_SHARE);
+// How many of a team's players still to play are drawn one by one in the week being played (the rest: one normal).
+export const LIVE_DRAWN = 3;
 
 // A team's place in the standings: a tie counts as half a win (as scoreboard.js's seasonRecord orders them).
 const winScore = (t) => (Number(t.w) || 0) + (Number(t.t) || 0) / 2;
@@ -135,9 +137,23 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
         live: teams.map(t => {
             const d = w.live && w.live[t.rid];
             if (!d) return null;
-            const list = (d.draws || []).map(x => ({ ...scoreShape(x), stack: Number.isInteger(x.stack) ? x.stack : -1 }));
             const rho = Number(d.rho) || 0;
+            // The cap (Q4a, owner's choice): the LIVE_DRAWN widest spreads drawn one by one, the rest folded into one
+            // normal (their means, and their spreads with any stack links among them). Many players left add up to a
+            // near-normal total anyway, so only the late week's last few need their own skewed draws.
+            const all = (d.draws || []).map(x => ({ ...scoreShape(x), stack: Number.isInteger(x.stack) ? x.stack : -1 }));
+            const order = all.map((x, k) => k).sort((p, q) => (all[q].stdDev || 0) - (all[p].stdDev || 0));
+            const list = order.slice(0, LIVE_DRAWN).map(k => all[k]);
+            const rest = order.slice(LIVE_DRAWN).map(k => all[k]);
+            let restMean = 0, restVar = 0;
+            rest.forEach((x, k) => {
+                restMean += x.kind === 'fixed' ? x.value : x.mean;
+                const sx = x.kind === 'fixed' ? 0 : x.stdDev;
+                restVar += sx * sx;
+                for (let m = k + 1; m < rest.length; m++) if (x.stack >= 0 && rest[m].stack === x.stack) restVar += 2 * rho * sx * (rest[m].stdDev || 0);
+            });
             return {
+                restMean, restSd: Math.sqrt(restVar),
                 fixed: Number(d.fixed) || 0,
                 mean: Float64Array.from(list, x => (x.kind === 'fixed' ? x.value : x.mean)),
                 sd: Float64Array.from(list, x => (x.kind === 'fixed' ? 0 : x.stdDev)),
@@ -153,7 +169,7 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
     // arithmetic inlined (a Thursday night is about 100 draws a run in a 12-team league).
     const liveScore = (L) => {
         for (let k = 0; k < L.shared.length; k++) L.shared[k] = normal();
-        let t = L.fixed;
+        let t = L.fixed + L.restMean + (L.restSd > 0 ? L.restSd * normal() : 0);
         for (let k = 0; k < L.mean.length; k++) {
             const sk = L.stack[k];
             let z = sk >= 0 ? L.a * L.shared[sk] + L.b * normal() : normal();
