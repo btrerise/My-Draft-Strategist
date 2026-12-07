@@ -250,6 +250,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Late-week chances allow for one big game.** Each player's simulated score now has room for a breakout week (and
+  still for a dud) instead of a symmetric bell curve. On Sunday evening and Monday night, when one or two players are
+  left, the Simulator, This week's chances, the Final Window and the playoff chances no longer read 99.9% when a single
+  big game can still flip a matchup. Boom/Bust and "bench beats starter" use the same curve, so those percentages move a
+  few points (fewer busts for solid starters, a little more boom for low projections). Chances before kickoff barely
+  change.
 - **A starter with no game history now counts in the Simulator.** A rookie, a call-up or a player back from a lost season used to be left out (counted as 0 points) in the Matchup Simulator and in This week's chances; now he counts at Sleeper's projection with a wide range, as the Final Window already did. The "excluded from the simulation" note names only players with neither history nor a projection, and bench and waiver comparisons include them too.
 - **The Guide has a table of contents.** A list of its sections at the top, each tapping to its section (focus moves to
   its heading), and a "Back to contents" link after each section (on a phone the list shows six rows, with "Show all" for the rest; on a tablet it is two columns). On a computer the list stays beside the Guide and marks the

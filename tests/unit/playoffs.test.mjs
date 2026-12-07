@@ -5,7 +5,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { applyFinals, bracketOrder, byeCount, playoffCertainty, simulatePlayoffs } from '../../js/mls/sim/playoffs.js';
-import { LASTING_SD, PF_SPREAD_CV, QB_STACK_CORRELATION, WEEKLY_SPREAD_SCALE, liveStrength, pointsForStrength, projectedStrength } from '../../js/mls/sim/playoffStrength.js';
+import { LASTING_SD, PF_SPREAD_CV, QB_STACK_CORRELATION, WEEKLY_SPREAD_SCALE, liveDraws, pointsForStrength, projectedStrength } from '../../js/mls/sim/playoffStrength.js';
 import { MAX_WEEKS_LEFT, pairsFrom, playoffDataFrom } from '../../js/mls/leagues/playoffData.js';
 
 // A seeded generator, so the numbers are the same on every run.
@@ -190,18 +190,46 @@ describe('finished weeks the records don\'t have yet (round 9)', () => {
 });
 
 describe('live scores (round 4)', () => {
-    test('final, in progress, not started, and out', () => {
-        const [mean, sd, share] = liveStrength([
-            { id: 'a', actual: 20, shareLeft: 0, projected: 15 },          // final: 20, no spread
-            { id: 'b', actual: 6, shareLeft: 0.5, projected: 12 },         // half his game left: 6 + 6
-            { id: 'c', actual: null, shareLeft: 0, projected: 10 },        // not started: his projection
+    // Q4a: each starter as the Simulator counts and draws him (the team's one normal before).
+    test('final, in progress, not started, and out: points in, and a draw per player still to play', () => {
+        const hist = { b: [8, 14, 12, 10], c: [6, 12, 9, 13], e: [5, 9, 7] };
+        const d = liveDraws([
+            { id: 'a', actual: 20, shareLeft: 0, projected: 15 },          // final: 20, fixed
+            { id: 'b', actual: 6, shareLeft: 0.5, projected: 12 },         // half his game left: 6 + 6, never under 6
+            { id: 'c', actual: null, shareLeft: 0, projected: 10 },        // not started: his projection, his own spread
             { id: 'd', actual: null, shareLeft: 0, projected: 9, excluded: true }, // Out: left out
-        ]);
-        assert.equal(mean, 42);
-        assert.ok(sd > 0);
+            { id: 'e', actual: null, shareLeft: 0, projected: null },      // no projection: his average, as the Simulator
+            { id: 'f', actual: null, shareLeft: 0, projected: null },      // nothing at all: left out (canSimulate)
+        ], { historyOf: (id) => hist[id] || [] });
+        assert.equal(d.fixed, 20);
+        assert.deepEqual(d.draws.map(x => [x.mean, x.floorAt]), [[12, 6], [10, undefined], [7, undefined]]);
+        assert.ok(d.draws.every(x => x.stdDev > 0));
+        // c's spread is his own past weeks' (sample sd of 6, 12, 9, 13: 3.16), not 40% of his projection.
+        assert.equal(d.draws[1].stdDev, 3.16);
         // Of 37 projected points, 6 (half of b) + 10 (c) are still to play.
-        assert.ok(Math.abs(share - 16 / 37) < 1e-9);
-        assert.deepEqual(liveStrength([{ id: 'a', actual: 20, shareLeft: 0, projected: 15 }]), [20, 0, 0]);
+        assert.ok(Math.abs(d.share - 16 / 37) < 1e-9);
+        assert.deepEqual(liveDraws([{ id: 'a', actual: 20, shareLeft: 0, projected: 15 }]), { fixed: 20, stacks: 0, rho: QB_STACK_CORRELATION, share: 0, draws: [] });
+    });
+    test('a QB and his own receivers still to play share a stack; one already final does not', () => {
+        const posOf = (id) => ({ q: 'QB', w: 'WR', t: 'TE', r: 'RB', x: 'WR' }[id]);
+        const teamOf = (id) => (id === 'x' ? 'MIA' : 'BUF');
+        const d = liveDraws(['q', 'w', 't', 'r', 'x'].map(id => ({ id, actual: null, projected: 10 })), { posOf, teamOf });
+        assert.equal(d.stacks, 1);
+        assert.deepEqual(d.draws.map(x => x.stack), [0, 0, 0, -1, -1]);
+        const done = liveDraws([{ id: 'q', actual: 25, projected: 18 }, { id: 'w', actual: null, projected: 10 }], { posOf, teamOf });
+        assert.deepEqual([done.stacks, done.draws[0].stack], [0, -1]);
+    });
+    test('the week\'s last game: one receiver left 12 behind is a long shot, not a lock (Q4a)', () => {
+        // Team 1 has 110 in; team 2 has 98 and one WR left, projected 8.3 with a narrow 1.3 spread. Twelve more from
+        // him is a big game: the team's normal said essentially never; drawn as the Simulator draws him, rarely.
+        const teams = [{ rid: 1, w: 6, l: 6, t: 0, pf: 1000 }, { rid: 2, w: 6, l: 6, t: 0, pf: 1000 }];
+        const live = { 1: { fixed: 110, draws: [], stacks: 0, rho: 0.35, share: 0 }, 2: { fixed: 98, draws: [{ mean: 8.3, stdDev: 1.3, stack: -1 }], stacks: 0, rho: 0.35, share: 0.06 } };
+        const weeks = [{ games: [[1, 2]], strength: { 1: [110, 0], 2: [106.3, 0] }, share: { 1: 0, 2: 0.06 }, live }];
+        const out = simulatePlayoffs({ teams, weeks, playoffTeams: 1, runs: 40000, random: seeded(5) });
+        assert.ok(out.odds[2].playoff > 0.0005 && out.odds[2].playoff < 0.01, `team 2: ${out.odds[2].playoff}`);
+        // Every draw at least his points so far: a final team never loses points.
+        const certain = simulatePlayoffs({ teams, weeks: [{ ...weeks[0], live: { 1: live[1], 2: { ...live[2], fixed: 120, draws: [{ mean: 2, stdDev: 3, floorAt: 0, stack: -1 }] } } }], playoffTeams: 1, runs: 2000, random: seeded(5) });
+        assert.equal(certain.odds[2].playoff, 1);
     });
     test('a finished week decides its games, the lasting miss doesn\'t reach it', () => {
         const teams = [{ rid: 1, w: 5, l: 5, t: 0, pf: 1000 }, { rid: 2, w: 5, l: 5, t: 0, pf: 1200 }];

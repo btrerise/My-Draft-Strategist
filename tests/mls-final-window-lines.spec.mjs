@@ -15,10 +15,12 @@ const SUNDAY_NIGHT = new Date('2026-09-20T23:30:00Z'); // 7:30 PM ET Sunday, bef
 const BUTKER = '5095';
 const JEFFERSON = '6794';
 const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
-const benchButker = (name) => JSON.stringify(JSON.parse(fixture(name)).map(e => {
+// lead: the opponent's extra points (roster 2), as mls-final-window.spec.mjs's.
+const benchButker = (name, lead = 0) => JSON.stringify(JSON.parse(fixture(name)).map(e => {
     const pts = (e.players_points || {})[BUTKER];
     if (typeof pts !== 'number') return e;
-    return { ...e, points: Math.round((e.points - pts) * 100) / 100, players_points: { ...e.players_points, [BUTKER]: 0 } };
+    const extra = e.roster_id === 2 ? lead : 0;
+    return { ...e, points: Math.round((e.points - pts + extra) * 100) / 100, players_points: { ...e.players_points, [BUTKER]: 0 } };
 }));
 const GAMES = [['BUF', 'BAL'], ['CIN', 'DAL'], ['LV', 'ATL'], ['DET', 'NYG'], ['HOU', 'PHI'], ['KC', 'DEN'], ['MIN', 'CHI']];
 // live: MIN @ CHI under way. sunday: Sunday night, MIN @ CHI on SNF and KC @ DEN on Monday.
@@ -60,7 +62,7 @@ async function setup(page, when, { failStats = false, sundayBestBall = false } =
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}$`), route => route.fulfill({ json: sundayBestBall ? (l => ({ ...l, settings: { ...l.settings, best_ball: 1 } }))(withScoring('league3.json', { rec: 0.5 })) : withScoring('league3.json', { rec: 0.5 }) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: sundayBestBall ? dropButker('league-matchups-live.json') : benchButker('league-matchups-live.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: sundayBestBall ? dropButker('league2-matchups.json') : benchButker('league2-matchups.json') }));
-    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: benchButker('league3-matchups.json') }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: benchButker('league3-matchups.json', when === LIVE ? -6 : 0) }));
     await page.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/2$/, route => route.fulfill({ json: projections() }));
     // This week's box score: Jefferson has 3 catches for 40 yards in the 3rd quarter.
     await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/2$/, route => (failStats
@@ -173,6 +175,9 @@ test.describe('Final Window: Optimal stat lines', () => {
         await expectClean(page, state);
     });
 
+    // Third Fixture League 4 up here rather than 2 down (Q4a): from 2 down, Jefferson half through his game had to
+    // outscore Butker by 2 more, which needs a kicker's dud under 2 points: 0.9% on the normal curve, under the 0.5%
+    // "settled" line on the skewed one, so with nothing at stake the window had no lines to show.
     test('Mid-game: his box score so far is part of the line', async ({ page }) => {
         const state = await setup(page, LIVE);
         const line = section(page).locator('.mls-fw-lines .mls-fw-sl-line').filter({ hasText: 'Justin Jefferson' }).first();

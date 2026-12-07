@@ -126,6 +126,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F19 | LOG.md | F19 — Tooltips: shorter, and bullets where they list things
 - G1 | LOG.md | G1 — The Guide: a table of contents in both apps, its phone screenshot whole again
 - Q4c | LOG.md | Q4c — Simulator: starters with no game history count at their projection
+- Q4a | LOG.md | Q4a — Simulator: fat-tailed player draws, so late-week 'sure things' are honest
 
 ## F23 — The flash when tapping things on phones
 
@@ -1897,3 +1898,43 @@ use the same rule the script simulates.
 
 **Left over.** None. Player lookup's "doesn't have enough game history" message and the waiver-status wording in
 `sim/ui.js` (still true for players with no projection) are unchanged.
+
+## Q4a — Simulator: fat-tailed player draws, so late-week 'sure things' are honest
+
+**What changed.** One score shape in `sim/stats.js` (`scoreShape`, `drawScore`, `scoreCDF`, `scoreQuantile`): an
+ex-Gaussian with the profile's mean and spread, `mean + sd*(a*Z + b*(E-1))`, b = `SKEW_SHARE` 0.7, clipped at the floor
+as before; a mean at or under the floor keeps the normal draw. Used by `worker.js` (its own copy; `scoreShape.test.mjs`
+checks they agree), Boom/Bust's model tiers, `getProbabilityBeats` (grid sum, both ways), the Final Window
+(`lastWindow.js`: draws, and "Big night" as the 90th percentile) and S55's week being played (below).
+
+**Owner's decisions.** Ex-Gaussian (over lognormal, the first choice, after the player-level check below); Boom/Bust and
+bench-vs-starter on the same shape; S55's live week aligned now (option B).
+
+**Why not lognormal** (`simulator-backtest/shapes.mjs`, owner's backup, weeks 2-12, 3,925 player-weeks). Weeks under a
+quarter of projection: seen 11.5%, normal 10.4%, lognormal 3.4%, ex-Gaussian 9.1%. 2+ spreads over: 6.9 / 2.3 / 4.2 /
+3.6%. Per-player log score 3.504 / 3.767 / 3.464. Same-position "A beats B" Brier 0.2211 / 0.2237 / 0.2214. Boom/Bust
+Brier (8 lines) 1.283 / 1.270 / 1.275. Student-t and the measured misses did worse. b = 0.7 picked from 0.5-0.8 on the
+same data.
+
+**Before → after (app worker).** Kickoff Brier 0.1840 → 0.1842, calibration bins unchanged (chart not redrawn). Sunday
+evening 0.105 → 0.105, wrong 99% calls 2 → 1. Monday 0.0411 → 0.0410, log loss 0.144 → 0.136, wrong 99% calls 4 of
+598 → 0 of 578.
+
+**S55 (`playoffStrength.js` `liveDraws`, `playoffs.js` `week.live`).** The week being played: final points fixed,
+each starter still to play drawn as the Simulator draws him (canSimulate's rule, spreads from his past weeks via
+`liveHistory`, only for players still to play, stacks), plus the lasting miss × share. Was one normal per team (40%
+spreads ×1.5). `s55-live.mjs`: Brier better at every checkpoint (Monday 0.0420 → 0.0410, log loss 0.145 → 0.135, wrong
+99% calls 3 → 1). Cost: a 12-team league with 9 starters each left (Thursday night) 34 → 82 ms on a fast machine
+(about +0.15 s a league on a slow phone); Sunday evening 44 ms; Monday as before. Other weeks unchanged.
+
+**User-visible.** Monday-night and Sunday-evening chances (Simulator, This week, Final Window, playoff odds) stop reading
+99.9% when one big game can flip it; a kicker or WR can still dud. Boom/Bust from the model moves a few points (WR 15±6:
+bust 10.6 → 8.5, boom 20.2 → 18); bench-vs-starter a point or so. Screenshots unchanged (fixtures show none of these).
+
+**Tests.** `scoreShape.test.mjs` (new); pinned numbers re-taken with the old ones in comments. Fixtures that used
+Jefferson at 8.3 as "settled" use 6 (`mls-this-week`, `mls-mvp-lvp`); `mls-final-window(-lines)`' mid-game cases start 4 up (at 2 down they sat on the "settled" line and flickered).
+
+**Left over.** Q4d (shrinking single-player spreads) is where low-spread players' fat tails both ways come from (seen:
+28% of weeks under mean − 1.5 sd for players with spread under 35% of projection); "A beats B" stays a little
+over-sure at 80%+ (said 86, won 81) on any shape until then.
+

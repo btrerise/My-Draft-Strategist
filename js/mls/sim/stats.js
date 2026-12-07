@@ -76,42 +76,68 @@ export function inverseStandardNormalCDF(u) {
 // --- THE SHAPE OF ONE PLAYER'S SCORE (improvements Q4a) ---
 // Real weekly scores have a fat right tail: Q4's backtest (docs/improvements/simulator.md) saw 3+ spreads over
 // projection 2.65% of the time, where a normal curve allows 0.13%, so late in the week, with one or two players left,
-// a normal draw was too sure (4 of 598 Monday "99%" calls lost). Each player is now his floor (0, or his points so far
-// mid-game) plus a lognormal for the rest, with the same mean and spread as before: 0 of 569 wrong, kickoff numbers
-// unchanged (owner's choice, 2026-12-07, over a gamma). A player whose mean isn't above his floor (a projection of 0 or
-// less) keeps the old normal draw, clipped at the floor. sim/worker.js keeps its own copy of the draw (a classic
-// worker can't import); tests/unit/scoreShape.test.mjs checks the two agree.
+// a normal draw was too sure (4 of 598 Monday "99%" calls lost). Each player's score is now an ex-Gaussian with the
+// same mean and spread as before: mean + stdDev * (a*Z + b*(E - 1)), Z a standard normal, E an exponential with mean 1,
+// b = SKEW_SHARE and a = sqrt(1 - b^2), clipped at his floor (0, or his points so far mid-game) as before. The normal
+// part keeps the left tail real (a week under a quarter of the projection: 11.5% seen, 9.1% here, 10.4% normal); the
+// exponential part is the big game. Backtest (owner's 13 leagues, weeks 2-12 of 2026): Monday's wrong "99%" calls
+// 4 -> 0, kickoff unchanged, each player's own score predicted better than the normal (or a lognormal, the first
+// choice, which lost the left tail). Owner's choice, 2026-12-07. A player whose mean isn't above his floor (a
+// projection of 0 or less) keeps the old normal draw. sim/worker.js keeps its own copy of the draw (a classic worker
+// can't import); tests/unit/scoreShape.test.mjs checks the two agree.
+export const SKEW_SHARE = 0.7;
+const SKEW_A = Math.sqrt(1 - SKEW_SHARE * SKEW_SHARE);
+
+// log P(Z <= w) with good relative accuracy far into the tails (Numerical Recipes' erfc, fractional error < 1.2e-7):
+// the ex-Gaussian's CDF multiplies a large exponential by a tiny normal tail, where the A&S erf above loses its digits.
+function logNormalCDF(w) {
+    const z = Math.abs(w) / Math.SQRT2, t = 1 / (1 + 0.5 * z);
+    const logErfc = Math.log(t) - z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806
+        + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))));
+    return w <= 0 ? Math.log(0.5) + logErfc : Math.log1p(-0.5 * Math.exp(logErfc));
+}
 
 /**
- * profile: { mean, stdDev, floorAt? } -> { kind: 'fixed' | 'lognormal' | 'normal', floor, ... }.
- * lognormal: score = floor + exp(mu + sigma * Z); normal: score = max(floor, mean + stdDev * Z).
+ * profile: { mean, stdDev, floorAt? } -> { kind: 'fixed' | 'exgauss' | 'normal', floor, mean, stdDev }.
+ * exgauss: score = max(floor, mean + stdDev * (a*Z + b*(E - 1))); normal: score = max(floor, mean + stdDev * Z).
  */
 export function scoreShape({ mean, stdDev, floorAt } = {}) {
     const floor = typeof floorAt === 'number' ? floorAt : 0;
     if (!(stdDev > 0)) return { kind: 'fixed', value: mean };
-    const rest = mean - floor;
-    if (!(rest > 0)) return { kind: 'normal', floor, mean, stdDev };
-    const s2 = Math.log(1 + (stdDev / rest) ** 2);
-    return { kind: 'lognormal', floor, mu: Math.log(rest) - s2 / 2, sigma: Math.sqrt(s2) };
+    return { kind: mean > floor ? 'exgauss' : 'normal', floor, mean, stdDev };
 }
 
-/** One score from a shape, given a standard normal z (the worker's draw, for tests and the Final Window). */
-export function drawScore(shape, z) {
+/** One score from a shape, given a standard normal z and an exponential e (mean 1; the normal shape ignores it). */
+export function drawScore(shape, z, e = 1) {
     if (shape.kind === 'fixed') return shape.value;
-    if (shape.kind === 'lognormal') return shape.floor + Math.exp(shape.mu + shape.sigma * z);
-    return Math.max(shape.floor, shape.mean + shape.stdDev * z);
+    const x = shape.kind === 'exgauss' ? SKEW_A * z + SKEW_SHARE * (e - 1) : z;
+    return Math.max(shape.floor, shape.mean + shape.stdDev * x);
 }
 
 /** P(score <= x). */
 export function scoreCDF(shape, x) {
     if (shape.kind === 'fixed') return x >= shape.value ? 1 : 0;
     if (x < shape.floor) return 0;
-    if (shape.kind === 'lognormal') return x === shape.floor ? 0 : standardNormalCDF((Math.log(x - shape.floor) - shape.mu) / shape.sigma);
-    return standardNormalCDF((x - shape.mean) / shape.stdDev);
+    const q = (x - shape.mean) / shape.stdDev;
+    if (shape.kind === 'normal') return standardNormalCDF(q);
+    // P(a*Z + b*E <= y) = Phi(y/a) - exp(-y/b + a^2/(2b^2)) * Phi(y/a - a/b), y = q + b.
+    const a = SKEW_A, b = SKEW_SHARE, y = q + b;
+    const p = Math.exp(logNormalCDF(y / a)) - Math.exp(-y / b + (a * a) / (2 * b * b) + logNormalCDF(y / a - a / b));
+    return Math.min(1, Math.max(0, p));
 }
 
-/** The score at quantile u (0 < u < 1): drawScore at the matching z. */
-export const scoreQuantile = (shape, u) => drawScore(shape, inverseStandardNormalCDF(u));
+/** The score at quantile u (0 < u < 1), by bisection on scoreCDF. */
+export function scoreQuantile(shape, u) {
+    if (shape.kind === 'fixed') return shape.value;
+    if (shape.kind === 'normal') return Math.max(shape.floor, shape.mean + shape.stdDev * inverseStandardNormalCDF(u));
+    if (scoreCDF(shape, shape.floor) >= u) return shape.floor;
+    let lo = shape.floor, hi = shape.mean + 40 * shape.stdDev;
+    for (let i = 0; i < 60; i++) {
+        const mid = (lo + hi) / 2;
+        if (scoreCDF(shape, mid) < u) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+}
 
 // Absolute, position-specific point thresholds for Boom/Bust, matching a commonly-used FF
 // boom/bust framework rather than a threshold derived from each player's own average. This
@@ -279,15 +305,31 @@ export function getBoomBustRates(profile, weeklyScores, options = {}) {
     return computeModelBoomBust(profile, bustThreshold, boomThreshold, { isEstimated: true, tier: 'model-fallback' });
 }
 
-// Quantiles getProbabilityBeats averages over: enough that the answer (to 0.1%) doesn't move with more.
-const BEATS_POINTS = 2000;
+// Steps getProbabilityBeats adds up over: enough that the answer (to 0.1%) doesn't move with more.
+const BEATS_STEPS = 2000;
+
+// P(A > B) + half of P(A = B), A and B independent and both drawn: B's CDF averaged over A's distribution on a grid of
+// scores from the lower floor to well past both tails. Only the floors can tie (the clipped draws pile up there).
+function beatsOnGrid(a, b) {
+    const lo = Math.min(a.floor, b.floor);
+    const hi = Math.max(a.mean, b.mean) + 15 * Math.max(a.stdDev, b.stdDev);
+    const step = (hi - lo) / BEATS_STEPS;
+    let prev = scoreCDF(a, lo);
+    let p = prev * scoreCDF(b, lo) * 0.5;
+    for (let i = 1; i <= BEATS_STEPS; i++) {
+        const x = lo + i * step, cur = scoreCDF(a, x);
+        p += (cur - prev) * scoreCDF(b, x - step / 2);
+        prev = cur;
+    }
+    return p;
+}
 
 /**
  * P(player A outscores player B in a given week), each drawn independently from the Simulator's own shape (scoreShape)
- * -- the same independence the worker's team-vs-team simulation assumes for players outside a QB stack. The difference
- * of two lognormals has no closed form, so this averages P(B below A's score) over BEATS_POINTS evenly spaced quantiles
- * of A, and the same the other way round; the mean of the two keeps P(A > B) + P(B > A) at exactly 100. A player with no
- * spread is one fixed score, answered exactly from the other's CDF.
+ * -- the same independence the worker's team-vs-team simulation assumes for players outside a QB stack. Two skewed
+ * curves have no closed-form difference, so this adds it up on a grid (beatsOnGrid), both ways round; the mean of the
+ * two keeps P(A > B) + P(B > A) at exactly 100. A player with no spread is one fixed score, answered exactly from the
+ * other's CDF.
  * @param {{mean: number, stdDev: number, floorAt?: number}} profileA
  * @param {{mean: number, stdDev: number, floorAt?: number}} profileB
  * @returns {number} probability (0-100) that A outscores B
@@ -302,13 +344,7 @@ export function getProbabilityBeats(profileA, profileB) {
     } else if (a.kind === 'fixed') {
         p = scoreCDF(b, a.value);
     } else {
-        let aOverB = 0, bOverA = 0;
-        for (let i = 0; i < BEATS_POINTS; i++) {
-            const u = (i + 0.5) / BEATS_POINTS;
-            aOverB += scoreCDF(b, scoreQuantile(a, u));
-            bOverA += scoreCDF(a, scoreQuantile(b, u));
-        }
-        p = (aOverB + (BEATS_POINTS - bOverA)) / (2 * BEATS_POINTS);
+        p = (beatsOnGrid(a, b) + 1 - beatsOnGrid(b, a)) / 2;
     }
     return Number((p * 100).toFixed(1));
 }

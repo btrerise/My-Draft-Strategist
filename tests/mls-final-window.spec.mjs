@@ -247,8 +247,10 @@ test.describe('Scoreboard: the Final Window', () => {
         await expectClean(page, state);
     });
 
+    // Third Fixture League 4 up rather than 2 down (Q4a): from 2 down Jefferson, half through his game, needed Butker to
+    // dud under 2 points, which the skewed curve puts at the 0.5% "settled" line, so the card came and went with the runs.
     test('during the game: "live" in the title, and the table speaks of what he adds from here', async ({ page }) => {
-        const state = await setup(page, LIVE);
+        const state = await setup(page, LIVE, { lead: { third: -6 } });
         const sec = section(page);
         await expect(sec.locator('.mls-week-fold-toggle')).toContainText(/MIN @ CHI live, KC @ DEN \S+ \d{1,2}:\d{2} (AM|PM) ·/);
         const third = sec.locator('.mls-fw-match').filter({ hasText: 'Third Fixture League' });

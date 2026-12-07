@@ -125,13 +125,16 @@ export function simulateWindow(matchups, { runs = DEFAULT_RUNS, random = Math.ra
         stacks++;
     });
     const a = Math.sqrt(STACK_CORRELATION), b = Math.sqrt(1 - STACK_CORRELATION);
-    const z = new Float64Array(info.length), shared = new Float64Array(stacks);
+    const z = new Float64Array(info.length), e = new Float64Array(info.length), shared = new Float64Array(stacks);
     const won = new Uint8Array(runs * n);
     const wins = new Float64Array(n);
-    const score = (list) => { let t = 0; for (const [i, shape] of list) t += drawScore(shape, z[i]); return t; };
+    const score = (list) => { let t = 0; for (const [i, shape] of list) t += drawScore(shape, z[i], e[i]); return t; };
     for (let r = 0; r < runs; r++) {
         for (let s = 0; s < stacks; s++) shared[s] = randomNormal(random);
-        for (let i = 0; i < info.length; i++) z[i] = stackOf[i] >= 0 ? a * shared[stackOf[i]] + b * randomNormal(random) : randomNormal(random);
+        for (let i = 0; i < info.length; i++) {
+            z[i] = stackOf[i] >= 0 ? a * shared[stackOf[i]] + b * randomNormal(random) : randomNormal(random);
+            e[i] = -Math.log(1 - random()); // his own big-game part (one per player, as z)
+        }
         for (let k = 0; k < n; k++) {
             const s = sides[k];
             if (s.margin + score(s.mine) - score(s.theirs) > 0) { won[r * n + k] = 1; wins[k]++; }

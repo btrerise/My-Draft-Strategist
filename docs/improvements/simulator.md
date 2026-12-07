@@ -18,7 +18,7 @@ Sunday evening](simulator-calibration.svg)
 |---|---|---|
 | Each player's center | Sleeper's weekly projection in the league's preset (PPR, half or standard); no projection: the average of his past weeks | `matchup.js`, `stats.js` `getPlayerVarianceProfile` |
 | Each player's spread | Standard deviation of his weekly scores this season; under 3 games, last season's are added; under 3 in all, at least 40% of the center (`FALLBACK_CV`). No separate rule per position: the spread comes from his own games | `stats.js` |
-| Shape | Normal (Box-Muller), clipped at 0 (or at his points so far, mid-game) | `worker.js` |
+| Shape | Normal (Box-Muller), clipped at 0 (or at his points so far, mid-game). **Since Q4a:** an ex-Gaussian with the same mean and spread (normal plus an exponential "big game", skew share 0.7), same clipping | `worker.js`, `stats.js` `scoreShape` |
 | Correlation | A QB and his own NFL team's WRs/TEs on the same roster share one factor, ρ = 0.35 between every pair in the group (so two WRs also get 0.35). Nothing else: no RB, DEF, K, opponent or same-game links, and nothing across the two rosters | `worker.js` `QB_STACK_CORRELATION` |
 | Questionable | Counted in full at his projection. Doubtful, Out, IR, PUP, SUS, NFI, DNR are left out; so are byes and anyone with no game history | `helpers.js` `SIM_EXCLUDE_STATUSES`, `matchup.js` |
 | Live games | Once his team kicks off: his points so far, plus his usual distribution scaled to the share of the game left (mean × share, spread × √share, from ESPN's quarter and clock), floored at what he has. Final: a fixed number | `stats.js` `gameShareLeft`, `getPlayerVarianceProfile` |
@@ -158,7 +158,10 @@ between two teams.
 Each is a card for later; none is built. "S55" says whether the playoff chances (`playoffStrength.js`) would need the
 same change.
 
-1. **Q4a: Fat-tailed player draws (lognormal with the same mean and spread, or a gamma).** Gain: late-week "sure
+1. **Q4a: Fat-tailed player draws (lognormal with the same mean and spread, or a gamma).** *Built in Q4a as an
+   ex-Gaussian instead: a lognormal fixed the right tail but thinned the left one (weeks under a quarter of the
+   projection: 11.5% seen, lognormal 3.4%, normal 10.4%, ex-Gaussian 9.1%) and scored each player worse; see
+   `docs/improvements/LOG.md`, Q4a, and `simulator-backtest/shapes.mjs`.* Gain: late-week "sure
    things" become honest (wrong 99% calls 4 → 0 on Monday, log loss 0.144 → 0.136), and the Final Window's sweat
    numbers follow; kickoff numbers unchanged. One function in `worker.js` (the draw), and the same normal-CDF
    replacement in `stats.js` (Boom/Bust, `getProbabilityBeats`) to stay consistent. **S55:** its live week (`liveStrength`)
@@ -197,6 +200,7 @@ node chart.mjs <out dir>                       # redraws ../simulator-calibratio
 node players.mjs <data dir> <out dir>          # spreads by position (writes cvfit.json, which variants.mjs reads)
 node variants.mjs <data dir> <out dir>         # the alternatives table (~2 min)
 node correlations.mjs <data dir>; node tails.mjs <data dir>; node no-history.mjs <data dir>
+node shapes.mjs <data dir> [0.7]; node s55-live.mjs <data dir>   # Q4a: the shape, and S55's week being played
 ```
 
 Uses the repo's own `js/mls/sim/stats.js` and `worker.js`, so a changed model can be backtested the same way.

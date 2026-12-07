@@ -1,11 +1,18 @@
 // --- PLAYOFF CHANCES: THE SEASON AND BRACKET SIMULATION (improvements S55) ---
-// Pure functions (no DOM, no imports): run in sim/playoffWorker.js, unit-tested in tests/unit/playoffs.test.mjs.
+// Pure functions (no DOM; one import, the Simulator's score shape): run in sim/playoffWorker.js, unit-tested in
+// tests/unit/playoffs.test.mjs.
 // The inputs are built by sim/playoffOdds.js from what sync saved (leagues/playoffData.js).
 //
 // Owner's choices (S55): each team's weekly score is one normal draw from its mean and spread (team-level draws, not
 // the Matchup Simulator's draw per player, which is too slow for 20 leagues on a phone); the mean and spread come from
 // its best lineup by Sleeper's projections with the Simulator's per-player spreads (sim/playoffStrength.js), or from its
 // points so far when there are no projections. Divisions count: their winners take the top seeds, as Sleeper seeds them.
+// The week being played is the exception (Q4a, owner's choice): there each starter still to play is drawn as the
+// Simulator draws him (week.live, playoffStrength.js liveDraws), so a single big game can flip the odds as it can the
+// matchup. Only that week: a handful of players per team, and fewer as the week goes on.
+import { SKEW_SHARE, scoreShape } from './stats.js';
+
+const SKEW_A = Math.sqrt(1 - SKEW_SHARE * SKEW_SHARE);
 
 // A team's place in the standings: a tie counts as half a win (as scoreboard.js's seasonRecord orders them).
 const winScore = (t) => (Number(t.w) || 0) + (Number(t.t) || 0) / 2;
@@ -96,9 +103,10 @@ function normalSource(random) {
 /**
  * Plays the rest of the regular season `runs` times, seeds each finish and plays the bracket.
  * teams: [{ rid, w, l, t, pf, div }] (pf: points for so far).
- * weeks: [{ games: [[ridA, ridB], ...], strength: { rid: [mean, sd] }, share?: { rid: 0-1 } }], in order (share: how
- *   much of a week under way is still to play; 1 when left out). Every team scores every week (for the
- *   median and points for), whether it has a game or not.
+ * weeks: [{ games: [[ridA, ridB], ...], strength: { rid: [mean, sd] }, share?: { rid: 0-1 }, live?: { rid: liveDraws } }],
+ *   in order (share: how much of a week under way is still to play; 1 when left out; live: that week's points in and
+ *   each starter still to play, drawn per player in place of the team's [mean, sd]). Every team scores every week (for
+ *   the median and points for), whether it has a game or not.
  * playoffStrength: { rid: [mean, sd] } for the bracket's games.
  * reseed: re-seed after every round (Sleeper's playoff_seed_type 1), else a fixed bracket. roundType: Sleeper's
  *   playoff_round_type: 0 a week a round, 1 a two-week final, 2 two weeks every round (owner, round 5).
@@ -123,7 +131,38 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
         sd: Float64Array.from(teams, t => (w.strength[t.rid] ? w.strength[t.rid][1] : 0)),
         // The share of a team's week still to play (1 unless given: this week's live scores), for the lasting miss.
         share: Float64Array.from(teams, t => (w.share && typeof w.share[t.rid] === 'number' ? w.share[t.rid] : 1)),
+        // This week's players, per team (null: the team's [mean, sd] draw). Built once into typed arrays, not every run.
+        live: teams.map(t => {
+            const d = w.live && w.live[t.rid];
+            if (!d) return null;
+            const list = (d.draws || []).map(x => ({ ...scoreShape(x), stack: Number.isInteger(x.stack) ? x.stack : -1 }));
+            const rho = Number(d.rho) || 0;
+            return {
+                fixed: Number(d.fixed) || 0,
+                mean: Float64Array.from(list, x => (x.kind === 'fixed' ? x.value : x.mean)),
+                sd: Float64Array.from(list, x => (x.kind === 'fixed' ? 0 : x.stdDev)),
+                floor: Float64Array.from(list, x => (x.kind === 'fixed' ? -Infinity : x.floor)),
+                skew: Uint8Array.from(list, x => (x.kind === 'exgauss' ? 1 : 0)),
+                stack: Int32Array.from(list, x => x.stack),
+                shared: new Float64Array(Math.max(0, Number(d.stacks) || 0)),
+                a: Math.sqrt(rho), b: Math.sqrt(1 - rho),
+            };
+        }),
     }));
+    // One team's week from its players (week.live): points in, plus a draw per starter still to play, drawScore's
+    // arithmetic inlined (a Thursday night is about 100 draws a run in a 12-team league).
+    const liveScore = (L) => {
+        for (let k = 0; k < L.shared.length; k++) L.shared[k] = normal();
+        let t = L.fixed;
+        for (let k = 0; k < L.mean.length; k++) {
+            const sk = L.stack[k];
+            let z = sk >= 0 ? L.a * L.shared[sk] + L.b * normal() : normal();
+            if (L.skew[k]) z = SKEW_A * z + SKEW_SHARE * (-Math.log(1 - random()) - 1);
+            const x = L.mean[k] + L.sd[k] * z;
+            t += x > L.floor[k] ? x : L.floor[k];
+        }
+        return t;
+    };
     const pMean = Float64Array.from(teams, t => (playoffStrength[t.rid] ? playoffStrength[t.rid][0] : 0));
     const pSd = Float64Array.from(teams, t => (playoffStrength[t.rid] ? playoffStrength[t.rid][1] : 0));
     // Each run's lasting miss per team (see lastingSd above), the same in every week and the bracket.
@@ -154,7 +193,11 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
         if (lastingSd > 0) for (let i = 0; i < n; i++) lasting[i] = lastingSd * normal();
         for (let wk = 0; wk < plan.length; wk++) {
             const w = plan[wk], g = w.games;
-            for (let i = 0; i < n; i++) { score[i] = w.mean[i] + lasting[i] * w.share[i] + w.sd[i] * normal(); pf[i] += score[i]; }
+            for (let i = 0; i < n; i++) {
+                const L = w.live[i];
+                score[i] = (L ? liveScore(L) : w.mean[i] + w.sd[i] * normal()) + lasting[i] * w.share[i];
+                pf[i] += score[i];
+            }
             for (let k = 0; k < g.length; k += 2) {
                 const a = g[k], b = g[k + 1];
                 if (score[a] > score[b]) wins[a] += 1;

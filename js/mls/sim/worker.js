@@ -12,19 +12,26 @@ function randomNormal() {
 }
 
 /**
- * One player's simulated score from a standard normal z (improvements Q4a): his floor (0, or his points so far mid-game:
- * floorAt) plus a lognormal for the rest, with the same mean and spread as his profile. Real scores have a fat right
- * tail (3+ spreads over projection 2.65% of the time; a normal curve allows 0.13%), so with one or two players left a
- * normal draw was too sure. A player whose mean isn't above his floor (a projection of 0 or less) keeps the normal
- * draw, clipped at the floor so nobody simulates to -15. The same shape as sim/stats.js's scoreShape / drawScore (this
- * classic worker can't import it); tests/unit/scoreShape.test.mjs checks they agree. z still carries the QB-stack link.
+ * One player's simulated score from a standard normal z (improvements Q4a): an ex-Gaussian with his profile's mean and
+ * spread, mean + stdDev * (a*z + b*(E - 1)), E an exponential with mean 1 drawn here, b = SKEW_SHARE, a = sqrt(1 - b^2),
+ * clipped at his floor (0, or his points so far mid-game: floorAt) so nobody simulates to -15. Real scores have a fat
+ * right tail (3+ spreads over projection 2.65% of the time; a normal curve allows 0.13%), so with one or two players
+ * left a normal draw was too sure; the normal part keeps real duds possible. A player whose mean isn't above his floor
+ * (a projection of 0 or less) keeps the plain normal draw. The same shape as sim/stats.js's scoreShape / drawScore
+ * (this classic worker can't import it); tests/unit/scoreShape.test.mjs checks they agree. z still carries the
+ * QB-stack link; E is each player's own.
  */
-function drawScore(p, z) {
+const SKEW_SHARE = 0.7;
+const SKEW_A = Math.sqrt(1 - SKEW_SHARE * SKEW_SHARE);
+function randomExponential() {
+    let u = 0;
+    while (u === 0) u = Math.random();
+    return -Math.log(u);
+}
+function drawScore(p, z, e = randomExponential()) {
     const floor = typeof p.floorAt === 'number' ? p.floorAt : 0;
-    const rest = p.mean - floor;
-    if (!(rest > 0)) return Math.max(floor, p.mean + p.stdDev * z);
-    const s2 = Math.log(1 + (p.stdDev / rest) * (p.stdDev / rest));
-    return floor + rest * Math.exp(Math.sqrt(s2) * z - s2 / 2);
+    const x = p.mean > floor ? SKEW_A * z + SKEW_SHARE * (e - 1) : z;
+    return Math.max(floor, p.mean + p.stdDev * x);
 }
 
 // How strongly a QB's simulated score and his own real-NFL-team pass-catchers' simulated
