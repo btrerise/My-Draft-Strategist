@@ -11,6 +11,22 @@ function randomNormal() {
     return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
 }
 
+/**
+ * One player's simulated score from a standard normal z (improvements Q4a): his floor (0, or his points so far mid-game:
+ * floorAt) plus a lognormal for the rest, with the same mean and spread as his profile. Real scores have a fat right
+ * tail (3+ spreads over projection 2.65% of the time; a normal curve allows 0.13%), so with one or two players left a
+ * normal draw was too sure. A player whose mean isn't above his floor (a projection of 0 or less) keeps the normal
+ * draw, clipped at the floor so nobody simulates to -15. The same shape as sim/stats.js's scoreShape / drawScore (this
+ * classic worker can't import it); tests/unit/scoreShape.test.mjs checks they agree. z still carries the QB-stack link.
+ */
+function drawScore(p, z) {
+    const floor = typeof p.floorAt === 'number' ? p.floorAt : 0;
+    const rest = p.mean - floor;
+    if (!(rest > 0)) return Math.max(floor, p.mean + p.stdDev * z);
+    const s2 = Math.log(1 + (p.stdDev / rest) * (p.stdDev / rest));
+    return floor + rest * Math.exp(Math.sqrt(s2) * z - s2 / 2);
+}
+
 // How strongly a QB's simulated score and his own real-NFL-team pass-catchers' simulated
 // scores move together within the same iteration. Game script (a shootout inflates the whole
 // passing game at once; a run-heavy blowout suppresses it) moves a QB and his WRs/TEs
@@ -55,14 +71,13 @@ function buildStackGroups(players) {
 
 /**
  * Draws one simulated week for an entire team: every stack group (see buildStackGroups)
- * shares one draw of a standard normal "shared factor" per iteration, and each member's score
- * blends that shared factor with their own individual one -- score = mean + stdDev *
- * (sqrt(rho)*Zshared + sqrt(1-rho)*Zown). This keeps each player's own marginal mean/stdDev
- * exactly what getPlayerVarianceProfile computed for them (Var of the blend is rho+(1-rho)=1),
- * while inducing pairwise correlation rho between every pair of players who share the same
- * Zshared -- including two pass-catchers on the same stack with each other, not just each of
+ * shares one draw of a standard normal "shared factor" per iteration, and each member's z
+ * blends that shared factor with their own individual one -- z = sqrt(rho)*Zshared + sqrt(1-rho)*Zown,
+ * then score = drawScore(player, z). z is still a standard normal (Var of the blend is rho+(1-rho)=1),
+ * so each player's own mean/stdDev stays what getPlayerVarianceProfile computed for them, while
+ * pairs who share the same Zshared move together (correlation rho between their z's) -- including two pass-catchers on the same stack with each other, not just each of
  * them with the QB, which matches how a real shared game-script factor would actually behave.
- * Everyone outside a stack group draws an ordinary independent normal, unchanged from before.
+ * Everyone outside a stack group draws an independent z.
  *
  * A locked-in player (stdDev === 0, from getPlayerVarianceProfile's actualScore handling in
  * sim/stats.js -- their real game has already happened this week) falls out of this
@@ -88,7 +103,7 @@ function simulateTeamScore(players, stackGroups) {
         // recorded fact, not a random draw, so it's added as-is with no floor: a real game
         // can legitimately produce a negative fantasy score (a lost fumble, a pick-six, an
         // injury-shortened outing with more penalty than production), and clamping that up to
-        // 0 would silently overwrite a true result with a wrong one. The 0-floor below exists
+        // 0 would silently overwrite a true result with a wrong one. The 0-floor in drawScore exists
         // specifically to keep an unbounded SIMULATED draw from wandering into an unrealistic
         // deep negative -- it was never meant to apply to a number that already happened.
         if (p.stdDev === 0) {
@@ -99,10 +114,7 @@ function simulateTeamScore(players, stackGroups) {
         const z = sharedShocks[i] !== null
             ? Math.sqrt(QB_STACK_CORRELATION) * sharedShocks[i] + Math.sqrt(1 - QB_STACK_CORRELATION) * randomNormal()
             : randomNormal();
-        // Clamp the lowest possible SIMULATED score to 0 so players don't end up with -15
-        // points unless you use leagues with extreme negative penalties.
-        // A player mid-game (floorAt: his points so far) can't simulate below what he's already scored.
-        total += Math.max(typeof p.floorAt === 'number' ? p.floorAt : 0, p.mean + p.stdDev * z);
+        total += drawScore(p, z);
     }
     return total;
 }

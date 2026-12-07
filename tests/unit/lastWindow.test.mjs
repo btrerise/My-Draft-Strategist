@@ -96,7 +96,9 @@ test('a league\'s own scoring: the same draw, scaled by each league\'s mean and 
         { key: 'half', margin: -10, mine: [P('x', 10, 4 * 10 / 12)], theirs: [] },
     ]);
     assert.ok(Math.abs(sim.chances.get('ppr') - sim.chances.get('half')) < 0.01);
-    assert.ok(sim.tiles.sweepShare > 0.45);
+    assert.ok(Math.abs(sim.tiles.sweepShare - sim.chances.get('ppr')) < 0.01);
+    // Beating his mean: 44% on the skewed curve (Q4a; the mean sits above the median), not 50%.
+    assert.ok(Math.abs(sim.chances.get('ppr') - 0.436) < 0.03);
 });
 
 test('the clean sweep, expected wins and the middle 80% over many open matchups', () => {
@@ -147,7 +149,7 @@ test('twoPlayerTable: two of yours, two of theirs, one each; none with three', (
     assert.equal(mine.first.name, 'Addison');
     assert.equal(mine.second.name, 'Hockenson');
     assert.equal(mine.head, 'needs');
-    assert.deepEqual(mine.rows.map(r => [r.label, r.value, r.text]), [['Quiet', 0, '11.5+'], ['Projection', 9, '2.5+'], ['Big night', 15.4, 'anything']]);
+    assert.deepEqual(mine.rows.map(r => [r.label, r.value, r.text]), [['Quiet', 0, '11.5+'], ['Projection', 9, '2.5+'], ['Big night', 15.3, 'anything']]);
 
     const theirs = twoPlayerTable({ margin: 5.2, mine: [], theirs: [{ name: 'Cook', mean: 11.8, sd: 6 }, { name: 'Mason', mean: 4, sd: 3 }] });
     assert.equal(theirs.head, 'must stay');
@@ -157,7 +159,7 @@ test('twoPlayerTable: two of yours, two of theirs, one each; none with three', (
     const each = twoPlayerTable({ margin: -2.3, mine: [{ name: 'Allen', mean: 20, sd: 7 }], theirs: [{ name: 'Jefferson', mean: 15, sd: 6 }] });
     assert.equal(each.first.name, 'Allen');
     assert.equal(each.second.side, 'theirs');
-    assert.deepEqual(each.rows.map(r => r.text), ['you lose either way', 'under 17.7', 'under 26.7']);
+    assert.deepEqual(each.rows.map(r => r.text), ['you lose either way', 'under 17.7', 'under 26.9']);
 
     assert.equal(twoPlayerTable({ margin: 1, mine: [{ name: 'a', mean: 1, sd: 1 }], theirs: [] }), null);
     assert.equal(twoPlayerTable({ margin: 1, mine: [{ name: 'a' }, { name: 'b' }], theirs: [{ name: 'c' }] }), null);

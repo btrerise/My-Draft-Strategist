@@ -10,6 +10,8 @@
 // included; and the range, best case and sweep come from one simulation across every live matchup together: each run
 // draws every live player once and scores him in every league he's in (with that league's mean and spread), so one big
 // night from a player moves all his matchups together, which per-league win chances combined as if independent miss.
+// Each player's points still to come follow the Simulator's own skewed curve (sim/stats.js scoreShape, Q4a).
+import { drawScore, scoreQuantile, scoreShape } from '../sim/stats.js';
 
 // A window's games all kick off on the same day (US Eastern) at or after this hour: the night games. Two Monday games
 // (7:15 and 8:15 PM, or 8:15 and 10:30 PM) are one window; SNF alone is one when nobody you care about plays Monday.
@@ -21,8 +23,9 @@ export const SETTLED = 0.005;
 // The same game-script link the Simulator's worker uses (sim/worker.js QB_STACK_CORRELATION) between a QB and his own
 // team's pass-catchers. Here it spans leagues: one Josh Allen draw per run, linked to one draw for each BUF WR/TE.
 export const STACK_CORRELATION = 0.35;
-// The "big night" row of the two-player table: the 90th percentile of his remaining points (mean + 1.28 spreads).
-export const BIG_Z = 1.2816;
+// The "big night" row of the two-player table: the 90th percentile of his remaining points (on the Simulator's
+// skewed curve since Q4a; it was mean + 1.28 spreads on the normal one).
+export const BIG_NIGHT_QUANTILE = 0.9;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 export const fmt = (n) => round1(Number(n) || 0).toFixed(1);
@@ -85,8 +88,8 @@ export function certainResult(m) {
 
 /**
  * matchups: [{ key, margin (your points less theirs, now), mine: [P], theirs: [P] }], P being a live player as scored in
- * that league: { id, pos, team, mean, sd }, mean and sd of his points still to come (never below 0 when drawn).
- * Each run draws one standard normal per player id (QB and his team's WR/TE share part of it), and every matchup
+ * that league: { id, pos, team, mean, sd }, mean and sd of his points still to come (drawn on scoreShape's curve, never
+ * below 0). Each run draws one standard normal per player id (QB and his team's WR/TE share part of it), and every matchup
  * scores it with its own mean and sd. Options: runs, random (for tests).
  * Returns { runs, chances: Map key -> your win share 0-1, tiles: { live, atStake, stake: [keys], expected, low, high,
  * best, bestShare, likely (the most common number of wins), likelyShare, sweepShare, dist: [share of runs with 0, 1, …
@@ -101,10 +104,11 @@ export function simulateWindow(matchups, { runs = DEFAULT_RUNS, random = Math.ra
         if (!ids.has(p.id)) { ids.set(p.id, info.length); info.push({ pos: p.pos, team: p.team }); }
         return ids.get(p.id);
     };
+    const entry = (p) => [idx(p), scoreShape({ mean: Math.max(Number(p.mean) || 0, 0), stdDev: Math.max(Number(p.sd) || 0, 0) })];
     const sides = matchups.map(m => ({
         margin: Number(m.margin) || 0,
-        mine: (m.mine || []).map(p => [idx(p), Math.max(Number(p.mean) || 0, 0), Math.max(Number(p.sd) || 0, 0)]),
-        theirs: (m.theirs || []).map(p => [idx(p), Math.max(Number(p.mean) || 0, 0), Math.max(Number(p.sd) || 0, 0)]),
+        mine: (m.mine || []).map(entry),
+        theirs: (m.theirs || []).map(entry),
     }));
     // Stacks: a QB and his own team's WR/TE, across every league.
     const byTeam = new Map();
@@ -124,7 +128,7 @@ export function simulateWindow(matchups, { runs = DEFAULT_RUNS, random = Math.ra
     const z = new Float64Array(info.length), shared = new Float64Array(stacks);
     const won = new Uint8Array(runs * n);
     const wins = new Float64Array(n);
-    const score = (list) => { let t = 0; for (const [i, mean, sd] of list) t += sd > 0 ? Math.max(0, mean + sd * z[i]) : mean; return t; };
+    const score = (list) => { let t = 0; for (const [i, shape] of list) t += drawScore(shape, z[i]); return t; };
     for (let r = 0; r < runs; r++) {
         for (let s = 0; s < stacks; s++) shared[s] = randomNormal(random);
         for (let i = 0; i < info.length; i++) z[i] = stackOf[i] >= 0 ? a * shared[stackOf[i]] + b * randomNormal(random) : randomNormal(random);
@@ -223,7 +227,7 @@ export function twoPlayerTable(m) {
     const scenarios = [
         { label: 'Quiet', value: 0 },
         { label: 'Projection', value: round1(mean) },
-        { label: 'Big night', value: round1(mean + BIG_Z * sd) },
+        { label: 'Big night', value: round1(scoreQuantile(scoreShape({ mean, stdDev: sd }), BIG_NIGHT_QUANTILE)) },
     ];
     // Your lead once the first has scored x: he adds to it if he's yours, takes from it if he's theirs.
     const leadAfter = (x) => round1(m.margin + (first.side === 'mine' ? x : -x));

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 import * as stats from '../../js/mls/sim/stats.js';
 import {
-    MIN_RELIABLE_GAMES, calculateMean, calculateStandardDeviation, standardNormalCDF,
+    MIN_RELIABLE_GAMES, calculateMean, calculateStandardDeviation, standardNormalCDF, scoreCDF, scoreShape,
     gameShareLeft, getBoomBustRates, getProbabilityBeats, getPlayerVarianceProfile
 } from '../../js/mls/sim/stats.js';
 
@@ -18,8 +18,9 @@ const close = (actual, expected, eps = 1e-9) =>
 describe('exports', () => {
     test('public surface is unchanged', () => {
         assert.deepEqual(Object.keys(stats).sort(), [
-            'MIN_RELIABLE_GAMES', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'gameShareLeft', 'getBoomBustRates',
-            'getPlayerVarianceProfile', 'getProbabilityBeats', 'standardNormalCDF'
+            'MIN_RELIABLE_GAMES', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
+            'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'scoreCDF',
+            'scoreQuantile', 'scoreShape', 'standardNormalCDF'
         ]);
         assert.equal(MIN_RELIABLE_GAMES, 3);
     });
@@ -118,9 +119,12 @@ describe('getBoomBustRates', () => {
             bustRate: null, boomRate: null, bustThreshold: null, boomThreshold: null, isEstimated: false, tier: 'actual'
         });
     });
-    test('tier 1: projection uses the normal model even with plenty of games', () => {
+    // Q4a: the model is the Simulator's skewed curve (lognormal, same mean and spread). On the normal curve this WR,
+    // 15 +/- 6, was Bust 10.6% / Boom 20.2%: the skew keeps a solid starter off the bust line more often, and its long
+    // right tail is thinner just past the mean (the mean sits above the median).
+    test('tier 1: projection uses the model (the Simulator\'s curve) even with plenty of games', () => {
         assert.deepEqual(getBoomBustRates({ ...wr, usingProjection: true }, [1, 2, 3, 4, 5]), {
-            bustRate: 10.6, boomRate: 20.2, bustThreshold: 7.5, boomThreshold: 20, isEstimated: false, tier: 'projection'
+            bustRate: 5.4, boomRate: 17.4, bustThreshold: 7.5, boomThreshold: 20, isEstimated: false, tier: 'projection'
         });
     });
     test('tier 2: week >= 5 and >= 3 current-season games counts this season only', () => {
@@ -199,9 +203,10 @@ describe('getBoomBustRates', () => {
         assert.deepEqual([m.bustRate, m.boomRate, m.bustThreshold, m.boomThreshold], [69.1, 6.7, 2, 6]);
     });
     test('K / DEF with a small positive average: lines no longer squeeze together', () => {
-        // Mean 1: lines were 0.5 / 1.5 (45% / 45% in the model).
+        // Mean 1: lines were 0.5 / 1.5 (45% / 45% in the model). 59.9% / 10.6% on the normal curve, before Q4a: the
+        // lognormal piles a spread four times the mean up near 0, with a long thin tail.
         const m = getBoomBustRates({ mean: 1, stdDev: 4, pos: 'DEF' }, []);
-        assert.deepEqual([m.bustRate, m.boomRate, m.bustThreshold, m.boomThreshold], [59.9, 10.6, 2, 6]);
+        assert.deepEqual([m.bustRate, m.boomRate, m.bustThreshold, m.boomThreshold], [89.5, 2.8, 2, 6]);
         // Counted: was 0% / 50% (2 and 6.5 above 1.5); 2 is on the bust line.
         const k = getBoomBustRates({ mean: 1, stdDev: 4, pos: 'K' }, [1, 2, 0.5, 6.5]);
         assert.deepEqual([k.bustRate, k.boomRate, k.bustThreshold, k.boomThreshold], [75, 25, 2, 6]);
@@ -229,8 +234,8 @@ describe('getBoomBustRates', () => {
                 ], `mean ${mean} ${pos}`);
                 const model = getBoomBustRates({ mean, stdDev: 3, pos }, []);
                 assert.deepEqual([model.bustRate, model.boomRate, model.bustThreshold, model.boomThreshold], [
-                    Number((standardNormalCDF((mean * 0.5 - mean) / 3) * 100).toFixed(1)),
-                    Number(((1 - standardNormalCDF((mean * 1.5 - mean) / 3)) * 100).toFixed(1)),
+                    Number((scoreCDF(scoreShape({ mean, stdDev: 3 }), mean * 0.5) * 100).toFixed(1)),
+                    Number(((1 - scoreCDF(scoreShape({ mean, stdDev: 3 }), mean * 1.5)) * 100).toFixed(1)),
                     Number((mean * 0.5).toFixed(2)), Number((mean * 1.5).toFixed(2))
                 ], `model mean ${mean} ${pos}`);
             }
@@ -248,7 +253,8 @@ describe('getBoomBustRates', () => {
     });
     test('tier 4: too little blended data falls back to the model, flagged isEstimated', () => {
         assert.deepEqual(getBoomBustRates(wr, [5, 20]), {
-            bustRate: 10.6, boomRate: 20.2, bustThreshold: 7.5, boomThreshold: 20, isEstimated: true, tier: 'model-fallback'
+            bustRate: 5.4, boomRate: 17.4, // 10.6 / 20.2 on the normal curve, before Q4a
+            bustThreshold: 7.5, boomThreshold: 20, isEstimated: true, tier: 'model-fallback'
         });
     });
     test('position thresholds: QB 24/12, RB 20/7, WR 20/7.5, TE 15/5.5', () => {
@@ -312,10 +318,19 @@ describe('getBoomBustRates', () => {
 });
 
 describe('getProbabilityBeats', () => {
-    test('normal difference, rounded to 1 dp', () => {
-        assert.equal(getProbabilityBeats({ mean: 15, stdDev: 5 }, { mean: 12, stdDev: 4 }), 68);
-        assert.equal(getProbabilityBeats({ mean: 10, stdDev: 3 }, { mean: 10, stdDev: 4 }), 50);
-        assert.equal(getProbabilityBeats({ mean: 12, stdDev: 4 }, { mean: 15, stdDev: 5 }), 32);
+    // Q4a: both on the Simulator's skewed curve. On the normal curve these were 68 / 50 / 32. Equal means no longer
+    // make it 50: the wider player's typical week sits further under his mean, so the steadier one wins more often.
+    test('on the Simulator\'s curve, rounded to 1 dp; A and B always add to 100', () => {
+        assert.equal(getProbabilityBeats({ mean: 15, stdDev: 5 }, { mean: 12, stdDev: 4 }), 68.7);
+        assert.equal(getProbabilityBeats({ mean: 10, stdDev: 3 }, { mean: 10, stdDev: 4 }), 52.6);
+        assert.equal(getProbabilityBeats({ mean: 12, stdDev: 4 }, { mean: 15, stdDev: 5 }), 31.3);
+        assert.equal(getProbabilityBeats({ mean: 9, stdDev: 6 }, { mean: 9, stdDev: 6 }), 50);
+    });
+    test('one side fixed (his game is over): exact, from the other side\'s curve', () => {
+        const live = { mean: 12, stdDev: 6 };
+        const p = Number(((1 - scoreCDF(scoreShape(live), 10)) * 100).toFixed(1));
+        assert.equal(getProbabilityBeats(live, { mean: 10, stdDev: 0 }), p);
+        assert.equal(getProbabilityBeats({ mean: 10, stdDev: 0 }, live), Number((100 - p).toFixed(1)));
     });
     test('no variance on either side: 100 / 0 / 50', () => {
         assert.equal(getProbabilityBeats({ mean: 11, stdDev: 0 }, { mean: 10, stdDev: 0 }), 100);

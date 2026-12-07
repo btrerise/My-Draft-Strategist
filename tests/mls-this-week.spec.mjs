@@ -41,7 +41,8 @@ async function routeWeek(page, opts) {
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route =>
         opts.league2 === 'fail' ? route.fulfill({ status: 500, body: '' }) : route.fulfill({ contentType: 'application/json', body: fixture('league2-matchups.json') }));
     // Jefferson's projection. The fixture's invented history gives him a narrow spread (about 9.4 a game, give or take
-    // 1.3), so at its own projection (8.3) catching up 12 is a 0% chance. 12.5 makes it a real contest.
+    // 1.3). At 6 catching up 12 is a 0% chance; at the fixture's own 8.3 it's 12 from a 2.9-spread game, under 1% (0.2%
+    // on the normal curve before Q4a, so it was settled: now it isn't). 12.5 makes it a real contest.
     if (opts.jefferson != null) {
         await page.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/2$/, route => {
             const proj = JSON.parse(fixture('projections-2026-2.json'));
@@ -170,8 +171,9 @@ test.describe('This week: every league\'s matchup', () => {
     });
 
     test('a swing the Simulator settles at 0% counts as effectively decided', async ({ page }) => {
-        // The fixture's own projection (8.3, with its narrow spread): Jefferson won't make up 12.
-        const { state } = await setup(page, { jefferson: null });
+        // Projected 6 with his narrow spread, Jefferson won't make up 12 (Q4a: at the fixture's own 8.3 the skewed curve
+        // gives him 0.6%, so that one is no longer settled).
+        const { state } = await setup(page, { jefferson: 6 });
         await expect(card(page).locator('.mls-week-swing')).toHaveCount(0, { timeout: 15000 });
         await expect(card(page).locator('.mls-week-head')).toContainText('Record 1–1');
         await expect(card(page).locator('.mls-week-head')).not.toContainText('still live');
