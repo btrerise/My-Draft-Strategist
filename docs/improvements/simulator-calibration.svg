@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 520" width="680" height="520" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Matchup Simulator calibration, 2026 weeks 2-12</title>
+<desc id="d">For 803 head-to-head games in 13 Sleeper leagues, the favourite's simulated win chance (grouped in 10-point bins) against how often the favourite won. Points on the diagonal mean the chances were right.</desc>
+<rect width="680" height="520" fill="#ffffff"/>
+<text x="72" y="30" font-size="17" font-weight="600" fill="#191919">When the Simulator said X%, did X% win?</text>
+<text x="72" y="52" font-size="13" fill="#666666">803 matchups, 13 Sleeper leagues, 2026 weeks 2-12. Whiskers: 95% range for the kickoff run.</text>
+<line x1="72" y1="92" x2="72" y2="452" stroke="#e6e6e6"/><text x="72" y="472" font-size="12" fill="#666666" text-anchor="middle">50%</text>
+<line x1="188.8" y1="92" x2="188.8" y2="452" stroke="#e6e6e6"/><text x="188.8" y="472" font-size="12" fill="#666666" text-anchor="middle">60%</text>
+<line x1="305.6" y1="92" x2="305.6" y2="452" stroke="#e6e6e6"/><text x="305.6" y="472" font-size="12" fill="#666666" text-anchor="middle">70%</text>
+<line x1="422.4" y1="92" x2="422.4" y2="452" stroke="#e6e6e6"/><text x="422.4" y="472" font-size="12" fill="#666666" text-anchor="middle">80%</text>
+<line x1="539.2" y1="92" x2="539.2" y2="452" stroke="#e6e6e6"/><text x="539.2" y="472" font-size="12" fill="#666666" text-anchor="middle">90%</text>
+<line x1="656" y1="92" x2="656" y2="452" stroke="#e6e6e6"/><text x="656" y="472" font-size="12" fill="#666666" text-anchor="middle">100%</text>
+<line x1="72" y1="452" x2="656" y2="452" stroke="#e6e6e6"/><text x="64" y="456" font-size="12" fill="#666666" text-anchor="end">40%</text>
+<line x1="72" y1="392" x2="656" y2="392" stroke="#e6e6e6"/><text x="64" y="396" font-size="12" fill="#666666" text-anchor="end">50%</text>
+<line x1="72" y1="332" x2="656" y2="332" stroke="#e6e6e6"/><text x="64" y="336" font-size="12" fill="#666666" text-anchor="end">60%</text>
+<line x1="72" y1="272" x2="656" y2="272" stroke="#e6e6e6"/><text x="64" y="276" font-size="12" fill="#666666" text-anchor="end">70%</text>
+<line x1="72" y1="212" x2="656" y2="212" stroke="#e6e6e6"/><text x="64" y="216" font-size="12" fill="#666666" text-anchor="end">80%</text>
+<line x1="72" y1="152" x2="656" y2="152" stroke="#e6e6e6"/><text x="64" y="156" font-size="12" fill="#666666" text-anchor="end">90%</text>
+<line x1="72" y1="92" x2="656" y2="92" stroke="#e6e6e6"/><text x="64" y="96" font-size="12" fill="#666666" text-anchor="end">100%</text>
+<line x1="72" y1="392" x2="656" y2="92" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="550.88" y="113" font-size="12" fill="#666666" text-anchor="end">perfect</text>
+<text x="364" y="498" font-size="13" fill="#191919" text-anchor="middle">Simulator's chance for the favourite</text>
+<text transform="translate(20 272) rotate(-90)" font-size="13" fill="#191919" text-anchor="middle">How often the favourite won</text>
+<line x1="128.06399999999996" y1="327.63833771201274" x2="128.06399999999996" y2="410.7616622879873" stroke="#257de0" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+<line x1="247.2" y1="255.59945670112765" x2="247.2" y2="340.00054329887234" stroke="#257de0" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+<line x1="360.49600000000004" y1="202.18973817673307" x2="360.49600000000004" y2="284.21026182326693" stroke="#257de0" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+<line x1="477.29600000000005" y1="163.50670394114235" x2="477.29600000000005" y2="237.6932960588576" stroke="#257de0" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+<line x1="605.7760000000001" y1="108.01104276865334" x2="605.7760000000001" y2="162.3889572313467" stroke="#257de0" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+<polyline points="128.06399999999996,314 249.53600000000003,270.2 360.49600000000004,225.2 484.304,222.20000000000002 632.64,112.40000000000003" fill="none" stroke="#f47230" stroke-width="2"/>
+<circle cx="128.06399999999996" cy="314" r="5.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>said 54.8%, won 63% (81 games)</title></circle>
+<circle cx="249.53600000000003" cy="270.2" r="5.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>said 65.2%, won 70.3% (64 games)</title></circle>
+<circle cx="360.49600000000004" cy="225.2" r="5.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>said 74.7%, won 77.8% (99 games)</title></circle>
+<circle cx="484.304" cy="222.20000000000002" r="5.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>said 85.3%, won 78.3% (120 games)</title></circle>
+<circle cx="632.64" cy="112.40000000000003" r="5.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>said 98%, won 96.6% (439 games)</title></circle>
+<polyline points="128.06399999999996,369.20000000000005 247.2,297.79999999999995 360.49600000000004,243.20000000000002 477.29600000000005,200.59999999999994 605.7760000000001,135.2" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="128.06399999999996" cy="369.20000000000005" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>said 54.8%, won 53.8% (199 games)</title></circle>
+<circle cx="247.2" cy="297.79999999999995" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>said 65%, won 65.7% (175 games)</title></circle>
+<circle cx="360.49600000000004" cy="243.20000000000002" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>said 74.7%, won 74.8% (155 games)</title></circle>
+<circle cx="477.29600000000005" cy="200.59999999999994" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>said 84.7%, won 81.9% (149 games)</title></circle>
+<circle cx="605.7760000000001" cy="135.2" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>said 95.7%, won 92.8% (125 games)</title></circle>
+<circle cx="78" cy="72" r="5.5" fill="#257de0"/><text x="90" y="76" font-size="13" fill="#191919">At kickoff (Brier 0.184)</text>
+<circle cx="286" cy="72" r="5.5" fill="#f47230"/><text x="298" y="76" font-size="13" fill="#191919">Sunday evening, early games final (Brier 0.105)</text>
+</svg>

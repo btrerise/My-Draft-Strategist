@@ -118,6 +118,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F32 | LOG.md | F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 - S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
+- Q4 | LOG.md | Q4 — Research: how accurate is the Matchup Simulator?
 - S37 | LOG.md | S37 — Monday Night Miracle: the stat lines you need
 - S47 | LOG.md | S47 — Season and Playoffs MVPs and LVPs
 - F22 | LOG.md | F22 — Switching leagues: only what belongs to the league changes
@@ -1849,3 +1850,26 @@ section 2).
 Guide has a contents (and Lineup's, a Settings section and the paragraph gap).
 
 **Left over.** F19 merged first; its heading ids and my contents coexist (merged, specs pass). Draft's Guide mentions the Settings page nowhere by name.
+
+## Q4 — Research: how accurate is the Matchup Simulator?
+
+**What changed.** Research only, no app code: `docs/improvements/simulator.md` (the model, the backtest, the
+calibration chart `simulator-calibration.svg`, published methods, ranked cards) and the backtest scripts in
+`docs/improvements/simulator-backtest/` (they run the repo's own `stats.js` and `worker.js`; data from Sleeper and ESPN,
+league list from the owner's backup, nothing of it committed).
+
+**Findings.** 803 head-to-head games, the owner's 13 non-best-ball leagues, weeks 2-12 of 2026, run as at kickoff:
+well calibrated (said 70-80%, won 75%; said 90%+, won 93%; Brier 0.184). Spreads are right on average; none of 12
+alternatives (spread scales, S55's 40% rule, league scoring, no stack, same-game factor, skew) beat it at kickoff.
+Weak spots: normal tails (3+ spreads over projection 2.65% of the time, normal says 0.13%), so 4 of 598 Monday
+"99%" calls lost; no-history starters left out; Questionable counted at 100% (published: ~71% play); single-player
+spreads noisy (z SD 1.2-3.9); two WRs on one stack get ρ 0.35 but measure -0.03.
+
+**Proposed cards, by gain.** Q4a fat-tailed draws (S55's live week too); Q4b Questionable at ~71% (S55 too); Q4c
+count no-history starters at projection; Q4d shrink single-player spreads (check bench-vs-starter first); Q4e
+correlation as measured (S55 keeps its constant in step). Details and numbers in `simulator.md`.
+
+**Limits.** Sleeper serves final (post-inactives) projections, so midweek runs and Questionable handling can't be
+backtested; live checks use whole finished windows, not mid-quarter states.
+
+**Left over.** None for this card; the five cards above are the owner's to schedule.
