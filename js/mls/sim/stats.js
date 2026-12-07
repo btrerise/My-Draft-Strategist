@@ -305,8 +305,8 @@ export function getBoomBustRates(profile, weeklyScores, options = {}) {
     return computeModelBoomBust(profile, bustThreshold, boomThreshold, { isEstimated: true, tier: 'model-fallback' });
 }
 
-// Steps getProbabilityBeats adds up over: enough that the answer (to 0.1%) doesn't move with more.
-const BEATS_STEPS = 2000;
+// Steps getProbabilityBeats adds up over: 2,000 moved 47 of 3,000 random pairs by 0.1-0.2 points and took 4x as long.
+const BEATS_STEPS = 500;
 
 // P(A > B) + half of P(A = B), A and B independent and both drawn: B's CDF averaged over A's distribution on a grid of
 // scores from the lower floor to well past both tails. Only the floors can tie (the clipped draws pile up there).

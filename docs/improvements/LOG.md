@@ -1925,7 +1925,9 @@ each starter still to play drawn as the Simulator draws him (canSimulate's rule,
 `liveHistory`, only for players still to play, stacks), plus the lasting miss × share. Was one normal per team (40%
 spreads ×1.5). `s55-live.mjs`: Brier better at every checkpoint (Monday 0.0420 → 0.0410, log loss 0.145 → 0.135, wrong
 99% calls 3 → 1). Cost: a 12-team league with 9 starters each left (Thursday night) 34 → 82 ms on a fast machine
-(about +0.15 s a league on a slow phone); Sunday evening 44 ms; Monday as before. Other weeks unchanged.
+(Chromium, CPU slowed 4x, 12 teams, 3 weeks left, a league: 139 ms before; Thursday night 401, Sunday morning 288,
+Sunday evening 187, Monday 167; 18 leagues +4.7 s on Thursday, off the main thread, views update as leagues finish).
+Other weeks unchanged. `getProbabilityBeats` sums 500 steps (2,000: ≤ 0.2 points different, 4x slower).
 
 **User-visible.** Monday-night and Sunday-evening chances (Simulator, This week, Final Window, playoff odds) stop reading
 99.9% when one big game can flip it; a kicker or WR can still dud. Boom/Bust from the model moves a few points (WR 15±6:
