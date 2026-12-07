@@ -1891,9 +1891,9 @@ This week's chances (he showed as 0 before; Q4's backtest had a rookie QB who sc
 neither. Bench and waiver swaps can now suggest such a player, and compare him at his projection. A player with a
 result this week but no history also counts in the Simulator now (This week's chances already did).
 
-**Not re-run.** `docs/improvements/simulator-backtest/no-history.mjs` needs the downloaded Sleeper data and the owner's
-league list (neither is committed), so it couldn't run in this session. Q4 measured it: 2% of games, Brier 0.212 to
-0.200 on those games; this rule is the one that script simulates. Re-run it from a machine that has the data.
+**Re-run** (`no-history.mjs`, owner's backup of 2026-12-07, weeks 2-12): 16 games with a no-history starter; Brier
+0.2136 as the app was, 0.1996 with them at projection (Q4: 0.212 to 0.200). Nothing else changes, and the changed lines
+use the same rule the script simulates.
 
 **Left over.** None. Player lookup's "doesn't have enough game history" message and the waiver-status wording in
 `sim/ui.js` (still true for players with no projection) are unchanged.
