@@ -1872,4 +1872,5 @@ correlation as measured (S55 keeps its constant in step). Details and numbers in
 **Limits.** Sleeper serves final (post-inactives) projections, so midweek runs and Questionable handling can't be
 backtested; live checks use whole finished windows, not mid-quarter states.
 
-**Left over.** None for this card; the five cards above are the owner's to schedule.
+**Left over.** None. The five cards are on the runbook (owner's request): Q4c, Q4a, Q4b in the playoffs step after Q4
+merges, before S20; Q4d and Q4e in January after S20.
