@@ -1913,8 +1913,7 @@ bench-vs-starter on the same shape; S55's live week aligned now (option B).
 **Why not lognormal** (`simulator-backtest/shapes.mjs`, owner's backup, weeks 2-12, 3,925 player-weeks). Weeks under a
 quarter of projection: seen 11.5%, normal 10.4%, lognormal 3.4%, ex-Gaussian 9.1%. 2+ spreads over: 6.9 / 2.3 / 4.2 /
 3.6%. Per-player log score 3.504 / 3.767 / 3.464. Same-position "A beats B" Brier 0.2211 / 0.2237 / 0.2214. Boom/Bust
-Brier (8 lines) 1.283 / 1.270 / 1.275. Student-t and the measured misses did worse. b = 0.7 picked from 0.5-0.8 on the
-same data.
+Brier 1.283 / 1.270 / 1.275. Student-t did worse. b = 0.7 picked from 0.5-0.8 on the same data.
 
 **Before → after (app worker).** Kickoff Brier 0.1840 → 0.1842, calibration bins unchanged (chart not redrawn). Sunday
 evening 0.105 → 0.105, wrong 99% calls 2 → 1. Monday 0.0411 → 0.0410, log loss 0.144 → 0.136, wrong 99% calls 4 of
@@ -1933,8 +1932,8 @@ Other weeks unchanged. `getProbabilityBeats` sums 500 steps (2,000: ≤ 0.2 poin
 99.9% when one big game can flip it; a kicker or WR can still dud. Boom/Bust from the model moves a few points (WR 15±6:
 bust 10.6 → 8.5, boom 20.2 → 18); bench-vs-starter a point or so. Screenshots unchanged (fixtures show none of these).
 
-**Tests.** `scoreShape.test.mjs` (new); pinned numbers re-taken with the old ones in comments. Fixtures that used
-Jefferson at 8.3 as "settled" use 6 (`mls-this-week`, `mls-mvp-lvp`); `mls-final-window(-lines)`' mid-game cases start 4 up (at 2 down they sat on the "settled" line and flickered).
+**Tests.** `scoreShape.test.mjs` (new); pinned numbers re-taken, old ones in comments; fixtures that were just
+"settled" moved off the 0.5% line.
 
 **Left over.** Q4d (shrinking single-player spreads) is where low-spread players' fat tails both ways come from (seen:
 28% of weeks under mean − 1.5 sd for players with spread under 35% of projection); "A beats B" stays a little
