@@ -14,7 +14,7 @@
 // redraw. "Clinched" and "Eliminated" only when the records prove it (playoffCertainty); otherwise a percent, never
 // 0% or 100% (they read "<1%" and ">99%").
 import { getSleeperMatchups, getSleeperPlayerMap } from '../../shared/api/sleeper.js';
-import { getWeeklyProjections } from '../../shared/api/sleeperStats.js';
+import { getPlayerWeeklyScoreHistory, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { State } from '../state.js';
 import { fantasyPosition } from '../constants.js';
@@ -22,7 +22,8 @@ import { FOLD_CHEVRON, getLeagueScoringKey } from '../lineup/gameInfo.js';
 import { DIVISION_LEADER_MARK } from '../badges.js';
 import { applyFinals, playoffCertainty } from './playoffs.js';
 import { pairsFrom } from '../leagues/playoffData.js';
-import { LASTING_SD, liveStrength, pointsForStrength, projectedStrength } from './playoffStrength.js';
+import { LASTING_SD, liveDraws, pointsForStrength, projectedStrength } from './playoffStrength.js';
+import { MIN_RELIABLE_GAMES } from './stats.js';
 import { starterIdsOf } from '../week/playerRecap.js';
 import { isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { withMyAutoSubs } from '../week/thisWeek.js';
@@ -76,7 +77,7 @@ const liveKeyOf = (l) => {
     const games = Object.values(State.gamesByTeam || {}).map(g => `${g.state || ''}`).join('');
     return m.map(e => `${e.roster_id}:${pointsOf(e).toFixed(2)}`).join(',') + '|' + games;
 };
-// Each starter as liveStrength takes him (the This week card's own rules, week/thisWeek.js's playerInfo).
+// Each starter as liveDraws takes him (the This week card's own rules, week/thisWeek.js's playerInfo).
 function livePlayers(l, entry, { playerMap, data, key }) {
     const pos = (id) => (playerMap[id] ? fantasyPosition(playerMap[id]) : null);
     const ids = starterIdsOf(entry, { bestBall: isBestBallLeague(l), slots: l.starterSlots, posOf: pos });
@@ -132,10 +133,12 @@ const isPending = (l) => {
     return !r || r.key !== keyOf(l) || r.soft !== softKeyOf(l);
 };
 
-// One league's simulation input. data: { playerMap, proj: Map week -> projections }. No past weekly scores (round 8).
-// live: this week's matchups (liveMatchups), or null. finals: the standings with finished weeks added and the first week
-// still to play ({ standings, first }, from withFinals), or null (the records as synced).
-export function buildInput(l, { playerMap = {}, proj = new Map(), live = null, finals = null } = {}, runs = RUNS) {
+// One league's simulation input. data: { playerMap, proj: Map week -> projections }. No past weekly scores (round 8),
+// except for the week being played: history (id -> past weekly scores, from liveHistory) gives its starters still to play
+// their own spreads, as the Simulator draws them (Q4a). live: this week's matchups (liveMatchups), or null. finals: the
+// standings with finished weeks added and the first week still to play ({ standings, first }, from withFinals), or null
+// (the records as synced).
+export function buildInput(l, { playerMap = {}, proj = new Map(), live = null, finals = null, history = null } = {}, runs = RUNS) {
     const po = { ...l.playoffs, ...(finals ? { standings: finals.standings, firstWeek: finals.first } : {}) };
     const key = getLeagueScoringKey(l);
     const posOf = (id) => (playerMap[id] ? fantasyPosition(playerMap[id]) : null);
@@ -160,13 +163,15 @@ export function buildInput(l, { playerMap = {}, proj = new Map(), live = null, f
     // The week under way: each team's score so far and what's left of it (round 4).
     let liveWeek = null;
     if (live && weeks.length && State.currentNflWeek === po.firstWeek) {
-        liveWeek = { strength: {}, share: {} };
+        liveWeek = { strength: {}, share: {}, live: {} };
         const data = proj.get(po.firstWeek);
+        const historyOf = (id) => (history && history[id]) || [];
         live.forEach(entry => {
             if (!projected.has(entry.roster_id)) return;
-            const [mean, sd, share] = liveStrength(livePlayers(l, entry, { playerMap, data, key }));
-            liveWeek.strength[entry.roster_id] = [mean, sd];
-            liveWeek.share[entry.roster_id] = share;
+            const d = liveDraws(livePlayers(l, entry, { playerMap, data, key }), { historyOf, posOf, teamOf });
+            liveWeek.live[entry.roster_id] = d;
+            liveWeek.strength[entry.roster_id] = [d.fixed + d.draws.reduce((a, x) => a + x.mean, 0), 0]; // drawn from live
+            liveWeek.share[entry.roster_id] = d.share;
         });
     }
     // A team's usual week: the average of its projected weeks, else its points for.
@@ -178,6 +183,7 @@ export function buildInput(l, { playerMap = {}, proj = new Map(), live = null, f
     if (liveWeek) {
         Object.assign(weeks[0].strength, liveWeek.strength);
         weeks[0].share = liveWeek.share;
+        weeks[0].live = liveWeek.live;
     }
     return {
         teams: po.standings, weeks, median: po.median, playoffTeams: po.teams, divisions: po.divisions,
@@ -208,6 +214,23 @@ async function withFinals(l) {
     return { standings: applyFinals(po.standings, done, po.median), first: po.firstWeek + done.length, weeks: done.map(d => d.week) };
 }
 
+// The week being played (Q4a): the past weekly scores of every starter still to play, in the league's scoring, as the
+// This week card's win chances read them (sim/winChance.js), so S55 draws them with the same spreads. Weekly stats
+// downloads are cached, so leagues after the first cost little; once every game is final nothing is asked. null when
+// they don't load: the Simulator's fallback spreads (40% of the projection) stand in.
+async function liveHistory(l, live, playerMap) {
+    const key = getLeagueScoringKey(l);
+    const ids = [...new Set(live.flatMap(e => livePlayers(l, e, { playerMap, data: null, key }))
+        .filter(p => !p.excluded && (p.actual === null || p.shareLeft > 0)).map(p => p.id))];
+    if (!ids.length) return null;
+    try {
+        const { blended } = await getPlayerWeeklyScoreHistory(ids, State.currentNflSeason || undefined, State.currentNflWeek, key, { minGamesBeforeSupplementing: MIN_RELIABLE_GAMES });
+        return blended || null;
+    } catch (e) {
+        return null;
+    }
+}
+
 async function compute() {
     const leagues = (State.leagues || []).filter(isPending);
     if (!leagues.length) return;
@@ -226,7 +249,8 @@ async function compute() {
     for (const l of leagues) {
         const k = keyOf(l), live = liveMatchups(l), soft = softKeyOf(l);
         const finals = await withFinals(l);
-        const input = buildInput(l, { playerMap, proj, live, finals });
+        const history = live && State.currentNflWeek === finals.first ? await liveHistory(l, live, playerMap) : null;
+        const input = buildInput(l, { playerMap, proj, live, finals, history });
         const out = await runInWorker(input);
         if (!out) continue;
         const left = Math.max(0, l.playoffs.start - finals.first);

@@ -33,12 +33,11 @@ export const calculateStandardDeviation = (scores) => {
     return Math.sqrt(variance);
 };
 
-// --- ANALYTICAL NORMAL-DISTRIBUTION HELPERS ---
-// worker.js's Monte Carlo loop already treats each player's score as Normal(mean, stdDev)
-// via Box-Muller. The functions below answer questions about that *same* distribution
-// analytically (via the normal CDF) rather than running a second, separate simulation --
-// so "boom rate" and "bench beats starter" percentages are guaranteed consistent with what
-// the worker's simulation would converge to given enough iterations, not a competing estimate.
+// --- ANALYTICAL HELPERS FOR THE SIMULATOR'S SCORE SHAPE ---
+// worker.js's Monte Carlo loop draws each player's score from the shape below (scoreShape). The functions here answer
+// questions about that *same* distribution analytically rather than running a second, separate simulation -- so "boom
+// rate" and "bench beats starter" percentages are consistent with what the worker's simulation converges to, not a
+// competing estimate.
 
 // Abramowitz & Stegun 7.1.26 approximation of the error function (max error ~1.5e-7) --
 // there's no built-in erf/normal-CDF in JS, and this is the standard, well-documented
@@ -55,6 +54,89 @@ function erf(x) {
 /** Standard normal CDF: P(Z <= z) for Z ~ Normal(0, 1). */
 export function standardNormalCDF(z) {
     return 0.5 * (1 + erf(z / Math.SQRT2));
+}
+
+// Acklam's rational approximation of the inverse normal CDF (relative error ~1.2e-9).
+const ICDF_A = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+const ICDF_B = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+const ICDF_C = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+const ICDF_D = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+/** Inverse standard normal CDF: the z with P(Z <= z) = u, for 0 < u < 1. */
+export function inverseStandardNormalCDF(u) {
+    const [a, b, c, d] = [ICDF_A, ICDF_B, ICDF_C, ICDF_D];
+    if (u < 0.02425) {
+        const q = Math.sqrt(-2 * Math.log(u));
+        return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    }
+    if (u > 1 - 0.02425) return -inverseStandardNormalCDF(1 - u);
+    const q = u - 0.5, r = q * q;
+    return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+
+// --- THE SHAPE OF ONE PLAYER'S SCORE (improvements Q4a) ---
+// Real weekly scores have a fat right tail: Q4's backtest (docs/improvements/simulator.md) saw 3+ spreads over
+// projection 2.65% of the time, where a normal curve allows 0.13%, so late in the week, with one or two players left,
+// a normal draw was too sure (4 of 598 Monday "99%" calls lost). Each player's score is now an ex-Gaussian with the
+// same mean and spread as before: mean + stdDev * (a*Z + b*(E - 1)), Z a standard normal, E an exponential with mean 1,
+// b = SKEW_SHARE and a = sqrt(1 - b^2), clipped at his floor (0, or his points so far mid-game) as before. The normal
+// part keeps the left tail real (a week under a quarter of the projection: 11.5% seen, 9.1% here, 10.4% normal); the
+// exponential part is the big game. Backtest (owner's 13 leagues, weeks 2-12 of 2026): Monday's wrong "99%" calls
+// 4 -> 0, kickoff unchanged, each player's own score predicted better than the normal (or a lognormal, the first
+// choice, which lost the left tail). Owner's choice, 2026-12-07. A player whose mean isn't above his floor (a
+// projection of 0 or less) keeps the old normal draw. sim/worker.js keeps its own copy of the draw (a classic worker
+// can't import); tests/unit/scoreShape.test.mjs checks the two agree.
+export const SKEW_SHARE = 0.7;
+const SKEW_A = Math.sqrt(1 - SKEW_SHARE * SKEW_SHARE);
+
+// log P(Z <= w) with good relative accuracy far into the tails (Numerical Recipes' erfc, fractional error < 1.2e-7):
+// the ex-Gaussian's CDF multiplies a large exponential by a tiny normal tail, where the A&S erf above loses its digits.
+function logNormalCDF(w) {
+    const z = Math.abs(w) / Math.SQRT2, t = 1 / (1 + 0.5 * z);
+    const logErfc = Math.log(t) - z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806
+        + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))));
+    return w <= 0 ? Math.log(0.5) + logErfc : Math.log1p(-0.5 * Math.exp(logErfc));
+}
+
+/**
+ * profile: { mean, stdDev, floorAt? } -> { kind: 'fixed' | 'exgauss' | 'normal', floor, mean, stdDev }.
+ * exgauss: score = max(floor, mean + stdDev * (a*Z + b*(E - 1))); normal: score = max(floor, mean + stdDev * Z).
+ */
+export function scoreShape({ mean, stdDev, floorAt } = {}) {
+    const floor = typeof floorAt === 'number' ? floorAt : 0;
+    if (!(stdDev > 0)) return { kind: 'fixed', value: mean };
+    return { kind: mean > floor ? 'exgauss' : 'normal', floor, mean, stdDev };
+}
+
+/** One score from a shape, given a standard normal z and an exponential e (mean 1; the normal shape ignores it). */
+export function drawScore(shape, z, e = 1) {
+    if (shape.kind === 'fixed') return shape.value;
+    const x = shape.kind === 'exgauss' ? SKEW_A * z + SKEW_SHARE * (e - 1) : z;
+    return Math.max(shape.floor, shape.mean + shape.stdDev * x);
+}
+
+/** P(score <= x). */
+export function scoreCDF(shape, x) {
+    if (shape.kind === 'fixed') return x >= shape.value ? 1 : 0;
+    if (x < shape.floor) return 0;
+    const q = (x - shape.mean) / shape.stdDev;
+    if (shape.kind === 'normal') return standardNormalCDF(q);
+    // P(a*Z + b*E <= y) = Phi(y/a) - exp(-y/b + a^2/(2b^2)) * Phi(y/a - a/b), y = q + b.
+    const a = SKEW_A, b = SKEW_SHARE, y = q + b;
+    const p = Math.exp(logNormalCDF(y / a)) - Math.exp(-y / b + (a * a) / (2 * b * b) + logNormalCDF(y / a - a / b));
+    return Math.min(1, Math.max(0, p));
+}
+
+/** The score at quantile u (0 < u < 1), by bisection on scoreCDF. */
+export function scoreQuantile(shape, u) {
+    if (shape.kind === 'fixed') return shape.value;
+    if (shape.kind === 'normal') return Math.max(shape.floor, shape.mean + shape.stdDev * inverseStandardNormalCDF(u));
+    if (scoreCDF(shape, shape.floor) >= u) return shape.floor;
+    let lo = shape.floor, hi = shape.mean + 40 * shape.stdDev;
+    for (let i = 0; i < 60; i++) {
+        const mid = (lo + hi) / 2;
+        if (scoreCDF(shape, mid) < u) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
 }
 
 // Absolute, position-specific point thresholds for Boom/Bust, matching a commonly-used FF
@@ -122,10 +204,10 @@ function computeEmpiricalBoomBust(scores, bustThreshold, boomThreshold, meta) {
     };
 }
 
-function computeModelBoomBust(mean, stdDev, bustThreshold, boomThreshold, meta) {
+function computeModelBoomBust({ mean, stdDev, floorAt }, bustThreshold, boomThreshold, meta) {
     // A 0 stdDev means the "distribution" is a single fixed point at mean -- it's either
     // always or never past a threshold, never sometimes, so the CDF math below (which
-    // divides by stdDev) doesn't apply. The CDF itself doesn't care whether the line counts:
+    // takes a spread) doesn't apply. The CDF itself doesn't care whether the line counts:
     // a single exact value has probability 0.
     if (stdDev === 0) {
         const { isBust, isBoom } = thresholdTests(bustThreshold, boomThreshold);
@@ -137,8 +219,9 @@ function computeModelBoomBust(mean, stdDev, bustThreshold, boomThreshold, meta) 
             ...meta
         };
     }
-    const bustRate = standardNormalCDF((bustThreshold - mean) / stdDev) * 100;
-    const boomRate = (1 - standardNormalCDF((boomThreshold - mean) / stdDev)) * 100;
+    const shape = scoreShape({ mean, stdDev, floorAt });
+    const bustRate = scoreCDF(shape, bustThreshold) * 100;
+    const boomRate = (1 - scoreCDF(shape, boomThreshold)) * 100;
     return {
         bustRate: Number(bustRate.toFixed(1)),
         boomRate: Number(boomRate.toFixed(1)),
@@ -161,7 +244,7 @@ function computeModelBoomBust(mean, stdDev, bustThreshold, boomThreshold, meta) 
  *   1. A Sleeper projection (profile.usingProjection) already encodes "this player's
  *      situation is different now" -- role change, coaching change, opportunity shift --
  *      better than any of our own counting could, so Boom/Bust is computed from the model
- *      (mean/stdDev via the normal CDF) to stay consistent with that same corrected mean,
+ *      (mean/stdDev through scoreShape, the Simulator's own curve) to stay consistent with that same corrected mean,
  *      rather than re-litigating it against old box scores.
  *   2. Without a projection, once the season has matured (see MIN_WEEK_FOR_CURRENT_SEASON_ONLY)
  *      AND this specific player has enough of their own current-season games, Boom/Bust is
@@ -169,8 +252,8 @@ function computeModelBoomBust(mean, stdDev, bustThreshold, boomThreshold, meta) 
  *   3. Otherwise, blended current+prior-season data (today's/early-season default) -- counted
  *      empirically whenever there's enough combined sample, since real fantasy scoring isn't
  *      symmetric (floored at 0, can spike well past 2x), which a player's own game log
- *      captures in a way a symmetric normal model never could.
- *   4. If even blended data doesn't clear the bar, the normal-model estimate, flagged
+ *      captures better than any fitted curve.
+ *   4. If even blended data doesn't clear the bar, the model estimate, flagged
  *      isEstimated to match getPlayerVarianceProfile's own usedFallback marker.
  *
  * @param {{mean: number, stdDev: number, pos: string, usingProjection?: boolean}} profile
@@ -203,7 +286,7 @@ export function getBoomBustRates(profile, weeklyScores, options = {}) {
 
     // Tier 1: projection-driven mean -- stay consistent with it rather than counting old games.
     if (usingProjection) {
-        return computeModelBoomBust(mean, stdDev, bustThreshold, boomThreshold, { isEstimated: false, tier: 'projection' });
+        return computeModelBoomBust(profile, bustThreshold, boomThreshold, { isEstimated: false, tier: 'projection' });
     }
 
     // Tier 2: season has matured AND this player individually has enough current-season games.
@@ -219,30 +302,51 @@ export function getBoomBustRates(profile, weeklyScores, options = {}) {
     }
 
     // Tier 4: not even blended data clears the bar.
-    return computeModelBoomBust(mean, stdDev, bustThreshold, boomThreshold, { isEstimated: true, tier: 'model-fallback' });
+    return computeModelBoomBust(profile, bustThreshold, boomThreshold, { isEstimated: true, tier: 'model-fallback' });
+}
+
+// Steps getProbabilityBeats adds up over: 2,000 moved 47 of 3,000 random pairs by 0.1-0.2 points and took 4x as long.
+const BEATS_STEPS = 500;
+
+// P(A > B) + half of P(A = B), A and B independent and both drawn: B's CDF averaged over A's distribution on a grid of
+// scores from the lower floor to well past both tails. Only the floors can tie (the clipped draws pile up there).
+function beatsOnGrid(a, b) {
+    const lo = Math.min(a.floor, b.floor);
+    const hi = Math.max(a.mean, b.mean) + 15 * Math.max(a.stdDev, b.stdDev);
+    const step = (hi - lo) / BEATS_STEPS;
+    let prev = scoreCDF(a, lo);
+    let p = prev * scoreCDF(b, lo) * 0.5;
+    for (let i = 1; i <= BEATS_STEPS; i++) {
+        const x = lo + i * step, cur = scoreCDF(a, x);
+        p += (cur - prev) * scoreCDF(b, x - step / 2);
+        prev = cur;
+    }
+    return p;
 }
 
 /**
- * P(player A outscores player B in a given week), treating both as independent normal
- * variables -- exactly the same independence assumption the worker's team-vs-team simulation
- * already makes (it sums independently-drawn player scores per team). For independent
- * A ~ N(meanA, stdA) and B ~ N(meanB, stdB), (A - B) ~ N(meanA - meanB, sqrt(stdA^2 + stdB^2)),
- * so P(A > B) = P(A - B > 0) = normalCDF((meanA - meanB) / combinedStdDev).
- * @param {{mean: number, stdDev: number}} profileA
- * @param {{mean: number, stdDev: number}} profileB
+ * P(player A outscores player B in a given week), each drawn independently from the Simulator's own shape (scoreShape)
+ * -- the same independence the worker's team-vs-team simulation assumes for players outside a QB stack. Two skewed
+ * curves have no closed-form difference, so this adds it up on a grid (beatsOnGrid), both ways round; the mean of the
+ * two keeps P(A > B) + P(B > A) at exactly 100. A player with no spread is one fixed score, answered exactly from the
+ * other's CDF.
+ * @param {{mean: number, stdDev: number, floorAt?: number}} profileA
+ * @param {{mean: number, stdDev: number, floorAt?: number}} profileB
  * @returns {number} probability (0-100) that A outscores B
  */
 export function getProbabilityBeats(profileA, profileB) {
-    const meanDiff = profileA.mean - profileB.mean;
-    const combinedStdDev = Math.sqrt(profileA.stdDev ** 2 + profileB.stdDev ** 2);
-
-    if (combinedStdDev === 0) {
-        if (meanDiff > 0) return 100;
-        if (meanDiff < 0) return 0;
-        return 50; // exact tie, no variance on either side
+    const a = scoreShape(profileA), b = scoreShape(profileB);
+    let p;
+    if (a.kind === 'fixed' && b.kind === 'fixed') {
+        p = a.value > b.value ? 1 : (a.value < b.value ? 0 : 0.5); // exact tie, no variance on either side
+    } else if (b.kind === 'fixed') {
+        p = 1 - scoreCDF(a, b.value);
+    } else if (a.kind === 'fixed') {
+        p = scoreCDF(b, a.value);
+    } else {
+        p = (beatsOnGrid(a, b) + 1 - beatsOnGrid(b, a)) / 2;
     }
-
-    return Number((standardNormalCDF(meanDiff / combinedStdDev) * 100).toFixed(1));
+    return Number((p * 100).toFixed(1));
 }
 
 // A single game (or even two) can't produce a statistically meaningful standard deviation --

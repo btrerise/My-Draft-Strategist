@@ -26,7 +26,7 @@ const scoreboard = ({ minFinal = false } = {}) => ({
 });
 
 // league2Points: your points to change in Second Fixture League ({ playerId: points }).
-// jefferson: his projection (S21's spec: at the fixture's own 8.3 the Simulator settles his matchup at 0%).
+// jefferson: his projection (at 6 the Simulator settles his matchup at 0%; at the fixture's own 8.3 it did until Q4a).
 // league2BestBall: Second Fixture League is a Best Ball league (Sleeper's settings.best_ball), so the sync marks it so.
 // stats: 'final' (Jefferson's 20.5 after the MIN game) or 'fail'; statsHalf: half-PPR points to change ({ playerId: points }).
 async function routeWeek(page, { minFinal = false, matchups = 'live', league2Points = null, league2 = 'ok', jefferson = null, league2BestBall = false, stats = null, statsHalf = null } = {}) {
@@ -339,8 +339,8 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
 
     // Round 4: Biggest win and Worst loss under the record, among matchups already settled.
     test('Biggest win and Worst loss: settled matchups only, each opening its league\'s lineup', async ({ page }) => {
-        // Jefferson at the fixture's own projection: the Simulator settles Fixture League's −12.0 as a loss.
-        const state = await setup(page);
+        // Jefferson projected 6: the Simulator settles Fixture League's −12.0 as a loss.
+        const state = await setup(page, { jefferson: 6 });
         const ext = page.locator('#thisWeekCard .mls-week-extremes .mls-week-extreme');
         await expect(ext).toHaveCount(2, { timeout: 15000 });
         await expect(ext.nth(0)).toHaveText(/Biggest win\s*Second Fixture League\s*\+35\.2/);
