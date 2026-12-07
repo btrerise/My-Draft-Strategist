@@ -250,6 +250,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A starter with no game history now counts in the Simulator.** A rookie, a call-up or a player back from a lost season used to be left out (counted as 0 points) in the Matchup Simulator and in This week's chances; now he counts at Sleeper's projection with a wide range, as the Final Window already did. The "excluded from the simulation" note names only players with neither history nor a projection, and bench and waiver comparisons include them too.
 - **The Guide has a table of contents.** A list of its sections at the top, each tapping to its section (focus moves to
   its heading), and a "Back to contents" link after each section (on a phone the list shows six rows, with "Show all" for the rest; on a tablet it is two columns). On a computer the list stays beside the Guide and marks the
   section you're reading. A section has its own address (for example `#guide-scout-trade-analyzer`), so you can share it

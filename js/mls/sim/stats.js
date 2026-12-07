@@ -280,6 +280,16 @@ export function gameShareLeft(status) {
 }
 
 /**
+ * The one rule for "can this player be simulated at all" (improvements Q4c), shared by the Simulator (matchup.js,
+ * bench and waiver comparisons) and This week's chances (winChance.js). A player counts with game history, or with a
+ * projection (a rookie, a call-up, a player back from a lost season: his projection and the fallback spread, which
+ * getPlayerVarianceProfile applies below MIN_RELIABLE_GAMES), or with a result this week. With none of the three he is
+ * left out, since a missing week isn't a 0.
+ */
+export const canSimulate = (weeklyScores, { projectedMean = null, actualScore = null } = {}) =>
+    (Array.isArray(weeklyScores) && weeklyScores.length > 0) || typeof projectedMean === 'number' || typeof actualScore === 'number';
+
+/**
  * Generates the full variance profile for a player to be used in the Monte Carlo simulation.
  * @param {Array} weeklyScores - Array of fantasy points scored in each week (e.g., [14.2, 8.5, 22.1])
  * @param {Object} [options]

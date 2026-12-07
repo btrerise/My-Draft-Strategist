@@ -125,6 +125,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M3 | LOG.md | M3 — Material 3: progress and loading indicators
 - F19 | LOG.md | F19 — Tooltips: shorter, and bullets where they list things
 - G1 | LOG.md | G1 — The Guide: a table of contents in both apps, its phone screenshot whole again
+- Q4c | LOG.md | Q4c — Simulator: starters with no game history count at their projection
 
 ## F23 — The flash when tapping things on phones
 
@@ -1874,3 +1875,25 @@ backtested; live checks use whole finished windows, not mid-quarter states.
 
 **Left over.** None. The five cards are on the runbook (owner's request): Q4c, Q4a, Q4b in the playoffs step after Q4
 merges, before S20; Q4d and Q4e in January after S20.
+
+## Q4c — Simulator: starters with no game history count at their projection
+
+**What changed.** One shared rule, `canSimulate(scores, { projectedMean, actualScore })` in `js/mls/sim/stats.js`: a
+player counts with game history, a projection, or a result this week; with none he's left out as before. Used by
+`toPlayerObjs` (starters and bench) in `sim/matchup.js`, `matchupWinChances` in `sim/winChance.js` and the waiver
+candidates in `scout/waiverInsights.js`. A projected player with no history gets his projection and
+`getPlayerVarianceProfile`'s 40% fallback spread, the same as the Final Window. Tests: `canSimulate` and the rookie
+profile in `tests/unit/statsEngine.test.mjs` (failed on main: no shared rule existed).
+
+**User-visible.** A lineup with a rookie, call-up or returning starter now gets credit for him in the Simulator and in
+This week's chances (he showed as 0 before; Q4's backtest had a rookie QB who scored 31 simulated as nothing). The
+"excluded from the simulation" toast now reads "N with no game history or projection" and only names players with
+neither. Bench and waiver swaps can now suggest such a player, and compare him at his projection. A player with a
+result this week but no history also counts in the Simulator now (This week's chances already did).
+
+**Not re-run.** `docs/improvements/simulator-backtest/no-history.mjs` needs the downloaded Sleeper data and the owner's
+league list (neither is committed), so it couldn't run in this session. Q4 measured it: 2% of games, Brier 0.212 to
+0.200 on those games; this rule is the one that script simulates. Re-run it from a machine that has the data.
+
+**Left over.** None. Player lookup's "doesn't have enough game history" message and the waiver-status wording in
+`sim/ui.js` (still true for players with no projection) are unchanged.

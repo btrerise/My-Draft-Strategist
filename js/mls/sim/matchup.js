@@ -4,7 +4,7 @@
 import { getNflState, getSleeperPlayerMap, getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { runMatchupSimulation, clearSimResults, showSimNotice } from './ui.js';
 import { getPlayerWeeklyScoreHistory, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
-import { MIN_RELIABLE_GAMES, getPlayerVarianceProfile, getProbabilityBeats } from './stats.js';
+import { MIN_RELIABLE_GAMES, canSimulate, getPlayerVarianceProfile, getProbabilityBeats } from './stats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { State, refreshGameTimes } from '../state.js';
 import { getByeWeek } from '../../shared/data/byes.js';
@@ -201,9 +201,8 @@ export const runMatchupSim = async function() {
             };
         };
 
-        // Players with zero completed games (rookies, recent signings, bye-adjacent
-        // call-ups with no prior season either) get excluded rather than contributing a
-        // phantom mean-0 score to their team's total -- see getPlayerWeeklyScoreHistory's
+        // Players with zero completed games AND no projection get excluded rather than contributing a
+        // phantom mean-0 score (with a projection they count at it, with the fallback spread: canSimulate) to their team's total -- see getPlayerWeeklyScoreHistory's
         // contract for why a missing week isn't the same as a 0. Doubtful/Out/IR players are
         // excluded the same way and for a related reason: every profile this pipeline builds
         // implicitly assumes its subject is taking the field, and that's exactly what those
@@ -223,7 +222,7 @@ export const runMatchupSim = async function() {
             const byeTeam = rawPlayer.team || (fantasyPosition(rawPlayer) === 'DEF' ? id : null);
             if (byeTeam && getByeWeek(byeTeam, season) === currentWeek) { byeExcludedCount++; return arr; }
             const playerObj = toPlayerObj(id, matchupEntry);
-            if (playerObj.weeklyScores.length > 0) arr.push(playerObj); else excludedCount++;
+            if (canSimulate(playerObj.weeklyScores, playerObj)) arr.push(playerObj); else excludedCount++;
             return arr;
         }, []);
 
@@ -231,7 +230,7 @@ export const runMatchupSim = async function() {
         const team2Players = toPlayerObjs(oppStarters, oppEntry);
 
         const exclusionNotes = [];
-        if (excludedCount > 0) exclusionNotes.push(`${excludedCount} without enough game history yet`);
+        if (excludedCount > 0) exclusionNotes.push(`${excludedCount} with no game history or projection`);
         if (injuryExcludedCount > 0) exclusionNotes.push(`${injuryExcludedCount} listed as Doubtful, Out, or IR`);
         if (byeExcludedCount > 0) exclusionNotes.push(`${byeExcludedCount} on a bye`);
         if (exclusionNotes.length > 0) {

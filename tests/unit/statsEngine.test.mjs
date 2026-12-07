@@ -18,7 +18,7 @@ const close = (actual, expected, eps = 1e-9) =>
 describe('exports', () => {
     test('public surface is unchanged', () => {
         assert.deepEqual(Object.keys(stats).sort(), [
-            'MIN_RELIABLE_GAMES', 'calculateMean', 'calculateStandardDeviation', 'gameShareLeft', 'getBoomBustRates',
+            'MIN_RELIABLE_GAMES', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'gameShareLeft', 'getBoomBustRates',
             'getPlayerVarianceProfile', 'getProbabilityBeats', 'standardNormalCDF'
         ]);
         assert.equal(MIN_RELIABLE_GAMES, 3);
@@ -349,5 +349,23 @@ describe('a game still being played', () => {
         assert.equal(p.actualSoFar, 3);
         // shareLeft 0 (the game is final, or no clock asked): the fixed actual score, as before.
         assert.deepEqual(getPlayerVarianceProfile([10, 30], { actualScore: 3, shareLeft: 0 }), getPlayerVarianceProfile([10, 30], { actualScore: 3 }));
+    });
+});
+
+// Q4c: a starter with no game history but a projection counts at his projection, with the fallback spread.
+describe('canSimulate (players with no game history)', () => {
+    test('history, or a projection, or a result this week: counts; none of the three: left out', () => {
+        assert.equal(stats.canSimulate([10], {}), true);
+        assert.equal(stats.canSimulate([], { projectedMean: 12.4 }), true);
+        assert.equal(stats.canSimulate([], { projectedMean: 0 }), true);
+        assert.equal(stats.canSimulate([], { actualScore: 31 }), true);
+        assert.equal(stats.canSimulate([], {}), false);
+        assert.equal(stats.canSimulate(undefined, { projectedMean: null }), false);
+    });
+    test('a projected rookie gets his projection with the 40% fallback spread', () => {
+        const p = getPlayerVarianceProfile([], { projectedMean: 15 });
+        assert.equal(p.mean, 15);
+        assert.equal(p.stdDev, 6);
+        assert.equal(p.usedFallback, true);
     });
 });
