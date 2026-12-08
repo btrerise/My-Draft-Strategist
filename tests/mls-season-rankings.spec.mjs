@@ -143,7 +143,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         expect((await fixture(page)).seasonRankingSetId).toBe(ids.season);
 
         const after = await powerTable(page);
-        for (const owner of ['You', 'Rival']) {
+        for (const owner of ['You', 'Rival Team']) {
             expect(after.data[owner].start, `${owner} Start`).toBe(seasonOnly.data[owner].start);
             expect(after.data[owner].ovr, `${owner} Ovr`).toBe(before.data[owner].ovr);
             expect(after.data[owner].rb, `${owner} RB`).toBe(before.data[owner].rb);
@@ -161,7 +161,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await expect(page.locator('#powerCompetingDesc')).toHaveText('Ovr and position rooms use your In-Season rankings. On: Competing on the Scoreboard. Off: Rebuilding.');
         await page.locator('#powerCompeting').check();
         const competing = await powerTable(page);
-        for (const owner of ['You', 'Rival']) {
+        for (const owner of ['You', 'Rival Team']) {
             expect(competing.data[owner].ovr, `${owner} Ovr`).toBe(seasonOnly.data[owner].ovr);
             expect(competing.data[owner].future, `${owner} Future`).toBe(before.data[owner].future);
         }

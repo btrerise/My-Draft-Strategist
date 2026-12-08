@@ -87,7 +87,7 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await expect(box).toHaveCount(1);
         await expect(box).toContainText(/To make it fair, they'd add [\d,]+–[\d,]+/);
         // 1 for 2: one more player on your side ends the waiver credit, so the "about" figure is bigger than the gap.
-        await expect(box).toContainText("By Your Rankings, from Rival's roster (waiver adjustment included):");
+        await expect(box).toContainText("By Your Rankings, from Rival Team's roster (waiver adjustment included):");
         const items = adds(page);
         const count = await items.count();
         expect(count).toBeGreaterThan(0);
@@ -98,7 +98,7 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         const names = await items.locator('.mls-trade-fair-player').allInnerTexts();
         const byClean = Object.fromEntries(Object.entries(owners).map(([k, v]) => [clean(k), v]));
         names.forEach(n => {
-            expect(byClean[clean(n)]).toBe('Rival');
+            expect(byClean[clean(n)]).toBe('Rival Team');
             expect(n).not.toBe('Bijan Robinson');
         });
         await expect(items.first().locator('.mls-trade-fair-num')).toHaveText(/^[\d,]+$/);
@@ -219,7 +219,7 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await expect(yourVerdict(page)).toContainText('Favors Them');
         // The same numbers as the head's range (round 10: it said "closes a 19,100 gap" under "16,220–22,340").
         const range = await fair(page).locator('.mls-trade-fair-head strong').innerText();
-        await expect(fair(page)).toContainText(`No single player on Rival's roster is worth ${range.split('–')[0]} or more. By Your Rankings, these pairs would:`);
+        await expect(fair(page)).toContainText(`No single player on Rival Team's roster is worth ${range.split('–')[0]} or more. By Your Rankings, these pairs would:`);
         // Round 10 (my review as a user): at 375px a pair's names ran over its value. Nothing in a line may overlap.
         expect(await rowOverlaps(adds(page))).toEqual([]);
         const pair = adds(page).first();
@@ -242,11 +242,11 @@ test.describe('Trade Analyzer: what would make it fair', () => {
             State.tradeSettings.waiverAdjustment = false;
             const league = State.leagues.find(l => l.leagueId === State.activeLeagueId);
             const keep = new Set(['bijanrobinson', 'kyrenwilliams']);
-            Object.keys(league.globalRosterMap).forEach(k => { if (league.globalRosterMap[k] === 'Rival' && !keep.has(k)) delete league.globalRosterMap[k]; });
+            Object.keys(league.globalRosterMap).forEach(k => { if (league.globalRosterMap[k] === 'Rival Team' && !keep.has(k)) delete league.globalRosterMap[k]; });
         });
         await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", 'Justin Jefferson', 'CeeDee Lamb']);
         await expect(yourVerdict(page)).toContainText('Favors Them');
-        await expect(fair(page)).toContainText(/No player or pair on Rival's roster adds up to [\d,]+–[\d,]+ by Your Rankings\./);
+        await expect(fair(page)).toContainText(/No player or pair on Rival Team's roster adds up to [\d,]+–[\d,]+ by Your Rankings\./);
         await expect(adds(page)).toHaveCount(0);
         await expectClean(page, state);
     });
@@ -321,8 +321,8 @@ test.describe('Trade Analyzer: what would make it fair', () => {
             const league = State.leagues.find(l => l.leagueId === State.activeLeagueId);
             return Object.fromEntries(Object.entries(league.picks).map(([o, l]) => [o, l.map(p => p.from ? `${p.name} (${p.from})` : p.name)]));
         });
-        expect(picks.You).toEqual(['2027 1st', '2027 1st (Rival)', '2028 1st', '2028 2nd', '2029 1st', '2029 2nd']);
-        expect(picks.Rival).toEqual(['2027 2nd (You)', '2027 2nd', '2028 1st', '2028 2nd', '2029 1st', '2029 2nd']);
+        expect(picks.You).toEqual(['2027 1st', '2027 1st (Rival Team)', '2028 1st', '2028 2nd', '2029 1st', '2029 2nd']);
+        expect(picks['Rival Team']).toEqual(['2027 2nd (You)', '2027 2nd', '2028 1st', '2028 2nd', '2029 1st', '2029 2nd']);
 
         // Market values for two picks, the 1st worth a little more: both would close the gap, but Rival has no 1st.
         await page.evaluate(async () => {
@@ -345,14 +345,14 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await expect(fair(page)).toHaveCount(0);
 
         // The rows: a pick you hold, one you traded away, and one Rival doesn't hold.
-        await page.locator('#tradeGetTeam').selectOption('Rival');
+        await page.locator('#tradeGetTeam').selectOption('Rival Team');
         await runTrade(page, ['Bijan Robinson', '2027 1st'], ["Ja'Marr Chase", '2027 1st', '2027 2nd']);
         const row = (side, name) => page.locator(`#tradeOutput .mls-trade-side:has(.mls-trade-side-${side}) .mls-trade-row`, { hasText: name });
         await expect(row('give', '2027 1st')).toContainText('Yours');
         await expect(row('give', '2027 2nd')).toContainText("Not yours (you don't hold it)");
-        await expect(row('get', '2027 1st')).toContainText("Rival doesn't hold it");
+        await expect(row('get', '2027 1st')).toContainText("Rival Team doesn't hold it");
         await runTrade(page, ['Bijan Robinson', '2027 2nd'], ["Ja'Marr Chase"]);
-        await expect(row('get', '2027 2nd')).toContainText("Rival's");
+        await expect(row('get', '2027 2nd')).toContainText("Rival Team's");
         await expectClean(page, state);
     });
 
@@ -392,11 +392,11 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         const futureTip = youRow.locator('td').last().locator('.tooltip-text');
         const tipText = await futureTip.evaluate(el => el.textContent.replace(/\s+/g, ' '));
         // The fixture's players are all top-24, so the picks are past the top 8 rows: named on their own line.
-        expect(tipText).toMatch(/\+ \d+ more players?\s*Picks: 2027 1st, 2027 1st \(via Rival\), 2028 1st/);
+        expect(tipText).toMatch(/\+ \d+ more players?\s*Picks: 2027 1st, 2027 1st \(via Rival Team\), 2028 1st/);
 
         // A trade of picks only now has a section: your two 2027 1sts for their two 2027 2nds turns the Future column.
         await showTab(page, 'scout');
-        await page.locator('#tradeGetTeam').selectOption('Rival');
+        await page.locator('#tradeGetTeam').selectOption('Rival Team');
         await runTrade(page, ['2027 2nd'], ['2027 1st']);
         const impact = page.locator('#tradeOutput [data-trade-impact]');
         await expect(impact).toHaveCount(1);

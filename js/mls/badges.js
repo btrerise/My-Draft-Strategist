@@ -294,3 +294,12 @@ export const BID_DOWN_ICON = `<svg aria-hidden="true" width="16" height="16" vie
 
 // A division leader in the Playoff picture (improvements S55, round 6; sim/playoffOdds.js), and in the Guide's legend.
 export const DIVISION_LEADER_MARK = '<span class="mls-pp-star" aria-hidden="true">\u2605</span><span class="sr-only">Division leader: </span>';
+
+// Clinch Watch's race chip (improvements S59): which race is open in a league this week. On its cards on the Scoreboard
+// and on a Final Window matchup that decides it. spot: a playoff spot you can get by winning; help: a playoff spot that
+// takes more than your win; bye: the first-round bye, once the spot is safe.
+export const CLINCH_CHIP = { spot: 'Playoff spot', help: 'Needs help', bye: 'Bye' };
+export function clinchBadgeMarkup(kind) {
+    const text = CLINCH_CHIP[kind];
+    return text ? `<span class="mls-clinch-badge is-${kind}">${text}</span>` : '';
+}

@@ -69,7 +69,7 @@ async function addLeague(page, id, count) {
     await page.click('#mainSyncBtn');
     await expect(page.locator('#headerLeagueSelect option')).toHaveCount(count);
 }
-async function setup(page, when, { failWorker = false, lead = {}, extra = false } = {}) {
+async function setup(page, when, { failWorker = false, lead = {}, extra = false, settings = null } = {}) {
     const monday = when === MONDAY || when === LIVE || when === BOTH_LIVE;
     await page.clock.setFixedTime(when);
     const state = await openApp(page, '/lineup/');
@@ -85,6 +85,13 @@ async function setup(page, when, { failWorker = false, lead = {}, extra = false 
             await page.route(new RegExp(`sleeper\\.app/v1/league/${id}/rosters$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league3-rosters.json') }));
             await page.route(new RegExp(`sleeper\\.app/v1/league/${id}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: benchButker('league3-matchups.json', d) }));
         }
+    }
+    // Fixture League's settings changed (the Clinch Watch test: its regular season ending this week).
+    if (settings) {
+        await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), route => {
+            const league = JSON.parse(fixture('league.json'));
+            route.fulfill({ json: { ...league, settings: { ...league.settings, ...settings } } });
+        });
     }
     if (failWorker) await page.route(/lastWindowWorker\.js$/, route => route.abort());
     await seedMls(page);
@@ -337,6 +344,17 @@ test.describe('Scoreboard: the Final Window', () => {
         const state = await setup(page, MONDAY, { failWorker: true });
         await expect(section(page).locator('.mls-fw-tiles')).not.toHaveAttribute('aria-busy', 'true');
         await expect(section(page).locator('.mls-fw-tile').nth(0)).toContainText('2 W');
+        await expectClean(page, state);
+    });
+
+    test('a matchup that decides a playoff race: the Clinch Watch chip and one line, every result in order (S59)', async ({ page }) => {
+        // Fixture League as a one-spot league whose regular season ends this week: you're 0-1, Rival Team 1-0. A win
+        // makes it 1-1 each, and points for decides; a loss is out.
+        const state = await setup(page, MONDAY, { settings: { playoff_week_start: 3, playoff_teams: 1 } });
+        const match = section(page).locator('.mls-fw-match').filter({ has: page.locator('.mls-week-name', { hasText: /^Fixture League$/ }) });
+        await expect(match.locator('.mls-clinch-badge')).toHaveText('Needs help');
+        await expect(match.locator('.mls-fw-clinch')).toHaveText("Win: you're in if you stay ahead of Rival Team on points for · Lose: Out");
+        await expect(match.locator('.mls-fw-clinch strong')).toHaveText('Rival Team');
         await expectClean(page, state);
     });
 

@@ -6,7 +6,7 @@
 import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser } from '../../shared/api/sleeper.js';
 import { pickOwnership } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
-import { isGuillotine, playsMedian, seasonRecord, teamNamesFrom } from '../week/scoreboard.js';
+import { isGuillotine, playsMedian, seasonRecord, sleeperTeamName, teamNamesFrom } from '../week/scoreboard.js';
 import { compactScoring } from '../week/optimalLines.js';
 import { nextDraftYears } from '../trade/makeFair.js';
 import { clearSimResults } from '../sim/ui.js';
@@ -665,7 +665,9 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             if (btn) btn.innerText = "Mapping League…";
             const usersData = await getSleeperLeagueUsers(leagueId);
             let userMap = {};
-            usersData.forEach(u => userMap[u.user_id] = u.display_name);
+            // Each team by the name it goes by in Sleeper, else its manager's (owner's choice, S59: one name a team
+            // across the app, as the Draft Strategist's draft slots already do).
+            usersData.forEach(u => userMap[u.user_id] = sleeperTeamName(u));
 
             const rosters = await getSleeperLeagueRosters(leagueId);
             

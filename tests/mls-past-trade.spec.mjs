@@ -54,12 +54,12 @@ test.describe('Roster tab: what a past trade did to your Power Rankings', () => 
         await tradeGoesThrough(page);
         await showTab(page, 'roster');
         await expect(line(page)).toBeVisible();
-        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival · Sep 8');
+        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival Team · Sep 8');
         // One trade: no drop-down. The failed waiver claim in the same week is skipped.
         await expect(line(page).locator('select')).toHaveCount(0);
         await expect(line(page).locator('.mls-roster-trade-gets')).toContainText('You got Bijan Robinson, Jahmyr Gibbs, Saquon Barkley');
-        await expect(line(page).locator('.mls-roster-trade-gets')).toContainText("Rival got Ja'Marr Chase, Justin Jefferson, CeeDee Lamb");
-        await expect(line(page).locator('dt')).toHaveText(['You', 'Rival']);
+        await expect(line(page).locator('.mls-roster-trade-gets')).toContainText("Rival Team got Ja'Marr Chase, Justin Jefferson, CeeDee Lamb");
+        await expect(line(page).locator('dt')).toHaveText(['You', 'Rival Team']);
         const yours = (await line(page).locator('dd').first().locator('.mls-trade-rank-up, .mls-trade-rank-down').allTextContents());
         expect(yours).toEqual(analyzer);
         await expect(line(page).locator('dd').first().locator('.mls-trade-rank-up')).toContainText(['RB 2 → 1']);
@@ -110,18 +110,18 @@ test.describe('Roster tab: what a past trade did to your Power Rankings', () => 
         await showTab(page, 'roster');
         const select = line(page).locator('select');
         await expect(select).toBeVisible();
-        await expect(select.locator('option')).toHaveText(['Sep 12: with Rival', 'Sep 8: with Rival']);
-        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival · Sep 12');
+        await expect(select.locator('option')).toHaveText(['Sep 12: with Rival Team', 'Sep 8: with Rival Team']);
+        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival Team · Sep 12');
         await expect(line(page).locator('.mls-roster-trade-gets')).toContainText("You got De'Von Achane");
         // The first trade, picked: the same numbers as when it was the only one (the later trade is undone first).
-        await select.selectOption({ label: 'Sep 8: with Rival' });
-        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival · Sep 8');
+        await select.selectOption({ label: 'Sep 8: with Rival Team' });
+        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival Team · Sep 8');
         await expect(line(page).locator('dd').first()).toContainText('RB 2 → 1');
         await expect(line(page).locator('dd').first()).toContainText('WR 1 → 2');
         // The pick lasts while you stay on the tab.
         await showTab(page, 'lineup');
         await showTab(page, 'roster');
-        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival · Sep 8');
+        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival Team · Sep 8');
         await expectClean(page, state);
     });
 
@@ -144,7 +144,7 @@ test.describe('Roster tab: what a past trade did to your Power Rankings', () => 
             r.fulfill({ json: r.request().url().endsWith('/1') ? TRADE : [] }));
         const before = { ...requests };
         await showTab(page, 'roster');
-        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival · Sep 8');
+        await expect(line(page).locator('.mls-roster-trade-title')).toHaveText('Your trade with Rival Team · Sep 8');
         await expect(line(page).locator('.mls-roster-trade-lines dd').first()).toContainText('RB 2 → 1');
         await expect(line(page).locator('.mls-roster-trade-lines dd').first()).toContainText('WR 1 → 2');
         // The sync's own summary, as the Sync button gives it; the roster below has the new players.

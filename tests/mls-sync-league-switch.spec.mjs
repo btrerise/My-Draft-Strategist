@@ -82,7 +82,7 @@ test.describe('A sync that finishes after you switch league', () => {
         await expect(page.locator('#rosterSyncBtn')).toHaveText('Sync Sleeper Waivers & Trades');
         // Back on Fixture League, the box shows the trade without another sync.
         await callApp(page, 'switchActiveLeague', FIXTURE_LEAGUE_ID);
-        await expect(page.locator('#rosterTradeLine .mls-roster-trade-title')).toHaveText('Your trade with Rival · Sep 8');
+        await expect(page.locator('#rosterTradeLine .mls-roster-trade-title')).toHaveText('Your trade with Rival Team · Sep 8');
         await expectClean(page, state);
     });
 });

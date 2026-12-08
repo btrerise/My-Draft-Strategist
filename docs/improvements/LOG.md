@@ -127,6 +127,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - G1 | LOG.md | G1 — The Guide: a table of contents in both apps, its phone screenshot whole again
 - Q4c | LOG.md | Q4c — Simulator: starters with no game history count at their projection
 - Q4a | LOG.md | Q4a — Simulator: fat-tailed player draws, so late-week 'sure things' are honest
+- S59 | LOG.md | S59 — Clinch Watch: what has to happen for a playoff spot or a bye
 
 ## F23 — The flash when tapping things on phones
 
@@ -1938,3 +1939,35 @@ mean ± spread, symmetric).  Q4d (shrinking single-player spreads) is where low-
 28% of weeks under mean − 1.5 sd for players with spread under 35% of projection); "A beats B" stays a little
 over-sure at 80%+ (said 86, won 81) on any shape until then.
 
+## S59 — Clinch Watch: what has to happen for a playoff spot or a bye
+
+From the owner, 2026-12-08 (before week 14). Proposals: https://claude.ai/artifact/RivDFgtzDvUJ2xVQn6AQfv.
+
+**Owner's decisions.** Home: a Scoreboard section, a Dashboard card line as the way in. Byes too, one race a league.
+"Points for". One pop-up when a week ends, with totals. Name: Clinch Watch.
+
+**What's built.** In a league's last two regular-season weeks (`CLINCH_WEEKS`), after S55's run:
+- `sim/playoffs.js` `track: { rid }`: playoff and bye counts split by this week's results (`out.split`).
+- `sim/clinch.js` (pure): the race (spot, or bye once clinched; >99.5% / <0.5% settled), the chances, and in the last
+  week (≤10 games, not median + divisions) the proof: every way the games end, seeded by record, you losing / winning
+  every points-for tie → in, out, or points for. Words: the simplest sufficient results (one, "A or B loses"; two,
+  "A and B both lose"), then points for. Median: three branches; the top half enumerated (`MEDIAN_ROWS`, ~15k rows a
+  12-team branch, packed bits, ~30 ms), so a line can name a team's week ("loses both", "doesn't win both", your
+  opponent's too); past the cap, `medianPlace` (worst / best assignments). Two weeks out: chances only.
+- `week/clinchWatch.js`: the fold (`clinch` in `mls_scoreboard_folds`) under the Final Window; this week, and last
+  week's recap through Tuesday. Paid first, then closest, <5% / >95% last; the order holds for the visit. Root-for: the
+  games the words name, else the runs' movers (≥3 points), with live scores. Settled leagues fold to counts.
+- Cards: owner's choice A of three mock-ups (https://claude.ai/artifact/Wpmvvna8RvKKQNJDWhj5xf; B read from the
+  rival's side, C was a table): `cardLines`, a line per result with a condition ("Win both: yours if…"), the gaps once
+  ("Points for: you lead A by 78.9, B by 144.6"); settled results left to the boxes. Final Window: `windowLine`, the same words on one line, every result
+  ("Win: Bye · Lose: yours if X loses"), no boxes beside the game's own chance.
+- Dashboard card line (`cardLineText`); week line "· N playoff races"; week-end pop-up (`mls_clinch_week_end`).
+
+**Team names** (live pass): `sleeperTeamName` (metadata.team_name, else the user's name) everywhere MLS names a team
+(`teamNames`, sync's `userMap`), as MDS's draft slots already did.
+
+**Not done.** Final Window "deciding matchups first". A league synced after its season ends drops
+`league.playoffs`, so it misses that week's pop-up.
+
+**Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`, one in `mls-final-window.spec.mjs`. Screenshots, re-taken by CI's update-screenshots
+workflow: `mls-league-guide` parts; `mls-league-lineup`, `-scoreboard` ("vs Rival Team").

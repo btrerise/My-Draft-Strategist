@@ -132,7 +132,7 @@ test.describe('Trade Analyzer: the same draft pick more than once', () => {
             State.marketRankings = pairs.map(([name, marketVal]) => ({ name, cleanName: normalizeName(name), marketVal, pos: '' }));
         }, list);
         await setMarket([['2027 1st', 150]]);
-        await page.locator('#tradeGetTeam').selectOption('Rival');
+        await page.locator('#tradeGetTeam').selectOption('Rival Team');
         await setTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", '2027 1st', '2027 1st']);
         await analyze(page);
         await expect(yourBanner(page)).toContainText('Favors Them');

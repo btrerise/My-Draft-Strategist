@@ -143,7 +143,7 @@ test('Search, the position chips and the ownership chips combine; the empty stat
     await expect(visibleRows(sheet)).toHaveCount(12);
     // Other teams: now each row shows who has him, in grey on a line under the name (every row has one).
     await owners.getByRole('button', { name: 'Other teams 12' }).click();
-    await expect(visibleRows(sheet).locator('.rset-owner-name')).toHaveText(Array(12).fill(/Rival$/));
+    await expect(visibleRows(sheet).locator('.rset-owner-name')).toHaveText(Array(12).fill(/Rival Team$/));
     await expect(visibleRows(sheet).first().locator('.rset-owner-name')).toBeVisible();
     const [nb, ob] = await Promise.all([visibleRows(sheet).first().locator('.rset-name').boundingBox(), visibleRows(sheet).first().locator('.rset-owner-name').boundingBox()]);
     expect(ob.y).toBeGreaterThanOrEqual(nb.y + nb.height - 1);

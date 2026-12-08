@@ -20,7 +20,10 @@ import { State } from '../state.js';
 import { fantasyPosition } from '../constants.js';
 import { FOLD_CHEVRON, getLeagueScoringKey } from '../lineup/gameInfo.js';
 import { DIVISION_LEADER_MARK } from '../badges.js';
-import { applyFinals, playoffCertainty } from './playoffs.js';
+import { applyFinals, byeCount, playoffCertainty } from './playoffs.js';
+import { CLINCH_WEEKS, cardLineText, clinchScenario, weekEndText } from './clinch.js';
+import { KEYS } from '../../shared/storage/keys.js';
+import { showToast } from '../../shared/ui/toast.js';
 import { pairsFrom } from '../leagues/playoffData.js';
 import { LASTING_SD, liveDraws, pointsForStrength, projectedStrength } from './playoffStrength.js';
 import { MIN_RELIABLE_GAMES } from './stats.js';
@@ -251,20 +254,28 @@ async function compute() {
         const finals = await withFinals(l);
         const history = live && State.currentNflWeek === finals.first ? await liveHistory(l, live, playerMap) : null;
         const input = buildInput(l, { playerMap, proj, live, finals, history });
+        const left = Math.max(0, l.playoffs.start - finals.first);
+        // Clinch Watch (S59): in the last two weeks, your counts split by this week's results.
+        if (left >= 1 && left <= CLINCH_WEEKS && l.rosterId != null) input.track = { rid: l.rosterId };
         const out = await runInWorker(input);
         if (!out) continue;
-        const left = Math.max(0, l.playoffs.start - finals.first);
         const certain = playoffCertainty({ teams: finals.standings, weeksLeft: left, median: l.playoffs.median, playoffTeams: l.playoffs.teams, divisions: l.playoffs.divisions });
-        results.set(l.leagueId, { key: k, soft, liveUsed: !!live && State.currentNflWeek === finals.first, standings: finals.standings, left, finalWeeks: finals.weeks, odds: out.odds, byes: out.byes, certain });
+        const liveUsed = !!live && State.currentNflWeek === finals.first;
+        // Points for with this week's scores so far, for the gaps Clinch Watch names.
+        const pfNow = {};
+        finals.standings.forEach(t => { pfNow[t.rid] = Number(t.pf) || 0; });
+        if (liveUsed) live.forEach(e => { if (e.roster_id in pfNow) pfNow[e.roster_id] += pointsOf(e); });
+        results.set(l.leagueId, { key: k, soft, liveUsed, standings: finals.standings, first: finals.first, left, finalWeeks: finals.weeks, odds: out.odds, byes: out.byes, certain, split: out.split || null, pfNow, clinch: undefined });
         unshown = true;
         if (Date.now() - lastShown > 1000) show();
     }
     if (unshown) show();
+    weekEndPopUp();
 }
 
 // Starts a run after the page has drawn, unless every league's numbers are current. Safe to call on every redraw.
 export function schedulePlayoffOdds() {
-    if (!(State.leagues || []).some(isPending)) return;
+    if (!(State.leagues || []).some(isPending)) { weekEndPopUp(); return; }
     if (running) { again = true; return; }
     running = new Promise(resolve => {
         const go = () => compute().catch(err => console.warn('Playoff chances did not run.', err)).finally(() => {
@@ -332,8 +343,12 @@ export function cardOddsHTML(l) {
         if (o.byes > 0 && !isTiny(o.bye)) parts.push(`<span class="mls-lc-odds-part">Bye <strong>${pctText(o.bye)}</strong></span>`);
         if (!isTiny(o.title)) parts.push(`<span class="mls-lc-odds-part">Title <strong>${pctText(o.title)}</strong></span>`);
     }
+    // Clinch Watch (S59): in the last two weeks, what a win or a loss does, under the chances; it opens the Scoreboard's
+    // section, where the rest is (owner's choice: the card's line is the way in, not the whole story).
+    const clinch = cardLineText(clinchFor(l));
+    const clinchLine = clinch ? `<button type="button" class="btn-bare mls-lc-clinch" data-action="openClinchWatch" title="What has to happen: Clinch Watch on the Scoreboard">${escapeHtml(clinch)}</button>` : '';
     // Once you're out, a folded card leaves the line out (owner's choice, round 2: nothing left to watch); open, it shows.
-    return `<p class="mls-lc-odds${o.eliminated ? ' is-out' : ''}" title="${escapeHtml(ODDS_TITLE)}">${parts.join('<span class="mls-lc-sep" aria-hidden="true"> · </span>')}</p>`;
+    return `<p class="mls-lc-odds${o.eliminated ? ' is-out' : ''}" title="${escapeHtml(ODDS_TITLE)}">${parts.join('<span class="mls-lc-sep" aria-hidden="true"> · </span>')}${clinchLine}</p>`;
 }
 
 // The current seeding: record (a tie counts half), then points for; with divisions, each division's leader first, as
@@ -409,4 +424,70 @@ export function renderPlayoffPicture(l) {
     el.dataset.leagueId = (l && l.leagueId) || '';
     if (wasClosed) el.querySelector('details.mls-pp')?.removeAttribute('open');
     el.hidden = !html;
+}
+
+// --- CLINCH WATCH (improvements S59) ---
+// One league's scenario for this week (sim/clinch.js), or null: not in its last two weeks, no numbers yet, or the
+// numbers are for another week. Worked out once per run of the league (the proofs are 64 outcomes a race, but the
+// Scoreboard redraws often).
+export function clinchFor(l) {
+    const r = l && l.playoffs && results.get(l.leagueId);
+    if (!r || r.key !== keyOf(l) || r.first !== State.currentNflWeek || !(r.left >= 1 && r.left <= CLINCH_WEEKS)) return null;
+    if (r.clinch === undefined) {
+        const rid = l.rosterId;
+        r.clinch = rid == null || !r.odds[rid] ? null : clinchScenario({
+            teams: r.standings, split: r.split, me: rid, weeksLeft: r.left, median: !!l.playoffs.median,
+            playoffTeams: l.playoffs.teams, divisions: !!l.playoffs.divisions, certain: r.certain[rid] || {},
+            odds: r.odds[rid], byes: r.byes, pfNow: r.pfNow,
+        });
+    }
+    return r.clinch;
+}
+
+// A team's name in a league (its owner's team name, as the Playoff picture shows it).
+export const teamNameOf = (l, rid) => (l && l.playoffs && l.playoffs.owners && l.playoffs.owners[rid]) || `Team ${rid}`;
+
+// Whether any Sleeper league is still waiting for its numbers (Clinch Watch says "working it out" meanwhile).
+export const anyOddsPending = () => (State.leagues || []).some(isPending);
+
+// The week-end pop-up (owner's choice: one, with the totals, rather than one a league as each clinches). Once the last
+// game of one of the last two regular-season weeks is over (the app's NFL week has moved on) and every league's numbers
+// are in: "Week 14 is final. Playoffs clinched in 5 of 9 leagues (2 with a bye), eliminated in 2, 2 still to decide."
+// Once a week (mls_clinch_week_end). Only proofs count before the season's end; after it, the final seeding.
+function weekEndPopUp() {
+    const now = State.currentNflWeek;
+    if (now == null || typeof document === 'undefined') return;
+    const done = now - 1;
+    const stamp = `${State.currentNflSeason || ''}:${done}`;
+    let seen = null;
+    try { seen = localStorage.getItem(KEYS.mls.clinchWeekEnd); } catch (e) { return; }
+    if (seen === stamp) return;
+    const c = { leagues: 0, clinched: 0, byes: 0, eliminated: 0 };
+    for (const l of State.leagues || []) {
+        const po = l.playoffs;
+        if (!po || l.rosterId == null) continue;
+        const r = results.get(l.leagueId);
+        const fresh = r && r.key === keyOf(l);
+        // Numbers still to come for a league that has some: wait for them.
+        if (isPending(l) && weeksLeftOf(po) >= 1) return;
+        const first = fresh ? r.first : po.firstWeek;
+        const left = po.start - first;
+        if (first !== done + 1 || left < 0 || left >= CLINCH_WEEKS) continue;
+        c.leagues++;
+        if (left === 0) {
+            // The regular season is over: the seeding is final (points for included).
+            const seeds = currentSeeds({ ...po, standings: fresh ? r.standings : po.standings });
+            const at = seeds.findIndex(t => t.rid === l.rosterId);
+            if (at < 0) { c.leagues--; continue; }
+            if (at < po.teams) { c.clinched++; if (at < byeCount(po.teams)) c.byes++; } else c.eliminated++;
+        } else {
+            if (!fresh) return;
+            const cert = r.certain[l.rosterId] || {};
+            if (cert.clinched) c.clinched++;
+            else if (cert.eliminated) c.eliminated++;
+        }
+    }
+    if (!c.leagues) return;
+    try { localStorage.setItem(KEYS.mls.clinchWeekEnd, stamp); } catch (e) { return; }
+    showToast(weekEndText(done, c), { duration: 8000 });
 }

@@ -94,7 +94,7 @@ test.describe('This week: every league\'s matchup', () => {
         await expect(swing).toHaveCount(1);
         await expect(swing).toContainText('Fixture League');
         await expect(swing.locator('.mls-week-margin')).toHaveText('−12.0');
-        await expect(swing).toContainText('You 98.0 · Rival 110.0');
+        await expect(swing).toContainText('You 98.0 · Rival Team 110.0');
         await expect(swing.locator('.mls-week-swing-live').first()).toContainText('Justin Jefferson WR');
         await expect(swing.locator('.mls-week-swing-live').nth(1)).toContainText('Them: nobody left');
         await expect(swing.locator('.mls-week-chance')).toHaveText(/^\d+% to win$/, { timeout: 15000 });
@@ -120,7 +120,7 @@ test.describe('This week: every league\'s matchup', () => {
         await expect(wonTile.locator('.mls-week-name')).toHaveText('Second Fixture League');
         await expect(pts(wonTile)).toHaveText(['130.4', '95.2']);
         await expect(wonTile.locator('.mls-week-tile-margin')).toHaveText('+35.2');
-        await expect(wonTile).toContainText('vs Rival');
+        await expect(wonTile).toContainText('vs Rival Team');
 
         // The Dashboard's line says the same and opens the Scoreboard.
         await showTab(page, 'setup');
@@ -158,7 +158,7 @@ test.describe('This week: every league\'s matchup', () => {
         await expect(page.locator('#headerLeagueSelect')).toHaveValue(FIXTURE_LEAGUE_ID);
         const strip = page.locator('#lineupMatchupStrip');
         await expect(strip).toBeVisible();
-        await expect(strip).toContainText('vs Rival');
+        await expect(strip).toContainText('vs Rival Team');
         await expect(strip.locator('.mls-strip-score')).toHaveText('98.0–110.0');
         await expect(strip).toContainText('% to win');
         await expect(strip).toContainText('Justin Jefferson WR');
@@ -225,11 +225,11 @@ test.describe('This week: every league\'s matchup', () => {
         await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Matchups');
         await expect(card(page).locator('.mls-week-status')).toHaveCount(0);
         await expect(tiles(page)).toHaveCount(1);
-        await expect(tiles(page).first()).toContainText('vs Rival');
+        await expect(tiles(page).first()).toContainText('vs Rival Team');
         await expect(tiles(page).first()).toHaveClass(/\bis-pre\b/);
         await expect(pts(tiles(page).first())).toHaveText(['', '']);
         await showTab(page, 'lineup');
-        await expect(page.locator('#lineupMatchupStrip')).toContainText('vs Rival');
+        await expect(page.locator('#lineupMatchupStrip')).toContainText('vs Rival Team');
         await expect(page.locator('#lineupMatchupStrip')).toContainText('starts');
         await expectClean(page, state);
     });

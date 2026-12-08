@@ -77,7 +77,7 @@ test.describe('Playoff chances', () => {
         const state = await open(page);
         // You're in between: a percent in the chance colors, then the bye and the title.
         const odds = card(page).locator('.mls-lc-odds');
-        await expect(odds).toHaveText(/^Playoffs \d{1,2}%( · Bye \d{1,2}%)?( · Title \d{1,2}%)?$/);
+        await expect(odds).toHaveText(/^Playoffs \d{1,2}%( · Bye \d{1,2}%)?( · Title \d{1,2}%)?Win and you're in · Lose: \d{1,2}%$/); // with Clinch Watch's line (S59)
         const mine = pct(await odds.locator('.mls-week-chance').textContent());
         await expect(odds.locator('.mls-week-chance')).toHaveClass(mine >= 50 ? /\bis-fav\b/ : /\bis-dog\b/);
         await expect(odds).toHaveAttribute('title', /10,000 runs/);
@@ -269,7 +269,7 @@ test.describe('Playoff chances', () => {
 
     test('without projections, points so far stand in', async ({ page }) => {
         const state = await open(page, { projections: false });
-        await expect(card(page).locator('.mls-lc-odds')).toHaveText(/^Playoffs \d{1,2}%( · Bye \d{1,2}%)?( · Title \d{1,2}%)?$/);
+        await expect(card(page).locator('.mls-lc-odds')).toHaveText(/^Playoffs \d{1,2}%( · Bye \d{1,2}%)?( · Title \d{1,2}%)?Win and you're in · Lose: \d{1,2}%$/); // with Clinch Watch's line (S59)
         // getWeeklyProjections logs each failed download (as it does for the Lineup tab's).
         state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Failed to fetch weekly projections')));
         await expectClean(page, state);

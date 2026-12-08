@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     weekFromSearch, starterState, reachOf, sideSummary, classifyMatchup, resultOf, medianPlace, guillotinePlace, summarize, recordText,
-    swingOrder, teamNamesFrom, playsMedian, isGuillotine, seasonRecord, ordinal, playedCount, tooEarlyToCall, MIN_PLAYED,
+    swingOrder, teamNamesFrom, sleeperTeamName, playsMedian, isGuillotine, seasonRecord, ordinal, playedCount, tooEarlyToCall, MIN_PLAYED,
     leagueDirection, stepWeek,
 } from '../../js/mls/week/scoreboard.js';
 
@@ -164,6 +164,11 @@ test('from a sync: team names, median, guillotine and your season record', () =>
         { roster_id: 3, owner_id: null, settings: { wins: 0, losses: 0, ties: 0, fpts: 600, fpts_against: 800 } },
     ];
     assert.deepEqual(teamNamesFrom(users, rosters), { 1: 'BTrerise', 2: 'Rival', 3: 'Team 3' });
+    assert.deepEqual(teamNamesFrom([{ user_id: 'u2', display_name: 'Rival', metadata: { team_name: 'Gridiron Gang' } }], rosters)[2], 'Gridiron Gang');
+    // Teams go by their team names (S59), the user's name when there's none.
+    assert.equal(sleeperTeamName({ display_name: 'Rival', metadata: { team_name: ' Gridiron Gang ' } }), 'Gridiron Gang');
+    assert.equal(sleeperTeamName({ display_name: 'Rival', metadata: { team_name: '' } }), 'Rival');
+    assert.equal(sleeperTeamName({ username: 'rival' }), 'rival');
     assert.equal(playsMedian({ league_average_match: 1 }), true);
     assert.equal(playsMedian({ league_average_match: 0 }), false);
     assert.equal(isGuillotine({ type: 3 }), true);
