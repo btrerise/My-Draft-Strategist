@@ -3284,7 +3284,10 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-cw-head .mls-week-line-name { font-weight: 600; min-width: 0; }
 .mls-cw-record { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mls-cw-head .mls-clinch-badge { margin-left: auto; }
-.mls-cw-lines { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--text-main); }
+.mls-cw-line { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--text-main); }
+.mls-cw-line + .mls-cw-line { margin-top: 0.15rem; }
+.mls-cw-pf { margin: 0.25rem 0 0; font-size: 0.78rem; color: var(--text-muted); }
+.mls-cw-pf strong { color: var(--text-main); font-weight: 600; }
 .mls-cw-split { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0; }
 .mls-cw-branch { flex: 1 1 auto; min-width: 0; padding: 0.2rem 0.5rem; border-radius: 6px; background: var(--surface-inset); font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
 .mls-cw-branch .mls-week-chance { margin-left: 0; }

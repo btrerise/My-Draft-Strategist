@@ -371,7 +371,7 @@ export function branchLabel(sc, b) {
 // Points for against the teams level with you: "you finish ahead of X on points for (you lead by 18.4)"; two teams with
 // both gaps; three or more: "it comes down to points for against 4 teams level with you" (beating some of them can be
 // enough, so naming them all would overstate it).
-function pfWords(n, nameOf) {
+function pfWords(n, nameOf, { gaps = true } = {}) {
     // A rival the sentence has just named ("if X loses and…") is "them" from then on (owner's live pass: "if X loses
     // and you finish ahead of X and Y" said X twice), and comes first.
     const named = n.conds.length === 1 ? n.conds[0].loser : null;
@@ -379,6 +379,8 @@ function pfWords(n, nameOf) {
     const g = [...n.gaps].sort((a, b) => Number(b.rid === named) - Number(a.rid === named));
     const gap = (x) => `${x.gap >= 0 ? 'lead' : 'trail'} ${nm(x.rid)} by ${fmt1(Math.abs(x.gap))}`;
     if (g.length >= 3) return { many: `points for against ${g.length} teams level with you` };
+    // The cards give the gaps on a line of their own (cardLines): "you stay ahead of them and Y on points for".
+    if (!gaps) return { text: `you stay ahead of ${g.map(x => nm(x.rid)).join(' and ')} on points for` };
     if (g.length === 1) return { text: `you finish ahead of ${nm(g[0].rid)} on points for (you ${g[0].gap >= 0 ? 'lead' : 'trail'} by ${fmt1(Math.abs(g[0].gap))})` };
     // "(you trail A by 20.0 and B by 3.1)": the verb once when both go the same way.
     const second = (g[0].gap >= 0) === (g[1].gap >= 0) ? `${nm(g[1].rid)} by ${fmt1(Math.abs(g[1].gap))}` : gap(g[1]);
@@ -400,13 +402,48 @@ function condWords(conds, join, nameOf) {
 }
 
 /**
+ * Clinch Watch's card words (owner's choice A, 2026-12-08): one line a result that has a condition, and the points-for
+ * gaps once, on their own line. { lines: [{ verb: 'Win both', text: 'yours if <b>X</b> loses both, or splits and you
+ * stay ahead of them on points for.' }], pf: 'you lead <b>X</b> by 78.9, <b>Y</b> by 144.6' | '' }. Results that are
+ * settled ("in", "out", a long shot) are left to the chance boxes.
+ */
+export function cardLines(sc, nameOf) {
+    if (!sc || !sc.race) return { lines: [], pf: '' };
+    const yes = sc.race === 'bye' ? 'yours' : "you're in";
+    const lines = [], gaps = new Map();
+    branchesOf(sc).forEach(({ verb, b }) => {
+        const n = b.needs;
+        if (!n || n.kind !== 'cond') return;
+        const conds = n.conds.length ? condWords(n.conds, n.join, nameOf) + (n.more ? ` (or ${n.more} other result${n.more === 1 ? '' : 's'})` : '') : '';
+        const w = n.gaps && n.gaps.length ? pfWords(n, nameOf, { gaps: false }) : null;
+        if (w && w.many) {
+            lines.push({ verb, text: `${conds ? `if ${conds}, ` : ''}it comes down to ${w.many} (${pct(b.share)}).` });
+            return;
+        }
+        // In the sentence's order: the team the condition names first.
+        const named = n.conds.length === 1 ? n.conds[0].loser : null;
+        if (w) [...n.gaps].sort((x, y) => Number(y.rid === named) - Number(x.rid === named)).forEach(x => { if (!gaps.has(x.rid)) gaps.set(x.rid, x.gap); });
+        const text = n.orSplit ? `${yes} if ${conds}, or splits and ${w.text}.` : `${yes} if ${[conds, w && w.text].filter(Boolean).join(' and ')}.`;
+        lines.push({ verb, text });
+    });
+    // "you lead A by 78.9, B by 144.6"; the verb again only where it changes ("you trail A by 57.2, lead B by 40.9").
+    let last = null;
+    const pf = [...gaps].map(([rid, gap]) => {
+        const v = gap >= 0 ? 'lead' : 'trail';
+        const part = `${v === last ? '' : `${v} `}${nameOf(rid)} by ${fmt1(Math.abs(gap))}`;
+        last = v;
+        return part;
+    }).join(', ');
+    return { lines, pf: pf ? `you ${pf}` : '' };
+}
+
+/**
  * The sentences, one a branch: "Win and you're in." "Lose and you're in if <b>X</b> loses." "Lose and you're in if
  * you finish ahead of <b>X</b> on points for (you lead by 18.4)." "Split and you need help (38%)." nameOf(rid) returns
  * the team's name as safe HTML. Only proved words; two weeks out there are none, the chances say it.
- * conditionsOnly: just the sentences that name a result or points for (owner's pass: "Win and you're in" only
- * repeated the chance boxes under it, Clinch Watch's cards drop it; the Final Window, with no boxes, keeps it).
+ * The Final Window's words; Clinch Watch's cards use cardLines.
  */
-export function scenarioLines(sc, nameOf, { conditionsOnly = false } = {}) {
+export function scenarioLines(sc, nameOf) {
     if (!sc || !sc.race) return [];
     const bye = sc.race === 'bye';
     const yes = bye ? 'the bye is yours' : "you're in";
@@ -414,7 +451,6 @@ export function scenarioLines(sc, nameOf, { conditionsOnly = false } = {}) {
     branchesOf(sc).forEach(({ verb, b }) => {
         const n = b.needs;
         if (!n) return;
-        if (conditionsOnly && n.kind !== 'cond') return;
         if (n.kind === 'in') { lines.push(`${verb} and ${yes}.`); return; }
         if (n.kind === 'out') { lines.push(`${verb} and ${bye ? 'the bye is gone' : "you're out"}.`); return; }
         // Not proved either way: the chance, in words at the ends ("<1%" isn't "needing help").

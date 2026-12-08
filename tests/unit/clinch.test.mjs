@@ -4,7 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { playoffCertainty, simulatePlayoffs } from '../../js/mls/sim/playoffs.js';
-import { branchLabel, branchesOf, cardLineText, clinchScenario, placeOf, scenarioLines, splitReader, weekEndText } from '../../js/mls/sim/clinch.js';
+import { branchLabel, branchesOf, cardLineText, cardLines, clinchScenario, placeOf, scenarioLines, splitReader, weekEndText } from '../../js/mls/sim/clinch.js';
 
 function seeded(seed = 1) {
     let a = seed;
@@ -146,6 +146,11 @@ describe('clinchScenario', () => {
         assert.equal(lines[1], "Split and you're in if Bob loses both and you finish ahead of them on points for (you lead by 79.0).");
         assert.equal(lines[2], "Lose both and you're out.");
         assert.deepEqual(sc.root, [{ winner: 5, loser: 2 }]);
+        // The card: the same, a line a result, the gap once.
+        assert.deepEqual(cardLines(sc, (rid) => names[rid]), { lines: [
+            { verb: 'Win both', text: "you're in if Bob loses both, or splits and you stay ahead of them on points for." },
+            { verb: 'Split', text: "you're in if Bob loses both and you stay ahead of them on points for." },
+        ], pf: 'you lead Bob by 79.0' });
     });
     test('settled leagues: clinched, a bye, eliminated, a lock and a long shot', () => {
         const base = { teams: TEAMS, split: null, me: 4, weeksLeft: 1, playoffTeams: 3, byes: 1 };
@@ -165,7 +170,7 @@ describe('clinchScenario', () => {
         const lines = scenarioLines({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }, nameOf);
         assert.deepEqual(lines, ['Win and the bye is yours.', 'Lose and you need help (40%).']);
         // The cards keep only what names a condition: the boxes carry the rest.
-        assert.deepEqual(scenarioLines({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }, nameOf, { conditionsOnly: true }), []);
+        assert.deepEqual(cardLines({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }, nameOf), { lines: [], pf: '' });
         assert.equal(cardLineText({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }), 'Win and the bye is yours · Lose: 40%');
         // The ends in words, not "need help".
         assert.equal(scenarioLines({ ...sc, lose: { share: 0.001, needs: { kind: 'help' } } }, nameOf)[1], "Lose and it's a long shot (<1%).");
@@ -175,6 +180,11 @@ describe('clinchScenario', () => {
         // Owner's live pass: a rival the sentence just named is "them", first, not named twice.
         const two = { race: 'bye', win: { share: 0.6, needs: { kind: 'cond', conds: [{ loser: 2 }], join: 'and', gaps: [{ rid: 3, gap: 3.1 }, { rid: 2, gap: 20 }] } }, root: [] };
         assert.equal(scenarioLines(two, nameOf)[0], `Win and the bye is yours if ${nameOf(2)} loses and you finish ahead of them and ${nameOf(3)} on points for (you lead them by 20.0 and ${nameOf(3)} by 3.1).`);
+        // The card (owner's choice A): a line a result, the gaps once on their own line, the verb again where it changes.
+        assert.deepEqual(cardLines(two, nameOf), { lines: [{ verb: 'Win', text: `yours if ${nameOf(2)} loses and you stay ahead of them and ${nameOf(3)} on points for.` }], pf: `you lead ${nameOf(2)} by 20.0, ${nameOf(3)} by 3.1` });
+        const mixed = { ...two, win: { ...two.win, needs: { ...two.win.needs, gaps: [{ rid: 2, gap: -57.2 }, { rid: 3, gap: 40.9 }] } } };
+        assert.equal(cardLines(mixed, nameOf).pf, `you trail ${nameOf(2)} by 57.2, lead ${nameOf(3)} by 40.9`);
+        assert.equal(cardLines(many, nameOf).lines[0].text, 'it comes down to points for against 3 teams level with you (40%).');
         // A bye race's chances name the race.
         assert.equal(cardLineText({ race: 'bye', win: { share: 0.57 }, lose: { share: 0.09 }, root: [] }), 'Bye: 57% if you win · 9% if you lose');
         assert.equal(branchLabel(sc, sc.win), 'Bye');

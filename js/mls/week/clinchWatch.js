@@ -10,7 +10,7 @@
 // the closest race; the order holds for the visit, so cards don't jump as scores come in; never a table of results.
 import { escapeHtml } from '../../shared/html.js';
 import { RUNS, clinchFor, teamNameOf } from '../sim/playoffOdds.js';
-import { branchLabel, branchesOf, scenarioLines } from '../sim/clinch.js';
+import { branchLabel, branchesOf, cardLines, scenarioLines } from '../sim/clinch.js';
 import { clinchBadgeMarkup, paidBadgeMarkup } from '../badges.js';
 import { recordLineText } from './scoreboard.js';
 
@@ -77,14 +77,15 @@ function splitHTML(sc) {
 }
 
 function cardHTML({ league: l, sc }, matchupsOf, started) {
-    // Only the sentences that say what has to happen: the boxes under them give each result's chance.
-    const lines = scenarioLines(sc, nameHTML(l), { conditionsOnly: true });
+    // What has to happen, a line a result (settled ones are in the boxes below), and the points-for gaps once.
+    const { lines, pf } = cardLines(sc, nameHTML(l));
     const record = recordLineText(l.record);
     return `<li class="mls-cw-card">
         <button type="button" class="btn-bare mls-cw-head" data-action="openLeagueLineup" data-league-id="${escapeHtml(l.leagueId)}" aria-label="${escapeHtml(l.name || 'Unnamed league')}: open its lineup">
             <span class="mls-week-line-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}<span class="mls-week-name">${escapeHtml(l.name || 'Unnamed league')}</span></span>${record ? `<span class="mls-cw-record">${escapeHtml(record)}</span>` : ''}${clinchBadgeMarkup(chipKind(sc))}
         </button>
-        ${lines.length ? `<p class="mls-cw-lines">${lines.join(' ')}</p>` : ''}
+        ${lines.map(x => `<p class="mls-cw-line"><strong>${escapeHtml(x.verb)}:</strong> ${x.text}</p>`).join('')}
+        ${pf ? `<p class="mls-cw-pf">Points for: ${pf}.</p>` : ''}
         ${splitHTML(sc)}
         ${sc.root.length ? rootHTML(l, sc.root, matchupsOf(l), started) : ''}
     </li>`;

@@ -73,8 +73,9 @@ test.describe('Clinch Watch', () => {
         await expect(c.locator('.mls-clinch-badge')).toHaveText('Playoff spot');
         await expect(c.locator('.mls-clinch-badge')).toHaveClass(/\bis-spot\b/);
         // A loss leaves you level with Dee, and with Cam if Cam loses too: points for, named with no gap (two teams).
-        // Only the sentence with a condition: "Win In" is in the boxes below.
-        await expect(c.locator('.mls-cw-lines')).toHaveText(/^Lose and you're in if you finish ahead of (Dee and Cam|Cam and Dee|Dee) on points for/);
+        // Only the result with a condition ("Win In" is in the boxes below), and the points-for gaps on a line of their own.
+        await expect(c.locator('.mls-cw-line')).toHaveText([/^Lose: you're in if you stay ahead of (Dee and Cam|Cam and Dee|Dee) on points for\.$/]);
+        await expect(c.locator('.mls-cw-pf')).toHaveText(/^Points for: you (lead|trail) (Dee|Cam) by \d+\.\d(, (lead |trail )?(Dee|Cam) by \d+\.\d)?\.$/);
         await expect(c.locator('.mls-cw-branch').nth(0)).toHaveText('Win In');
         await expect(c.locator('.mls-cw-branch').nth(1)).toHaveText(/^Lose \d{1,2}%$/);
         // Before kickoff, a game to root for has no score yet.
