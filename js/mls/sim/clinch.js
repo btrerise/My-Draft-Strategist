@@ -14,16 +14,23 @@
 //   winning them all, and otherwise points for decides, against the teams level with you. Past MAX_EXACT_GAMES games:
 //   the runs alone.
 // - The median game (owner's backup, 2026-12-08: 10 of 18 Sleeper leagues play it): your week is two games, so three
-//   branches, win both, split, lose both. Who else finishes in the top half isn't enumerated: for each way the
-//   head-to-head games end, the median wins go to the teams that hurt you most (to prove "in") and least (to prove
-//   "out"). With divisions as well, only the runs (a median win can move a division's lead).
+//   branches, win both, split, lose both. Who else finishes in the top half is enumerated too, up to MEDIAN_ROWS ways a
+//   branch (462 top halves x 32 results in a 12-team league), so the words can name a rival's whole week: "if Bob loses
+//   both", "if Bob doesn't win both" (owner's live pass: with head-to-head results alone, a split read "you need help"
+//   when it was Bob's week that decided it). Past that, for each way the head-to-head games end, the median wins go to
+//   the teams that hurt you most (to prove "in") and least (to prove "out"). With divisions as well, only the runs (a
+//   median win can move a division's lead).
 
 export const CLINCH_WEEKS = 2;          // shown in the last two regular-season weeks
 export const MAX_EXACT_GAMES = 10;      // 2^10 outcomes at most to prove
 export const SETTLED_SHARE = 0.005;     // under 0.5% or over 99.5% in the runs: all but settled, not a card
 export const ROOT_MIN = 0.03;           // a game helps if its result moves your chance by 3 points or more
+export const MEDIAN_ROWS = 20000;       // ways a median branch can end, at most, to enumerate the top half
 const ROOT_SHOWN = 2;
 const OR_SHOWN = 3;
+// How often a team that loses its head-to-head game also misses the median's top half (and a winner tops it): only to
+// choose between conditions that each prove it, never shown.
+const MEDIAN_FOLLOWS = 0.75;
 
 const winScore = (t) => (Number(t.w) || 0) + (Number(t.t) || 0) / 2;
 
@@ -56,6 +63,15 @@ export function splitReader(split) {
 export function placeOf(teams, me, spots, divisions = false) {
     const mine = teams.find(t => t.rid === me);
     if (!mine || spots < 1) return 'out';
+    if (!divisions) {
+        // Without divisions, no sort: the teams ahead on record, and those level (they pass you on lost ties).
+        const my = winScore(mine);
+        let ahead = 0, level = 0;
+        teams.forEach(t => { if (t.rid !== me) { const d = winScore(t) - my; if (d > 0) ahead++; else if (d === 0) level++; } });
+        if (ahead + level < spots) return 'in';
+        if (ahead >= spots) return 'out';
+        return { pf: teams.filter(t => t.rid !== me && winScore(t) === my).map(t => t.rid) };
+    }
     const rank = (meFirst) => {
         const table = teams.slice().sort((a, b) => {
             const d = winScore(b) - winScore(a);
@@ -132,21 +148,38 @@ function withWins(teams, games, res) {
 
 // What one branch (you win, or you lose) needs, from its outcomes' places: { kind, conds, join, pf }.
 // kind: 'in' | 'out' | 'cond' (in if conds hold; with pf, and then ahead of those teams on points for) | 'help'.
-function needsOf(rows, games, myGame, share) {
+// cands: the conditions to try, { key, p, test(row), team, max }: a game's result, or with the median a team's week.
+function needsOf(rows, cands) {
     if (!rows.length) return null;
     const isIn = (p) => p === 'in';
     const inOrPf = (p) => p === 'in' || (p && p.pf);
     if (rows.every(x => isIn(x.place))) return { kind: 'in' };
     if (rows.every(x => x.place === 'out')) return { kind: 'out' };
-    const conds = [];
-    games.forEach((g, k) => { if (k !== myGame) [0, 1].forEach(s => { if (rows.some(x => x.res[k] === s) && rows.some(x => x.res[k] !== s)) conds.push({ k, s }); }); });
-    const holds = (x, cs) => cs.every(c => x.res[c.k] === c.s);
-    const under = (cs) => rows.filter(x => holds(x, cs));
-    const all = (cs, ok) => { const u = under(cs); return u.length > 0 && u.every(x => ok(x.place)); };
-    const likely = (cs) => share(cs);
+    // Rows as packed bits, 32 to a word: which rows each condition holds in, and which aren't in (or not even points
+    // for). A median branch has thousands of rows and the search tries hundreds of pairs.
+    const n = rows.length, words = Math.ceil(n / 32);
+    const bitsOf = (f) => { const b = new Uint32Array(words); rows.forEach((x, i) => { if (f(x)) b[i >> 5] |= 1 << (i & 31); }); return b; };
+    const notIn = bitsOf(x => !isIn(x.place)), notPf = bitsOf(x => !inOrPf(x.place)), every = bitsOf(() => true);
+    const conds = cands.map(c => ({ ...c, bits: bitsOf(c.test) }))
+        .filter(c => c.bits.some(w => w !== 0) && c.bits.some((w, i) => w !== every[i]));
+    const has = (c, i) => (c.bits[i >> 5] >>> (i & 31)) & 1;
+    const under = (cs) => rows.filter((x, i) => cs.every(c => has(c, i)));
+    const all = (cs, ok) => {
+        const bad = ok === isIn ? notIn : notPf, a = cs[0] ? cs[0].bits : every, b = cs[1] ? cs[1].bits : every;
+        let any = 0;
+        for (let w = 0; w < words; w++) {
+            const m = a[w] & b[w];
+            if (m & bad[w]) return false;
+            any |= m;
+        }
+        return any !== 0;
+    };
+    const likely = (cs) => cs.reduce((p, c) => p * c.p, 1);
     const pfOf = (cs) => [...new Set(under(cs).flatMap(x => (x.place && x.place.pf) || []))];
     const pick = (ok, withPf) => {
-        const singles = conds.filter(c => all([c], ok));
+        // A team's weaker condition covers its stronger one ("doesn't win both" holds whenever "loses both" does).
+        const singles = conds.filter(c => all([c], ok))
+            .filter((c, i, list) => !list.some(d => d !== c && d.team != null && d.team === c.team && d.max > c.max));
         if (singles.length) {
             // Each one is enough alone: "if A or B loses". Most likely first.
             // With points for too, only the likeliest: each result can leave a different team level with you.
@@ -156,12 +189,19 @@ function needsOf(rows, games, myGame, share) {
         let best = null;
         for (let i = 0; i < conds.length; i++) for (let j = i + 1; j < conds.length; j++) {
             const cs = [conds[i], conds[j]];
-            if (cs[0].k === cs[1].k || !all(cs, ok)) continue;
+            if (cs[0].key === cs[1].key || !all(cs, ok)) continue;
             if (!best || likely(cs) > likely(best)) best = cs;
         }
         return best ? { kind: 'cond', conds: best, join: 'and', ...(withPf ? { pf: pfOf(best) } : {}) } : null;
     };
     const plain = pick(isIn, false);
+    // "If Bob loses both" proves it, and his split leaves points for to decide: say both, "if Bob loses both, or splits
+    // and you finish ahead of them on points for" (owner's live pass: losing both alone overstated it).
+    if (plain && plain.conds.length === 1 && plain.conds[0].max === 0) {
+        const one = conds.find(c => c.team === plain.conds[0].team && c.max === 1);
+        const pf = one && all([one], inOrPf) ? pfOf([one]) : [];
+        if (pf.length && pf.length <= 2) return { ...plain, orSplit: true, pf };
+    }
     if (plain) return plain;
     // Points for decides it, with no other result needed, or after one or two.
     if (rows.every(x => inOrPf(x.place))) { const pf = pfOf([]); return pf.length ? { kind: 'cond', conds: [], join: 'and', pf } : { kind: 'help' }; }
@@ -223,19 +263,68 @@ export function clinchScenario({ teams = [], split = null, me, weeksLeft, median
         const first = games[myGame][0] === me;
         // Each branch's ways: [your head-to-head result, in the median's top half].
         const ways = median ? [[win, [[true, true]]], [lose, [[false, false]]], [splitB, [[true, false], [false, true]]]] : [[win, [[true, false]]], [lose, [[false, false]]]];
+        // How likely a game's result is, from the runs (one game at a time: enough to choose between conditions).
+        const pOf = (k, s) => cell(k, s).runs / total;
+        // The head-to-head conditions: a game's result, "if A loses".
+        const gameConds = games.flatMap((g, k) => (k === myGame ? [] : [0, 1].map(s => ({
+            key: `g${k}`, k, s, p: pOf(k, s), winner: g[s], loser: g[1 - s], test: (x) => x.res[k] === s,
+        }))));
+        // With the median: who else tops it, every way, when there aren't too many (bit i of x.top: others[i] did).
+        const others = teams.filter(t => t.rid !== me).map(t => t.rid);
+        const freeGames = games.filter((g, k) => k !== myGame && !fixed.has(k)).length;
+        const tops = (n) => {
+            const out = [];
+            const rec = (i, mask, left) => {
+                if (!left) { out.push(mask); return; }
+                if (others.length - i < left) return;
+                rec(i + 1, mask | (1 << i), left - 1);
+                rec(i + 1, mask, left);
+            };
+            if (n >= 0 && others.length < 31) rec(0, 0, n);
+            return out;
+        };
+        const choose = (n, k) => { let c = 1; for (let i = 0; i < k; i++) c = c * (n - i) / (i + 1); return c; };
+        const full = median && others.length < 31 && choose(others.length, half - 1) * 2 ** freeGames <= MEDIAN_ROWS;
+        // A team's week with the median: "if B loses both" (no wins), "if B doesn't win both" (one at most).
+        // Your opponent too: your game settles their head-to-head result, the median their week.
+        const weekConds = !full ? [] : games.flatMap((g, k) => [0, 1].filter(side => g[side] !== me).flatMap(side => {
+            const rid = g[side], bit = others.indexOf(rid), pLose = k === myGame ? 0.5 : pOf(k, 1 - side);
+            const wins = (x) => (x.res[k] === side ? 1 : 0) + ((x.top >> bit) & 1);
+            return [
+                { key: `t${rid}`, k, team: rid, max: 0, verb: 'loses both', p: pLose * MEDIAN_FOLLOWS, winner: g[1 - side], loser: rid, test: (x) => wins(x) === 0 },
+                { key: `t${rid}`, k, team: rid, max: 1, verb: "doesn't win both", p: 1 - (1 - pLose) * MEDIAN_FOLLOWS, winner: g[1 - side], loser: rid, test: (x) => wins(x) <= 1 },
+            ];
+        }));
         ways.forEach(([b, list]) => {
             if (!b) return;
-            const rows = list.flatMap(([won, top]) => outcomes(games, myGame, won, first, fixed).map(res => ({ res, place: place(res, top) })));
-            // How likely a set of results is, from the runs (one game at a time: enough to choose between them).
-            const share = (cs) => cs.reduce((p, c) => p * (cell(c.k, c.s).runs / total), 1);
-            b.needs = needsOf(rows, games, myGame, share);
-            if (b.needs && b.needs.conds) b.needs.conds = b.needs.conds.map(c => ({ ...c, winner: games[c.k][c.s], loser: games[c.k][1 - c.s] }));
+            const rows = full
+                ? list.flatMap(([won, top]) => {
+                    const masks = tops(half - (top ? 1 : 0));
+                    return outcomes(games, myGame, won, first, fixed).flatMap(res => {
+                        // placeOf without divisions, unrolled: thousands of rows.
+                        const after = withWins(teams, games, res);
+                        const my = winScore(after.find(t => t.rid === me)) + (top ? 1 : 0);
+                        const base = others.map(rid => winScore(after.find(t => t.rid === rid)) - my);
+                        return masks.map(mask => {
+                            let ahead = 0, level = 0;
+                            for (let i = 0; i < base.length; i++) { const d = base[i] + ((mask >> i) & 1); if (d > 0) ahead++; else if (d === 0) level++; }
+                            const place = ahead + level < spots ? 'in' : ahead >= spots ? 'out'
+                                : { pf: others.filter((rid, i) => base[i] + ((mask >> i) & 1) === 0) };
+                            return { res, top: mask, place };
+                        });
+                    });
+                })
+                : list.flatMap(([won, top]) => outcomes(games, myGame, won, first, fixed).map(res => ({ res, place: place(res, top) })));
+            b.needs = needsOf(rows, full ? weekConds : gameConds);
+            // Plain data from here on (no row bits or tests).
+            if (b.needs && b.needs.conds) b.needs.conds = b.needs.conds.map(({ k, team, max, verb, winner, loser }) => ({ k, team, max, verb, winner, loser }));
         });
     }
     // Games to root for: the conditions the words name, else the runs' biggest movers.
     let root = [];
     const named = [win, splitB, lose].map(b => b && b.needs && b.needs.conds).find(cs => cs && cs.length);
-    if (named) root = named.slice(0, ROOT_SHOWN).map(c => ({ winner: games[c.k][c.s], loser: games[c.k][1 - c.s] }));
+    // (Not your own game: "if your opponent loses both" is their median game, not one to root for.)
+    if (named) root = named.filter(c => c.k !== myGame).slice(0, ROOT_SHOWN).map(c => ({ winner: c.winner, loser: c.loser }));
     else {
         const all = cell(-1, 0), base = all.runs ? all[field] / all.runs : 0;
         root = games.flatMap((g, k) => (k === myGame || fixed.has(k) ? [] : [0, 1].map(s => {
@@ -283,14 +372,31 @@ export function branchLabel(sc, b) {
 // both gaps; three or more: "it comes down to points for against 4 teams level with you" (beating some of them can be
 // enough, so naming them all would overstate it).
 function pfWords(n, nameOf) {
-    const g = n.gaps;
-    const gap = (x) => `${x.gap >= 0 ? 'lead' : 'trail'} ${nameOf(x.rid)} by ${fmt1(Math.abs(x.gap))}`;
+    // A rival the sentence has just named ("if X loses and…") is "them" from then on (owner's live pass: "if X loses
+    // and you finish ahead of X and Y" said X twice), and comes first.
+    const named = n.conds.length === 1 ? n.conds[0].loser : null;
+    const nm = (rid) => (rid === named ? 'them' : nameOf(rid));
+    const g = [...n.gaps].sort((a, b) => Number(b.rid === named) - Number(a.rid === named));
+    const gap = (x) => `${x.gap >= 0 ? 'lead' : 'trail'} ${nm(x.rid)} by ${fmt1(Math.abs(x.gap))}`;
     if (g.length >= 3) return { many: `points for against ${g.length} teams level with you` };
-    const same = g.length === 1 && n.conds.length === 1 && n.conds[0].loser === g[0].rid;
-    if (g.length === 1) return { text: `you finish ahead of ${same ? 'them' : nameOf(g[0].rid)} on points for (you ${g[0].gap >= 0 ? 'lead' : 'trail'} by ${fmt1(Math.abs(g[0].gap))})` };
+    if (g.length === 1) return { text: `you finish ahead of ${nm(g[0].rid)} on points for (you ${g[0].gap >= 0 ? 'lead' : 'trail'} by ${fmt1(Math.abs(g[0].gap))})` };
     // "(you trail A by 20.0 and B by 3.1)": the verb once when both go the same way.
-    const second = (g[0].gap >= 0) === (g[1].gap >= 0) ? `${nameOf(g[1].rid)} by ${fmt1(Math.abs(g[1].gap))}` : gap(g[1]);
-    return { text: `you finish ahead of ${nameOf(g[0].rid)} and ${nameOf(g[1].rid)} on points for (you ${gap(g[0])} and ${second})` };
+    const second = (g[0].gap >= 0) === (g[1].gap >= 0) ? `${nm(g[1].rid)} by ${fmt1(Math.abs(g[1].gap))}` : gap(g[1]);
+    return { text: `you finish ahead of ${nm(g[0].rid)} and ${nm(g[1].rid)} on points for (you ${gap(g[0])} and ${second})` };
+}
+
+// The results a branch needs: "A or B loses", "A and B both lose", with the median "A loses both", "neither A nor B
+// wins both", "A loses both or B doesn't win both".
+function condWords(conds, join, nameOf) {
+    const verbOf = (c) => c.verb || 'loses';
+    const names = conds.map(c => nameOf(c.loser));
+    const v = verbOf(conds[0]);
+    if (conds.length === 1) return `${names[0]} ${v}`;
+    if (!conds.every(c => verbOf(c) === v)) return listOf(conds.map((c, i) => `${names[i]} ${verbOf(c)}`), join);
+    if (join === 'or') return `${listOf(names, 'or')} ${v}`;
+    if (v === 'loses both') return `${listOf(names, 'and')} each lose both`;
+    if (v === "doesn't win both") return `neither ${names[0]} nor ${names[1]} wins both`;
+    return `${listOf(names, 'and')} both lose`;
 }
 
 /**
@@ -315,14 +421,14 @@ export function scenarioLines(sc, nameOf) {
         if (n.kind === 'help') { lines.push(help()); return; }
         const parts = [];
         if (n.conds.length) {
-            const losers = n.conds.map(c => nameOf(c.loser));
             const more = n.more ? ` (or ${n.more} other result${n.more === 1 ? '' : 's'})` : '';
-            parts.push(n.join === 'or' ? `${listOf(losers, 'or')} loses${more}` : (losers.length === 1 ? `${losers[0]} loses` : `${listOf(losers, 'and')} both lose`));
+            parts.push(condWords(n.conds, n.join, nameOf) + more);
         }
+        if (n.orSplit) { lines.push(`${verb} and ${yes} if ${parts[0]}, or splits and ${pfWords(n, nameOf).text}.`); return; }
         if (n.gaps && n.gaps.length) {
             const w = pfWords(n, nameOf);
             if (w.many) {
-                const need = n.conds.length ? ` you need ${listOf(n.conds.map(c => nameOf(c.loser)), n.join)} to lose, then` : '';
+                const need = n.conds.length ? ` if ${condWords(n.conds, n.join, nameOf)},` : '';
                 lines.push(`${verb} and${need} it comes down to ${w.many} (${pct(b.share)}).`);
                 return;
             }

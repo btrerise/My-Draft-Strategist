@@ -6,7 +6,7 @@
 import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser } from '../../shared/api/sleeper.js';
 import { pickOwnership } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
-import { isGuillotine, playsMedian, seasonRecord, teamNamesFrom } from '../week/scoreboard.js';
+import { isGuillotine, playsMedian, seasonRecord, sleeperTeamName, teamNamesFrom } from '../week/scoreboard.js';
 import { compactScoring } from '../week/optimalLines.js';
 import { nextDraftYears } from '../trade/makeFair.js';
 import { clearSimResults } from '../sim/ui.js';
@@ -666,6 +666,10 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             const usersData = await getSleeperLeagueUsers(leagueId);
             let userMap = {};
             usersData.forEach(u => userMap[u.user_id] = u.display_name);
+            // The name each team goes by in Sleeper (owner's choice, S59's live pass): the Playoff Picture and Clinch
+            // Watch name teams, so they use it, falling back to the user's name.
+            const teamNameMap = {};
+            usersData.forEach(u => { teamNameMap[u.user_id] = sleeperTeamName(u); });
 
             const rosters = await getSleeperLeagueRosters(leagueId);
             
@@ -771,7 +775,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             let playoffs = null;
             try {
                 playoffs = await playoffDataFrom(leagueId, leagueData, rosters, {
-                    ownerOf: (r) => (r.owner_id === userId ? 'You' : (userMap[r.owner_id] || 'Unknown Team')),
+                    ownerOf: (r) => (r.owner_id === userId ? 'You' : (teamNameMap[r.owner_id] || 'Unknown Team')),
                     existing: existingLeague ? existingLeague.playoffs : null,
                 });
             } catch (e) {

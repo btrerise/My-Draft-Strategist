@@ -1944,18 +1944,16 @@ over-sure at 80%+ (said 86, won 81) on any shape until then.
 From the owner, 2026-12-08 (before week 14): which leagues still need a playoff spot or a bye, and what has to happen.
 Proposals page with mock-ups: https://claude.ai/artifact/RivDFgtzDvUJ2xVQn6AQfv (four homes, a usability pass, a plan).
 
-**Owner's decisions.** (1) Home: a Scoreboard section, with a line on each Dashboard card as the way in (the Playoff
-picture's full grid and a Playoffs tab not built). (2) Byes too, one race a league. (3) "Points for", as Sleeper says
-it. (4) No pop-up per clinch: one when a week ends, with the totals. (5) Name: Clinch Watch.
+**Owner's decisions.** Home: a Scoreboard section, a Dashboard card line as the way in. Byes too, one race a league.
+"Points for". One pop-up when a week ends, with totals. Name: Clinch Watch.
 
 **What's built.** In a league's last two regular-season weeks (`CLINCH_WEEKS`), after S55's run:
-- `sim/playoffs.js` `track: { rid }`: your playoff and bye counts split by this week's results (yours, and each other
-  game's winner); `out.split`. Odds unchanged with or without it.
+- `sim/playoffs.js` `track: { rid }`: playoff and bye counts split by this week's results (`out.split`).
 - `sim/clinch.js` (pure): the race (spot, or bye once clinched; >99.5% / <0.5% count as settled), the two chances,
   and in the last week (no median game, ≤10 games) the proof: every way this week's games end, seeded by record with you
   losing / winning every points-for tie → in, out, or points for against the teams level with you. The words come from
   the simplest sufficient results: one ("if A or B loses"), two ("A and B both lose"), then points for, with the live gap
-  when one team is named. A game one side never won in the runs counts as over. Two weeks out: chances only.
+  when one team is named. Two weeks out: chances only.
 - `week/clinchWatch.js`: the Scoreboard fold (`clinch` in `mls_scoreboard_folds`), under the Final Window; on this
   week, and on last week's recap through Tuesday. Paid first, then closest; the order holds for the visit. Root-for
   lines: the games the words name, else the runs' movers (≥3 points), with the live score.
@@ -1963,14 +1961,19 @@ it. (4) No pop-up per clinch: one when a week ends, with the totals. (5) Name: C
 - Week-end pop-up (`weekEndPopUp`, key `mls_clinch_week_end`): once the app's week has moved past one of the last two
   weeks and every league's numbers are in. Proofs only, except after the last week (final seeding).
 
-**Backup pass (round 2).** Offline (a live run would send league ids out). Median leagues (10 of 18) get three
+**Backup pass (round 2).** Offline. Median leagues (10 of 18) get three
 branches and proofs (`medianPlace`: the top half's other wins given to hurt you most / least; caught: a rival one win
 ahead who wins both passes you, so it isn't a points-for tie). Card line: chances, not "needs help"; 3+ level teams:
 "points for against N teams"; "<1%": a long shot; settled leagues fold to counts; <5% / >95% sort last.
 
+**Live pass (round 3, real Sleeper, week 14, owner's go-ahead).** Team names: `sleeperTeamName` (metadata.team_name,
+else the user's name) for `playoffs.owners` only (Playoff Picture, Clinch Watch); the Scoreboard and trades keep
+`teamNames` as before. A rival named in the condition is "them" after. Median splits: the top half is enumerated
+(`MEDIAN_ROWS`, a 12-team branch ~15k rows, packed bits, ~30 ms) so conditions name a team's week ("loses both",
+"doesn't win both", your opponent's included; "loses both, or splits and … points for"); past the cap, `medianPlace`.
+
 **Not done.** The proposals' "deciding matchups sort first" in the Final Window (equal closeness is rare). A league
 synced after its season ends drops `league.playoffs`, so it's missing from that week's pop-up.
 
-**Tests.** `tests/unit/clinch.test.mjs`; `tests/mls-clinch-watch.spec.mjs`; `mls-playoff-odds.spec.mjs` expects the
-card's new line. Screenshots: the Guide's legend and Final Window text (`mls-league-guide`); the fixtures are week 2.
+**Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`. Screenshots: `mls-league-guide` (legend, Guide text).
 

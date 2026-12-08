@@ -140,8 +140,12 @@ describe('clinchScenario', () => {
         const names = { 2: 'Bob', 3: 'Ace', 4: 'Four', 5: 'Five', 6: 'Six' };
         const sc = clinchScenario({ teams, split: out.split, me: 1, weeksLeft: 1, median: true, playoffTeams: 2, certain, odds: out.odds[1], byes: 0, pfNow: { 1: 1864.9, 2: 1785.9 } });
         const lines = scenarioLines(sc, (rid) => names[rid]);
-        assert.equal(lines[0], "Win both and you're in if Bob loses and you finish ahead of them on points for (you lead by 79.0).");
+        // Bob's whole week, not just his head-to-head game (owner's live pass): losing both proves it, a split leaves points for.
+        assert.equal(lines[0], "Win both and you're in if Bob loses both, or splits and you finish ahead of them on points for (you lead by 79.0).");
+        // A split leaves you 19: Bob losing both draws level (points for); before, this read "you need help".
+        assert.equal(lines[1], "Split and you're in if Bob loses both and you finish ahead of them on points for (you lead by 79.0).");
         assert.equal(lines[2], "Lose both and you're out.");
+        assert.deepEqual(sc.root, [{ winner: 5, loser: 2 }]);
     });
     test('settled leagues: clinched, a bye, eliminated, a lock and a long shot', () => {
         const base = { teams: TEAMS, split: null, me: 4, weeksLeft: 1, playoffTeams: 3, byes: 1 };
@@ -166,6 +170,9 @@ describe('clinchScenario', () => {
         // Three or more teams level with you: points for, without naming them all.
         const many = { race: 'playoff', win: { share: 0.4, needs: { kind: 'cond', conds: [], join: 'and', gaps: [{ rid: 1, gap: 1 }, { rid: 2, gap: 2 }, { rid: 3, gap: 3 }] } }, root: [] };
         assert.equal(scenarioLines(many, nameOf)[0], 'Win and it comes down to points for against 3 teams level with you (40%).');
+        // Owner's live pass: a rival the sentence just named is "them", first, not named twice.
+        const two = { race: 'bye', win: { share: 0.6, needs: { kind: 'cond', conds: [{ loser: 2 }], join: 'and', gaps: [{ rid: 3, gap: 3.1 }, { rid: 2, gap: 20 }] } }, root: [] };
+        assert.equal(scenarioLines(two, nameOf)[0], `Win and the bye is yours if ${nameOf(2)} loses and you finish ahead of them and ${nameOf(3)} on points for (you lead them by 20.0 and ${nameOf(3)} by 3.1).`);
         // A bye race's chances name the race.
         assert.equal(cardLineText({ race: 'bye', win: { share: 0.57 }, lose: { share: 0.09 }, root: [] }), 'Bye: 57% if you win · 9% if you lose');
         assert.equal(branchLabel(sc, sc.win), 'Bye');

@@ -175,6 +175,12 @@ export function stepWeek(week, step, last) {
 // next sync; thisWeek.js then reads them from Sleeper once per visit).
 
 // { roster_id: owner's display name } for every team, from the league's users and rosters.
+// A Sleeper user's team name (metadata.team_name), or their name when they haven't set one.
+export function sleeperTeamName(u) {
+    const team = u && u.metadata && typeof u.metadata.team_name === 'string' ? u.metadata.team_name.trim() : '';
+    return team || (u && (u.display_name || u.username)) || '';
+}
+
 export function teamNamesFrom(users, rosters) {
     const byUser = {};
     (Array.isArray(users) ? users : []).forEach(u => { if (u && u.user_id) byUser[u.user_id] = u.display_name || u.username || ''; });
