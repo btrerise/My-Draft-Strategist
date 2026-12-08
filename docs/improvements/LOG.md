@@ -1969,5 +1969,5 @@ From the owner, 2026-12-08 (before week 14). Proposals: https://claude.ai/artifa
 **Not done.** Final Window "deciding matchups first". A league synced after its season ends drops
 `league.playoffs`, so it misses that week's pop-up.
 
-**Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`, one in `mls-final-window.spec.mjs`. Screenshots: `mls-league-guide` parts;
-`mls-league-lineup`, `-scoreboard` ("vs Rival Team").
+**Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`, one in `mls-final-window.spec.mjs`. Screenshots, re-taken by CI's update-screenshots
+workflow: `mls-league-guide` parts; `mls-league-lineup`, `-scoreboard` ("vs Rival Team").
