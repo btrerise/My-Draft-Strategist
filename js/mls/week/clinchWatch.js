@@ -77,7 +77,8 @@ function splitHTML(sc) {
 }
 
 function cardHTML({ league: l, sc }, matchupsOf, started) {
-    const lines = scenarioLines(sc, nameHTML(l));
+    // Only the sentences that say what has to happen: the boxes under them give each result's chance.
+    const lines = scenarioLines(sc, nameHTML(l), { conditionsOnly: true });
     const record = recordLineText(l.record);
     return `<li class="mls-cw-card">
         <button type="button" class="btn-bare mls-cw-head" data-action="openLeagueLineup" data-league-id="${escapeHtml(l.leagueId)}" aria-label="${escapeHtml(l.name || 'Unnamed league')}: open its lineup">

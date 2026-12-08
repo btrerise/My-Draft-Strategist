@@ -251,8 +251,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **Clinch Watch.** In the last two weeks of the regular season, a new Scoreboard section lists each league where a
-  playoff spot (or, once that's safe, the bye) is still open: what has to happen in plain words ("Win and you're in. Lose
-  and you're in if Gridiron Gang loses."), your chance if you win and if you lose, and up to two other games to root for
+  playoff spot (or, once that's safe, the bye) is still open: what has to happen in plain words ("Lose and you're in if
+  Gridiron Gang loses."), your chance if you win and if you lose, and up to two other games to root for
   with their live scores. In the last week it's worked out from the records, with points for named when it breaks a tie,
   and leagues with a median game get three branches (win both, split, lose both), with a rival's whole week named when
   it decides yours ("Split and the bye is yours if SHARKBOY doesn't win both").

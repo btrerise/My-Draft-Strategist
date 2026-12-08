@@ -403,8 +403,10 @@ function condWords(conds, join, nameOf) {
  * The sentences, one a branch: "Win and you're in." "Lose and you're in if <b>X</b> loses." "Lose and you're in if
  * you finish ahead of <b>X</b> on points for (you lead by 18.4)." "Split and you need help (38%)." nameOf(rid) returns
  * the team's name as safe HTML. Only proved words; two weeks out there are none, the chances say it.
+ * conditionsOnly: just the sentences that name a result or points for (owner's pass: "Win and you're in" only
+ * repeated the chance boxes under it, Clinch Watch's cards drop it; the Final Window, with no boxes, keeps it).
  */
-export function scenarioLines(sc, nameOf) {
+export function scenarioLines(sc, nameOf, { conditionsOnly = false } = {}) {
     if (!sc || !sc.race) return [];
     const bye = sc.race === 'bye';
     const yes = bye ? 'the bye is yours' : "you're in";
@@ -412,6 +414,7 @@ export function scenarioLines(sc, nameOf) {
     branchesOf(sc).forEach(({ verb, b }) => {
         const n = b.needs;
         if (!n) return;
+        if (conditionsOnly && n.kind !== 'cond') return;
         if (n.kind === 'in') { lines.push(`${verb} and ${yes}.`); return; }
         if (n.kind === 'out') { lines.push(`${verb} and ${bye ? 'the bye is gone' : "you're out"}.`); return; }
         // Not proved either way: the chance, in words at the ends ("<1%" isn't "needing help").

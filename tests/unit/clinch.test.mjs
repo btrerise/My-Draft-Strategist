@@ -164,6 +164,8 @@ describe('clinchScenario', () => {
         // nameOf gets the loser's rid, worked out from the games by clinchScenario; here a stand-in.
         const lines = scenarioLines({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }, nameOf);
         assert.deepEqual(lines, ['Win and the bye is yours.', 'Lose and you need help (40%).']);
+        // The cards keep only what names a condition: the boxes carry the rest.
+        assert.deepEqual(scenarioLines({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }, nameOf, { conditionsOnly: true }), []);
         assert.equal(cardLineText({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }), 'Win and the bye is yours · Lose: 40%');
         // The ends in words, not "need help".
         assert.equal(scenarioLines({ ...sc, lose: { share: 0.001, needs: { kind: 'help' } } }, nameOf)[1], "Lose and it's a long shot (<1%).");
