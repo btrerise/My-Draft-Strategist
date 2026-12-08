@@ -61,7 +61,7 @@ test.describe('Clinch Watch', () => {
     test('the Dashboard line opens the Scoreboard section: what a win and a loss do, in words', async ({ page }) => {
         const state = await open(page);
         const line = card(page).locator('.mls-lc-clinch');
-        await expect(line).toHaveText("Win and you're in · Lose: needs help");
+        await expect(line).toHaveText(/^Win and you're in · Lose: \d{1,2}%$/);
         await line.click();
         await expect(page.locator('#scoreboardTab')).toHaveClass(/\bactive\b/);
         const sec = section(page);
@@ -74,12 +74,12 @@ test.describe('Clinch Watch', () => {
         await expect(c.locator('.mls-clinch-badge')).toHaveClass(/\bis-spot\b/);
         // A loss leaves you level with Dee, and with Cam if Cam loses too: points for, named with no gap (two teams).
         await expect(c.locator('.mls-cw-lines')).toHaveText(/^Win and you're in\. Lose and you're in if you finish ahead of (Dee and Cam|Cam and Dee|Dee) on points for/);
-        await expect(c.locator('.mls-cw-branch').nth(0)).toHaveText('If you win In');
-        await expect(c.locator('.mls-cw-branch').nth(1)).toHaveText(/^If you lose \d{1,2}%$/);
+        await expect(c.locator('.mls-cw-branch').nth(0)).toHaveText('Win In');
+        await expect(c.locator('.mls-cw-branch').nth(1)).toHaveText(/^Lose \d{1,2}%$/);
         // Before kickoff, a game to root for has no score yet.
         await expect(c.locator('.mls-cw-live')).toHaveCount(0);
         // Ace (clinched) isn't you, so no settled line; the note says how it's worked out.
-        await expect(sec.locator('.mls-cw-note')).toContainText('What has to happen goes by the records');
+        await expect(sec.locator('.mls-cw-note')).toContainText('The words go by the records');
         // It folds, and stays folded on a redraw.
         await sec.locator('.mls-week-fold-toggle').click();
         await expect(sec.locator('.mls-week-fold-body')).toBeHidden();

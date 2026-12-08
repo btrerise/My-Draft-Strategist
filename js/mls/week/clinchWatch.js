@@ -10,7 +10,7 @@
 // the closest race; the order holds for the visit, so cards don't jump as scores come in; never a table of results.
 import { escapeHtml } from '../../shared/html.js';
 import { RUNS, clinchFor, teamNameOf } from '../sim/playoffOdds.js';
-import { branchLabel, scenarioLines } from '../sim/clinch.js';
+import { branchLabel, branchesOf, scenarioLines } from '../sim/clinch.js';
 import { clinchBadgeMarkup, paidBadgeMarkup } from '../badges.js';
 import { recordLineText } from './scoreboard.js';
 
@@ -41,12 +41,14 @@ export function clinchList(leagues) {
         if (!sc) return;
         (sc.race ? races : settled).push({ league: l, sc });
     });
-    const closeness = (x) => {
-        const b = [x.sc.win, x.sc.lose].filter(Boolean);
-        const p = b.length ? b.reduce((a, y) => a + y.share, 0) / b.length : 0.5;
-        return Math.abs(p - 0.5);
+    // Owner's backup pass: a paid long shot (3%) sat above a free coin flip. Races under 5% or over 95% go last, then
+    // paid first, then the closest.
+    const chanceOf = (x) => {
+        const b = branchesOf(x.sc).map(y => y.b);
+        return b.length ? b.reduce((a, y) => a + y.share, 0) / b.length : 0.5;
     };
-    races.sort((a, b) => (Number(!!b.league.paid) - Number(!!a.league.paid)) || (closeness(a) - closeness(b)));
+    const fringe = (x) => (chanceOf(x) < 0.05 || chanceOf(x) > 0.95 ? 1 : 0);
+    races.sort((a, b) => (fringe(a) - fringe(b)) || (Number(!!b.league.paid) - Number(!!a.league.paid)) || (Math.abs(chanceOf(a) - 0.5) - Math.abs(chanceOf(b) - 0.5)));
     races.forEach(x => { if (!shownOrder.has(x.league.leagueId)) shownOrder.set(x.league.leagueId, shownOrder.size); });
     races.sort((a, b) => shownOrder.get(a.league.leagueId) - shownOrder.get(b.league.leagueId));
     return { races, settled };
@@ -63,15 +65,15 @@ function rootHTML(l, root, matchups, started) {
     }).join('');
 }
 
-// The two chances: "If you win In · If you lose 38%".
+// The chances, one a branch: "Win In · Lose 38%", or with the median game "Win both 44% · Split 26% · Lose both Out".
 function splitHTML(sc) {
-    const cell = (label, b) => {
-        if (!b) return '';
+    const cell = ({ verb, b }) => {
         const text = branchLabel(sc, b);
-        const good = b.needs ? b.needs.kind === 'in' : b.share >= 0.5;
-        return `<span class="mls-cw-branch"><span class="mls-cw-branch-label">${label}</span> <b class="mls-week-chance ${good ? 'is-fav' : 'is-dog'}">${escapeHtml(text)}</b></span>`;
+        // Proved: green for in, red for out; otherwise the chance's own color (a 58% that hinges on points for is green).
+        const good = b.needs && b.needs.kind === 'in' ? true : (b.needs && b.needs.kind === 'out' ? false : b.share >= 0.5);
+        return `<span class="mls-cw-branch"><span class="mls-cw-branch-label">${verb}</span> <b class="mls-week-chance ${good ? 'is-fav' : 'is-dog'}">${escapeHtml(text)}</b></span>`;
     };
-    return `<div class="mls-cw-split">${cell('If you win', sc.win)}${cell('If you lose', sc.lose)}</div>`;
+    return `<div class="mls-cw-split">${branchesOf(sc).map(cell).join('')}</div>`;
 }
 
 function cardHTML({ league: l, sc }, matchupsOf, started) {
@@ -87,14 +89,25 @@ function cardHTML({ league: l, sc }, matchupsOf, started) {
     </li>`;
 }
 
-// The settled leagues in one line: "Clinched: A, B · Bye: C · Eliminated: D · All but settled: E (>99%), F (<1%)".
+// The settled leagues, folded to one line (owner's backup pass: 14 names in one paragraph was the longest thing in the
+// section): "13 other leagues settled: 5 clinched (1 with a bye), 5 eliminated, 3 all but settled", the names inside.
 function settledHTML(settled) {
     if (!settled.length) return '';
-    const names = (kind) => settled.filter(x => x.sc.settled === kind).map(x => escapeHtml(x.league.name || 'Unnamed league'));
-    const groups = [['Clinched', names('clinched')], ['Clinched with a bye', names('bye')], ['Eliminated', names('eliminated')]];
-    const near = [...names('lock').map(n => `${n} (in, &gt;99%)`), ...names('longshot').map(n => `${n} (out, &lt;1%)`)];
-    groups.push(['All but settled', near]);
-    return `<p class="text-helper mls-cw-settled">${groups.filter(([, list]) => list.length).map(([label, list]) => `<strong>${label}:</strong> ${list.join(', ')}`).join(' · ')}</p>`;
+    const of = (kinds) => settled.filter(x => kinds.includes(x.sc.settled));
+    const names = (list, tag = () => '') => list.map(x => `${escapeHtml(x.league.name || 'Unnamed league')}${tag(x)}`).join(', ');
+    const clinched = of(['clinched', 'bye']), out = of(['eliminated']), near = of(['lock', 'longshot']);
+    const counts = [
+        clinched.length ? `${clinched.length} clinched${of(['bye']).length ? ` (${of(['bye']).length} with a bye)` : ''}` : '',
+        out.length ? `${out.length} eliminated` : '',
+        near.length ? `${near.length} all but settled` : '',
+    ].filter(Boolean).join(', ');
+    const rows = [
+        clinched.length ? `<li><strong>Clinched:</strong> ${names(clinched, x => (x.sc.settled === 'bye' ? ' (bye)' : ''))}</li>` : '',
+        out.length ? `<li><strong>Eliminated:</strong> ${names(out)}</li>` : '',
+        near.length ? `<li><strong>All but settled:</strong> ${names(near, x => (x.sc.settled === 'lock' ? ' (in, &gt;99%)' : ' (out, &lt;1%)'))}</li>` : '',
+    ].join('');
+    const n = settled.length;
+    return `<details class="mls-cw-settled"><summary>${n} other league${n === 1 ? '' : 's'} settled: ${counts}</summary><ul>${rows}</ul></details>`;
 }
 
 /**
@@ -106,21 +119,18 @@ export function clinchWatchModel(leagues, { matchupsOf = () => null, started = f
     if (!races.length) return null;
     const n = races.length;
     const summary = `${n} league${n === 1 ? '' : 's'} on the line`;
-    const twoWeeks = races.some(x => !x.sc.exact);
-    const how = `<p class="text-helper mls-cw-note">From ${RUNS.toLocaleString('en-US')} runs of the weeks left with Sleeper's projections${started ? " and this week's scores so far" : ''}. ${twoWeeks
-        ? 'With two weeks left (or a median game) the chances say it; in the last week, what has to happen is spelled out.'
-        : 'What has to happen goes by the records; points for breaks a tie, as Sleeper seeds.'}</p>`;
+    const how = `<p class="text-helper mls-cw-note">Chances from ${RUNS.toLocaleString('en-US')} runs of the weeks left${started ? ", with this week's scores so far" : ''}. ${races.some(x => x.sc.exact) ? 'The words go by the records; points for breaks a tie, as Sleeper seeds.' : 'In the last week, what has to happen is spelled out.'}</p>`;
     const body = `<ul class="mls-cw-list">${races.map(x => cardHTML(x, matchupsOf, started)).join('')}</ul>${settledHTML(settled)}${how}`;
     return { summary, body, races };
 }
 
-// One Final Window card's addition (Phase 2): the chip and what the matchup decides, in one line.
+// One Final Window card's addition: the chip and what the matchup decides, in one line.
 export function finalWindowClinch(l) {
     const sc = clinchFor(l);
     if (!sc || !sc.race) return null;
     const lines = scenarioLines(sc, nameHTML(l));
     const what = sc.race === 'bye' ? 'Bye' : 'Playoff spot';
-    const text = lines.length ? lines.join(' ')
-        : [sc.win && `${branchLabel(sc, sc.win)} if you win`, sc.lose && `${branchLabel(sc, sc.lose)} if you lose`].filter(Boolean).join(', ');
-    return { chip: clinchBadgeMarkup(chipKind(sc)), line: lines.length ? text : `${what}: ${escapeHtml(text)}.` };
+    const line = lines.length ? lines.join(' ')
+        : `${what}: ${escapeHtml(branchesOf(sc).map(x => `${branchLabel(sc, x.b)} if you ${x.when}`).join(', '))}.`;
+    return { chip: clinchBadgeMarkup(chipKind(sc)), line };
 }

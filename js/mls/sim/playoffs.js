@@ -207,6 +207,7 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
     // week's results (its own game, and each other game's winner). cell (game k, its result s, your result r):
     // [runs, made, bye] at ((k * 3 + s) * 3 + r) * 3. Game -1 is yours alone. Results: 0 the first team won, 1 the
     // second, 2 a tie; yours: 0 won, 1 lost, 2 tied. Your game's slot k is counted too (it repeats your own split).
+    // With the median game, yours is your week's two games together: 0 won both, 1 lost both, 2 split them.
     const me = track && plan.length ? idx.get(track.rid) : undefined;
     const g0 = me !== undefined ? plan[0].games : null;
     const nGames = g0 ? g0.length / 2 : 0;
@@ -243,6 +244,11 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
                 sorted.sort(); // a typed array sorts numerically, in native code
                 const line = sorted[n - half]; // the lowest score in the top half
                 for (let i = 0; i < n; i++) if (score[i] >= line) wins[i] += 1;
+                // Your two games this week as one result (a tie in your matchup counts as a split).
+                if (split && wk === 0) {
+                    const top = score[me] >= line;
+                    myRes = myRes === 0 && top ? 0 : (myRes === 1 && !top ? 1 : 2);
+                }
             }
         }
         // The standings: best first (insertion sort; a dozen teams).

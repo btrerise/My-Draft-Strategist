@@ -1959,10 +1959,14 @@ it. (4) No pop-up per clinch: one when a week ends, with the totals. (5) Name: C
 - `week/clinchWatch.js`: the Scoreboard fold (`clinch` in `mls_scoreboard_folds`), under the Final Window; on this
   week, and on last week's recap through Tuesday. Paid first, then closest; the order holds for the visit. Root-for
   lines: the games the words name, else the runs' movers (≥3 points), with the live score.
-- Dashboard card: `cardLineText` under the odds (`openClinchWatch`). Final Window: the chip and the words on a deciding
-  matchup's card; the Dashboard week line adds "· N playoff races". Chips in the legend (`clinchBadgeMarkup`).
+- Dashboard card line (`cardLineText`, `openClinchWatch`); Final Window chip and words; week line "· N playoff races".
 - Week-end pop-up (`weekEndPopUp`, key `mls_clinch_week_end`): once the app's week has moved past one of the last two
   weeks and every league's numbers are in. Proofs only, except after the last week (final seeding).
+
+**Backup pass (round 2).** Offline (a live run would send league ids out). Median leagues (10 of 18) get three
+branches and proofs (`medianPlace`: the top half's other wins given to hurt you most / least; caught: a rival one win
+ahead who wins both passes you, so it isn't a points-for tie). Card line: chances, not "needs help"; 3+ level teams:
+"points for against N teams"; "<1%": a long shot; settled leagues fold to counts; <5% / >95% sort last.
 
 **Not done.** The proposals' "deciding matchups sort first" in the Final Window (equal closeness is rare). A league
 synced after its season ends drops `league.playoffs`, so it's missing from that week's pop-up.

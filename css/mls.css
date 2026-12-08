@@ -1120,7 +1120,7 @@ button.close-chip {
 /* Give's From row (improvements F9): your name as plain text, the drop-down's height, one line ending in "…".
    Side by side only: phones stay as they were. */
 .mls-trade-team-you { min-width: 0; }
-.mls-trade-team-name { flex: 1 1 auto; min-width: 0; width: auto; border-color: transparent; background: transparent; color: var(--text-main); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mls-trade-team-name { flex: 1 1 auto; min-width: 0; width: auto; border-color: transparent; background: transparent; color: var(--text-main); font-weight: 600; white-space: nowrap; }
 @media (max-width: 839.98px) { .mls-trade-team-you { display: none; } }
 /* Side by side, the form's two sides share rows (F9): header | From | players | search | draft picks, each as tall as
    the taller side's, so search lines up with search however many players each side has. The flex column's 0.45rem gap
@@ -3285,8 +3285,8 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-cw-record { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mls-cw-head .mls-clinch-badge { margin-left: auto; }
 .mls-cw-lines { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--text-main); }
-.mls-cw-split { display: flex; gap: 0.4rem; margin: 0.4rem 0 0; }
-.mls-cw-branch { flex: 1 1 0; min-width: 0; padding: 0.2rem 0.5rem; border-radius: 6px; background: var(--surface-inset); font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+.mls-cw-split { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0; }
+.mls-cw-branch { flex: 1 1 auto; min-width: 0; padding: 0.2rem 0.5rem; border-radius: 6px; background: var(--surface-inset); font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
 .mls-cw-branch .mls-week-chance { margin-left: 0; }
 .mls-cw-root { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0.4rem 0 0; padding-top: 0.35rem; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); }
 .mls-cw-root + .mls-cw-root { margin-top: 0.15rem; padding-top: 0; border-top: 0; }
@@ -3294,7 +3294,10 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-cw-live { flex: none; color: var(--text-main); font-variant-numeric: tabular-nums; }
 .mls-cw-live.is-going { color: var(--primary-green); }
 .mls-cw-live.is-not { color: #ef4444; }
-.mls-cw-settled, .mls-cw-note { margin: 0.5rem 0 0; font-size: 0.75rem; }
+.mls-cw-settled, .mls-cw-note { margin: 0.5rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
+.mls-cw-settled summary { cursor: pointer; padding: 0.2rem 0; }
+.mls-cw-settled ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+.mls-cw-settled strong { color: var(--text-main); }
 .mls-clinch-badge { display: inline-block; flex: none; padding: 0 0.45rem; border: 1px solid currentColor; border-radius: 999px; font-size: 0.7rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 .mls-clinch-badge.is-spot { color: var(--primary-green); }
 .mls-clinch-badge.is-help { color: #f87171; }

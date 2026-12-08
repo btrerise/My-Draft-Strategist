@@ -4,7 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { playoffCertainty, simulatePlayoffs } from '../../js/mls/sim/playoffs.js';
-import { branchLabel, cardLineText, clinchScenario, placeOf, scenarioLines, splitReader, weekEndText } from '../../js/mls/sim/clinch.js';
+import { branchLabel, branchesOf, cardLineText, clinchScenario, placeOf, scenarioLines, splitReader, weekEndText } from '../../js/mls/sim/clinch.js';
 
 function seeded(seed = 1) {
     let a = seed;
@@ -30,7 +30,7 @@ function run(teams = TEAMS, games = GAMES, extra = {}) {
 }
 function scenario(out, teams = TEAMS, more = {}) {
     const certain = playoffCertainty({ teams, weeksLeft: 1, playoffTeams: 3 })[4];
-    return clinchScenario({ teams, split: out.split, me: 4, weeksLeft: 1, playoffTeams: 3, certain, odds: out.odds[4], byes: out.byes, pfNow: { 3: 1500, 4: 1480 }, ...more });
+    return clinchScenario({ teams, split: out.split, me: 4, weeksLeft: 1, playoffTeams: 3, certain, odds: out.odds[4], byes: out.byes, pfNow: { 2: 1600, 3: 1500, 4: 1480 }, ...more });
 }
 
 describe('the runs, split by this week', () => {
@@ -88,7 +88,8 @@ describe('clinchScenario', () => {
             "Lose and you're in if <b>Gridiron Gang</b> loses and you finish ahead of them on points for (you trail by 20.0).",
         ]);
         assert.deepEqual(sc.root, [{ winner: 7, loser: 3 }]);
-        assert.equal(cardLineText(sc), 'Win: needs help · Lose: needs help');
+        // Neither branch settles it: the card gives the two chances (the backup pass: "needs help" twice said nothing).
+        assert.match(cardLineText(sc), /^\d+% if you win · \d+% if you lose$/);
     });
     test('clinched whatever happens: no card, in the settled line', () => {
         // Team 3 at 5-8 can't catch you: even 7-7, you're third.
@@ -105,7 +106,7 @@ describe('clinchScenario', () => {
         // With team 3 at 8-6, a win ties you with it (and with team 2 if it loses): points for, no other result.
         assert.deepEqual(sc.win.needs.conds, []);
         assert.deepEqual([...sc.win.needs.pf].sort(), [2, 3]);
-        assert.equal(scenarioLines(sc, nameOf)[0], "Win and you're in if you finish ahead of <b>Gridiron Gang</b> and <b>Bench Mob</b> on points for.");
+        assert.equal(scenarioLines(sc, nameOf)[0], "Win and you're in if you finish ahead of <b>Gridiron Gang</b> and <b>Bench Mob</b> on points for (you trail <b>Gridiron Gang</b> by 20.0 and <b>Bench Mob</b> by 120.0).");
         assert.equal(sc.lose.needs.kind, 'out');
         assert.equal(scenarioLines(sc, nameOf)[1], "Lose and you're out.");
     });
@@ -115,14 +116,32 @@ describe('clinchScenario', () => {
         const sc = clinchScenario({ teams: TEAMS, split: out.split, me: 4, weeksLeft: 2, playoffTeams: 3, certain, odds: out.odds[4], byes: out.byes });
         assert.equal(sc.exact, false);
         assert.deepEqual(scenarioLines(sc, nameOf), []);
-        assert.match(cardLineText(sc), /^If you win \d+% · If you lose \d+%$/);
+        assert.match(cardLineText(sc), /^\d+% if you win · \d+% if you lose$/);
         assert.ok(sc.root.length >= 1 && sc.root[0].loser === 3);
     });
-    test('the median game: chances only', () => {
+    test('the median game: three branches, proved', () => {
         const out = run(TEAMS, GAMES, { median: true });
         const sc = scenario(out, TEAMS, { median: true });
-        assert.equal(sc.exact, false);
-        assert.equal(sc.win.needs, undefined);
+        assert.equal(sc.exact, true);
+        assert.deepEqual(branchesOf(sc).map(x => x.verb), ['Win both', 'Split', 'Lose both']);
+        assert.equal(scenarioLines(sc, nameOf).length, 3);
+    });
+    test('the median game: a rival one win ahead can still pass you, so a win both needs it to lose (backup pass)', () => {
+        // Two make it. Ace (22) is in; you (18) and Bob (19) for the other spot. Win both and you're 20: Bob winning both
+        // passes you, splitting draws level (points for), losing both doesn't catch you.
+        const teams = [
+            { rid: 1, w: 18, l: 8, t: 0, pf: 1864.9 }, { rid: 2, w: 19, l: 7, t: 0, pf: 1785.9 }, { rid: 3, w: 22, l: 4, t: 0, pf: 2054 },
+            { rid: 4, w: 11, l: 15, t: 0, pf: 1500 }, { rid: 5, w: 10, l: 16, t: 0, pf: 1400 }, { rid: 6, w: 9, l: 17, t: 0, pf: 1300 },
+        ];
+        const games = [[1, 4], [2, 5], [3, 6]];
+        const even = Object.fromEntries(teams.map(t => [t.rid, [120, 20]]));
+        const out = simulatePlayoffs({ teams, weeks: [{ games, strength: even }], median: true, playoffTeams: 2, playoffStrength: even, runs: 4000, random: seeded(4), track: { rid: 1 } });
+        const certain = playoffCertainty({ teams, weeksLeft: 1, median: true, playoffTeams: 2 })[1];
+        const names = { 2: 'Bob', 3: 'Ace', 4: 'Four', 5: 'Five', 6: 'Six' };
+        const sc = clinchScenario({ teams, split: out.split, me: 1, weeksLeft: 1, median: true, playoffTeams: 2, certain, odds: out.odds[1], byes: 0, pfNow: { 1: 1864.9, 2: 1785.9 } });
+        const lines = scenarioLines(sc, (rid) => names[rid]);
+        assert.equal(lines[0], "Win both and you're in if Bob loses and you finish ahead of them on points for (you lead by 79.0).");
+        assert.equal(lines[2], "Lose both and you're out.");
     });
     test('settled leagues: clinched, a bye, eliminated, a lock and a long shot', () => {
         const base = { teams: TEAMS, split: null, me: 4, weeksLeft: 1, playoffTeams: 3, byes: 1 };
@@ -140,8 +159,15 @@ describe('clinchScenario', () => {
         sc.lose.needs.conds = [{ k: 0, s: 0 }];
         // nameOf gets the loser's rid, worked out from the games by clinchScenario; here a stand-in.
         const lines = scenarioLines({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }, nameOf);
-        assert.deepEqual(lines, ['Win and the bye is yours.', 'Lose and you need help: 40%.']);
-        assert.equal(cardLineText({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }), 'Win and the bye is yours · Lose: needs help');
+        assert.deepEqual(lines, ['Win and the bye is yours.', 'Lose and you need help (40%).']);
+        assert.equal(cardLineText({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }), 'Win and the bye is yours · Lose: 40%');
+        // The ends in words, not "need help".
+        assert.equal(scenarioLines({ ...sc, lose: { share: 0.001, needs: { kind: 'help' } } }, nameOf)[1], "Lose and it's a long shot (<1%).");
+        // Three or more teams level with you: points for, without naming them all.
+        const many = { race: 'playoff', win: { share: 0.4, needs: { kind: 'cond', conds: [], join: 'and', gaps: [{ rid: 1, gap: 1 }, { rid: 2, gap: 2 }, { rid: 3, gap: 3 }] } }, root: [] };
+        assert.equal(scenarioLines(many, nameOf)[0], 'Win and it comes down to points for against 3 teams level with you (40%).');
+        // A bye race's chances name the race.
+        assert.equal(cardLineText({ race: 'bye', win: { share: 0.57 }, lose: { share: 0.09 }, root: [] }), 'Bye: 57% if you win · 9% if you lose');
         assert.equal(branchLabel(sc, sc.win), 'Bye');
     });
 });

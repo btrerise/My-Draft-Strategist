@@ -11,8 +11,12 @@
 //   results. They give the two chances, and the games to root for when nothing can be proved.
 // - The last week, proved: every way this week's games can end (each game won or lost: 2^6 = 64 in a 12-team league),
 //   each one seeded by record. You're "in" when you make it even losing every points-for tie, "out" when you miss even
-//   winning them all, and otherwise points for decides, against the teams level with you on record. Not with the
-//   median game (its result is a score, not a single game) or past MAX_EXACT_GAMES games: the runs alone then.
+//   winning them all, and otherwise points for decides, against the teams level with you. Past MAX_EXACT_GAMES games:
+//   the runs alone.
+// - The median game (owner's backup, 2026-12-08: 10 of 18 Sleeper leagues play it): your week is two games, so three
+//   branches, win both, split, lose both. Who else finishes in the top half isn't enumerated: for each way the
+//   head-to-head games end, the median wins go to the teams that hurt you most (to prove "in") and least (to prove
+//   "out"). With divisions as well, only the runs (a median win can move a division's lead).
 
 export const CLINCH_WEEKS = 2;          // shown in the last two regular-season weeks
 export const MAX_EXACT_GAMES = 10;      // 2^10 outcomes at most to prove
@@ -87,6 +91,38 @@ function outcomes(games, myGame, mineWon, meIsFirst, fixed) {
     return list;
 }
 
+// The median game's wins for one way the head-to-head games end: `slots` of them among the other teams, given to the
+// teams just below you (worst case: they draw level, and you lose the tie) or kept away from the teams level with you
+// (best case: a team level with you would pass you; one just below only draws level, and you win the tie).
+function medianPlace(teams, me, mineTop, slots, spots) {
+    const mine = teams.find(t => t.rid === me);
+    const myScore = winScore(mine) + (mineTop ? 1 : 0);
+    const others = teams.filter(t => t.rid !== me);
+    const give = (order) => {
+        const got = new Set(order.slice(0, Math.max(0, slots)).map(t => t.rid));
+        return teams.map(t => ({ ...t, w: (Number(t.w) || 0) + (t.rid === me ? (mineTop ? 1 : 0) : (got.has(t.rid) ? 1 : 0)) }));
+    };
+    const gap = (t) => myScore - winScore(t);
+    const order = (rank) => give(others.slice().sort((a, b) => rank(a) - rank(b)));
+    // Worst if you lose every tie: one below you first (they draw level); level or ahead already count against you.
+    const worstLost = order(t => (gap(t) === 1 ? 0 : gap(t) <= 0 ? 1 : 2));
+    // Worst if you win every tie: those level with you first (they pass you); one below only draws level.
+    const worstWon = order(t => (gap(t) === 0 ? 0 : 1));
+    // Best: those already ahead first, then anyone not level with you, last those level with you (they'd pass you).
+    const best = order(t => (gap(t) < 0 ? 0 : gap(t) === 0 ? 2 : 1));
+    const w = placeOf(worstLost, me, spots);
+    if (w === 'in') return 'in';
+    if (placeOf(best, me, spots) === 'out') return 'out';
+    // Winning the ties gets you in whoever else tops the median: points for decides it, against the teams that can
+    // draw level with you.
+    if (placeOf(worstWon, me, spots) !== 'out') {
+        const level = winScore(worstLost.find(t => t.rid === me));
+        return { pf: worstLost.filter(t => t.rid !== me && winScore(t) === level).map(t => t.rid) };
+    }
+    // Otherwise it turns on who else finishes in the top half: open (neither in nor points for).
+    return 'open';
+}
+
 function withWins(teams, games, res) {
     const out = teams.map(t => ({ ...t }));
     const byRid = new Map(out.map(t => [t.rid, t]));
@@ -128,7 +164,7 @@ function needsOf(rows, games, myGame, share) {
     const plain = pick(isIn, false);
     if (plain) return plain;
     // Points for decides it, with no other result needed, or after one or two.
-    if (rows.every(x => inOrPf(x.place))) return { kind: 'cond', conds: [], join: 'and', pf: pfOf([]) };
+    if (rows.every(x => inOrPf(x.place))) { const pf = pfOf([]); return pf.length ? { kind: 'cond', conds: [], join: 'and', pf } : { kind: 'help' }; }
     const viaPf = pick(inOrPf, true);
     if (viaPf && viaPf.pf.length && viaPf.pf.length <= 2) return viaPf;
     return { kind: 'help' };
@@ -165,7 +201,8 @@ export function clinchScenario({ teams = [], split = null, me, weeksLeft, median
         const c = cell(-1, 0, r);
         return c.runs ? { share: c[field] / c.runs, runs: c.runs } : null;
     };
-    const win = branch(0), lose = branch(1);
+    // With the median game: won both, lost both, split (r 0, 1, 2). Without: won, lost (a tie isn't a branch).
+    const win = branch(0), lose = branch(1), splitB = median ? branch(2) : null;
     // A game whose other result never came up in the runs is over (or as good as): it's fixed.
     const fixed = new Map();
     games.forEach((g, k) => {
@@ -173,14 +210,22 @@ export function clinchScenario({ teams = [], split = null, me, weeksLeft, median
         const a = cell(k, 0).runs, b = cell(k, 1).runs;
         if (a && !b) fixed.set(k, 0); else if (b && !a) fixed.set(k, 1);
     });
-    const exact = weeksLeft === 1 && !median && myGame >= 0 && games.length <= MAX_EXACT_GAMES && teams.length > 0;
+    const exact = weeksLeft === 1 && myGame >= 0 && games.length <= MAX_EXACT_GAMES && teams.length > 0 && !(median && divisions);
     if (exact) {
         const spots = race === 'bye' ? byes : P;
         const total = cell(-1, 0).runs || 1;
-        [[win, true], [lose, false]].forEach(([b, won]) => {
+        // The median game's top half: how many of the others win it, with you in it or not.
+        const half = Math.floor(teams.length / 2);
+        const place = (res, top) => {
+            const after = withWins(teams, games, res);
+            return median ? medianPlace(after, me, top, half - (top ? 1 : 0), spots) : placeOf(after, me, spots, divisions);
+        };
+        const first = games[myGame][0] === me;
+        // Each branch's ways: [your head-to-head result, in the median's top half].
+        const ways = median ? [[win, [[true, true]]], [lose, [[false, false]]], [splitB, [[true, false], [false, true]]]] : [[win, [[true, false]]], [lose, [[false, false]]]];
+        ways.forEach(([b, list]) => {
             if (!b) return;
-            const rows = outcomes(games, myGame, won, games[myGame][0] === me, fixed)
-                .map(res => ({ res, place: placeOf(withWins(teams, games, res), me, spots, divisions) }));
+            const rows = list.flatMap(([won, top]) => outcomes(games, myGame, won, first, fixed).map(res => ({ res, place: place(res, top) })));
             // How likely a set of results is, from the runs (one game at a time: enough to choose between them).
             const share = (cs) => cs.reduce((p, c) => p * (cell(c.k, c.s).runs / total), 1);
             b.needs = needsOf(rows, games, myGame, share);
@@ -189,7 +234,7 @@ export function clinchScenario({ teams = [], split = null, me, weeksLeft, median
     }
     // Games to root for: the conditions the words name, else the runs' biggest movers.
     let root = [];
-    const named = [win, lose].map(b => b && b.needs && b.needs.conds).find(cs => cs && cs.length);
+    const named = [win, splitB, lose].map(b => b && b.needs && b.needs.conds).find(cs => cs && cs.length);
     if (named) root = named.slice(0, ROOT_SHOWN).map(c => ({ winner: games[c.k][c.s], loser: games[c.k][1 - c.s] }));
     else {
         const all = cell(-1, 0), base = all.runs ? all[field] / all.runs : 0;
@@ -201,8 +246,8 @@ export function clinchScenario({ teams = [], split = null, me, weeksLeft, median
             .map(x => ({ winner: games[x.k][x.s], loser: games[x.k][1 - x.s] }));
     }
     const gapOf = (rid) => (Number(pfNow[me]) || 0) - (Number(pfNow[rid]) || 0);
-    [win, lose].forEach(b => { if (b && b.needs && b.needs.pf) b.needs.gaps = b.needs.pf.map(rid => ({ rid, gap: gapOf(rid) })); });
-    return { race, settled: null, win, lose, root, exact };
+    [win, splitB, lose].forEach(b => { if (b && b.needs && b.needs.pf) b.needs.gaps = b.needs.pf.map(rid => ({ rid, gap: gapOf(rid) })); });
+    return { race, settled: null, median: !!median, win, split: splitB, lose, root, exact };
 }
 
 // --- Words ---
@@ -215,6 +260,16 @@ const pct = (share) => {
 const listOf = (names, join) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} ${join} ${names[names.length - 1]}`);
 const fmt1 = (n) => (Math.round((Number(n) || 0) * 10) / 10).toFixed(1);
 
+// The branches that can happen, in order, with their words: Win / Lose, or with the median game Win both / Split /
+// Lose both. { key, verb ("Win both"), when ("win both": "if you win both") , b }.
+export function branchesOf(sc) {
+    if (!sc || !sc.race) return [];
+    const list = sc.median
+        ? [['win', 'Win both', 'win both', sc.win], ['split', 'Split', 'split', sc.split], ['lose', 'Lose both', 'lose both', sc.lose]]
+        : [['win', 'Win', 'win', sc.win], ['lose', 'Lose', 'lose', sc.lose]];
+    return list.filter(x => x[3]).map(([key, verb, when, b]) => ({ key, verb, when, b }));
+}
+
 // A branch's chance as a word or a percent: "In", "Out", "Bye", "No bye" when proved, else "38%".
 export function branchLabel(sc, b) {
     if (!b) return '';
@@ -224,22 +279,40 @@ export function branchLabel(sc, b) {
     return pct(b.share);
 }
 
+// Points for against the teams level with you: "you finish ahead of X on points for (you lead by 18.4)"; two teams with
+// both gaps; three or more: "it comes down to points for against 4 teams level with you" (beating some of them can be
+// enough, so naming them all would overstate it).
+function pfWords(n, nameOf) {
+    const g = n.gaps;
+    const gap = (x) => `${x.gap >= 0 ? 'lead' : 'trail'} ${nameOf(x.rid)} by ${fmt1(Math.abs(x.gap))}`;
+    if (g.length >= 3) return { many: `points for against ${g.length} teams level with you` };
+    const same = g.length === 1 && n.conds.length === 1 && n.conds[0].loser === g[0].rid;
+    if (g.length === 1) return { text: `you finish ahead of ${same ? 'them' : nameOf(g[0].rid)} on points for (you ${g[0].gap >= 0 ? 'lead' : 'trail'} by ${fmt1(Math.abs(g[0].gap))})` };
+    // "(you trail A by 20.0 and B by 3.1)": the verb once when both go the same way.
+    const second = (g[0].gap >= 0) === (g[1].gap >= 0) ? `${nameOf(g[1].rid)} by ${fmt1(Math.abs(g[1].gap))}` : gap(g[1]);
+    return { text: `you finish ahead of ${nameOf(g[0].rid)} and ${nameOf(g[1].rid)} on points for (you ${gap(g[0])} and ${second})` };
+}
+
 /**
  * The sentences, one a branch: "Win and you're in." "Lose and you're in if <b>X</b> loses." "Lose and you're in if
- * you finish ahead of <b>X</b> on points for (you lead by 18.4)." nameOf(rid) returns the team's name as safe HTML.
- * Only proved words; without a proof (two weeks left, the median game) there are none, the chances say it.
+ * you finish ahead of <b>X</b> on points for (you lead by 18.4)." "Split and you need help (38%)." nameOf(rid) returns
+ * the team's name as safe HTML. Only proved words; two weeks out there are none, the chances say it.
  */
 export function scenarioLines(sc, nameOf) {
     if (!sc || !sc.race) return [];
     const bye = sc.race === 'bye';
+    const yes = bye ? 'the bye is yours' : "you're in";
     const lines = [];
-    [['Win', sc.win], ['Lose', sc.lose]].forEach(([verb, b]) => {
-        const n = b && b.needs;
+    branchesOf(sc).forEach(({ verb, b }) => {
+        const n = b.needs;
         if (!n) return;
-        const yes = bye ? 'the bye is yours' : "you're in";
         if (n.kind === 'in') { lines.push(`${verb} and ${yes}.`); return; }
         if (n.kind === 'out') { lines.push(`${verb} and ${bye ? 'the bye is gone' : "you're out"}.`); return; }
-        if (n.kind === 'help') { lines.push(`${verb} and you need help: ${pct(b.share)}.`); return; }
+        // Not proved either way: the chance, in words at the ends ("<1%" isn't "needing help").
+        const help = () => (b.share < SETTLED_SHARE ? `${verb} and it's a long shot (<1%).`
+            : b.share >= 1 - SETTLED_SHARE ? `${verb} and ${bye ? 'the bye is all but yours' : "you're all but in"} (>99%).`
+                : `${verb} and you need help (${pct(b.share)}).`);
+        if (n.kind === 'help') { lines.push(help()); return; }
         const parts = [];
         if (n.conds.length) {
             const losers = n.conds.map(c => nameOf(c.loser));
@@ -247,32 +320,43 @@ export function scenarioLines(sc, nameOf) {
             parts.push(n.join === 'or' ? `${listOf(losers, 'or')} loses${more}` : (losers.length === 1 ? `${losers[0]} loses` : `${listOf(losers, 'and')} both lose`));
         }
         if (n.gaps && n.gaps.length) {
-            const gap = n.gaps.length === 1
-                ? ` (you ${n.gaps[0].gap >= 0 ? 'lead' : 'trail'} by ${fmt1(Math.abs(n.gaps[0].gap))})` : '';
-            // "if X loses and you finish ahead of them": the same team isn't named twice.
-            const same = n.gaps.length === 1 && n.conds.length === 1 && n.conds[0].loser === n.gaps[0].rid;
-            parts.push(`you finish ahead of ${same ? 'them' : listOf(n.gaps.map(g => nameOf(g.rid)), 'and')} on points for${gap}`);
+            const w = pfWords(n, nameOf);
+            if (w.many) {
+                const need = n.conds.length ? ` you need ${listOf(n.conds.map(c => nameOf(c.loser)), n.join)} to lose, then` : '';
+                lines.push(`${verb} and${need} it comes down to ${w.many} (${pct(b.share)}).`);
+                return;
+            }
+            parts.push(w.text);
         }
         lines.push(`${verb} and ${yes} if ${parts.join(' and ')}.`);
     });
     return lines;
 }
 
-// The Dashboard card's short line: "Win and you're in · Lose: needs help", or "If you win 88% · If you lose 34%".
+// The Dashboard card's short line. When a win settles it: "Win and you're in · Lose: 34%". Otherwise the chances, with
+// the race named for a bye (the card's line above it is the playoff chance): "Bye: 57% if you win · none if you lose",
+// "62% if you win both · 30% if you split · out if you lose both".
 export function cardLineText(sc) {
-    if (!sc || !sc.race) return '';
+    const list = branchesOf(sc);
+    if (!list.length) return '';
     const bye = sc.race === 'bye';
-    const short = (b) => {
+    const word = (b) => {
         const n = b.needs;
-        if (!n) return pct(b.share);
-        if (n.kind === 'in') return bye ? 'bye still yours' : 'still in';
-        if (n.kind === 'out') return bye ? 'no bye' : 'out';
-        return 'needs help';
+        if (n && n.kind === 'in') return bye ? 'yours' : 'in';
+        if (n && n.kind === 'out') return bye ? 'none' : 'out';
+        return pct(b.share);
     };
-    const parts = [];
-    if (sc.win) parts.push(sc.win.needs && sc.win.needs.kind === 'in' ? (bye ? 'Win and the bye is yours' : "Win and you're in") : (sc.win.needs ? `Win: ${short(sc.win)}` : `If you win ${pct(sc.win.share)}`));
-    if (sc.lose) parts.push(sc.lose.needs ? `Lose: ${short(sc.lose)}` : `If you lose ${pct(sc.lose.share)}`);
-    return parts.join(' · ');
+    const [top, ...rest] = list;
+    if (top.b.needs && top.b.needs.kind === 'in') {
+        const after = (b) => {
+            const n = b.needs;
+            if (n && n.kind === 'in') return bye ? 'bye still yours' : 'still in';
+            if (n && n.kind === 'out') return bye ? 'no bye' : 'out';
+            return pct(b.share);
+        };
+        return [`${top.verb} and ${bye ? 'the bye is yours' : "you're in"}`, ...rest.map(x => `${x.verb}: ${after(x.b)}`)].join(' · ');
+    }
+    return (bye ? 'Bye: ' : '') + list.map(x => `${word(x.b)} if you ${x.when}`).join(' · ');
 }
 
 /**
