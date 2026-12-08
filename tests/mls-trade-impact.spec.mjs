@@ -123,7 +123,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
 
         // Their team, folded: the other way round.
         const partner = s.locator('details.mls-trade-impact-partner');
-        await expect(partner.locator('summary')).toHaveText('Their team: Rival');
+        await expect(partner.locator('summary')).toHaveText('Their team: Rival Team');
         await expect(partner).not.toHaveAttribute('open', '');
         await partner.locator('summary').click();
         await expect(partner.locator('.mls-trade-impact-lines dd').nth(1)).toHaveText('RB 1st → 2nd · WR 2nd → 1st');
@@ -246,7 +246,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         clone = await exportOnce();
         expect(clone.text).toMatch(/Power Rankings after the trade/i);
         expect(clone.text).toContain('RB 2nd → 1st · WR 1st → 2nd');
-        expect(clone.text).toContain('Their team: Rival');
+        expect(clone.text).toContain('Their team: Rival Team');
         expect(clone.closedDetails).toBe(0);
         expect(clone.summaries).toBe(0);
         expect(clone.tooltips).toBe(0);
@@ -340,7 +340,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         await expect(rows).toHaveCount(4);
         await expect(rows.first()).toContainText('Bijan Robinson');
         await expect(rows.first()).toContainText('ROS 2');
-        await expect(rows.first()).toContainText('Rostered by Rival');
+        await expect(rows.first()).toContainText('Rostered by Rival Team');
         await expect(rows.nth(1)).toContainText('2027 2nd');
         await expect(rows.nth(2)).toContainText('Yours');
         expect(await noSideScroll(page)).toBe(true);
@@ -366,7 +366,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         await loadMlsRankings(page);
         await showTab(page, 'scout');
         const team = page.locator('#tradeGetTeam');
-        await expect(team.locator('option')).toHaveText(['Any team', 'Rival']);
+        await expect(team.locator('option')).toHaveText(['Any team', 'Rival Team']);
 
         // Give: tapping the empty search lists your roster, best ROS rank first, each tagged "Yours".
         await page.locator('#tradeGiveSearch').click();
@@ -380,13 +380,13 @@ test.describe('Trade Analyzer: how your team changes', () => {
         const getSearch = page.locator('#tradeGetSearch');
         items = page.locator('[data-side="get"] .autocomplete-item');
         await getSearch.fill('Bij');
-        await expect(items.first()).toContainText('Rival');
+        await expect(items.first()).toContainText('Rival Team');
         await items.first().click();
-        await expect(team).toHaveValue('Rival');
+        await expect(team).toHaveValue('Rival Team');
         // With a team chosen, tapping the empty search lists that team's roster.
         await getSearch.click();
         await expect(items.first()).toContainText('Bijan Robinson');
-        await expect(items.first()).toContainText('Rival');
+        await expect(items.first()).toContainText('Rival Team');
         expect(await items.count()).toBe(14);
         await page.keyboard.press('Escape');
 
@@ -460,14 +460,14 @@ test.describe('Trade Analyzer: how your team changes', () => {
         });
         await showTab(page, 'scout');
         const team = page.locator('#tradeGetTeam');
-        await expect(team.locator('option')).toHaveText(['Any team', 'Rival', 'Third']);
+        await expect(team.locator('option')).toHaveText(['Any team', 'Rival Team', 'Third']);
         const getTokens = page.locator('#tradeGetTokens .mls-trade-token');
         await callApp(page, 'setTradePlayers', 'give', ['Derrick Henry']);
 
         // Pick from Rival: the drop-down follows him.
         await page.locator('#tradeGetSearch').fill('Bijan');
         await page.locator('[data-side="get"] .autocomplete-item', { hasText: 'Bijan Robinson' }).click();
-        await expect(team).toHaveValue('Rival');
+        await expect(team).toHaveValue('Rival Team');
         await expect(getTokens).toHaveCount(1);
         await analyze(page);
         await expect(page.locator('#tradeOutput .mls-trade-row')).toHaveCount(2);
@@ -476,7 +476,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         await team.selectOption('');
         await expect(getTokens).toHaveCount(1);
         // Back to Rival (where they came from): kept too.
-        await team.selectOption('Rival');
+        await team.selectOption('Rival Team');
         await expect(getTokens).toHaveCount(1);
         // Another team: cleared, and the analyzed trade re-runs (now one-sided). Your side stays.
         await team.selectOption('Third');
@@ -500,7 +500,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         });
         await page.locator('#tradeGetSearch').fill('Bijan');
         const item = page.locator('[data-side="get"] .autocomplete-item').first();
-        await expect(item).toContainText('Rival · ROS 2');
+        await expect(item).toContainText('Rival Team · ROS 2');
         await item.click();
         await page.locator('#tradeGiveSearch').click();
         await expect(page.locator('[data-side="give"] .autocomplete-item').first()).toContainText('Yours · ROS 1');

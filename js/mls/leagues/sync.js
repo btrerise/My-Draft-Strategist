@@ -665,11 +665,9 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             if (btn) btn.innerText = "Mapping League…";
             const usersData = await getSleeperLeagueUsers(leagueId);
             let userMap = {};
-            usersData.forEach(u => userMap[u.user_id] = u.display_name);
-            // The name each team goes by in Sleeper (owner's choice, S59's live pass): the Playoff Picture and Clinch
-            // Watch name teams, so they use it, falling back to the user's name.
-            const teamNameMap = {};
-            usersData.forEach(u => { teamNameMap[u.user_id] = sleeperTeamName(u); });
+            // Each team by the name it goes by in Sleeper, else its manager's (owner's choice, S59: one name a team
+            // across the app, as the Draft Strategist's draft slots already do).
+            usersData.forEach(u => userMap[u.user_id] = sleeperTeamName(u));
 
             const rosters = await getSleeperLeagueRosters(leagueId);
             
@@ -775,7 +773,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             let playoffs = null;
             try {
                 playoffs = await playoffDataFrom(leagueId, leagueData, rosters, {
-                    ownerOf: (r) => (r.owner_id === userId ? 'You' : (teamNameMap[r.owner_id] || 'Unknown Team')),
+                    ownerOf: (r) => (r.owner_id === userId ? 'You' : (userMap[r.owner_id] || 'Unknown Team')),
                     existing: existingLeague ? existingLeague.playoffs : null,
                 });
             } catch (e) {

@@ -1967,13 +1967,12 @@ ahead who wins both passes you, so it isn't a points-for tie). Card line: chance
 "points for against N teams"; "<1%": a long shot; settled leagues fold to counts; <5% / >95% sort last.
 
 **Live pass (round 3, real Sleeper, week 14, owner's go-ahead).** Team names: `sleeperTeamName` (metadata.team_name,
-else the user's name) for `playoffs.owners` only (Playoff Picture, Clinch Watch); the Scoreboard and trades keep
-`teamNames` as before. A rival named in the condition is "them" after. Median splits: the top half is enumerated
+else the user's name) everywhere MLS names a team (`teamNames`, sync's `userMap`), as MDS's draft slots already did. A rival named in the condition is "them" after. Median splits: the top half is enumerated
 (`MEDIAN_ROWS`, a 12-team branch ~15k rows, packed bits, ~30 ms) so conditions name a team's week ("loses both",
 "doesn't win both", your opponent's included; "loses both, or splits and … points for"); past the cap, `medianPlace`.
 
 **Not done.** The proposals' "deciding matchups sort first" in the Final Window (equal closeness is rare). A league
 synced after its season ends drops `league.playoffs`, so it's missing from that week's pop-up.
 
-**Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`. Screenshots: `mls-league-guide` (legend, Guide text).
+**Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`. Screenshots: `mls-league-guide` parts (legend, Guide text); `mls-league-lineup`, `-scoreboard` ("vs Rival Team").
 

@@ -1120,7 +1120,7 @@ button.close-chip {
 /* Give's From row (improvements F9): your name as plain text, the drop-down's height, one line ending in "…".
    Side by side only: phones stay as they were. */
 .mls-trade-team-you { min-width: 0; }
-.mls-trade-team-name { flex: 1 1 auto; min-width: 0; width: auto; border-color: transparent; background: transparent; color: var(--text-main); font-weight: 600; white-space: nowrap; }
+.mls-trade-team-name { flex: 1 1 auto; min-width: 0; width: auto; border-color: transparent; background: transparent; color: var(--text-main); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 839.98px) { .mls-trade-team-you { display: none; } }
 /* Side by side, the form's two sides share rows (F9): header | From | players | search | draft picks, each as tall as
    the taller side's, so search lines up with search however many players each side has. The flex column's 0.45rem gap

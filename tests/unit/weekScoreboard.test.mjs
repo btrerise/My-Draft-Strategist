@@ -164,7 +164,8 @@ test('from a sync: team names, median, guillotine and your season record', () =>
         { roster_id: 3, owner_id: null, settings: { wins: 0, losses: 0, ties: 0, fpts: 600, fpts_against: 800 } },
     ];
     assert.deepEqual(teamNamesFrom(users, rosters), { 1: 'BTrerise', 2: 'Rival', 3: 'Team 3' });
-    // The Playoff Picture and Clinch Watch go by team names (S59), the user's name when there's none.
+    assert.deepEqual(teamNamesFrom([{ user_id: 'u2', display_name: 'Rival', metadata: { team_name: 'Gridiron Gang' } }], rosters)[2], 'Gridiron Gang');
+    // Teams go by their team names (S59), the user's name when there's none.
     assert.equal(sleeperTeamName({ display_name: 'Rival', metadata: { team_name: ' Gridiron Gang ' } }), 'Gridiron Gang');
     assert.equal(sleeperTeamName({ display_name: 'Rival', metadata: { team_name: '' } }), 'Rival');
     assert.equal(sleeperTeamName({ username: 'rival' }), 'rival');

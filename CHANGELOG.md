@@ -255,12 +255,13 @@ What changed for users in each version of the two apps, in plain language. Newes
   and you're in if Gridiron Gang loses."), your chance if you win and if you lose, and up to two other games to root for
   with their live scores. In the last week it's worked out from the records, with points for named when it breaks a tie,
   and leagues with a median game get three branches (win both, split, lose both), with a rival's whole week named when
-  it decides yours ("Split and the bye is yours if SHARKBOY doesn't win both"). Teams go by their Sleeper team names.
+  it decides yours ("Split and the bye is yours if SHARKBOY doesn't win both").
   Settled leagues fold into one line. The Dashboard's league card gets a short line that opens it, a Final Window
   matchup that decides a race gets a chip and a line, and when a week ends a pop-up sums up where you stand across your
   leagues.
-- **Playoff Picture: team names.** The Playoff Picture names each team by its Sleeper team name, falling back to the
-  manager's name (after a league's next sync).
+- **Team names.** Every team is now called by its Sleeper team name, falling back to the manager's name when there
+  isn't one: the Scoreboard, the Playoff Picture, Clinch Watch, trades, draft picks and who has a player (each league
+  after its next sync), as the Draft Strategist's draft board already did.
 
 - **Late-week chances allow for one big game.** Each player's simulated score now has room for a breakout week (and
   still for a dud) instead of a symmetric bell curve. On Sunday evening and Monday night, when one or two players are
