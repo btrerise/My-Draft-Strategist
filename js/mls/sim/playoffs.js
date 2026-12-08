@@ -118,7 +118,7 @@ function normalSource(random) {
  * Returns { odds: { rid: { playoff, bye, title } } (shares 0-1), byes, runs }. Each run puts exactly playoffTeams
  * teams in, so the playoff shares add up to playoffTeams.
  */
-export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTeams, divisions = false, playoffStrength = {}, lastingSd = 0, reseed = false, roundType = 0, runs = 10000, random = Math.random }) {
+export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTeams, divisions = false, playoffStrength = {}, lastingSd = 0, reseed = false, roundType = 0, runs = 10000, random = Math.random, track = null }) {
     const n = teams.length;
     const P = Math.min(Number(playoffTeams) || 0, n);
     const idx = new Map(teams.map((t, i) => [t.rid, i]));
@@ -203,9 +203,20 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
     const rounds = Math.round(Math.log2(size));
     const weeksOf = (r) => (roundType === 2 || (roundType === 1 && r === rounds - 1) ? 2 : 1);
     const alive = new Int32Array(P), next = new Int32Array(P);
+    // Clinch Watch (improvements S59): with track = { rid }, how that team's playoff and bye counts split by the first
+    // week's results (its own game, and each other game's winner). cell (game k, its result s, your result r):
+    // [runs, made, bye] at ((k * 3 + s) * 3 + r) * 3. Game -1 is yours alone. Results: 0 the first team won, 1 the
+    // second, 2 a tie; yours: 0 won, 1 lost, 2 tied. Your game's slot k is counted too (it repeats your own split).
+    const me = track && plan.length ? idx.get(track.rid) : undefined;
+    const g0 = me !== undefined ? plan[0].games : null;
+    const nGames = g0 ? g0.length / 2 : 0;
+    const split = g0 ? new Float64Array((nGames + 1) * 27) : null;
+    const res0 = new Uint8Array(nGames);
+    let myRes = 2;
 
     for (let run = 0; run < runs; run++) {
         wins.set(baseWins); pf.set(basePf);
+        myRes = 2;
         if (lastingSd > 0) for (let i = 0; i < n; i++) lasting[i] = lastingSd * normal();
         for (let wk = 0; wk < plan.length; wk++) {
             const w = plan[wk], g = w.games;
@@ -219,6 +230,12 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
                 if (score[a] > score[b]) wins[a] += 1;
                 else if (score[b] > score[a]) wins[b] += 1;
                 else { wins[a] += 0.5; wins[b] += 0.5; }
+                if (split && wk === 0) {
+                    const r = score[a] > score[b] ? 0 : (score[b] > score[a] ? 1 : 2);
+                    res0[k >> 1] = r;
+                    if (a === me) myRes = r;
+                    else if (b === me) myRes = r === 2 ? 2 : 1 - r;
+                }
             }
             // The median game: the top half of the week's scores each win one more.
             if (median && half > 0) {
@@ -256,6 +273,14 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
         }
         if (P < 1) continue;
         for (let s = 0; s < P; s++) { made[order[s]]++; if (s < byes) bye[order[s]]++; }
+        if (split) {
+            let mine = 0, mineBye = 0;
+            for (let s = 0; s < P; s++) if (order[s] === me) { mine = 1; mineBye = s < byes ? 1 : 0; }
+            for (let k = -1; k < nGames; k++) {
+                const at = (((k + 1) * 3 + (k < 0 ? 0 : res0[k])) * 3 + myRes) * 3;
+                split[at]++; split[at + 1] += mine; split[at + 2] += mineBye;
+            }
+        }
         if (reseed) {
             // Re-seeded after every round (Sleeper's playoff_seed_type 1): the best seed left plays the worst. Round
             // one: the top seeds sit out and the rest pair off best against worst. alive holds seed numbers, best first.
@@ -288,5 +313,7 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
     }
     const odds = {};
     teams.forEach((t, i) => { odds[t.rid] = { playoff: made[i] / runs, bye: bye[i] / runs, title: title[i] / runs }; });
-    return { odds, byes, runs };
+    const out = { odds, byes, runs };
+    if (split) out.split = { rid: track.rid, games: Array.from({ length: nGames }, (x, k) => [teams[g0[2 * k]].rid, teams[g0[2 * k + 1]].rid]), cells: Array.from(split) };
+    return out;
 }

@@ -58,7 +58,8 @@ import {
     leagueDirection, sideSummary, stepWeek, summarize, swingOrder, teamNamesFrom, tooEarlyToCall, weekFromSearch,
 } from './scoreboard.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
-import { schedulePlayoffOdds } from '../sim/playoffOdds.js';
+import { ODDS_EVENT, schedulePlayoffOdds } from '../sim/playoffOdds.js';
+import { CLINCH_ICON, clinchWatchModel, finalWindowClinch } from './clinchWatch.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { loadingShape } from '../../shared/ui/statusFeedback.js';
 
@@ -1045,8 +1046,11 @@ function renderScoreboard(m) {
         const sectionHead = (title, summary) => `<span class="mls-week-section-title">${title}</span>${summary ? `<span class="mls-week-summary">${summary}</span>` : ''}`;
         const fm = finalModel(m);
         setFocus(fm);
+        // Clinch Watch (S59): this week only, under the Final Window.
+        const cw = clinchModel(m);
         body = top.join('')
             + (fm ? foldSection('final', sectionHead(`${FINAL_ICON}Final Window`, finalSummary(fm)), finalHTML(fm, m.ctx), 'Final Window', 'mls-week-section mls-fw') : '')
+            + (cw ? foldSection('clinch', sectionHead(`${CLINCH_ICON}Clinch Watch`, cw.summary), cw.body, 'Clinch Watch', 'mls-week-section mls-cw') : '')
             + foldSection('league', sectionHead('League Scoreboard', leagueText), parts.join(''), 'League Scoreboard', 'mls-week-section')
             + foldSection('player', sectionHead('Player Scoreboard', rf.players.length ? groupsText : ''), playerBody, 'Player Scoreboard', 'mls-week-section')
             + exportHTML;
@@ -1063,6 +1067,34 @@ function renderScoreboard(m) {
     restoreFocus(el, focusKey);
     restoreMode();
 }
+// --- CLINCH WATCH (improvements S59, week/clinchWatch.js) ---
+// The section's parts, or null (no race open in any league). On this week's matchups, and on the Scoreboard's own week
+// while it's still last week's recap (through Tuesday): that's when people plan the week ahead. Not on a week you
+// stepped to or asked for. Always about the week being played (the recap's title says which).
+function clinchModel(m) {
+    const { ctx } = m;
+    const live = State.currentNflWeek;
+    if (!ctx || live == null || !(ctx.week === live || (!ctx.chosen && !ctx.asked && ctx.week === live - 1))) return null;
+    const cw = clinchWatchModel(m.sleeperLeagues || [], { matchupsOf: (l) => cachedFor(l, live)?.matchups || null, started: ctx.week === live && !!m.started });
+    if (cw && ctx.week !== live) cw.summary = `Week ${live} · ${cw.summary}`;
+    return cw;
+}
+// The Dashboard card's Clinch Watch line opens the Scoreboard there, with the section open.
+export function openClinchWatch() {
+    setFoldOpen('clinch', true);
+    renderThisWeek();
+    const sec = document.querySelector('#thisWeekCard .mls-week-fold[data-fold="clinch"]');
+    if (!sec) return;
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sec.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    sec.querySelector('.mls-week-fold-toggle')?.focus({ preventScroll: true });
+}
+// New playoff numbers (S55's runs, re-run as scores come in): the Scoreboard redraws for Clinch Watch and the Final
+// Window's chips; elsewhere, only the Dashboard's line (its own count of playoff spots at stake).
+if (typeof document !== 'undefined') {
+    document.addEventListener(ODDS_EVENT, () => { if (onScoreboard()) renderThisWeek(); else renderSummaryLine(buildModel(weekCtx({ scoreboard: false }))); });
+}
+
 // --- THE FINAL WINDOW (improvements S36) ---
 // When every live player in your matchups is in one night window (Sunday night, or Monday's one or two games), a section
 // above League Scoreboard: what's at stake, expected wins, the best case and a sweep, from one simulation across every
@@ -1262,6 +1294,8 @@ function finalHTML(fm, ctx) {
     const anyLines = sl && !sl.pointsOnly && open.some(r => (sl.byMatchup.get(r.league.leagueId) || []).length);
     const items = (allShown ? open : open.slice(0, FINAL_SHOWN)).map((r, index) => {
         const l = r.league, x = r.res, c = chance(r);
+        // Clinch Watch (S59): the race this matchup decides, as a chip and one line.
+        const cl = finalWindowClinch(l);
         const sim = res && res.matchups.get(l.leagueId);
         const mine = liveSide(x.me), theirs = liveSide(x.them);
         const edge = c == null ? '' : (c > 0.5 ? ' is-ahead' : (c < 0.5 ? ' is-behind' : ''));
@@ -1286,14 +1320,14 @@ function finalHTML(fm, ctx) {
         }
         return `<li class="mls-fw-match${edge}">
             <button type="button" class="btn-bare mls-fw-match-open" data-action="openLeagueLineup" data-league-id="${escapeHtml(l.leagueId)}" aria-label="${leagueName(l)}: open its lineup">
-                <span class="mls-fw-match-head"><span class="mls-week-line-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}<span class="mls-week-name">${leagueName(l)}</span></span><span class="mls-week-margin${x.margin < 0 ? ' is-behind' : ''}">${signed(x.margin)}</span>${TILE_ARROW}</span>
+                <span class="mls-fw-match-head"><span class="mls-week-line-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}<span class="mls-week-name">${leagueName(l)}</span></span>${cl ? cl.chip : ''}<span class="mls-week-margin${x.margin < 0 ? ' is-behind' : ''}">${signed(x.margin)}</span>${TILE_ARROW}</span>
                 <span class="mls-fw-score">You ${fmt(x.me.points)} &middot; ${escapeHtml(x.oppName)} ${fmt(x.them.points)}</span>
             </button>
             ${bar}
             <p class="mls-fw-need">${linesHtml && statMode
                 // The lines say who needs what (round 4: the points sentence ran to four lines with seven players).
                 ? `${nowAndProjected(x.margin, sl.projected.get(l.leagueId))} &middot; ${mine.length + theirs.length} to play`
-                : needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>${linesHtml && !everyAll ? everyLineHTML(lines, open.length) : ''}
+                : needsLine({ margin: x.margin, mine, theirs }, escapeHtml, fwName)}</p>${cl ? `<p class="mls-fw-clinch">${cl.line}</p>` : ''}${linesHtml && !everyAll ? everyLineHTML(lines, open.length) : ''}
             ${linesHtml}${table}
         </li>`;
     });
@@ -1532,6 +1566,7 @@ const FOLDS = {
     player: { group: true, byDefault: true },
     root: { group: true, byDefault: true },
     final: { group: true, byDefault: true },
+    clinch: { group: true, byDefault: true },
 };
 function foldGroup() {
     try {
@@ -2198,7 +2233,9 @@ function renderSummaryLine(m) {
     const fm = finalModel(m);
     const fmTiles = fm && finalResultFor(fm)?.tiles;
     const stake = fm ? (fmTiles ? fmTiles.atStake : fm.rows.filter(r => r.res.status === 'swing').length) : 0;
-    const fwText = stake ? ` · Final Window: ${stake} at stake` : '';
+    // And how many of them decide a playoff spot or a bye (S59).
+    const races = fm ? fm.rows.filter(r => finalWindowClinch(r.league)).length : 0;
+    const fwText = stake ? ` · Final Window: ${stake} at stake${races ? ` · ${races} playoff race${races === 1 ? '' : 's'}` : ''}` : '';
     el.innerHTML = `${SCOREBOARD_ICON}<span class="mls-week-summary-title">${titleText(m)}</span><span class="mls-week-summary">${summaryText(m)}${fwText}</span>`
         + `${m.started && m.listed.length ? weekStatusMarkup(m.final) : ''}<span class="mls-week-summary-go">Scoreboard ${ARROW_ICON}</span>`;
     el.setAttribute('aria-label', `${titleText(m)}: ${summaryText(m)}${fwText}. Open the Scoreboard`);

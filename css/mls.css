@@ -3273,6 +3273,41 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 }
 .mls-fw-legend .mls-fw-bar { margin: 0; }
 
+/* --- Clinch Watch (improvements S59, week/clinchWatch.js): the Scoreboard's section in the last two regular-season weeks.
+   One card per league with a race open, one column on phones, two from 840px; the race chip; the Dashboard card's line. --- */
+.mls-cw .mls-week-section-title { display: inline-flex; align-items: center; gap: 0.4rem; }
+.mls-cw-icon { flex: none; color: var(--primary-green); }
+.mls-cw-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; align-items: start; }
+.mls-cw-card { min-width: 0; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 8px; }
+.mls-cw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem; width: 100%; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: 4px; }
+.mls-cw-head:hover { background: rgba(255, 255, 255, 0.04); }
+.mls-cw-head .mls-week-line-name { font-weight: 600; min-width: 0; }
+.mls-cw-record { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mls-cw-head .mls-clinch-badge { margin-left: auto; }
+.mls-cw-lines { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--text-main); }
+.mls-cw-split { display: flex; gap: 0.4rem; margin: 0.4rem 0 0; }
+.mls-cw-branch { flex: 1 1 0; min-width: 0; padding: 0.2rem 0.5rem; border-radius: 6px; background: var(--surface-inset); font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+.mls-cw-branch .mls-week-chance { margin-left: 0; }
+.mls-cw-root { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0.4rem 0 0; padding-top: 0.35rem; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); }
+.mls-cw-root + .mls-cw-root { margin-top: 0.15rem; padding-top: 0; border-top: 0; }
+.mls-cw-root strong { color: var(--text-main); font-weight: 600; }
+.mls-cw-live { flex: none; color: var(--text-main); font-variant-numeric: tabular-nums; }
+.mls-cw-live.is-going { color: var(--primary-green); }
+.mls-cw-live.is-not { color: #ef4444; }
+.mls-cw-settled, .mls-cw-note { margin: 0.5rem 0 0; font-size: 0.75rem; }
+.mls-clinch-badge { display: inline-block; flex: none; padding: 0 0.45rem; border: 1px solid currentColor; border-radius: 999px; font-size: 0.7rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.mls-clinch-badge.is-spot { color: var(--primary-green); }
+.mls-clinch-badge.is-help { color: #f87171; }
+.mls-clinch-badge.is-bye { color: #f59e0b; }
+.mls-fw-match-head .mls-clinch-badge { align-self: center; }
+.mls-fw-clinch { margin: 0.25rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.mls-fw-clinch strong { color: var(--text-main); }
+.mls-lc-clinch { display: block; padding: 0; margin-top: 1px; text-align: left; font: inherit; font-weight: 600; color: var(--primary-green); cursor: pointer; border-radius: 4px; }
+.mls-lc-clinch:hover { text-decoration: underline; }
+@media (min-width: 840px) {
+    .mls-cw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* --- LIST ROWS REACH INTO THEIR CARD'S PADDING (improvements M17, round 5) ---
    A flat row (css/base.css) reaches 12px into its card's padding on each side and pads its content back by the same 12px,
    so the content stays where it was (343px on a 375px phone) while the row's own box is wider. That gives a coloured

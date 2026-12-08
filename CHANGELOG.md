@@ -250,6 +250,13 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Clinch Watch.** In the last two weeks of the regular season, a new Scoreboard section lists each league where a
+  playoff spot (or, once that's safe, the bye) is still open: what has to happen in plain words ("Win and you're in. Lose
+  and you're in if Gridiron Gang loses."), your chance if you win and if you lose, and up to two other games to root for
+  with their live scores. In the last week it's worked out from the records, with points for named when it breaks a tie.
+  Settled leagues share one line. The Dashboard's league card gets a short line that opens it, a Final Window matchup that
+  decides a race gets a chip and a line, and when a week ends a pop-up sums up where you stand across your leagues.
+
 - **Late-week chances allow for one big game.** Each player's simulated score now has room for a breakout week (and
   still for a dud) instead of a symmetric bell curve. On Sunday evening and Monday night, when one or two players are
   left, the Simulator, This week's chances, the Final Window and the playoff chances no longer read 99.9% when a single

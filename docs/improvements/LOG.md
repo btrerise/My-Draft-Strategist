@@ -127,6 +127,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - G1 | LOG.md | G1 — The Guide: a table of contents in both apps, its phone screenshot whole again
 - Q4c | LOG.md | Q4c — Simulator: starters with no game history count at their projection
 - Q4a | LOG.md | Q4a — Simulator: fat-tailed player draws, so late-week 'sure things' are honest
+- S59 | LOG.md | S59 — Clinch Watch: what has to happen for a playoff spot or a bye
 
 ## F23 — The flash when tapping things on phones
 
@@ -1937,4 +1938,35 @@ bust 10.6 → 8.5, boom 20.2 → 18); bench-vs-starter a point or so. Screenshot
 mean ± spread, symmetric).  Q4d (shrinking single-player spreads) is where low-spread players' fat tails both ways come from (seen:
 28% of weeks under mean − 1.5 sd for players with spread under 35% of projection); "A beats B" stays a little
 over-sure at 80%+ (said 86, won 81) on any shape until then.
+
+## S59 — Clinch Watch: what has to happen for a playoff spot or a bye
+
+From the owner, 2026-12-08 (before week 14): which leagues still need a playoff spot or a bye, and what has to happen.
+Proposals page with mock-ups: https://claude.ai/artifact/RivDFgtzDvUJ2xVQn6AQfv (four homes, a usability pass, a plan).
+
+**Owner's decisions.** (1) Home: a Scoreboard section, with a line on each Dashboard card as the way in (the Playoff
+picture's full grid and a Playoffs tab not built). (2) Byes too, one race a league. (3) "Points for", as Sleeper says
+it. (4) No pop-up per clinch: one when a week ends, with the totals. (5) Name: Clinch Watch.
+
+**What's built.** In a league's last two regular-season weeks (`CLINCH_WEEKS`), after S55's run:
+- `sim/playoffs.js` `track: { rid }`: your playoff and bye counts split by this week's results (yours, and each other
+  game's winner); `out.split`. Odds unchanged with or without it.
+- `sim/clinch.js` (pure): the race (spot, or bye once clinched; >99.5% / <0.5% count as settled), the two chances,
+  and in the last week (no median game, ≤10 games) the proof: every way this week's games end, seeded by record with you
+  losing / winning every points-for tie → in, out, or points for against the teams level with you. The words come from
+  the simplest sufficient results: one ("if A or B loses"), two ("A and B both lose"), then points for, with the live gap
+  when one team is named. A game one side never won in the runs counts as over. Two weeks out: chances only.
+- `week/clinchWatch.js`: the Scoreboard fold (`clinch` in `mls_scoreboard_folds`), under the Final Window; on this
+  week, and on last week's recap through Tuesday. Paid first, then closest; the order holds for the visit. Root-for
+  lines: the games the words name, else the runs' movers (≥3 points), with the live score.
+- Dashboard card: `cardLineText` under the odds (`openClinchWatch`). Final Window: the chip and the words on a deciding
+  matchup's card; the Dashboard week line adds "· N playoff races". Chips in the legend (`clinchBadgeMarkup`).
+- Week-end pop-up (`weekEndPopUp`, key `mls_clinch_week_end`): once the app's week has moved past one of the last two
+  weeks and every league's numbers are in. Proofs only, except after the last week (final seeding).
+
+**Not done.** The proposals' "deciding matchups sort first" in the Final Window (equal closeness is rare). A league
+synced after its season ends drops `league.playoffs`, so it's missing from that week's pop-up.
+
+**Tests.** `tests/unit/clinch.test.mjs`; `tests/mls-clinch-watch.spec.mjs`; `mls-playoff-odds.spec.mjs` expects the
+card's new line. Screenshots: the Guide's legend and Final Window text (`mls-league-guide`); the fixtures are week 2.
 
