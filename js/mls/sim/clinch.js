@@ -368,23 +368,17 @@ export function branchLabel(sc, b) {
     return pct(b.share);
 }
 
-// Points for against the teams level with you: "you finish ahead of X on points for (you lead by 18.4)"; two teams with
-// both gaps; three or more: "it comes down to points for against 4 teams level with you" (beating some of them can be
-// enough, so naming them all would overstate it).
-function pfWords(n, nameOf, { gaps = true } = {}) {
+// Points for against the teams level with you: "you stay ahead of X and Y on points for" (the gaps go on a line of
+// their own, cardLines); three or more: "it comes down to points for against 4 teams level with you" (beating some of
+// them can be enough, so naming them all would overstate it).
+function pfWords(n, nameOf) {
     // A rival the sentence has just named ("if X loses and…") is "them" from then on (owner's live pass: "if X loses
     // and you finish ahead of X and Y" said X twice), and comes first.
     const named = n.conds.length === 1 ? n.conds[0].loser : null;
     const nm = (rid) => (rid === named ? 'them' : nameOf(rid));
     const g = [...n.gaps].sort((a, b) => Number(b.rid === named) - Number(a.rid === named));
-    const gap = (x) => `${x.gap >= 0 ? 'lead' : 'trail'} ${nm(x.rid)} by ${fmt1(Math.abs(x.gap))}`;
     if (g.length >= 3) return { many: `points for against ${g.length} teams level with you` };
-    // The cards give the gaps on a line of their own (cardLines): "you stay ahead of them and Y on points for".
-    if (!gaps) return { text: `you stay ahead of ${g.map(x => nm(x.rid)).join(' and ')} on points for` };
-    if (g.length === 1) return { text: `you finish ahead of ${nm(g[0].rid)} on points for (you ${g[0].gap >= 0 ? 'lead' : 'trail'} by ${fmt1(Math.abs(g[0].gap))})` };
-    // "(you trail A by 20.0 and B by 3.1)": the verb once when both go the same way.
-    const second = (g[0].gap >= 0) === (g[1].gap >= 0) ? `${nm(g[1].rid)} by ${fmt1(Math.abs(g[1].gap))}` : gap(g[1]);
-    return { text: `you finish ahead of ${nm(g[0].rid)} and ${nm(g[1].rid)} on points for (you ${gap(g[0])} and ${second})` };
+    return { text: `you stay ahead of ${g.map(x => nm(x.rid)).join(' and ')} on points for` };
 }
 
 // The results a branch needs: "A or B loses", "A and B both lose", with the median "A loses both", "neither A nor B
@@ -415,7 +409,7 @@ export function cardLines(sc, nameOf) {
         const n = b.needs;
         if (!n || n.kind !== 'cond') return;
         const conds = n.conds.length ? condWords(n.conds, n.join, nameOf) + (n.more ? ` (or ${n.more} other result${n.more === 1 ? '' : 's'})` : '') : '';
-        const w = n.gaps && n.gaps.length ? pfWords(n, nameOf, { gaps: false }) : null;
+        const w = n.gaps && n.gaps.length ? pfWords(n, nameOf) : null;
         if (w && w.many) {
             lines.push({ verb, text: `${conds ? `if ${conds}, ` : ''}it comes down to ${w.many} (${pct(b.share)}).` });
             return;
@@ -438,45 +432,17 @@ export function cardLines(sc, nameOf) {
 }
 
 /**
- * The sentences, one a branch: "Win and you're in." "Lose and you're in if <b>X</b> loses." "Lose and you're in if
- * you finish ahead of <b>X</b> on points for (you lead by 18.4)." "Split and you need help (38%)." nameOf(rid) returns
- * the team's name as safe HTML. Only proved words; two weeks out there are none, the chances say it.
- * The Final Window's words; Clinch Watch's cards use cardLines.
+ * The Final Window's line (owner's choice, 2026-12-08: Clinch Watch's words, no boxes beside the game's own chance):
+ * every result in order, a condition where one is needed, else what its box would say. "Win: Bye · Lose: yours if
+ * <b>X</b> loses"; "Win: In · Lose: &lt;1%". The points-for gaps stay in Clinch Watch, below. Safe HTML.
  */
-export function scenarioLines(sc, nameOf) {
-    if (!sc || !sc.race) return [];
-    const bye = sc.race === 'bye';
-    const yes = bye ? 'the bye is yours' : "you're in";
-    const lines = [];
-    branchesOf(sc).forEach(({ verb, b }) => {
-        const n = b.needs;
-        if (!n) return;
-        if (n.kind === 'in') { lines.push(`${verb} and ${yes}.`); return; }
-        if (n.kind === 'out') { lines.push(`${verb} and ${bye ? 'the bye is gone' : "you're out"}.`); return; }
-        // Not proved either way: the chance, in words at the ends ("<1%" isn't "needing help").
-        const help = () => (b.share < SETTLED_SHARE ? `${verb} and it's a long shot (<1%).`
-            : b.share >= 1 - SETTLED_SHARE ? `${verb} and ${bye ? 'the bye is all but yours' : "you're all but in"} (>99%).`
-                : `${verb} and you need help (${pct(b.share)}).`);
-        if (n.kind === 'help') { lines.push(help()); return; }
-        const parts = [];
-        if (n.conds.length) {
-            const more = n.more ? ` (or ${n.more} other result${n.more === 1 ? '' : 's'})` : '';
-            parts.push(condWords(n.conds, n.join, nameOf) + more);
-        }
-        if (n.orSplit) { lines.push(`${verb} and ${yes} if ${parts[0]}, or splits and ${pfWords(n, nameOf).text}.`); return; }
-        if (n.gaps && n.gaps.length) {
-            const w = pfWords(n, nameOf);
-            if (w.many) {
-                const need = n.conds.length ? ` if ${condWords(n.conds, n.join, nameOf)},` : '';
-                lines.push(`${verb} and${need} it comes down to ${w.many} (${pct(b.share)}).`);
-                return;
-            }
-            parts.push(w.text);
-        }
-        lines.push(`${verb} and ${yes} if ${parts.join(' and ')}.`);
-    });
-    return lines;
+export function windowLine(sc, nameOf) {
+    if (!sc || !sc.race) return '';
+    const said = new Map(cardLines(sc, nameOf).lines.map(x => [x.verb, x.text.replace(/\.$/, '')]));
+    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return branchesOf(sc).map(({ verb, b }) => `${verb}: ${said.get(verb) ?? esc(branchLabel(sc, b))}`).join(' · ');
 }
+
 
 // The Dashboard card's short line. When a win settles it: "Win and you're in · Lose: 34%". Otherwise the chances, with
 // the race named for a bye (the card's line above it is the playoff chance): "Bye: 57% if you win · none if you lose",

@@ -4,7 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { playoffCertainty, simulatePlayoffs } from '../../js/mls/sim/playoffs.js';
-import { branchLabel, branchesOf, cardLineText, cardLines, clinchScenario, placeOf, scenarioLines, splitReader, weekEndText } from '../../js/mls/sim/clinch.js';
+import { branchLabel, branchesOf, cardLineText, cardLines, clinchScenario, placeOf, splitReader, weekEndText, windowLine } from '../../js/mls/sim/clinch.js';
 
 function seeded(seed = 1) {
     let a = seed;
@@ -82,11 +82,12 @@ describe('clinchScenario', () => {
         assert.equal(sc.exact, true);
         assert.deepEqual(sc.win.needs.conds.map(c => c.loser), [3]);
         assert.deepEqual(sc.lose.needs.pf, [3]);
-        const lines = scenarioLines(sc, nameOf);
-        assert.deepEqual(lines, [
-            "Win and you're in if <b>Gridiron Gang</b> loses.",
-            "Lose and you're in if <b>Gridiron Gang</b> loses and you finish ahead of them on points for (you trail by 20.0).",
-        ]);
+        assert.deepEqual(cardLines(sc, nameOf), { lines: [
+            { verb: 'Win', text: "you're in if <b>Gridiron Gang</b> loses." },
+            { verb: 'Lose', text: "you're in if <b>Gridiron Gang</b> loses and you stay ahead of them on points for." },
+        ], pf: 'you trail <b>Gridiron Gang</b> by 20.0' });
+        // The Final Window: the same words, every result, one line.
+        assert.equal(windowLine(sc, nameOf), "Win: you're in if <b>Gridiron Gang</b> loses · Lose: you're in if <b>Gridiron Gang</b> loses and you stay ahead of them on points for");
         assert.deepEqual(sc.root, [{ winner: 7, loser: 3 }]);
         // Neither branch settles it: the card gives the two chances (the backup pass: "needs help" twice said nothing).
         assert.match(cardLineText(sc), /^\d+% if you win · \d+% if you lose$/);
@@ -106,16 +107,18 @@ describe('clinchScenario', () => {
         // With team 3 at 8-6, a win ties you with it (and with team 2 if it loses): points for, no other result.
         assert.deepEqual(sc.win.needs.conds, []);
         assert.deepEqual([...sc.win.needs.pf].sort(), [2, 3]);
-        assert.equal(scenarioLines(sc, nameOf)[0], "Win and you're in if you finish ahead of <b>Gridiron Gang</b> and <b>Bench Mob</b> on points for (you trail <b>Gridiron Gang</b> by 20.0 and <b>Bench Mob</b> by 120.0).");
+        assert.deepEqual(cardLines(sc, nameOf), { lines: [{ verb: 'Win', text: "you're in if you stay ahead of <b>Gridiron Gang</b> and <b>Bench Mob</b> on points for." }], pf: 'you trail <b>Gridiron Gang</b> by 20.0, <b>Bench Mob</b> by 120.0' });
         assert.equal(sc.lose.needs.kind, 'out');
-        assert.equal(scenarioLines(sc, nameOf)[1], "Lose and you're out.");
+        // A settled result: on the card, only its box; in the Final Window, what the box says.
+        assert.equal(windowLine(sc, nameOf), "Win: you're in if you stay ahead of <b>Gridiron Gang</b> and <b>Bench Mob</b> on points for · Lose: Out");
     });
     test('two weeks left: chances only, no proved words', () => {
         const out = simulatePlayoffs({ teams: TEAMS, weeks: [{ games: GAMES, strength: EVEN }, { games: [[1, 2], [3, 4], [5, 7], [6, 8]], strength: EVEN }], playoffTeams: 3, playoffStrength: EVEN, runs: 3000, random: seeded(5), track: { rid: 4 } });
         const certain = playoffCertainty({ teams: TEAMS, weeksLeft: 2, playoffTeams: 3 })[4];
         const sc = clinchScenario({ teams: TEAMS, split: out.split, me: 4, weeksLeft: 2, playoffTeams: 3, certain, odds: out.odds[4], byes: out.byes });
         assert.equal(sc.exact, false);
-        assert.deepEqual(scenarioLines(sc, nameOf), []);
+        assert.deepEqual(cardLines(sc, nameOf).lines, []);
+        assert.match(windowLine(sc, nameOf), /^Win: \d+% · Lose: \d+%$/);
         assert.match(cardLineText(sc), /^\d+% if you win · \d+% if you lose$/);
         assert.ok(sc.root.length >= 1 && sc.root[0].loser === 3);
     });
@@ -124,7 +127,7 @@ describe('clinchScenario', () => {
         const sc = scenario(out, TEAMS, { median: true });
         assert.equal(sc.exact, true);
         assert.deepEqual(branchesOf(sc).map(x => x.verb), ['Win both', 'Split', 'Lose both']);
-        assert.equal(scenarioLines(sc, nameOf).length, 3);
+        assert.equal(windowLine(sc, nameOf).split(' · ').length, 3);
     });
     test('the median game: a rival one win ahead can still pass you, so a win both needs it to lose (backup pass)', () => {
         // Two make it. Ace (22) is in; you (18) and Bob (19) for the other spot. Win both and you're 20: Bob winning both
@@ -139,14 +142,10 @@ describe('clinchScenario', () => {
         const certain = playoffCertainty({ teams, weeksLeft: 1, median: true, playoffTeams: 2 })[1];
         const names = { 2: 'Bob', 3: 'Ace', 4: 'Four', 5: 'Five', 6: 'Six' };
         const sc = clinchScenario({ teams, split: out.split, me: 1, weeksLeft: 1, median: true, playoffTeams: 2, certain, odds: out.odds[1], byes: 0, pfNow: { 1: 1864.9, 2: 1785.9 } });
-        const lines = scenarioLines(sc, (rid) => names[rid]);
-        // Bob's whole week, not just his head-to-head game (owner's live pass): losing both proves it, a split leaves points for.
-        assert.equal(lines[0], "Win both and you're in if Bob loses both, or splits and you finish ahead of them on points for (you lead by 79.0).");
-        // A split leaves you 19: Bob losing both draws level (points for); before, this read "you need help".
-        assert.equal(lines[1], "Split and you're in if Bob loses both and you finish ahead of them on points for (you lead by 79.0).");
-        assert.equal(lines[2], "Lose both and you're out.");
+        // Bob's whole week, not just his head-to-head game (owner's live pass): losing both proves it, a split leaves points
+        // for. A split leaves you 19: Bob losing both draws level (points for); before, this read "you need help".
+        assert.equal(sc.lose.needs.kind, 'out');
         assert.deepEqual(sc.root, [{ winner: 5, loser: 2 }]);
-        // The card: the same, a line a result, the gap once.
         assert.deepEqual(cardLines(sc, (rid) => names[rid]), { lines: [
             { verb: 'Win both', text: "you're in if Bob loses both, or splits and you stay ahead of them on points for." },
             { verb: 'Split', text: "you're in if Bob loses both and you stay ahead of them on points for." },
@@ -167,19 +166,16 @@ describe('clinchScenario', () => {
         const sc = { race: 'bye', win: { share: 1, needs: { kind: 'in' } }, lose: { share: 0.4, needs: { kind: 'cond', conds: [{ k: 0, s: 0 }, { k: 1, s: 1 }], join: 'or', more: 0 } }, root: [] };
         sc.lose.needs.conds = [{ k: 0, s: 0 }];
         // nameOf gets the loser's rid, worked out from the games by clinchScenario; here a stand-in.
-        const lines = scenarioLines({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }, nameOf);
-        assert.deepEqual(lines, ['Win and the bye is yours.', 'Lose and you need help (40%).']);
+        assert.equal(windowLine({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }, nameOf), 'Win: Bye · Lose: 40%');
         // The cards keep only what names a condition: the boxes carry the rest.
         assert.deepEqual(cardLines({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }, nameOf), { lines: [], pf: '' });
         assert.equal(cardLineText({ ...sc, lose: { share: 0.4, needs: { kind: 'help' } } }), 'Win and the bye is yours · Lose: 40%');
-        // The ends in words, not "need help".
-        assert.equal(scenarioLines({ ...sc, lose: { share: 0.001, needs: { kind: 'help' } } }, nameOf)[1], "Lose and it's a long shot (<1%).");
+        // Safe HTML: "<1%" escaped.
+        assert.equal(windowLine({ ...sc, lose: { share: 0.001, needs: { kind: 'help' } } }, nameOf), 'Win: Bye · Lose: &lt;1%');
         // Three or more teams level with you: points for, without naming them all.
         const many = { race: 'playoff', win: { share: 0.4, needs: { kind: 'cond', conds: [], join: 'and', gaps: [{ rid: 1, gap: 1 }, { rid: 2, gap: 2 }, { rid: 3, gap: 3 }] } }, root: [] };
-        assert.equal(scenarioLines(many, nameOf)[0], 'Win and it comes down to points for against 3 teams level with you (40%).');
         // Owner's live pass: a rival the sentence just named is "them", first, not named twice.
         const two = { race: 'bye', win: { share: 0.6, needs: { kind: 'cond', conds: [{ loser: 2 }], join: 'and', gaps: [{ rid: 3, gap: 3.1 }, { rid: 2, gap: 20 }] } }, root: [] };
-        assert.equal(scenarioLines(two, nameOf)[0], `Win and the bye is yours if ${nameOf(2)} loses and you finish ahead of them and ${nameOf(3)} on points for (you lead them by 20.0 and ${nameOf(3)} by 3.1).`);
         // The card (owner's choice A): a line a result, the gaps once on their own line, the verb again where it changes.
         assert.deepEqual(cardLines(two, nameOf), { lines: [{ verb: 'Win', text: `yours if ${nameOf(2)} loses and you stay ahead of them and ${nameOf(3)} on points for.` }], pf: `you lead ${nameOf(2)} by 20.0, ${nameOf(3)} by 3.1` });
         const mixed = { ...two, win: { ...two.win, needs: { ...two.win.needs, gaps: [{ rid: 2, gap: -57.2 }, { rid: 3, gap: 40.9 }] } } };

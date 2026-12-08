@@ -1959,7 +1959,8 @@ From the owner, 2026-12-08 (before week 14). Proposals: https://claude.ai/artifa
   games the words name, else the runs' movers (≥3 points), with live scores. Settled leagues fold to counts.
 - Cards: owner's choice A of three mock-ups (https://claude.ai/artifact/Wpmvvna8RvKKQNJDWhj5xf; B read from the
   rival's side, C was a table): `cardLines`, a line per result with a condition ("Win both: yours if…"), the gaps once
-  ("Points for: you lead A by 78.9, B by 144.6"); settled results left to the boxes. Final Window: `scenarioLines`.
+  ("Points for: you lead A by 78.9, B by 144.6"); settled results left to the boxes. Final Window: `windowLine`, the same words on one line, every result
+  ("Win: Bye · Lose: yours if X loses"), no boxes beside the game's own chance.
 - Dashboard card line (`cardLineText`); week line "· N playoff races"; week-end pop-up (`mls_clinch_week_end`).
 
 **Team names** (live pass): `sleeperTeamName` (metadata.team_name, else the user's name) everywhere MLS names a team
@@ -1968,5 +1969,5 @@ From the owner, 2026-12-08 (before week 14). Proposals: https://claude.ai/artifa
 **Not done.** Final Window "deciding matchups first". A league synced after its season ends drops
 `league.playoffs`, so it misses that week's pop-up.
 
-**Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`. Screenshots: `mls-league-guide` parts;
+**Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`, one in `mls-final-window.spec.mjs`. Screenshots: `mls-league-guide` parts;
 `mls-league-lineup`, `-scoreboard` ("vs Rival Team").

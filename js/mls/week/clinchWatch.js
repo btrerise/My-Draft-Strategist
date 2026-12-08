@@ -10,7 +10,7 @@
 // the closest race; the order holds for the visit, so cards don't jump as scores come in; never a table of results.
 import { escapeHtml } from '../../shared/html.js';
 import { RUNS, clinchFor, teamNameOf } from '../sim/playoffOdds.js';
-import { branchLabel, branchesOf, cardLines, scenarioLines } from '../sim/clinch.js';
+import { branchLabel, branchesOf, cardLines, windowLine } from '../sim/clinch.js';
 import { clinchBadgeMarkup, paidBadgeMarkup } from '../badges.js';
 import { recordLineText } from './scoreboard.js';
 
@@ -126,13 +126,9 @@ export function clinchWatchModel(leagues, { matchupsOf = () => null, started = f
     return { summary, body, races };
 }
 
-// One Final Window card's addition: the chip and what the matchup decides, in one line.
+// One Final Window card's addition: the chip and what each result does, in Clinch Watch's words, on one line.
 export function finalWindowClinch(l) {
     const sc = clinchFor(l);
     if (!sc || !sc.race) return null;
-    const lines = scenarioLines(sc, nameHTML(l));
-    const what = sc.race === 'bye' ? 'Bye' : 'Playoff spot';
-    const line = lines.length ? lines.join(' ')
-        : `${what}: ${escapeHtml(branchesOf(sc).map(x => `${branchLabel(sc, x.b)} if you ${x.when}`).join(', '))}.`;
-    return { chip: clinchBadgeMarkup(chipKind(sc)), line };
+    return { chip: clinchBadgeMarkup(chipKind(sc)), line: windowLine(sc, nameHTML(l)) };
 }
