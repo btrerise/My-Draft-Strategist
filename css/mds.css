@@ -138,11 +138,11 @@
     display: flex; 
     justify-content: space-between; 
     align-items: stretch; 
-    gap: 0.75rem; 
+    /* The pick badge, Live Sync and Reset Picks can't shrink below their text, and at 320px they were 16px wider than the
+       screen (improvements S18: a page wider than the screen makes Chrome abort a page-to-page transition). The gap
+       closes up only below 352px; from there up it is the 0.75rem it always was (no wrapping: the button is 100% wide). */
+    gap: clamp(0.125rem, calc(100vw - 340px), 0.75rem);
     margin-bottom: 0.75rem;
-    /* At 320px the pick badge, Live Sync and Reset Picks were 11px wider than the screen (improvements S18: a page
-       wider than the screen makes Chrome abort a page-to-page transition). Wrapping only happens when they don't fit. */
-    flex-wrap: wrap;
 }
 
 .pick-badge {

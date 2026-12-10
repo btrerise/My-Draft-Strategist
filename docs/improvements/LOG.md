@@ -1980,7 +1980,7 @@ workflow: `mls-league-guide` parts; `mls-league-lineup`, `-scoreboard` ("vs Riva
 out, the new one in with an 8px rise (300 ms, over the page navy), header and all. Chrome 126+, Safari 18.2+; others load
 as before; Reduce Motion: none. (2) Choosing another draft in Draft Strategist's header drop-down changes the screen at
 once and the name rolls up, like a league switch; switches from code don't roll. (3) The tracker's Pick / Live Sync /
-Reset Picks row wraps at 320px (it was 331px wide). (4) The new page's first picture already has its league / draft
+Reset Picks row fits 320px (its gap closes up below 352px; it was 16px too wide). (4) The new page's first picture already has its league / draft
 name and Dashboard (below), at the cost of the new page appearing about 0.5 s later.
 
 **Owner's decisions** (from a side-by-side recording): the desktop-tab fade at every width; header fades with the page;
@@ -1990,7 +1990,7 @@ drop-down's change action passes it.
 
 **What changed.** The three pages' heads: an inline `<style>` with `@view-transition { navigation: auto; }` (inside
 no-preference). `css/base.css`: the fade on `::view-transition-*(root)` for `html:not([data-vt])`, reusing `--vt-fade-ms`
-and the S16 keyframes. `css/mds.css`: the wrap. `js/mds/state.js`/`main.js`: the roll. CACHE_NAME v2.10.59.
+and the S16 keyframes. `css/mds.css`: the gap. (A first version, `flex-wrap`, put the 100%-wide button on its own line at every width: CI's MDS tracker screenshots caught it.) `js/mds/state.js`/`main.js`: the roll. CACHE_NAME v2.10.59.
 
 **Found: the opt-in must be inline.** In `css/base.css` it never started a transition in headless Chromium 158 (0 of 6
 per route; "opt-in disabled"); inline: 6 of 6. Cause not found. **Not checked in a GPU-backed Chrome or Safari: please
