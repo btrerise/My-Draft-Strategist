@@ -403,6 +403,10 @@ done or dropped, remove its line here in the same change. Background for each is
   trim the slowest specs (`--reporter=json` gives each spec's time). Aim for under 12 minutes with room to grow.
 
 **Needs the owner's decision first**
+- Practice reports for the Simulator's play chance (Q4b): a Questionable player counts at the same 71% (Doubtful 7%)
+  whatever his week of practice looked like, though one who practised in full is likelier to play than one who
+  didn't. Owner left it: not clear how to fold the reports in, and not worth it yet. Would need a practice-status
+  source and a rate per level (`PLAY_RATES` and `playChance` in `js/mls/sim/stats.js` are the one place to change).
 - Draft Strategist's T-Score badges are frozen (T3): the T-Score page's Sync button, the only thing that wrote
   `tscore_cache` from the preseason sheets, is gone, so draft cards show the last copy a browser saved or the bundled
   `js/shared/data/tscore.js`. Before next draft season, either update the bundled data when the preseason model is
