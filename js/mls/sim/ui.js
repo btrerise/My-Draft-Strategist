@@ -39,8 +39,8 @@ const PROGRESS_ANIMATION_MS = 700;
 const SIMULATION_ITERATIONS = 10000;
 let animationFrameId = null;
 let animationDone = false;
-// True while a run's progress animation plays (js/mls/week/weekWatch.js waits for it).
-export const isSimulationRunning = () => animationFrameId !== null;
+// True from a run's start until its result (or error) arrives and the progress animation has played (js/mls/week/weekWatch.js waits for it).
+export const isSimulationRunning = () => animationFrameId !== null || responseTimeoutId !== null;
 let pendingResult = null;
 
 const WORKER_FAILURE_MESSAGE = "Couldn't run the simulation &mdash; the calculation engine failed to load. Reload the page and try again.";

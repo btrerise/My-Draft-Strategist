@@ -1,16 +1,27 @@
 // A page left open across the NFL week change (improvements F24, js/mls/week/weekWatch.js): hidden for an hour or more,
 // then visible, and Sleeper says the week moved: the page runs what a load runs. Same week: nothing is redrawn or re-read.
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { openApp, expectClean, showTab, seedMls, callApp } from './helpers.mjs';
 
 const NFL = /sleeper\.app\/v1\/state\/nfl$/;
 const HOUR = 60 * 60 * 1000;
 const T0 = new Date('2026-09-22T03:00:00Z').getTime(); // helpers' fixed "now" is replaced below
 
+const ESPN = /site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/;
+const game = (a, b, date) => ({ date, status: { type: { state: 'pre' } },
+    competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }] });
+
 async function open(page, week) {
     const seen = { state: 0, week };
     const state = await openApp(page, '/lineup/', {
         beforeGoto: async (p) => {
+            // Week 3 has no fixtures of its own: its projections are week 2's.
+            await p.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/3$/, route => route.fulfill({ json: JSON.parse(readFileSync(new URL('./fixtures/sleeper/projections-2026-2.json', import.meta.url), 'utf8')) }));
+            // Week 2's games are all over by Tuesday; week 3's are the next Sunday.
+            await p.route(ESPN, route => route.fulfill({ json: { events: new URL(route.request().url()).searchParams.get('week') === '3'
+                ? [game('BUF', 'BAL', '2026-09-27T17:00:00Z'), game('CIN', 'DAL', '2026-09-27T20:25:00Z')]
+                : [game('BUF', 'BAL', '2026-09-18T00:15:00Z'), game('CIN', 'DAL', '2026-09-22T00:15:00Z')] } }));
             await p.route(NFL, route => {
                 seen.state++;
                 route.fulfill({ json: { week: seen.week, display_week: seen.week, season: '2026', league_season: '2026', season_type: 'regular' } });
@@ -39,8 +50,7 @@ test.describe('A page left open across the week change', () => {
         await setVisibility(page, 'visible');
         await expect.poll(() => weekNow(page)).toBe(3);
         expect(seen.state - before).toBe(2); // the check, then what a load runs
-        // (No expectClean: the fixtures have no week-3 projections, so that fetch logs an error.)
-        void state;
+        await expectClean(page, state);
     });
 
     test('same week: one look at Sleeper, nothing redrawn', async ({ page }) => {
@@ -100,5 +110,19 @@ test.describe('A page left open across the week change', () => {
         await showTab(page, 'lineup');
         await page.locator('body').click({ position: { x: 5, y: 5 } });
         await expect.poll(() => weekNow(page)).toBe(3);
+    });
+
+    test('the starter alert plans from the new week\'s kickoffs', async ({ page }) => {
+        const { seen } = await open(page, 2);
+        await page.evaluate(() => localStorage.setItem('mls_starter_alerts', JSON.stringify({ on: true, leadMinutes: 60, staleRankings: true })));
+        await at(page, T0 + 12 * HOUR); // Tuesday midday: week 2 is over
+        await callApp(page, 'initStarterAlerts');
+        await expect(page.locator('#starterAlertsNext')).toContainText('No games left this week');
+        await setVisibility(page, 'hidden');
+        seen.week = 3;
+        await at(page, T0 + 20 * HOUR);
+        await setVisibility(page, 'visible');
+        await expect.poll(() => weekNow(page)).toBe(3);
+        await expect(page.locator('#starterAlertsNext')).toContainText('Next check');
     });
 });

@@ -190,7 +190,7 @@ function renderNextCheck() {
     if (p && p.kind === 'next') text = `Next check: ${kickoffLabel(p.atMs)}, before the ${timeLabel(p.kickoffMs)} games.`;
     else if (p && p.kind === 'due') text = `Checking now, before the ${timeLabel(p.kickoffMs)} games.`;
     else if (p && p.kind === 'waiting') text = "Waiting for this week's schedule.";
-    else if (p && p.kind === 'none') text = "No games left this week: reload this page after the last one to watch next week's.";
+    else if (p && p.kind === 'none') text = "No games left this week. Next week's are picked up when you come back to this page.";
     el.textContent = text;
     el.hidden = !text;
 }

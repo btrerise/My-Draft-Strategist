@@ -7,7 +7,7 @@ import { getNflState } from '../shared/api/sleeper.js';
 import { ESPN_TEAM_ALIASES } from './constants.js';
 import { gameShareLeft } from './sim/stats.js';
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
-import { clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup } from './main.js';
+import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { showToast } from '../shared/ui/toast.js';
 import { mdsFetch } from '../shared/net.js';
@@ -384,6 +384,7 @@ export function applyLineupSettingsToUI() {
                 const parsed = parseEspnScoreboard(data);
                 if (!parsed) return;
                 const { map, games } = parsed;
+                const weekMoved = State.gameTimesFetchedForWeek != null && State.gameTimesFetchedForWeek !== week;
                 State.gameTimesByTeam = map;
                 State.gamesByTeam = games;
                 State.gameTimesFetchedForWeek = week;
@@ -392,6 +393,9 @@ export function applyLineupSettingsToUI() {
                 try { localStorage.setItem(KEYS.mls.kickoffs, JSON.stringify({ season: State.currentNflSeason, week, times: map })); } catch (e) { /* storage blocked */ }
                 // Early Games fills in from these kickoffs (improvements S50).
                 noteEarlyKickoffs();
+                // A page left open across the week change (F24): the starter alert was waiting on last week's games, so it plans
+                // from this week's kickoffs now (not on a first load or a same-week refresh, which would re-run a due check).
+                if (weekMoved) planStarterAlerts();
 
                 // If the person is already looking at the lineup tab, refresh it so kickoff
                 // badges and FLEX ordering reflect the newly-arrived data without requiring a
