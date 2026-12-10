@@ -24,7 +24,7 @@ async function open(page, week) {
                 : [game('BUF', 'BAL', '2026-09-18T00:15:00Z'), game('CIN', 'DAL', '2026-09-22T00:15:00Z')] } }));
             await p.route(NFL, route => {
                 seen.state++;
-                route.fulfill({ json: { week: seen.week, display_week: seen.week, season: '2026', league_season: '2026', season_type: 'regular' } });
+                route.fulfill({ json: { week: seen.week, display_week: seen.display ?? seen.week, season: '2026', league_season: '2026', season_type: 'regular' } });
             });
         },
     });
@@ -42,6 +42,13 @@ test.describe('A page left open across the week change', () => {
     test('hidden an hour or more, then visible: the new week is loaded', async ({ page }) => {
         const { state, seen } = await open(page, 2);
         await seedMls(page);
+        // A lock from this week: the new week clears it, as a reload would.
+        await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            State.lockedPlayersMap = { 'lg': ['4984'] };
+            localStorage.setItem('mls_locks_map', JSON.stringify(State.lockedPlayersMap));
+            localStorage.setItem('mls_locks_week', '2026-2');
+        });
         await at(page, T0);
         await setVisibility(page, 'hidden');
         seen.week = 3; // Sleeper's week moves while the page is away
@@ -49,8 +56,29 @@ test.describe('A page left open across the week change', () => {
         const before = seen.state;
         await setVisibility(page, 'visible');
         await expect.poll(() => weekNow(page)).toBe(3);
-        expect(seen.state - before).toBe(2); // the check, then what a load runs
+        expect(seen.state - before).toBe(1); // one look: its answer is what the switch uses
+        expect(await page.evaluate(() => [localStorage.getItem('mls_locks_week'), localStorage.getItem('mls_locks_map')])).toEqual(['2026-3', '{}']);
         await expectClean(page, state);
+    });
+
+    test('Tuesday: week moved on but the recap week has not; Wednesday moves the recap week', async ({ page }) => {
+        // Sleeper on Tuesday night: week 3 for lineups, display_week 2 for the recap (the Match tab shows 2, Team shows 3).
+        const { seen } = await open(page, 2);
+        const recap = () => page.evaluate(async () => (await import('/js/mls/state.js')).State.recapNflWeek);
+        await at(page, T0);
+        await setVisibility(page, 'hidden');
+        seen.week = 3; seen.display = 2;
+        await at(page, T0 + 2 * HOUR);
+        await setVisibility(page, 'visible');
+        await expect.poll(() => weekNow(page)).toBe(3);
+        expect(await recap()).toBe(2);
+        // Wednesday: same week, the recap week moves.
+        await setVisibility(page, 'hidden');
+        seen.display = 3;
+        await at(page, T0 + 30 * HOUR);
+        await setVisibility(page, 'visible');
+        await expect.poll(recap).toBe(3);
+        expect(await weekNow(page)).toBe(3);
     });
 
     test('same week: one look at Sleeper, nothing redrawn', async ({ page }) => {

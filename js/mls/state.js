@@ -275,13 +275,20 @@ export function applyLineupSettingsToUI() {
     // called once at start-up, after the page's first paint (init.js, improvements S17), with no loading indicator and no retry, since this only
     // upgrades the lineup optimizer's bye-week awareness -- if it's slow or fails, the app works
     // exactly as it did before this existed.
-    export function refreshCurrentNflWeek() {
-        getNflState()
+    // The week the recap shows from a state answer: Sleeper's display_week while it's a real week no later than `week`
+    // (it stays on last week through Tuesday), else `week`. weekWatch.js compares it, so a page left open sees it move.
+    export const recapWeekOf = (data) => {
+        const shown = data.display_week;
+        return typeof shown === 'number' && shown >= 1 && shown <= data.week ? shown : data.week;
+    };
+
+    // `answer`: a state answer the caller already has (weekWatch.js, F24), so Sleeper isn't asked twice.
+    export function refreshCurrentNflWeek(answer = null) {
+        (answer && typeof answer.week === 'number' ? Promise.resolve(answer) : getNflState())
             .then(data => {
                 if (data && typeof data.week === 'number') {
                     State.currentNflWeek = data.week;
-                    const shown = data.display_week;
-                    State.recapNflWeek = typeof shown === 'number' && shown >= 1 && shown <= data.week ? shown : data.week;
+                    State.recapNflWeek = recapWeekOf(data);
                     State.currentNflSeason = data.league_season || data.season || null;
                     // A new NFL week clears last week's manual locks (improvements S11, round 5).
                     clearLocksForNewWeek(State.currentNflSeason, State.currentNflWeek);

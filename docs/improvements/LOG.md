@@ -2025,7 +2025,7 @@ run in progress holds the switch; it applies after you leave the trade (next tap
 **What changed.**
 - `js/mls/week/weekWatch.js` (new, `initWeekWatch()` from `init.js` after `refreshCurrentNflWeek` is scheduled):
   `visibilitychange` records when the page was hidden; on return after `AWAY_MS` (1 h) it calls `getNflState()` once;
-  only if `week` or season differs from `State` does it call `refreshCurrentNflWeek()` (so "what a new week clears" is
+  only if `week`, season or the recap week (`recapWeekOf`, from `display_week`) differs from `State` does it call `refreshCurrentNflWeek(answer)`, passing its answer so Sleeper is asked once (so "what a new week clears" is
   exactly what a load clears: out of scope, unchanged). A held switch is retried 0.4 s after the next click, on the next
   return to the page, or every 1 s while a Simulator run is under way (`isSimulationRunning`, `sim/ui.js`: from the run's
   start until its result or error, worker included).
@@ -2036,7 +2036,12 @@ run in progress holds the switch; it applies after you leave the trade (next tap
 - `sw.js`: the file precached, `CACHE_NAME` v2.10.61 (main was v2.10.60). CHANGELOG line under Lineup Strategist.
 - Tests: `tests/mls-week-watch.spec.mjs` (fake clock via `page.clock`): hidden 20 h then visible shows week 3 (one
   check plus a load's read); the alert's line moves from "No games left" to "Next check"; same week: one look, DOM mutation observer sees zero redraws; under an hour: no request;
-  Sleeper 503: stays on its week; trade open: held, applied after leaving the tab and tapping.
+  Sleeper 503: stays on its week; trade open: held, applied after leaving the tab and tapping. The switch spec also checks that a lock is cleared.
+
+**Why the recap week counts (checked with the owner).** On Tuesday Sleeper's Match tab shows the finished week and Team the
+new one: `week` has moved, `display_week` hasn't (S34 round 3 measured transactions, not `week`). Comparing only `week`
+would leave a page that switched on Tuesday on last week's recap after Wednesday's move; the Tuesday-then-Wednesday spec
+covers it. Live check Thu 12/10: both 14.
 
 **Left over.** A trade counts as in progress only while the Scout tab is showing (the switch doesn't touch the trade UI, so
 nothing is lost elsewhere). A laptop that sleeps without the tab being marked hidden isn't noticed (would need a timer).

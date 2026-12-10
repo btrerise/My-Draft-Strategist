@@ -3,7 +3,7 @@
 // after being hidden for an hour or more, it asks Sleeper once; only if the week (or season) has moved does it run what
 // a page load runs (refreshCurrentNflWeek). No timers run while you're away, and a same-week check redraws nothing.
 // If you're in the middle of something (a trade on the Scout tab, a Simulator run), the switch waits until you're done.
-import { State, refreshCurrentNflWeek } from '../state.js';
+import { State, recapWeekOf, refreshCurrentNflWeek } from '../state.js';
 import { getNflState } from '../../shared/api/sleeper.js';
 import { tradeNames } from '../trade/picker.js';
 import { isSimulationRunning } from '../sim/ui.js';
@@ -14,7 +14,7 @@ const TAP_SETTLE_MS = 400;
 
 let hiddenAt = null;
 let checking = false;
-let pending = false;
+let pending = null; // the state answer that shows a new week, waiting for you to finish
 let retryTimer = null;
 
 const inTradeWork = () => {
@@ -24,7 +24,7 @@ const inTradeWork = () => {
     return t.get.length > 0 || t.give.length > 0;
 };
 
-export const weekSwitchPending = () => pending;
+export const weekSwitchPending = () => pending !== null;
 
 function applyPending() {
     if (!pending) return;
@@ -34,8 +34,9 @@ function applyPending() {
         return;
     }
     if (inTradeWork()) return; // retried on the next tap or return to the page
-    pending = false;
-    refreshCurrentNflWeek();
+    const answer = pending;
+    pending = null;
+    refreshCurrentNflWeek(answer);
 }
 
 async function checkWeek() {
@@ -45,7 +46,9 @@ async function checkWeek() {
         const data = await getNflState();
         if (data && typeof data.week === 'number') {
             const season = data.league_season || data.season || null;
-            if (data.week !== State.currentNflWeek || season !== State.currentNflSeason) pending = true;
+            // The week, the season, or the recap week: Sleeper's display_week moves on Wednesday, after `week` (Tuesday), so a
+            // page that switched on Tuesday still needs the second move.
+            if (data.week !== State.currentNflWeek || season !== State.currentNflSeason || recapWeekOf(data) !== State.recapNflWeek) pending = data;
         }
     } catch { /* offline or Sleeper down: the next return checks again */ }
     checking = false;
