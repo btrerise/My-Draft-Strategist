@@ -98,6 +98,8 @@ export function liveDraws(players, { historyOf = () => [], posOf = () => null, t
         left += actual === null ? full : full * Math.min(shareLeft, 1);
         if (!(prof.stdDev > 0)) { fixed += prof.mean; return; }
         const d = { mean: prof.mean, stdDev: prof.stdDev, pos: posOf(p.id), team: teamOf(p.id), stack: -1 };
+        // Questionable / Doubtful, game still to come (Q4b): plays with his chance, else 0. His planned points count at it.
+        if (actual === null && p.playP > 0 && p.playP < 1) { d.playP = p.playP; planned -= full * (1 - p.playP); left -= full * (1 - p.playP); }
         if (typeof prof.floorAt === 'number') d.floorAt = prof.floorAt;
         draws.push(d);
     });
@@ -116,6 +118,6 @@ export function liveDraws(players, { historyOf = () => [], posOf = () => null, t
     });
     return {
         fixed, stacks, rho: QB_STACK_CORRELATION, share: planned > 0 ? left / planned : 0,
-        draws: draws.map(({ mean, stdDev, floorAt, stack }) => (typeof floorAt === 'number' ? { mean, stdDev, floorAt, stack } : { mean, stdDev, stack })),
+        draws: draws.map(({ mean, stdDev, floorAt, stack, playP }) => ({ mean, stdDev, stack, ...(typeof floorAt === 'number' ? { floorAt } : {}), ...(playP ? { playP } : {}) })),
     };
 }

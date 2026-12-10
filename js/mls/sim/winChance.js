@@ -5,7 +5,8 @@
 // (sim/matchup.js) does:
 // - a player whose game has kicked off counts as his actual points so far, plus the rest of his game while it's still
 //   being played (shareLeft: the Simulator's rule, sim/stats.js), and as a fixed number once it's final;
-// - Doubtful, Out, IR and the like are left out (isExcludedFromSimulation), as is anyone with no game history and no projection (canSimulate);
+// - Questionable and Doubtful players count at their chance to play until settled (Q4b: playP, sim/stats.js playChance);
+//   Out, IR and the like are left out (isExcludedFromSimulation), as is anyone with no game history and no projection (canSimulate);
 // - everyone else is his Sleeper projection, with the spread of his past weekly scores.
 // It has its own Worker, so a run here never answers (or cancels) the Simulator card's run on the Lineup tab.
 // Callers draw their scores first and add these when they arrive: a failure just leaves the percents out.
@@ -70,7 +71,7 @@ export async function matchupWinChances(matchups, { season, week }) {
             const actual = typeof p.actual === 'number' ? p.actual : null;
             if (p.excluded && actual === null) return arr;
             if (!canSimulate(scores, { projectedMean: p.projected, actualScore: actual })) return arr; // same rule as the Simulator
-            arr.push({ pos: p.pos, team: p.team, ...getPlayerVarianceProfile(scores, { projectedMean: p.projected, actualScore: actual, shareLeft: p.shareLeft || 0 }) });
+            arr.push({ pos: p.pos, team: p.team, ...(p.playP < 1 ? { playP: p.playP } : {}), ...getPlayerVarianceProfile(scores, { projectedMean: p.projected, actualScore: actual, shareLeft: p.shareLeft || 0 }) });
             return arr;
         }, []);
         const team1 = profiles(m.mine), team2 = profiles(m.theirs);

@@ -262,6 +262,24 @@ function renderPosBadge(pos) {
     return pos ? `<span class="pos-badge ${pos}">${pos}</span>` : '';
 }
 
+// Questionable / Doubtful starters counted at their chance to play (improvements Q4b): the tag on his row, and the line
+// under the chance. A player whose game has kicked off is Final or in progress, so he has no playP below 1.
+const PLAY_NAMES = { Q: 'Questionable', D: 'Doubtful' };
+const percent = (p) => Math.round(p * 100);
+function renderPlayTag(p) {
+    return p.playP < 1 && PLAY_NAMES[p.injStatus]
+        ? `<span class="badge sim-play-tag" title="${PLAY_NAMES[p.injStatus]}: counted as playing in ${percent(p.playP)}% of simulated weeks">${p.injStatus} ${percent(p.playP)}%</span>`
+        : '';
+}
+function playNote(profiles) {
+    const groups = {};
+    profiles.filter(p => p.playP < 1 && PLAY_NAMES[p.injStatus]).forEach(p => { (groups[p.injStatus] = groups[p.injStatus] || []).push(p); });
+    const parts = Object.keys(groups).map(s => `${groups[s].length} ${PLAY_NAMES[s]} player${groups[s].length === 1 ? '' : 's'} counted at ${percent(groups[s][0].playP)}%`);
+    return parts.length
+        ? `<small class="sim-play-note">${parts.join(' and ')}: ${parts.length === 1 && Object.values(groups)[0].length === 1 ? 'he scores' : 'they score'} 0 in the other simulated weeks, until the game starts or Sleeper drops the projection.</small>`
+        : '';
+}
+
 function renderRookieBadge(isRookie) {
     return isRookie ? `<span class="badge-rookie">R</span>` : '';
 }
@@ -285,7 +303,7 @@ function renderPlayerList(profiles) {
             return `
             <li class="sim-player-row">
                 <div class="sim-player-info">
-                    <span class="sim-player-name">${renderPosBadge(p.pos)} ${p.name}${renderRookieBadge(p.isRookie)}</span>
+                    <span class="sim-player-name">${renderPosBadge(p.pos)} ${p.name}${renderRookieBadge(p.isRookie)}${renderPlayTag(p)}</span>
                     ${statsHTML}
                 </div>
                 ${rangeHTML}
@@ -385,6 +403,7 @@ function renderResults(data) {
         const actualNote = actualCount > 0
             ? `<small class="sim-actual-note">${actualCount} player(s) marked "Final" have already played this week; their real score is used instead of a projection.</small>`
             : '';
+        const playLine = playNote([...lastTeam1Profiles, ...lastTeam2Profiles]);
         const lineupNote = lastLineupDiffersFromSleeper
             ? `<small class="sim-lineup-note">Simulating your proposed lineup from this tool; it differs from what's currently synced to Sleeper.</small>`
             : '';
@@ -405,6 +424,7 @@ function renderResults(data) {
                     <span class="bar-opp" style="width: ${team2WinProb}%"></span>
                 </div>
                 <small>${ties} ties in 10,000 simulations</small>
+                ${playLine}
                 ${actualNote}
                 ${fallbackNote}
                 ${projectionNote}

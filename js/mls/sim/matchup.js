@@ -4,7 +4,7 @@
 import { getNflState, getSleeperPlayerMap, getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { runMatchupSimulation, clearSimResults, showSimNotice } from './ui.js';
 import { getPlayerWeeklyScoreHistory, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
-import { MIN_RELIABLE_GAMES, canSimulate, getPlayerVarianceProfile, getProbabilityBeats } from './stats.js';
+import { MIN_RELIABLE_GAMES, canSimulate, getPlayerVarianceProfile, getProbabilityBeats, playChance } from './stats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { State, refreshGameTimes } from '../state.js';
 import { getByeWeek } from '../../shared/data/byes.js';
@@ -196,6 +196,10 @@ export const runMatchupSim = async function() {
                 id, name, pos: fantasyPosition(p) || '', team: playerTeam, weeklyScores: history[id] || [], currentSeasonScores: currentSeasonOnly[id] || [],
                 isRookie: p.years_exp === 0, projectedMean: getProjectedMean(id),
                 actualScore,
+                // Questionable / Doubtful until settled: his chance to play (Q4b, sim/stats.js playChance), with the
+                // status the results name him by. 1 for everyone else.
+                playP: playChance(getShortInjuryStatus(p), { projected: getProjectedMean(id), kickedOff: hasKickedOff({ team: playerTeam }) }),
+                injStatus: getShortInjuryStatus(p),
                 // His game still under way: his points so far plus the rest of it (sim/stats.js).
                 shareLeft: actualScore !== null ? gameShareLeftFor(playerTeam) : 0,
             };
@@ -216,9 +220,12 @@ export const runMatchupSim = async function() {
         // A player on a bye is left out too (improvements S21, Sunday live check): Sleeper gives him no projection, so
         // he fell back to his season average and counted for points he can't score (Josh Allen, 27.5 on BUF's bye).
         let byeExcludedCount = 0;
-        const toPlayerObjs = (ids, matchupEntry) => ids.reduce((arr, id) => {
+        const toPlayerObjs = (ids, matchupEntry, { starters = true } = {}) => ids.reduce((arr, id) => {
             const rawPlayer = playerMap[id] || {};
-            if (isExcludedFromSimulation(rawPlayer)) { injuryExcludedCount++; return arr; }
+            // Doubtful with a projection and a game still to play counts at his small chance instead (Q4b, playChance).
+            // Bench and waiver comparisons keep leaving a Doubtful player out: they weigh one player against another, not a lineup's chance.
+            const partial = starters && playChance(getShortInjuryStatus(rawPlayer), { projected: getProjectedMean(id), kickedOff: hasKickedOff({ team: rawPlayer.team || '' }) }) < 1;
+            if (isExcludedFromSimulation(rawPlayer) && !partial) { injuryExcludedCount++; return arr; }
             const byeTeam = rawPlayer.team || (fantasyPosition(rawPlayer) === 'DEF' ? id : null);
             if (byeTeam && getByeWeek(byeTeam, season) === currentWeek) { byeExcludedCount++; return arr; }
             const playerObj = toPlayerObj(id, matchupEntry);
@@ -252,7 +259,7 @@ export const runMatchupSim = async function() {
             .map(s => ({ id: s.player.id, slotType: s.slot.replace(/[0-9]/g, '') }));
 
         const team1ProfilesById = {};
-        team1Players.forEach(p => { team1ProfilesById[p.id] = getPlayerVarianceProfile(p.weeklyScores, { projectedMean: p.projectedMean, actualScore: p.actualScore, shareLeft: p.shareLeft }); });
+        team1Players.forEach(p => { team1ProfilesById[p.id] = { ...getPlayerVarianceProfile(p.weeklyScores, { projectedMean: p.projectedMean, actualScore: p.actualScore, shareLeft: p.shareLeft }), playP: p.playP }; });
 
         // Given a candidate's own variance profile and position, finds the weakest eligible
         // starter they could replace and returns the win probability against that starter --
@@ -266,6 +273,8 @@ export const runMatchupSim = async function() {
         // starter's final (a fixed, zero-variance number) could be flagged as the weakest link
         // and "lose" to a bench player you have no way to put in his place.
         const lockedStarterIds = new Set(team1Players.filter(p => hasKickedOff({ team: p.team })).map(p => p.id));
+        // What a starter is worth in expectation: a Questionable / Doubtful one counts at his chance to play (Q4b).
+        const expected = (prof) => prof.mean * (prof.playP > 0 && prof.playP < 1 ? prof.playP : 1);
         const compareAgainstWeakestStarter = (candidateProfile, candidatePos) => {
             const eligibleStarterIds = starterSlotTypes
                 .filter(s => slotAcceptsPos(s.slotType, candidatePos))
@@ -275,7 +284,7 @@ export const runMatchupSim = async function() {
             if (eligibleStarterIds.length === 0) return null;
 
             const weakestStarterId = eligibleStarterIds.reduce((weakestId, id) =>
-                team1ProfilesById[id].mean < team1ProfilesById[weakestId].mean ? id : weakestId
+                expected(team1ProfilesById[id]) < expected(team1ProfilesById[weakestId]) ? id : weakestId
             );
             const weakestStarter = team1Players.find(p => p.id === weakestStarterId);
             const winPct = getProbabilityBeats(candidateProfile, team1ProfilesById[weakestStarterId]);
@@ -284,10 +293,10 @@ export const runMatchupSim = async function() {
 
         const benchInsights = [];
         if (benchPool.length > 0) {
-            const benchObjs = toPlayerObjs(benchIds, myEntry);
+            const benchObjs = toPlayerObjs(benchIds, myEntry, { starters: false });
 
             benchObjs.forEach(benchPlayer => {
-                const benchProfile = getPlayerVarianceProfile(benchPlayer.weeklyScores, { projectedMean: benchPlayer.projectedMean, actualScore: benchPlayer.actualScore, shareLeft: benchPlayer.shareLeft });
+                const benchProfile = { ...getPlayerVarianceProfile(benchPlayer.weeklyScores, { projectedMean: benchPlayer.projectedMean, actualScore: benchPlayer.actualScore, shareLeft: benchPlayer.shareLeft }), playP: benchPlayer.playP };
                 const result = compareAgainstWeakestStarter(benchProfile, benchPlayer.pos);
                 if (!result) return;
 

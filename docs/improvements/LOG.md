@@ -128,6 +128,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4c | LOG.md | Q4c — Simulator: starters with no game history count at their projection
 - Q4a | LOG.md | Q4a — Simulator: fat-tailed player draws, so late-week 'sure things' are honest
 - S59 | LOG.md | S59 — Clinch Watch: what has to happen for a playoff spot or a bye
+- Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
 
 ## F23 — The flash when tapping things on phones
 
@@ -1971,3 +1972,38 @@ From the owner, 2026-12-08 (before week 14). Proposals: https://claude.ai/artifa
 
 **Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`, one in `mls-final-window.spec.mjs`. Screenshots, re-taken by CI's update-screenshots
 workflow: `mls-league-guide` parts; `mls-league-lineup`, `-scoreboard` ("vs Rival Team").
+
+## Q4b — Simulator: a Questionable player counts at about 71% to play
+
+From Q4's research (`simulator.md`, card 2). Builds on Q4 (merged), Q4a and Q4c.
+
+**Owner's decisions:** Questionable 71%, Doubtful 7% (it used to be left out); the discount stops once his game has
+kicked off **or** Sleeper has no projection for him (Sleeper drops an inactive player's); results show a line under the
+chance plus a tag on the row, plus a Guide line; S55's playoff chances follow the same rule.
+
+**What changed.**
+- `sim/stats.js`: `PLAY_RATES` (the one constant, source in its comment: Footballguys final reports 2016-2025) and
+  `playChance(status, { projected, kickedOff })`, 1 unless Q/D with a projection and a game still to come.
+- `sim/worker.js`: a player's `playP` below 1 means he scores 0 in the other runs (his draw is still taken, so stacks
+  line up). Every caller gets it: Simulator (`matchup.js`, starters only), This week's chances (`thisWeek.js`
+  `playerInfo` -> `winChance.js`), and S55's live week (`playoffOdds.js` -> `playoffStrength.js` `liveDraws` ->
+  `playoffs.js`; a Questionable player folded into the "rest" normal gets mean p*m, variance p(s^2+m^2)-(pm)^2).
+- Results (`sim/ui.js`): "1 Questionable player counted at 71%" under the chance; a `Q 71%` / `D 7%` tag
+  (`.sim-play-tag`) on his row; Guide legend line (`legend.js`).
+- Round 2: `getProbabilityBeats` takes `playP` on either profile (plays with that chance, else 0; a 0-0 ties), so
+  Lineup Insights and Waiver Insights count a Questionable bench player or free agent, and a Questionable or Doubtful
+  starter, at their chances. The weakest starter is picked by mean x chance. Doubtful bench/free agents stay left out.
+- Doubtful with no projection, or Out/IR/etc., stay left out as before. The Final Window is unchanged: it only covers
+  players already live, who are settled.
+
+**What users see.** Wednesday to Sunday morning a matchup with a Questionable starter shows a lower chance than before
+(by roughly 29% of what he adds), and the card says which players were counted and at what rate. Once his game starts
+the tag and line go and he counts in full.
+
+**Tests.** `unit/playChance.test.mjs` (rates, kicked off / no projection / no status, worker lowers the chance about as
+expected, S55 draws), a spec in `mls-sim.spec.mjs` (fixture Questionable starter shows the line and tag). Screenshots
+(the Guide's badge legend gained a row, so what follows moves), compared main vs branch in this container, to be
+re-taken by CI: `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png`, `phone/mls-league-guide-part5.png`.
+
+**Left over.** Rates are league-wide
+averages, not per player or per practice report (out of scope). The full suite hasn't been run (owner asks for the PR).
