@@ -104,7 +104,12 @@ export { ensureMarketValues, marketBusyButton, leagueMarketFormat, marketFetchFa
 //   exportMlsSettings: js/boot.js (the rescue backup on a fatal boot error)
 //   onload: the browser (the page's startup handler, js/mls/init.js)
 window.exportMlsSettings = exportMlsSettings;
-window.onload = onload;
+// Normally the page's startup runs at `load`. On a page change the head script (lineup/index.html) loads this module as
+// render-blocking and sets __vtEarly: startup runs now, so the page's first picture (the one a view transition fades
+// in) already has the Dashboard and the league's name (improvements S18). It runs once either way.
+let started = false;
+const start = () => { if (started) return; started = true; onload(); };
+window.onload = start;
 
 // --- DATA-ACTION EVENT DELEGATION ---
 // Refactor chunks 5B and 5C (the pattern is 5A's, js/mds/main.js): each table maps a data-action
@@ -422,3 +427,9 @@ delegate(mainApp, 'contextmenu', { toggleLock: dontStartGesture.menu });
 mainApp.querySelectorAll('img[data-action="hideImage"]').forEach(img => {
     if (img.complete && img.naturalWidth === 0) errorActions.hideImage.call(img);
 });
+
+// Last, after the listeners above. The head script's module is async, so the page may not be parsed yet.
+if (window.__vtEarly) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+    else start();
+}

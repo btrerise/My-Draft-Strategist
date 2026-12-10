@@ -221,8 +221,8 @@ test.describe('Lineup Strategist', () => {
 // PNG row), so a mobile browser widened the page while it showed, and Chrome aborted every transition into it ("invalid
 // state": the viewport changed size between the two pictures). With mobile emulation, each tab fits the screen and
 // switching to it really animates.
-test.describe('Lineup Strategist on a phone (mobile emulation)', () => {
-    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+for (const width of [320, 390]) test.describe(`Lineup Strategist on a ${width}px phone (mobile emulation)`, () => {
+    test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
     test('every tab fits the screen, and switching to it animates instead of being skipped', async ({ page }, info) => {
         test.skip(info.project.name !== 'phone', 'one width is enough: the viewport is set here');
         await page.addInitScript(() => {
@@ -242,6 +242,12 @@ test.describe('Lineup Strategist on a phone (mobile emulation)', () => {
             await page.locator(`.nav-bar .nav-btn[data-target="${tab}"]`).tap();
             await transitionsDone(page);
             await expect(page.locator(`#${tab}Tab`)).toHaveClass(/\bactive\b/);
+            const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
+            expect(widths.page, `${tab} tab is wider than the screen`).toBeLessThanOrEqual(widths.screen);
+        }
+        // The tabs that aren't in the tab bar.
+        for (const tab of ['scoreboard', 'settings', 'guide']) {
+            await showTab(page, tab);
             const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
             expect(widths.page, `${tab} tab is wider than the screen`).toBeLessThanOrEqual(widths.screen);
         }
@@ -283,7 +289,7 @@ test.describe('Draft Strategist', () => {
 const recordReveals = (page) => page.addInitScript(() => {
     addEventListener('pagereveal', (e) => {
         const log = JSON.parse(sessionStorage.getItem('__reveals') || '[]');
-        log.push({ path: location.pathname, vt: !!e.viewTransition, anim: '' });
+        log.push({ path: location.pathname, vt: !!e.viewTransition, anim: '', label: (document.getElementById('headerLeagueLabel') || document.getElementById('draftProfileLabel'))?.textContent ?? null });
         sessionStorage.setItem('__reveals', JSON.stringify(log));
         // Once the transition is running: the animation the new page's picture got (css/base.css, "soft + rise").
         e.viewTransition?.ready.then(() => {
@@ -324,6 +330,34 @@ test.describe('Between the three pages', () => {
         expect(log.map(r => r.path)).toEqual(['/', '/lineup/', '/t-score/', '/lineup/', '/']);
         expect(log.map(r => r.vt)).toEqual([false, true, true, true, true]);
         expect(log.slice(1).map(r => r.anim)).toEqual(Array(4).fill('vt-fade-in-rise'));
+    });
+
+    // Chrome takes the new page's first picture at its first render. Both apps fill in the header's name and the Dashboard
+    // from their startup, which used to run after that, so the fade ended on "No Leagues" / "No Drafts" and an empty
+    // shell. A visit from another page loads the app render-blocking (head script in index.html, lineup/index.html).
+    test('the new page\'s first picture already has its league and draft', async ({ page }) => {
+        const state = await preparePage(page);
+        await page.goto('/lineup/');
+        await seedMls(page);
+        await recordReveals(page);
+        await page.goto('/');
+        await page.waitForLoadState('networkidle');
+        await page.locator('a[href="./lineup/"]').first().evaluate(a => a.click());
+        await page.waitForURL('**/lineup/');
+        await page.waitForLoadState('networkidle');
+        await backTo(page, '/');
+        const log = await reveals(page);
+        const at = (path) => log.filter(r => r.path === path && r.vt).pop();
+        expect(at('/lineup/')?.label).toBe('Fixture League');
+        expect(at('/')?.label).toBe('Main Draft');
+    });
+
+    test('a direct visit still starts as before (nothing render-blocking)', async ({ page }) => {
+        await preparePage(page);
+        await page.goto('/lineup/');
+        await page.waitForLoadState('networkidle');
+        expect(await page.evaluate(() => window.__vtEarly)).toBeUndefined();
+        expect(await page.locator('script[blocking="render"]').count()).toBe(0);
     });
 
     test('with Reduce Motion no transition starts', async ({ page }) => {

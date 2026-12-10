@@ -1975,43 +1975,37 @@ workflow: `mls-league-guide` parts; `mls-league-lineup`, `-scoreboard` ("vs Riva
 
 ## S18 — Draft switch and page-to-page transitions
 
-**User-visible effect.** (1) Moving between `/`, `/lineup/` and `/t-score/` (menu, logos, "My Lineup Strategist" links,
-Back) fades: the old page out, the new one in with an 8px rise ("soft + rise", 300 ms, over the page navy), header
-and all. Chrome 126+ and Safari 18.2+; other browsers load the page as before; Reduce Motion: no transition.
-(2) Choosing another draft in Draft Strategist's header drop-down changes the screen at once and the draft's name
-rolls up, like a league switch. Switches from code (init, import, new draft, Sleeper sync) don't roll.
-(3) The tracker's pick badge / Live Sync / Reset Picks row wraps at 320px (it was 331px wide).
+**User-visible effect.** (1) Moving between `/`, `/lineup/` and `/t-score/` (menu, logos, links, Back) fades: the old page
+out, the new one in with an 8px rise (300 ms, over the page navy), header and all. Chrome 126+, Safari 18.2+; others load
+as before; Reduce Motion: none. (2) Choosing another draft in Draft Strategist's header drop-down changes the screen at
+once and the name rolls up, like a league switch; switches from code don't roll. (3) The tracker's Pick / Live Sync /
+Reset Picks row wraps at 320px (it was 331px wide). (4) The new page's first picture already has its league / draft
+name and Dashboard (below), at the cost of the new page appearing about 0.5 s later.
 
-**Owner's decisions (asked with a side-by-side recording of A fade / B fade with the header held still / C slide).**
-Page style: A, the desktop-tab fade at every width. Header: fades with the page. Draft switch: instant content + name
-roll, like F22's league switch (not a fade).
+**Owner's decisions** (from a side-by-side recording): the desktop-tab fade at every width; header fades with the page;
+draft switch = instant content + name roll (F22), not a fade. Ask (3) was already done by M2, and F22 had removed
+S16's league fade, so the draft switch copies F22: `switchDraftProfile(id, { animate })` calls `rollText`; only the
+drop-down's change action passes it.
 
-**Where the card was stale.** Its ask (3), the draft drop-down's header treatment, was already done by M2 (label,
-no 130px cap). F22 had removed S16's league fade (a view transition swallowed quick taps), so the draft switch copies
-F22, not S16: no view transition, `rollText` on `#draftProfileLabel`; `switchDraftProfile(id, { animate })`, passed
-only by the `switchDraftProfile` change action in js/mds/main.js.
+**What changed.** The three pages' heads: an inline `<style>` with `@view-transition { navigation: auto; }` (inside
+no-preference). `css/base.css`: the fade on `::view-transition-*(root)` for `html:not([data-vt])`, reusing `--vt-fade-ms`
+and the S16 keyframes. `css/mds.css`: the wrap. `js/mds/state.js`/`main.js`: the roll. CACHE_NAME v2.10.59.
 
-**What changed.** `index.html`, `lineup/index.html`, `t-score/index.html`: an inline `<style>` with
-`@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }`. `css/base.css` ("VIEW
-TRANSITIONS"): the fade on `::view-transition-old/new(root)` for `html:not([data-vt])` (in-page transitions always set
-`data-vt`), reusing `--vt-fade-ms`, `vt-fade-out`, `vt-fade-in-rise`; no new literals. `css/mds.css`: the wrap.
-`js/mds/state.js`, `js/mds/main.js`: the roll. `sw.js`: CACHE_NAME v2.10.59. CHANGELOG under both apps.
+**Found: the opt-in must be inline.** In `css/base.css` it never started a transition in headless Chromium 158 (0 of 6
+per route; "opt-in disabled"); inline: 6 of 6. Cause not found. **Not checked in a GPU-backed Chrome or Safari: please
+try the pages on your phone.**
 
-**Found: the opt-in must be inline.** With the rule in css/base.css, headless Chromium 158 never started a transition
-into any of the three pages (0 of 6 per route; "ViewTransition opt-in disabled"); minimal pages worked, any module script
-made it flaky, `<link rel="expect">` didn't help. The same rule in an inline `<style>` in each head: 6 of 6. Cause not
-found. **Not checked in a GPU-backed Chrome or Safari: please try the pages on your phone.**
+**The first picture** (you said it looked off). Chrome takes it at first render, but both apps filled in the header and
+Dashboard later (MLS at `load`): the fade ended on "No Leagues" and an empty Dashboard (MDS: "No Drafts"). `index.html`
+and `lineup/index.html` have a head script that, when `navigation.activation` says the visit came from another page of
+the site (not a reload or first visit; motion allowed), loads the app as a render-blocking module; MLS also starts at
+once (`__vtEarly`, end of `js/mls/main.js`). Cost: about 0.5 s (1 s at 4x CPU, measured with the service worker, no
+data) with the old page showing; direct visits unchanged. To drop it, delete the two head scripts. T-Score's data is
+network-fed, not waited for. Service worker: routes animate from the precache, offline navigation loads, a new
+CACHE_NAME breaks nothing. See docs/TESTING.md, "Page changes".
 
-**Checked.** With the service worker controlling the page, every route animates from the precache and an offline
-navigation still loads; a new `CACHE_NAME` breaks nothing (the first change from an old cached page, without the opt-in,
-is a plain load). Each page's header and first tab are in its HTML, so no empty first picture; Lineup Strategist's
-Dashboard is built by its init, so a returning user may see Setup in the new page's first picture. Not measured; no
-`expect` link (it would delay every first paint).
-
-**Tests.** `mds-draft-switch.spec.mjs` (new: own switch rolls, no view transition; code switch starts nothing; Reduce
-Motion). `view-transitions.spec.mjs`: `/` → `/lineup/` → `/t-score/` and back with a `pagereveal` listener
-(`viewTransition` set and the new picture's animation is `vt-fade-in-rise`; null with Reduce Motion); every tab of `/`
-(with rankings and picks) and `/t-score/` fits 320px and 390px (mobile emulation).
-
-**Screenshots.** Expected identical (each loads its page directly; the wrap doesn't trigger at 390px); none re-taken. Full
-suite not run yet (once, when the pull request is asked for). **Left over:** a check in real Chrome / Safari.
+**Tests.** `mds-draft-switch.spec.mjs` (own switch rolls; code switch starts nothing; Reduce Motion).
+`view-transitions.spec.mjs`: `pagereveal` over `/` → `/lineup/` → `/t-score/` and back (set, animation name, null with
+Reduce Motion); the first picture has its names; a direct visit isn't blocking; every tab of all three pages fits 320
+and 390px. Screenshots expected identical, none re-taken; full suite not run yet. **Left over:** a real Chrome / Safari
+check.
