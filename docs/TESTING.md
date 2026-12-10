@@ -129,6 +129,19 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   `shot()` call it; call it yourself before reading the DOM synchronously (an `evaluate`, not an auto-waiting
   `expect`) after a tap or key that switches. Don't turn transitions off for a spec to get around it.
   `view-transitions.spec.mjs` covers the transitions themselves.
+- **Page changes** (improvements S18): `/`, `/lineup/` and `/t-score/` fade into each other (cross-document view
+  transitions). Three things to keep: (1) the opt-in, `@view-transition { navigation: auto; }`, is an **inline
+  `<style>` in each page's head**, not in `css/base.css`: in Chromium a stylesheet's opt-in was lost on pages that load
+  module scripts (no transition ever started), an inline one is kept. (2) Chrome takes the new page's first picture
+  at its first render, but the apps fill in the header's name and the Dashboard from their startup (MLS at `load`,
+  MDS at DOMContentLoaded). So a head script on `index.html` and `lineup/index.html` loads the app as a
+  render-blocking module when `navigation.activation` says the visit came from another page of the site (not a reload,
+  not a first visit, motion allowed); MLS also sets `__vtEarly`, which runs its startup as soon as `main.js` has
+  loaded (`js/mls/main.js`, last lines). That costs about 0.5 s (1 s at a 4x slowdown) before the new page appears,
+  with the old one still showing; direct visits start as before. T-Score's data comes from the network and isn't
+  waited for. (3) Specs read the transition from a `pagereveal` listener added by an init script
+  (`viewTransition` is null without motion or without the opt-in); see `view-transitions.spec.mjs`, "Between the three
+  pages". A page wider than the screen aborts the transition on phones: every page's tabs are checked at 320 and 390px.
 - **Unit tests** (`tests/unit/`) import app modules by relative path. MLS modules that pull in the whole page can
   be loaded with the resolve-hook stubs in `tests/unit/helpers/playersEnv.mjs` (LOG 9C).
 - **Another week on the Scoreboard** (improvements S21, S28): the Scoreboard's arrows (‹ Week 7 Recap ›) step back to

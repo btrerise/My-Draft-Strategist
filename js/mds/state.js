@@ -8,6 +8,7 @@ import { renderBoard } from './tracker.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { toggleAutoSync } from './main.js';
 import { showToast } from '../shared/ui/toast.js';
+import { rollText } from '../shared/ui/viewTransition.js';
 
     // --- STATE MANAGEMENT ---
     export const State = {
@@ -127,8 +128,12 @@ import { showToast } from '../shared/ui/toast.js';
         if (label) label.textContent = opt ? opt.textContent : '';
     }
 
-    export const switchDraftProfile = function(draftId) {
+    // `animate`: a switch you make yourself (the header's drop-down): the content changes at once and the header's name
+    // rolls up, as in a league switch (improvements F22, S18). Code that switches (init, imports, a new draft, Sleeper
+    // sync) passes nothing and doesn't roll.
+    export const switchDraftProfile = function(draftId, { animate = false } = {}) {
         if (!draftId) return;
+        const oldName = document.getElementById('draftProfileLabel')?.textContent ?? '';
         State.activeDraftId = draftId;
         localStorage.setItem(KEYS.mds.activeDraftId, State.activeDraftId);
 
@@ -154,6 +159,7 @@ import { showToast } from '../shared/ui/toast.js';
 
         refreshDraftDropdown();
         renderBoard();
+        if (animate) rollText(document.getElementById('draftProfileLabel'), oldName);
     };
 
     export const draftPlayer = function(id, isMine) {

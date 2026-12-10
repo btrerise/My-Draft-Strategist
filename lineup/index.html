@@ -26,6 +26,32 @@
          (.xlsx upload only) load on first use instead - see loadScriptOnce in js/shared/ui/scriptLoader.js. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" defer></script>
 
+    <!-- Page changes between /, /lineup/ and /t-score/ are view transitions (improvements S18; styled in css/base.css,
+         "VIEW TRANSITIONS"). The opt-in is inline, not in base.css: in Chromium a stylesheet's @view-transition was lost
+         on pages that load module scripts (the transition never started), an inline one is kept. Same line on all three
+         pages; Reduce Motion: not opted in. -->
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+    <!-- The first picture of a page change (improvements S18). Chrome takes the new page's picture at its first render,
+         and this page builds the Dashboard and fills the header in window.onload (js/mls/init.js), long after: the
+         fade ended on "No Leagues" and an empty Dashboard. So when the visit comes from another page of this site
+         (a link or Back / Forward, and motion is allowed), the app is loaded as a render-blocking script and its startup runs as soon as it
+         has loaded (js/mls/main.js, __vtEarly). Other visits start as before. Chrome only; elsewhere the script
+         just loads (without blocking). -->
+    <script>
+        (function () {
+            // Only when this page was reached from another page of this site, by a link or Back / Forward (not a reload,
+            // not a first visit): the Navigation API says which (Chrome, which is also where the transition and the
+            // blocking attribute are).
+            var a = window.navigation && navigation.activation;
+            if (!a || !a.from || a.navigationType === 'reload' || a.from.url.indexOf(location.origin + '/') !== 0) return;
+            if (!matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+            window.__vtEarly = true;
+            var early = document.createElement('script');
+            early.type = 'module'; early.async = true; early.src = '../js/mls/main.js';
+            early.setAttribute('blocking', 'render');
+            document.head.appendChild(early);
+        })();
+    </script>
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/mls.css">
     <!-- Link previews (improvements K3): a 1200x630 PNG drawn by tests/tools/og-images.mjs; the version in its name

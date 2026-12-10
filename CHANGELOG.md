@@ -15,6 +15,16 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Moving between the three pages fades instead of flashing.** Going from Draft Strategist to Lineup Strategist or
+  T-Score, or back (the menu, the logos, the "My Lineup Strategist" links, Back), now fades the old page out and the new
+  one in with a small rise, at the same speed as a tab change, and the new page already shows your draft's name. In
+  Chrome the new page appears about half a second after the tap. Browsers that can't do it (older Safari and Firefox)
+  load the page as before; with Reduce Motion nothing moves.
+- **Switching drafts rolls the name.** Choosing another draft in the header's drop-down changes the screen at once and the
+  draft's name rolls up in the header, as a league switch does in Lineup Strategist.
+- **The tracker fits a 320px phone.** Pick, Live Sync and Reset Picks were wider than the screen; on the narrowest
+  phones the space between them now closes up.
+
 - **The Guide has a table of contents.** A list of the Guide's sections at the top, each tapping to its section (focus
   moves to its heading), and a "Back to contents" link after each section (on a phone the list shows six rows, with "Show all" for the rest; on a tablet it is two columns). On a computer the list stays beside the Guide
   and marks the section you're reading. A section has its own address (for example `#guide-the-tracker`), so you can share it
@@ -249,6 +259,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 ## Lineup Strategist
 
 ### Unreleased
+
+- **Moving between the three pages fades instead of flashing.** Going from Lineup Strategist to Draft Strategist or
+  T-Score, or back (the menu, the logos, Back), now fades the old page out and the new one in with a small rise, at the
+  same speed as a tab change, and the new page already shows your league and its Dashboard. In Chrome the new page
+  appears about half a second after the tap. Browsers that can't do it (older Safari and Firefox) load the page as
+  before; with Reduce Motion nothing moves.
 
 - **Questionable starters count at 71% in the Simulator.** A starter listed Questionable now plays in 71% of simulated
   weeks (else he scores 0), and a Doubtful one in 7% (the share of players with those listings on the final injury

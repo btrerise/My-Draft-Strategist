@@ -2858,6 +2858,19 @@ button.pos-filter {
     html[data-vt="tab"]::view-transition-old(root) { animation-name: vt-fade-out; }
     html[data-vt="tab"]::view-transition-new(root) { animation-name: vt-fade-in-rise; }
 
+    /* Going between the three pages (/, /lineup/, /t-score/; improvements S18): a same-site page change is a view
+       transition too, in browsers with cross-document view transitions (Chrome 126+, Safari 18.2+; others load the
+       page as before; the opt-in itself is an inline <style> in each page's head, see index.html). The same "soft +
+       rise" fade as the tabs, at every width, header and all (owner's choices): the three headers differ, so one held
+       still would look broken. In-page transitions always set data-vt, so these
+       rules apply only to page changes. Reduce Motion: this whole block is skipped. */
+    html:not([data-vt])::view-transition { background: var(--bg-color); }
+    html:not([data-vt])::view-transition-group(root),
+    html:not([data-vt])::view-transition-old(root),
+    html:not([data-vt])::view-transition-new(root) { animation-duration: var(--vt-fade-ms); animation-timing-function: var(--vt-fade-ease); }
+    html:not([data-vt])::view-transition-old(root) { animation-name: vt-fade-out; }
+    html:not([data-vt])::view-transition-new(root) { animation-name: vt-fade-in-rise; }
+
 
     /* League Command Center cards (js/mls/render/leagueCards.js names each one while a "cards" transition runs):
        a card that folds or unfolds changes height in place, and the cards below or around it move to their new
