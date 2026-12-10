@@ -1,0 +1,104 @@
+// A page left open across the NFL week change (improvements F24, js/mls/week/weekWatch.js): hidden for an hour or more,
+// then visible, and Sleeper says the week moved: the page runs what a load runs. Same week: nothing is redrawn or re-read.
+import { test, expect } from '@playwright/test';
+import { openApp, expectClean, showTab, seedMls, callApp } from './helpers.mjs';
+
+const NFL = /sleeper\.app\/v1\/state\/nfl$/;
+const HOUR = 60 * 60 * 1000;
+const T0 = new Date('2026-09-22T03:00:00Z').getTime(); // helpers' fixed "now" is replaced below
+
+async function open(page, week) {
+    const seen = { state: 0, week };
+    const state = await openApp(page, '/lineup/', {
+        beforeGoto: async (p) => {
+            await p.route(NFL, route => {
+                seen.state++;
+                route.fulfill({ json: { week: seen.week, display_week: seen.week, season: '2026', league_season: '2026', season_type: 'regular' } });
+            });
+        },
+    });
+    await expect.poll(() => page.evaluate(async () => (await import('/js/mls/state.js')).State.currentNflWeek)).toBe(week);
+    return { state, seen };
+}
+const weekNow = (page) => page.evaluate(async () => (await import('/js/mls/state.js')).State.currentNflWeek);
+const setVisibility = (page, visibility) => page.evaluate((v) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+    document.dispatchEvent(new Event('visibilitychange'));
+}, visibility);
+const at = (page, ms) => page.clock.setFixedTime(new Date(ms));
+
+test.describe('A page left open across the week change', () => {
+    test('hidden an hour or more, then visible: the new week is loaded', async ({ page }) => {
+        const { state, seen } = await open(page, 2);
+        await seedMls(page);
+        await at(page, T0);
+        await setVisibility(page, 'hidden');
+        seen.week = 3; // Sleeper's week moves while the page is away
+        await at(page, T0 + 20 * HOUR);
+        const before = seen.state;
+        await setVisibility(page, 'visible');
+        await expect.poll(() => weekNow(page)).toBe(3);
+        expect(seen.state - before).toBe(2); // the check, then what a load runs
+        // (No expectClean: the fixtures have no week-3 projections, so that fetch logs an error.)
+        void state;
+    });
+
+    test('same week: one look at Sleeper, nothing redrawn', async ({ page }) => {
+        const { state, seen } = await open(page, 2);
+        await at(page, T0);
+        await page.evaluate(() => { window.__redraws = 0; new MutationObserver(() => window.__redraws++).observe(document.body, { childList: true, subtree: true, characterData: true }); });
+        await setVisibility(page, 'hidden');
+        await at(page, T0 + 3 * HOUR);
+        const before = seen.state;
+        await setVisibility(page, 'visible');
+        await expect.poll(() => seen.state - before).toBe(1);
+        await page.waitForTimeout(300);
+        expect(seen.state - before).toBe(1);
+        expect(await weekNow(page)).toBe(2);
+        expect(await page.evaluate(() => window.__redraws)).toBe(0);
+        await expectClean(page, state);
+    });
+
+    test('away under an hour: no check at all', async ({ page }) => {
+        const { seen } = await open(page, 2);
+        await at(page, T0);
+        await setVisibility(page, 'hidden');
+        seen.week = 3;
+        await at(page, T0 + 50 * 60 * 1000);
+        const before = seen.state;
+        await setVisibility(page, 'visible');
+        await page.waitForTimeout(300);
+        expect(seen.state).toBe(before);
+        expect(await weekNow(page)).toBe(2);
+    });
+
+    test('Sleeper unreachable: the page stays on its week, quietly', async ({ page }) => {
+        const { seen } = await open(page, 2);
+        await page.unroute(NFL);
+        await page.route(NFL, route => route.fulfill({ status: 503, body: '' }));
+        await at(page, T0);
+        await setVisibility(page, 'hidden');
+        await at(page, T0 + 5 * HOUR);
+        await setVisibility(page, 'visible');
+        await page.waitForTimeout(300);
+        expect(await weekNow(page)).toBe(2);
+        void seen;
+    });
+
+    test('a trade in progress waits until you leave it', async ({ page }) => {
+        const { seen } = await open(page, 2);
+        await seedMls(page);
+        await showTab(page, 'scout');
+        await callApp(page, 'setTradePlayers', 'give', ['Justin Jefferson']);
+        await at(page, T0);
+        await setVisibility(page, 'hidden');
+        seen.week = 3;
+        await at(page, T0 + 20 * HOUR);
+        await setVisibility(page, 'visible');
+        await page.waitForTimeout(500);
+        expect(await weekNow(page)).toBe(2); // held: a trade is open
+        await showTab(page, 'lineup');
+        await page.locator('body').click({ position: { x: 5, y: 5 } });
+        await expect.poll(() => weekNow(page)).toBe(3);
+    });
+});

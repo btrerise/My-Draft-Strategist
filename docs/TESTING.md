@@ -489,10 +489,6 @@ The card named does the item in its own session; remove the line when it's done.
   alerts (N5–N7). Research first: what goes in it, where the bell sits on phones (the header row is full), how its
   badge relates to M10's nav badges, and its storage (`keys.js`). Until then alerts use notify.js's card, which goes
   12 seconds after you're back on the page.
-- A `/lineup/` left open across weeks keeps last week's NFL week and kickoffs until it's reloaded, so after Monday night
-  the alert has no window to check until the next visit or reload. Re-reading the week while open would mean calling
-  `refreshCurrentNflWeek` (js/mls/state.js) on a timer, which also clears locks and redraws: the owner limited the alert
-  to one refresh per window, so ask first.
 
 **Speed (improvements S17, details in docs/improvements/performance.md)**
 - T-Score blocks the main thread for about 1.1 s on every load (Total Blocking Time 1,102 ms on a 4x-slowed CPU, cached

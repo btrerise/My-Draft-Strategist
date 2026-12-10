@@ -250,6 +250,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A page left open picks up the new NFL week.** When you come back to Lineup Strategist after it was hidden for an hour
+  or more (a tab left open over Monday night, a phone locked for a day) and Sleeper has moved to a new week, it switches as
+  a reload would: the week, kickoffs, byes and locks, and the alert's schedule. Nothing changes if it's still the same
+  week. If you're in the middle of a trade or a Simulator run, it waits until you're done.
+
 - **Questionable starters count at 71% in the Simulator.** A starter listed Questionable now plays in 71% of simulated
   weeks (else he scores 0), and a Doubtful one in 7% (the share of players with those listings on the final injury
   report who played, 2016-2025), until his game starts or Sleeper drops his projection. Before, Questionable counted as

@@ -19,6 +19,7 @@ import { syncEarlyFromScheduleToggles } from './lineup/earlyGames.js';
 import { applySimSettingsToUI, applyTradeSettingsToUI, applyMarketSettingsToUI } from './settings.js';
 import { applyRecapLinesToUI } from './week/recapLines.js';
 import { checkForDraftStrategistHandoff, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts } from './main.js';
+import { initWeekWatch } from './week/weekWatch.js';
 import { KEYS, RETIRED_KEYS } from '../shared/storage/keys.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { guideSectionFromHash } from '../shared/ui/guideToc.js';
@@ -230,6 +231,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         // only once the page has painted (owner's choice, improvements S17): on a first visit their ~22 KB and two new
         // connections were competing with the stylesheets and the logo on a slow phone.
         afterFirstPaint(refreshCurrentNflWeek);
+        // A page left open across the week change picks up the new week when you come back (improvements F24).
+        initWeekWatch();
         if (typeof renderSyncLogs === 'function') renderSyncLogs();
 
         if (State.leagues.length > 0 && !State.activeLeagueId) {
