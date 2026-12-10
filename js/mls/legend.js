@@ -136,6 +136,8 @@ const GROUPS = [
         [irSlotBadgeMarkup('', SAMPLE),
             MEANING.irSlot],
         [`<span class="badge badge-rookie">R</span>`, 'A rookie.'],
+        [`<span class="badge sim-play-tag">Q 71%</span><span class="badge sim-play-tag">D 7%</span>`,
+            'In the Matchup Simulator: a starter listed Questionable counts as playing in 71% of simulated weeks, and one listed Doubtful in 7% (the share of players with those final-report listings who played, 2016-2025); otherwise he scores 0. This lowers your chance until his game starts or Sleeper drops his projection. The same goes for This week\'s chances and the playoff chances.'],
         [dropBadgeMarkup(1, '', '', SAMPLE),
             'On the Roster tab: your three most droppable players, Drop 1 first, by his rank at his position (ROS, or your dynasty rankings), your depth and Power Rankings place there, and upside (trending adds, tier, a rookie, a big week, age in dynasty). Never on IR, taxi or a player you locked. Tap it for why. Auto-Find\'s Whole Roster drop candidate is the same pick.'],
         [sleeperLineupBadgeMarkup(false) + sleeperLineupBadgeMarkup(true),

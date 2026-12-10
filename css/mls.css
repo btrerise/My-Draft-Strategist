@@ -666,6 +666,21 @@ button.close-chip {
     color: #fbbf24 !important;
 }
 
+.sim-play-note {
+    color: #fbbf24 !important;
+}
+
+/* Q/D chance-to-play tag on a Simulator row (improvements Q4b): amber like the other "estimate" notes. */
+.sim-play-tag {
+    background: rgba(251, 191, 36, 0.12);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    padding: 1px 4px;
+    font-size: 0.65rem;
+    font-weight: bold;
+    margin-left: 4px;
+}
+
 .sim-lineup-note {
     color: #93c5fd !important;
 }

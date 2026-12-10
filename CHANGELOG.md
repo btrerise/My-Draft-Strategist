@@ -250,6 +250,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Questionable starters count at 71% in the Simulator.** A starter listed Questionable now plays in 71% of simulated
+  weeks (else he scores 0), and a Doubtful one in 7% (the share of players with those listings on the final injury
+  report who played, 2016-2025), until his game starts or Sleeper drops his projection. Before, Questionable counted as
+  certain to play and Doubtful was left out. The chance reads lower, truer, from Wednesday to Sunday morning; the results
+  say "1 Questionable player counted at 71%" under it and tag the player's row (Q 71%, explained in the Guide's badge
+  list). This week's chances on the Dashboard and the playoff chances count them the same way. Out and IR stay left out.
 - **Clinch Watch.** In the last two weeks of the regular season, a new Scoreboard section lists each league where a
   playoff spot (or, once that's safe, the bye) is still open: what has to happen, one line per result ("Lose: you're in if
   Gridiron Gang loses."), with any points-for gaps on one line, your chance if you win and if you lose, and up to two other games to root for

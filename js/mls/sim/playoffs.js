@@ -141,14 +141,17 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
             // The cap (Q4a, owner's choice): the LIVE_DRAWN widest spreads drawn one by one, the rest folded into one
             // normal (their means, and their spreads with any stack links among them). Many players left add up to a
             // near-normal total anyway, so only the late week's last few need their own skewed draws.
-            const all = (d.draws || []).map(x => ({ ...scoreShape(x), stack: Number.isInteger(x.stack) ? x.stack : -1 }));
+            const all = (d.draws || []).map(x => ({ ...scoreShape(x), stack: Number.isInteger(x.stack) ? x.stack : -1, play: x.playP > 0 && x.playP < 1 ? x.playP : 1 }));
             const order = all.map((x, k) => k).sort((p, q) => (all[q].stdDev || 0) - (all[p].stdDev || 0));
             const list = order.slice(0, LIVE_DRAWN).map(k => all[k]);
             const rest = order.slice(LIVE_DRAWN).map(k => all[k]);
             let restMean = 0, restVar = 0;
             rest.forEach((x, k) => {
-                restMean += x.kind === 'fixed' ? x.value : x.mean;
-                const sx = x.kind === 'fixed' ? 0 : x.stdDev;
+                // A Questionable / Doubtful player (Q4b) in the folded part: plays with his chance, else 0, so his mean is
+                // play * mean and his variance play * (sd^2 + mean^2) - (play * mean)^2.
+                const m = x.kind === 'fixed' ? x.value : x.mean, pl = x.play;
+                restMean += pl * m;
+                const sx = x.kind === 'fixed' ? 0 : (pl < 1 ? Math.sqrt(pl * (x.stdDev * x.stdDev + m * m) - pl * pl * m * m) : x.stdDev);
                 restVar += sx * sx;
                 for (let m = k + 1; m < rest.length; m++) if (x.stack >= 0 && rest[m].stack === x.stack) restVar += 2 * rho * sx * (rest[m].stdDev || 0);
             });
@@ -160,6 +163,7 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
                 floor: Float64Array.from(list, x => (x.kind === 'fixed' ? -Infinity : x.floor)),
                 skew: Uint8Array.from(list, x => (x.kind === 'exgauss' ? 1 : 0)),
                 stack: Int32Array.from(list, x => x.stack),
+                play: Float64Array.from(list, x => x.play),
                 shared: new Float64Array(Math.max(0, Number(d.stacks) || 0)),
                 a: Math.sqrt(rho), b: Math.sqrt(1 - rho),
             };
@@ -175,6 +179,7 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
             let z = sk >= 0 ? L.a * L.shared[sk] + L.b * normal() : normal();
             if (L.skew[k]) z = SKEW_A * z + SKEW_SHARE * (-Math.log(1 - random()) - 1);
             const x = L.mean[k] + L.sd[k] * z;
+            if (L.play[k] < 1 && random() >= L.play[k]) continue; // Q4b: he doesn't play this run
             t += x > L.floor[k] ? x : L.floor[k];
         }
         return t;

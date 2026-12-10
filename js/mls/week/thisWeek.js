@@ -41,6 +41,7 @@ import { playerHeadshotHTML } from '../lineup/headshots.js';
 import { buildRootFor, kickoffOrder, sideOrder, starterIdsOf } from './rootFor.js';
 import { attachPlayerAutocomplete } from '../players.js';
 import { matchupWinChances, remainingProfiles } from '../sim/winChance.js';
+import { playChance } from '../sim/stats.js';
 import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, simulateWindow, twoPlayerTable } from './lastWindow.js';
 import { leagueScoring, sameSwings, windowStatLines } from './optimalLines.js';
 import { RECAP_SCALES, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
@@ -334,6 +335,8 @@ function playerInfo(id, entry, ctx) {
         gameState: team && ctx.games[team] ? ctx.games[team].state : null,
         onBye: !!team && ctx.week != null && getByeWeek(team, ctx.season) === ctx.week,
         out: isExcludedFromSimulation(p),
+        // Questionable / Doubtful until settled (improvements Q4b): his chance to play, 1 when it doesn't apply.
+        playP: playChance(getShortInjuryStatus(p), { projected: typeof proj === 'number' ? proj : null, kickedOff: !!team && kickedOff(ctx, team) }),
         // For the win chance, the Simulator's rule: his points so far once his game has kicked off, plus the rest of
         // his game while it's still being played (shareLeft, sim/stats.js).
         actual: typeof pts === 'number' && kickedOff(ctx, team) ? pts : null,
@@ -460,7 +463,7 @@ export function refreshThisWeek({ force = false } = {}) {
 
 // One side's players as the Simulator takes them. On a bye: left out like Out (no projection, so he'd count at his season
 // average; Sunday live check).
-const simPlayers = (side) => side.starters.map(p => ({ id: p.id, pos: p.pos, team: p.team, actual: p.actual, shareLeft: p.shareLeft, projected: p.projected, excluded: p.out || p.onBye }));
+const simPlayers = (side) => side.starters.map(p => ({ id: p.id, pos: p.pos, team: p.team, actual: p.actual, shareLeft: p.shareLeft, projected: p.projected, playP: p.playP, excluded: (p.out && !(p.playP < 1)) || p.onBye }));
 // The win-chance runs share one worker (sim/winChance.js), so they take turns.
 let simQueue = Promise.resolve();
 const queued = (fn) => (simQueue = simQueue.then(fn, fn));

@@ -75,3 +75,35 @@ test('matchup simulator gives the same results for a fixed seed', async ({ page 
         ties: 0, iterations: 5000, fallbackCount: 1, projectionCount: 0, actualCount: 1 });
     await expectClean(page, state);
 });
+
+// Improvements Q4b: a Questionable starter counts at 71% to play. The results say so under the chance, with a tag on
+// his row, and the chance is lower than with him counted in full.
+test('matchup simulator names Questionable starters counted at 71%', async ({ page }) => {
+    const state = await preparePage(page);
+    await seedSimRandom(page);
+    await page.goto('/lineup/');
+    await page.waitForLoadState('networkidle');
+    const run = (extra) => page.evaluate(async (extra) => {
+        const ui = await import('/js/mls/sim/ui.js');
+        const mk = (name, pos, base, more = {}) => ({
+            name, pos, team: 'KC', weeklyScores: Array.from({ length: 8 }, (_, i) => base + ((i * 7) % 11) - 5),
+            currentSeasonScores: [base], projectedMean: base, ...more,
+        });
+        const mine = [mk('Alpha QB', 'QB', 20), mk('Bravo RB', 'RB', 22, extra), mk('Charlie WR', 'WR', 12)];
+        const theirs = [mk('Echo QB', 'QB', 20), mk('Fox RB', 'RB', 15), mk('Golf WR', 'WR', 14)];
+        ui.runMatchupSimulation(mine, theirs, { currentWeek: 5 });
+        const el = document.getElementById('monte-carlo-results');
+        for (let i = 0; i < 200 && !el.querySelector('.simulation-card'); i++) await new Promise(r => setTimeout(r, 50));
+        return { text: el.textContent.replace(/\s+/g, ' '), tags: [...el.querySelectorAll('.sim-play-tag')].map(t => t.textContent), you: Number(el.querySelector('.legend-you').textContent.match(/([\d.]+)%/)[1]) };
+    }, extra);
+
+    const full = await run({});
+    expect(full.text).not.toContain('counted at');
+    expect(full.tags).toEqual([]);
+
+    const q = await run({ playP: 0.71, injStatus: 'Q' });
+    expect(q.text).toContain('1 Questionable player counted at 71%');
+    expect(q.tags).toEqual(['Q 71%']);
+    expect(q.you).toBeLessThan(full.you - 5);
+    await expectClean(page, state);
+});

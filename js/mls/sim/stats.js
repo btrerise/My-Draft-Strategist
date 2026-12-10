@@ -384,6 +384,24 @@ export function gameShareLeft(status) {
 }
 
 /**
+ * The share of players listed Questionable / Doubtful on the final injury report who then played (improvements Q4b):
+ * about 71% and 7% (Footballguys, 2016-2025 reports; docs/improvements/simulator.md). Until his status is settled a
+ * starter with one of these counts at that chance, else 0 points, in every run (the worker's `playP`).
+ */
+export const PLAY_RATES = { Q: 0.71, D: 0.07 };
+
+/**
+ * The chance a player plays, for the Simulator and the other places a week is simulated (This week's chances, S55's
+ * live week). status: getShortInjuryStatus's code. His status is settled, so he counts in full (1), once his game has
+ * kicked off (his points are real) or once Sleeper has no projection for him (it drops an inactive player's), and
+ * for any other status. Q4b's rule; Out, IR and the like stay out (SIM_EXCLUDE_STATUSES).
+ */
+export function playChance(status, { projected = null, kickedOff = false } = {}) {
+    if (kickedOff || typeof projected !== 'number') return 1;
+    return Object.prototype.hasOwnProperty.call(PLAY_RATES, status) ? PLAY_RATES[status] : 1;
+}
+
+/**
  * The one rule for "can this player be simulated at all" (improvements Q4c), shared by the Simulator (matchup.js,
  * bench and waiver comparisons) and This week's chances (winChance.js). A player counts with game history, or with a
  * projection (a rookie, a call-up, a player back from a lost season: his projection and the fallback spread, which
