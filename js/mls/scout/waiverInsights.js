@@ -3,9 +3,9 @@
 // passes the result to runMatchupSimulation. 3G's second step added the position-lookup call and
 // noCandidates (see docs/refactor/LOG.md); the block's other lines are as they were.
 import { getPlayerWeeklyScoreHistory } from '../../shared/api/sleeperStats.js';
-import { MIN_RELIABLE_GAMES, canSimulate, getPlayerVarianceProfile } from '../sim/stats.js';
+import { MIN_RELIABLE_GAMES, canSimulate, getPlayerVarianceProfile, playChance } from '../sim/stats.js';
 import { State } from '../state.js';
-import { isExcludedFromSimulation } from '../helpers.js';
+import { getShortInjuryStatus, isExcludedFromSimulation } from '../helpers.js';
 import { ensureSleeperPosByName, getCleanNameToIdIndex } from '../players.js';
 import { fantasyPosition } from '../constants.js';
 import { hasKickedOff } from '../lineup/gameInfo.js';
@@ -80,7 +80,8 @@ import { getTopWaiverCandidatesByPosition } from '../trade/waiverValue.js';
 
                         const rawPlayer = playerMap[c.id] || {};
                         const faPos = fantasyPosition(rawPlayer) || c.pos;
-                        const profile = getPlayerVarianceProfile(weeklyScores, { projectedMean });
+                        // A Questionable free agent counts at his chance to play (Q4b); Doubtful and worse are left out above.
+                        const profile = { ...getPlayerVarianceProfile(weeklyScores, { projectedMean }), playP: playChance(getShortInjuryStatus(rawPlayer), { projected: projectedMean }) };
                         const result = compareAgainstWeakestStarter(profile, faPos);
                         if (!result) return;
 

@@ -259,7 +259,7 @@ export const runMatchupSim = async function() {
             .map(s => ({ id: s.player.id, slotType: s.slot.replace(/[0-9]/g, '') }));
 
         const team1ProfilesById = {};
-        team1Players.forEach(p => { team1ProfilesById[p.id] = getPlayerVarianceProfile(p.weeklyScores, { projectedMean: p.projectedMean, actualScore: p.actualScore, shareLeft: p.shareLeft }); });
+        team1Players.forEach(p => { team1ProfilesById[p.id] = { ...getPlayerVarianceProfile(p.weeklyScores, { projectedMean: p.projectedMean, actualScore: p.actualScore, shareLeft: p.shareLeft }), playP: p.playP }; });
 
         // Given a candidate's own variance profile and position, finds the weakest eligible
         // starter they could replace and returns the win probability against that starter --
@@ -273,6 +273,8 @@ export const runMatchupSim = async function() {
         // starter's final (a fixed, zero-variance number) could be flagged as the weakest link
         // and "lose" to a bench player you have no way to put in his place.
         const lockedStarterIds = new Set(team1Players.filter(p => hasKickedOff({ team: p.team })).map(p => p.id));
+        // What a starter is worth in expectation: a Questionable / Doubtful one counts at his chance to play (Q4b).
+        const expected = (prof) => prof.mean * (prof.playP > 0 && prof.playP < 1 ? prof.playP : 1);
         const compareAgainstWeakestStarter = (candidateProfile, candidatePos) => {
             const eligibleStarterIds = starterSlotTypes
                 .filter(s => slotAcceptsPos(s.slotType, candidatePos))
@@ -282,7 +284,7 @@ export const runMatchupSim = async function() {
             if (eligibleStarterIds.length === 0) return null;
 
             const weakestStarterId = eligibleStarterIds.reduce((weakestId, id) =>
-                team1ProfilesById[id].mean < team1ProfilesById[weakestId].mean ? id : weakestId
+                expected(team1ProfilesById[id]) < expected(team1ProfilesById[weakestId]) ? id : weakestId
             );
             const weakestStarter = team1Players.find(p => p.id === weakestStarterId);
             const winPct = getProbabilityBeats(candidateProfile, team1ProfilesById[weakestStarterId]);
@@ -294,7 +296,7 @@ export const runMatchupSim = async function() {
             const benchObjs = toPlayerObjs(benchIds, myEntry, { starters: false });
 
             benchObjs.forEach(benchPlayer => {
-                const benchProfile = getPlayerVarianceProfile(benchPlayer.weeklyScores, { projectedMean: benchPlayer.projectedMean, actualScore: benchPlayer.actualScore, shareLeft: benchPlayer.shareLeft });
+                const benchProfile = { ...getPlayerVarianceProfile(benchPlayer.weeklyScores, { projectedMean: benchPlayer.projectedMean, actualScore: benchPlayer.actualScore, shareLeft: benchPlayer.shareLeft }), playP: benchPlayer.playP };
                 const result = compareAgainstWeakestStarter(benchProfile, benchPlayer.pos);
                 if (!result) return;
 

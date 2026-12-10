@@ -1985,12 +1985,14 @@ chance plus a tag on the row, plus a Guide line; S55's playoff chances follow th
 - `sim/stats.js`: `PLAY_RATES` (the one constant, source in its comment: Footballguys final reports 2016-2025) and
   `playChance(status, { projected, kickedOff })`, 1 unless Q/D with a projection and a game still to come.
 - `sim/worker.js`: a player's `playP` below 1 means he scores 0 in the other runs (his draw is still taken, so stacks
-  line up). Every caller gets it: Simulator (`matchup.js`, starters only; bench and waiver comparisons keep leaving
-  Doubtful out and count Questionable in full, being analytic one-on-one odds), This week's chances (`thisWeek.js`
+  line up). Every caller gets it: Simulator (`matchup.js`, starters only), This week's chances (`thisWeek.js`
   `playerInfo` -> `winChance.js`), and S55's live week (`playoffOdds.js` -> `playoffStrength.js` `liveDraws` ->
   `playoffs.js`; a Questionable player folded into the "rest" normal gets mean p*m, variance p(s^2+m^2)-(pm)^2).
 - Results (`sim/ui.js`): "1 Questionable player counted at 71%" under the chance; a `Q 71%` / `D 7%` tag
   (`.sim-play-tag`) on his row; Guide legend line (`legend.js`).
+- Round 2: `getProbabilityBeats` takes `playP` on either profile (plays with that chance, else 0; a 0-0 ties), so
+  Lineup Insights and Waiver Insights count a Questionable bench player or free agent, and a Questionable or Doubtful
+  starter, at their chances. The weakest starter is picked by mean x chance. Doubtful bench/free agents stay left out.
 - Doubtful with no projection, or Out/IR/etc., stay left out as before. The Final Window is unchanged: it only covers
   players already live, who are settled.
 
@@ -2003,5 +2005,5 @@ expected, S55 draws), a spec in `mls-sim.spec.mjs` (fixture Questionable starter
 (the Guide's badge legend gained a row, so what follows moves), compared main vs branch in this container, to be
 re-taken by CI: `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png`, `phone/mls-league-guide-part5.png`.
 
-**Left over.** Bench/waiver comparisons (analytic `getProbabilityBeats`) don't use `playP`. Rates are league-wide
+**Left over.** Rates are league-wide
 averages, not per player or per practice report (out of scope). The full suite hasn't been run (owner asks for the PR).

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-import { PLAY_RATES, playChance } from '../../js/mls/sim/stats.js';
+import { PLAY_RATES, getProbabilityBeats, playChance } from '../../js/mls/sim/stats.js';
 import { liveDraws } from '../../js/mls/sim/playoffStrength.js';
 
 function seeded(seed = 1) {
@@ -81,5 +81,36 @@ describe("S55's live week", () => {
     test('once his game kicked off he has no playP', () => {
         const d = liveDraws([{ id: 'a', actual: 4, shareLeft: 0.5, projected: 15, playP: 1 }]);
         assert.equal(d.draws[0].playP, undefined);
+    });
+});
+
+describe('getProbabilityBeats with playP', () => {
+    const a = { mean: 15, stdDev: 5 }, b = { mean: 12, stdDev: 4 };
+    const full = getProbabilityBeats(a, b);
+    test('no playP, or 1: the same answer as before', () => {
+        assert.equal(getProbabilityBeats({ ...a, playP: 1 }, b), full);
+    });
+    test('a Questionable bench player is worth less against a starter: about 71% of the full chance', () => {
+        const q = getProbabilityBeats({ ...a, playP: 0.71 }, b);
+        assert.ok(Math.abs(q - 0.71 * full) < 1.5, `${q} should be near ${(0.71 * full).toFixed(1)}`);
+    });
+    test('a Questionable starter makes the bench player likelier to win', () => {
+        const q = getProbabilityBeats(a, { ...b, playP: 0.71 });
+        assert.ok(Math.abs(q - (0.71 * full + 29)) < 1.5, `${q} should be near ${(0.71 * full + 29).toFixed(1)}`);
+    });
+    test('both ways round add to 100', () => {
+        const x = { ...a, playP: 0.71 }, y = { ...b, playP: 0.07 };
+        assert.ok(Math.abs(getProbabilityBeats(x, y) + getProbabilityBeats(y, x) - 100) < 0.2);
+    });
+    test('matches the worker: a simulation of the two with the same chances', () => {
+        const rnd = seeded(9), N = 100000;
+        const norm = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+        let wins = 0;
+        for (let i = 0; i < N; i++) {
+            const sa = rnd() < 0.71 ? Math.max(0, 15 + 5 * norm()) : 0, sb = rnd() < 0.07 ? Math.max(0, 12 + 4 * norm()) : 0;
+            wins += sa > sb ? 1 : (sa === sb ? 0.5 : 0);
+        }
+        // The plain normal draw here against the model's skewed one: a few points of room.
+        assert.ok(Math.abs(getProbabilityBeats({ ...a, playP: 0.71 }, { ...b, playP: 0.07 }) - 100 * wins / N) < 3);
     });
 });

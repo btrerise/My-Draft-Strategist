@@ -330,11 +330,28 @@ function beatsOnGrid(a, b) {
  * curves have no closed-form difference, so this adds it up on a grid (beatsOnGrid), both ways round; the mean of the
  * two keeps P(A > B) + P(B > A) at exactly 100. A player with no spread is one fixed score, answered exactly from the
  * other's CDF.
- * @param {{mean: number, stdDev: number, floorAt?: number}} profileA
- * @param {{mean: number, stdDev: number, floorAt?: number}} profileB
+ * A profile with a `playP` below 1 (Questionable / Doubtful until settled, improvements Q4b) plays with that chance and
+ * otherwise scores 0, as the worker draws him; a 0-0 is a tie.
+ * @param {{mean: number, stdDev: number, floorAt?: number, playP?: number}} profileA
+ * @param {{mean: number, stdDev: number, floorAt?: number, playP?: number}} profileB
  * @returns {number} probability (0-100) that A outscores B
  */
 export function getProbabilityBeats(profileA, profileB) {
+    const pa = chanceOf(profileA), pb = chanceOf(profileB);
+    if (pa === 1 && pb === 1) return Number((beatsPlaying(profileA, profileB) * 100).toFixed(1));
+    const a = scoreShape(profileA), b = scoreShape(profileB);
+    // P(a score beats 0, a tie counting half): his score is above 0, or exactly 0 (the clipped pile at the floor).
+    const overZero = (s) => (s.kind === 'fixed' ? (s.value > 0 ? 1 : (s.value < 0 ? 0 : 0.5)) : 1 - scoreCDF(s, 0) + 0.5 * (scoreCDF(s, 0) - scoreCDF(s, -1e-9)));
+    const p = pa * pb * beatsPlaying(profileA, profileB)
+        + pa * (1 - pb) * overZero(a)
+        + (1 - pa) * pb * (1 - overZero(b))
+        + (1 - pa) * (1 - pb) * 0.5;
+    return Number((p * 100).toFixed(1));
+}
+const chanceOf = (prof) => (prof && prof.playP > 0 && prof.playP < 1 ? prof.playP : 1);
+
+// P(A > B) for two players who both play, 0-1.
+function beatsPlaying(profileA, profileB) {
     const a = scoreShape(profileA), b = scoreShape(profileB);
     let p;
     if (a.kind === 'fixed' && b.kind === 'fixed') {
@@ -346,7 +363,7 @@ export function getProbabilityBeats(profileA, profileB) {
     } else {
         p = (beatsOnGrid(a, b) + 1 - beatsOnGrid(b, a)) / 2;
     }
-    return Number((p * 100).toFixed(1));
+    return p;
 }
 
 // A single game (or even two) can't produce a statistically meaningful standard deviation --
