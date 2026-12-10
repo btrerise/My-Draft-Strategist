@@ -130,6 +130,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S59 | LOG.md | S59 — Clinch Watch: what has to happen for a playoff spot or a bye
 - S18 | LOG.md | S18 — Draft switch and page-to-page transitions
 - Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
+- F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
 
 ## F23 — The flash when tapping things on phones
 
@@ -2045,3 +2046,42 @@ re-taken by CI: `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-pa
 
 **Left over.** Rates are league-wide
 averages, not per player or per practice report (out of scope). The full suite hasn't been run (owner asks for the PR).
+
+## F24 — A Lineup Strategist page left open moves to the new NFL week
+
+From `docs/TESTING.md`'s Open follow-ups (N2; line removed). A `/lineup/` left open across Monday night kept last week's
+NFL week, kickoffs, locks and byes, and the starter alert (N2) had no window to check, until a reload.
+
+**Owner's choices (asked first).** (1) When: the page coming back into view after being hidden an hour or more; no timers
+while away. (2) When the week has moved: switch as a reload would. (3) Something in progress waits until you're done.
+
+**User-visible effect.** Come back to a Lineup Strategist tab left open since last week (hidden 1 hour or more) and, if
+Sleeper's week has moved, the page shows the new week as a reload would: week, kickoffs, byes, locks cleared, the visible
+tab redrawn, the alert's next window planned. Same week: nothing changes. A trade open on the Scout tab or a Simulator
+run in progress holds the switch; it applies after you leave the trade (next tap) or the run's animation ends.
+
+**What changed.**
+- `js/mls/week/weekWatch.js` (new, `initWeekWatch()` from `init.js` after `refreshCurrentNflWeek` is scheduled):
+  `visibilitychange` records when the page was hidden; on return after `AWAY_MS` (1 h) it calls `getNflState()` once;
+  only if `week`, season or the recap week (`recapWeekOf`, from `display_week`) differs from `State` does it call `refreshCurrentNflWeek(answer)`, passing its answer so Sleeper is asked once (so "what a new week clears" is
+  exactly what a load clears: out of scope, unchanged). A held switch is retried 0.4 s after the next click, on the next
+  return to the page, or every 1 s while a Simulator run is under way (`isSimulationRunning`, `sim/ui.js`: from the run's
+  start until its result or error, worker included).
+- A failed or non-ok Sleeper answer is silent; the next return tries again.
+- `state.js` `refreshGameTimes`: when the kickoffs just loaded are for a different week than the last ones, it calls
+  `planStarterAlerts()` (nothing else did, so the alert waited up to 6 h). Not on a first load or same-week refresh, which
+  would re-run a due check. The alert's "No games left this week" line no longer says to reload.
+- `sw.js`: the file precached, `CACHE_NAME` v2.10.62 (main was v2.10.61). CHANGELOG line under Lineup Strategist.
+- Tests: `tests/mls-week-watch.spec.mjs` (fake clock via `page.clock`): hidden 20 h then visible shows week 3 (one
+  check plus a load's read); the alert's line moves from "No games left" to "Next check"; same week: one look, DOM mutation observer sees zero redraws; under an hour: no request;
+  Sleeper 503: stays on its week; trade open: held, applied after leaving the tab and tapping. The switch spec also checks that a lock is cleared.
+
+**Why the recap week counts (checked with the owner).** On Tuesday Sleeper's Match tab shows the finished week and Team the
+new one: `week` has moved, `display_week` hasn't (S34 round 3 measured transactions, not `week`). Comparing only `week`
+would leave a page that switched on Tuesday on last week's recap after Wednesday's move; the Tuesday-then-Wednesday spec
+covers it. Live check Thu 12/10: both 14.
+
+**Left over.** A trade counts as in progress only while the Scout tab is showing (the switch doesn't touch the trade UI, so
+nothing is lost elsewhere). A laptop that sleeps without the tab being marked hidden isn't noticed (would need a timer).
+Ran check-precache, `node --test`, `mls-week-watch`, `mls-starter-alert`, `mls-early-games`, `mls-sim*` (62 passed). Full
+suite not run (owner asks for the PR). No screenshots change.

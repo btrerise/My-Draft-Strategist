@@ -7,7 +7,7 @@ import { getNflState } from '../shared/api/sleeper.js';
 import { ESPN_TEAM_ALIASES } from './constants.js';
 import { gameShareLeft } from './sim/stats.js';
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
-import { clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup } from './main.js';
+import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { showToast } from '../shared/ui/toast.js';
 import { mdsFetch } from '../shared/net.js';
@@ -275,13 +275,20 @@ export function applyLineupSettingsToUI() {
     // called once at start-up, after the page's first paint (init.js, improvements S17), with no loading indicator and no retry, since this only
     // upgrades the lineup optimizer's bye-week awareness -- if it's slow or fails, the app works
     // exactly as it did before this existed.
-    export function refreshCurrentNflWeek() {
-        getNflState()
+    // The week the recap shows from a state answer: Sleeper's display_week while it's a real week no later than `week`
+    // (it stays on last week through Tuesday), else `week`. weekWatch.js compares it, so a page left open sees it move.
+    export const recapWeekOf = (data) => {
+        const shown = data.display_week;
+        return typeof shown === 'number' && shown >= 1 && shown <= data.week ? shown : data.week;
+    };
+
+    // `answer`: a state answer the caller already has (weekWatch.js, F24), so Sleeper isn't asked twice.
+    export function refreshCurrentNflWeek(answer = null) {
+        (answer && typeof answer.week === 'number' ? Promise.resolve(answer) : getNflState())
             .then(data => {
                 if (data && typeof data.week === 'number') {
                     State.currentNflWeek = data.week;
-                    const shown = data.display_week;
-                    State.recapNflWeek = typeof shown === 'number' && shown >= 1 && shown <= data.week ? shown : data.week;
+                    State.recapNflWeek = recapWeekOf(data);
                     State.currentNflSeason = data.league_season || data.season || null;
                     // A new NFL week clears last week's manual locks (improvements S11, round 5).
                     clearLocksForNewWeek(State.currentNflSeason, State.currentNflWeek);
@@ -384,6 +391,7 @@ export function applyLineupSettingsToUI() {
                 const parsed = parseEspnScoreboard(data);
                 if (!parsed) return;
                 const { map, games } = parsed;
+                const weekMoved = State.gameTimesFetchedForWeek != null && State.gameTimesFetchedForWeek !== week;
                 State.gameTimesByTeam = map;
                 State.gamesByTeam = games;
                 State.gameTimesFetchedForWeek = week;
@@ -392,6 +400,9 @@ export function applyLineupSettingsToUI() {
                 try { localStorage.setItem(KEYS.mls.kickoffs, JSON.stringify({ season: State.currentNflSeason, week, times: map })); } catch (e) { /* storage blocked */ }
                 // Early Games fills in from these kickoffs (improvements S50).
                 noteEarlyKickoffs();
+                // A page left open across the week change (F24): the starter alert was waiting on last week's games, so it plans
+                // from this week's kickoffs now (not on a first load or a same-week refresh, which would re-run a due check).
+                if (weekMoved) planStarterAlerts();
 
                 // If the person is already looking at the lineup tab, refresh it so kickoff
                 // badges and FLEX ordering reflect the newly-arrived data without requiring a

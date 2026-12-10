@@ -260,6 +260,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A page left open picks up the new NFL week.** When you come back to Lineup Strategist after it was hidden for an hour
+  or more (a tab left open over Monday night, a phone locked for a day) and Sleeper has moved to a new week, it switches as
+  a reload would: the week, kickoffs, byes and locks, and the starter alert plans from the new week's games. Nothing changes if it's still the same
+  week. If you're in the middle of a trade or a Simulator run, it waits until you're done. The starter alerts line no longer asks you to reload for next week.
+
 - **Moving between the three pages fades instead of flashing.** Going from Lineup Strategist to Draft Strategist or
   T-Score, or back (the menu, the logos, Back), now fades the old page out and the new one in with a small rise, at the
   same speed as a tab change, and the new page already shows your league and its Dashboard. In Chrome the new page
