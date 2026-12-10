@@ -6,7 +6,7 @@
 // Motion or without the API nothing animates and the switch is immediate.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, seedMls, loadMlsRankings, transitionsDone, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, preparePage, expectClean, seedMls, loadMlsRankings, transitionsDone, showTab, showTScoreTab, seedMds, MDS_TABS, TSCORE_TABS, FIXTURE_LEAGUE_ID } from './helpers.mjs';
 
 const SECOND_LEAGUE_ID = '1000000000000000002';
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8'));
@@ -221,8 +221,8 @@ test.describe('Lineup Strategist', () => {
 // PNG row), so a mobile browser widened the page while it showed, and Chrome aborted every transition into it ("invalid
 // state": the viewport changed size between the two pictures). With mobile emulation, each tab fits the screen and
 // switching to it really animates.
-test.describe('Lineup Strategist on a phone (mobile emulation)', () => {
-    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+for (const width of [320, 390]) test.describe(`Lineup Strategist on a ${width}px phone (mobile emulation)`, () => {
+    test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
     test('every tab fits the screen, and switching to it animates instead of being skipped', async ({ page }, info) => {
         test.skip(info.project.name !== 'phone', 'one width is enough: the viewport is set here');
         await page.addInitScript(() => {
@@ -242,6 +242,12 @@ test.describe('Lineup Strategist on a phone (mobile emulation)', () => {
             await page.locator(`.nav-bar .nav-btn[data-target="${tab}"]`).tap();
             await transitionsDone(page);
             await expect(page.locator(`#${tab}Tab`)).toHaveClass(/\bactive\b/);
+            const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
+            expect(widths.page, `${tab} tab is wider than the screen`).toBeLessThanOrEqual(widths.screen);
+        }
+        // The tabs that aren't in the tab bar.
+        for (const tab of ['scoreboard', 'settings', 'guide']) {
+            await showTab(page, tab);
             const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
             expect(widths.page, `${tab} tab is wider than the screen`).toBeLessThanOrEqual(widths.screen);
         }
@@ -276,3 +282,122 @@ test.describe('Draft Strategist', () => {
         await expectClean(page, state);
     });
 });
+
+// Going between the three pages (improvements S18): `@view-transition { navigation: auto; }` in css/base.css, inside
+// no-preference. Each page records its own `pagereveal` event (an init script; the log lives in sessionStorage, which
+// survives the page changes): `event.viewTransition` is set when the browser animates the change, null otherwise.
+const recordReveals = (page) => page.addInitScript(() => {
+    addEventListener('pagereveal', (e) => {
+        const log = JSON.parse(sessionStorage.getItem('__reveals') || '[]');
+        log.push({ path: location.pathname, vt: !!e.viewTransition, anim: '', label: (document.getElementById('headerLeagueLabel') || document.getElementById('draftProfileLabel'))?.textContent ?? null });
+        sessionStorage.setItem('__reveals', JSON.stringify(log));
+        // Once the transition is running: the animation the new page's picture got (css/base.css, "soft + rise").
+        e.viewTransition?.ready.then(() => {
+            log[log.length - 1].anim = getComputedStyle(document.documentElement, '::view-transition-new(root)').animationName;
+            sessionStorage.setItem('__reveals', JSON.stringify(log));
+        }).catch(() => {});
+    });
+});
+const reveals = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('__reveals') || '[]'));
+
+async function walkPages(page) {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await page.locator('a[href="./lineup/"]').first().evaluate(a => a.click());
+    await page.waitForURL('**/lineup/');
+    await page.waitForLoadState('networkidle');
+    await page.locator('a[href="../t-score/"]').first().evaluate(a => a.click());
+    await page.waitForURL('**/t-score/');
+    await page.waitForLoadState('networkidle');
+    await backTo(page, '/lineup/');
+    await backTo(page, '/');
+}
+// The apps push a history entry per tab, so one Back may stay on the page: go back until the path is the one asked for.
+async function backTo(page, path) {
+    for (let i = 0; i < 5 && new URL(page.url()).pathname !== path; i++) {
+        await page.goBack();
+        await page.waitForLoadState('networkidle');
+    }
+    expect(new URL(page.url()).pathname).toBe(path);
+}
+
+test.describe('Between the three pages', () => {
+    test('a page change is a view transition (a plain load only the first time)', async ({ page }) => {
+        await preparePage(page);
+        await recordReveals(page);
+        await walkPages(page);
+        const log = await reveals(page);
+        expect(log.map(r => r.path)).toEqual(['/', '/lineup/', '/t-score/', '/lineup/', '/']);
+        expect(log.map(r => r.vt)).toEqual([false, true, true, true, true]);
+        expect(log.slice(1).map(r => r.anim)).toEqual(Array(4).fill('vt-fade-in-rise'));
+    });
+
+    // Chrome takes the new page's first picture at its first render. Both apps fill in the header's name and the Dashboard
+    // from their startup, which used to run after that, so the fade ended on "No Leagues" / "No Drafts" and an empty
+    // shell. A visit from another page loads the app render-blocking (head script in index.html, lineup/index.html).
+    test('the new page\'s first picture already has its league and draft', async ({ page }) => {
+        const state = await preparePage(page);
+        await page.goto('/lineup/');
+        await seedMls(page);
+        await recordReveals(page);
+        await page.goto('/');
+        await page.waitForLoadState('networkidle');
+        await page.locator('a[href="./lineup/"]').first().evaluate(a => a.click());
+        await page.waitForURL('**/lineup/');
+        await page.waitForLoadState('networkidle');
+        await backTo(page, '/');
+        const log = await reveals(page);
+        const at = (path) => log.filter(r => r.path === path && r.vt).pop();
+        expect(at('/lineup/')?.label).toBe('Fixture League');
+        expect(at('/')?.label).toBe('Main Draft');
+    });
+
+    test('a direct visit still starts as before (nothing render-blocking)', async ({ page }) => {
+        await preparePage(page);
+        await page.goto('/lineup/');
+        await page.waitForLoadState('networkidle');
+        expect(await page.evaluate(() => window.__vtEarly)).toBeUndefined();
+        expect(await page.locator('script[blocking="render"]').count()).toBe(0);
+    });
+
+    test('with Reduce Motion no transition starts', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await preparePage(page);
+        await recordReveals(page);
+        await walkPages(page);
+        const log = await reveals(page);
+        expect(log).toHaveLength(5);
+        expect(log.map(r => r.vt)).toEqual([false, false, false, false, false]);
+    });
+});
+
+// Chrome aborts a transition when the page is wider than the screen (round 5 above), so every tab of / and /t-score/ has
+// to fit a phone as well. 320px is the narrowest phone; 390px a common one.
+for (const width of [320, 390]) {
+    test.describe(`Pages fit a ${width}px phone (mobile emulation)`, () => {
+        test.use({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true });
+        const fits = async (page, what) => {
+            const w = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
+            // The widest things, so a failure says what pushed the page out.
+            const wide = w.page <= w.screen ? [] : await page.evaluate(() => {
+                const edge = document.documentElement.clientWidth;
+                return [...document.querySelectorAll('body *')].filter(e => e.offsetParent && getComputedStyle(e).position !== 'fixed' && e.getBoundingClientRect().right > edge + 0.5)
+                    .slice(0, 5).map(e => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${String(e.className).slice(0, 30)} right=${Math.round(e.getBoundingClientRect().right)}`);
+            });
+            expect(w.page, `${what} is wider than the screen: ${wide.join(', ')}`).toBeLessThanOrEqual(w.screen);
+        };
+        test('Draft Strategist: every tab', async ({ page }, info) => {
+            test.skip(info.project.name !== 'phone', 'the viewport is set here; one project is enough');
+            const state = await openApp(page, '/');
+            await seedMds(page); // rankings and a few picks, so the tabs hold players
+            for (const tab of MDS_TABS) { await showTab(page, tab); await fits(page, `${tab} tab`); }
+            await expectClean(page, state);
+        });
+        test('T-Score: every tab', async ({ page }, info) => {
+            test.skip(info.project.name !== 'phone', 'the viewport is set here; one project is enough');
+            const state = await openApp(page, '/t-score/');
+            for (const tab of TSCORE_TABS) { await showTScoreTab(page, tab); await fits(page, `${tab} tab`); }
+            await expectClean(page, state);
+        });
+    });
+}

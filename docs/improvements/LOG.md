@@ -128,6 +128,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4c | LOG.md | Q4c — Simulator: starters with no game history count at their projection
 - Q4a | LOG.md | Q4a — Simulator: fat-tailed player draws, so late-week 'sure things' are honest
 - S59 | LOG.md | S59 — Clinch Watch: what has to happen for a playoff spot or a bye
+- S18 | LOG.md | S18 — Draft switch and page-to-page transitions
 - Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
 - F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
 
@@ -1974,6 +1975,43 @@ From the owner, 2026-12-08 (before week 14). Proposals: https://claude.ai/artifa
 **Tests.** `unit/clinch.test.mjs`, `mls-clinch-watch.spec.mjs`, one in `mls-final-window.spec.mjs`. Screenshots, re-taken by CI's update-screenshots
 workflow: `mls-league-guide` parts; `mls-league-lineup`, `-scoreboard` ("vs Rival Team").
 
+## S18 — Draft switch and page-to-page transitions
+
+**User-visible effect.** (1) Moving between `/`, `/lineup/` and `/t-score/` (menu, logos, links, Back) fades: the old page
+out, the new one in with an 8px rise (300 ms, over the page navy), header and all. Chrome 126+, Safari 18.2+; others load
+as before; Reduce Motion: none. (2) Choosing another draft in Draft Strategist's header drop-down changes the screen at
+once and the name rolls up, like a league switch; switches from code don't roll. (3) The tracker's Pick / Live Sync /
+Reset Picks row fits 320px (its gap closes up below 352px; it was 16px too wide). (4) The new page's first picture already has its league / draft
+name and Dashboard (below), at the cost of the new page appearing about 0.5 s later.
+
+**Owner's decisions** (from a side-by-side recording): the desktop-tab fade at every width; header fades with the page;
+draft switch = instant content + name roll (F22), not a fade. Ask (3) was already done by M2, and F22 had removed
+S16's league fade, so the draft switch copies F22: `switchDraftProfile(id, { animate })` calls `rollText`; only the
+drop-down's change action passes it.
+
+**What changed.** The three pages' heads: an inline `<style>` with `@view-transition { navigation: auto; }` (inside
+no-preference). `css/base.css`: the fade on `::view-transition-*(root)` for `html:not([data-vt])`, reusing `--vt-fade-ms`
+and the S16 keyframes. `css/mds.css`: the gap. (A first version, `flex-wrap`, put the 100%-wide button on its own line at every width: CI's MDS tracker screenshots caught it.) `js/mds/state.js`/`main.js`: the roll. CACHE_NAME v2.10.59.
+
+**Found: the opt-in must be inline.** In `css/base.css` it never started a transition in headless Chromium 158 (0 of 6
+per route; "opt-in disabled"); inline: 6 of 6. Cause not found. **Not checked in a GPU-backed Chrome or Safari: please
+try the pages on your phone.**
+
+**The first picture** (you said it looked off). Chrome takes it at first render, but both apps filled in the header and
+Dashboard later (MLS at `load`): the fade ended on "No Leagues" and an empty Dashboard (MDS: "No Drafts"). `index.html`
+and `lineup/index.html` have a head script that, when `navigation.activation` says the visit came from another page of
+the site (not a reload or first visit; motion allowed), loads the app as a render-blocking module; MLS also starts at
+once (`__vtEarly`, end of `js/mls/main.js`). Cost: about 0.5 s (1 s at 4x CPU, measured with the service worker, no
+data) with the old page showing; direct visits unchanged. To drop it, delete the two head scripts. T-Score's data is
+network-fed, not waited for. Service worker: routes animate from the precache, offline navigation loads, a new
+CACHE_NAME breaks nothing. See docs/TESTING.md, "Page changes".
+
+**Tests.** `mds-draft-switch.spec.mjs` (own switch rolls; code switch starts nothing; Reduce Motion).
+`view-transitions.spec.mjs`: `pagereveal` over `/` → `/lineup/` → `/t-score/` and back (set, animation name, null with
+Reduce Motion); the first picture has its names; a direct visit isn't blocking; every tab of all three pages fits 320
+and 390px. Screenshots expected identical, none re-taken; full suite not run yet. **Left over:** a real Chrome / Safari
+check.
+
 ## Q4b — Simulator: a Questionable player counts at about 71% to play
 
 From Q4's research (`simulator.md`, card 2). Builds on Q4 (merged), Q4a and Q4c.
@@ -2033,7 +2071,7 @@ run in progress holds the switch; it applies after you leave the trade (next tap
 - `state.js` `refreshGameTimes`: when the kickoffs just loaded are for a different week than the last ones, it calls
   `planStarterAlerts()` (nothing else did, so the alert waited up to 6 h). Not on a first load or same-week refresh, which
   would re-run a due check. The alert's "No games left this week" line no longer says to reload.
-- `sw.js`: the file precached, `CACHE_NAME` v2.10.61 (main was v2.10.60). CHANGELOG line under Lineup Strategist.
+- `sw.js`: the file precached, `CACHE_NAME` v2.10.62 (main was v2.10.61). CHANGELOG line under Lineup Strategist.
 - Tests: `tests/mls-week-watch.spec.mjs` (fake clock via `page.clock`): hidden 20 h then visible shows week 3 (one
   check plus a load's read); the alert's line moves from "No games left" to "Next check"; same week: one look, DOM mutation observer sees zero redraws; under an hour: no request;
   Sleeper 503: stays on its week; trade open: held, applied after leaving the tab and tapping. The switch spec also checks that a lock is cleared.
