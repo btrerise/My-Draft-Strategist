@@ -18,8 +18,8 @@ const close = (actual, expected, eps = 1e-9) =>
 describe('exports', () => {
     test('public surface is unchanged', () => {
         assert.deepEqual(Object.keys(stats).sort(), [
-            'MIN_RELIABLE_GAMES', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
-            'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'scoreCDF',
+            'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
+            'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'playChance', 'scoreCDF',
             'scoreQuantile', 'scoreShape', 'standardNormalCDF'
         ]);
         assert.equal(MIN_RELIABLE_GAMES, 3);

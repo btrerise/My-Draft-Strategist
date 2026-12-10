@@ -121,7 +121,11 @@ function simulateTeamScore(players, stackGroups) {
         const z = sharedShocks[i] !== null
             ? Math.sqrt(QB_STACK_CORRELATION) * sharedShocks[i] + Math.sqrt(1 - QB_STACK_CORRELATION) * randomNormal()
             : randomNormal();
-        total += drawScore(p, z);
+        const score = drawScore(p, z); // drawn either way, so the stack's draws line up whether or not he plays
+        // Questionable / Doubtful (improvements Q4b): p.playP is his chance to play (sim/stats.js playChance); a run
+        // where he doesn't, he scores 0.
+        if (typeof p.playP === 'number' && p.playP < 1 && Math.random() >= p.playP) continue;
+        total += score;
     }
     return total;
 }
