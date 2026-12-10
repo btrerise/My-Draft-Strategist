@@ -26,6 +26,11 @@
          (.xlsx upload only) load on first use instead - see loadScriptOnce in js/shared/ui/scriptLoader.js. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" defer></script>
 
+    <!-- Page changes between /, /lineup/ and /t-score/ are view transitions (improvements S18; styled in css/base.css,
+         "VIEW TRANSITIONS"). The opt-in is inline, not in base.css: in Chromium a stylesheet's @view-transition was lost
+         on pages that load module scripts (the transition never started), an inline one is kept. Same line on all three
+         pages; Reduce Motion: not opted in. -->
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/mls.css">
     <!-- Link previews (improvements K3): a 1200x630 PNG drawn by tests/tools/og-images.mjs; the version in its name

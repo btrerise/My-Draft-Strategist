@@ -92,7 +92,7 @@ const clickActions = {
 };
 
 const changeActions = {
-    switchDraftProfile() { switchDraftProfile(this.value); },
+    switchDraftProfile() { switchDraftProfile(this.value, { animate: true }); },
     toggleWeightSlider() { document.getElementById('weightSliderContainer').style.display = this.checked ? 'block' : 'none'; },
     toggleAutoSync() { toggleAutoSync(this.checked, this); },
     autoSaveSettings() { saveSettings(); },

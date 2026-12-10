@@ -15,6 +15,15 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Moving between the three pages fades instead of flashing.** Going from Draft Strategist to Lineup Strategist or
+  T-Score, or back (the menu, the logos, the "My Lineup Strategist" links, Back), now fades the old page out and the new
+  one in with a small rise, at the same speed as a tab change. Browsers that can't do it (older Safari and Firefox) load
+  the page as before; with Reduce Motion nothing moves.
+- **Switching drafts rolls the name.** Choosing another draft in the header's drop-down changes the screen at once and the
+  draft's name rolls up in the header, as a league switch does in Lineup Strategist.
+- **The tracker fits a 320px phone.** Pick, Live Sync and Reset Picks were 11px wider than the screen; they wrap onto a
+  second line when they don't fit.
+
 - **The Guide has a table of contents.** A list of the Guide's sections at the top, each tapping to its section (focus
   moves to its heading), and a "Back to contents" link after each section (on a phone the list shows six rows, with "Show all" for the rest; on a tablet it is two columns). On a computer the list stays beside the Guide
   and marks the section you're reading. A section has its own address (for example `#guide-the-tracker`), so you can share it
@@ -249,6 +258,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 ## Lineup Strategist
 
 ### Unreleased
+
+- **Moving between the three pages fades instead of flashing.** Going from Lineup Strategist to Draft Strategist or
+  T-Score, or back (the menu, the logos, Back), now fades the old page out and the new one in with a small rise, at the
+  same speed as a tab change. Browsers that can't do it (older Safari and Firefox) load the page as before; with Reduce
+  Motion nothing moves.
 
 - **Clinch Watch.** In the last two weeks of the regular season, a new Scoreboard section lists each league where a
   playoff spot (or, once that's safe, the bye) is still open: what has to happen, one line per result ("Lose: you're in if
