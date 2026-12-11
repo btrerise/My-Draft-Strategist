@@ -2164,5 +2164,10 @@ the device gets the existing "Don't count this device" opt-out and a toast. Umam
 never see it. Tests: `analytics.test.mjs`, `analytics.spec.mjs`. `CACHE_NAME` 2.10.65. Not covered: Lineup Strategist
 devices that synced before this shipped and never retype the name (open the field once, or use `?nocount=1`).
 
+**CI flake fixed.** `mls-starter-alert.spec` ("not again after a reload") failed on CI and on main about 1 run in 6:
+the check could run before Sleeper's NFL week loaded, saving "already alerted" under `null-null`, so the same alert came
+twice after a reload. `runStarterAlertCheck` (`starterAlert.js`) now waits for the week (the planner retries in a minute);
+the spec passed 144/144 over 12 repeats. `CACHE_NAME` 2.10.66.
+
 **Left over.** Screenshots unchanged. Full suite run before the PR: only the
 4 `visual.spec.mjs` cloud-font failures (CI re-checks).
