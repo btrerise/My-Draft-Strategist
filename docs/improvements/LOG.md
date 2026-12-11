@@ -116,6 +116,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S57 | LOG.md | S57 — Players' stat lines: live while games are on, final after
 - F14 | LOG.md | F14 — Lineup Strategist polish: one file-name pattern, the credit on Export Trade, "To make it fair" on phones
 - F32 | LOG.md | F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
+- F34 | LOG.md | F34 — The Dashboard: tap anywhere on a league's header to open it
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 - S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
 - Q4 | LOG.md | Q4 — Research: how accurate is the Matchup Simulator?
@@ -131,6 +132,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S18 | LOG.md | S18 — Draft switch and page-to-page transitions
 - Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
 - F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
+- F33 | LOG.md | F33 — Who to drop: players your rankings leave out come first
 - A3 | LOG.md | A3 — Umami: Tool events on the Dashboard's four ways to add a league
 
 ## F23 — The flash when tapping things on phones
@@ -2087,6 +2089,51 @@ nothing is lost elsewhere). A laptop that sleeps without the tab being marked hi
 Ran check-precache, `node --test`, `mls-week-watch`, `mls-starter-alert`, `mls-early-games`, `mls-sim*` (62 passed). Full
 suite not run (owner asks for the PR). No screenshots change.
 
+## F34 — The Dashboard: tap anywhere on a league's header to open it
+
+Owner, 2026-12-11: "the click area got small." S51 moved the second line out of the name button (it holds the direction
+badge, a button), and set the button to `align-self: flex-start`, so only the name's own words switched the league.
+
+**Decisions (owner, this card):** (1) area = the whole header: the name row, second line and the space beside them
+(not the status row, odds, early-game line or Best Available); (2) pointer and touch only: keyboard and screen readers
+keep one button per card, the name; no new tab stop; (3) a subtle hover tint across the area on desktop.
+
+**What changed:** `js/mls/render/leagueCards.js`: `data-action="switchActiveLeague"` moved from `.mls-lc-meta` to
+`.mls-lc-titles` (the flex:1 box beside the chevron). `delegate()` takes the closest action, so the chevron, the
+direction badge, Edit mode's controls (outside that box) and the name button keep their own. `css/mls.css`:
+`.mls-lc-titles` gets `cursor: pointer` and, under `(hover: hover)`, a 6% white state layer (motion tokens).
+Spec in `tests/mls-league-cards.spec.mjs` (failed on main: a click right of a short name did nothing).
+
+**User-visible:** a tap or click on the empty space beside a league's name or second line opens that league, as before
+S51; on a mouse the area tints on hover. Layout and screenshots are unchanged (hover isn't in the baselines).
+
+**Checked:** precache, `node --test`, the full suite (1493 passed; the 4 `visual.spec` tests stop on the cloud-font
+message, so CI compares the screenshots; layout is unchanged). `CACHE_NAME` v2.10.64.
+
+## F33 — Who to drop: players your rankings leave out come first
+
+**Cause (reproduced from the owner's 2026-12-11 backup, by running `rankDroppable` on each league's own sets).** Not a
+position, name or bye-protection problem: no 'UNK' positions, no spelling mismatches (suffix-insensitive), none
+protected by the bye rule. An unranked player got the full 50 rankings points, the same as a player ranked 1.6x past
+the starter line, so he tied with deep ranked players and lost on depth, Power Rankings or upside. E.g. Fantasy
+Leftovers: Kendre Miller (RB, unranked) 72, behind ranked Darnell Washington 85, Oronde Gadsden 74, Brian Thomas Jr. 73.
+
+**Owner's decisions.** (1) Unranked goes ahead of every ranked player at his position. (2) Among unranked: nothing keeps
+him first, then a dynasty rookie, then trending adds, then a Weekly breakout (so rookies in redraft keep nobody).
+(3) Auto-Find still lists only ranked free agents (unchanged).
+
+**Changed.** `js/mls/scout/droppable.js`: after scoring, an unranked player (in neither set, with a team, not a
+breakout) is lifted to the top ranked score at his position and ordered by `keepTier`; the one rule, so Roster
+badges, the sheet and Auto-Find's Whole Roster candidate agree. Best Available doesn't use the drop order (it takes
+the weakest by rank, so unranked players are already its candidate) and needed no change. The sheet's "How it's ordered" note
+says it. Weights for ranked players untouched. Tests: two F33 cases in `tests/unit/droppable.test.mjs` (failed on main).
+
+**User-visible.** An unranked player on your team is the Drop 1 of his position instead of tying behind a deep ranked
+one; Auto-Find's candidate at that position is him too. No screenshot changes. CACHE_NAME 2.10.63.
+
+**Left over.** A player with no NFL team keeps his old scoring; not lifted. Possible card: Best Available names the same
+player as Drop 1 (needs `dropPicksFor` to score any league from its own sets, not just the active one).
+
 ## A3 — Umami: Tool events on the Dashboard's four ways to add a league
 
 **What changed.** `lineup/index.html`: `data-umami-event="Tool"` with `data-umami-event-tool` = `sync-league` (Sync
@@ -2117,5 +2164,5 @@ the device gets the existing "Don't count this device" opt-out and a toast. Umam
 never see it. Tests: `analytics.test.mjs`, `analytics.spec.mjs`. `CACHE_NAME` 2.10.65. Not covered: Lineup Strategist
 devices that synced before this shipped and never retype the name (open the field once, or use `?nocount=1`).
 
-**Left over.** Screenshots unchanged. Full suite not run (owner asks
-for the PR).
+**Left over.** Screenshots unchanged. Full suite run before the PR: only the
+4 `visual.spec.mjs` cloud-font failures (CI re-checks).

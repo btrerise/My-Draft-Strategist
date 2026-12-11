@@ -169,7 +169,8 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         // or before anyone has played), and a dynasty or keeper league's direction from your own switch.
         const recordText = isOffSleeper(l) ? null : recordLineText(l.record);
         const direction = leagueDirection(getPowerLeagueKind(l), !!l.powerCompeting);
-        // The second line (S51): your record and place, the format, a sync note, and a dynasty or keeper league's plan.
+        // The whole titles area switches the league on a click or tap (F34, pointer only: the name button is the one control
+        // for keyboard and screen readers). The second line (S51): your record and place, the format, a sync note, and a dynasty or keeper league's plan.
         // The direction is its own item, not after a dot, so a line that wraps before it doesn't end on a dangling dot.
         const facts = [recordText ? `<span class="mls-lc-record" title="Your record and place as of your last sync">${escapeHtml(recordText)}</span>` : '',
             st.format ? `<span class="mls-lc-format" title="${escapeHtml(st.formatFull)}">${escapeHtml(st.format)}</span>` : '', syncNote]
@@ -180,11 +181,11 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
             <li class="mls-lc-card${needsYou ? ' needs-you' : ''}${collapsed ? ' is-collapsed' : ''}" data-league-id="${id}">
                 <div class="mls-lc-head">
                     <button type="button" class="btn-bare mls-lc-fold" data-focus-key="fold:${id}" data-action="toggleLeagueCard" data-league-id="${id}" aria-expanded="${collapsed ? 'false' : 'true'}" aria-label="${collapsed ? 'Unfold' : 'Fold'} ${name}">${CHEVRON}</button>
-                    <div class="mls-lc-titles">
+                    <div class="mls-lc-titles" data-action="switchActiveLeague" data-league-id="${id}">
                     <button type="button" class="mls-lc-name-btn" data-focus-key="row:${id}" data-action="switchActiveLeague" data-league-id="${id}">
                         <strong class="mls-lc-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}${name}</strong>
                     </button>
-                    ${meta ? `<div class="mls-lc-meta" data-action="switchActiveLeague" data-league-id="${id}">${meta}</div>` : ''}
+                    ${meta ? `<div class="mls-lc-meta">${meta}</div>` : ''}
                     </div>
                     ${reordering ? `<div class="mls-lc-controls">
                         ${isOffSleeper(l) ? '' : `<button type="button" class="btn-sm btn-secondary mls-lc-paid${l.paid ? ' is-on' : ''}" data-focus-key="paid:${id}" data-action="toggleLeaguePaid" data-league-id="${id}" aria-pressed="${l.paid ? 'true' : 'false'}" aria-label="Paid league: ${name}" title="A league you pay for: This week splits your W-L paid and free">$ Paid</button>`}
