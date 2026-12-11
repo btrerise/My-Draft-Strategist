@@ -2101,10 +2101,12 @@ him first, then a dynasty rookie, then trending adds, then a Weekly breakout (so
 
 **Changed.** `js/mls/scout/droppable.js`: after scoring, an unranked player (in neither set, with a team, not a
 breakout) is lifted to the top ranked score at his position and ordered by `keepTier`; the one rule, so Roster
-badges, the sheet, Auto-Find's Whole Roster candidate and Best Available agree. The sheet's "How it's ordered" note
+badges, the sheet and Auto-Find's Whole Roster candidate agree. Best Available doesn't use the drop order (it takes
+the weakest by rank, so unranked players are already its candidate) and needed no change. The sheet's "How it's ordered" note
 says it. Weights for ranked players untouched. Tests: two F33 cases in `tests/unit/droppable.test.mjs` (failed on main).
 
 **User-visible.** An unranked player on your team is the Drop 1 of his position instead of tying behind a deep ranked
 one; Auto-Find's candidate at that position is him too. No screenshot changes. CACHE_NAME 2.10.63.
 
-**Left over.** A player with no NFL team keeps his old scoring (already full rank points); not lifted.
+**Left over.** A player with no NFL team keeps his old scoring; not lifted. Possible card: Best Available names the same
+player as Drop 1 (needs `dropPicksFor` to score any league from its own sets, not just the active one).
