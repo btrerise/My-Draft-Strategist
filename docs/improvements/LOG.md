@@ -133,6 +133,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
 - F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
 - F33 | LOG.md | F33 — Who to drop: players your rankings leave out come first
+- Q1 | LOG.md | Q1 — Research: kickoff times without ESPN
 
 ## F23 — The flash when tapping things on phones
 
@@ -2132,3 +2133,19 @@ one; Auto-Find's candidate at that position is him too. No screenshot changes. C
 
 **Left over.** A player with no NFL team keeps his old scoring; not lifted. Possible card: Best Available names the same
 player as Drop 1 (needs `dropPicksFor` to score any league from its own sets, not just the active one).
+
+## Q1 — Research: kickoff times without ESPN
+
+Research only; no app code changed. Findings, comparison table and build cards are in
+[`docs/improvements/kickoffs.md`](kickoffs.md).
+
+**Recommendation (awaiting the owner's decision).** Kickoffs from nflverse `games.csv` through a Pages Function, game
+state from Sleeper's `/schedule` endpoint, ESPN kept only for period/clock while a game is live, plus a yearly seed
+snapshot script. Build cards: Q1a (Function + parser), Q1b (switch `refreshGameTimes`), Q1c (seed snapshot script),
+Q1d (optional: measure flex-move lag).
+
+**Key facts.** Sleeper's schedule has a date but no kickoff time; only ESPN gives period/clock (Simulator only);
+nflverse has kickoff time to the minute. Unverified from the cloud session: NFL.com and paid-API hosts (blocked),
+nflverse's data license, and how fast nflverse reflects a flex move.
+
+**Owner's decision:** _pending._
