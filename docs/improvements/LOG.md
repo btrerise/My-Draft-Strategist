@@ -2136,16 +2136,14 @@ player as Drop 1 (needs `dropPicksFor` to score any league from its own sets, no
 
 ## Q1 — Research: kickoff times without ESPN
 
-Research only; no app code changed. Findings, comparison table and build cards are in
-[`docs/improvements/kickoffs.md`](kickoffs.md).
+Research only; no app code changed. Findings, comparison table and build cards: [`kickoffs.md`](kickoffs.md).
 
-**Recommendation (awaiting the owner's decision).** Kickoffs from nflverse `games.csv` through a Pages Function, game
-state from Sleeper's `/schedule` endpoint, ESPN kept only for period/clock while a game is live, plus a yearly seed
-snapshot script. Build cards: Q1a (Function + parser), Q1b (switch `refreshGameTimes`), Q1c (seed snapshot script),
-Q1d (optional: measure flex-move lag).
+**Recommendation (awaiting the owner's decision).** Sleeper's `/scores/nfl/regular/{season}/{week}` returns kickoff
+time, state, quarter and clock in one CORS-open call (checked from here; in-play values not yet seen). Serve it through a
+Pages Function with a 10 s cache, ESPN as fallback, nflverse (CC BY 4.0, license read) as the yearly seed. Gate: log a live
+game on Sun Dec 13 first (Q1d), then Q1a (Function + parser), Q1b (switch `refreshGameTimes`), Q1c (seed script).
 
-**Key facts.** Sleeper's schedule has a date but no kickoff time; only ESPN gives period/clock (Simulator only);
-nflverse has kickoff time to the minute. Unverified from the cloud session: NFL.com and paid-API hosts (blocked),
-nflverse's data license, and how fast nflverse reflects a flex move.
+**Unverified.** Sleeper's in-play strings and lag; its terms are gray (undocumented endpoint, §11 bars automation);
+other vendors' pages came from a second research session, not tested here.
 
 **Owner's decision:** _pending._

@@ -49,38 +49,60 @@ So **kickoff time** needs a start timestamp per game, **state** needs pre/in/pos
 - Flex moves (Sunday night games are picked 12 or 6 days ahead) mean a once-a-season file goes wrong a few weeks a year,
   so the static file alone isn't enough.
 
-## Recommendation: nflverse times, Sleeper for state, ESPN only for the clock
+## Follow-up (2026-12-11): a second research session, and the nflverse license
 
-1. **Kickoff times** from nflverse's `games.csv` (Eastern `gametime` -> UTC), served through a small Pages Function
-   (`functions/api/schedule`, like the existing `functions/api/ffc`) that fetches the CSV, keeps the current season's
-   rows and caches them at the edge for ~10 minutes. The page reads same-origin JSON: no CORS, no raw.githubusercontent
-   dependence in browsers, one place to change if the source moves. Cloudflare serves the last good copy if nflverse is down.
-2. **Game state** (`pre` / `in` / `post`) from Sleeper's `/schedule/nfl/regular/{season}`: the app already depends on
-   Sleeper, it is CORS-open, and it gives status per game. Fall back to nflverse's score-blank rule if it fails.
-3. **ESPN stays, but only for live games**: asked only while some game is `in` (so a quiet week makes no ESPN call),
-   used for period and clock, and the app works without it (Simulator treats a live game as half-left, which
-   `gameShareLeft` already does when it has no clock).
-4. A **seed snapshot** committed once a season (`scripts/update-schedule.mjs`, same pattern as `update-byes.mjs`) so the
-   first render and an offline visit still have kickoffs. This also covers the Function being down.
+- **nflverse license:** `nflverse-data/LICENSE.md` is **CC BY 4.0** (commercial use and reshaping allowed, credit nflverse).
+  The `nfldata` repo that `games.csv` comes from has no license file of its own (404), so use the nflverse-data copy
+  (`schedules/games.csv` release asset) if we depend on it.
+- **A Claude chat session** searched for period/clock sources ([its write-up](https://claude.ai/artifact/JVssSc8nZ8aoPfCKQARif8)).
+  Its finding, which I re-checked from here: Sleeper's **`https://api.sleeper.com/scores/nfl/regular/{season}/{week}`**
+  (also on `api.sleeper.app`) returns every game of a week with `status`, `start_time` (epoch ms, the real kickoff, e.g.
+  `1797184800000` = 13:00 ET), `metadata.quarter`, `quarter_num`, `time_remaining`, `is_in_progress`, `is_over`,
+  `has1st..4th_quarter_started`, `is_overtime`, `home_team`/`away_team`. CORS `*`, `s-maxage=10` (180 s for past weeks), no key.
+  **Not yet seen live:** no game was in play, so the in-play strings (`quarter`, `time_remaining` format, lag) are
+  unconfirmed. The research session proposed logging them through a Sunday game (Dec 13, 11:00 AM MST kickoff).
+- **Terms:** Sleeper's documented API is free for non-commercial use (stay under 1,000 calls a minute). `/scores` and
+  `/schedule` are not in those docs; General Terms §11 bar scraping and automated queries without naming the API. Both
+  carry the same risk the app already takes with Sleeper; neither is clearly allowed. (Their reading, not legal advice.)
+- **No other free source** gives period and clock to a public site: NFL.com's old feeds are dead and its terms bar
+  scraping; Fox's feed needs a borrowed key; Sportradar's trial is internal-use only; SportsDataIO scrambles scores on
+  free; API-Sports (100 calls/day, key, no clock confirmed), balldontlie, API-Ninjas, Realtime, TheRundown, Goalserve: no
+  free live clock. Polymarket's sports WebSocket has period and elapsed but unclear terms: watch only.
+- **GraphQL:** `sleeper.com/graphql` is CORS-open with introspection (a `scores` field exists). Not tested; not needed.
 
-What this costs: nothing in money. What it risks: nflverse's lag on a flex move (measure it on the next flex week before
-trusting it) and the loss of ESPN's one-call convenience. If the lag turns out to be more than ~a day, make ESPN the
-fallback for kickoffs in the final two weeks before kickoff, not a hard dependency.
+## Revised recommendation: Sleeper `/scores` for everything, ESPN as the fallback
 
-Not recommended: NFL.com (terms and tokens) and paid APIs (cost and a key to guard for data that is free; revisit only
-if the Simulator needs play-by-play).
+`/scores` covers all three needs in one call per week (kickoff, state, period and clock), from the vendor the app already
+depends on. That makes nflverse and a second source unnecessary for the live path.
 
-## Build cards it would need
+1. A Pages Function (`functions/api/scores`, like `functions/api/ffc`) fetches `/scores/nfl/regular/{season}/{week}`
+   and caches it ~10 s at the edge, so upstream traffic stays at a few calls a minute however many visitors there are.
+   The browser reads same-origin JSON.
+2. A parser returns today's `{ map, games }` shape (`state` pre/in/post, `left` from quarter and clock), so consumers
+   don't change.
+3. **ESPN stays as the fallback**, called only when `/scores` fails or looks wrong (a week with no games, an in-play game
+   with no clock). Not the other way round.
+4. nflverse becomes the **offline/seed source**: `scripts/update-schedule.mjs` (like `update-byes.mjs`) commits one
+   season's kickoffs for the first render and for when both live sources are down. CC BY 4.0: credit it in the Guide.
+5. **Gate:** do not build until a live game has been logged (Sunday Dec 13): exact strings at kickoff, each quarter end,
+   halftime and final, plus lag against ESPN. If they disappoint, make ESPN primary again; the parser shape is the same.
 
-- **Q1a — Schedule Function and parser.** `functions/api/schedule` (nflverse -> slim JSON, edge cache), a pure
-  `js/shared/api/schedule.js` returning the same `{ map, games }` shape as `parseEspnScoreboard`, unit tests with a
-  fixture CSV (incl. a Thursday, Saturday, Monday-night and an international game, and a team code `LA` -> `LAR`).
-- **Q1b — Switch `refreshGameTimes`.** Kickoffs from Q1a, state from Sleeper, ESPN only while a game is live; same
-  `State` fields, so consumers don't change. Specs: each source failing alone, all failing (empty states as today),
-  a flex move between two loads.
-- **Q1c — Seed snapshot and yearly script.** `scripts/update-schedule.mjs` plus a data file for the first render (replaces
-  the F29 saved times as the cold-start fallback); add to `PRECACHE_ASSETS`, README note next to the bye-week one.
-- **Q1d (optional) — Measure flex-move lag.** A one-off check on a flex week comparing nflverse, Sleeper and ESPN; decides
-  whether ESPN stays a kickoff fallback.
+Risks: `/scores` is undocumented and unpromised (it is the same class of risk as ESPN, and it is the same vendor as the
+rest of the app, so a break there breaks more than this); no in-play value seen yet; terms are gray. Removing ESPN
+completely is possible after a season of `/scores` logs, at the price of the fallback.
 
-Q1a and Q1b are the minimum; Q1c can follow. No CHANGELOG line is needed unless the live-state behaviour changes visibly.
+Not recommended: NFL.com (terms and tokens), Fox (borrowed key), paid APIs (cost, plus a key to guard, for data Sleeper
+already returns).
+
+## Build cards it would need (revised)
+
+- **Q1d — Log a live game (first, Sunday Dec 13).** A throwaway script (not shipped) polling `/scores` and ESPN every
+  10 s through one game; record the in-play strings and the lag. Decides whether the rest goes ahead.
+- **Q1a — Scores Function and parser.** `functions/api/scores` and a pure `js/shared/api/scores.js` returning the
+  `{ map, games }` shape; unit tests with fixtures from Q1d (pre, each quarter, halftime, OT, final, `LA` -> `LAR`).
+- **Q1b — Switch `refreshGameTimes`.** `/scores` primary, ESPN fallback; same `State` fields. Specs: each source failing
+  alone, both failing (today's empty states), a flex move between two loads.
+- **Q1c — Seed snapshot and yearly script.** `scripts/update-schedule.mjs` from nflverse; data file in `PRECACHE_ASSETS`;
+  credit line for nflverse (CC BY 4.0).
+
+No CHANGELOG line unless live-game behaviour changes visibly.
