@@ -250,3 +250,15 @@ test('a real app file that fails to load still raises the error banner (only the
     await expect(page.locator('#mds-boot-error')).toBeVisible();
     await expect(page.locator('#mds-boot-error')).toContainText('js/mls/main.js');
 });
+
+test('typing the owner\'s Sleeper username switches this device to not counted; any other name does not', async ({ page }) => {
+    await preparePage(page);
+    await page.goto('/lineup/');
+    await page.fill('#sleeperUsername', 'mds_test');
+    await page.locator('#sleeperUsername').blur();
+    expect(await optOut(page)).toBeNull();
+    await page.fill('#sleeperUsername', 'BTrerise');
+    await page.locator('#sleeperUsername').blur();
+    await expect.poll(() => optOut(page)).toBe('1');
+    await expect(page.locator('.toast-message').filter({ hasText: "won't be counted" })).toBeVisible();
+});

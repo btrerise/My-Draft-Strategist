@@ -2110,5 +2110,12 @@ ID inputs have no Umami attribute (tested). Recorded URLs: `analytics.js` sets `
 
 **User-visible.** None on screen; Umami now shows how people add leagues and drafts.
 
-**Left over.** Auto-excluding the owner's device by Sleeper username was proposed, not built (owner to decide). Screenshots unchanged. Full suite not run (owner asks
+**Owner-device fallback (owner, follow-up).** `js/shared/analytics.js`: when the Username field changes to `BTrerise`
+(compared by SHA-256 of the lowercased name; the name isn't in the source) or Draft Strategist's remembered username is it,
+the device gets the existing "Don't count this device" opt-out and a toast. Umami's `data-before-send` hook
+(`__mdsUmamiBeforeSend`) also makes any opt-out stop events at once on the current page. No Guide change: other visitors
+never see it. Tests: `analytics.test.mjs`, `analytics.spec.mjs`. `CACHE_NAME` 2.10.65. Not covered: Lineup Strategist
+devices that synced before this shipped and never retype the name (open the field once, or use `?nocount=1`).
+
+**Left over.** Screenshots unchanged. Full suite not run (owner asks
 for the PR).

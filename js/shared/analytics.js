@@ -120,6 +120,35 @@ function trackSharedOpen(script) {
     }, { once: true });
 }
 
+// Owner's own devices (improvements A3): a device where the owner types their Sleeper username is switched to "not
+// counted" like the link above, a fallback for a device they forgot to opt out by hand. Only a SHA-256 of the lowercased
+// name is kept in this public file, and nothing about it is sent anywhere. The check runs when the Username field
+// changes (before Sync is tapped) and once at load on the Draft Strategist's remembered username.
+export const OWNER_USERNAME_HASH = 'b28143b2832c2341cbea25c6c8015348f002944bab9813554f7fe7866ea50be1';
+
+export async function hashUsername(name) {
+    const bytes = new TextEncoder().encode(String(name).trim().toLowerCase());
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function isOwnerUsername(name) {
+    try { return !!name && (await hashUsername(name)) === OWNER_USERNAME_HASH; } catch { return false; }
+}
+
+async function checkOwnerUsername(name) {
+    if (readOptOut() || !(await isOwnerUsername(name))) return;
+    setOptOut(true);
+}
+function onUsernameChange(e) {
+    if (e.target instanceof Element && e.target.id === 'sleeperUsername') checkOwnerUsername(e.target.value);
+}
+
+// Umami asks this before every send (data-before-send), so an opt-out made on this very page stops events at once,
+// not only from the next page load. Returning null cancels the send.
+const BEFORE_SEND = '__mdsUmamiBeforeSend';
+if (typeof window !== 'undefined') window[BEFORE_SEND] = (type, payload) => (readOptOut() ? null : payload);
+
 // Set by initAnalytics for the page load only: a later "Count this device again" doesn't send it. A module variable
 // rather than an argument because ?nocount=0 also loads the script, before initAnalytics' own call.
 let pendingSharedOpen = false;
@@ -138,6 +167,7 @@ function loadUmami() {
     // /t-score/. Query strings (?week=6) are left out of the recorded address for the same reason.
     s.dataset.excludeHash = 'true';
     s.dataset.excludeSearch = 'true';
+    s.dataset.beforeSend = BEFORE_SEND;
     if (pendingSharedOpen) trackSharedOpen(s);
     // Offline, or blocked by an ad blocker: the script just doesn't run. The browser notes the
     // failed request itself; there's nothing for the app to do or log.
@@ -149,6 +179,8 @@ export function initAnalytics() {
     applyNoCountParam();
     updateNoCountLinks();
     document.addEventListener('click', onNoCountLinkClick);
+    document.addEventListener('change', onUsernameChange);
+    try { checkOwnerUsername(localStorage.getItem(KEYS.mds.username)); } catch { /* storage blocked */ }
     loadUmami();
     pendingSharedOpen = false;
 }
