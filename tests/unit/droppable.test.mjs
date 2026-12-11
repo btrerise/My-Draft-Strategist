@@ -143,3 +143,31 @@ test('round 6: a starter or a breakout is flagged keep (Auto-Find titles him "If
     const keep = Object.fromEntries(r.picks.map(x => [x.player.name, x.keep]));
     assert.deepEqual(keep, { 'Rb One': true, 'Rb Two': true, 'Rb Hot': true, 'Rb Deep': false });
 });
+
+// F33: a player your rankings leave out comes before every ranked player at his position, so he never ties with a
+// deep ranked one and loses on depth or upside. Among them: none of the below, a dynasty rookie, trending, a breakout.
+test('F33: an unranked bench player is dropped before a deep ranked one at his position', () => {
+    const base = [pl('Qb One', 'QB', 5), pl('Rb One', 'RB', 3), pl('Rb Two', 'RB', 14), pl('Te One', 'TE', 6),
+        pl('Wr One', 'WR', 2), pl('Wr Two', 'WR', 9), pl('Wr Three', 'WR', 25), pl('Wr Four', 'WR', 60), pl('Wr Deep', 'WR', 90)];
+    const unranked = pl('Wr Unranked', 'WR', null, { trending: 3000, rookie: true });
+    const r = rankDroppable({ players: [...base, unranked, pl('Te Unranked', 'TE', null, { rookie: true })], reqs: REQS, teamCount: 12, dynasty: true });
+    const order = r.picks.map(x => x.player.name);
+    assert.ok(order.indexOf('Wr Unranked') < order.indexOf('Wr Deep'), order.join());
+    assert.ok(order.indexOf('Wr Unranked') < order.indexOf('Wr Four'));
+    assert.ok(order.indexOf('Te Unranked') < order.indexOf('Te One'));
+    assert.match(r.picks.find(x => x.player.name === 'Wr Unranked').short, /not in your rankings/);
+});
+
+test('F33: among unranked players: nothing, then a dynasty rookie, then trending, then a breakout', () => {
+    const base = [pl('Qb One', 'QB', 5), pl('Rb One', 'RB', 3), pl('Rb Two', 'RB', 14), pl('Te One', 'TE', 6),
+        pl('Wr One', 'WR', 2), pl('Wr Two', 'WR', 9), pl('Wr Three', 'WR', 25), pl('Wr Deep', 'WR', 90)];
+    const players = [...base, pl('Wr Trend', 'WR', null, { trending: 5000 }), pl('Wr Rookie', 'WR', null, { rookie: true }),
+        pl('Wr Plain', 'WR', null), pl('Wr Hot', 'WR', null, { week: { posRank: 12 } })];
+    const r = rankDroppable({ players, reqs: REQS, teamCount: 12, dynasty: true });
+    const order = r.picks.map(x => x.player.name).filter(n => /^Wr (Plain|Rookie|Trend|Hot)$/.test(n));
+    assert.deepEqual(order, ['Wr Plain', 'Wr Rookie', 'Wr Trend', 'Wr Hot']);
+    // Redraft: a rookie is no reason to keep him.
+    const re = rankDroppable({ players, reqs: REQS, teamCount: 12 });
+    const reOrder = re.picks.map(x => x.player.name);
+    assert.ok(Math.abs(reOrder.indexOf('Wr Rookie') - reOrder.indexOf('Wr Plain')) <= 1);
+});

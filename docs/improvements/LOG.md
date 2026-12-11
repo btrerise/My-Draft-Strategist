@@ -132,6 +132,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S18 | LOG.md | S18 — Draft switch and page-to-page transitions
 - Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
 - F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
+- F33 | LOG.md | F33 — Who to drop: players your rankings leave out come first
 
 ## F23 — The flash when tapping things on phones
 
@@ -2105,5 +2106,29 @@ Spec in `tests/mls-league-cards.spec.mjs` (failed on main: a click right of a sh
 **User-visible:** a tap or click on the empty space beside a league's name or second line opens that league, as before
 S51; on a mouse the area tints on hover. Layout and screenshots are unchanged (hover isn't in the baselines).
 
-**Checked:** precache, `node --test`, `mls-league-cards`, `touch-targets`, `mls-league-record`. Full suite and
-screenshots not run here (owner asks for the PR; CI does it). `CACHE_NAME` v2.10.63.
+**Checked:** precache, `node --test`, the full suite (1493 passed; the 4 `visual.spec` tests stop on the cloud-font
+message, so CI compares the screenshots; layout is unchanged). `CACHE_NAME` v2.10.64.
+
+## F33 — Who to drop: players your rankings leave out come first
+
+**Cause (reproduced from the owner's 2026-12-11 backup, by running `rankDroppable` on each league's own sets).** Not a
+position, name or bye-protection problem: no 'UNK' positions, no spelling mismatches (suffix-insensitive), none
+protected by the bye rule. An unranked player got the full 50 rankings points, the same as a player ranked 1.6x past
+the starter line, so he tied with deep ranked players and lost on depth, Power Rankings or upside. E.g. Fantasy
+Leftovers: Kendre Miller (RB, unranked) 72, behind ranked Darnell Washington 85, Oronde Gadsden 74, Brian Thomas Jr. 73.
+
+**Owner's decisions.** (1) Unranked goes ahead of every ranked player at his position. (2) Among unranked: nothing keeps
+him first, then a dynasty rookie, then trending adds, then a Weekly breakout (so rookies in redraft keep nobody).
+(3) Auto-Find still lists only ranked free agents (unchanged).
+
+**Changed.** `js/mls/scout/droppable.js`: after scoring, an unranked player (in neither set, with a team, not a
+breakout) is lifted to the top ranked score at his position and ordered by `keepTier`; the one rule, so Roster
+badges, the sheet and Auto-Find's Whole Roster candidate agree. Best Available doesn't use the drop order (it takes
+the weakest by rank, so unranked players are already its candidate) and needed no change. The sheet's "How it's ordered" note
+says it. Weights for ranked players untouched. Tests: two F33 cases in `tests/unit/droppable.test.mjs` (failed on main).
+
+**User-visible.** An unranked player on your team is the Drop 1 of his position instead of tying behind a deep ranked
+one; Auto-Find's candidate at that position is him too. No screenshot changes. CACHE_NAME 2.10.63.
+
+**Left over.** A player with no NFL team keeps his old scoring; not lifted. Possible card: Best Available names the same
+player as Drop 1 (needs `dropPicksFor` to score any league from its own sets, not just the active one).
