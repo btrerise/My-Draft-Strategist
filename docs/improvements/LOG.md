@@ -131,6 +131,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S18 | LOG.md | S18 — Draft switch and page-to-page transitions
 - Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
 - F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
+- F33 | LOG.md | F33 — Who to drop: players your rankings leave out come first
 
 ## F23 — The flash when tapping things on phones
 
@@ -2085,3 +2086,25 @@ covers it. Live check Thu 12/10: both 14.
 nothing is lost elsewhere). A laptop that sleeps without the tab being marked hidden isn't noticed (would need a timer).
 Ran check-precache, `node --test`, `mls-week-watch`, `mls-starter-alert`, `mls-early-games`, `mls-sim*` (62 passed). Full
 suite not run (owner asks for the PR). No screenshots change.
+
+## F33 — Who to drop: players your rankings leave out come first
+
+**Cause (reproduced from the owner's 2026-12-11 backup, by running `rankDroppable` on each league's own sets).** Not a
+position, name or bye-protection problem: no 'UNK' positions, no spelling mismatches (suffix-insensitive), none
+protected by the bye rule. An unranked player got the full 50 rankings points, the same as a player ranked 1.6x past
+the starter line, so he tied with deep ranked players and lost on depth, Power Rankings or upside. E.g. Fantasy
+Leftovers: Kendre Miller (RB, unranked) 72, behind ranked Darnell Washington 85, Oronde Gadsden 74, Brian Thomas Jr. 73.
+
+**Owner's decisions.** (1) Unranked goes ahead of every ranked player at his position. (2) Among unranked: nothing keeps
+him first, then a dynasty rookie, then trending adds, then a Weekly breakout (so rookies in redraft keep nobody).
+(3) Auto-Find still lists only ranked free agents (unchanged).
+
+**Changed.** `js/mls/scout/droppable.js`: after scoring, an unranked player (in neither set, with a team, not a
+breakout) is lifted to the top ranked score at his position and ordered by `keepTier`; the one rule, so Roster
+badges, the sheet, Auto-Find's Whole Roster candidate and Best Available agree. The sheet's "How it's ordered" note
+says it. Weights for ranked players untouched. Tests: two F33 cases in `tests/unit/droppable.test.mjs` (failed on main).
+
+**User-visible.** An unranked player on your team is the Drop 1 of his position instead of tying behind a deep ranked
+one; Auto-Find's candidate at that position is him too. No screenshot changes. CACHE_NAME 2.10.63.
+
+**Left over.** A player with no NFL team keeps his old scoring (already full rank points); not lifted.
