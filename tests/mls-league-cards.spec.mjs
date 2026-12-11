@@ -172,6 +172,36 @@ test.describe('League Command Center: one card per league', () => {
         });
     }
 
+    // Improvements F34: before S51 the name button filled the row; after it only the name's text switched the league.
+    test('a click on the empty space beside a short name, or on the second line, switches to that league; the chevron and Edit buttons keep theirs', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await openApp(page, '/lineup/');
+        await routeLeagues(page);
+        await seedTwoLeagues(page);
+        const select = page.locator('#headerLeagueSelect');
+        const open = async (league) => { await card(page, league).locator('.mls-lc-name-btn').click(); };
+        const clickBeside = async (league) => {
+            const t = (await card(page, league).locator('.mls-lc-titles').boundingBox());
+            const n = (await card(page, league).locator('.mls-lc-name-btn').boundingBox());
+            expect(n.width, 'a short name leaves room beside it').toBeLessThan(t.width - 40);
+            await page.mouse.click(t.x + t.width - 10, n.y + n.height / 2);
+        };
+        await open(SECOND);
+        await expect(select).toHaveValue(SECOND_LEAGUE_ID);
+        await clickBeside('Fixture League');
+        await expect(select).toHaveValue(FIXTURE_LEAGUE_ID);
+        // The name button is still the only tab stop for opening a league, and the fold chevron still only folds.
+        await expect(card(page, 'Fixture League').locator('.mls-lc-titles [role], .mls-lc-titles [tabindex]')).toHaveCount(0);
+        await open(SECOND);
+        await foldBtn(page, 'Fixture League').click();
+        await expect(select).toHaveValue(SECOND_LEAGUE_ID);
+        await foldBtn(page, 'Fixture League').click();
+        // Edit mode: its buttons act on their own and don't open the league.
+        await page.locator('#reorderLeagueCards').click();
+        await card(page, 'Fixture League').getByRole('button', { name: 'Move Fixture League down' }).click();
+        await expect(select).toHaveValue(SECOND_LEAGUE_ID);
+    });
+
     test('reorder, switch, fold (remembered), Fold all, and delete', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 812 });
         const state = await openApp(page, '/lineup/');
