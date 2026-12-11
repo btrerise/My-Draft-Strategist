@@ -260,6 +260,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Tap anywhere on a league's header to open it.** On the Dashboard, the empty space beside a league's name and
+  its second line now switches to that league again, not just the words themselves; on a mouse the area tints as you
+  point at it. The fold chevron, the Competing / Rebuilding badge and Edit mode's buttons still do their own thing.
 - **A page left open picks up the new NFL week.** When you come back to Lineup Strategist after it was hidden for an hour
   or more (a tab left open over Monday night, a phone locked for a day) and Sleeper has moved to a new week, it switches as
   a reload would: the week, kickoffs, byes and locks, and the starter alert plans from the new week's games. Nothing changes if it's still the same

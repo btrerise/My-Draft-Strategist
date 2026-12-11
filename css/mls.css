@@ -2012,7 +2012,9 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
 .mls-lc-fold:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.06); }
 /* The chevron turns with the card's fold at the card's speed (S16, owner's request): the shared .chevron rule since
    improvements F11 (css/base.css, CHEVRONS), which every other chevron now follows too. */
-.mls-lc-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mls-lc-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; border-radius: 6px; transition: background-color var(--motion-effects-fast-ms) var(--motion-effects-fast); }
+/* F34: the whole header area opens the league on a click; on a mouse it gets a state layer so that shows. */
+@media (hover: hover) { .mls-lc-titles:hover { background-color: rgba(255, 255, 255, 0.06); } }
 .mls-lc-name-btn { align-self: flex-start; max-width: 100%; display: block; padding: 0.2rem 0; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
 .mls-lc-record { font-weight: 600; font-variant-numeric: tabular-nums; }
 .mls-direction-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; font: inherit; font-weight: 600; border: 0; background: none; cursor: pointer; vertical-align: baseline; }

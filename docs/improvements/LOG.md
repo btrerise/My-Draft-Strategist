@@ -116,6 +116,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S57 | LOG.md | S57 — Players' stat lines: live while games are on, final after
 - F14 | LOG.md | F14 — Lineup Strategist polish: one file-name pattern, the credit on Export Trade, "To make it fair" on phones
 - F32 | LOG.md | F32 — Auto-subs you name count on the Scoreboard (F18's premise was wrong)
+- F34 | LOG.md | F34 — The Dashboard: tap anywhere on a league's header to open it
 - K4 | LOG.md | K4 — The polite rules, and Lineup Strategist's Final-week ask and season thank-you
 - S58 | LOG.md | S58 — Manual leagues: choose the league type (Redraft, Keeper, Dynasty)
 - Q4 | LOG.md | Q4 — Research: how accurate is the Matchup Simulator?
@@ -2085,3 +2086,24 @@ covers it. Live check Thu 12/10: both 14.
 nothing is lost elsewhere). A laptop that sleeps without the tab being marked hidden isn't noticed (would need a timer).
 Ran check-precache, `node --test`, `mls-week-watch`, `mls-starter-alert`, `mls-early-games`, `mls-sim*` (62 passed). Full
 suite not run (owner asks for the PR). No screenshots change.
+
+## F34 — The Dashboard: tap anywhere on a league's header to open it
+
+Owner, 2026-12-11: "the click area got small." S51 moved the second line out of the name button (it holds the direction
+badge, a button), and set the button to `align-self: flex-start`, so only the name's own words switched the league.
+
+**Decisions (owner, this card):** (1) area = the whole header: the name row, second line and the space beside them
+(not the status row, odds, early-game line or Best Available); (2) pointer and touch only: keyboard and screen readers
+keep one button per card, the name; no new tab stop; (3) a subtle hover tint across the area on desktop.
+
+**What changed:** `js/mls/render/leagueCards.js`: `data-action="switchActiveLeague"` moved from `.mls-lc-meta` to
+`.mls-lc-titles` (the flex:1 box beside the chevron). `delegate()` takes the closest action, so the chevron, the
+direction badge, Edit mode's controls (outside that box) and the name button keep their own. `css/mls.css`:
+`.mls-lc-titles` gets `cursor: pointer` and, under `(hover: hover)`, a 6% white state layer (motion tokens).
+Spec in `tests/mls-league-cards.spec.mjs` (failed on main: a click right of a short name did nothing).
+
+**User-visible:** a tap or click on the empty space beside a league's name or second line opens that league, as before
+S51; on a mouse the area tints on hover. Layout and screenshots are unchanged (hover isn't in the baselines).
+
+**Checked:** precache, `node --test`, `mls-league-cards`, `touch-targets`, `mls-league-record`. Full suite and
+screenshots not run here (owner asks for the PR; CI does it). `CACHE_NAME` v2.10.63.
