@@ -2105,8 +2105,10 @@ Sync, Optimize or Export)" already covers them, so no Guide or CHANGELOG change.
 ID inputs have no Umami attribute (tested). Recorded URLs: `analytics.js` sets `data-exclude-search` and
 `data-exclude-hash`, and the apps keep neither in the address (hash is only a tab id or Guide section). Nothing to fix.
 
-**User-visible.** None on screen; Umami now shows how people add leagues.
+**Draft Strategist (owner, follow-up).** `index.html`: Sync Sleeper Draft = `sync-draft`, Create Manual Draft =
+`create-manual-draft` (MDS has no import-all; Send to Lineup Strategist and Import Backup left untagged). `CACHE_NAME` 2.10.64.
 
-**Left over.** Draft Strategist's Sync and import buttons (Sleeper draft sync, rankings upload) could get the same
-`Tool` attributes if the owner wants them; not done (out of scope). Screenshots unchanged. Full suite not run (owner asks
+**User-visible.** None on screen; Umami now shows how people add leagues and drafts.
+
+**Left over.** Auto-excluding the owner's device by Sleeper username was proposed, not built (owner to decide). Screenshots unchanged. Full suite not run (owner asks
 for the PR).

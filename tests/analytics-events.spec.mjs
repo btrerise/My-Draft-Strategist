@@ -52,7 +52,7 @@ test('Draft Strategist: tabs and the main tools carry Umami attributes', async (
     }
     for (const t of ['setup', 'tracker', 'team', 'board']) expect(tabs.some((x) => x.v === t && x.where === ''), `bar ${t}`).toBe(true);
     const tools = all.filter((x) => x.e === 'Tool').map((x) => x.v);
-    expect(tools).toEqual(expect.arrayContaining(['live-sync', 'export-team']));
+    expect(tools).toEqual(expect.arrayContaining(['live-sync', 'export-team', 'sync-draft', 'create-manual-draft']));
     expect(all.every((x) => x.extra.length === 0)).toBe(true);
 });
 
