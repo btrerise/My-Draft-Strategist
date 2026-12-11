@@ -262,3 +262,12 @@ test('typing the owner\'s Sleeper username switches this device to not counted; 
     await expect.poll(() => optOut(page)).toBe('1');
     await expect(page.locator('.toast-message').filter({ hasText: "won't be counted" })).toBeVisible();
 });
+
+test('the Umami script asks before every send, and the answer is no once this device is opted out', async ({ page, baseURL }) => {
+    await openAs(page, 'https://mydraftstrategist.com', '/lineup/', baseURL);
+    expect(await umamiTag(page).evaluate((s) => s.dataset.beforeSend)).toBe('__mdsUmamiBeforeSend');
+    const ask = () => page.evaluate(() => window.__mdsUmamiBeforeSend('event', { name: 'Tool' }));
+    expect(await ask()).toEqual({ name: 'Tool' });
+    await page.evaluate(() => localStorage.setItem('shared_analytics_optout', '1'));
+    expect(await ask()).toBeNull();
+});
