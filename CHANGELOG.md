@@ -260,6 +260,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Who to drop: a player your rankings leave out comes first.** On the Roster tab's Drop 1/2/3 and in Auto-Find's Whole Roster, an unranked player on your team is now offered before the ranked players at his position, not tied with the deepest of them. Among unranked players a Weekly breakout, then trending adds, then a dynasty rookie keep him longer.
 - **A page left open picks up the new NFL week.** When you come back to Lineup Strategist after it was hidden for an hour
   or more (a tab left open over Monday night, a phone locked for a day) and Sleeper has moved to a new week, it switches as
   a reload would: the week, kickoffs, byes and locks, and the starter alert plans from the new week's games. Nothing changes if it's still the same

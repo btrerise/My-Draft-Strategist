@@ -10,6 +10,8 @@
 //       On bye or missing from that set, ROS alone (F30's fallback), so a starter on bye never rises for it.
 //   20  depth on your team: WR7 when you start two or three WRs.
 //   15  the league's Power Rankings at his position: your WR depth is spare when you're 2nd of 12 at WR (S29's table).
+//   F33: a player your rankings leave out comes before every ranked player at his position (his score is lifted to
+//       theirs), then by what keeps him: nothing, a dynasty rookie, trending adds, a Weekly breakout (not lifted).
 //   15  upside: Sleeper trending adds, the same tier as your starters there, and age in dynasty (young keeps him, old
 //       at RB/WR/TE/QB makes him easier to let go).
 // Never ranked: IR (Sleeper's IR slot or NFL IR), taxi, a player you locked in the app, and, with no ROS-shaped set
@@ -180,9 +182,26 @@ export function rankDroppable(input) {
         const short = [lead, ...clauses].join('; ') + butText(buts) + '.';
         const verdict = [lead, ...clauses, room].filter(Boolean).join('; ') + butText(thin ? [...buts, thin] : buts) + '.';
         // `keep` (round 6): a starter or a breakout. First in a small group, he's still not one to drop lightly.
-        picks.push({ player: p, score, reasons, verdict, short, keep: depth <= starts || hot });
+        // Unranked (F33): in neither set, so there's nothing to judge him by. `keepTier` orders those: 0 nothing, 1 a
+        // dynasty rookie, 2 trending, 3 a Weekly breakout (who isn't lifted: this week's rank does rank him).
+        const unranked = !best && !noTeam && !hot;
+        const keepTier = hot ? 3 : trending ? 2 : (rookie && input.dynasty) ? 1 : 0;
+        picks.push({ player: p, score, reasons, verdict, short, keep: depth <= starts || hot, unranked, keepTier });
     });
-    picks.sort((a, b) => b.score - a.score || sortKey(b.player) - sortKey(a.player));
+    // F33: an unranked player comes before every ranked player at his position. Before, he got the same 50 rankings
+    // points as a player ranked 1.6x past the starter line, so he tied with a deep ranked player and lost on depth,
+    // Power Rankings or upside. His score is lifted to the top ranked score there (and kept in keepTier order).
+    const topRanked = {};
+    picks.forEach(x => { if (!x.unranked) topRanked[x.player.pos] = Math.max(topRanked[x.player.pos] || 0, x.score); });
+    const lifted = picks.filter(x => x.unranked).sort((a, b) => a.keepTier - b.keepTier || b.score - a.score);
+    const floor = {};
+    for (let i = lifted.length - 1; i >= 0; i--) {
+        const x = lifted[i], pos = x.player.pos;
+        x.score = Math.max(x.score, topRanked[pos] || 0, floor[pos] || 0);
+        floor[pos] = x.score;
+    }
+    picks.sort((a, b) => b.score - a.score || (b.unranked - a.unranked) || (a.unranked && a.keepTier - b.keepTier)
+        || sortKey(b.player) - sortKey(a.player));
     protectedList.sort((a, b) => a.player.name.localeCompare(b.player.name));
     const note = input.keeper ? "Keeper league: the app can't see who you plan to keep, so check before dropping one of them." : '';
     return { picks, protected: protectedList, note };
