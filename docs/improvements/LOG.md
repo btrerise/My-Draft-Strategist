@@ -2146,4 +2146,7 @@ game on Sun Dec 13 first (Q1d), then Q1a (Function + parser), Q1b (switch `refre
 **Unverified.** Sleeper's in-play strings and lag; its terms are gray (undocumented endpoint, §11 bars automation);
 other vendors' pages came from a second research session, not tested here.
 
-**Owner's decision:** _pending._
+**Owner's decision (2026-12-11):** "Do it": go with the Sleeper-first plan, gated on a live-game log. Q1d's tool is
+written: `scripts/log-live-game.mjs` (tested on Thursday's final only). On Sunday Dec 13 from about 10:55 AM MST, on any
+machine with Node 18+: `node scripts/log-live-game.mjs --week 14 --team BAL --out live-log.jsonl`, leave it through the
+game, then bring back `live-log.jsonl` and the printed first-seen strings. Q1a-Q1c wait for that result.
