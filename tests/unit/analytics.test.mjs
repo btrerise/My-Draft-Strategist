@@ -2,7 +2,7 @@
 // ?nocount=1 and ?nocount=0) is in tests/analytics.spec.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shouldCount, COUNTED_HOSTS, takeShareRef, SHARE_EVENT } from '../../js/shared/analytics.js';
+import { isOwnerUsername, shouldCount, COUNTED_HOSTS, takeShareRef, SHARE_EVENT } from '../../js/shared/analytics.js';
 import { KEYS, isMdsOwnedKey, isMlsOwnedKey } from '../../js/shared/storage/keys.js';
 
 test('counts only the production hostnames', () => {
@@ -45,4 +45,12 @@ test('takeShareRef leaves other addresses alone', () => {
 
 test('the shared-link event has the name the owner reads in Umami', () => {
     assert.equal(SHARE_EVENT, 'Shared link opened');
+});
+
+test('the owner\'s username is recognised by its hash, in any case, and no other', async () => {
+    assert.equal(await isOwnerUsername('BTrerise'), true);
+    assert.equal(await isOwnerUsername('  btrerise '), true);
+    assert.equal(await isOwnerUsername('mds_test'), false);
+    assert.equal(await isOwnerUsername(''), false);
+    assert.equal(await isOwnerUsername(null), false);
 });

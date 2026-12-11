@@ -133,6 +133,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
 - F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
 - F33 | LOG.md | F33 — Who to drop: players your rankings leave out come first
+- A3 | LOG.md | A3 — Umami: Tool events on the Dashboard's four ways to add a league
 
 ## F23 — The flash when tapping things on phones
 
@@ -2132,3 +2133,41 @@ one; Auto-Find's candidate at that position is him too. No screenshot changes. C
 
 **Left over.** A player with no NFL team keeps his old scoring; not lifted. Possible card: Best Available names the same
 player as Drop 1 (needs `dropPicksFor` to score any league from its own sets, not just the active one).
+
+## A3 — Umami: Tool events on the Dashboard's four ways to add a league
+
+**What changed.** `lineup/index.html`: `data-umami-event="Tool"` with `data-umami-event-tool` = `sync-league` (Sync
+Sleeper, `#mainSyncBtn`), `create-manual` (Create Manual), `import-all` (`#importAllLeaguesBtn`) and `import-draft`
+(the hand-off banner's Import as New League). Static, no other attribute. Spec: the four names in the Lineup test, plus
+a test that after a sync no Umami attribute value contains the fixture's username, league IDs or league name and the
+Username and League ID inputs carry none. `organization.md`'s `Tool` list and the README's privacy line name them
+(A2's list above: sync-all, optimize-all, ... export-lineup now also has these four). The Guides' "main buttons (such as
+Sync, Optimize or Export)" already covers them, so no Guide or CHANGELOG change. `CACHE_NAME` 2.10.63.
+
+**Privacy check** (grep of both apps and T-Score). Every property sent: `Tab`: `tab` (fixed names), `where`
+(drawer/rail); `Tool`: `tool` (fixed names); `Section`: `section` (fixed names); `Ko-fi`, `Share`, `Maybe later`,
+`Chipped in`: `where` (header/drawer/guide/foot, or `ask-final`/`thanks`, from a two-value literal in `supportAsk.js`);
+`umami.track('Ask shown', {where})` the same; `Shared link opened`: `page` = `location.pathname` (`/`, `/lineup/`,
+`/t-score/`). None is built from a variable that can hold a username, league ID or league name. The Username and League
+ID inputs have no Umami attribute (tested). Recorded URLs: `analytics.js` sets `data-exclude-search` and
+`data-exclude-hash`, and the apps keep neither in the address (hash is only a tab id or Guide section). Nothing to fix.
+
+**Draft Strategist (owner, follow-up).** `index.html`: Sync Sleeper Draft = `sync-draft`, Create Manual Draft =
+`create-manual-draft` (MDS has no import-all; Send to Lineup Strategist and Import Backup left untagged). `CACHE_NAME` 2.10.64.
+
+**User-visible.** None on screen; Umami now shows how people add leagues and drafts.
+
+**Owner-device fallback (owner, follow-up).** `js/shared/analytics.js`: when the Username field changes to `BTrerise`
+(compared by SHA-256 of the lowercased name; the name isn't in the source) or Draft Strategist's remembered username is it,
+the device gets the existing "Don't count this device" opt-out and a toast. Umami's `data-before-send` hook
+(`__mdsUmamiBeforeSend`) also makes any opt-out stop events at once on the current page. No Guide change: other visitors
+never see it. Tests: `analytics.test.mjs`, `analytics.spec.mjs`. `CACHE_NAME` 2.10.65. Not covered: Lineup Strategist
+devices that synced before this shipped and never retype the name (open the field once, or use `?nocount=1`).
+
+**CI flake fixed.** `mls-starter-alert.spec` ("not again after a reload") failed on CI and on main about 1 run in 6:
+the check could run before Sleeper's NFL week loaded, saving "already alerted" under `null-null`, so the same alert came
+twice after a reload. `runStarterAlertCheck` (`starterAlert.js`) now waits for the week (the planner retries in a minute);
+the spec passed 144/144 over 12 repeats. `CACHE_NAME` 2.10.66.
+
+**Left over.** Screenshots unchanged. Full suite run before the PR: only the
+4 `visual.spec.mjs` cloud-font failures (CI re-checks).

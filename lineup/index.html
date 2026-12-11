@@ -310,7 +310,7 @@
             <div id="handoffBannerText"><strong>Roster found from My Draft Strategist.</strong></div>
         </div>
         <div class="cluster cluster-sm ml-3" style="flex-shrink: 0;">
-            <button class="btn btn-primary mls-btn-sm" data-action="importDraftStrategistRoster">Import as New League</button>
+            <button class="btn btn-primary mls-btn-sm" data-action="importDraftStrategistRoster" data-umami-event="Tool" data-umami-event-tool="import-draft">Import as New League</button>
             <button class="close-banner-btn close-banner-btn-sm" data-action="dismissDraftStrategistHandoff" aria-label="Dismiss">✕</button>
         </div>
     </div>
@@ -415,8 +415,8 @@
 </div>
         
         <div class="button-row-dual">
-            <button id="mainSyncBtn" class="btn btn-blue" data-action="addAndSyncLeague">Sync Sleeper</button>
-            <button class="btn btn-purple" data-action="createManualLeague">Create Manual</button>
+            <button id="mainSyncBtn" class="btn btn-blue" data-action="addAndSyncLeague" data-umami-event="Tool" data-umami-event-tool="sync-league">Sync Sleeper</button>
+            <button class="btn btn-purple" data-action="createManualLeague" data-umami-event="Tool" data-umami-event-tool="create-manual">Create Manual</button>
         </div>
 
         <div class="or-divider">
@@ -425,7 +425,7 @@
             <div class="divider-line"></div>
         </div>
 
-        <button id="importAllLeaguesBtn" class="btn btn-secondary" style="width: 100%;" data-action="importAllSleeperLeagues" title="Uses only the Sleeper Username above (League ID not needed) to find and sync every league you're in for the current season.">
+        <button id="importAllLeaguesBtn" class="btn btn-secondary" style="width: 100%;" data-action="importAllSleeperLeagues" data-umami-event="Tool" data-umami-event-tool="import-all" title="Uses only the Sleeper Username above (League ID not needed) to find and sync every league you're in for the current season.">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
             Import All My Leagues
         </button>
