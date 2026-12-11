@@ -1,7 +1,7 @@
 // Tab, Tool and Section clicks (improvements A2): Umami counts a click on any element with data-umami-event, so the
 // buttons only need the attributes. This checks they are there, on both apps, and carry nothing else.
 import { test, expect } from '@playwright/test';
-import { preparePage } from './helpers.mjs';
+import { preparePage, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID } from './helpers.mjs';
 
 async function events(page, path) {
     await preparePage(page);
@@ -22,10 +22,26 @@ test('Lineup Strategist: bar, rail and drawer tabs and the main tools carry Umam
         expect(tabs.some((x) => x.v === t && x.where === ''), `bar ${t}`).toBe(true);
     }
     const tools = all.filter((x) => x.e === 'Tool').map((x) => x.v);
-    for (const t of ['sync-all', 'optimize-all', 'optimize', 'waiver-top', 'waiver-auto', 'waiver-list', 'analyze-trade', 'find-trade-targets', 'run-sim', 'export-lineup']) {
+    for (const t of ['sync-all', 'optimize-all', 'optimize', 'waiver-top', 'waiver-auto', 'waiver-list', 'analyze-trade', 'find-trade-targets', 'run-sim', 'export-lineup', 'sync-league', 'create-manual', 'import-all', 'import-draft']) {
         expect(tools, t).toContain(t);
     }
     expect(all.every((x) => x.extra.length === 0)).toBe(true);
+});
+
+test('Lineup Strategist: after a sync, no Umami attribute holds the username or a league ID', async ({ page }) => {
+    await preparePage(page);
+    await page.goto('/lineup/');
+    await seedMls(page);
+    const { attrs, inputs } = await page.evaluate(() => ({
+        attrs: [...document.querySelectorAll('*')].flatMap((el) => Object.entries(el.dataset)
+            .filter(([k]) => k.startsWith('umamiEvent')).map(([, v]) => v)),
+        inputs: ['sleeperUsername', 'sleeperLeagueId'].map((id) => Object.keys(document.getElementById(id).dataset).filter((k) => k.startsWith('umamiEvent'))),
+    }));
+    expect(attrs.length).toBeGreaterThan(10);
+    for (const v of attrs) {
+        for (const secret of ['mds_test', FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID, 'Fixture League']) expect(v).not.toContain(secret);
+    }
+    expect(inputs).toEqual([[], []]);
 });
 
 test('Draft Strategist: tabs and the main tools carry Umami attributes', async ({ page }) => {

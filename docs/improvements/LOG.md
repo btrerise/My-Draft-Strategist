@@ -131,6 +131,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S18 | LOG.md | S18 — Draft switch and page-to-page transitions
 - Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
 - F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
+- A3 | LOG.md | A3 — Umami: Tool events on the Dashboard's four ways to add a league
 
 ## F23 — The flash when tapping things on phones
 
@@ -2085,3 +2086,27 @@ covers it. Live check Thu 12/10: both 14.
 nothing is lost elsewhere). A laptop that sleeps without the tab being marked hidden isn't noticed (would need a timer).
 Ran check-precache, `node --test`, `mls-week-watch`, `mls-starter-alert`, `mls-early-games`, `mls-sim*` (62 passed). Full
 suite not run (owner asks for the PR). No screenshots change.
+
+## A3 — Umami: Tool events on the Dashboard's four ways to add a league
+
+**What changed.** `lineup/index.html`: `data-umami-event="Tool"` with `data-umami-event-tool` = `sync-league` (Sync
+Sleeper, `#mainSyncBtn`), `create-manual` (Create Manual), `import-all` (`#importAllLeaguesBtn`) and `import-draft`
+(the hand-off banner's Import as New League). Static, no other attribute. Spec: the four names in the Lineup test, plus
+a test that after a sync no Umami attribute value contains the fixture's username, league IDs or league name and the
+Username and League ID inputs carry none. `organization.md`'s `Tool` list and the README's privacy line name them
+(A2's list above: sync-all, optimize-all, ... export-lineup now also has these four). The Guides' "main buttons (such as
+Sync, Optimize or Export)" already covers them, so no Guide or CHANGELOG change. `CACHE_NAME` 2.10.63.
+
+**Privacy check** (grep of both apps and T-Score). Every property sent: `Tab`: `tab` (fixed names), `where`
+(drawer/rail); `Tool`: `tool` (fixed names); `Section`: `section` (fixed names); `Ko-fi`, `Share`, `Maybe later`,
+`Chipped in`: `where` (header/drawer/guide/foot, or `ask-final`/`thanks`, from a two-value literal in `supportAsk.js`);
+`umami.track('Ask shown', {where})` the same; `Shared link opened`: `page` = `location.pathname` (`/`, `/lineup/`,
+`/t-score/`). None is built from a variable that can hold a username, league ID or league name. The Username and League
+ID inputs have no Umami attribute (tested). Recorded URLs: `analytics.js` sets `data-exclude-search` and
+`data-exclude-hash`, and the apps keep neither in the address (hash is only a tab id or Guide section). Nothing to fix.
+
+**User-visible.** None on screen; Umami now shows how people add leagues.
+
+**Left over.** Draft Strategist's Sync and import buttons (Sleeper draft sync, rankings upload) could get the same
+`Tool` attributes if the owner wants them; not done (out of scope). Screenshots unchanged. Full suite not run (owner asks
+for the PR).
