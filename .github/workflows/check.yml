@@ -1,10 +1,14 @@
 # Runs the repo's checks (docs/TESTING.md) on every pull request and every push to main:
 # check-precache, the unit tests, and Playwright (smoke, feature specs, screenshots).
+#
+# Layout (improvements W6, owner's choices 2026-12-12): `changes` decides docs-only; `playwright` runs the specs in
+# 4 parallel shards (shard 1 also runs check-precache and the unit tests); `check` waits for both and is the one
+# required status on main, so branch protection names only `check`. Was one ~31-minute job.
 # compare-css and pxdiff stay opt-in and don't run here. The tests stub every outside
 # request, so no secrets are needed.
 #
-# A pull request that changes only docs (improvements W1) skips everything after the first
-# step and passes in seconds; the list is in the `changes` step and in docs/TESTING.md, "The checks".
+# A pull request that changes only docs (improvements W1) skips the shards and passes in
+# seconds; the list is in the `changes` step and in docs/TESTING.md, "The checks".
 # Never use `[skip ci]` or `paths-ignore` here: `check` is a required status on main, and a workflow
 # that doesn't run never reports it, so the pull request would wait forever.
 name: Checks
@@ -22,13 +26,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    # Pinned rather than ubuntu-latest: screenshot baselines depend on the OS's fonts.
+  changes:
+    name: Docs-only pull request?
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: tests
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.changes.outputs.docs_only }}
     steps:
       # Depth 2: on a pull request this checks out GitHub's merge commit and its two parents, so the
       # first parent (main's tip) against the merge commit is exactly what the pull request changes.
@@ -43,7 +46,6 @@ jobs:
       # runs the suite. A quoted path (unusual characters) matches nothing and runs the suite too.
       - id: changes
         name: Docs-only pull request?
-        working-directory: .
         env:
           EVENT: ${{ github.event_name }}
         run: |
@@ -93,36 +95,78 @@ jobs:
             echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  playwright:
+    name: Playwright (shard ${{ matrix.shard }} of 4)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    # Pinned rather than ubuntu-latest: screenshot baselines depend on the OS's fonts.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      # Every shard finishes, so one failure doesn't hide another shard's.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/setup-node@v7
-        if: steps.changes.outputs.docs_only != 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: tests/package-lock.json
 
       - run: npm ci
-        if: steps.changes.outputs.docs_only != 'true'
 
       # Cloud sessions have Chromium preinstalled in /opt/pw-browsers; CI doesn't.
       - id: browsers
-        if: steps.changes.outputs.docs_only != 'true'
         run: npx playwright install --with-deps chromium
 
       # Fails if Playwright's Chromium or the OS differs from what the screenshot baselines were made with
       # (tests/render-env.mjs), and prints both either way. The checks below still run.
       - name: Rendering environment matches the baselines
-        if: steps.changes.outputs.docs_only != 'true'
         run: node render-env.mjs
 
-      - run: npm run check
-        if: ${{ !cancelled() && steps.browsers.outcome == 'success' && steps.changes.outputs.docs_only != 'true' }}
+      # Not Playwright, so only one shard runs them (npm run check's first two steps).
+      - name: check-precache and unit tests
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        run: node ../scripts/check-precache.mjs && node --test --test-reporter=dot
+
+      # Playwright splits the tests evenly by count (fullyParallel); screenshots run in whichever shard holds them.
+      - name: Playwright, shard ${{ matrix.shard }} of 4
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: npx playwright test --shard=${{ matrix.shard }}/4
 
       # Screenshot diffs (expected, actual, diff PNGs) land in test-results/.
       - uses: actions/upload-artifact@v7
-        if: failure() && steps.changes.outputs.docs_only != 'true'
+        if: failure()
         with:
-          name: playwright-results
+          name: playwright-results-shard-${{ matrix.shard }}
           path: |
             tests/playwright-report/
             tests/test-results/
           retention-days: 14
+
+  # The required status. It passes when every shard passed, or when `changes` found a docs-only pull request and the
+  # shards were skipped; anything else (a failed or cancelled shard, `changes` failing) fails it. `if: always()` so it
+  # reports even when a job it needs failed: a required status that never reports leaves the pull request waiting.
+  check:
+    needs: [changes, playwright]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          SHARDS: ${{ needs.playwright.result }}
+        run: |
+          echo "changes: $CHANGES (docs_only=$DOCS_ONLY), shards: $SHARDS"
+          if [ "$CHANGES" != success ]; then echo "::error::The docs-only step didn't succeed."; exit 1; fi
+          if [ "$DOCS_ONLY" = true ] && [ "$SHARDS" = skipped ]; then echo "Docs-only pull request: passed."; exit 0; fi
+          if [ "$SHARDS" = success ]; then echo "Every shard passed."; exit 0; fi
+          echo "::error::A Playwright shard didn't pass ($SHARDS): see its job, and its playwright-results-shard-N artifact."
+          exit 1

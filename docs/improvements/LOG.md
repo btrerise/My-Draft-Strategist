@@ -134,6 +134,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
 - F33 | LOG.md | F33 — Who to drop: players your rankings leave out come first
 - A3 | LOG.md | A3 — Umami: Tool events on the Dashboard's four ways to add a league
+- W6 | LOG.md | W6 — CI: four parallel shards, and the starter-alert reload race pinned by a test
 
 ## F23 — The flash when tapping things on phones
 
@@ -2171,3 +2172,32 @@ the spec passed 144/144 over 12 repeats. `CACHE_NAME` 2.10.66.
 
 **Left over.** Screenshots unchanged. Full suite run before the PR: only the
 4 `visual.spec.mjs` cloud-font failures (CI re-checks).
+
+## W6 — CI: four parallel shards, and the starter-alert reload race pinned by a test
+
+**Owner's decisions (2026-12-12).** 4 shards (offered 3, 4 or 5; 3 would land right at 12 minutes with no room). The
+required status keeps its name, `check`, as a final job that waits for the shards, so branch protection is unchanged.
+
+**CI (`.github/workflows/check.yml`).** Three jobs: `changes` (W1's docs-only test, moved as is), `playwright` (matrix
+of 4, `--shard=N/4`, `fail-fast: false`; shard 1 also runs check-precache and `node --test`; each uploads
+`playwright-results-shard-N` on failure; 25-minute limit) and `check` (`if: always()`; passes when every shard passed,
+or when the pull request is docs-only and the shards were skipped; fails if `changes` failed). `update-screenshots.yml`
+is separate and unchanged. Layout described in docs/TESTING.md, "The checks".
+
+**Measured** (main's push run of 2026-12-11, list reporter's times): 1,509 tests, 61 test-minutes, 30.7 minutes on one
+job's 2 workers (job ~32 min). No single spec dominates (the slowest, `mls-lineup-needs`, is 2.1 test-minutes).
+Shards as `--list --shard` splits them: 8.6, 7.7, 7.6 and 6.3 minutes of tests, plus about 1 minute of setup each, so
+**about 10 minutes** expected. The real time is for the pull request's first run to confirm; CI only runs on pull
+requests and main.
+
+**Starter-alert flake.** Already fixed on main by A3 (`runStarterAlertCheck` waits for the NFL week). Cause: after a
+reload the kickoffs come back from storage (F29) before Sleeper's week, so the check on load could run with no week and
+save "already named" under `null-null`; the test's next check then named the same problems again. It didn't reproduce
+here at random (50/50 with and without A3's guard), so a new test pins it: "not again after a reload whose check runs
+before the NFL week has loaded" holds `/v1/state/nfl` until the load check is done. Without A3's guard it fails 6/6,
+with exactly the old symptom; with it, it and the original test passed 100/100 (`--repeat-each=25`, 4 workers).
+
+**Docs.** TESTING.md: CI layout, the artifact download pattern, both follow-ups (flaky test, CI time) and the stale
+"Settings page" wish (S45 built it) removed. No app file changed, so no `CACHE_NAME` bump (as W1 to W3).
+
+**Left over.** Confirm the first pull request's times; if a shard passes about 10 minutes later on, add a fifth.
