@@ -28,7 +28,7 @@ const canGoBack = (l) => isSleeperLeague(l) && State.currentNflWeek != null && S
 
 // Sleeper's slot names as the Lineup tab's slot badges spell them (SLOT_POSITIONS, constants.js).
 const SLOT_TYPES = { SUPER_FLEX: 'SFLEX', REC_FLEX: 'WRTE', WRRB_FLEX: 'WRRB' };
-const slotTypeOf = (slot, pos) => (slot ? (SLOT_TYPES[slot] || slot) : (pos || 'BN'));
+const slotTypeOf = (slot, pos) => (slot ? (SLOT_TYPES[slot] || slot) : (pos || null));
 const fmt = (n) => (Number(n) || 0).toFixed(1);
 const signed = (n) => n > 0 ? `+${fmt(n)}` : (n < 0 ? `−${fmt(-n)}` : '0.0');
 
@@ -76,7 +76,7 @@ function announce() {
     if (el) el.textContent = past.week != null ? `Week ${past.week} lineup, final` : `Week ${State.currentNflWeek} lineup`;
 }
 
-// The ‹ beside this week's strip: shown in a Sleeper league once Sleeper's week is known (past week 1); CSS hides it with
+// "‹ Last week's lineup" under this week's strip (round 4; a bare ‹ beside it before): shown in a Sleeper league once Sleeper's week is known (past week 1); CSS hides it with
 // the strip. Also called whenever the strip is drawn (week/thisWeek.js), which is after Sleeper's week arrives: the
 // Lineup tab's own draw can come before it (owner's report, S41 round 2: the ‹ only appeared after a Scoreboard tile).
 export function syncLineupPrevWeek() {
@@ -84,7 +84,7 @@ export function syncLineupPrevWeek() {
     if (!prev) return;
     const on = canGoBack(getActiveLeague());
     prev.hidden = !on;
-    if (on) prev.setAttribute('aria-label', `Previous week: week ${State.currentNflWeek - 1}'s lineup`);
+    if (on) prev.setAttribute('aria-label', `Last week's lineup (week ${State.currentNflWeek - 1})`);
 }
 
 // Draws the Lineup tab's week: the ‹ beside this week's strip, or the past week's card in place of the tab's sections.
@@ -152,8 +152,12 @@ function pastBodyHTML(m, week) {
     const rows = (list) => list.join('');
     const starters = m.starters.map(s => (s.player ? rowHTML(s.player, slotTypeOf(s.slot, s.player.pos), s.sub) : emptyRowHTML(slotTypeOf(s.slot, null))));
     const bench = m.bench.map(p => rowHTML(p, 'BN', null));
-    return `<p class="mls-past-line">${line}</p>
-        <p class="mls-past-note">Your lineup as Sleeper had it, with each player's points. Nothing here can be changed.</p>
+    // "Best possible: 131.2 · 13.2 left on the bench", or that you started it (round 4).
+    const best = m.best ? (m.best.left >= 0.1
+        ? `<p class="mls-past-best">Best possible: <strong>${fmt(m.best.points)}</strong> · ${fmt(m.best.left)} left on the bench</p>`
+        : `<p class="mls-past-best">You started your best possible lineup.</p>`) : '';
+    return `<p class="mls-past-line">${line}</p>${best}
+        <p class="mls-past-note">As Sleeper had it · read-only</p>
         <h4 class="mls-past-group">Starters</h4>
         <ul class="mls-past-rows" aria-label="Starters">${rows(starters)}</ul>
         ${bench.length ? `<h4 class="mls-past-group">Bench</h4><ul class="mls-past-rows" aria-label="Bench">${rows(bench)}</ul>` : ''}`;
@@ -177,7 +181,8 @@ function rowHTML(p, slotType, sub) {
         <div class="mls-past-pts"><span class="mls-past-pts-main">${fmt(points)}</span>${p.statLine && !sub ? `<span class="mls-stat-line">${escapeHtml(p.statLine)}</span>` : ''}</div>
     </li>`;
 }
+// An empty slot: its slot, or "—" when the league's saved slots don't match that week (its settings changed since).
 const emptyRowHTML = (slotType) => `<li class="lineup-slot empty mls-past-row">
-        <span class="mls-row-lead"><span class="slot-badge slot-${escapeHtml(slotType)}">${escapeHtml(slotDisplayName(slotType))}</span></span>
+        <span class="mls-row-lead">${slotType ? `<span class="slot-badge slot-${escapeHtml(slotType)}">${escapeHtml(slotDisplayName(slotType))}</span>` : '<span class="slot-badge" aria-label="Unknown slot">&mdash;</span>'}</span>
         <div style="color:var(--text-muted); font-style:italic;">[ Empty Slot ]</div>
     </li>`;

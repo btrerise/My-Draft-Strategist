@@ -2267,8 +2267,8 @@ Branch `claude/project-thread-iqr9o5`, from main at 22c9ee4. `CACHE_NAME` v2.10.
 opens that league's Lineup tab on that week, read-only: "‹ Week 6 · final ›", "Back to week 14", the result line
 (W/L, vs opponent, both scores, margin, median), then **Starters** (Sleeper's slots in order, each player with his
 points and box score; an empty slot says so) and **Bench** (everyone else, most points first). No locks, swaps,
-Optimize or rankings; the rest of the tab is hidden while it shows. The Lineup tab also has a **‹** beside this week's
-matchup strip (Sleeper leagues only, from week 2) that steps back a week at a time. Leaving the tab, a league switch to a
+Optimize or rankings; the rest of the tab is hidden while it shows. The Lineup tab also has **"‹ Last week's lineup"**
+under this week's matchup strip (Sleeper leagues only, from week 2). Leaving the tab, a league switch to a
 manual league, or "Back to week N" returns to this week, which is unchanged. The Guide's Scoreboard line says so.
 
 **Owner's decisions (asked first).** (1) What shows: Sleeper's starters and bench with points; no optimizer comparison,
@@ -2301,6 +2301,14 @@ a manual league); `mls-this-week.spec.mjs` now expects past tiles to be buttons 
 before Sleeper's week is known, and showing the tab doesn't always redraw it, so the ‹ kept its first "hidden". It's now
 synced every time the strip draws (`syncLineupPrevWeek`). Spec: after a reload the ‹ is set with the strip before the
 Lineup tab is opened (failed before the fix). `CACHE_NAME` v2.10.69.
+
+**Round 4: the owner's picks from my user pass (all five).** (A) The bare ‹ beside the strip (it took ~40px from the
+strip, wrapping its margin on phones, and was easy to miss) became a "‹ Last week's lineup" link under it; its margin and
+padding keep its 48px tap area off the strip's. (B) The past week's content is capped at 720px, so names and points
+read across. (C) The note is "As Sleeper had it · read-only". (D) **Best possible**: "Best possible: 132.0 · 14.0 left on
+the bench" (or "You started your best possible lineup"), Best Ball's lineup pick (`bestBallLineup`) over the week's
+points in the league's slots, leaving out today's taxi/IR players; not for Best Ball leagues or when the saved slots
+don't match that week. (E) An empty slot whose slot isn't known shows "—", not "BN".
 
 **Left over.** This week's auto-sub row (above). The Scoreboard still resets to this week when a tile opens the Lineup
 tab (S28's rule), so coming back means stepping back again.

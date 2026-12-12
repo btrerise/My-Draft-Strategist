@@ -84,6 +84,10 @@ test.describe('The Lineup tab for a past week', () => {
         await expect(pastCard(page).locator('.mls-past-line')).toContainText('vs Rival');
         await expect(pastCard(page).locator('.mls-past-line')).toContainText('118.0–110.0');
         await expect(pastCard(page).locator('.mls-past-line .mls-week-result')).toHaveText('W');
+        await expect(pastCard(page).locator('.mls-past-note')).toHaveText('As Sleeper had it · read-only');
+        // Round 4: the most the roster could have scored from the same points. Week 1's bench all scored 0, so the
+        // empty RB slot can't be filled: Sleeper's lineup was the best one.
+        await expect(pastCard(page).locator('.mls-past-best')).toHaveText('You started your best possible lineup.');
         // Sleeper's nine starters in slot order (one slot empty), each with his points; everyone else on the bench, most first.
         await expect(rows(page, 'Starters')).toHaveCount(9);
         await expect(rows(page, 'Starters').nth(0).locator('.slot-badge')).toHaveText('QB');
@@ -115,16 +119,18 @@ test.describe('The Lineup tab for a past week', () => {
         await expectClean(page, state);
     });
 
-    test('the ‹ beside the strip steps back a week and › forward; ‹ stops at week 1; leaving the tab returns to this week', async ({ page }) => {
+    test('"Last week\'s lineup" under the strip steps back a week and › forward; ‹ stops at week 1; leaving the tab returns to this week', async ({ page }) => {
         const { state, asked } = await setup(page);
         await showTab(page, 'lineup');
         await expect(page.locator('#lineupMatchupStrip')).toBeVisible();
         await expect(prevWeek(page)).toBeVisible();
-        await expect(prevWeek(page)).toHaveAttribute('aria-label', "Previous week: week 1's lineup");
-        // Beside the strip, on its row.
+        await expect(prevWeek(page)).toHaveText("Last week's lineup");
+        await expect(prevWeek(page)).toHaveAttribute('aria-label', "Last week's lineup (week 1)");
+        // Under the strip (round 4: a bare ‹ beside it took its width), which keeps the card's full width.
         const [a, b] = [await prevWeek(page).boundingBox(), await page.locator('#lineupMatchupStrip').boundingBox()];
-        expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
-        expect(Math.abs((a.y + a.height / 2) - (b.y + b.height / 2))).toBeLessThan(4);
+        expect(a.y).toBeGreaterThanOrEqual(b.y + b.height);
+        expect(Math.abs(a.x - b.x)).toBeLessThan(2);
+        expect(b.width).toBeGreaterThan(340);
 
         await prevWeek(page).click();
         await expect(pastCard(page).locator('.mls-week-title')).toHaveText('Week 1 · final');
@@ -167,6 +173,26 @@ test.describe('The Lineup tab for a past week', () => {
         await expect(prevWeek(page)).toBeVisible();
         await prevWeek(page).click();
         await expect(pastCard(page).locator('.mls-week-title')).toHaveText('Week 1 · final');
+        await expectClean(page, state);
+    });
+
+    test('Best possible: what the bench left behind, and the list keeps a reading width on wide screens (round 4)', async ({ page }) => {
+        // Puka Nacua (bench) scored 30 in week 1: in a WR slot over CeeDee Lamb's 16, the best lineup is 132.0.
+        const { state } = await setup(page, {
+            routes: async (p) => {
+                await p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/1$`), route => {
+                    const data = JSON.parse(fixture('league-matchups-final.json'));
+                    data[0].players_points['9493'] = 30;
+                    return route.fulfill({ json: data });
+                });
+            },
+        });
+        await showTab(page, 'lineup');
+        await prevWeek(page).click();
+        await expect(pastCard(page).locator('.mls-past-best')).toHaveText('Best possible: 132.0 · 14.0 left on the bench');
+        await expect(rows(page, 'Bench').nth(0)).toContainText('Puka Nacua');
+        const width = await pastCard(page).locator('ul[aria-label="Starters"]').evaluate(el => el.getBoundingClientRect().width);
+        expect(width).toBeLessThanOrEqual(720);
         await expectClean(page, state);
     });
 

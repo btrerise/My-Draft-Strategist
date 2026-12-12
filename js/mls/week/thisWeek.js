@@ -45,7 +45,7 @@ import { matchupWinChances, remainingProfiles } from '../sim/winChance.js';
 import { playChance } from '../sim/stats.js';
 import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, simulateWindow, twoPlayerTable } from './lastWindow.js';
 import { leagueScoring, sameSwings, windowStatLines } from './optimalLines.js';
-import { RECAP_SCALES, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
+import { RECAP_SCALES, bestBallLineup, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
 import { getRecapLines } from './recapLines.js';
 import { createSeasonView } from './seasonView.js';
 import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
@@ -531,6 +531,16 @@ export function pastWeekModel(l, week) {
     starters.forEach(s => { if (s.sub) { const b = bench.find(p => p.id === s.sub.id); if (b) b.subFor = s.player ? s.player.name : null; } });
     bench.sort((a, b) => b.points - a.points);
     const out = { kind: res.kind, bestBall, starters, bench, autoSubs: subbed.applied.length, points: res.me ? res.me.points : pointsOf(subbed.entry) };
+    // Best possible (S41 round 4, owner's pick): the most your roster could have scored that week in the league's slots,
+    // from the same points (Best Ball's lineup, without the taxi squad or IR as they stand now: the matchup doesn't say
+    // who was where). Not for Best Ball (Sleeper already picks it) or without the league's slots.
+    if (!bestBall && slots) {
+        const away = new Set((l.roster || []).filter(p => p.isTaxi || p.isReserve).map(p => String(p.id)));
+        const pool = (mine.players || []).map(String).filter(id => !away.has(id) || raw.includes(id) || subOf.has(id));
+        const best = [...bestBallLineup(slots, pool, (id) => (typeof pts[id] === 'number' ? pts[id] : 0), (id) => positionOf(l, id, base.playerMap))];
+        const total = Math.round(best.reduce((t, id) => t + (typeof pts[id] === 'number' ? pts[id] : 0), 0) * 10) / 10;
+        out.best = { points: total, left: Math.max(0, Math.round((total - out.points) * 10) / 10) };
+    }
     if (res.kind === 'h2h') {
         Object.assign(out, { oppName: res.oppName, oppPoints: res.them.points, margin: res.margin, result: res.margin > 0 ? 'W' : (res.margin < 0 ? 'L' : 'T'), median: res.median });
     } else if (res.kind === 'guillotine') out.place = res.place;
