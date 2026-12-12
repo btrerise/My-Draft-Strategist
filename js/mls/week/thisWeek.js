@@ -2359,7 +2359,7 @@ function renderMatchupStrip(m) {
             + `<span class="mls-strip-score"><strong>${fmt(res.me.points)}</strong>&ndash;${fmt(res.them.points)}</span>`
             + `<span class="mls-week-margin${res.margin < 0 ? ' is-behind' : ''}">${signed(res.margin)}</span>`;
         meta = status + (res.median ? `<span class="mls-strip-status">${medianText(res.median, true)}</span>` : '') + autoSubChip(res);
-        if (res.status === 'swing') sub = `<span class="mls-week-side">You:</span> ${liveText(liveOf(res.me))} <span class="mls-week-side">Them:</span> ${liveText(liveOf(res.them))}`;
+        if (res.status === 'swing') sub = `<span class="mls-strip-side"><span class="mls-week-side">You:</span> ${liveText(liveOf(res.me))}</span> <span class="mls-strip-side"><span class="mls-week-side">Them:</span> ${liveText(liveOf(res.them))}</span>`;
     }
     el.hidden = false;
     el.innerHTML = `<span class="mls-strip-main">${main}</span>${meta ? ` <span class="mls-strip-meta">${meta}</span>` : ''}${ARROW_ICON}`

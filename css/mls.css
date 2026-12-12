@@ -2258,10 +2258,14 @@ span.mls-direction-badge { cursor: default; }
 .mls-lineup-weekbar > .mls-matchup-strip { margin-bottom: 0; }
 #lineupPrevWeek { position: absolute; left: 0.7rem; bottom: calc(0.55rem + 1px); display: flex; align-items: center; gap: 0.2rem; width: max-content; margin: 0; padding: 0; line-height: 1.2; }
 .mls-strip-room { display: none; }
-.has-prev > .mls-matchup-strip > .mls-strip-sub { padding-left: 6rem; }
+/* Round 8 (owner): the status at the right end of that line, so it reads as the matchup's, not a caption for the link. */
+.has-prev > .mls-matchup-strip > .mls-strip-sub { padding-left: 6rem; text-align: right; }
+/* Each side ("You: …", "Them: …") wraps as a whole where it can, so a right-aligned line doesn't end on a lone word. */
+.mls-strip-side { display: inline-block; }
 .has-prev:not(:has(.mls-strip-sub)) > .mls-matchup-strip > .mls-strip-room { display: block; order: -1; flex: 0 0 5.6rem; height: 1px; }
 @media (max-width: 599.98px) {
-    .has-prev:not(:has(.mls-strip-sub)):has(.mls-strip-meta) > .mls-matchup-strip > .mls-strip-meta { padding-left: 6rem; }
+    .has-prev:not(:has(.mls-strip-sub)):has(.mls-strip-meta) > .mls-matchup-strip > .mls-strip-meta { padding-left: 6rem; justify-content: flex-end; }
+    .has-prev > .mls-matchup-strip > .mls-strip-meta { justify-content: flex-end; }
     .has-prev:not(:has(.mls-strip-sub)):has(.mls-strip-meta) > .mls-matchup-strip > .mls-strip-room { display: none; }
 }
 #lineupPrevWeek[hidden], .mls-matchup-strip[hidden] + #lineupPrevWeek, #lineupPastWeek[hidden] { display: none; }

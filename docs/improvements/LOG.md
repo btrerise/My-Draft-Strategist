@@ -2261,7 +2261,7 @@ the mid-game floor); `statsEngine.test.mjs` pins and exports; `mls-sim.spec.mjs`
 
 ## S41 — The Lineup tab for a past week (read-only)
 
-Branch `claude/project-thread-iqr9o5`, from main at 22c9ee4. `CACHE_NAME` v2.10.73.
+Branch `claude/project-thread-iqr9o5`, from main at 22c9ee4. `CACHE_NAME` v2.10.74.
 
 **User-visible effect.** An earlier week's Scoreboard tiles (and Biggest win / Worst loss) open again, on that league's
 Lineup tab for that week: "‹ Week 6 · final ›", "Back to week 14", the result line, "Best possible: 132.0 · 14.0 left
@@ -2288,9 +2288,9 @@ without "Matchup", set name without "Set:"); Lineup settings open from a gear (`
 is in the needs box's title (`getLineupNeedsHTML`'s `sleeperMatch`; its own line only when there's no box); phones show
 Copy and PNG as icons (aria-labels; Copied! and Capturing… keep the icon).
 
-**Rounds 6–7 (owner: no empty space beside the link, no row for the needs chevron; then: back belongs on the left).**
+**Rounds 6–8 (owner: no empty space beside the link, no row for the needs chevron; back belongs on the left; the status at the right).**
 The link sits inside the strip's frame (`.mls-lineup-weekbar`, absolute) at the start of its last line, which keeps room
-for it (`:has()` picks the line; a one-line strip keeps `.mls-strip-room` at its start), clear of the Scoreboard chevron.
+for it (`:has()` picks the line; a one-line strip keeps `.mls-strip-room` at its start), clear of the Scoreboard chevron; the status and who's-left lines are right-aligned (each side wraps whole).
 "✓ Matches Sleeper" is a second line under the needs title (a grid), the chevron centered at the right.
 
 **Auto-subs (F32 leftover).** A past week's starter you named a sub for shows AUTO-SUB, "X played for him: 24.0" and the
