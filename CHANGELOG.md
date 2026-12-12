@@ -260,6 +260,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A player's range in the Simulator is where 2 weeks in 3 land.** The range beside each starter (and in Look Up a
+  Specific Player) is now the middle two-thirds of the weeks the Simulator plays for him, instead of his average plus
+  and minus his spread. Most numbers move by under a point: a 15-point WR with a 6-point spread reads 9.31–20.57
+  instead of 9–21. For a player whose game is on, the low end never goes under his points so far. The "i" says so.
 - **Tap anywhere on a league's header to open it.** On the Dashboard, the empty space beside a league's name and
   its second line now switches to that league again, not just the words themselves; on a mouse the area tints as you
   point at it. The fold chevron, the Competing / Rebuilding badge and Edit mode's buttons still do their own thing.

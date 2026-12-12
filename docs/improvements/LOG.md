@@ -136,6 +136,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - A3 | LOG.md | A3 — Umami: Tool events on the Dashboard's four ways to add a league
 - W6 | LOG.md | W6 — CI: four parallel shards, and the starter-alert reload race pinned by a test
 - Q2 | LOG.md | Q2 — Research: are API calls as efficient as they can be?
+- Q4f | LOG.md | Q4f — Simulator: player ranges as the 16th–84th percentiles
 
 ## F23 — The flash when tapping things on phones
 
@@ -2227,3 +2228,30 @@ visit).
 **Left over:** sizes for Sleeper's league endpoints, projections, MathJax and the proxies weren't measured (this
 container's network policy refuses those hosts); F26's curl numbers are used where it took them. No served app file
 changed, so no `CACHE_NAME` bump (as W1 to W3, W6).
+
+## Q4f — Simulator: player ranges as the 16th–84th percentiles
+
+From the owner during Q4a ("Left over: New card"). Builds on Q4a (merged).
+
+**Where ranges show.** Only two places: the Simulator's starter rows (both teams) and Look Up a Specific Player, both
+reading `floor`/`ceiling` from `getPlayerVarianceProfile`. No team point range shows anywhere (the Simulator shows win
+chances; the Final Window's low/high are the 10th/90th percentiles of matchups won, already from the runs).
+
+**Owner's decisions (2026-12-12).** 16th–84th (over 10th–90th). Team totals left as they are (nothing to change).
+
+**What changed.** `sim/stats.js` `playerRange(profile)` beside `scoreQuantile`: the `RANGE_LOW` / `RANGE_HIGH`
+quantiles (P(Z ≤ −1) and 1 − that, so a normal curve gives exactly mean ± spread) of `scoreShape`, closed form.
+`getPlayerVarianceProfile` uses it for `floor`/`ceiling`, normal and mid-game alike (mid-game: the curve of his final
+score with `floorAt` his points so far, so the low end can sit above what he has, never under). The normal fallback
+(mean at or under the floor) stays symmetric; a fixed score is its own range. Simulator "i" tooltip: "Each player's
+range is where 2 weeks in 3 land" (trimmed to stay at 40 words, F19).
+
+**User-visible.** Ranges move inward by a few tenths at each end (15 ± 6: 9–21 → 9.31–20.57; median week 14.5, so the
+range reaches further above it than below). A player clipped hard at 0 loses more off the top (5.75 ± 9.81: 0–15.56 →
+0–14.85). A mid-game player's range no longer always starts at his points so far (S21) when little of his game is left.
+Win chances, Boom/Bust and everything else unchanged. Screenshots unchanged (no fixture shows a Simulator run).
+
+**Tests.** `scoreShape.test.mjs` `playerRange` (normal symmetric, within Monte Carlo error of simulated percentiles,
+the mid-game floor); `statsEngine.test.mjs` pins and exports; `mls-sim.spec.mjs` range text (old values in a comment).
+
+**Left over.** The Guide's Simulator step doesn't say what the range is (left alone to keep its screenshots identical).

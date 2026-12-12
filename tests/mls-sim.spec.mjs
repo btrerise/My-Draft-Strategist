@@ -54,23 +54,26 @@ test('matchup simulator gives the same results for a fixed seed', async ({ page 
     // 0.5% / 17%, Charlie WR 27.2% / 2.7%, Golf WR 33.8% / 0.1%, Kilo DEF 54% / 18.2% on the normal curve).
     expect(text).toContain('Your Team: 85.26% Opponent: 14.74%');
     expect(text).toContain('0 ties in 10,000 simulations');
+    // Improvements Q4f: each range is the 16th-84th percentiles of his curve (was mean ± spread: Alpha 18.25–25.31,
+    // Echo 16.8–23.7, Fox 11.62–18.58, Bravo 12.83–20.17, Charlie ~5.55–15.45, Golf ~5.4–12.6, India 4–11.34,
+    // Lima 5.62–12.58, Kilo ~0–6.45). Juliet DEF (avg under 0) is on the normal curve: unchanged.
     // Refactor 9A: a score exactly on a QB/RB/WR/TE line counts. Alpha QB's history has one 24 (was 22.2%),
     // Echo QB's one 24 (was 12.5%), Fox RB's one 20 (was 0%). The model-based numbers can't change.
-    expect(text).toContain('Alpha QB Bust: 0% • Boom: 33.3% 18.25–25.31 (21.78 avg)');
-    expect(text).toContain('Echo QB Bust: 0% • Boom: 25% 16.8–23.7 (20.25 avg)');
-    expect(text).toContain('Fox RB Bust: 0% • Boom: 10% 11.62–18.58 (15.1 avg)');
-    expect(text).toContain('Bravo RB Bust: 0.1% • Boom: 15.3% 12.83–20.17 (16.5 proj)');
+    expect(text).toContain('Alpha QB Bust: 0% • Boom: 33.3% 18.43–25.05 (21.78 avg)');
+    expect(text).toContain('Echo QB Bust: 0% • Boom: 25% 16.98–23.46 (20.25 avg)');
+    expect(text).toContain('Fox RB Bust: 0% • Boom: 10% 11.8–18.33 (15.1 avg)');
+    expect(text).toContain('Bravo RB Bust: 0.1% • Boom: 15.3% 13.02–19.91 (16.5 proj)');
     expect(text).toContain('Delta TE Final 11.2 pts (actual)');
-    expect(text).toContain('Charlie WR Bust: 27.7% • Boom: 4% ~5.55–15.45 (10.5 avg)');
-    expect(text).toContain('Golf WR Bust: 35.5% • Boom: 0.8% ~5.4–12.6 (9 proj)');
+    expect(text).toContain('Charlie WR Bust: 27.7% • Boom: 4% ~5.81–15.09 (10.5 avg)');
+    expect(text).toContain('Golf WR Bust: 35.5% • Boom: 0.8% ~5.59–12.34 (9 proj)');
     expect(text).toContain('Hotel TE Bust: 100% • Boom: 0% ~0–0 (0 avg)');
     // Refactor 9B: K/DEF lines are 0.5x and 1.5x of max(average, 4). The kickers average over 4, so they
     // keep their numbers. Juliet DEF (avg -1.8) was 60% / 60% at lines -0.9 / -2.7, now 2 / 6; Kilo DEF
     // (avg 1.5, model) was 44% / 44% at lines 0.75 / 2.25. Win probabilities are unchanged.
-    expect(text).toContain('India K Bust: 16.7% • Boom: 16.7% 4–11.34 (7.67 avg)');
-    expect(text).toContain('Lima K Bust: 10% • Boom: 10% 5.62–12.58 (9.1 avg)');
+    expect(text).toContain('India K Bust: 16.7% • Boom: 16.7% 4.19–11.07 (7.67 avg)');
+    expect(text).toContain('Lima K Bust: 10% • Boom: 10% 5.8–12.33 (9.1 avg)');
     expect(text).toContain('Juliet DEF Bust: 80% • Boom: 0% 0–2.03 (-1.8 avg)');
-    expect(text).toContain('Kilo DEF Bust: 57.9% • Boom: 16.3% ~0–6.45 (1.5 avg)');
+    expect(text).toContain('Kilo DEF Bust: 57.9% • Boom: 16.3% ~0–6.09 (1.5 avg)');
     expect(raw).toEqual({ team1WinProb: 91.56, team2WinProb: 8.44, // 89.7 / 10.3 before Q4a
         ties: 0, iterations: 5000, fallbackCount: 1, projectionCount: 0, actualCount: 1 });
     await expectClean(page, state);
