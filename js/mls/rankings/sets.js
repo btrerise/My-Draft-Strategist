@@ -217,7 +217,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
             el.title = `Dynasty: ${text} · In-Season: ${season.name}`;
             return;
         }
-        el.innerHTML = `Set: <strong>${escapeHtml(text)}</strong>`;
+        el.innerHTML = `<span class="rankings-header-set-label">Set: </span><strong>${escapeHtml(text)}</strong>`;
         el.title = text; // full name on hover when it's truncated
     }
 

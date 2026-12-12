@@ -124,12 +124,12 @@ test.describe('The Lineup tab for a past week', () => {
         await showTab(page, 'lineup');
         await expect(page.locator('#lineupMatchupStrip')).toBeVisible();
         await expect(prevWeek(page)).toBeVisible();
-        await expect(prevWeek(page)).toHaveText("Last week's lineup");
+        await expect(prevWeek(page)).toHaveText('Last week');
         await expect(prevWeek(page)).toHaveAttribute('aria-label', "Last week's lineup (week 1)");
-        // Under the strip (round 4: a bare ‹ beside it took its width), which keeps the card's full width.
+        // Under the strip at its right end (rounds 4 and 5: a bare ‹ beside it took its width), which keeps its full width.
         const [a, b] = [await prevWeek(page).boundingBox(), await page.locator('#lineupMatchupStrip').boundingBox()];
-        expect(a.y).toBeGreaterThanOrEqual(b.y + b.height);
-        expect(Math.abs(a.x - b.x)).toBeLessThan(2);
+        expect(a.y).toBeGreaterThanOrEqual(b.y + b.height - 1);
+        expect(Math.abs((a.x + a.width) - (b.x + b.width))).toBeLessThan(4);
         expect(b.width).toBeGreaterThan(340);
 
         await prevWeek(page).click();

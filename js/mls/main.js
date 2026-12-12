@@ -54,7 +54,7 @@ import { addTradeNames, addTradePick, clearTradeSide, removeTradeNames, removeTr
 import { rememberFairChange, setFairBasis, takeFairUndo } from './trade/fairSection.js';
 import './render/rookies.js';
 import { loadRosterTab, setRosterPosFilter, setRosterSort } from './render/roster.js';
-import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLock, unlockAllPlayers } from './render/lineup.js';
+import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
 import { openLineupDetails } from './render/lineupDetails.js';
 import { openStatSheet } from './week/statSheet.js';
 import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, openLeagueLineup, optimizeAllLineups, renderSyncLogs, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
@@ -163,6 +163,8 @@ const clickActions = {
     stepLineupWeek() { stepLineupWeek(Number(this.dataset.step)); },
     lineupThisWeek() { lineupThisWeek(); },
     retryLineupWeek() { retryLineupWeek(); },
+    // The gear by "Optimal Lineup" (S41 round 5): Lineup settings, under the buttons.
+    toggleLineupSettings() { toggleLineupSettings(); },
     findLeaguePlayers() { findLeaguePlayers(this.dataset.leagueId, this.dataset.pos, this.dataset.week || null); },
     // Bye Crunch (improvements S52 round 7): Top Available's Show all, and Got it on a week's note.
     clearTopAvailableWeek() { clearTopAvailableWeek(); },

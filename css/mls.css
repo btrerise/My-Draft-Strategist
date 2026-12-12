@@ -81,6 +81,14 @@
 .lineup-needs-title > .mls-change-chevron { flex-shrink: 0; color: var(--text-muted); }
 .lineup-needs-title > svg { flex-shrink: 0; color: var(--text-muted); }
 .lineup-needs-box.has-problems .lineup-needs-title > svg { color: #f59e0b; }
+/* "Matches Sleeper" at the end of the title line (S41 round 5; it was a green line of its own under the box). A narrow
+   phone with a long title puts it under the title, still inside the box. */
+.lineup-needs-title { flex-wrap: wrap; }
+.lineup-needs-title > span:not(.lineup-needs-match) { flex: 1 1 auto; }
+.lineup-needs-title > .lineup-needs-match { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; order: 1; margin-left: auto; color: var(--primary-green); font-size: 0.8rem; }
+.lineup-needs-title > .mls-change-chevron { order: 2; }
+.lineup-needs-title > .lineup-needs-match > svg { width: 14px; height: 14px; }
+.lineup-sleeper-match { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 0.75rem; font-size: 0.85rem; font-weight: 600; color: var(--primary-green); }
 .lineup-needs-list { list-style: none; margin: 0.35rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .lineup-needs-item { line-height: 1.45; color: var(--text-muted); }
 .lineup-needs-btn { margin-left: 0.35rem; font-size: 0.75rem; padding: 2px 10px; }
@@ -301,6 +309,11 @@ button.mls-drop-badge { font-family: inherit; line-height: inherit; cursor: poin
 @media (max-width: 480px) {
     .lineup-action-row { gap: 0.5rem; }
     .lineup-action-row > .btn { min-width: 0; padding-left: 0.75rem; padding-right: 0.75rem; }
+}
+/* Phones (S41 round 5): Copy and PNG are their icons (named by aria-label and title), so Optimize gets the width. */
+@media (max-width: 599.98px) {
+    .lineup-action-row > .btn-flex-1 { flex: 0 0 48px; padding-left: 0; padding-right: 0; }
+    .lineup-action-row .lineup-action-label { display: none; }
 }
 
 .lineup-container-wrapper {
@@ -1318,6 +1331,11 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 /* Lineup settings (improvements S31): folded under the Optimize row like the Trade Analyzer's Value settings. The
    rows are the usual toggle rows, the last shown one without its bottom margin. */
 .mls-lineup-settings { margin-top: 0.75rem; }
+/* S41 round 5: opened by the gear by "Optimal Lineup" (#lineupSettingsBtn); no bar of its own while closed. */
+.mls-lineup-settings > summary { display: none; }
+.mls-lineup-settings:not([open]) { display: none; }
+.mls-lineup-settings-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; color: var(--text-muted); cursor: pointer; border-radius: 50%; }
+.mls-lineup-settings-btn[aria-expanded="true"] { color: var(--primary-green); }
 .mls-lineup-settings .accordion-body { padding-top: 0.75rem; }
 .mls-lineup-settings .toggle-row:last-child, .mls-lineup-settings .toggle-row:has(+ .toggle-row[hidden]) { margin-bottom: 0; }
 #matchupFlipRow[hidden] { display: none; }
@@ -1512,6 +1530,15 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
     padding-bottom: 0;
     border-bottom: none;
 }
+
+/* The Weekly card folded (S41 round 5): one line, "Weekly Rankings  Set: Week 14 ... Updated today (i) v", with less
+   padding, so the lineup starts higher on the Lineup tab. Opened, it's as before. */
+#weeklyRankingsCard:not(.expanded) { padding-top: 0; padding-bottom: 0; }
+/* The header (the toggle's tap area stretches over it) stays 48px tall: Material's target. */
+#weeklyRankingsCard:not(.expanded) > .rankings-card-header { min-height: 48px; align-items: center; }
+#weeklyRankingsCard:not(.expanded) .rankings-header-titles { flex-direction: row; align-items: baseline; gap: 0.5rem; }
+#weeklyRankingsCard:not(.expanded) h3 { font-size: 1rem; white-space: nowrap; }
+#weeklyRankingsCard:not(.expanded) :is(.mls-rankings-title-long, .rankings-header-set-label) { display: none; }
 
 .header-freshness {
     font-size: 0.75rem;
@@ -2222,9 +2249,11 @@ span.mls-direction-badge { cursor: default; }
 /* The Lineup tab's week (improvements S41): "‹ Last week's lineup" under the strip (after it in the markup, so it hides
    with the strip; round 4, owner's pick: a bare ‹ beside the strip took its width and was easy to miss), and a past
    week's lineup in place of the tab's sections. */
-.mls-lineup-prev { display: inline-flex; align-self: flex-start; width: fit-content; align-items: center; gap: 0.2rem; margin: 0.6rem 0 0.5rem; padding: 0.4rem 0.1rem; }
-/* Its own width (the tab is a column that stretches its children), and its 48px tap area (css/base.css) clears the
-   strip's, even a short pre-kickoff strip's: the padding and the 0.6rem above. */
+.mls-lineup-prev { display: flex; align-items: center; gap: 0.2rem; margin: -0.55rem 0 1rem auto; padding: 0.3rem 0.1rem; }
+/* Round 5: at the right, tucked into the strip's bottom margin, so it costs about one short line. Its 48px tap area
+   (css/base.css) reaches the strip's right end only, away from the strip's own centre and edges. */
+/* By id: phones give every loose child of a tab a full width (css/base.css, .has-nav-bar); this one keeps its own, at the right. */
+#lineupPrevWeek { width: max-content; margin-left: auto; }
 .mls-lineup-prev[hidden], .mls-matchup-strip[hidden] + .mls-lineup-prev, #lineupPastWeek[hidden] { display: none; }
 /* Wide screens: the list keeps a reading width, so a name and its points read as one line (round 4). */
 #lineupPastWeek > * { max-width: 720px; }

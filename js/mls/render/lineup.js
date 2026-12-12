@@ -771,6 +771,17 @@ import { refreshThisWeek } from '../main.js';
         if (target) target.focus({ preventScroll: true });
     }
 
+    // Lineup settings (S41 round 5): the gear by "Optimal Lineup" opens and closes them, under the buttons. They were a
+    // folded bar of their own above the lineup, which pushed the first row down on a phone.
+    export function toggleLineupSettings() {
+        const d = document.getElementById('lineupSettings');
+        const btn = document.getElementById('lineupSettingsBtn');
+        if (!d) return;
+        d.open = !d.open;
+        if (btn) btn.setAttribute('aria-expanded', d.open ? 'true' : 'false');
+        if (d.open) d.querySelector('input, select, button')?.focus({ preventScroll: true });
+    }
+
     export function renderLineupUI() {
         const container = document.getElementById('optimalLineupContainer');
         const benchContainer = document.getElementById('benchContainer');
@@ -806,23 +817,19 @@ import { refreshThisWeek } from '../main.js';
         html += getNextLockCountdownHTML(starters);
         // What this lineup needs from you, in one box: injured, bye and IR-slot starters, empty slots, IR moves,
         // and the differences from your Sleeper lineup (improvements S11, round 4; it replaces the red and purple
-        // warnings and the amber "Differs from Sleeper lineup" line). The green line below stays for a match.
+        // warnings and the amber "Differs from Sleeper lineup" line), and a match with Sleeper in its title line.
         // Early-game swaps (improvements S50, round 4: in this box, not a banner of their own).
         const earlyNeeds = earlySwapNeeds(league);
-        html += getLineupNeedsHTML(starters, league, benchPool, earlyNeeds);
-
+        // Your Sleeper lineup has the same starters (S41 round 5: a check in the box's title line, not a line of its own
+        // under it). With an early-game swap still to make there, it doesn't match yet (S50 round 5).
+        let sleeperMatch = null;
         if (validSleeperStarters.length > 0) {
             let sleeperSet = new Set(validSleeperStarters);
             let optSet = new Set(optimizedStarterIds);
             let isMatch = sleeperSet.size === optSet.size && [...sleeperSet].every(id => optSet.has(id));
-            
-            if (isMatch) {
-                // The same starters, but with an early-game swap still to make there (improvements S50, round 5), it
-                // doesn't match yet: "Matches" under "1 swap on Sleeper" read as a contradiction.
-                const matchText = earlyNeeds && earlyNeeds.onSleeper ? 'Same starters as your Sleeper lineup' : 'Matches your active Sleeper lineup';
-                html += `<div class="mb-3 text-center" style="font-size: 0.85rem; font-weight: 600; color: var(--primary-green); display: flex; align-items: center; justify-content: center; gap: 6px;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> ${matchText}</div>`;
-            }
+            if (isMatch) sleeperMatch = earlyNeeds && earlyNeeds.onSleeper ? 'Same starters as Sleeper' : 'Matches Sleeper';
         }
+        html += getLineupNeedsHTML(starters, league, benchPool, earlyNeeds, sleeperMatch);
 
         // Only shown when there's actually something to clear -- avoids a dead/no-op button
         // taking up space on the common case where nobody has manually locked anyone.

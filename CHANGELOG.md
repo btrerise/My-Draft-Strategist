@@ -263,8 +263,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **See a past week's lineup.** On the Scoreboard, a tile for an earlier week now opens that league's lineup as it was
   that week: the starters and bench Sleeper had, each player's points and box score, the result, and "Week 6 · final"
   with a way back to this week, plus the best score your roster could have put up and how much was left on the bench.
-  On the Lineup tab, "Last week's lineup" under your matchup gets there too, and ‹ › step a week at a time. Nothing
+  On the Lineup tab, "‹ Last week" under your matchup gets there too, and ‹ › step a week at a time. Nothing
   there can be changed, and an auto-sub you named counts as it does on the Scoreboard.
+- **More of your lineup on the first screen.** The top of the Lineup tab is tighter: the folded Weekly Rankings card is
+  one line ("Weekly Rankings · Week 14 · Updated today"), Lineup settings open from a gear beside "Optimal Lineup",
+  "Matches Sleeper" sits in the "Nothing needs you" bar instead of a line of its own, and on phones Copy and PNG are
+  icons beside a wider Optimize. On a phone the first starter moves up about 100px.
 - **A player's range in the Simulator is where 2 weeks in 3 land.** The range beside each starter (and in Look Up a
   Specific Player) is now the middle two-thirds of the weeks the Simulator plays for him, instead of his average plus
   and minus his spread. Most numbers move by under a point: a 15-point WR with a 6-point spread reads 9.31–20.57
