@@ -137,6 +137,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W6 | LOG.md | W6 — CI: four parallel shards, and the starter-alert reload race pinned by a test
 - Q2 | LOG.md | Q2 — Research: are API calls as efficient as they can be?
 - Q4f | LOG.md | Q4f — Simulator: player ranges as the 16th–84th percentiles
+- S41 | LOG.md | S41 — The Lineup tab for a past week (read-only)
 
 ## F23 — The flash when tapping things on phones
 
@@ -2257,3 +2258,44 @@ Win chances, Boom/Bust and everything else unchanged. Screenshots unchanged (no 
 the mid-game floor); `statsEngine.test.mjs` pins and exports; `mls-sim.spec.mjs` range text (old values in a comment).
 
 **Left over.** The Guide's Simulator step doesn't say what the range is (left alone to keep its screenshots identical).
+
+## S41 — The Lineup tab for a past week (read-only)
+
+Branch `claude/project-thread-iqr9o5`, from main at 22c9ee4. `CACHE_NAME` v2.10.68.
+
+**User-visible effect.** On the Scoreboard, an earlier week's tiles (and its Biggest win / Worst loss) open again: each
+opens that league's Lineup tab on that week, read-only: "‹ Week 6 · final ›", "Back to week 14", the result line
+(W/L, vs opponent, both scores, margin, median), then **Starters** (Sleeper's slots in order, each player with his
+points and box score; an empty slot says so) and **Bench** (everyone else, most points first). No locks, swaps,
+Optimize or rankings; the rest of the tab is hidden while it shows. The Lineup tab also has a **‹** beside this week's
+matchup strip (Sleeper leagues only, from week 2) that steps back a week at a time. Leaving the tab, a league switch to a
+manual league, or "Back to week N" returns to this week, which is unchanged. The Guide's Scoreboard line says so.
+
+**Owner's decisions (asked first).** (1) What shows: Sleeper's starters and bench with points; no optimizer comparison,
+and not the "points left on the bench" line I offered. (2) Reachable from the Scoreboard's past tiles **and** a week
+control on the Lineup tab.
+
+**What changed, and where.** `js/mls/week/pastLineup.js` (new): the week (in memory), ‹ › / Back, the card, its loading,
+error (Try again) and no-games states. `week/thisWeek.js`: `loadLeagueWeek` (the Scoreboard's `otherWeeks` cache, else
+one league's matchups plus that week's stats and the player map) and `pastWeekModel` (from `leagueResult`; Best Ball's
+starters are the ones Best Ball picks, placed in the first slot each fits); past tiles and extremes are buttons with
+`data-week` (S28's `.is-static` and its CSS are gone). `render/dashboard.js` `openLeagueLineup(leagueId, week)`;
+`render/lineup.js` draws it after the rows; `nav.js` resets it on leaving the tab. `lineup/index.html`:
+`.mls-lineup-weekbar` (strip + `#lineupPrevWeek`, after the strip so CSS hides it with the strip), `#lineupPastWeek`
+(last in the tab so layout checks that take the tab's first card still find this week's), `#lineupWeekAnnouncer`.
+No new storage key.
+
+**Auto-subs (F32 leftover).** In a past week, a starter you named a sub for (stored in `mls_auto_subs` for that week) shows
+AUTO-SUB and "X played for him: 24.0", his slot counts the sub's points, the sub's bench row says "Counted for …", and
+the score matches the Scoreboard's. **This week's Lineup row** still shows Sleeper's 0.0 for him; I'd make it do the
+same once he's ruled out (same `autoSubbedEntry` rule), but that row is S32's area, so not here.
+
+**Tests.** `tests/mls-past-lineup.spec.mjs` (both widths: the tile, the arrows, loading failure, no games, an auto-sub,
+a manual league); `mls-this-week.spec.mjs` now expects past tiles to be buttons with `data-week`.
+
+**Screenshots** (main and this branch rendered here, `npm run pxdiff`): `desktop/mls-league-lineup.png` and
+`phone/mls-league-lineup.png` (the ‹ beside the strip), and the Guide's Scoreboard line: `desktop/mls-league-guide-part1-3`,
+`phone/mls-league-guide-part1-5`. The rest are identical. To re-take on CI.
+
+**Left over.** This week's auto-sub row (above). The Scoreboard still resets to this week when a tile opens the Lineup
+tab (S28's rule), so coming back means stepping back again.

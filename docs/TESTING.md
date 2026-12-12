@@ -531,9 +531,6 @@ The card named does the item in its own session; remove the line when it's done.
   configuration) instead of over it. It needs a remembered open/closed setting per app (a `keys.js` key each).
 - Draft Strategist's Dashboard (the Setup tab, renamed in improvements S26) redone like Lineup Strategist's: a setup
   walkthrough and several drafts in one place.
-- Past weeks on the Lineup tab (owner, improvements S28 round 3; "possibly, not needed now"): the Scoreboard shows
-  earlier weeks, but its tiles open nothing on a past week, because the Lineup tab only knows this week. Letting the
-  Lineup tab show a past week's lineup and points (read-only) would let those tiles open it again.
 
 **Small polish, one session each**
 - Draft Strategist's setup checklist doesn't say when rankings or ADP are stale; `getSetupState()` in
