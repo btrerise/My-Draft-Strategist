@@ -2,7 +2,7 @@
 import { State } from './state.js';
 import { updatePulsePrompts } from './init.js';
 import { refreshLeagueDropdown } from './leagues/sync.js';
-import { leaveScoreboardWeek, loadRosterTab, onScoutTabShown, optimizeLineup, refreshThisWeek, revealActiveLeagueCard } from './main.js';
+import { leaveLineupWeek, leaveScoreboardWeek, loadRosterTab, onScoutTabShown, optimizeLineup, refreshThisWeek, revealActiveLeagueCard } from './main.js';
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { renderBadgeLegend } from './legend.js';
@@ -189,6 +189,8 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         if (tabId === 'scoreboard') refreshThisWeek();
         // A week chosen with the Scoreboard's arrows lasts until you leave the tab (S28, the owner's choice).
         else leaveScoreboardWeek();
+        // A past week on the Lineup tab (S41) lasts until you leave the tab, too.
+        if (tabId !== 'lineup') leaveLineupWeek();
         // The Guide's badge legend is built the first time the Guide is shown (improvements S10).
         if (tabId === 'guide') { renderBadgeLegend(); renderGuideToc(); }
         if (tabId === 'setup' && fromTab !== 'setupTab' && dashboardSpot) {

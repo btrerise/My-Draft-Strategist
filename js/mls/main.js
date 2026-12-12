@@ -61,6 +61,7 @@ import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds
 import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert, setStarterAlertLead, toggleStaleRankingsAlert, toggleStarterAlerts } from './lineup/starterAlert.js';
 import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, markActiveLeagueCard, renderLeagueCards, revealActiveLeagueCard, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
 import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisWeek, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
+import { leaveLineupWeek, lineupThisWeek, retryLineupWeek, stepLineupWeek } from './week/pastLineup.js';
 import { resetRecapLines, saveRecapLines } from './week/recapLines.js';
 import './shortcuts.js';
 import { computePositionalPower, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank } from './power/shared.js';
@@ -90,7 +91,7 @@ export { activeOwnRankings, activePowerRankings, activeSeasonRankings, getLeague
 export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, lookupSimPlayer, markActiveLeagueCard, onScoutTabShown, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, refreshTopAvailable, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, reoptimizeProjectionlessLeagues, runMarketDisconnectAnalysis, runScout, showTab, switchActiveLeague, updateMarketMetaDisplay };
 // For the Playwright tests, which import this module (`import('/js/mls/main.js')` in the page returns
 // this same instance) instead of reading the functions off window.
-export { confirmRankingsPreview, createManualLeague, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, stepScoreboardWeek, openRankingSetLeagues, setWaiverCompare, setWaiverMode, setWaiverPos, setWaiverScope, toggleDrawer };
+export { confirmRankingsPreview, createManualLeague, leaveLineupWeek, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, stepScoreboardWeek, openRankingSetLeagues, setWaiverCompare, setWaiverMode, setWaiverPos, setWaiverScope, toggleDrawer };
 // The Trade Analyzer's picker, for tests (callApp) to set a whole trade at once.
 export { setTradePlayers };
 export { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert }; // init.js, and the tests (mls-starter-alert.spec.mjs)
@@ -156,7 +157,12 @@ const clickActions = {
     syncAllLeagues() { syncAllLeagues(this); },
     optimizeAllLineups() { optimizeAllLineups(this); },
     // The "lineups need you" to-dos (improvements S11): the strip under those two buttons and each league card's.
-    openLeagueLineup() { openLeagueLineup(this.dataset.leagueId); },
+    // A past week's tile (improvements S41) carries its week: the Lineup tab opens on that week, read-only.
+    openLeagueLineup() { openLeagueLineup(this.dataset.leagueId, this.dataset.week ? Number(this.dataset.week) : null); },
+    // The Lineup tab's week (week/pastLineup.js, improvements S41)
+    stepLineupWeek() { stepLineupWeek(Number(this.dataset.step)); },
+    lineupThisWeek() { lineupThisWeek(); },
+    retryLineupWeek() { retryLineupWeek(); },
     findLeaguePlayers() { findLeaguePlayers(this.dataset.leagueId, this.dataset.pos, this.dataset.week || null); },
     // Bye Crunch (improvements S52 round 7): Top Available's Show all, and Got it on a week's note.
     clearTopAvailableWeek() { clearTopAvailableWeek(); },

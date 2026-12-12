@@ -2219,6 +2219,24 @@ span.mls-direction-badge { cursor: default; }
     .mls-strip-sub { order: 3; }
 }
 .mls-strip-week { color: var(--text-muted); font-size: 0.78rem; }
+/* The Lineup tab's week (improvements S41): ‹ before the strip (after it in the markup, so it hides with the strip), and a
+   past week's lineup in place of the tab's sections. */
+.mls-lineup-weekbar { display: flex; align-items: flex-start; gap: 0.75rem; }
+/* 0.75rem: the ‹'s 48px tap area (css/base.css) ends before the strip. */
+.mls-lineup-weekbar > .mls-matchup-strip { flex: 1 1 auto; min-width: 0; }
+.mls-lineup-prev { order: -1; align-self: center; margin-bottom: 0.9rem; flex-shrink: 0; }
+.mls-lineup-prev[hidden], .mls-matchup-strip[hidden] + .mls-lineup-prev, #lineupPastWeek[hidden] { display: none; }
+#lineupTab.is-past-week > :not(#lineupPastWeek):not(.sr-only) { display: none; }
+.mls-past-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+.mls-past-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.5rem; margin: 0.7rem 0 0.2rem; font-size: 0.9rem; }
+.mls-past-note { margin: 0.6rem 0; font-size: 0.8rem; color: var(--text-muted); }
+.mls-past-group { margin: 0.9rem 0 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.mls-past-rows { list-style: none; margin: 0; padding: 0; }
+.mls-past-sub { margin-top: 0.15rem; font-size: 0.78rem; color: var(--text-muted); }
+.mls-past-row.is-subbed-in { box-shadow: inset 3px 0 0 #60a5fa; }
+.mls-past-pts { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.mls-past-pts-main { font-weight: 700; font-size: 1rem; color: var(--text-main); }
+.mls-past-pts .mls-stat-line { max-width: 11rem; font-size: 0.7rem; color: var(--text-muted); }
 .mls-strip-opp { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .mls-strip-score { font-variant-numeric: tabular-nums; }
 .mls-strip-sub { flex-basis: 100%; font-size: 0.78rem; color: var(--text-muted); }
@@ -2785,9 +2803,6 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-week-extremes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.4rem 0.6rem; margin: 0.5rem 0 0.2rem; max-width: 760px; }
 .mls-week-extreme { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; padding: 0.35rem 0.55rem; border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 8px; background: rgba(0, 0, 0, 0.15); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .mls-week-extreme:hover { background: rgba(255, 255, 255, 0.04); }
-/* A past week's tiles and extremes show results only (S28 round 3): no pointer, no hover. */
-.mls-week-tile-btn.is-static, .mls-week-extreme.is-static { cursor: default; }
-.mls-week-tile-btn.is-static:hover, .mls-week-extreme.is-static:hover { background: rgba(0, 0, 0, 0.15); }
 .mls-week-extreme.is-win { border-left-color: #10b981; }
 .mls-week-extreme.is-loss { border-left-color: #ef4444; }
 .mls-week-extreme-label { flex-shrink: 0; font-size: 0.72rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); }

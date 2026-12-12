@@ -1,0 +1,225 @@
+// The Lineup tab for a past week (improvements S41, js/mls/week/pastLineup.js): a past week's Scoreboard tile opens
+// that league's lineup as Sleeper had it, read-only, with each player's points, "Week 1 · final" and "Back to week 2";
+// a ‹ beside this week's matchup strip gets there too. The rest of the Lineup tab (this week) is hidden meanwhile and
+// comes back unchanged.
+//
+// Fixtures (tests/fixtures/sleeper/make-fixtures.mjs): Sunday of week 2 (as mls-this-week.spec.mjs). Week 1: Fixture
+// League's final matchups (you 118.0, Rival 110.0) and Second Fixture League's.
+import { test, expect } from '@playwright/test';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { readFileSync } from 'node:fs';
+
+const SUNDAY = new Date('2026-09-20T22:00:00Z');
+const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
+const GAMES = [['BUF', 'BAL'], ['CIN', 'DAL'], ['LV', 'ATL'], ['DET', 'NYG'], ['HOU', 'PHI'], ['KC', 'DEN'], ['MIN', 'CHI']];
+const scoreboard = () => ({
+    events: GAMES.map(([a, b]) => {
+        const night = a === 'MIN';
+        return {
+            date: night ? '2026-09-21T00:20:00Z' : '2026-09-20T17:00:00Z', status: { type: { state: night ? 'pre' : 'post' } },
+            competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }],
+        };
+    }),
+});
+const json = (body) => (route) => route.fulfill({ contentType: 'application/json', body });
+
+const pastCard = (page) => page.locator('#lineupPastWeek');
+const prevWeek = (page) => page.locator('#lineupPrevWeek');
+const rows = (page, group) => pastCard(page).locator(`ul[aria-label="${group}"] > li`);
+const rowOf = (page, name) => pastCard(page).locator('li.mls-past-row').filter({ hasText: name });
+
+// week1: 'ok' | 'fail' | 'empty' (Fixture League's week-1 matchups); league2Week1: Second Fixture League's week-1 file.
+async function setup(page, { week1 = 'ok', league2Week1 = 'league2-matchups.json', autoSubs = false, routes } = {}) {
+    await page.clock.setFixedTime(SUNDAY);
+    const state = await openApp(page, '/lineup/');
+    await page.clock.setFixedTime(SUNDAY);
+    const asked = { week1: 0 };
+    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard() }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/2$`), json(fixture('league-matchups-live.json')));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/2$`), json(fixture('league2-matchups.json')));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/1$`), route => {
+        asked.week1++;
+        if (week1 === 'fail') return route.fulfill({ status: 500, body: '' });
+        if (week1 === 'empty') return route.fulfill({ json: [] });
+        return json(fixture('league-matchups-final.json'))(route);
+    });
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/1$`), json(fixture(league2Week1)));
+    if (autoSubs) {
+        await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}$`), route => {
+            const l = JSON.parse(fixture('league2.json'));
+            return route.fulfill({ json: { ...l, settings: { ...l.settings, max_subs: 1 } } });
+        });
+    }
+    if (routes) await routes(page);
+    await page.evaluate(() => localStorage.setItem('mls_scoreboard_folds', JSON.stringify({ final: false })));
+    await seedMls(page);
+    await page.fill('#sleeperLeagueId', FIXTURE_LEAGUE2_ID);
+    await page.click('#mainSyncBtn');
+    await expect(page.locator('#headerLeagueSelect option')).toHaveCount(2);
+    await page.waitForLoadState('networkidle');
+    // The last league synced is the active one: start on Fixture League.
+    await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID);
+    return { state, asked };
+}
+const activeLeague = (page) => page.evaluate(async () => (await import('/js/mls/state.js')).State.activeLeagueId);
+
+test.describe('The Lineup tab for a past week', () => {
+    test('a past week\'s Scoreboard tile opens that league\'s lineup, read-only, with points; Back returns to this week unchanged', async ({ page }) => {
+        const { state } = await setup(page);
+        await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE2_ID);
+        await showTab(page, 'scoreboard');
+        await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
+        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 1 Recap');
+        const tile = page.locator('#thisWeekCard .mls-week-tile').filter({ has: page.locator('.mls-week-name', { hasText: /^Fixture League$/ }) });
+        const btn = tile.locator('button.mls-week-tile-btn');
+        await expect(btn).toHaveAttribute('data-week', '1');
+        await expect(btn).toHaveAttribute('aria-label', 'Fixture League: open its week 1 lineup');
+        await btn.click();
+
+        await expect(page.locator('#lineupTab')).toHaveClass(/\bactive\b/);
+        expect(await activeLeague(page)).toBe(FIXTURE_LEAGUE_ID);
+        await expect(pastCard(page)).toBeVisible();
+        await expect(pastCard(page).locator('.mls-week-title')).toHaveText('Week 1 · final');
+        await expect(pastCard(page).locator('.mls-week-back')).toHaveText('Back to week 2');
+        await expect(pastCard(page).locator('.mls-past-line')).toContainText('vs Rival');
+        await expect(pastCard(page).locator('.mls-past-line')).toContainText('118.0–110.0');
+        await expect(pastCard(page).locator('.mls-past-line .mls-week-result')).toHaveText('W');
+        // Sleeper's nine starters in slot order (one slot empty), each with his points; everyone else on the bench, most first.
+        await expect(rows(page, 'Starters')).toHaveCount(9);
+        await expect(rows(page, 'Starters').nth(0).locator('.slot-badge')).toHaveText('QB');
+        await expect(rows(page, 'Starters').nth(0)).toContainText('Josh Allen');
+        await expect(rows(page, 'Starters').nth(0).locator('.mls-past-pts-main')).toHaveText('22.0');
+        await expect(rows(page, 'Starters').nth(2)).toContainText('Empty Slot');
+        await expect(rowOf(page, 'Justin Jefferson').locator('.mls-past-pts-main')).toHaveText('20.0');
+        await expect(rows(page, 'Starters').nth(6).locator('.slot-badge')).toHaveText('FLEX');
+        await expect(rows(page, 'Starters').nth(6)).toContainText('CeeDee Lamb');
+        await expect(rows(page, 'Starters').nth(6).locator('.mls-past-pts-main')).toHaveText('16.0');
+        await expect(rows(page, 'Bench')).toHaveCount(6);
+        await expect(rows(page, 'Bench').locator('.slot-badge').first()).toHaveText('BN');
+        // Read-only: nothing to lock, swap or optimize, and this week's sections are out of sight.
+        await expect(pastCard(page).locator('[data-action="toggleLock"], [data-action="initiateSwap"], [data-action="overrideAutoLock"]')).toHaveCount(0);
+        await expect(page.locator('#lineupTab [data-action="optimizeLineup"]')).toBeHidden();
+        await expect(page.locator('#optimalLineupContainer')).toBeHidden();
+        await expect(page.locator('#lineupMatchupStrip')).toBeHidden();
+        // The app stays on Sleeper's week.
+        expect(await page.evaluate(async () => (await import('/js/mls/state.js')).State.currentNflWeek)).toBe(2);
+
+        await pastCard(page).locator('.mls-week-back').click();
+        await expect(pastCard(page)).toBeHidden();
+        await expect(page.locator('#optimalLineupContainer')).toBeVisible();
+        await expect(page.locator('#lineupMatchupStrip')).toBeVisible();
+        await expect(page.locator('#lineupMatchupStrip')).toContainText('Week 2');
+        await expect(prevWeek(page)).toBeVisible();
+        await expect(page.locator('#lineupWeekAnnouncer')).toHaveText('Week 2 lineup');
+        await expect(prevWeek(page)).toBeFocused();
+        await expectClean(page, state);
+    });
+
+    test('the ‹ beside the strip steps back a week and › forward; ‹ stops at week 1; leaving the tab returns to this week', async ({ page }) => {
+        const { state, asked } = await setup(page);
+        await showTab(page, 'lineup');
+        await expect(page.locator('#lineupMatchupStrip')).toBeVisible();
+        await expect(prevWeek(page)).toBeVisible();
+        await expect(prevWeek(page)).toHaveAttribute('aria-label', "Previous week: week 1's lineup");
+        // Beside the strip, on its row.
+        const [a, b] = [await prevWeek(page).boundingBox(), await page.locator('#lineupMatchupStrip').boundingBox()];
+        expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+        expect(Math.abs((a.y + a.height / 2) - (b.y + b.height / 2))).toBeLessThan(4);
+
+        await prevWeek(page).click();
+        await expect(pastCard(page).locator('.mls-week-title')).toHaveText('Week 1 · final');
+        await expect(rows(page, 'Starters')).toHaveCount(9);
+        expect(asked.week1).toBe(1);
+        const step = (dir) => pastCard(page).locator(`.mls-week-step[data-step="${dir}"]`);
+        await expect(step(-1)).toBeDisabled(); // week 1
+        await expect(step(1)).toBeFocused();
+        await expect(page.locator('#lineupWeekAnnouncer')).toHaveText('Week 1 lineup, final');
+        await step(1).click();
+        await expect(pastCard(page)).toBeHidden();
+        await expect(page.locator('#optimalLineupContainer')).toBeVisible();
+        await expect(prevWeek(page)).toBeFocused();
+
+        // Again, from memory (no second fetch); a league switch shows that league's week 1.
+        await prevWeek(page).click();
+        await expect(rows(page, 'Starters')).toHaveCount(9);
+        expect(asked.week1).toBe(1);
+        await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE2_ID);
+        await expect(pastCard(page).locator('.mls-week-title')).toHaveText('Week 1 · final');
+        await expect(pastCard(page).locator('.mls-past-line')).toContainText('vs Rival');
+        // Leaving the tab ends it.
+        await showTab(page, 'roster');
+        await showTab(page, 'lineup');
+        await expect(pastCard(page)).toBeHidden();
+        await expect(page.locator('#optimalLineupContainer')).toBeVisible();
+        await expectClean(page, state);
+    });
+
+    test('week 1 didn\'t load: says so, and Try again loads it', async ({ page }) => {
+        let fail = true;
+        const { state } = await setup(page, {
+            routes: async (p) => {
+                await p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/1$`), route =>
+                    fail ? route.fulfill({ status: 500, body: '' }) : json(fixture('league-matchups-final.json'))(route));
+            },
+        });
+        await showTab(page, 'lineup');
+        await prevWeek(page).click();
+        await expect(pastCard(page)).toContainText("Week 1's lineup didn't load from Sleeper.");
+        await expect(rows(page, 'Starters')).toHaveCount(0);
+        fail = false;
+        await pastCard(page).locator('[data-action="retryLineupWeek"]').click();
+        await expect(rows(page, 'Starters')).toHaveCount(9);
+        await expectClean(page, state);
+    });
+
+    test('a week the league had no games says so', async ({ page }) => {
+        const { state } = await setup(page, { week1: 'empty' });
+        await showTab(page, 'lineup');
+        await prevWeek(page).click();
+        await expect(pastCard(page)).toContainText("No matchups in week 1: the league hadn't started yet.");
+        await expect(rows(page, 'Starters')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+
+    test('a starter you named an auto-sub for shows the sub\'s points (F32)', async ({ page }) => {
+        // Second Fixture League, week 1, with auto-subs on: CeeDee Lamb (your FLEX) didn't play (no stats entry), and you
+        // named Amon-Ra St. Brown (24.0 on the bench).
+        const { state } = await setup(page, {
+            autoSubs: true, league2Week1: 'league2-matchups-inactive.json',
+            routes: async (p) => {
+                await p.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/1$/, route => {
+                    const data = JSON.parse(fixture('stats-2026-1.json'));
+                    delete data['6786'];
+                    data['7547'] = { ...(data['7547'] || {}), gms_active: 1, gp: 1 };
+                    return route.fulfill({ json: data });
+                });
+            },
+        });
+        await page.evaluate((id) => localStorage.setItem('mls_auto_subs', JSON.stringify({ [id]: { '2026-1': { 6786: '7547' } } })), FIXTURE_LEAGUE2_ID);
+        await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE2_ID);
+        await showTab(page, 'lineup');
+        await prevWeek(page).click();
+        const lamb = rows(page, 'Starters').filter({ hasText: 'CeeDee Lamb' });
+        await expect(lamb.locator('.mls-autosub-badge')).toBeVisible();
+        await expect(lamb).toContainText('Amon-Ra St. Brown played for him: 24.0');
+        await expect(lamb.locator('.mls-past-pts-main')).toHaveText('24.0');
+        await expect(rows(page, 'Bench').filter({ hasText: 'Amon-Ra St. Brown' })).toContainText('Counted for CeeDee Lamb (auto-sub)');
+        // The score counts him, as on the Scoreboard: 105.4 + 24.0.
+        await expect(pastCard(page).locator('.mls-past-line')).toContainText('129.4');
+        await expectClean(page, state);
+    });
+
+    test('a manual league has no ‹ (no Sleeper matchups)', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await page.evaluate(() => {
+            localStorage.setItem('mls_leagues', JSON.stringify([{ leagueId: 'manual_1', name: 'Paper League', roster: [], requirements: { QB: 1 } }]));
+            localStorage.setItem('mls_active_league', 'manual_1');
+        });
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        await showTab(page, 'lineup');
+        await expect(prevWeek(page)).toBeHidden();
+        await expect(pastCard(page)).toBeHidden();
+        await expectClean(page, state);
+    });
+});

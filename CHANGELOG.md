@@ -260,6 +260,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **See a past week's lineup.** On the Scoreboard, a tile for an earlier week now opens that league's lineup as it was
+  that week: the starters and bench Sleeper had, each player's points and box score, the result, and "Week 6 · final"
+  with a way back to this week. The Lineup tab has a ‹ beside your matchup that steps back a week at a time. Nothing
+  there can be changed, and an auto-sub you named counts as it does on the Scoreboard.
 - **A player's range in the Simulator is where 2 weeks in 3 land.** The range beside each starter (and in Look Up a
   Specific Player) is now the middle two-thirds of the weeks the Simulator plays for him, instead of his average plus
   and minus his spread. Most numbers move by under a point: a 15-point WR with a 6-point spread reads 9.31–20.57

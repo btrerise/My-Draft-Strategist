@@ -11,6 +11,7 @@ import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
 import { lineupPointsHTML, maybeAutoSubTip } from '../week/thisWeek.js';
+import { renderPastLineup } from '../week/pastLineup.js';
 import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
 import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
@@ -1048,6 +1049,8 @@ import { refreshThisWeek } from '../main.js';
         watchRankBadgeWidths([container, benchContainer]);
         keepLineupAnchor(container, anchorTop);
         restoreLineupFocus(focusSpot);
+        // The week: the ‹ beside the strip, or a past week's lineup in place of this one (improvements S41).
+        renderPastLineup();
         // Once ever: where to name an auto-sub (improvements F32), when the Lineup tab is what's showing.
         if (document.getElementById('lineupTab')?.classList.contains('active')) maybeAutoSubTip();
 
