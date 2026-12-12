@@ -40,10 +40,17 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 | `npm run perf:leagues` | league-switch timing on each tab, and what a switch rewrites, the same way | no, opt-in |
 | `npm run og-images` | redraws the link-preview PNGs (`images/og-*-N.png`, improvements K3; see the tool's header) | no, opt-in |
 
-- **CI:** `.github/workflows/check.yml` runs `npm run check` on every pull request and every push to `main`
-  (ubuntu-24.04, Node 22, Playwright's own Chromium). When it fails, the run's `playwright-results` artifact has the
-  HTML report and `test-results/`, which holds each failed screenshot's expected, actual and diff PNGs. No secrets
-  are needed: the tests stub every outside request.
+- **CI:** `.github/workflows/check.yml` runs the same checks as `npm run check` on every pull request and every push
+  to `main` (ubuntu-24.04, Node 22, Playwright's own Chromium), in parallel jobs (improvements W6; was one job of 25 to
+  31 minutes, now about 10): `changes` (the docs-only test below), then `playwright`, a matrix of 4 shards
+  (`npx playwright test --shard=N/4`, each with its own checkout, `npm ci`, browser install and rendering-environment
+  step; shard 1 also runs check-precache and `node --test`), then `check`, which waits for both and passes only if
+  every shard passed (or the pull request was docs-only). **`check` is the one required status**, so branch protection
+  never needs to list the shards; keep that job's name. Playwright splits the tests evenly by count, so the shards
+  come out within about two minutes of each other; if one grows past about 10 minutes, add a shard (the matrix list,
+  the `/4` in two places and the job's name). When a shard fails, its `playwright-results-shard-N` artifact has the
+  HTML report and `test-results/`, which holds each failed screenshot's expected, actual and diff PNGs. No secrets are
+  needed: the tests stub every outside request.
 - **CI, docs-only pull requests** (improvements W1, owner's list, 2026-11-12): `check`'s first step lists what the
   pull request changes (`git diff --name-only --no-renames` between main's tip and GitHub's merge commit). When every
   changed path is under `docs/`, or ends in `.md` and isn't under `tests/`, `scripts/` or `.github/`, it sets
@@ -52,8 +59,10 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   old or new path isn't docs, or anything the step can't tell (no merge commit, a failed diff, a path with unusual
   characters). **Pushes to `main` always run the full suite** (owner's choice). The run's summary says which way it
   went and why, with the changed files. **Never use `[skip ci]` or `paths-ignore`** for this: branch protection
-  requires `check`, and a workflow that doesn't run never reports it, so the pull request would wait forever. A new
-  step in `check.yml` needs the same `if: steps.changes.outputs.docs_only != 'true'` as the others.
+  requires `check`, and a workflow that doesn't run never reports it, so the pull request would wait forever. The
+  `changes` job does the test; the shards skip when it says docs-only, and `check` (`if: always()`) still reports. A
+  new job in `check.yml` needs the same `if: needs.changes.outputs.docs_only != 'true'` and a place in `check`'s
+  `needs`.
 - **CI, screenshots only:** `.github/workflows/update-screenshots.yml` (improvements S38) re-takes the baselines a
   change is meant to touch on CI's renderer and commits them to the branch, before the pull request. It must be told
   which PNGs to expect and fails, committing nothing, if any other screenshot changed. It doesn't replace `check`.
@@ -236,7 +245,7 @@ use port 4173; `RENDER_ENV=any` skips the environment check, outside CI only),
 and compare the two `baselines/linux` folders; put your own back with `git checkout -- tests/baselines`. Then have CI
 re-take them (above). The older way still works if the workflow can't be used: push without re-taking them, and
 let the PR's CI fail on exactly those. Then take CI's renders from the run's `playwright-results` artifact:
-`gh run download <run-id> -R btrerise/My-Draft-Strategist -n playwright-results -D <new empty folder>` works from
+`gh run download <run-id> -R btrerise/My-Draft-Strategist -p 'playwright-results-shard-*' -D <new empty folder>` works from
 cloud sessions. Before committing an `-actual.png` as the baseline, check that its `-expected.png` is identical to the
 committed baseline, and that the new image differs only where your change is. `visual.spec.mjs` checks each screenshot
 with `expect.soft` (since improvements S16), so a test that fails on one tab still renders the rest: one run gives every
@@ -405,16 +414,6 @@ done or dropped, remove its line here in the same change. Background for each is
   Matchup Simulator and Trade Finder fold toggles (`simulator`, `trade-finder`) and to U6's chips (A2; same markup as the
   Scoreboard folds in `js/mls/week/thisWeek.js`). Remove this line then.
 
-**Tests**
-- **`mls-starter-alert.spec.mjs` "on: asks once from the tap…" is flaky** (found in S54's full run): its
-  `check(page, { refresh: false })` after the reload sometimes returns the alert instead of null, about 1 run in 5 on
-  main too (`--repeat-each=5`, desktop). Likely a timing race between the reload and the "already alerted" record.
-- **CI runs near its time limit** (F31): the Checks job took 25 to 30 minutes on recent pull requests (two runs passed with
-  under 30 seconds to spare; F31's two runs were cancelled at 30). The limit is now 45 minutes (F31) as a stopgap. The fix is to
-  split the Playwright run across parallel jobs (`--shard=1/3` and so on; one shard also runs check-precache and
-  `node --test`, and screenshots, `update-screenshots.yml` and the rendering-environment step must keep working), or to
-  trim the slowest specs (`--reporter=json` gives each spec's time). Aim for under 12 minutes with room to grow.
-
 **Needs the owner's decision first**
 - Practice reports for the Simulator's play chance (Q4b): a Questionable player counts at the same 71% (Doubtful 7%)
   whatever his week of practice looked like, though one who practised in full is likelier to play than one who
@@ -522,9 +521,6 @@ The card named does the item in its own session; remove the line when it's done.
   time-to-interactive by about 0.7 s on slow 4G, if a build step is ever wanted.
 
 **Wanted by the owner, not scheduled yet** (improvements S21)
-- A **Settings** page in both apps, reached from the menu like the Guide, holding the Dashboards' set-once settings
-  (owner agreed in improvements N2, round 6). The proposed card, with its order (after N2, before N4) and scope, is in
-  docs/improvements/LOG.md under N2, "Proposed card: a Settings page in both apps".
 - An Export for the Roster tab: the roster as an image (and maybe as text), like the Lineup tab's.
 - A standard expanded navigation rail on very wide windows (improvements S26): from about 1600px the page (1200px at most)
   has room beside a 280px rail, so the expanded rail could sit beside the page and stay open (Material 3's "standard"
