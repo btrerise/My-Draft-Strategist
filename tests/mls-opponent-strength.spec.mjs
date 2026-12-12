@@ -16,7 +16,7 @@ const WEEKLY_OPP_CSV = readFileSync(new URL('./fixtures/rankings-weekly-opponent
 // Lineup settings (under Optimize) is folded by default; open it to reach the matchup toggle.
 async function openLineupSettings(page) {
     const details = page.locator('#lineupSettings');
-    if (!(await details.evaluate(d => d.open))) await details.locator('> summary').click();
+    if (!(await details.evaluate(d => d.open))) await page.locator('#lineupSettingsBtn').click();
     await expect(page.locator('#matchupFlipRow')).toBeVisible();
 }
 const savedSoS = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mls_sos') || '{}'));
@@ -140,9 +140,10 @@ test.describe('Lineup Strategist: this week\'s opponent strength', () => {
         const look = await henry.evaluate(e => { const c = getComputedStyle(e); return { bg: c.backgroundColor, border: c.borderTopWidth, deco: c.textDecorationStyle }; });
         expect(look).toEqual({ bg: 'rgba(0, 0, 0, 0)', border: '0px', deco: 'dotted' });
 
-        // Lineup settings (folded, no summary) has the toggle. It flips the matchup ranks (15 -> 18, 1 -> 32) without
-        // re-optimizing, and the tip says how to undo it.
-        await expect(page.locator('#lineupSettings > summary')).toHaveText('Lineup settings');
+        // Lineup settings (closed; the gear by "Optimal Lineup" opens them, S41 round 5) has the toggle. It flips the
+        // matchup ranks (15 -> 18, 1 -> 32) without re-optimizing, and the tip says how to undo it.
+        await expect(page.locator('#lineupSettingsBtn')).toHaveAttribute('aria-label', 'Lineup settings');
+        await expect(page.locator('#lineupSettingsBtn')).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('#matchupFlipRow')).toBeHidden();
         await openLineupSettings(page);
         await page.locator('#matchupReversedToggle').check();

@@ -67,7 +67,8 @@ function splitBlendedBorders(root) {
         const finalString = textLines.join('\n');
         
         navigator.clipboard.writeText(finalString).then(() => {
-            if (btn) flashButton(btn, "Copied!");
+            // A check, and "Copied!" where the label shows (phones show the icon only: S41 round 5).
+            if (btn) flashButton(btn, `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> <span class="lineup-action-label">Copied!</span>`);
             showToast("Lineup copied to clipboard!");
         }).catch(err => {
             console.error("Copy failed:", err);
@@ -90,8 +91,11 @@ function splitBlendedBorders(root) {
     const exportBtn = document.getElementById('exportBtn');
     if (!container || !exportBtn) return;
 
-    const origText = exportBtn.innerText;
-    exportBtn.innerText = "Capturing…";
+    // The camera stays and the label (hidden on phones, where the button is an icon: S41 round 5) says what's happening.
+    const origHTML = exportBtn.innerHTML;
+    const label = exportBtn.querySelector('.lineup-action-label');
+    if (label) label.textContent = 'Capturing…'; else exportBtn.textContent = 'Capturing…';
+    exportBtn.setAttribute('aria-busy', 'true');
     
     const buttons = container.querySelectorAll('.swap-btn, .lock-btn');
     buttons.forEach(b => b.style.display = 'none');
@@ -143,7 +147,8 @@ function splitBlendedBorders(root) {
     } finally {
         buttons.forEach(b => b.style.display = 'inline-block');
         screenOnly.forEach(e => e.style.display = '');
-        exportBtn.innerText = origText;
+        exportBtn.innerHTML = origHTML;
+        exportBtn.removeAttribute('aria-busy');
     }
 };
 

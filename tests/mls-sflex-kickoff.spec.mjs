@@ -98,7 +98,7 @@ test.describe('FLEX Kickoff Optimization in a superflex league', () => {
         const state = await setUp(page, RANKS_ONE_QB, 8);
         await setKickoffs(page, { BUF: ONE_PM, PHI: ONE_PM, CIN: MNF, DET: ONE_PM, MIN: ONE_PM, BAL: ONE_PM, LV: FOUR_05, DAL: FOUR_25, LAR: FOUR_05 });
         // In Lineup settings, folded by default (improvements S31).
-        await page.locator('#lineupSettings > summary').click();
+        await page.locator('#lineupSettingsBtn').click();
         await page.locator('#flexKickoffOptimizationToggle').uncheck();
         await callApp(page, 'optimizeLineup', true);
         expect(await starterRows(page)).toEqual([

@@ -478,10 +478,15 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
     // whole box out (js/mls/trade/export.js): it's for you, not the league chat (S9 round 7).
     // early: the early-game swaps (lineup/earlyGames.js, earlySwapNeeds; improvements S50 round 4), or null. A suggestion:
     // its own fold, and it never counts toward "needs you" (here, the strip or the Dashboard).
-    export function getLineupNeedsHTML(starters, league, bench = [], early = null) {
+    // sleeperMatch (S41 round 5): "Matches Sleeper" (or "Same starters as Sleeper") when your Sleeper lineup has these
+    // starters: a check at the end of the box's title line, or a line of its own when there's no box.
+    export function getLineupNeedsHTML(starters, league, bench = [], early = null, sleeperMatch = null) {
         const items = lineupIssueItems(getLineupIssues(starters, league, bench));
         const sleeper = getSleeperLineupChanges(league, starters);
-        if (items.length === 0 && !sleeper && !early) return "";
+        const CHECK = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+        if (items.length === 0 && !sleeper && !early) {
+            return sleeperMatch ? `<div class="lineup-sleeper-match">${CHECK} ${escapeHtml(sleeperMatch)}</div>` : "";
+        }
 
         const leagueId = escapeHtml(league ? league.leagueId : '');
         const openCrunch = new Set([...document.querySelectorAll('#optimalLineupContainer .mls-crunch-fold[open]')].map(d => d.dataset.crunchKey));
@@ -534,7 +539,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         const collapsed = !!State.lineupNeedsCollapsed;
         const countText = counted > 0 ? ` · ${counted}` : '';
         return `<div class="lineup-needs-box${need.needs ? ' has-problems' : ''}${collapsed ? ' is-collapsed' : ''}">
-            <button type="button" class="btn-bare lineup-needs-title" data-action="toggleLineupNeeds" aria-expanded="${collapsed ? 'false' : 'true'}">${need.needs ? WARNING_ICON : INFO_ICON}<span>${title}${collapsed ? countText : ''}</span>${FOLD_CHEVRON}</button>
+            <button type="button" class="btn-bare lineup-needs-title" data-action="toggleLineupNeeds" aria-expanded="${collapsed ? 'false' : 'true'}">${need.needs ? WARNING_ICON : INFO_ICON}<span>${title}${collapsed ? countText : ''}</span>${sleeperMatch ? `<span class="lineup-needs-match">${CHECK}<span>${escapeHtml(sleeperMatch)}</span></span>` : ''}${FOLD_CHEVRON}</button>
             ${collapsed ? '' : `${items.length ? `<ul class="lineup-needs-list">${itemHTML}</ul>` : ''}${fold}${earlyHTML}`}
         </div>`;
     }

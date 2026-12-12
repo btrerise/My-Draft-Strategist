@@ -267,7 +267,7 @@ test.describe('Bye Crunch: the switch, in both places (round 8)', () => {
         await expect(page.locator('#byeCrunchToggleSettings')).not.toBeChecked();
         await showTab(page, 'lineup');
         await expect(page.locator('#optimalLineupContainer .mls-crunch-fold')).toHaveCount(0);
-        await page.locator('#lineupSettings > summary').click();
+        await page.locator('#lineupSettingsBtn').click();
         const lineupToggle = page.locator('#byeCrunchToggle');
         await expect(lineupToggle).not.toBeChecked();
         await lineupToggle.check();
