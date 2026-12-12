@@ -2274,14 +2274,11 @@ Lineup tab. After my user pass (round 4) he picked all five: the text link inste
 its width on phones and was easy to miss), the 720px width, the short note "As Sleeper had it · read-only", Best
 possible, and "—" (not "BN") for an empty slot whose slot isn't known.
 
-**Where.** `js/mls/week/pastLineup.js` (new: the week in memory, the card, loading / failed + Try again / no games).
-`week/thisWeek.js`: `loadLeagueWeek` (the Scoreboard's `otherWeeks` cache, else one league's matchups, stats, player
-map), `pastWeekModel` (from `leagueResult`; Best possible is `bestBallLineup` over the week's points in the league's
-slots, without today's taxi/IR; not for Best Ball or mismatched slots); past tiles are buttons with `data-week`
-(`.is-static` gone); `renderMatchupStrip` syncs the link (round 2: the Lineup tab can draw before Sleeper's week is
-known and isn't always redrawn when shown, so the link kept its first "hidden"). `openLeagueLineup(leagueId, week)`,
-`nav.js` resets on leaving the tab. `#lineupPastWeek` is last in the tab (layout checks take its first card). The link's
-margin and padding keep its 48px tap area off the strip's. No new storage key.
+**Where.** `js/mls/week/pastLineup.js` (new: the week in memory, the card and its states). `week/thisWeek.js`:
+`loadLeagueWeek` (the Scoreboard's `otherWeeks` cache, else one league's matchups, stats, player map) and
+`pastWeekModel` (from `leagueResult`; Best possible is `bestBallLineup` in the league's slots, without today's taxi/IR);
+past tiles are buttons with `data-week`; `renderMatchupStrip` syncs the link (round 2: the tab can draw before Sleeper's
+week is known). `openLeagueLineup(leagueId, week)`; `nav.js` resets on leaving the tab. No new storage key.
 
 **Round 5: the top of the Lineup tab (scope added by the owner).** He found only his QB on screen when the tab opened
 and chose to fix it in S41 rather than a new card; of my three mock-ups he took the recommended B. At 375px with his
