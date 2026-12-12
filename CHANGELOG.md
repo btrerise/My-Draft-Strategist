@@ -267,7 +267,7 @@ What changed for users in each version of the two apps, in plain language. Newes
   there can be changed, and an auto-sub you named counts as it does on the Scoreboard.
 - **More of your lineup on the first screen.** The top of the Lineup tab is tighter: the folded Weekly Rankings card is
   one line ("Weekly Rankings · Week 14 · Updated today"), Lineup settings open from a gear beside "Optimal Lineup",
-  "Matches Sleeper" sits in the "Nothing needs you" bar instead of a line of its own (one row on most phones), and on phones Copy and PNG are
+  "Matches Sleeper" sits in the "Nothing needs you" bar instead of a line of its own (on a line under its title), and on phones Copy and PNG are
   icons beside a wider Optimize. On a phone the first starter moves up about 100px.
 - **A player's range in the Simulator is where 2 weeks in 3 land.** The range beside each starter (and in Look Up a
   Specific Player) is now the middle two-thirds of the weeks the Simulator plays for him, instead of his average plus
