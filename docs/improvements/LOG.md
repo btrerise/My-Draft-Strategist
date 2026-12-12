@@ -2286,7 +2286,7 @@ row** still shows Sleeper's 0.0; counting it once he's ruled out is S32's area.
 
 **Tests.** `tests/mls-past-lineup.spec.mjs`; `mls-this-week` (past tiles are buttons); kickoff specs use the gear.
 
-**Screenshots** re-taken on CI (main and branch rendered here; the other 45 match): `mls-league-lineup.png` (both
+**Screenshots** re-taken on CI in 87cfbf8 (main and branch rendered here; the other 45 match): `mls-league-lineup.png` (both
 widths), `desktop/mls-league-guide-part1-3`, `phone/mls-league-guide-part1-5` (the Guide's Scoreboard line).
 
 **Left over.** This week's auto-sub row. The Scoreboard resets to this week when a tile opens the Lineup tab (S28).
