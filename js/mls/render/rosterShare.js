@@ -17,6 +17,7 @@ import { injuryBadgeMarkup } from '../badges.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { flashButton } from '../../shared/ui/flashButton.js';
 import { openSheet } from '../../shared/ui/sheet.js';
+import { SHARE_DATA } from '../../shared/ui/share.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
 import { useProportionalDigits, EXPORT_WINDOW, fitClonedPseudoElements } from '../../shared/ui/exportImage.js';
@@ -70,6 +71,8 @@ export function rosterShareText(league, { ranks = false } = {}) {
             lines.push(`${ranks ? `${rankText(g.pos, p)}: ` : ''}${[p.name, p.team, p.bye ? `bye ${p.bye}` : '', ...notes].filter(Boolean).join(', ')}`);
         });
     });
+    // The app's name and link (owner, 2026-12-12); ?ref=share is counted once by the analytics loader (K3).
+    lines.push('', `Shared from My Lineup Strategist: ${SHARE_DATA.mls.url}`);
     return lines.join('\n');
 }
 
@@ -86,7 +89,20 @@ export function rosterShareHTML(league, { ranks = false } = {}) {
         </div>`;
     return `
         <div class="mls-roster-share-title">${escapeHtml(leagueTitle(league))}<span class="mls-roster-share-count">${count} players</span></div>
-        ${groups.map(g => `<div class="mls-roster-share-group"><span class="mls-roster-share-rule"></span><span>${escapeHtml(g.pos)} &middot; ${g.players.length}</span><span class="mls-roster-share-rule"></span></div>${g.players.map(p => row(g.pos, p)).join('')}`).join('')}`;
+        ${groups.map(g => `<div class="mls-roster-share-group"><span class="mls-roster-share-rule"></span><span>${escapeHtml(g.pos)} &middot; ${g.players.length}</span><span class="mls-roster-share-rule"></span></div>${g.players.map(p => row(g.pos, p)).join('')}`).join('')}
+        <div class="mls-roster-share-brand"><img src="/images/mls-favicon.svg" alt="" width="24" height="24"><strong>My Lineup Strategist</strong><span>mydraftstrategist.com/lineup</span></div>`;
+}
+
+async function asPngImage(img) {
+    try {
+        await img.decode();
+        const size = img.width * 2;
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        c.getContext('2d').drawImage(img, 0, 0, size, size);
+        img.src = c.toDataURL('image/png');
+        await img.decode();
+    } catch { /* no logo: the name still shows */ }
 }
 
 // Draws the image: a 480px card, as Export Lineup's (M17: the same image on every device). Resolves to a canvas.
@@ -98,6 +114,8 @@ export async function drawRosterImage(league, opts = {}) {
     host.setAttribute('aria-hidden', 'true');
     host.innerHTML = rosterShareHTML(league, opts);
     document.body.appendChild(host);
+    // html2canvas 1.4.1 leaves an SVG <img> out of the image, so the logo goes in as a PNG drawn here first.
+    await Promise.all([...host.querySelectorAll('img')].map(asPngImage));
     try {
         return await html2canvas(host, {
             backgroundColor: '#1c2541',

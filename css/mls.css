@@ -3737,3 +3737,15 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-roster-tools { justify-content: space-between; align-items: center; gap: 0.5rem; }
 .mls-share-roster-btn[hidden] { display: none; }
 .mls-share-roster-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; font-size: 0.85rem; }
+.mls-roster-share-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.9rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+.mls-roster-share-brand strong { color: var(--text-main); font-weight: 700; }
+.mls-roster-share-brand span { margin-left: auto; }

@@ -2305,7 +2305,9 @@ per player, `Justin Jefferson, MIN, bye 6, Q` (then IR or taxi). Within a positi
 
 **Owner's choices (2026-12-12, all as suggested).** (1) Positions with team, bye and injury, taxi and IR marked; your
 ranks off by default, a "Show my ranks" switch (only with ROS rankings loaded) adds position rank and tier (`WR2 T1`,
-`UR`). (2) The Export Lineup look; no site footer. (3) Your roster only: other teams' players have no team or injury
+`UR`). (2) The Export Lineup look, with a footer (owner, later the same day): the logo, "My Lineup Strategist" and
+mydraftstrategist.com/lineup on the image, and "Shared from My Lineup Strategist: <link with ?ref=share>" ending the text.
+html2canvas 1.4.1 drops an SVG `<img>`, so the logo is turned into a PNG before drawing. (3) Your roster only: other teams' players have no team or injury
 stored (sync keeps only `globalRosterMap` / `globalPosMap`), so "their roster" from Power Rankings is a follow-up card.
 
 **How.** `js/mls/render/rosterShare.js`. K5 isn't merged, so the file share is here: the sheet draws first, then

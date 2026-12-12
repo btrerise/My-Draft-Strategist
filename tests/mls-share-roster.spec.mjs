@@ -71,7 +71,9 @@ K (1)
 Justin Tucker, BAL, bye 13
 
 DEF (1)
-Baltimore Ravens, BAL, bye 13`;
+Baltimore Ravens, BAL, bye 13
+
+Shared from My Lineup Strategist: https://mydraftstrategist.com/lineup/?ref=share`;
 
 test.describe('Share roster', () => {
     test('shares the drawn image and the text through the share sheet; ranks only when switched on', async ({ page }) => {
