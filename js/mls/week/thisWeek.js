@@ -31,6 +31,7 @@ import { mdsFetch } from '../../shared/net.js';
 import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperMatchups, getSleeperPlayerMap } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { syncSupportAsk } from './supportAsk.js';
+import { syncLineupPrevWeek } from './pastLineup.js';
 import { State, parseEspnScoreboard, refreshGameTimes } from '../state.js';
 import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { fantasyPosition } from '../constants.js';
@@ -2320,6 +2321,7 @@ function renderSummaryLine(m) {
 function renderMatchupStrip(m) {
     const el = document.getElementById('lineupMatchupStrip');
     if (!el) return;
+    syncLineupPrevWeek(); // the ‹ beside it (S41), which hides with it
     const r = (m.rows || []).find(x => x.league.leagueId === State.activeLeagueId);
     if (!r || (r.res.kind !== 'h2h' && r.res.kind !== 'guillotine')) { el.hidden = true; el.innerHTML = ''; return; }
     const res = r.res;

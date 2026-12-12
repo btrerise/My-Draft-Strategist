@@ -154,6 +154,22 @@ test.describe('The Lineup tab for a past week', () => {
         await expectClean(page, state);
     });
 
+    test('the ‹ is drawn with the strip, even when the Lineup tab itself hasn\'t redrawn since (S41 round 2)', async ({ page }) => {
+        // Owner's report: the ‹ stayed hidden until a past week had been opened from the Scoreboard. The Lineup tab can
+        // draw before Sleeper's week is known, and showing the tab doesn't always redraw it; the strip draws later.
+        const { state } = await setup(page);
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('#setupTab')).toHaveClass(/\bactive\b/);
+        await expect(page.locator('#lineupMatchupStrip')).not.toHaveAttribute('hidden', '');
+        await expect(prevWeek(page)).not.toHaveAttribute('hidden', '');
+        await showTab(page, 'lineup');
+        await expect(prevWeek(page)).toBeVisible();
+        await prevWeek(page).click();
+        await expect(pastCard(page).locator('.mls-week-title')).toHaveText('Week 1 · final');
+        await expectClean(page, state);
+    });
+
     test('week 1 didn\'t load: says so, and Try again loads it', async ({ page }) => {
         let fail = true;
         const { state } = await setup(page, {

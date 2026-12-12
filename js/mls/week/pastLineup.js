@@ -76,19 +76,26 @@ function announce() {
     if (el) el.textContent = past.week != null ? `Week ${past.week} lineup, final` : `Week ${State.currentNflWeek} lineup`;
 }
 
+// The ‹ beside this week's strip: shown in a Sleeper league once Sleeper's week is known (past week 1); CSS hides it with
+// the strip. Also called whenever the strip is drawn (week/thisWeek.js), which is after Sleeper's week arrives: the
+// Lineup tab's own draw can come before it (owner's report, S41 round 2: the ‹ only appeared after a Scoreboard tile).
+export function syncLineupPrevWeek() {
+    const prev = document.getElementById('lineupPrevWeek');
+    if (!prev) return;
+    const on = canGoBack(getActiveLeague());
+    prev.hidden = !on;
+    if (on) prev.setAttribute('aria-label', `Previous week: week ${State.currentNflWeek - 1}'s lineup`);
+}
+
 // Draws the Lineup tab's week: the ‹ beside this week's strip, or the past week's card in place of the tab's sections.
 // Called by renderLineupUI (so a league switch redraws it) and whenever the week changes.
 export function renderPastLineup() {
     const tab = document.getElementById('lineupTab');
     const card = document.getElementById('lineupPastWeek');
-    const prev = document.getElementById('lineupPrevWeek');
     if (!tab || !card) return;
     const l = getActiveLeague();
     if (!canGoBack(l)) past.week = null;
-    if (prev) {
-        prev.hidden = !canGoBack(l);
-        prev.setAttribute('aria-label', `Previous week: week ${(State.currentNflWeek || 2) - 1}'s lineup`);
-    }
+    syncLineupPrevWeek();
     const week = past.week;
     tab.classList.toggle('is-past-week', week != null);
     card.hidden = week == null;

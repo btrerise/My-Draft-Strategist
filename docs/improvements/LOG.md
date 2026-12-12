@@ -2297,5 +2297,10 @@ a manual league); `mls-this-week.spec.mjs` now expects past tiles to be buttons 
 `phone/mls-league-lineup.png` (the ‹ beside the strip), and the Guide's Scoreboard line: `desktop/mls-league-guide-part1-3`,
 `phone/mls-league-guide-part1-5`. The rest are identical. To re-take on CI.
 
+**Round 2 (owner's report on his own leagues): the ‹ only appeared after a Scoreboard tile.** The Lineup tab can draw
+before Sleeper's week is known, and showing the tab doesn't always redraw it, so the ‹ kept its first "hidden". It's now
+synced every time the strip draws (`syncLineupPrevWeek`). Spec: after a reload the ‹ is set with the strip before the
+Lineup tab is opened (failed before the fix). `CACHE_NAME` v2.10.69.
+
 **Left over.** This week's auto-sub row (above). The Scoreboard still resets to this week when a tile opens the Lineup
 tab (S28's rule), so coming back means stepping back again.
