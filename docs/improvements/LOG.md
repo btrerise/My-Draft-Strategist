@@ -2263,44 +2263,30 @@ the mid-game floor); `statsEngine.test.mjs` pins and exports; `mls-sim.spec.mjs`
 
 Branch `claude/project-thread-iqr9o5`, from main at 22c9ee4. `CACHE_NAME` v2.10.74.
 
-**User-visible effect.** An earlier week's Scoreboard tiles (and Biggest win / Worst loss) open again, on that league's
-Lineup tab for that week: "‹ Week 6 · final ›", "Back to week 14", the result line, "Best possible: 132.0 · 14.0 left
-on the bench", then Starters (Sleeper's slots, points, box score) and Bench (most points first), capped at 720px wide.
-Read-only; the rest of the tab is hidden meanwhile. "‹ Last week" in this week's strip, bottom left (Sleeper
-leagues, from week 2), gets there too. Leaving the tab or "Back" returns to this week, unchanged. Guide's Scoreboard line updated.
+**User-visible effect.** Past weeks' Scoreboard tiles (and Biggest win / Worst loss) open that league's Lineup tab for
+that week: "‹ Week 6 · final ›", "Back to week 14", the result, "Best possible: 132.0 · 14.0 left on the bench", then
+Starters (Sleeper's slots, points, box score) and Bench, 720px wide at most, read-only. "‹ Last week" in this week's
+strip (Sleeper leagues, from week 2) gets there too. Leaving the tab or "Back" returns to this week.
 
-**Owner's decisions.** Sleeper's lineup with points, no optimizer comparison; reachable from the past tiles and from the
-Lineup tab. After my user pass (round 4) he picked all five: the text link instead of a bare ‹ beside the strip (it took
-its width on phones and was easy to miss), the 720px width, the short note "As Sleeper had it · read-only", Best
-possible, and "—" (not "BN") for an empty slot whose slot isn't known.
+**Owner's decisions.** Sleeper's lineup with points, no optimizer comparison. Round 4 (my user pass, all five picked): a
+text link, not a bare ‹ beside the strip; 720px; "As Sleeper had it · read-only"; Best possible; "—" for an unknown
+empty slot. Round 5 (scope he added: only his QB showed on opening the tab): the folded Weekly card is one 48px line,
+Lineup settings open from a gear (`toggleLineupSettings`), "Matches Sleeper" moved into the needs box's title, phones
+show Copy/PNG as icons; first row 586px → 485px at 375px. Rounds 6–8: the link sits inside the strip's frame at the
+start of its last line (left: where people look to go back, clear of the Scoreboard chevron), the status / who's-left
+line right-aligned; "✓ Matches Sleeper" is a second line under the needs title, chevron centered at the right.
 
-**Where.** `js/mls/week/pastLineup.js` (new: the week in memory, the card and its states). `week/thisWeek.js`:
-`loadLeagueWeek` (the Scoreboard's `otherWeeks` cache, else one league's matchups, stats, player map) and
-`pastWeekModel` (from `leagueResult`; Best possible is `bestBallLineup` in the league's slots, without today's taxi/IR);
-past tiles are buttons with `data-week`; `renderMatchupStrip` syncs the link (round 2: the tab can draw before Sleeper's
-week is known). `openLeagueLineup(leagueId, week)`; `nav.js` resets on leaving the tab. No new storage key.
+**Where.** `js/mls/week/pastLineup.js` (new). `week/thisWeek.js`: `loadLeagueWeek` (the Scoreboard's `otherWeeks` cache,
+else one league's matchups) and `pastWeekModel` (from `leagueResult`; Best possible is `bestBallLineup` in the
+league's slots); `renderMatchupStrip` syncs the link (the tab can draw before Sleeper's week is known). Strip layout:
+`.mls-lineup-weekbar` (link absolute), `.mls-strip-room` and `:has()` rules pick the line that makes room. No new key.
 
-**Round 5: the top of the Lineup tab (scope added by the owner).** He found only his QB on screen when the tab opened
-and chose to fix it in S41 rather than a new card; of my three mock-ups he took the recommended B. At 375px with his
-backup the first row moved from 586px to 485px (3 rows instead of 2). The folded Weekly card is one 48px line (title
-without "Matchup", set name without "Set:"); Lineup settings open from a gear (`#lineupSettingsBtn`,
-`toggleLineupSettings`; the `<details>` keeps its id, its summary hidden); "Matches Sleeper" / "Same starters as Sleeper"
-is in the needs box's title (`getLineupNeedsHTML`'s `sleeperMatch`; its own line only when there's no box); phones show
-Copy and PNG as icons (aria-labels; Copied! and Capturing… keep the icon).
-
-**Rounds 6–8 (owner: no empty space beside the link, no row for the needs chevron; back belongs on the left; the status at the right).**
-The link sits inside the strip's frame (`.mls-lineup-weekbar`, absolute) at the start of its last line, which keeps room
-for it (`:has()` picks the line; a one-line strip keeps `.mls-strip-room` at its start), clear of the Scoreboard chevron; the status and who's-left lines are right-aligned (each side wraps whole).
-"✓ Matches Sleeper" is a second line under the needs title (a grid), the chevron centered at the right.
-
-**Auto-subs (F32 leftover).** A past week's starter you named a sub for shows AUTO-SUB, "X played for him: 24.0" and the
-sub's points; the sub's bench row says "Counted for …"; the score matches the Scoreboard. **This week's row** still shows
-Sleeper's 0.0; I'd make it count the sub once he's ruled out (same `autoSubbedEntry` rule), but that row is S32's area.
+**Auto-subs (F32 leftover).** A past week's named sub shows AUTO-SUB and counts as on the Scoreboard. **This week's
+row** still shows Sleeper's 0.0; counting it once he's ruled out is S32's area.
 
 **Tests.** `tests/mls-past-lineup.spec.mjs`; `mls-this-week` (past tiles are buttons); kickoff specs use the gear.
 
-**Screenshots** (to re-take on CI; main and this branch rendered here after round 5, the rest match): `desktop/` and
-`phone/mls-league-lineup.png` (round 5's top), `desktop/mls-league-guide-part1-3`, `phone/mls-league-guide-part1-5`.
+**Screenshots** re-taken on CI (main and branch rendered here; the other 45 match): `mls-league-lineup.png` (both
+widths), `desktop/mls-league-guide-part1-3`, `phone/mls-league-guide-part1-5` (the Guide's Scoreboard line).
 
-**Left over.** This week's auto-sub row (above). The Scoreboard still resets to this week when a tile opens the Lineup
-tab (S28's rule).
+**Left over.** This week's auto-sub row. The Scoreboard resets to this week when a tile opens the Lineup tab (S28).
