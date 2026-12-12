@@ -119,17 +119,28 @@ test.describe('The Lineup tab for a past week', () => {
         await expectClean(page, state);
     });
 
-    test('"Last week\'s lineup" under the strip steps back a week and › forward; ‹ stops at week 1; leaving the tab returns to this week', async ({ page }) => {
+    test('"Last week" in the strip\'s corner steps back a week and › forward; ‹ stops at week 1; leaving the tab returns to this week', async ({ page }) => {
         const { state, asked } = await setup(page);
         await showTab(page, 'lineup');
         await expect(page.locator('#lineupMatchupStrip')).toBeVisible();
         await expect(prevWeek(page)).toBeVisible();
         await expect(prevWeek(page)).toHaveText('Last week');
         await expect(prevWeek(page)).toHaveAttribute('aria-label', "Last week's lineup (week 1)");
-        // Under the strip at its right end (rounds 4 and 5: a bare ‹ beside it took its width), which keeps its full width.
+        // Inside the strip's frame at its bottom right (round 6, owner: not a row of its own under it), on the strip's
+        // last line, which keeps room for it: nothing of the strip's is under it.
         const [a, b] = [await prevWeek(page).boundingBox(), await page.locator('#lineupMatchupStrip').boundingBox()];
-        expect(a.y).toBeGreaterThanOrEqual(b.y + b.height - 1);
-        expect(Math.abs((a.x + a.width) - (b.x + b.width))).toBeLessThan(4);
+        expect(a.y).toBeGreaterThan(b.y);
+        expect(b.y + b.height - (a.y + a.height)).toBeLessThan(14);
+        expect(a.x + a.width).toBeLessThan(b.x + b.width);
+        const covered = await page.evaluate(() => {
+            const r = document.getElementById('lineupPrevWeek').getBoundingClientRect();
+            return [...document.querySelectorAll('#lineupMatchupStrip *')].filter((el) => {
+                if (el.closest('.mls-strip-room')) return false;
+                return [...el.getClientRects()].some(q => q.width && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom)
+                    && !el.children.length;
+            }).map(el => el.className.baseVal ?? el.className);
+        });
+        expect(covered).toEqual([]);
         expect(b.width).toBeGreaterThan(340);
 
         await prevWeek(page).click();

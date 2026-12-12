@@ -81,13 +81,13 @@
 .lineup-needs-title > .mls-change-chevron { flex-shrink: 0; color: var(--text-muted); }
 .lineup-needs-title > svg { flex-shrink: 0; color: var(--text-muted); }
 .lineup-needs-box.has-problems .lineup-needs-title > svg { color: #f59e0b; }
-/* "Matches Sleeper" at the end of the title line (S41 round 5; it was a green line of its own under the box). A narrow
-   phone with a long title puts it under the title, still inside the box. */
-.lineup-needs-title { flex-wrap: wrap; }
+/* "Matches Sleeper" at the end of the title line (S41 round 5; it was a green line of its own under the box). The row
+   never wraps (S41 round 6: the chevron took a row of its own); a long title wraps inside its own span instead. */
+.lineup-needs-title { flex-wrap: nowrap; }
 .lineup-needs-title > span:not(.lineup-needs-match) { flex: 1 1 auto; }
-.lineup-needs-title > .lineup-needs-match { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; order: 1; margin-left: auto; color: var(--primary-green); font-size: 0.8rem; }
+.lineup-needs-title > .lineup-needs-match { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; order: 1; margin-left: auto; color: var(--primary-green); font-size: 0.75rem; }
 .lineup-needs-title > .mls-change-chevron { order: 2; }
-.lineup-needs-title > .lineup-needs-match > svg { width: 14px; height: 14px; }
+.lineup-needs-title > .lineup-needs-match > svg { width: 13px; height: 13px; }
 .lineup-sleeper-match { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 0.75rem; font-size: 0.85rem; font-weight: 600; color: var(--primary-green); }
 .lineup-needs-list { list-style: none; margin: 0.35rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .lineup-needs-item { line-height: 1.45; color: var(--text-muted); }
@@ -2249,12 +2249,24 @@ span.mls-direction-badge { cursor: default; }
 /* The Lineup tab's week (improvements S41): "‹ Last week's lineup" under the strip (after it in the markup, so it hides
    with the strip; round 4, owner's pick: a bare ‹ beside the strip took its width and was easy to miss), and a past
    week's lineup in place of the tab's sections. */
-.mls-lineup-prev { display: flex; align-items: center; gap: 0.2rem; margin: -0.55rem 0 1rem auto; padding: 0.3rem 0.1rem; }
-/* Round 5: at the right, tucked into the strip's bottom margin, so it costs about one short line. Its 48px tap area
-   (css/base.css) reaches the strip's right end only, away from the strip's own centre and edges. */
-/* By id: phones give every loose child of a tab a full width (css/base.css, .has-nav-bar); this one keeps its own, at the right. */
-#lineupPrevWeek { width: max-content; margin-left: auto; }
-.mls-lineup-prev[hidden], .mls-matchup-strip[hidden] + .mls-lineup-prev, #lineupPastWeek[hidden] { display: none; }
+/* Round 6 (owner: not a row of its own): at the strip's bottom right, inside its frame, at the end of the strip's last
+   line, which keeps room for it: the sub line (who's left) when there is one, else on phones the status line; a strip of
+   one line keeps the room before its chevron (.mls-strip-room) and the link sits left of the chevron. */
+.mls-lineup-weekbar { position: relative; margin-bottom: 0.9rem; }
+.mls-lineup-weekbar > .mls-matchup-strip { margin-bottom: 0; }
+#lineupPrevWeek { position: absolute; right: 0.7rem; bottom: calc(0.55rem + 1px); display: flex; align-items: center; gap: 0.2rem; width: max-content; margin: 0; padding: 0; line-height: 1.2; }
+.mls-strip-room { display: none; }
+.has-prev > .mls-matchup-strip > .mls-strip-sub { padding-right: 6rem; }
+.has-prev:not(:has(.mls-strip-sub)) > .mls-matchup-strip > svg { order: 2; }
+.has-prev:not(:has(.mls-strip-sub)) > .mls-matchup-strip > .mls-strip-room { display: block; order: 1; flex: 0 0 5.4rem; height: 1px; margin-left: auto; }
+.has-prev:not(:has(.mls-strip-sub)) > #lineupPrevWeek { right: calc(0.7rem + 16px + 0.5rem); }
+@media (max-width: 599.98px) {
+    .has-prev:not(:has(.mls-strip-sub)):has(.mls-strip-meta) > .mls-matchup-strip > .mls-strip-meta { padding-right: 6rem; }
+    .has-prev:not(:has(.mls-strip-sub)):has(.mls-strip-meta) > .mls-matchup-strip > svg { order: 1; }
+    .has-prev:not(:has(.mls-strip-sub)):has(.mls-strip-meta) > .mls-matchup-strip > .mls-strip-room { display: none; }
+    .has-prev:not(:has(.mls-strip-sub)):has(.mls-strip-meta) > #lineupPrevWeek { right: 0.7rem; }
+}
+#lineupPrevWeek[hidden], .mls-matchup-strip[hidden] + #lineupPrevWeek, #lineupPastWeek[hidden] { display: none; }
 /* Wide screens: the list keeps a reading width, so a name and its points read as one line (round 4). */
 #lineupPastWeek > * { max-width: 720px; }
 .mls-past-best { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }

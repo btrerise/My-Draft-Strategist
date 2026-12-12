@@ -84,6 +84,8 @@ export function syncLineupPrevWeek() {
     if (!prev) return;
     const on = canGoBack(getActiveLeague());
     prev.hidden = !on;
+    // The strip keeps room for it at the end of its last line (round 6).
+    prev.parentElement?.classList.toggle('has-prev', on);
     if (on) prev.setAttribute('aria-label', `Last week's lineup (week ${State.currentNflWeek - 1})`);
 }
 

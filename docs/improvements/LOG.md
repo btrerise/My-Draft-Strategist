@@ -2261,12 +2261,12 @@ the mid-game floor); `statsEngine.test.mjs` pins and exports; `mls-sim.spec.mjs`
 
 ## S41 — The Lineup tab for a past week (read-only)
 
-Branch `claude/project-thread-iqr9o5`, from main at 22c9ee4. `CACHE_NAME` v2.10.71.
+Branch `claude/project-thread-iqr9o5`, from main at 22c9ee4. `CACHE_NAME` v2.10.72.
 
 **User-visible effect.** An earlier week's Scoreboard tiles (and Biggest win / Worst loss) open again, on that league's
 Lineup tab for that week: "‹ Week 6 · final ›", "Back to week 14", the result line, "Best possible: 132.0 · 14.0 left
 on the bench", then Starters (Sleeper's slots, points, box score) and Bench (most points first), capped at 720px wide.
-Read-only; the rest of the tab is hidden meanwhile. "‹ Last week" under this week's strip, at its right (Sleeper
+Read-only; the rest of the tab is hidden meanwhile. "‹ Last week" in this week's strip, bottom right (Sleeper
 leagues, from week 2), gets there too. Leaving the tab or "Back" returns to this week, unchanged. Guide's Scoreboard line updated.
 
 **Owner's decisions.** Sleeper's lineup with points, no optimizer comparison; reachable from the past tiles and from the
@@ -2286,14 +2286,19 @@ backup the first row moved from 586px to 485px (3 rows instead of 2). The folded
 without "Matchup", set name without "Set:"); Lineup settings open from a gear (`#lineupSettingsBtn`,
 `toggleLineupSettings`; the `<details>` keeps its id, its summary hidden); "Matches Sleeper" / "Same starters as Sleeper"
 is in the needs box's title (`getLineupNeedsHTML`'s `sleeperMatch`; its own line only when there's no box); phones show
-Copy and PNG as icons (aria-labels; Copied! and Capturing… keep the icon). The link's margins clear the strip's and the
-Weekly card's tap areas. Specs that opened Lineup settings by its summary now use the gear.
+Copy and PNG as icons (aria-labels; Copied! and Capturing… keep the icon).
+
+**Round 6 (owner: no empty space beside the link, no row for the needs chevron).** The link sits inside the strip's
+frame (`.mls-lineup-weekbar`, absolute) at the end of its last line, which keeps room for it (`:has()` picks the line; a
+one-line strip keeps `.mls-strip-room` before its chevron). The needs
+title never wraps its row; the match text is 0.75rem so "Nothing needs you before kickoff ✓ Matches Sleeper ›" is one
+line at 412px (two-line title at 375px).
 
 **Auto-subs (F32 leftover).** A past week's starter you named a sub for shows AUTO-SUB, "X played for him: 24.0" and the
 sub's points; the sub's bench row says "Counted for …"; the score matches the Scoreboard. **This week's row** still shows
 Sleeper's 0.0; I'd make it count the sub once he's ruled out (same `autoSubbedEntry` rule), but that row is S32's area.
 
-**Tests.** `tests/mls-past-lineup.spec.mjs` (both widths); `mls-this-week` expects past tiles as buttons.
+**Tests.** `tests/mls-past-lineup.spec.mjs`; `mls-this-week` (past tiles are buttons); kickoff specs use the gear.
 
 **Screenshots** (to re-take on CI; main and this branch rendered here after round 5, the rest match): `desktop/` and
 `phone/mls-league-lineup.png` (round 5's top), `desktop/mls-league-guide-part1-3`, `phone/mls-league-guide-part1-5`.

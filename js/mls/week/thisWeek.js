@@ -2363,6 +2363,8 @@ function renderMatchupStrip(m) {
     }
     el.hidden = false;
     el.innerHTML = `<span class="mls-strip-main">${main}</span>${meta ? ` <span class="mls-strip-meta">${meta}</span>` : ''}${ARROW_ICON}`
-        + (sub ? `<span class="mls-strip-sub">${sub}</span>` : '');
+        + (sub ? `<span class="mls-strip-sub">${sub}</span>` : '')
+        // Room at the end of its last line for "‹ Last week", drawn over it (week/pastLineup.js, S41 round 6).
+        + '<span class="mls-strip-room" aria-hidden="true"></span>';
     el.setAttribute('aria-label', `${el.textContent.replace(/\s+/g, ' ').trim()}. Open the Scoreboard`);
 }
