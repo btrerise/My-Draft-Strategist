@@ -260,6 +260,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Share your whole roster.** The Roster tab has a Share roster button: your players grouped by position, with each
+  one's team, bye week and injury, and taxi and IR marked. Share it as an image (straight to your phone's share sheet,
+  or saved on a computer) or as text for a group chat. "Show my ranks" adds your own position ranks and tiers; it's off
+  unless you turn it on.
 - **See a past week's lineup.** On the Scoreboard, a tile for an earlier week now opens that league's lineup as it was
   that week: the starters and bench Sleeper had, each player's points and box score, the result, and "Week 6 · final"
   with a way back to this week, plus the best score your roster could have put up and how much was left on the bench.

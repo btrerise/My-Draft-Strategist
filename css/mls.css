@@ -3714,7 +3714,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
     font-weight: 700;
     letter-spacing: 0.06em;
 }
-.mls-roster-share-rule { flex: 1; height: 1px; background: var(--border); }
+.mls-roster-share-rule { flex: 1; height: 1px; background: rgba(255, 255, 255, 0.14); }
 .mls-roster-share-row .pos-badge { min-width: 38px; box-sizing: border-box; }
 .mls-roster-share-row {
     display: flex;
@@ -3735,4 +3735,5 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-roster-share-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
 .mls-roster-share-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
 .mls-roster-tools { justify-content: space-between; align-items: center; gap: 0.5rem; }
+.mls-share-roster-btn[hidden] { display: none; }
 .mls-share-roster-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; font-size: 0.85rem; }

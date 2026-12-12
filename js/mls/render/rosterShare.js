@@ -15,6 +15,7 @@ import { rankingIndex, getActiveLeague } from '../helpers.js';
 import { leagueRankDisplayIndex, displayRanksFor } from '../rankings/displayRanks.js';
 import { injuryBadgeMarkup } from '../badges.js';
 import { showToast } from '../../shared/ui/toast.js';
+import { flashButton } from '../../shared/ui/flashButton.js';
 import { openSheet } from '../../shared/ui/sheet.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
@@ -120,6 +121,8 @@ export const rosterImageName = (league) => exportFileName({ name: league && leag
 const SHARE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>';
 const TEXT_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="14" y2="18"></line></svg>';
 
+const CHECK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
 // Can this browser hand a PNG to the share sheet? (K5's test: canShare with a file.)
 export function canShareFiles(nav = globalThis.navigator) {
     try {
@@ -179,7 +182,7 @@ async function redraw(root) {
         shareBtn.disabled = false;
     } catch (err) {
         if (_sheet !== s || seq !== s.seq) return;
-        console.error('Roster image failed:', err);
+        console.warn('Roster image failed:', err);
         preview.innerHTML = `<p class="mls-roster-share-wait">Couldn't draw the image. Check your connection, or share the text instead.</p>`;
     }
 }
@@ -202,10 +205,10 @@ async function shareRosterImage() {
     link.download = name;
     link.href = s.canvas.toDataURL('image/png');
     link.click();
-    showToast('Roster image saved');
 }
 
-async function shareRosterText() {
+async function shareRosterText(e) {
+    const btn = e && e.currentTarget;
     const s = _sheet;
     if (!s) return;
     const text = rosterShareText(s.league, { ranks: s.ranks });
@@ -219,8 +222,9 @@ async function shareRosterText() {
     }
     try {
         await navigator.clipboard.writeText(text);
-        showToast('Roster copied');
+        // On the button: a toast would wait until the sheet closes (js/shared/ui/toast.js).
+        flashButton(btn, `${CHECK_ICON}<span>Copied!</span>`);
     } catch {
-        showToast("Couldn't copy the roster. Your browser may not allow it.", { isError: true });
+        flashButton(btn, "<span>Couldn't copy</span>", true);
     }
 }

@@ -138,6 +138,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2 | LOG.md | Q2 — Research: are API calls as efficient as they can be?
 - Q4f | LOG.md | Q4f — Simulator: player ranges as the 16th–84th percentiles
 - S41 | LOG.md | S41 — The Lineup tab for a past week (read-only)
+- S39 | LOG.md | S39 — Share your whole roster
 
 ## F23 — The flash when tapping things on phones
 
@@ -2290,3 +2291,34 @@ row** still shows Sleeper's 0.0; counting it once he's ruled out is S32's area.
 widths), `desktop/mls-league-guide-part1-3`, `phone/mls-league-guide-part1-5` (the Guide's Scoreboard line).
 
 **Left over.** This week's auto-sub row. The Scoreboard resets to this week when a tile opens the Lineup tab (S28).
+
+## S39 — Share your whole roster
+
+From the owner, 2026-11-08: share a whole roster for trade talk and league chats (open follow-up "An Export for the
+Roster tab" in `docs/TESTING.md`, removed).
+
+**User-visible.** Roster tab: a **Share roster** button left of "Badges" (hidden with no roster). It opens the shared
+sheet, which draws the image straight away and shows it, with **Share image** and **Share text**. Image: a 480px card like
+Export Lineup's (M17's same-on-every-device options), league name and count, a "QB · 1" divider per position (QB, RB, WR,
+TE, K, DEF, then others), each player with position badge, name, injury, IR and TAXI badges, team and bye. Text: one line
+per player, `Justin Jefferson, MIN, bye 6, Q` (then IR or taxi). Within a position: your ROS order, else by name.
+
+**Owner's choices (2026-12-12, all as suggested).** (1) Positions with team, bye and injury, taxi and IR marked; your
+ranks off by default, a "Show my ranks" switch (only with ROS rankings loaded) adds position rank and tier (`WR2 T1`,
+`UR`). (2) The Export Lineup look; no site footer. (3) Your roster only: other teams' players have no team or injury
+stored (sync keeps only `globalRosterMap` / `globalPosMap`), so "their roster" from Power Rankings is a follow-up card.
+
+**How.** `js/mls/render/rosterShare.js`. K5 isn't merged, so the file share is here: the sheet draws first, then
+`navigator.share({ files })` runs inside the tap; without `canShare({ files })` it saves the PNG ("Save image"); text
+uses `navigator.share({ text })`, else the clipboard ("Copy text", "Copied!" flashed on the button, since toasts wait
+for the sheet to close). The sheet's buttons get their own listeners (outside `delegate()`'s containers, as the Drop
+sheet). Umami: `Share` with where=roster on the button. If html2canvas can't load, the sheet says so and text still works.
+**M9** (Share split button) isn't merged: when it is, make Share roster one of its items.
+
+**Tests.** `tests/mls-share-roster.spec.mjs`: the fixture's text, the image drawn (960px wide), the file and the text
+shared with `navigator.share` stubbed, save and copy with it absent, ranks switch, drawing failure, no button without a
+roster.
+
+**Screenshots to re-take on CI** (the button makes the link row 12px taller): `mls-league-roster.png`, both widths.
+
+**Left over.** Another team's roster from Power Rankings (needs their players' team and injury at sync).
