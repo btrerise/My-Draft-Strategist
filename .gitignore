@@ -24,3 +24,5 @@ tests/baselines/win32/
 tests/baselines/darwin/
 # Third-party files the speed tool (tests/tools/perf.mjs) fetched once
 tests/tools/.perf-cache/
+# What the request log (tests/tools/network.tool.mjs) wrote
+tests/tools/.network/

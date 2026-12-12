@@ -135,6 +135,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F33 | LOG.md | F33 — Who to drop: players your rankings leave out come first
 - A3 | LOG.md | A3 — Umami: Tool events on the Dashboard's four ways to add a league
 - W6 | LOG.md | W6 — CI: four parallel shards, and the starter-alert reload race pinned by a test
+- Q2 | LOG.md | Q2 — Research: are API calls as efficient as they can be?
 
 ## F23 — The flash when tapping things on phones
 
@@ -2187,8 +2188,8 @@ is separate and unchanged. Layout described in docs/TESTING.md, "The checks".
 **Measured** (main's push run of 2026-12-11, list reporter's times): 1,509 tests, 61 test-minutes, 30.7 minutes on one
 job's 2 workers (job ~32 min). No single spec dominates (the slowest, `mls-lineup-needs`, is 2.1 test-minutes).
 Shards as `--list --shard` splits them: 8.6, 7.7, 7.6 and 6.3 minutes of tests, plus about 1 minute of setup each, so
-**about 10 minutes** expected. The real time is for the pull request's first run to confirm; CI only runs on pull
-requests and main.
+about 10 minutes expected. **Real:** the pull request's checks took **11 m 48 s** (slowest shard about 11.5 min),
+down from about 32.
 
 **Starter-alert flake.** Already fixed on main by A3 (`runStarterAlertCheck` waits for the NFL week). Cause: after a
 reload the kickoffs come back from storage (F29) before Sleeper's week, so the check on load could run with no week and
@@ -2200,4 +2201,29 @@ with exactly the old symptom; with it, it and the original test passed 100/100 (
 **Docs.** TESTING.md: CI layout, the artifact download pattern, both follow-ups (flaky test, CI time) and the stale
 "Settings page" wish (S45 built it) removed. No app file changed, so no `CACHE_NAME` bump (as W1 to W3).
 
-**Left over.** Confirm the first pull request's times; if a shard passes about 10 minutes later on, add a fifth.
+**Left over.** If a shard creeps well past 12 minutes later on, add a fifth.
+
+## Q2 — Research: are API calls as efficient as they can be?
+
+**Asked:** every network call the three pages make, when and how often, and what's duplicated, sequential, uncached or
+fetched more often than it changes (F25 / F26 had done Sync All). Research only: no app code changed.
+
+**Where:** [`network.md`](network.md): the call table (endpoint, who asks, count per step, size, where it's kept, how
+fresh it needs to be), what's wasted, and six proposed cards ranked by saving for effort. New opt-in tool
+`tests/tools/network.tool.mjs` (`cd tests && npm run network`, TESTING.md's opt-in tools): every request per step on
+the fixtures, with the module that asked; output in `tests/tools/.network/` (git-ignored).
+
+**Main findings:** Draft Strategist's live sync asks for the pick list every 3 s with no pause when hidden, no stop when
+the draft completes and no in-flight guard (1,200 requests an hour). Finished weeks are fetched again every visit: the
+Roster tab's past trade asks for every week's transactions (14 at week 14), the load asks for last week's for every
+league (20 of 40 with 20 leagues), playoff odds and the season view re-fetch finished matchups. This week's projections
+come down up to six times a visit (four modules, each its own copy). The service worker revalidates every site file on
+every load (165 on `/lineup/`, each a 304). PapaParse comes from cdnjs, outside the service worker.
+
+**Proposed cards (in network.md's order):** live-sync limits; finished weeks in IndexedDB; one shared projections copy;
+cache-first for precached files; self-hosted PapaParse; T-Score sheets refetch window (asks the owner: T3 chose every
+visit).
+
+**Left over:** sizes for Sleeper's league endpoints, projections, MathJax and the proxies weren't measured (this
+container's network policy refuses those hosts); F26's curl numbers are used where it took them. No served app file
+changed, so no `CACHE_NAME` bump (as W1 to W3, W6).

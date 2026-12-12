@@ -281,6 +281,10 @@ shot and S10 took four runs for 14.)
   `PERF_RTT_MS=150 PERF_KBPS=1250` delays each answer like a phone network (F26). Record ESPN's scoreboard by hand if a
   cloud container is refused it (LOG F25): without kickoff times several features do no work.
   A backup holds the owner's data: keep it and its `perf-net.json` out of the repo.
+- **`npm run network`** (`tests/tools/network.tool.mjs`, improvements Q2): every request the three pages make, per step
+  (first visit, reload, each tab, Sync All with 1 and 20 leagues, a week-14 league, T-Score, Draft Strategist), with the
+  module that asked; offline on the fixtures, written to `tests/tools/.network/`. How `docs/improvements/network.md` was
+  measured: rerun it after a fix to show the count drop.
 - `tests/tools/playwright.config.mjs` matches `*.tool.mjs`, so the default config never runs these (each `npm run`
   script names its own file).
 

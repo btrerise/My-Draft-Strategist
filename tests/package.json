@@ -14,6 +14,7 @@
     "perf": "node tools/perf.mjs",
     "perf:tabs": "playwright test -c tools/playwright.config.mjs tab-switch",
     "perf:leagues": "playwright test -c tools/playwright.config.mjs league-switch",
+    "network": "playwright test -c tools/playwright.config.mjs network --project desktop",
     "og-images": "node tools/og-images.mjs"
   },
   "devDependencies": {
