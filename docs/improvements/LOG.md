@@ -2237,7 +2237,9 @@ From the owner during Q4a ("Left over: New card"). Builds on Q4a (merged).
 reading `floor`/`ceiling` from `getPlayerVarianceProfile`. No team point range shows anywhere (the Simulator shows win
 chances; the Final Window's low/high are the 10th/90th percentiles of matchups won, already from the runs).
 
-**Owner's decisions (2026-12-12).** 16th–84th (over 10th–90th). Team totals left as they are (nothing to change).
+**Owner's decisions (2026-12-12).** 16th–84th (over 10th–90th). Team totals left as they are (nothing to change). Mid-game:
+the low end is his 16th percentile, so it can sit a little above his points so far (never under); this supersedes
+S21's "the range starts exactly at his points so far".
 
 **What changed.** `sim/stats.js` `playerRange(profile)` beside `scoreQuantile`: the `RANGE_LOW` / `RANGE_HIGH`
 quantiles (P(Z ≤ −1) and 1 − that, so a normal curve gives exactly mean ± spread) of `scoreShape`, closed form.
