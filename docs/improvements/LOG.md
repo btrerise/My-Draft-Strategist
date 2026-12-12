@@ -2188,8 +2188,8 @@ is separate and unchanged. Layout described in docs/TESTING.md, "The checks".
 **Measured** (main's push run of 2026-12-11, list reporter's times): 1,509 tests, 61 test-minutes, 30.7 minutes on one
 job's 2 workers (job ~32 min). No single spec dominates (the slowest, `mls-lineup-needs`, is 2.1 test-minutes).
 Shards as `--list --shard` splits them: 8.6, 7.7, 7.6 and 6.3 minutes of tests, plus about 1 minute of setup each, so
-**about 10 minutes** expected. The real time is for the pull request's first run to confirm; CI only runs on pull
-requests and main.
+about 10 minutes expected. **Real:** the pull request's checks took **11 m 48 s** (slowest shard about 11.5 min),
+down from about 32.
 
 **Starter-alert flake.** Already fixed on main by A3 (`runStarterAlertCheck` waits for the NFL week). Cause: after a
 reload the kickoffs come back from storage (F29) before Sleeper's week, so the check on load could run with no week and
@@ -2201,7 +2201,7 @@ with exactly the old symptom; with it, it and the original test passed 100/100 (
 **Docs.** TESTING.md: CI layout, the artifact download pattern, both follow-ups (flaky test, CI time) and the stale
 "Settings page" wish (S45 built it) removed. No app file changed, so no `CACHE_NAME` bump (as W1 to W3).
 
-**Left over.** Confirm the first pull request's times; if a shard passes about 10 minutes later on, add a fifth.
+**Left over.** If a shard creeps well past 12 minutes later on, add a fifth.
 
 ## Q2 — Research: are API calls as efficient as they can be?
 
