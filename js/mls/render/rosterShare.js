@@ -57,13 +57,16 @@ export function rosterShareGroups(league) {
 }
 
 const leagueTitle = (league) => (league && league.name ? league.name : 'My roster');
+// The scoring, so whoever reads it can judge the players ("Redraft 1QB PPR"; owner, 2026-12-12).
+const leagueFormat = (league) => (league && league.formatBadge ? String(league.formatBadge).trim() : '');
 const rankText = (pos, p) => p.posRank != null ? `${pos}${p.posRank}${Number.isFinite(p.posTier) && p.posTier > 0 ? ` T${p.posTier}` : ''}` : 'UR';
 
 // The text for a group chat. One line per player: "Justin Jefferson, MIN, bye 6, Q" (then IR or taxi when so).
 export function rosterShareText(league, { ranks = false } = {}) {
     const groups = rosterShareGroups(league);
     const count = groups.reduce((n, g) => n + g.players.length, 0);
-    const lines = [`${leagueTitle(league)}: my roster (${count})`];
+    const format = leagueFormat(league);
+    const lines = [`${leagueTitle(league)}${format ? ` (${format})` : ''}: my roster (${count})`];
     groups.forEach(g => {
         lines.push('', `${g.pos} (${g.players.length})`);
         g.players.forEach(p => {
@@ -88,7 +91,7 @@ export function rosterShareHTML(league, { ranks = false } = {}) {
             <span class="mls-roster-share-meta">${ranks ? `<span class="badge mls-rank-badge">${escapeHtml(rankText(pos, p))}</span>` : ''}${p.team ? `<span class="badge">${escapeHtml(p.team)}</span>` : ''}<span class="mls-roster-share-bye">${p.bye ? `Bye ${p.bye}` : ''}</span></span>
         </div>`;
     return `
-        <div class="mls-roster-share-title">${escapeHtml(leagueTitle(league))}<span class="mls-roster-share-count">${count} players</span></div>
+        <div class="mls-roster-share-title"><span>${escapeHtml(leagueTitle(league))}${leagueFormat(league) ? `<span class="mls-roster-share-format">${escapeHtml(leagueFormat(league))}</span>` : ''}</span><span class="mls-roster-share-count">${count} players</span></div>
         ${groups.map(g => `<div class="mls-roster-share-group"><span class="mls-roster-share-rule"></span><span>${escapeHtml(g.pos)} &middot; ${g.players.length}</span><span class="mls-roster-share-rule"></span></div>${g.players.map(p => row(g.pos, p)).join('')}`).join('')}
         <div class="mls-roster-share-brand"><img src="/images/mls-favicon.svg" alt="" width="24" height="24"><strong>My Lineup Strategist</strong><span>mydraftstrategist.com/lineup</span></div>`;
 }

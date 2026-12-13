@@ -2307,7 +2307,10 @@ per player, `Justin Jefferson, MIN, bye 6, Q` (then IR or taxi). Within a positi
 ranks off by default, a "Show my ranks" switch (only with ROS rankings loaded) adds position rank and tier (`WR2 T1`,
 `UR`). (2) The Export Lineup look, with a footer (owner, later the same day): the logo, "My Lineup Strategist" and
 mydraftstrategist.com/lineup on the image, and "Shared from My Lineup Strategist: <link with ?ref=share>" ending the text.
-html2canvas 1.4.1 drops an SVG `<img>`, so the logo is turned into a PNG before drawing. (3) Your roster only: other teams' players have no team or injury
+html2canvas 1.4.1 drops an SVG `<img>`, so the logo is turned into a PNG before drawing.
+**Round 2 (owner picked 3 of 4 suggestions):** the league's format under its name on the image and in the text's first line
+("Fixture League (Redraft 1QB PPR)"); a sentence in the Guide's step 11, Exporting & Sharing; space above the preview.
+Not picked: player ages in dynasty leagues (would need sync to store age). (3) Your roster only: other teams' players have no team or injury
 stored (sync keeps only `globalRosterMap` / `globalPosMap`), so "their roster" from Power Rankings is a follow-up card.
 
 **How.** `js/mls/render/rosterShare.js`. K5 isn't merged, so the file share is here: the sheet draws first, then
@@ -2321,6 +2324,8 @@ sheet). Umami: `Share` with where=roster on the button. If html2canvas can't loa
 shared with `navigator.share` stubbed, save and copy with it absent, ranks switch, drawing failure, no button without a
 roster.
 
-**Screenshots to re-take on CI** (the button makes the link row 12px taller): `mls-league-roster.png`, both widths.
+**Screenshots to re-take on CI:** `mls-league-roster.png` both widths (the button makes the link row 12px taller);
+`desktop/mls-league-guide-part2.png`, `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png`,
+`phone/mls-league-guide-part5.png` (the Guide's new sentence).
 
 **Left over.** Another team's roster from Power Rankings (needs their players' team and injury at sync).

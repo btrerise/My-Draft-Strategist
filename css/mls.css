@@ -3698,6 +3698,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
     font-weight: 700;
     font-size: 1.05rem;
 }
+.mls-roster-share-format { display: block; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; margin-top: 0.1rem; }
 .mls-roster-share-count {
     color: var(--text-muted);
     font-size: 0.8rem;
@@ -3728,7 +3729,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-roster-share-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mls-roster-share-meta { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
 .mls-roster-share-bye { color: var(--text-muted); font-size: 0.8rem; min-width: 3.2em; text-align: right; }
-.mls-roster-share-preview { display: flex; justify-content: center; min-height: 6rem; align-items: center; }
+.mls-roster-share-preview { margin-top: 1rem; display: flex; justify-content: center; min-height: 6rem; align-items: center; }
 .mls-roster-share-img { display: block; width: 100%; max-width: 480px; height: auto; border-radius: 8px; border: 1px solid var(--border); }
 .mls-roster-share-wait { color: var(--text-muted); font-size: 0.9rem; text-align: center; margin: 0; }
 .mls-roster-share-ranks { margin-top: 0.75rem; }

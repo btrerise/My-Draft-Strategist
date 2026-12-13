@@ -45,7 +45,7 @@ const sheet = (page) => page.locator('.mls-roster-share-sheet');
 const imageBtn = (page) => sheet(page).locator('[data-roster-share="image"]');
 const textBtn = (page) => sheet(page).locator('[data-roster-share="text"]');
 
-const FIXTURE_TEXT = `Fixture League: my roster (14)
+const FIXTURE_TEXT = `Fixture League (Redraft 1QB PPR): my roster (14)
 
 QB (1)
 Josh Allen, BUF, bye 7
