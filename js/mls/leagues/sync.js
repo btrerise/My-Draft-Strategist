@@ -19,6 +19,7 @@ import { renderSetupFolds } from './setupFolds.js';
 import { clearLeagueScopedResults } from './scoutResults.js';
 import { renderManualAddLog, setManualAddMsg } from './addPlayer.js';
 import { isManualLeague } from './manualInjuries.js';
+import { renderManualResults } from './manualResults.js';
 import { runScout } from '../scout/engine.js';
 import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, markActiveLeagueCard, refreshTopAvailable, revealActiveLeagueCard, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
@@ -445,6 +446,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         if (titleEl) titleEl.innerText = `(${league.name})`;
         renderLeagueType(league);
         renderLeagueStyle(league);
+        renderManualResults(league);
         setVal('sleeperUsername', league.username !== "Manual" ? league.username : "");
         renderManualAddLog(); // show only this league's session adds
         renderSetupFolds(); // the Requirements line names these slots

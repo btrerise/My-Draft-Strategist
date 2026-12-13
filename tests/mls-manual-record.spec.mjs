@@ -1,0 +1,167 @@
+// A manual league's W-L (improvements S60): results entered in the Setup tab's Results grid (any week) or on the
+// Scoreboard once a week is Final, and the record where a Sleeper league's shows: the Dashboard card, the Roster tab,
+// the Scoreboard's Record and its paid / free split. Playoff weeks don't count. Backup carries the results.
+import { test, expect } from '@playwright/test';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { readFileSync } from 'node:fs';
+
+const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
+const GAMES = [['BUF', 'BAL'], ['CIN', 'DAL'], ['LV', 'ATL'], ['DET', 'NYG'], ['HOU', 'PHI'], ['KC', 'DEN'], ['MIN', 'CHI']];
+const scoreboard = (final) => ({ events: GAMES.map(([a, b]) => ({
+    date: '2026-09-20T17:00:00Z', status: { type: { state: final || a !== 'MIN' ? 'post' : 'pre' } },
+    competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }],
+})) });
+
+const manualCard = (page) => page.locator('#leagueCards > .mls-lc-card').filter({ hasText: 'Hand League' });
+const cell = (page, wk) => page.locator(`#manualResultsGrid [data-week="${wk}"]`);
+const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues')).find(l => l.leagueId.startsWith('manual_')));
+
+async function makeManual(page) {
+    await page.fill('#newLeagueName', 'Hand League');
+    await page.getByRole('button', { name: 'Create Manual' }).click();
+    await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText('Hand League');
+}
+
+test('the Results grid: three results, the record on the card and the Roster tab, playoff weeks, a reload', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const state = await openApp(page, '/lineup/');
+    await seedMls(page);
+    // A Sleeper league has no grid.
+    await showTab(page, 'setup');
+    await expect(page.locator('#manualResultsWrap')).toBeHidden();
+    await makeManual(page);
+    await showTab(page, 'setup');
+    await expect(page.locator('#manualResultsWrap')).toBeVisible();
+    await expect(page.locator('#manualResultsGrid button')).toHaveCount(18);
+    // Empty: no record anywhere.
+    await expect(page.locator('#manualResultsRecord')).toHaveText('');
+    await showTab(page, 'setup');
+    await expect(manualCard(page).locator('.mls-lc-record')).toHaveCount(0);
+
+    // Week 1 won, week 2 lost (two taps), week 4 tied (three taps); week 3 left blank, which isn't a loss.
+    await showTab(page, 'setup');
+    await cell(page, 1).click();
+    await cell(page, 2).click(); await cell(page, 2).click();
+    for (let i = 0; i < 3; i++) await cell(page, 4).click();
+    await expect(cell(page, 4)).toBeFocused();
+    await expect(page.locator('#manualResultsGrid .mls-results-r')).toHaveText(['W', 'L', '–', 'T', ...Array(14).fill('–')]);
+    await expect(page.locator('#manualResultsRecord')).toHaveText('1–1–1');
+    // Every cell stays inside the phone's width (six a row).
+    const right = await page.locator('#manualResultsGrid').evaluate(g => Math.max(...[...g.children].map(c => c.getBoundingClientRect().right)));
+    expect(right).toBeLessThanOrEqual(375);
+
+    // A playoff week (15 on by default) is dashed and doesn't count; "None" counts it.
+    await expect(cell(page, 15)).toHaveClass(/is-playoff/);
+    await cell(page, 15).click();
+    await expect(page.locator('#manualResultsRecord')).toHaveText('1–1–1');
+    await page.locator('#manualPlayoffStart').selectOption('19');
+    await expect(page.locator('#manualResultsRecord')).toHaveText('2–1–1');
+    await expect(cell(page, 15)).not.toHaveClass(/is-playoff/);
+    await page.locator('#manualPlayoffStart').selectOption('15');
+    await expect(page.locator('#manualResultsRecord')).toHaveText('1–1–1');
+
+    await showTab(page, 'setup');
+    await expect(manualCard(page).locator('.mls-lc-record')).toHaveText('1–1–1');
+    await showTab(page, 'roster');
+    await expect(page.locator('#rosterRecord .mls-roster-record-wl')).toHaveText('1–1–1');
+    await expect(page.locator('#rosterRecord .mls-roster-record-points')).toHaveCount(0);
+    await expect(page.locator('#rosterRecord .mls-roster-record-standing')).toHaveCount(0);
+
+    // Saved on the league, by season; a reload keeps it.
+    const l = await stored(page);
+    expect(Object.values(l.manualResults)[0]).toEqual({ 1: 'W', 2: 'L', 4: 'T', 15: 'W' });
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await expect(manualCard(page).locator('.mls-lc-record')).toHaveText('1–1–1');
+    await showTab(page, 'setup');
+    await expect(page.locator('#manualResultsRecord')).toHaveText('1–1–1');
+    await expectClean(page, state);
+});
+
+test('the Scoreboard: Won / Lost / Tied once the week is Final, in the Record and the paid split', async ({ page }) => {
+    let final = false;
+    await page.clock.setFixedTime(new Date('2026-09-20T22:00:00Z'));
+    const state = await openApp(page, '/lineup/');
+    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard(final) }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route =>
+        route.fulfill({ contentType: 'application/json', body: fixture(final ? 'league-matchups-final.json' : 'league-matchups-live.json') }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route =>
+        route.fulfill({ contentType: 'application/json', body: fixture('league2-matchups.json') }));
+    await seedMls(page);
+    await page.fill('#sleeperLeagueId', FIXTURE_LEAGUE2_ID);
+    await page.click('#mainSyncBtn');
+    await expect(page.locator('#headerLeagueSelect option')).toHaveCount(2);
+    await makeManual(page);
+    const card = page.locator('#thisWeekCard');
+
+    // Before Final: a note, no tile.
+    await showTab(page, 'scoreboard');
+    await expect(card.locator('.mls-week-notes')).toContainText('1 manual league: enter its result here once the week is Final');
+    await expect(card.locator('.mls-week-manual')).toHaveCount(0);
+
+    // Final: the tile, nothing chosen, not in the Record yet.
+    final = true;
+    await page.clock.setFixedTime(new Date('2026-09-21T04:00:00Z'));
+    await card.locator('[data-action="refreshThisWeek"]').click();
+    await expect(card.locator('.mls-week-head .mls-week-status')).toHaveText('Final');
+    const tile = card.locator('.mls-week-manual');
+    await expect(tile).toContainText('Hand League');
+    await expect(tile).toContainText('how did week 2 go?');
+    await expect(tile.locator('[aria-pressed="true"]')).toHaveCount(0);
+    await expect(card.locator('.mls-week-head')).toContainText('Record 2–0');
+    await expect(card).not.toContainText('enter its result here');
+
+    // Won: in the Record, the tile turns green, the card shows 1–0.
+    await tile.getByRole('button', { name: 'Won' }).click();
+    await expect(card.locator('.mls-week-head')).toContainText('Record 3–0');
+    await expect(tile).toHaveClass(/is-win/);
+    await expect(tile.getByRole('button', { name: 'Won' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(tile.getByRole('button', { name: 'Won' })).toBeFocused();
+    await expect(tile).toContainText('Season 1–0');
+    // Lost instead.
+    await tile.getByRole('button', { name: 'Lost' }).click();
+    await expect(card.locator('.mls-week-head')).toContainText('Record 2–1');
+    await expect(tile).toHaveClass(/is-loss/);
+
+    // Paid: Edit's $ Paid now on a manual league too; the split counts it.
+    await showTab(page, 'setup');
+    await page.locator('[data-action="toggleLeagueReorder"]').first().click();
+    await manualCard(page).locator('[data-action="toggleLeaguePaid"]').click();
+    await expect(manualCard(page).locator('.mls-lc-record')).toHaveText('0–1');
+    await showTab(page, 'scoreboard');
+    await expect(card.locator('.mls-week-split-group[aria-label="By stakes"]')).toContainText('Paid 0–1');
+    await expect(card.locator('.mls-week-split-group[aria-label="By stakes"]')).toContainText('Free 2–0');
+
+    // Tapping the one that's on clears it: missing, not a loss.
+    await tile.getByRole('button', { name: 'Lost' }).click();
+    await expect(card.locator('.mls-week-head')).toContainText('Record 2–0');
+    await showTab(page, 'setup');
+    await expect(manualCard(page).locator('.mls-lc-record')).toHaveCount(0);
+    await expectClean(page, state);
+});
+
+test('Backup and Restore carry the results', async ({ page }) => {
+    const state = await openApp(page, '/lineup/');
+    await seedMls(page);
+    await makeManual(page);
+    await showTab(page, 'setup');
+    await page.locator('#manualResultsGrid [data-week="3"]').click();
+    await page.locator('#manualPlayoffStart').selectOption('14');
+    await showTab(page, 'settings');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export Backup' }).click()]);
+    const path = await download.path();
+    // Lose them, then restore.
+    await page.evaluate(() => {
+        const ls = JSON.parse(localStorage.getItem('mls_leagues'));
+        ls.forEach(l => { delete l.manualResults; delete l.playoffWeekStart; delete l.record; });
+        localStorage.setItem('mls_leagues', JSON.stringify(ls));
+    });
+    await page.setInputFiles('#mlsImportFileInput', path);
+    await Promise.all([page.waitForEvent('load'), page.locator('#mds-confirm-overlay [data-confirm-action="ok"]').click()]);
+    await page.waitForLoadState('networkidle');
+    const l = await stored(page);
+    expect(Object.values(l.manualResults)[0]).toEqual({ 3: 'W' });
+    expect(l.playoffWeekStart).toBe(14);
+    await expect(manualCard(page).locator('.mls-lc-record')).toHaveText('1–0');
+    await expectClean(page, state);
+});

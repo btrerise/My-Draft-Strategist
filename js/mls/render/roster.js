@@ -15,6 +15,7 @@ import { rankMoveChip } from '../rankings/moveChips.js';
 import { posCountChipMarkup, rankBadgeParts, rankGapChipMarkup } from '../badges.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
 import { ordinal, recordParts } from '../week/scoreboard.js';
+import { refreshRecord } from '../leagues/manualResults.js';
 import { ODDS_EVENT, ODDS_TITLE, playoffChanceHTML, playoffOddsFor, pctLabel, renderPlayoffPicture, schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { hasSeasonSlot, seasonOffer, seasonSetFor } from '../rankings/season.js';
 import { rankGap, rankGapTip, superflexQbPrices } from '../rankings/nowAndLater.js';
@@ -362,6 +363,8 @@ function renderRosterRecord(league) {
     renderPlayoffPicture(league);
     const el = document.getElementById('rosterRecord');
     if (!el) return;
+    // A manual league's comes from the results you entered (S60).
+    refreshRecord(league);
     const r = league && league.record;
     if (!r) { el.hidden = true; el.textContent = ''; return; }
     const rp = recordParts(r);
@@ -379,14 +382,16 @@ function renderRosterRecord(league) {
             + (rp.standing ? ` <span class="mls-roster-record-standing">(${rp.standing})</span>` : ''))
         + (divisions ? part('mls-roster-record-division', `${ordinal(r.divisionRank)} in ${escapeHtml(r.division)}`) : '')
         + seed
-        + part('mls-roster-record-points', points('PF', 'Points for', r.pfRank, r.pf)
-            + '<span class="mls-roster-record-dot" aria-hidden="true">\u00b7</span>' + points('PA', 'Points against', r.paRank, r.pa))
+        // A manual league's record (S60) has no points: no PF / PA.
+        + (r.pf != null && r.pfRank ? part('mls-roster-record-points', points('PF', 'Points for', r.pfRank, r.pf)
+            + '<span class="mls-roster-record-dot" aria-hidden="true">\u00b7</span>' + points('PA', 'Points against', r.paRank, r.pa)) : '')
         // A link to every team's chances, at the foot of the tab (round 7: nothing pointed there).
         + (odds && document.getElementById('playoffPicture') && !document.getElementById('playoffPicture').hidden
             ? part('mls-roster-record-odds', `<button type="button" class="btn-bare mls-roster-odds-link" data-action="scrollToPlayoffPicture" aria-label="Playoffs ${pctLabel(odds)}: see every team's chances">Playoffs ${playoffChanceHTML(odds)}</button>`)
             : odds ? part('mls-roster-record-odds', `Playoffs ${playoffChanceHTML(odds)}`) : '')
         + '</span>';
-    el.title = 'This season, as of your last sync. Places go by record, then points for, then points against.'
+    el.title = r.manual ? 'This season, from the results you entered (Results on the Dashboard, or the Scoreboard once a week is Final). Playoff weeks don\'t count.'
+        : 'This season, as of your last sync. Places go by record, then points for, then points against.'
         + (seed ? ' Seeds: the division winners first, then the best of the rest.' : '')
         + ' PF / PA: 1st = the most points in your league.'
         + (odds ? ` Playoffs: ${ODDS_TITLE}` : '');

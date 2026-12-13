@@ -24,6 +24,7 @@
 // They go into State.lineupActualPoints, the Lineup tab's per-league, per-week cache (lineup/gameInfo.js), widened to
 // hold the whole response, so each fetch serves both. Team names, the league-median flag and guillotine come from
 // the league (saved at sync since S21); a league synced before then reads them from Sleeper once per visit.
+import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { getByeWeek } from '../../shared/data/byes.js';
@@ -770,12 +771,19 @@ function buildModel(ctx = weekCtx()) {
     const listed = rows.filter(r => r.res.kind === 'h2h' || r.res.kind === 'guillotine');
     const started = ctx.past || weekStarted(rows, ctx);
     const final = ctx.past || (started && weekFinal(ctx));
-    const sum = summarize(h2h.map(r => ({
-        result: r.res.result, paid: !!r.league.paid, group: r.league.leagueType === 'dynasty' ? 'dynasty' : 'redraft', keeper: r.league.leagueType === 'keeper',
-        direction: leagueDirection(getPowerLeagueKind(r.league), !!r.league.powerCompeting), status: r.res.status, early: r.res.early,
-    })));
+    // Manual leagues (improvements S60): once the week is Final, a Won / Lost / Tied tile each; the results you entered
+    // count in the record and its splits like a decided matchup.
+    const manual = final ? (State.leagues || []).filter(l => !isSleeperLeague(l))
+        .map(l => { refreshManualRecord(l, seasonKey(State.currentNflSeason)); return { league: l, result: resultFor(l, ctx.week, seasonKey(ctx.season)) }; }) : [];
+    const entered = manual.filter(r => r.result);
+    const sumRow = (league, result, status, early) => ({
+        result, paid: !!league.paid, group: league.leagueType === 'dynasty' ? 'dynasty' : 'redraft', keeper: league.leagueType === 'keeper',
+        direction: leagueDirection(getPowerLeagueKind(league), !!league.powerCompeting), status, early,
+    });
+    const sum = summarize([...h2h.map(r => sumRow(r.league, r.res.result, r.res.status, r.res.early)),
+        ...entered.map(r => sumRow(r.league, r.result, 'done', false))]);
     const pending = rows.some(r => r.res.kind === 'pending');
-    return { ctx, sleeperLeagues, rows, h2h, listed, started, final, sum, pending };
+    return { ctx, sleeperLeagues, rows, h2h, listed, started, final, sum, pending, manual, entered };
 }
 
 // "Week 7 Recap" once a game has kicked off, "Week 7 Matchups" before.
@@ -783,7 +791,7 @@ const titleText = (m) => `Week ${m.ctx.week} ${m.started ? 'Recap' : 'Matchups'}
 function summaryText(m) {
     if (m.pending && !m.listed.length) return view.loading ? 'Loading matchups…' : 'Open to load your matchups';
     if (!m.started) return `starts ${firstKickoffLabel(m.ctx) || 'soon'}`;
-    const counted = m.h2h.length - m.sum.tooEarly;
+    const counted = m.h2h.length - m.sum.tooEarly + (m.entered ? m.entered.length : 0);
     return [
         counted ? `Record ${recordText(m.sum.all)}` : '',
         m.sum.stillLive ? `${m.sum.stillLive} still live` : '',
@@ -850,12 +858,32 @@ function tileHTML(r, started, ctx) {
     </li>`;
 }
 
+// A manual league's tile (improvements S60): no matchup to show, so Won / Lost / Tied for the week, once it's Final.
+// Tapping the one that's on clears it. Past weeks too; any week can also be fixed in the Setup tab's Results.
+const RESULT_WORDS = { W: 'Won', L: 'Lost', T: 'Tied' };
+function manualTileHTML(r, ctx) {
+    const l = r.league, id = escapeHtml(l.leagueId), name = leagueName(l);
+    const tone = r.result === 'W' ? 'win' : r.result === 'L' ? 'loss' : r.result === 'T' ? 'tie' : 'pre';
+    const rec = l.record ? `${l.record.wins}\u2013${l.record.losses}${l.record.ties ? `\u2013${l.record.ties}` : ''}` : '';
+    const note = r.result ? (rec ? `Season ${rec}` : 'Playoff week') : `Manual league: how did week ${ctx.week} go?`;
+    const btn = (res) => `<button type="button" class="mls-segmented-btn${r.result === res ? ' active' : ''}" data-action="setManualResult" data-league-id="${id}" data-week="${ctx.week}" data-result="${res}" aria-pressed="${r.result === res ? 'true' : 'false'}">${RESULT_WORDS[res]}</button>`;
+    return `<li class="mls-week-tile mls-week-manual is-${tone}">
+        <div class="mls-week-manual-box">
+            <span class="mls-week-tile-top"><span class="mls-week-name">${name}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}</span>
+            <span class="mls-week-tile-who">${note}</span>
+            <div class="mls-segmented mls-week-manual-seg" role="group" aria-label="Week ${ctx.week} result, ${name}">${['W', 'L', 'T'].map(btn).join('')}</div>
+        </div>
+    </li>`;
+}
+
 // The record's split groups, for the Scoreboard and the image: Paid | Free once a league is marked paid, Redraft |
 // Dynasty, and Median where it's played. A part with no league of that kind is left out (S22 round 10: "Dynasty 0–0" for
 // someone with no dynasty league), and a group with no parts. A kind you have but that's too early to call keeps its 0–0.
 function splitGroups(m) {
-    const { h2h, sum } = m;
-    const callable = h2h.filter(r => !r.res.early);
+    const { sum } = m;
+    const callable = m.h2h.filter(r => !r.res.early);
+    // A manual league's entered result (S60) counts as a decided matchup here.
+    const h2h = [...m.h2h, ...(m.entered || []).map(r => ({ league: r.league, res: { early: false } }))];
     const isDynasty = (r) => r.league.leagueType === 'dynasty';
     const direction = (r) => leagueDirection(getPowerLeagueKind(r.league), !!r.league.powerCompeting);
     const has = {
@@ -866,7 +894,7 @@ function splitGroups(m) {
     };
     const medians = callable.filter(r => r.res.median);
     const medRec = { W: medians.filter(r => r.res.median.above).length, L: medians.filter(r => !r.res.median.above).length, T: 0 };
-    const anyPaid = m.sleeperLeagues.some(l => l.paid);
+    const anyPaid = h2h.some(r => r.league.paid);
     return [
         ...(anyPaid ? [{ label: 'By stakes', parts: [['Paid', sum.paid], ['Free', sum.free]] }] : []),
         { label: 'By format', parts: [['Redraft', sum.redraft], ['Dynasty', sum.dynasty]] },
@@ -1027,10 +1055,11 @@ function renderScoreboard(m) {
     const top = [], parts = [];
     if (ctx.asked) top.push(`<p class="mls-week-override">Showing week ${ctx.week} because the address has <code>?week=${ctx.week}</code>. Remove it to go back to this week (${State.recapNflWeek ?? State.currentNflWeek}).</p>`);
     const callable = h2h.filter(r => !r.res.early);
-    if (started && callable.length) {
+    const entered = m.entered || [];
+    if (started && (callable.length || entered.length)) {
         // The splits as one row of small stat chips (owner, round 9: the stacked lines looked plain), plus the median
         // games' own record in the leagues that play it (Sleeper's record counts them; the headline is head-to-head).
-        const anyPaid = sleeperLeagues.some(l => l.paid);
+        const anyPaid = (State.leagues || []).some(l => l.paid);
         const medians = callable.filter(r => r.res.median);
         // Grouped (owner, round 10: five loose chips read as five kinds of league): each group is one segmented pill whose
         // parts add up to every league (Paid + Free, Redraft + Dynasty); Median stands apart, with how many leagues play it.
@@ -1082,8 +1111,9 @@ function renderScoreboard(m) {
     if (!listed.length && empty.length && !rows.some(r => r.res.kind === 'pending')) {
         parts.push(`<p class="text-helper mls-week-empty">No matchups in week ${ctx.week} in your Sleeper leagues.</p>`);
     }
-    if (listed.length) {
-        parts.push(`<h4 class="mls-week-sub">${!started ? 'Your matchups' : (final ? 'Every league' : 'Every league, closest first')}</h4><ul class="mls-week-tiles">${tileOrder(listed, started, final, ctx).map(r => tileHTML(r, started, ctx)).join('')}</ul>`);
+    const manualTiles = (m.manual || []).map(r => manualTileHTML(r, ctx)).join('');
+    if (listed.length || manualTiles) {
+        parts.push(`<h4 class="mls-week-sub">${!started ? 'Your matchups' : (final ? 'Every league' : 'Every league, closest first')}</h4><ul class="mls-week-tiles">${tileOrder(listed, started, final, ctx).map(r => tileHTML(r, started, ctx)).join('')}${manualTiles}</ul>`);
     }
 
     // Leagues without a matchup to show, and any that didn't load.
@@ -1093,7 +1123,8 @@ function renderScoreboard(m) {
     const missing = rows.filter(r => r.res.kind === 'missing');
     if (missing.length) notes.push(`<li>Your team wasn't found (sync the league again): ${missing.map(r => leagueName(r.league)).join(', ')}</li>`);
     const offSleeper = (State.leagues || []).filter(l => !isSleeperLeague(l)).length;
-    if (offSleeper) notes.push(`<li>${offSleeper} manual league${offSleeper === 1 ? '' : 's'}: no Sleeper matchup to show</li>`);
+    // Until the week is Final; then each has a tile to enter its result (S60).
+    if (offSleeper && !final) notes.push(`<li>${offSleeper} manual league${offSleeper === 1 ? '' : 's'}: enter ${offSleeper === 1 ? 'its result' : 'their results'} here once the week is Final</li>`);
     const failed = sleeperLeagues.filter(l => failedFor(ctx.week).get(l.leagueId));
     if (failed.length) notes.push(`<li class="mls-week-failed">Couldn't load from Sleeper: ${failed.map(leagueName).join(', ')}. Tap Refresh to try again.</li>`);
     if (notes.length) parts.push(`<ul class="mls-week-notes">${notes.join('')}</ul>`);
@@ -1574,7 +1605,7 @@ export function scoreboardSummary() {
     if (seasonView.active()) { const d = seasonView.summary(); return d && { ...d, statusHTML: weekStatusMarkup(d.final) }; }
     const m = buildModel();
     if (!m.started || !m.listed.length) return null;
-    const callable = m.h2h.filter(r => !r.res.early);
+    const callable = [...m.h2h.filter(r => !r.res.early), ...(m.entered || [])];
     const splits = splitGroups(m).map(g => ({ label: g.label, groups: g.parts }));
     const rc = buildPlayerRecap(recapInput(m.ctx));
     return {
