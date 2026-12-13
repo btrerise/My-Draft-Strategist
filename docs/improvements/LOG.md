@@ -140,6 +140,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S41 | LOG.md | S41 — The Lineup tab for a past week (read-only)
 - S39 | LOG.md | S39 — Share your whole roster
 - U3 | LOG.md | U3 — Research: a player card (tap a name for stats)
+- S60 | LOG.md | S60 — Manual leagues: a W-L tracker
 
 ## F23 — The flash when tapping things on phones
 
@@ -2354,3 +2355,42 @@ Draft Strategist's needs, and a three-phase plan.
 (~15k); P2 game log, bars, season totals, league points (~12k); P3 Draft Strategist's card (~10k).
 
 **Owner's decisions.** 2026-12-12: all three phases go on the runbook, P1 first (as recommended). On the runbook as U3a, U3b and U3c (phase 14).
+
+## S60 — Manual leagues: a W-L tracker
+
+**Owner's ask (2026-12-11):** "W-L Tracker for Manual Leagues."
+
+**Owner's decisions (2026-12-12, all six as recommended, from 375px sketches):** (1) enter this week's result on the
+Scoreboard once the week is Final (Won / Lost / Tied), and any week in a Results grid on the Dashboard under League type;
+(2) the result alone, no points or opponent; (3) the record alone, no typed place; (4) a "Playoffs from" pick (week 15 by
+default, or None), playoff weeks dashed and not counted; (5) the record counts everywhere a Sleeper league's does;
+(6) manual leagues get $ Paid (Edit and Settings) so the paid / free split counts them.
+
+**What changed.** `league.manualResults = { season: { week: 'W'|'L'|'T' } }` and `league.playoffWeekStart` on the league
+object (no new key; Backup carries `mls_leagues`). `league.record` is worked out from them in `seasonRecord`'s shape with
+`manual: true` and null points and standings, so the readers work unchanged; it's recomputed before each draw (card,
+Roster tab, Scoreboard), so another season's or a stale one never shows. Pure rules in `js/mls/leagues/manualRecord.js`
+(unit-testable), saving and the grid in `manualResults.js`. Scoreboard (`thisWeek.js`): `buildModel` adds `manual` /
+`entered`; entered results count in `summarize` as decided matchups (and the paid / format / direction splits); a
+`manualTileHTML` tile after the Sleeper ones; before Final the old note says to come back then. Roster tab: no PF / PA
+for a manual record. Competing suggestion (`competingSuggestion`): a manual record has no points for, so the record alone
+moves it one step (winning stands in for "winning and PF top half"); the wording leaves out the PF rank. Guide step 1's
+Manual Leagues line names Results.
+
+**Round 2 (owner's user pass, picked 1–4):** a manual league's card always has its record as a link to Results ("Enter
+results" before any); the Scoreboard tile has "Past weeks"; both open the folded Requirements card (`openSetupFold`),
+scroll to the grid and focus this week's cell. The grid is nine across from 840px, and weeks after this one are dimmed.
+Not picked: a W / L / T picker instead of the tap cycle.
+
+**Tests.** `tests/unit/manualRecord.test.mjs` (a tie, a missing week, playoff weeks, seasons, the tap cycle, Competing);
+`tests/mls-manual-record.spec.mjs` (the grid's three results on the card and Roster tab, playoff weeks, reload; the
+Scoreboard's tile before and after Final, Record, paid split, clearing, Past weeks; the links and the folded card,
+dimmed weeks, nine across; Backup round trip). `mls-league-record.spec`, `mls-league-cards.spec`: a manual card now reads "Enter results".
+
+**Screenshots (CI re-takes them at PR time).** `desktop/mls-league-guide-part1..3.png`, `phone/mls-league-guide-part1..5.png`:
+the Guide's Manual Leagues line grows by a sentence, which moves everything below it. Nothing else changes (main and this
+branch compared in one container); the Results grid and the Scoreboard tile only show for manual leagues.
+
+**Left over.** A manual-only user (no Sleeper league) still gets "Sync a Sleeper league" on the Scoreboard, so enters
+results in the grid only. The Export Recap image counts entered results in its Record but has no tile for them.
+

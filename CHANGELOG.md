@@ -260,6 +260,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A W-L record for manual leagues.** Once a week is Final, the Scoreboard shows each manual league with Won / Lost /
+  Tied; one tap enters the result, and tapping it again clears it. Any week can be entered or fixed in the new Results
+  grid on the Dashboard (under League type). The record then shows where a Sleeper league's does: the league's card,
+  the Roster tab, the Scoreboard's Record and its splits, and the Competing suggestion. Playoff weeks (from week 15
+  unless you pick another) don't count. The record on a manual league's card (or "Enter results" before there is one)
+  and "Past weeks" on its Scoreboard tile both open the grid. Manual leagues can now be marked $ Paid too.
 - **Share your whole roster.** The Roster tab has a Share roster button: your players grouped by position, with each
   one's team, bye week and injury, and taxi and IR marked. Share it as an image (straight to your phone's share sheet,
   or saved on a computer) or as text for a group chat. "Show my ranks" adds your own position ranks and tiers; it's off
