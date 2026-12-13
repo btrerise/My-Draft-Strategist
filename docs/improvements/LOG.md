@@ -2324,7 +2324,7 @@ sheet). Umami: `Share` with where=roster on the button. If html2canvas can't loa
 shared with `navigator.share` stubbed, save and copy with it absent, ranks switch, drawing failure, no button without a
 roster.
 
-**Screenshots to re-take on CI:** `mls-league-roster.png` both widths (the button makes the link row 12px taller);
+**Screenshots** re-taken on CI in 10b8077: `mls-league-roster.png` both widths (the button makes the link row 12px taller);
 `desktop/mls-league-guide-part2.png`, `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png`,
 `phone/mls-league-guide-part5.png` (the Guide's new sentence).
 
