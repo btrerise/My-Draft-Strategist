@@ -23,7 +23,7 @@ import { addEarlyTeam, dismissEarlySwaps, removeEarlyTeam, restoreEarlyTeam, set
 import { dismissByeCrunch, explainIrSlot, setByeCrunchOn, toggleLineupNeeds, toggleLockCountdown } from './lineup/gameInfo.js';
 import { activeOwnRankings, activePowerRankings, activeSeasonRankings, addAndSyncLeague, leagueQbMarketPricing, setQbMarketPrices, createManualLeague, cycleLeague, deleteLeagueManager, getLeagueRankings, getLeagueSeasonRankings, moveLeague, saveRequirements, setLeagueStyle, setLeagueType, switchActiveLeague, syncActiveLeague } from './leagues/sync.js';
 import './leagues/scoutResults.js';
-import { toggleSetupFold } from './leagues/setupFolds.js';
+import { openSetupFold, toggleSetupFold } from './leagues/setupFolds.js';
 import { checkForDraftStrategistHandoff, dismissDraftStrategistHandoff, importDraftStrategistRoster } from './leagues/handoff.js';
 import { addManualPlayer, deletePlayer } from './leagues/addPlayer.js';
 import { importAllSleeperLeagues } from './leagues/importAll.js';
@@ -205,6 +205,22 @@ const clickActions = {
     cycleManualResult() {
         const l = getActiveLeague(), wk = Number(this.dataset.week);
         if (setManualResult(l, wk, nextResult(resultNow(l, wk)) || null)) afterManualResult(l);
+    },
+    // The card's record (or "Enter results") and the Scoreboard tile's "Past weeks" (S60 round 2): the Results grid,
+    // in the Requirements card (opened if folded), scrolled to, focus on this week's cell (or week 1).
+    goToManualResults() {
+        const id = this.dataset.leagueId;
+        if (id && id !== State.activeLeagueId) switchActiveLeague(id);
+        openSetupFold('reqs');
+        renderManualResults(getActiveLeague());
+        showTab('setup').then(() => setTimeout(() => {
+            const wrap = document.getElementById('manualResultsWrap');
+            if (!wrap || wrap.hidden) return;
+            const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            wrap.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+            const wk = Math.min(Math.max(Number(State.currentNflWeek) || 1, 1), 18);
+            (wrap.querySelector(`[data-week="${wk}"]`) || wrap.querySelector('[data-week]'))?.focus({ preventScroll: true });
+        }, 60));
     },
     setManualResult() {
         const l = (State.leagues || []).find(x => x.leagueId === this.dataset.leagueId), wk = Number(this.dataset.week);

@@ -175,7 +175,11 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         // The whole titles area switches the league on a click or tap (F34, pointer only: the name button is the one control
         // for keyboard and screen readers). The second line (S51): your record and place, the format, a sync note, and a dynasty or keeper league's plan.
         // The direction is its own item, not after a dot, so a line that wraps before it doesn't end on a dangling dot.
-        const facts = [recordText ? `<span class="mls-lc-record" title="${isOffSleeper(l) ? 'Your record from the results you entered (Results, below on the Dashboard, or the Scoreboard)' : 'Your record and place as of your last sync'}">${escapeHtml(recordText)}</span>` : '',
+        // A manual league's record is a link to its Results (S60 round 2), and says "Enter results" before there are any.
+        const manualRec = isOffSleeper(l)
+            ? `<button type="button" class="btn-bare mls-lc-record mls-lc-record-link${recordText ? '' : ' is-empty'}" data-action="goToManualResults" data-league-id="${id}" data-focus-key="rec:${id}" title="Your record from the results you entered: tap to enter or fix a week" aria-label="${recordText ? `Record ${escapeHtml(recordText)}: enter or fix results` : 'Enter results'} for ${name}">${recordText ? escapeHtml(recordText) : 'Enter results'}<svg class="mls-direction-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>`
+            : '';
+        const facts = [manualRec || (recordText ? `<span class="mls-lc-record" title="Your record and place as of your last sync">${escapeHtml(recordText)}</span>` : ''),
             st.format ? `<span class="mls-lc-format" title="${escapeHtml(st.formatFull)}">${escapeHtml(st.format)}</span>` : '', syncNote]
             .filter(Boolean).join('<span class="mls-lc-sep" aria-hidden="true"> \u00b7 </span>');
         const meta = (facts ? `<span class="mls-lc-facts">${facts}</span>` : '')

@@ -2377,9 +2377,15 @@ for a manual record. Competing suggestion (`competingSuggestion`): a manual reco
 moves it one step (winning stands in for "winning and PF top half"); the wording leaves out the PF rank. Guide step 1's
 Manual Leagues line names Results.
 
+**Round 2 (owner's user pass, picked 1–4):** a manual league's card always has its record as a link to Results ("Enter
+results" before any); the Scoreboard tile has "Past weeks"; both open the folded Requirements card (`openSetupFold`),
+scroll to the grid and focus this week's cell. The grid is nine across from 840px, and weeks after this one are dimmed.
+Not picked: a W / L / T picker instead of the tap cycle.
+
 **Tests.** `tests/unit/manualRecord.test.mjs` (a tie, a missing week, playoff weeks, seasons, the tap cycle, Competing);
 `tests/mls-manual-record.spec.mjs` (the grid's three results on the card and Roster tab, playoff weeks, reload; the
-Scoreboard's tile before and after Final, Record, paid split, clearing; Backup round trip).
+Scoreboard's tile before and after Final, Record, paid split, clearing, Past weeks; the links and the folded card,
+dimmed weeks, nine across; Backup round trip). `mls-league-record.spec`: a manual card now reads "Enter results".
 
 **Screenshots (CI re-takes them at PR time).** `desktop/mls-league-guide-part1..3.png`, `phone/mls-league-guide-part1..5.png`:
 the Guide's Manual Leagues line grows by a sentence, which moves everything below it. Nothing else changes (main and this

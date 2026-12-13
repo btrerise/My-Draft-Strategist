@@ -870,7 +870,7 @@ function manualTileHTML(r, ctx) {
     return `<li class="mls-week-tile mls-week-manual is-${tone}">
         <div class="mls-week-manual-box">
             <span class="mls-week-tile-top"><span class="mls-week-name">${name}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}</span>
-            <span class="mls-week-tile-who">${note}</span>
+            <span class="mls-week-manual-row"><span class="mls-week-tile-who">${note}</span><button type="button" class="btn-bare mls-week-manual-past" data-action="goToManualResults" data-league-id="${id}" aria-label="Past weeks: ${name}'s results">Past weeks<svg class="mls-week-manual-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button></span>
             <div class="mls-segmented mls-week-manual-seg" role="group" aria-label="Week ${ctx.week} result, ${name}">${['W', 'L', 'T'].map(btn).join('')}</div>
         </div>
     </li>`;

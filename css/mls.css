@@ -1636,6 +1636,9 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 .mls-results-cell:hover { background: rgba(255, 255, 255, 0.04); }
 .mls-results-cell:focus-visible { outline: 3px solid var(--primary-green); outline-offset: -3px; }
 .mls-results-cell.is-playoff { border-style: dashed; }
+.mls-results-cell.is-later { opacity: 0.5; }
+/* Desktop (S60 round 2): nine across, two rows, rather than six stretched cells. */
+@media (min-width: 840px) { .mls-results-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
 .mls-results-r { font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
 .mls-results-cell.is-w .mls-results-r { color: #10b981; }
 .mls-results-cell.is-l .mls-results-r { color: #ef4444; }
@@ -2067,6 +2070,10 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
 @media (hover: hover) { .mls-lc-titles:hover { background-color: rgba(255, 255, 255, 0.06); } }
 .mls-lc-name-btn { align-self: flex-start; max-width: 100%; display: block; padding: 0.2rem 0; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
 .mls-lc-record { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A manual league's record links to its Results (S60 round 2); before any result it reads "Enter results". */
+.mls-lc-record-link { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; vertical-align: baseline; }
+.mls-lc-record-link.is-empty { color: var(--primary-green); }
+.mls-lc-record-link .mls-direction-go { opacity: 0.75; }
 .mls-direction-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; font: inherit; font-weight: 600; border: 0; background: none; cursor: pointer; vertical-align: baseline; }
 .mls-direction-badge.is-competing { color: color-mix(in srgb, #34d399 70%, var(--text-muted)); }
 .mls-direction-badge.is-rebuilding { color: color-mix(in srgb, #60a5fa 70%, var(--text-muted)); }
@@ -2220,6 +2227,10 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-tile.is-win .mls-week-manual-box { border-left-color: #10b981; }
 .mls-week-tile.is-loss .mls-week-manual-box { border-left-color: #ef4444; }
 .mls-week-manual-seg { margin-top: 0.35rem; }
+.mls-week-manual-row { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+.mls-week-manual-row .mls-week-tile-who { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.mls-week-manual-past { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.75rem; font-weight: 600; color: var(--primary-green); cursor: pointer; }
+.mls-week-manual-go { opacity: 0.75; }
 .mls-week-manual-seg .mls-segmented-btn { padding: 0.45rem 0.25rem; font-size: 0.8rem; }
 /* The name runs as text with the "$" badge after its last word, so a paid league's name starts where every other
    one does (round 9: a badge before it, or a flex column beside it, made the names look uneven). */

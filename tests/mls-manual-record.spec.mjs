@@ -33,10 +33,12 @@ test('the Results grid: three results, the record on the card and the Roster tab
     await showTab(page, 'setup');
     await expect(page.locator('#manualResultsWrap')).toBeVisible();
     await expect(page.locator('#manualResultsGrid button')).toHaveCount(18);
-    // Empty: no record anywhere.
+    // Six across on a phone (nine on a desktop, below).
+    const cols = await page.locator('#manualResultsGrid').evaluate(g => getComputedStyle(g).gridTemplateColumns.split(' ').length);
+    expect(cols).toBe(6);
+    // Empty: no record anywhere; the card offers "Enter results".
     await expect(page.locator('#manualResultsRecord')).toHaveText('');
-    await showTab(page, 'setup');
-    await expect(manualCard(page).locator('.mls-lc-record')).toHaveCount(0);
+    await expect(manualCard(page).locator('.mls-lc-record')).toHaveText('Enter results');
 
     // Week 1 won, week 2 lost (two taps), week 4 tied (three taps); week 3 left blank, which isn't a loss.
     await showTab(page, 'setup');
@@ -136,7 +138,12 @@ test('the Scoreboard: Won / Lost / Tied once the week is Final, in the Record an
     await tile.getByRole('button', { name: 'Lost' }).click();
     await expect(card.locator('.mls-week-head')).toContainText('Record 2–0');
     await showTab(page, 'setup');
-    await expect(manualCard(page).locator('.mls-lc-record')).toHaveCount(0);
+    await expect(manualCard(page).locator('.mls-lc-record')).toHaveText('Enter results');
+    // "Past weeks" on the tile goes to the Results grid.
+    await showTab(page, 'scoreboard');
+    await tile.getByRole('button', { name: /Past weeks/ }).click();
+    await expect(page.locator('#setupTab')).toHaveClass(/active/);
+    await expect(page.locator('#manualResultsWrap')).toBeVisible();
     await expectClean(page, state);
 });
 
@@ -165,3 +172,33 @@ test('Backup and Restore carry the results', async ({ page }) => {
     await expect(manualCard(page).locator('.mls-lc-record')).toHaveText('1–0');
     await expectClean(page, state);
 });
+
+test('the links to Results: the card\'s record and the tile\'s Past weeks open the folded card; later weeks dimmed; nine across on desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const state = await openApp(page, '/lineup/');
+    await seedMls(page);
+    await makeManual(page);
+    // Folds as a person has them (the helpers open both): forget the opened ones and reload.
+    await page.evaluate(() => localStorage.removeItem('mls_setup_folds'));
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    const wk = await page.evaluate(async () => (await import('/js/mls/state.js')).State.currentNflWeek);
+    expect(wk).toBeGreaterThan(0);
+    // The Requirements card is folded once there's a league: the link opens it.
+    await expect(page.locator('#activeReqBody')).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await manualCard(page).locator('[data-action="goToManualResults"]').click();
+    await expect(page.locator('#activeReqBody')).toBeVisible();
+    await expect(cell(page, wk)).toBeFocused();
+    await expect(page.locator('#manualResultsWrap')).toBeInViewport();
+    const cols = await page.locator('#manualResultsGrid').evaluate(g => getComputedStyle(g).gridTemplateColumns.split(' ').length);
+    expect(cols).toBe(9);
+    await expect(cell(page, wk)).not.toHaveClass(/is-later/);
+    await expect(cell(page, wk + 1)).toHaveClass(/is-later/);
+    // With a result the card shows the record (still a link); the Sleeper league's card keeps its plain record.
+    await cell(page, wk).click();
+    await expect(manualCard(page).locator('.mls-lc-record')).toHaveText('1\u20130');
+    await expect(page.locator('#leagueCards > .mls-lc-card').first().locator('button.mls-lc-record')).toHaveCount(0);
+    await expectClean(page, state);
+});
+

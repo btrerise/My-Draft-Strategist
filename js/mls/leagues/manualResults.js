@@ -48,8 +48,10 @@ export function renderManualResults(league) {
     grid.innerHTML = Array.from({ length: GRID_WEEKS }, (_, i) => {
         const wk = i + 1, r = RESULTS.includes(results[String(wk)]) ? results[String(wk)] : '';
         const po = wk >= start;
+        // Weeks after this one are dimmed (still tappable), so the past ones stand out (S60 round 2).
+        const later = Number(State.currentNflWeek) > 0 && wk > Number(State.currentNflWeek);
         const label = `Week ${wk}: ${r ? WORD[r] : 'no result'}${po ? ' (playoffs)' : ''}. Tap to change.`;
-        return `<button type="button" class="mls-results-cell${r ? ` is-${r.toLowerCase()}` : ''}${po ? ' is-playoff' : ''}" data-action="cycleManualResult" data-week="${wk}" aria-label="${label}">`
+        return `<button type="button" class="mls-results-cell${r ? ` is-${r.toLowerCase()}` : ''}${po ? ' is-playoff' : ''}${later ? ' is-later' : ''}" data-action="cycleManualResult" data-week="${wk}" aria-label="${label}">`
             + `<span class="mls-results-wk" aria-hidden="true">Wk ${wk}</span><span class="mls-results-r" aria-hidden="true">${r || '\u2013'}</span></button>`;
     }).join('');
     if (focused) grid.querySelector(`[data-week="${focused}"]`)?.focus({ preventScroll: true });
