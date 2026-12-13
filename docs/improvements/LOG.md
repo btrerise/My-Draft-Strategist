@@ -2385,7 +2385,7 @@ Not picked: a W / L / T picker instead of the tap cycle.
 **Tests.** `tests/unit/manualRecord.test.mjs` (a tie, a missing week, playoff weeks, seasons, the tap cycle, Competing);
 `tests/mls-manual-record.spec.mjs` (the grid's three results on the card and Roster tab, playoff weeks, reload; the
 Scoreboard's tile before and after Final, Record, paid split, clearing, Past weeks; the links and the folded card,
-dimmed weeks, nine across; Backup round trip). `mls-league-record.spec`: a manual card now reads "Enter results".
+dimmed weeks, nine across; Backup round trip). `mls-league-record.spec`, `mls-league-cards.spec`: a manual card now reads "Enter results".
 
 **Screenshots (CI re-takes them at PR time).** `desktop/mls-league-guide-part1..3.png`, `phone/mls-league-guide-part1..5.png`:
 the Guide's Manual Leagues line grows by a sentence, which moves everything below it. Nothing else changes (main and this
