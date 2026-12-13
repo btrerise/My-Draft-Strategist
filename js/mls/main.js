@@ -78,6 +78,7 @@ import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
 import { delegate } from '../shared/ui/delegate.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
+import { openRosterShare } from './render/rosterShare.js';
 import { countSupportRun, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 
@@ -126,6 +127,7 @@ const clickActions = {
     toggleDrawer() { toggleDrawer(); },
     // "Share this site" (drawer), "Share with your league" (Guide note, Dashboard foot): improvements K2
     shareSite() { shareSite(this.dataset.share); },
+    shareRoster() { openRosterShare(this); },
     // The Final-week ask's buttons (improvements K4)
     supportAskLater() { supportAskLater(); },
     supportAskChipped() { supportAskChipped(); },

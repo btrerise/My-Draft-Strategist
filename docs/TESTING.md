@@ -525,7 +525,6 @@ The card named does the item in its own session; remove the line when it's done.
   time-to-interactive by about 0.7 s on slow 4G, if a build step is ever wanted.
 
 **Wanted by the owner, not scheduled yet** (improvements S21)
-- An Export for the Roster tab: the roster as an image (and maybe as text), like the Lineup tab's.
 - A standard expanded navigation rail on very wide windows (improvements S26): from about 1600px the page (1200px at most)
   has room beside a 280px rail, so the expanded rail could sit beside the page and stay open (Material 3's "standard"
   configuration) instead of over it. It needs a remembered open/closed setting per app (a `keys.js` key each).

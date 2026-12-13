@@ -172,6 +172,9 @@ import { dropBadgeMarkup } from '../badges.js';
         const rosterListEl = document.getElementById('rosterList');
         if (!rosterListEl) return;
         const posCountsEl = document.getElementById('rosterPosCounts');
+        // Share roster (improvements S39) only when there's a roster to share.
+        const shareBtn = document.getElementById('shareRosterBtn');
+        if (shareBtn) shareBtn.hidden = !(league && league.roster && league.roster.length);
 
         if (!league || !league.roster || league.roster.length === 0) {
             if (posCountsEl) { posCountsEl.hidden = true; posCountsEl.innerHTML = ''; }
