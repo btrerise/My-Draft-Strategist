@@ -28,12 +28,11 @@ import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualReco
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { getByeWeek } from '../../shared/data/byes.js';
-import { mdsFetch } from '../../shared/net.js';
 import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperMatchups, getSleeperPlayerMap } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { syncSupportAsk } from './supportAsk.js';
 import { syncLineupPrevWeek } from './pastLineup.js';
-import { State, parseEspnScoreboard, refreshGameTimes } from '../state.js';
+import { State, loadScoreboard, refreshGameTimes } from '../state.js';
 import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
@@ -217,13 +216,12 @@ const kickedOff = (ctx, team) => {
     return !isNaN(ms) && Date.now() >= ms;
 };
 
-// Another week's ESPN scoreboard and Sleeper projections (the app's own are for the current week). A past week has no
+// Another week's scoreboard (Sleeper's scores, then ESPN's) and Sleeper projections (the app's own are for the current week). A past week has no
 // win chances, so no projections (S28).
 async function loadOtherWeek(week, season, past) {
     const o = otherWeek(week);
     try {
-        const res = await mdsFetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${week}&seasontype=2`);
-        const parsed = parseEspnScoreboard(res.ok ? await res.json() : null);
+        const parsed = await loadScoreboard(week, season);
         if (parsed) { o.times = parsed.map; o.games = parsed.games; }
     } catch (e) { /* game states stay unknown: everyone counts as live (a past week still reads Final), and the card says so */ }
     if (past) return;

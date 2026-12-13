@@ -141,7 +141,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S39 | LOG.md | S39 — Share your whole roster
 - U3 | LOG.md | U3 — Research: a player card (tap a name for stats)
 - S60 | LOG.md | S60 — Manual leagues: a W-L tracker
-- Q1 | LOG.md | Q1 — Research: kickoff times without ESPN
+- Q1 | LOG.md | Q1 — Kickoff times and game states without ESPN as the first source
 
 ## F23 — The flash when tapping things on phones
 
@@ -2395,22 +2395,27 @@ branch compared in one container); the Results grid and the Scoreboard tile only
 **Left over.** A manual-only user (no Sleeper league) still gets "Sync a Sleeper league" on the Scoreboard, so enters
 results in the grid only. The Export Recap image counts entered results in its Record but has no tile for them.
 
-## Q1 — Research: kickoff times without ESPN
+## Q1 — Kickoff times and game states without ESPN as the first source
 
-Research only; no app code changed. Findings, comparison table and build cards: [`kickoffs.md`](kickoffs.md).
+Research in [`kickoffs.md`](kickoffs.md) (comparison table, the 2026-12-13 live log, the nflverse CC BY 4.0 license).
 
-**Recommendation (awaiting the owner's decision).** Sleeper's `/scores/nfl/regular/{season}/{week}` returns kickoff
-time, state, quarter and clock in one CORS-open call (checked from here; in-play values not yet seen). Serve it through a
-Pages Function with a 10 s cache, ESPN as fallback, nflverse (CC BY 4.0, license read) as the yearly seed. Gate: log a live
-game on Sun Dec 13 first (Q1d), then Q1a (Function + parser), Q1b (switch `refreshGameTimes`), Q1c (seed script).
+**What changed.** Sleeper's `/scores/nfl/regular/{season}/{week}` is now asked first for kickoff, state, quarter and clock;
+ESPN's scoreboard only when Sleeper's fails, is refused or is empty. `js/mls/scores.js` (parser), `loadScoreboard` and
+`refreshGameTimes` in `js/mls/state.js`, This week's other-week scoreboard in `week/thisWeek.js`. The parser follows the
+live log: over only on `is_over` or quarter `F`/`F/OT` (not "complete"), overtime is period 5 with a 0:00 clock unknown,
+a missing clock is half left, team codes aliased. Tests: `unit/sleeperScores.test.mjs`, `mls-sleeper-scores.spec.mjs`;
+`helpers.mjs` refuses `/scores` (404) so the other specs keep their ESPN stubs. CHANGELOG line under Lineup Strategist.
 
-**Unverified.** Sleeper's in-play strings and lag; its terms are gray (undocumented endpoint, §11 bars automation);
-other vendors' pages came from a second research session, not tested here.
+**User-visible effect.** None when both sources answer; when one is down the other covers.
 
-**Owner's decision (2026-12-11):** "Do it": go with the Sleeper-first plan, gated on a live-game log. Q1d's tool is
-written: `scripts/log-live-game.mjs` (tested on Thursday's final only). On Sunday Dec 13 from about 10:55 AM MST, on any
-machine with Node 18+: `node scripts/log-live-game.mjs --week 14 --team BAL --out live-log.jsonl`, leave it through the
-game, then bring back `live-log.jsonl` and the printed first-seen strings. Q1a-Q1c wait for that result.
-**Q1d result (Dec 13, run by a scheduled task):** go. Clock matched ESPN (median 0 s, 76% within 15 s); no failed fetches in
-10 games incl. one OT. Four parser rules (over = `is_over`, OT quirks, unknown clock, team aliases) in `kickoffs.md`;
-log in `q1d-live-log-2026-12-13.jsonl.gz`. Awaiting the owner's go on Q1a-Q1c.
+**Owner's decisions.** Dec 11: research and the Sleeper-first plan approved. Dec 13: the live log
+(`q1d-live-log-2026-12-13.jsonl.gz`, `scripts/log-live-game.mjs`) showed Sleeper's clock within 15 s of ESPN's 76% of the
+time and no failed fetch in 10 games, one in overtime; "yes, proceed" to Q1a-Q1c.
+
+**Deviations (owner to confirm).** (1) No Pages Function: the browser calls Sleeper directly (CORS-open, 10 s edge cache),
+as the app does for every other Sleeper call. (2) Q1c, the offline nflverse schedule, was built and dropped: it changed
+what six specs see offline, and a table that can't see flex moves could lock a player at the wrong time. Code is not kept.
+
+**Left over.** Terms stay gray (`/scores` is undocumented, like ESPN's). Not seen live: a postseason game, a postponement,
+a weather delay. Playoff weeks still ask for the regular-season feed, as the ESPN call did (`seasontype=2`). Possible
+cards: the Simulator's clock-less overtime reads half left; the Q1c schedule with a "scheduled" label if wanted.

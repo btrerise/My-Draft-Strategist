@@ -11,6 +11,7 @@ import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek
 import { KEYS } from '../shared/storage/keys.js';
 import { showToast } from '../shared/ui/toast.js';
 import { mdsFetch } from '../shared/net.js';
+import { fetchSleeperScores } from './scores.js';
 import { recentDropsFor } from './scout/recentDrops.js';
 import { noteEarlyKickoffs, noteEarlyWeek } from './lineup/earlyGames.js';
 
@@ -327,10 +328,10 @@ export function applyLineupSettingsToUI() {
     }
 
     // Refreshes State.gameTimesByTeam (team -> ISO kickoff timestamp) for the current NFL week
-    // from ESPN's public scoreboard endpoint. Like refreshCurrentNflWeek above, this is
+    // from Sleeper's scores, or ESPN's scoreboard when those fail (loadScoreboard; improvements Q1). Like refreshCurrentNflWeek above, this is
     // fire-and-forget with no loading indicator and no retry: it only powers the FLEX-kickoff
     // optimizer and the kickoff badge, both of which degrade gracefully (no reordering, no
-    // badge) if this never resolves. Note this is an unofficial/undocumented ESPN endpoint --
+    // badge) if this never resolves. Both are unofficial/undocumented endpoints --
     // like the Sleeper endpoints elsewhere in this app, it could change shape or start
     // rate-limiting without notice, which is exactly why every consumer treats a missing team
     // entry as "unknown" instead of assuming success.
@@ -374,6 +375,18 @@ export function applyLineupSettingsToUI() {
         return Object.keys(map).length ? { map, games } : null;
     }
 
+    // One week's kickoffs and game states: Sleeper's scores first (improvements Q1), ESPN's scoreboard when Sleeper's
+    // fails or has nothing, null when both do. `source` says which answered. Also read for another week by This week.
+    export async function loadScoreboard(week, season) {
+        const fromSleeper = await fetchSleeperScores(week, season);
+        if (fromSleeper) return { ...fromSleeper, source: 'sleeper' };
+        try {
+            const res = await mdsFetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${week}&seasontype=2`);
+            const parsed = parseEspnScoreboard(res.ok ? await res.json() : null);
+            return parsed ? { ...parsed, source: 'espn' } : null;
+        } catch (e) { return null; }
+    }
+
     export function refreshGameTimes() {
         const week = State.currentNflWeek;
         if (week == null) return Promise.resolve();
@@ -385,10 +398,8 @@ export function applyLineupSettingsToUI() {
         // promise pending forever, which matters beyond the fire-and-forget callers -- runMatchupSim
         // awaits this one before deciding whether to use a player's live score, so a hang here
         // would stall the whole simulation rather than just skip a kickoff badge.
-        const promise = mdsFetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${week}&seasontype=2`)
-            .then(res => res.ok ? res.json() : null)
-            .then(data => {
-                const parsed = parseEspnScoreboard(data);
+        const promise = loadScoreboard(week, State.currentNflSeason)
+            .then(parsed => {
                 if (!parsed) return;
                 const { map, games } = parsed;
                 const weekMoved = State.gameTimesFetchedForWeek != null && State.gameTimesFetchedForWeek !== week;

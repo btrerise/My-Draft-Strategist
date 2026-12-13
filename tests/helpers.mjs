@@ -5,6 +5,7 @@
 //   * PapaParse (cdnjs) is served from tests/node_modules, same pinned version as the pages.
 //   * Sleeper API calls are answered from tests/fixtures/sleeper/ (see SLEEPER_FIXTURES);
 //     any Sleeper URL without a fixture gets a 404 and is recorded in `unmocked`.
+//   * Sleeper's /scores/nfl/... (kickoffs and game states) is refused with a 404, so the app asks ESPN, as before Q1;
 //   * Everything else (MathJax, Ko-fi image, FantasyCalc, Google Sheets) is aborted.
 //   * The site's own font (fonts/*.woff2, self-hosted since improvements S17) is aborted too, as Google Fonts was
 //     before it: the screenshots are drawn in the OS's fallback fonts. fonts.spec.mjs checks the font itself.
@@ -90,6 +91,9 @@ export async function preparePage(page, { setupFolds = 'open' } = {}) {
         if (/(^|\.)sleeper\.(app|com)$/.test(url.hostname)) {
             const body = sleeperFixture(url.pathname);
             if (body !== null) return route.fulfill({ status: 200, contentType: 'application/json', body });
+            // Sleeper's scores (kickoffs and game states, improvements Q1) are offline here like ESPN's scoreboard: refused, so the
+            // page falls back to ESPN's, which each spec stubs or leaves aborted. mls-sleeper-scores.spec.mjs serves them.
+            if (/^\/scores\/nfl\//.test(url.pathname)) return route.fulfill({ status: 404, contentType: 'application/json', body: 'null' });
             unmocked.push(url.href);
             return route.fulfill({ status: 404, contentType: 'application/json', body: 'null' });
         }
