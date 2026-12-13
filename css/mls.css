@@ -3737,7 +3737,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-roster-share-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
 .mls-roster-tools { justify-content: space-between; align-items: center; gap: 0.5rem; }
 .mls-share-roster-btn[hidden] { display: none; }
-.mls-share-roster-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; font-size: 0.85rem; }
+.mls-share-roster-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0.35rem 0.9rem; font-size: 0.85rem; } /* 40px: its 48px area (TOUCH TARGETS, css/base.css) then stays clear of the Sync button above */
 .mls-roster-share-brand {
     display: flex;
     align-items: center;

@@ -2328,4 +2328,6 @@ roster.
 `desktop/mls-league-guide-part2.png`, `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png`,
 `phone/mls-league-guide-part5.png` (the Guide's new sentence).
 
+The button is 40px tall so its 48px tap area stays clear of Sync above (`touch-targets.spec.mjs`).
+
 **Left over.** Another team's roster from Power Rankings (needs their players' team and injury at sync).
