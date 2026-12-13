@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 import {
-    SKEW_SHARE, drawScore, getProbabilityBeats, inverseStandardNormalCDF, scoreCDF, scoreQuantile, scoreShape, standardNormalCDF,
+    RANGE_HIGH, RANGE_LOW, SKEW_SHARE, drawScore, getPlayerVarianceProfile, getProbabilityBeats, inverseStandardNormalCDF, playerRange, scoreCDF, scoreQuantile, scoreShape, standardNormalCDF,
 } from '../../js/mls/sim/stats.js';
 
 function seeded(seed = 1) {
@@ -152,5 +152,55 @@ describe('the analytic helpers agree with the draw', () => {
             close(getProbabilityBeats(a, b), 100 * wins / N, 0.4);
             close(getProbabilityBeats(a, b) + getProbabilityBeats(b, a), 100, 0.11);
         }
+    });
+});
+
+// improvements Q4f: the range a player's row shows is the 16th to 84th percentiles of the curve he's drawn from.
+describe('playerRange', () => {
+    const share = (xs, lo, hi) => xs.filter(x => x >= lo && x <= hi).length / xs.length;
+    const pct = (xs, u) => { const a = [...xs].sort((x, y) => x - y); return a[Math.floor(u * a.length)]; };
+    test('the band is one spread each way on a normal curve', () => {
+        close(RANGE_LOW, 0.158655, 1e-6);
+        close(RANGE_LOW + RANGE_HIGH, 1, 1e-12);
+    });
+    test('normal fallback (mean at or under the floor): symmetric, mean ± spread, clipped at the floor', () => {
+        assert.deepEqual(playerRange({ mean: 0, stdDev: 5 }), { floor: 0, ceiling: 5 });
+        assert.deepEqual(playerRange({ mean: -2, stdDev: 4 }), { floor: 0, ceiling: 2 });
+        // An unclipped normal shape: the same distance both ways.
+        const shape = scoreShape({ mean: 3, stdDev: 2, floorAt: 5 });
+        assert.equal(shape.kind, 'normal');
+        close(scoreQuantile(shape, RANGE_HIGH), 5, 1e-9); // 3 + 2, the low end (1) under the floor
+        const free = { kind: 'normal', floor: -Infinity, mean: 10, stdDev: 4 };
+        close(scoreQuantile(free, RANGE_LOW) + scoreQuantile(free, RANGE_HIGH), 20, 1e-6);
+        close(scoreQuantile(free, RANGE_HIGH) - 10, 4, 1e-6);
+    });
+    test('a fixed score (no spread) is its own range', () => {
+        assert.deepEqual(playerRange({ mean: 17.46, stdDev: 0 }), { floor: 17.46, ceiling: 17.46 });
+    });
+    test('skewed curve: within Monte Carlo error of the simulated 16th and 84th percentiles, lopsided toward the top', () => {
+        for (const p of [{ mean: 15, stdDev: 6 }, { mean: 22, stdDev: 7 }, { mean: 6, stdDev: 4 }, { mean: 5.75, stdDev: 9.81 }, { mean: 9.5, stdDev: 3, floorAt: 6 }]) {
+            const xs = draws(p), r = playerRange(p);
+            close(r.floor, pct(xs, RANGE_LOW), 0.08 * p.stdDev);
+            close(r.ceiling, pct(xs, RANGE_HIGH), 0.08 * p.stdDev);
+            close(share(xs, r.floor, r.ceiling), RANGE_HIGH - (r.floor > (p.floorAt ?? 0) ? RANGE_LOW : 0), 0.005);
+        }
+        // 15 ± 6: inside 9-21 at both ends (most weeks bunch a little under the mean; the big games are past the
+        // 84th), and reaching further above his median week (14.5) than below it.
+        const shape = scoreShape({ mean: 15, stdDev: 6 }), r = playerRange({ mean: 15, stdDev: 6 }), med = scoreQuantile(shape, 0.5);
+        assert.ok(r.floor > 9 && r.ceiling < 21, JSON.stringify(r));
+        assert.ok(r.ceiling - med > med - r.floor + 0.5, JSON.stringify({ ...r, med }));
+    });
+    test('a mid-game player\'s low end never goes under his points so far', () => {
+        for (const shareLeft of [0.9, 0.5, 0.1, 0.02]) {
+            const p = getPlayerVarianceProfile([10, 30, 20], { projectedMean: 16, actualScore: 12.4, shareLeft });
+            assert.ok(p.floor >= 12.4, `shareLeft ${shareLeft}: ${p.floor}`);
+            assert.ok(p.ceiling > p.floor);
+            const r = playerRange({ mean: p.mean, stdDev: p.stdDev, floorAt: 12.4 }); // from the rounded mean and spread
+            close(p.floor, r.floor, 0.03);
+            close(p.ceiling, r.ceiling, 0.03);
+        }
+        // On 0 so far with almost nothing left: the low end is 0, not negative.
+        const late = getPlayerVarianceProfile([10, 30, 20], { projectedMean: 16, actualScore: 0, shareLeft: 0.05 });
+        assert.equal(late.floor, 0);
     });
 });

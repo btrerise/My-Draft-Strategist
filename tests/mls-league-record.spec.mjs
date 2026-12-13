@@ -38,9 +38,9 @@ test.describe('League card: record and direction', () => {
         await expect(card(page).locator('.mls-lc-record')).toHaveText('7–3 · 2nd seed of 6');
         await patch(page, { record: { ...div, seed: 8 } });
         await expect(card(page).locator('.mls-lc-record')).toHaveText('7–3 · Out of playoffs (8th)');
-        // A manual league has none, even with a stored record.
+        // A manual league ignores a stored record (its own comes from the results entered, S60): "Enter results" instead.
         await patch(page, { leagueId: 'manual_x', record: REC });
-        await expect(card(page).locator('.mls-lc-record')).toHaveCount(0);
+        await expect(card(page).locator('.mls-lc-record')).toHaveText('Enter results');
         const edge = await page.locator('#dashboardCommandCenter').evaluate(cc => Math.max(...[...cc.querySelectorAll('*')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect().right)));
         expect(edge).toBeLessThanOrEqual(375);
         await expectClean(page, state);

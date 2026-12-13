@@ -16,6 +16,7 @@ import { crunchDismissHTML, crunchFoldHTML } from '../lineup/byeCrunch.js';
 import { findChips, leagueNeedKeys, leagueNeeds, lineupIssueItems, needKindsText, needsLineupButton, needsYou } from '../lineup/issues.js';
 import { updateWaiverScanSetting } from '../scout/waivers.js';
 import { setTopAvailableWeek } from '../scout/topAvailable.js';
+import { setLineupWeek } from '../week/pastLineup.js';
 import { isManualLeague, refreshManualInjuries } from '../leagues/manualInjuries.js';
 import { INFO_ICON, WARNING_ICON } from '../badges.js';
 import { showTab, updateDrawerActiveState } from '../nav.js';
@@ -292,9 +293,11 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
     }
 
     // "Open lineup": that league, on its Lineup tab, where the matching warning sits above the lineup.
-    export function openLeagueLineup(leagueId) {
+    // week (a past week's Scoreboard tile, improvements S41): that week's lineup, read-only; otherwise this week's.
+    export function openLeagueLineup(leagueId, week = null) {
         if (!(State.leagues || []).some(l => l.leagueId === leagueId)) return;
         if (leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
+        setLineupWeek(week);
         showTab('lineup');
         updateDrawerActiveState('lineup');
     }

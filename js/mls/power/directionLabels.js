@@ -82,20 +82,22 @@ export function competingSuggestion(label, record, { starterRank = null } = {}) 
     const base = { Contender: 'competing', Retool: 'retool', Rebuild: 'rebuilding' }[label];
     if (!base) return null;
     const games = record ? (record.wins || 0) + (record.losses || 0) + (record.ties || 0) : 0;
-    if (!record || games < COMPETING_MIN_GAMES || !(record.of > 0)) {
+    // A manual league's record (improvements S60) has no points or standings: the record alone moves it.
+    const noPoints = !!(record && record.manual);
+    if (!record || games < COMPETING_MIN_GAMES || (!noPoints && !(record.of > 0))) {
         return { verdict: base, moved: false, fromRoster: true, reason: '' };
     }
     const pct = ((record.wins || 0) + (record.ties || 0) / 2) / games;
     const winning = pct > 0.5, losing = pct < 0.5;
-    const pfTop = record.pfRank <= record.of / 2, pfBottom = record.pfRank > (record.of + 1) / 2;
+    const pfTop = noPoints || record.pfRank <= record.of / 2, pfBottom = noPoints || record.pfRank > (record.of + 1) / 2;
     let verdict = base, reason = '';
     if (base === 'competing' && losing && pfBottom) { verdict = 'retool'; reason = "Your roster says contender; your results don't yet."; }
     else if (base === 'retool' && winning && pfTop) { verdict = 'competing'; reason = "You're in the race."; }
     else if (base === 'retool' && losing && pfBottom) { verdict = 'rebuilding'; reason = 'Your results say rebuild.'; }
     else if (base === 'rebuilding' && winning && pfTop) { verdict = 'retool'; reason = 'Your results beat your roster.'; }
     // Numbers only; the card words them (rosterCard.js, with allLeagues.js's ordinal).
-    const unlucky = losing && record.paRank <= Math.ceil(record.of / 3);
+    const unlucky = !noPoints && losing && record.paRank <= Math.ceil(record.of / 3);
     return { verdict, moved: verdict !== base, fromRoster: false, reason,
         record: { wins: record.wins || 0, losses: record.losses || 0, ties: record.ties || 0 },
-        pfRank: record.pfRank, paRank: unlucky ? record.paRank : null, starterRank };
+        pfRank: noPoints ? null : record.pfRank, paRank: unlucky ? record.paRank : null, starterRank };
 }

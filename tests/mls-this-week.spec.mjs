@@ -490,10 +490,9 @@ test.describe('This week: every league\'s matchup', () => {
         await expect(card(page).locator('.mls-week-chance, .mls-week-tile-chance')).toHaveCount(0);
         // No foot line for a past week (round 2: it repeated the pill).
         await expect(card(page).locator('.mls-week-foot')).toHaveCount(0);
-        // Results only (round 3): a past week's tiles and biggest win / worst loss open nothing (the Lineup tab is this week's).
-        await expect(tiles(page).locator('.mls-week-tile-btn.is-static')).toHaveCount(2);
-        await expect(card(page).locator('.mls-week-tile button, .mls-week-extremes button, .mls-week-tile-go')).toHaveCount(0);
-        await expect(card(page).locator('.mls-week-extreme.is-static')).toHaveCount(1); // 2–0: a biggest win, no worst loss
+        // A past week's tiles and biggest win / worst loss open that week's lineup (S41; S28 round 3 had them open nothing).
+        await expect(tiles(page).locator('button.mls-week-tile-btn[data-week="1"]')).toHaveCount(2);
+        await expect(card(page).locator('.mls-week-extremes button[data-week="1"]')).toHaveCount(1); // 2–0: a biggest win, no worst loss
         // Fixture League's week-1 file: Jefferson's 20 in, so 118.0 (98.0 in week 2's).
         await expect(pts(tiles(page).filter({ has: page.locator('.mls-week-name', { hasText: /^Fixture League$/ }) }))).toHaveText(['118.0', '110.0']);
         // Screen readers hear the week; focus moves to the arrow that's still enabled.

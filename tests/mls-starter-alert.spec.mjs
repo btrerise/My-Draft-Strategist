@@ -155,6 +155,32 @@ test.describe('Starter alerts', () => {
         await expectClean(page, state);
     });
 
+    // The reload above, with the race pinned (improvements W6; fixed in A3): the kickoffs come back from storage (F29)
+    // before Sleeper's NFL week does, so the check the page runs on load could find a window due with no week known,
+    // and named the same problems again (saved under "null-null"). Here the week is held back until that check is done.
+    test('not again after a reload whose check runs before the NFL week has loaded', async ({ page }) => {
+        const { state } = await setup(page, { chase: 'Out', when: KICK_1PM - 2 * 60 * MIN });
+        await toggle(page).check();
+        await page.clock.setFixedTime(at(KICK_1PM - 50 * MIN));
+        expect(await check(page, { refresh: false })).not.toBeNull(); // named once this week
+
+        let releaseWeek;
+        const weekHeld = new Promise(resolve => { releaseWeek = resolve; });
+        await page.route(/sleeper\.app\/v1\/state\/nfl$/, async route => { await weekHeld; await route.fallback(); });
+        await page.reload();
+        // The check on load has run: the line under the switch has moved on to the 4:05 (ET) games.
+        await expect(page.locator('#starterAlertsNext')).toHaveText(/^Next check: .*, before the \d+:05 [AP]M games\.$/);
+        expect(await page.evaluate(async () => (await import('/js/mls/state.js')).State.currentNflWeek)).toBeNull();
+        expect(await notes(page)).toEqual([]);
+
+        releaseWeek();
+        await expect.poll(() => page.evaluate(async () => (await import('/js/mls/state.js')).State.currentNflWeek)).toBe(2);
+        await page.waitForLoadState('networkidle');
+        expect(await check(page, { refresh: false })).toBeNull();
+        expect(await notes(page)).toEqual([]);
+        await expectClean(page, state);
+    });
+
     test('a shorter lead time: 15 minutes before, the 45-minute mark is outside the window', async ({ page }) => {
         const { state } = await setup(page, { chase: 'D', when: KICK_1PM - 2 * 60 * MIN });
         await toggle(page).check();

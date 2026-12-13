@@ -77,6 +77,9 @@ const APP_ICON = '/images/mls-app-icon.png';
 export async function runStarterAlertCheck({ refresh = true } = {}) {
     const settings = settingsNow();
     if (!settings.on || checking) return null;
+    // No NFL week yet (Sleeper's state hasn't loaded): "already named this week" would be saved under "null-null" and
+    // never match once the week loads, so the same alert came twice. planStarterAlerts() asks again in a minute.
+    if (State.currentNflWeek == null) return null;
     checking = true;
     try {
         const leadMs = settings.leadMinutes * 60 * 1000;

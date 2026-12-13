@@ -250,3 +250,24 @@ test('a real app file that fails to load still raises the error banner (only the
     await expect(page.locator('#mds-boot-error')).toBeVisible();
     await expect(page.locator('#mds-boot-error')).toContainText('js/mls/main.js');
 });
+
+test('typing the owner\'s Sleeper username switches this device to not counted; any other name does not', async ({ page }) => {
+    await preparePage(page);
+    await page.goto('/lineup/');
+    await page.fill('#sleeperUsername', 'mds_test');
+    await page.locator('#sleeperUsername').blur();
+    expect(await optOut(page)).toBeNull();
+    await page.fill('#sleeperUsername', 'BTrerise');
+    await page.locator('#sleeperUsername').blur();
+    await expect.poll(() => optOut(page)).toBe('1');
+    await expect(page.locator('.toast-message').filter({ hasText: "won't be counted" })).toBeVisible();
+});
+
+test('the Umami script asks before every send, and the answer is no once this device is opted out', async ({ page, baseURL }) => {
+    await openAs(page, 'https://mydraftstrategist.com', '/lineup/', baseURL);
+    expect(await umamiTag(page).evaluate((s) => s.dataset.beforeSend)).toBe('__mdsUmamiBeforeSend');
+    const ask = () => page.evaluate(() => window.__mdsUmamiBeforeSend('event', { name: 'Tool' }));
+    expect(await ask()).toEqual({ name: 'Tool' });
+    await page.evaluate(() => localStorage.setItem('shared_analytics_optout', '1'));
+    expect(await ask()).toBeNull();
+});

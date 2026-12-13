@@ -123,8 +123,8 @@ test.describe('Early Games from the schedule', () => {
         const folded = await box.locator('.lineup-needs-title').textContent();
         await box.locator('.lineup-needs-title').click();
         // Round 5: the same starters as Sleeper, but not a match while the swap is to make there.
-        await expect(page.locator('#optimalLineupContainer')).toContainText('Same starters as your Sleeper lineup');
-        await expect(page.locator('#optimalLineupContainer')).not.toContainText('Matches your active Sleeper lineup');
+        await expect(page.locator('#optimalLineupContainer')).toContainText('Same starters as Sleeper');
+        await expect(page.locator('#optimalLineupContainer')).not.toContainText('Matches Sleeper');
         // Round 5: the Dashboard's league card names it too, muted and not counted.
         await showTab(page, 'setup');
         const card = page.locator('.mls-lc-card').filter({ hasText: 'Fixture League' });
@@ -155,7 +155,7 @@ test.describe('Early Games from the schedule', () => {
         await page.keyboard.press('Enter');
         await expect(earlyNeeds(page)).toHaveCount(0);
         await expect(page.locator('#optimalLineupContainer .lineup-needs-title')).toBeFocused();
-        await expect(page.locator('#optimalLineupContainer')).toContainText('Matches your active Sleeper lineup');
+        await expect(page.locator('#optimalLineupContainer')).toContainText('Matches Sleeper');
         expect(await stored(page, 'mls_early_dismissed')).toEqual({ week: '2026-2', keys: ['6794>4866'] });
         await page.reload();
         await page.waitForLoadState('networkidle');

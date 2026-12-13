@@ -34,7 +34,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md and the apps' footer versions.
-const CACHE_NAME = 'draft-strategist-v2.10.64';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v2.10.77';  // Update this version on EVERY deploy - see note above
 // While you're here: if this deploy includes a change users will notice, also bump the
 // visible version label for whichever app it touched - "Draft Strategist vX.X" in /index.html
 // and/or "My Lineup Strategist vX.X" in /lineup/index.html (look for the APP VERSION comment
@@ -159,6 +159,8 @@ const PRECACHE_ASSETS = [
     '/js/mls/leagues/handoff.js',
     '/js/mls/leagues/addPlayer.js',
     '/js/mls/leagues/manualInjuries.js',
+    '/js/mls/leagues/manualRecord.js',
+    '/js/mls/leagues/manualResults.js',
     '/js/mls/leagues/importAll.js',
     '/js/mls/sos.js',
     '/js/mls/sosScale.js',
@@ -205,12 +207,14 @@ const PRECACHE_ASSETS = [
     '/js/mls/trade/export.js',
     '/js/mls/render/rookies.js',
     '/js/mls/render/roster.js',
+    '/js/mls/render/rosterShare.js',
     '/js/mls/render/lineup.js',
     '/js/mls/render/lineupDetails.js', // a phone Lineup row's details sheet (improvements S32)
     '/js/mls/render/dashboard.js',
     '/js/mls/render/leagueCards.js',
     '/js/mls/week/supportAsk.js',     // the Final-week ask and the season thank-you (improvements K4)
     '/js/mls/week/thisWeek.js',       // the Dashboard's This week card (improvements S21)
+    '/js/mls/week/pastLineup.js',     // the Lineup tab's past week, read-only (improvements S41)
     '/js/mls/week/scoreboard.js',
     '/js/mls/week/weekWatch.js',
     '/js/mls/week/playerRecap.js',    // the Scoreboard's MVPs & LVPs (improvements S22)

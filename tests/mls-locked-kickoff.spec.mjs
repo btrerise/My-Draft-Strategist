@@ -64,7 +64,7 @@ test.describe('FLEX Kickoff Optimization with a player you locked (F13)', () => 
 
     test('with the toggle off, the locked player keeps the rank-based fill', async ({ page }) => {
         const state = await setUp(page);
-        await page.locator('#lineupSettings > summary').click();
+        await page.locator('#lineupSettingsBtn').click();
         await page.locator('#flexKickoffOptimizationToggle').uncheck();
         await callApp(page, 'optimizeLineup', true);
         await page.locator(LOCK_LAMB).click();

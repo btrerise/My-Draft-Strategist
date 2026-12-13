@@ -49,6 +49,11 @@ export function renderSetupFolds() {
     });
 }
 
+// Opens a folded card (as a tap on its header would, and remembered the same way), for links that point into it (S60).
+export function openSetupFold(which) {
+    if (!isSetupFoldOpen(which)) toggleSetupFold(which);
+}
+
 export function toggleSetupFold(which) {
     if (!FOLDS[which] || State.leagues.length === 0) return;
     const o = stored();

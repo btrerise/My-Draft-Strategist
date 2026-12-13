@@ -310,7 +310,7 @@
             <div id="handoffBannerText"><strong>Roster found from My Draft Strategist.</strong></div>
         </div>
         <div class="cluster cluster-sm ml-3" style="flex-shrink: 0;">
-            <button class="btn btn-primary mls-btn-sm" data-action="importDraftStrategistRoster">Import as New League</button>
+            <button class="btn btn-primary mls-btn-sm" data-action="importDraftStrategistRoster" data-umami-event="Tool" data-umami-event-tool="import-draft">Import as New League</button>
             <button class="close-banner-btn close-banner-btn-sm" data-action="dismissDraftStrategistHandoff" aria-label="Dismiss">✕</button>
         </div>
     </div>
@@ -415,8 +415,8 @@
 </div>
         
         <div class="button-row-dual">
-            <button id="mainSyncBtn" class="btn btn-blue" data-action="addAndSyncLeague">Sync Sleeper</button>
-            <button class="btn btn-purple" data-action="createManualLeague">Create Manual</button>
+            <button id="mainSyncBtn" class="btn btn-blue" data-action="addAndSyncLeague" data-umami-event="Tool" data-umami-event-tool="sync-league">Sync Sleeper</button>
+            <button class="btn btn-purple" data-action="createManualLeague" data-umami-event="Tool" data-umami-event-tool="create-manual">Create Manual</button>
         </div>
 
         <div class="or-divider">
@@ -425,7 +425,7 @@
             <div class="divider-line"></div>
         </div>
 
-        <button id="importAllLeaguesBtn" class="btn btn-secondary" style="width: 100%;" data-action="importAllSleeperLeagues" title="Uses only the Sleeper Username above (League ID not needed) to find and sync every league you're in for the current season.">
+        <button id="importAllLeaguesBtn" class="btn btn-secondary" style="width: 100%;" data-action="importAllSleeperLeagues" data-umami-event="Tool" data-umami-event-tool="import-all" title="Uses only the Sleeper Username above (League ID not needed) to find and sync every league you're in for the current season.">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
             Import All My Leagues
         </button>
@@ -490,6 +490,20 @@
             </select>
             <small class="text-helper">Changes as soon as you pick.</small>
             <small id="leagueStyleKeepers" class="text-helper"></small>
+        </div>
+        <!-- Results, manual and hand-off leagues only (improvements S60): each week's W / L / T, for the league's record.
+             js/mls/leagues/manualRecord.js, renderManualResults. This week's can also be set on the Scoreboard. -->
+        <div id="manualResultsWrap" class="input-group mls-league-style mls-results" hidden>
+            <div class="mls-results-head">
+                <span class="mls-results-title">Results <span id="manualResultsRecord" class="mls-results-record"></span></span>
+                <label class="mls-results-po" for="manualPlayoffStart">Playoffs from
+                    <select id="manualPlayoffStart" class="form-input" data-action="setManualPlayoffStart" aria-label="Playoffs start in week">
+                        <option value="12">Wk 12</option><option value="13">Wk 13</option><option value="14">Wk 14</option><option value="15">Wk 15</option><option value="16">Wk 16</option><option value="17">Wk 17</option><option value="18">Wk 18</option><option value="19">None</option>
+                    </select>
+                </label>
+            </div>
+            <div id="manualResultsGrid" class="mls-results-grid" role="group" aria-label="Results by week"></div>
+            <small class="text-helper">Tap a week: W, L, T, then blank. Dashed weeks are playoffs and don't count.</small>
         </div>
         <!-- ADD PLAYER MANUALLY (improvements S45): for manual and hand-off leagues only (a Sleeper sync replaces the roster
              with Sleeper's). Shown while the open league is one; js/mls/leagues/sync.js, addPlayer.js. -->
@@ -773,7 +787,7 @@
         
         <!-- Opens the Guide's badge legend (improvements S10; js/mls/legend.js). On its own line rather than in the
              header, where a long league name and its format already fill a phone's width. -->
-        <div class="badge-legend-link-row"><button type="button" class="btn-bare badge-legend-link" data-action="openBadgeLegend" data-legend-group="Ranks and tiers" aria-haspopup="dialog" aria-label="What do these badges mean?"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg><span class="badge-legend-link-long">What do these mean?</span><span class="badge-legend-link-short">Badges</span></button></div>
+        <div class="badge-legend-link-row mls-roster-tools"><button type="button" id="shareRosterBtn" class="btn btn-secondary mls-share-roster-btn" data-action="shareRoster" data-umami-event="Share" data-umami-event-where="roster"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>Share roster</button><button type="button" class="btn-bare badge-legend-link" data-action="openBadgeLegend" data-legend-group="Ranks and tiers" aria-haspopup="dialog" aria-label="What do these badges mean?"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg><span class="badge-legend-link-long">What do these mean?</span><span class="badge-legend-link-short">Badges</span></button></div>
         <!-- How many players you have at each position, with an All chip; tapping a chip filters the list
              below to that position (improvements S9). Filled by loadRosterTab in js/mls/render/roster.js;
              hidden while the roster is empty. -->
@@ -881,14 +895,21 @@
 
     <!-- This league's matchup this week (js/mls/week/thisWeek.js, improvements S21): your opponent, both scores, the
          margin, your win chance and who's still to play. Opens the Scoreboard tab. Hidden for manual leagues. -->
+    <!-- "‹ Last week" (improvements S41, js/mls/week/pastLineup.js): last week, read-only. Inside the strip's frame at its
+         bottom left (rounds 6–7, owner: not a row of its own; back on the left), over room the strip keeps for it (.mls-strip-room). After the
+         strip, so CSS hides it with the strip. -->
+    <div class="mls-lineup-weekbar">
     <button type="button" id="lineupMatchupStrip" class="mls-matchup-strip" data-action="showTab" data-tab="scoreboard" hidden></button>
+    <button type="button" id="lineupPrevWeek" class="btn-bare mls-week-back mls-lineup-prev" data-action="stepLineupWeek" data-step="-1" hidden><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>Last week</button>
+    </div>
+    <p id="lineupWeekAnnouncer" class="sr-only" aria-live="polite"></p>
 
     <!-- WEEKLY MATCHUP RANKINGS (moved to top: this is the one upload that needs re-doing
          every single week, so freshness needs to be visible before anything else here) -->
     <section class="settings-card rankings-card" id="weeklyRankingsCard">
         <header class="card-header rankings-card-header">
             <div class="rankings-header-titles">
-                <h3><button type="button" class="rankings-card-toggle btn-bare" data-action="toggleRankingsCard" data-card="weeklyRankingsCard" aria-expanded="false" aria-controls="weeklyRankingsBody"><span>Weekly Matchup Rankings</span><svg class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button></h3>
+                <h3><button type="button" class="rankings-card-toggle btn-bare" data-action="toggleRankingsCard" data-card="weeklyRankingsCard" aria-expanded="false" aria-controls="weeklyRankingsBody"><span>Weekly <span class="mls-rankings-title-long">Matchup </span>Rankings</span><svg class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button></h3>
                 <div id="weeklyHeaderSetName" class="rankings-header-set"></div>
             </div>
             <div class="cluster cluster-sm">
@@ -977,6 +998,9 @@
         <header class="card-header">
             <h3><span>Optimal Lineup</span></h3>
             <div class="header-actions-inline">
+                <!-- Lineup settings (improvements S41 round 5): a gear here opens them under the buttons, rather than a
+                     folded bar of their own above the lineup. -->
+                <button type="button" id="lineupSettingsBtn" class="btn-bare mls-lineup-settings-btn" data-action="toggleLineupSettings" aria-controls="lineupSettings" aria-expanded="false" aria-label="Lineup settings" title="Lineup settings"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
                 <button type="button" class="btn-bare badge-legend-link" data-action="openBadgeLegend" data-legend-group="Positions and slots" aria-haspopup="dialog" aria-label="What do these badges mean?"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg><span class="badge-legend-link-long">What do these mean?</span><span class="badge-legend-link-short">Badges</span></button>
                 <div class="tooltip-container">
                     <div class="tooltip-icon">i</div>
@@ -991,14 +1015,14 @@
                 Optimize
             </button>
             
-            <button id="copyLineupBtn" class="btn btn-secondary btn-flex-1" data-action="copyLineupAsText" title="Copy as text for group chats">
+            <button id="copyLineupBtn" class="btn btn-secondary btn-flex-1" data-action="copyLineupAsText" title="Copy as text for group chats" aria-label="Copy as text">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                Copy
+                <span class="lineup-action-label">Copy</span>
             </button>
         
-            <button id="exportBtn" class="btn btn-purple btn-flex-1" data-action="exportLineup" data-umami-event="Tool" data-umami-event-tool="export-lineup" title="Save as Image">
+            <button id="exportBtn" class="btn btn-purple btn-flex-1" data-action="exportLineup" data-umami-event="Tool" data-umami-event-tool="export-lineup" title="Save as Image" aria-label="Save as image">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                PNG
+                <span class="lineup-action-label">PNG</span>
             </button>
         </div>
 
@@ -1104,7 +1128,7 @@
                 </h3>
             <div class="tooltip-container">
                 <div class="tooltip-icon">i</div>
-                <span class="tooltip-text">Runs 10,000 simulations from historical data, Sleeper's weekly projections and estimated variance. For exploring possibilities, not start/sit advice: it can't know about a role, coaching or opportunity change that hasn't shown up in the data yet.</span>
+                <span class="tooltip-text">Runs 10,000 simulations from past games, Sleeper's weekly projections and estimated variance. Each player's range is where 2 weeks in 3 land. For exploring, not start/sit advice: it can't see a role or coaching change the data hasn't shown yet.</span>
             </div>
         </header>
         <p class="card-desc">Evaluate your lineup's realistic boom/bust ranges against your current opponent. Boom/Bust thresholds are position-specific - see the User Guide for the exact numbers.</p>
@@ -1138,6 +1162,10 @@
             <div id="simPlayerLookupResult" class="mt-3" style="display: none;"></div>
         </div>
     </section>
+
+    <!-- A past week's lineup and points (improvements S41, js/mls/week/pastLineup.js): read-only. While it shows, every
+         other section of this tab is hidden (css/mls.css, .is-past-week), so it's last here and first on screen. -->
+    <section id="lineupPastWeek" class="settings-card mls-past-lineup" aria-label="Past week's lineup" hidden></section>
 </div>
         
         <!-- SCOUT TAB -->
@@ -1585,7 +1613,7 @@
             <summary class="sos-summary chevron-summary"><svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="sos-summary-text">Paid Leagues<small class="sos-summary-tag">Leagues you pay for, so the Scoreboard splits your record paid and free.</small></span></summary>
             <div class="accordion-body">
                 <p class="card-desc">Also under Edit on the Dashboard.</p>
-                <p id="paidSettingsNone" class="faab-unavailable-note" hidden>Needs a Sleeper league. A manual league can't be marked paid.</p>
+                <p id="paidSettingsNone" class="faab-unavailable-note" hidden>Add a league first.</p>
                 <div id="paidSettingsList"></div>
             </div>
         </details>
@@ -1773,7 +1801,7 @@
                 <h4 class="step-title"><span class="step-num blue-step">1</span> Syncing & Adding Leagues</h4>
                 <p class="step-desc">On the <strong class="text-main">Dashboard</strong> tab, enter your Sleeper Username and League ID and tap <strong class="text-main">Sync Sleeper</strong> to sync that league's roster automatically. To bring in every league at once, enter just your Username and tap <strong class="text-main">Import All My Leagues</strong> (no League ID needed). Switch between leagues using the header dropdown or its arrow buttons.</p>
                 <ul class="guide-list">
-                    <li><strong class="text-main">Manual Leagues:</strong> If you don't use Sleeper, leave the Sleeper fields blank, tap "Create Manual", then add your players one by one under <strong class="text-main">Add Player Manually</strong> on the Dashboard (it shows while a manual league is open): type a name, press Enter to pick it, then Enter again to add it.</li>
+                    <li><strong class="text-main">Manual Leagues:</strong> If you don't use Sleeper, leave the Sleeper fields blank, tap "Create Manual", then add your players one by one under <strong class="text-main">Add Player Manually</strong> on the Dashboard (it shows while a manual league is open): type a name, press Enter to pick it, then Enter again to add it. For your record, enter each week's result under <strong class="text-main">Results</strong> on the Dashboard, or on the Scoreboard once the week is Final.</li>
                     <li><strong class="text-main">From My Draft Strategist:</strong> If you just finished a draft in My Draft Strategist, a banner on the Dashboard offers to <strong class="text-main">Import as New League</strong> using your drafted roster.</li>
                     <li><strong class="text-main">Setup Progress:</strong> Until you've added a league and loaded ROS and Weekly rankings, a short checklist shows what's left to do.</li>
                 </ul>
@@ -1788,7 +1816,7 @@
                     <li><strong class="text-main">Optimize All Lineups:</strong> Re-runs the Lineup Optimizer for every league using your latest Weekly rankings.</li>
                     <li><strong class="text-main">Best available:</strong> For each Sleeper-synced league, the three best-ranked RBs, WRs and TEs nobody has rostered, by that league's own Weekly or ROS rankings (the same Rank By switch the Waiver Wire Assistant uses; in a dynasty or keeper league with In-Season rankings, ROS uses those), as of the last sync. An upgrade is a ranked free agent who beats one of your players at his position: on Weekly, a starter in your best lineup this week (from Tuesday, once the week's games are over, next week's); on ROS, your weakest rostered player. He must be in a better tier when your rankings have tiers, otherwise at least 3 spots better. <strong class="text-main">FA</strong> or <strong class="text-main">W</strong> says whether he's a free agent or on waivers, by the league's waiver schedule (tap for when the claim runs); on Weekly, a player on waivers until after his game is greyed as too late for this week and not counted. On a computer, Sleeper opens the league's page on sleeper.com. View opens that league's full Top Available list on the Scout tab.</li>
                     <li><strong class="text-main">Week Recap:</strong> The line above your leagues ("Week 7 Recap · Record 9–6 · 4 still live") opens the <strong class="text-main">Scoreboard</strong> tab (the scoreboard icon in the tab bar). It loads when you open the Dashboard, the Scoreboard or the Lineup tab; tap Refresh for the latest (no background updates).</li>
-                    <li id="guideScoreboard" tabindex="-1"><strong class="text-main">Scoreboard:</strong> Your matchup in every Sleeper league this week, from Sleeper's live scores. The arrows beside the week (&lsaquo; Week 7 Recap &rsaquo;) step back to earlier weeks, which are final and show results only (their tiles don't open a lineup); until Wednesday, &rsaquo; also shows next week's matchups. "Back to week N" beside the title, or leaving the tab, goes back to this week. The Dashboard's line and the Lineup tab stay on this week.
+                    <li id="guideScoreboard" tabindex="-1"><strong class="text-main">Scoreboard:</strong> Your matchup in every Sleeper league this week, from Sleeper's live scores. The arrows beside the week (&lsaquo; Week 7 Recap &rsaquo;) step back to earlier weeks, which are final; tap one of their tiles to see that league's lineup that week, with each player's points (read-only). On the Lineup tab, &lsaquo; Last week in the corner of your matchup does the same. Until Wednesday, &rsaquo; also shows next week's matchups. "Back to week N" beside the title, or leaving the tab, goes back to this week. The Dashboard's line and the Lineup tab stay on this week.
                         <ul>
                             <li>Two halves, each folding with a tap on its title (remembered): <em>League Scoreboard</em>, the matchups below, and <em>Player Scoreboard</em>, who to root for and the MVPs &amp; LVPs.</li>
                             <li><em>Final Window</em>: when every live player in your head-to-head matchups is in the week's last night games (Sunday night, or Monday's one or two games; Best Ball leagues and leagues with no opponent don't hold it back), a section above the two halves shows what rides on them (its title counts the matchups at stake and those already settled): how many matchups are still at stake, your expected wins, and a row of bars: how many of them you win, 0 up to all of them (a clean sweep), each bar the share of runs that ended that way. When one player decides several matchups, the bars pile up at both ends. While it shows, the league tiles, Still in play and the Lineup tab use its chance to win for those matchups, so each has one number. With only one matchup at stake, one line names it instead; with none, one line says nothing rides on tonight. Then what each matchup needs, in points ("Down 6.0. Your Justin Jefferson needs 6.0+ more than their Harrison Butker"), with each player's position, a bar for your chance to win, and, when two players decide it, a What if… table: what one needs if the other goes quiet, hits his projection or has a big night (open on the first matchup; tap What if… on the others). Matchups already settled share one line under the others, and while the Final Window shows them all, Still in play just points to it. Tap a matchup's name to open its lineup, as on the league tiles. Five matchups show, then Show all. Beside What each matchup needs: when the scores were loaded ("as of 9:12 PM"; nothing refreshes by itself, so tap Refresh at the top for new ones) and an (i) for how it's worked out. Once a game has started, the title says "live" for it, and for a player mid-game the table counts what he adds from here. While it's open, the Dashboard's week line says how many matchups are at stake, and League Scoreboard and Player Scoreboard start folded to one line each (tap to open; the rest of the week they're as you left them). It comes from one simulation of 10,000 runs across all your matchups at once: each live player is drawn once per run and scored in every league he's in, with that league's scoring, so his big night moves all his matchups together. Best Ball leagues, and leagues with no opponent, are named but not counted. In each open matchup's card, the full-game line that flips it for each live player, in that league's own scoring, with everyone else at his projection: his box score so far plus the rest of his game shaped like his Sleeper projection, up to twice it (past that, "out of reach"). His name line says what he must do ("needs", "keep him under"); under it, the row for his projected TDs ("with 1 TD  71 rush yds"), or the nearest row he can still turn it in; tap his name (the down arrow) for no TD, 1 and 2 TDs. Mid-game, his name line says what he has so far ("3 rec 40 yds so far") and the row says "full game". Three players show, the rest behind Show all. When a player has a stat line, it replaces the What if… table, and the points line above shrinks to "Down 6.0 now · up 2.3 at projection · 2 to play" (the margin now, and with everyone at his projection; "Down 2.0 now and at projection" when they're the same). When every player in a card swings the same number of your matchups, one line under the score says so (one line under What each matchup needs when that's true of every card, with a reminder that each line has everyone else at his projection); otherwise each has a chip with how many his night swings. A receiver's yards and TDs count for his QB when both are in the matchup. Kickers and defenses are in points ("2.3 pts (no FG; 2 XPs are fine)", "5.5 pts (1 FG and 2 XPs at most)"), and so is everyone when the live stats don't load (a note under What each matchup needs says so, and the tables stay). Players who swing nothing are named on one line under the cards. Sync a league once for its own scoring; until then it's scored with Sleeper's default. The Final Window was inspired by FF Historian's Monday Night Miracle, <a href="https://ffhistorian.com/" target="_blank" rel="noopener">ffhistorian.com</a>.</li>
@@ -1909,7 +1937,7 @@
             <!-- Step 11 -->
             <div class="guide-step">
                 <h4 class="step-title"><span class="step-num blue-step">11</span> Exporting & Sharing</h4>
-                <p class="step-desc">Once your lineup is finalized, tap the <strong class="text-main">PNG</strong> button to generate a clean, high-resolution screenshot of your Optimal Lineup to share with friends or post on social media! Or tap <strong class="text-main">Copy</strong> to copy your lineup as plain text for group chats.</p>
+                <p class="step-desc">Once your lineup is finalized, tap the <strong class="text-main">PNG</strong> button to generate a clean, high-resolution screenshot of your Optimal Lineup to share with friends or post on social media! Or tap <strong class="text-main">Copy</strong> to copy your lineup as plain text for group chats. For trade talk, <strong class="text-main">Share roster</strong> on the Roster tab sends your whole roster, grouped by position with each player's team, bye and injury, as an image or as text (switch on <strong class="text-main">Show my ranks</strong> to add your own ranks).</p>
             </div>
 
             <!-- Step 12 -->

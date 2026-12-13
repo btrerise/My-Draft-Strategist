@@ -44,6 +44,7 @@ import { renderBestAvailable } from '../scout/bestAvailable.js';
 import { refreshThisWeek, renderThisWeek } from '../week/thisWeek.js';
 import { ODDS_EVENT, cardOddsHTML, schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { leagueDirection, recordLineText } from '../week/scoreboard.js';
+import { refreshRecord } from '../leagues/manualResults.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/viewTransition.js';
 
@@ -167,12 +168,18 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         const n = State.leagues.length;
         // Your record and place as of the last sync (improvements S51; nothing for a manual league, one synced before S21
         // or before anyone has played), and a dynasty or keeper league's direction from your own switch.
-        const recordText = isOffSleeper(l) ? null : recordLineText(l.record);
+        // A manual league's comes from the results you entered (S60), worked out again here so a stale one never shows.
+        if (isOffSleeper(l)) refreshRecord(l);
+        const recordText = recordLineText(l.record);
         const direction = leagueDirection(getPowerLeagueKind(l), !!l.powerCompeting);
         // The whole titles area switches the league on a click or tap (F34, pointer only: the name button is the one control
         // for keyboard and screen readers). The second line (S51): your record and place, the format, a sync note, and a dynasty or keeper league's plan.
         // The direction is its own item, not after a dot, so a line that wraps before it doesn't end on a dangling dot.
-        const facts = [recordText ? `<span class="mls-lc-record" title="Your record and place as of your last sync">${escapeHtml(recordText)}</span>` : '',
+        // A manual league's record is a link to its Results (S60 round 2), and says "Enter results" before there are any.
+        const manualRec = isOffSleeper(l)
+            ? `<button type="button" class="btn-bare mls-lc-record mls-lc-record-link${recordText ? '' : ' is-empty'}" data-action="goToManualResults" data-league-id="${id}" data-focus-key="rec:${id}" title="Your record from the results you entered: tap to enter or fix a week" aria-label="${recordText ? `Record ${escapeHtml(recordText)}: enter or fix results` : 'Enter results'} for ${name}">${recordText ? escapeHtml(recordText) : 'Enter results'}<svg class="mls-direction-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>`
+            : '';
+        const facts = [manualRec || (recordText ? `<span class="mls-lc-record" title="Your record and place as of your last sync">${escapeHtml(recordText)}</span>` : ''),
             st.format ? `<span class="mls-lc-format" title="${escapeHtml(st.formatFull)}">${escapeHtml(st.format)}</span>` : '', syncNote]
             .filter(Boolean).join('<span class="mls-lc-sep" aria-hidden="true"> \u00b7 </span>');
         const meta = (facts ? `<span class="mls-lc-facts">${facts}</span>` : '')
@@ -188,7 +195,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
                     ${meta ? `<div class="mls-lc-meta">${meta}</div>` : ''}
                     </div>
                     ${reordering ? `<div class="mls-lc-controls">
-                        ${isOffSleeper(l) ? '' : `<button type="button" class="btn-sm btn-secondary mls-lc-paid${l.paid ? ' is-on' : ''}" data-focus-key="paid:${id}" data-action="toggleLeaguePaid" data-league-id="${id}" aria-pressed="${l.paid ? 'true' : 'false'}" aria-label="Paid league: ${name}" title="A league you pay for: This week splits your W-L paid and free">$ Paid</button>`}
+                        <button type="button" class="btn-sm btn-secondary mls-lc-paid${l.paid ? ' is-on' : ''}" data-focus-key="paid:${id}" data-action="toggleLeaguePaid" data-league-id="${id}" aria-pressed="${l.paid ? 'true' : 'false'}" aria-label="Paid league: ${name}" title="A league you pay for: This week splits your W-L paid and free">$ Paid</button>
                         ${hasCompetingSwitch(l) ? `<button type="button" class="btn-sm btn-secondary mls-lc-paid mls-lc-competing${l.powerCompeting ? ' is-on' : ''}" data-focus-key="comp:${id}" data-action="toggleLeagueCompeting" data-league-id="${id}" aria-pressed="${l.powerCompeting ? 'true' : 'false'}" aria-label="Competing this year: ${name}" title="I'm competing this year: on is Competing, off is Rebuilding (Power Rankings and the Scoreboard)">Competing</button>` : ''}
                         <button type="button" class="btn-sm btn-secondary mls-league-move-btn" data-focus-key="up:${id}" data-action="moveLeague" data-index="${index}" data-direction="-1" ${index === 0 ? 'disabled' : ''} aria-label="Move ${name} up">▲</button>
                         <button type="button" class="btn-sm btn-secondary mls-league-move-btn" data-focus-key="down:${id}" data-action="moveLeague" data-index="${index}" data-direction="1" ${index === n - 1 ? 'disabled' : ''} aria-label="Move ${name} down">▼</button>

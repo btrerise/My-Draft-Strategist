@@ -143,7 +143,8 @@ with `data-umami-event`; a card proposes them, nothing is built here):
    The most frequent event, so check the month's total in Umami a week after it ships, against the 100K.
 2. **`Tool`**, with `data-umami-event-tool` on each card's main button: `sync-all`, `optimize-all`, `optimize`,
    `waiver-top` / `waiver-auto` / `waiver-list` (the three mode buttons), `analyze-trade`, `find-trade-targets`,
-   `run-sim`, `export-recap`, `export-lineup`. Answers which cards are used, not just seen.
+   `run-sim`, `export-recap`, `export-lineup`; A3 adds the Dashboard's four ways to add a league: `sync-league`,
+   `create-manual`, `import-all`, `import-draft`; and Draft Strategist's `sync-draft`, `create-manual-draft`. Answers which cards are used, not just seen.
 3. **`Section`**, with `data-umami-event-section` on fold toggles that open a section (Player Scoreboard, Who to root
    for, MVPs & LVPs, Still in play, the Simulator, the Trade Finder) and, if option 1 or 2 is built, on its jump chips or
    secondary tabs. Answers which folded parts people open. An attribute counts every click, closing too; that's

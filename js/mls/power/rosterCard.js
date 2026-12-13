@@ -178,13 +178,13 @@ function suggestionHTML(s, league) {
     let text = `Suggested: <strong>${COMPETING_WORDS[s.verdict]}</strong>`;
     if (s.fromRoster) {
         return text + (league.record === undefined
-            ? ' &middot; from your roster; sync this league to add your record.'
+            ? (isManualLeague(league) ? ' &middot; from your roster; enter your results (Dashboard, Results) to add your record.' : ' &middot; from your roster; sync this league to add your record.')
             : ' &middot; from your roster (too early in the season for your record).');
     }
     const r = s.record;
     let rec = `${r.wins}&ndash;${r.losses}${r.ties ? `&ndash;${r.ties}` : ''}`;
     if (s.paRank) rec += ` with the ${s.paRank === 1 ? '' : `${ordinal(s.paRank)}-`}most points against`;
-    const facts = [rec, `${ordinal(s.pfRank)} in points for`];
+    const facts = [rec, s.pfRank ? `${ordinal(s.pfRank)} in points for` : ''].filter(Boolean);
     if (Number.isFinite(s.starterRank)) facts.push(`${ordinal(s.starterRank)} in Start`);
     return text + ` &middot; ${facts.join(', ')}.${s.reason ? ` ${escapeHtml(s.reason)}` : ''}`;
 }

@@ -12,7 +12,7 @@ import '../shared/api/sleeperStats.js';
 import './sim/stats.js';
 import './constants.js';
 import { State, redoLineupChange, undoLineupChange, updateLineupSetting } from './state.js';
-import './helpers.js';
+import { getActiveLeague } from './helpers.js';
 import { navigateFromDrawer, showTab, toggleDrawer, updateDrawerActiveState } from './nav.js';
 import { focusBadgeLegend, focusGuideSection, openBadgeLegendSheet } from './legend.js';
 import { exportMlsSettings, factoryReset, importMlsSettings } from './backup.js';
@@ -23,7 +23,7 @@ import { addEarlyTeam, dismissEarlySwaps, removeEarlyTeam, restoreEarlyTeam, set
 import { dismissByeCrunch, explainIrSlot, setByeCrunchOn, toggleLineupNeeds, toggleLockCountdown } from './lineup/gameInfo.js';
 import { activeOwnRankings, activePowerRankings, activeSeasonRankings, addAndSyncLeague, leagueQbMarketPricing, setQbMarketPrices, createManualLeague, cycleLeague, deleteLeagueManager, getLeagueRankings, getLeagueSeasonRankings, moveLeague, saveRequirements, setLeagueStyle, setLeagueType, switchActiveLeague, syncActiveLeague } from './leagues/sync.js';
 import './leagues/scoutResults.js';
-import { toggleSetupFold } from './leagues/setupFolds.js';
+import { openSetupFold, toggleSetupFold } from './leagues/setupFolds.js';
 import { checkForDraftStrategistHandoff, dismissDraftStrategistHandoff, importDraftStrategistRoster } from './leagues/handoff.js';
 import { addManualPlayer, deletePlayer } from './leagues/addPlayer.js';
 import { importAllSleeperLeagues } from './leagues/importAll.js';
@@ -54,13 +54,16 @@ import { addTradeNames, addTradePick, clearTradeSide, removeTradeNames, removeTr
 import { rememberFairChange, setFairBasis, takeFairUndo } from './trade/fairSection.js';
 import './render/rookies.js';
 import { loadRosterTab, setRosterPosFilter, setRosterSort } from './render/roster.js';
-import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLock, unlockAllPlayers } from './render/lineup.js';
+import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
 import { openLineupDetails } from './render/lineupDetails.js';
 import { openStatSheet } from './week/statSheet.js';
 import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, openLeagueLineup, optimizeAllLineups, renderSyncLogs, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
 import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert, setStarterAlertLead, toggleStaleRankingsAlert, toggleStarterAlerts } from './lineup/starterAlert.js';
+import { nextResult } from './leagues/manualRecord.js';
+import { renderManualResults, resultNow, setManualPlayoffStart, setManualResult } from './leagues/manualResults.js';
 import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, markActiveLeagueCard, renderLeagueCards, revealActiveLeagueCard, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
 import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisWeek, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
+import { leaveLineupWeek, lineupThisWeek, retryLineupWeek, stepLineupWeek } from './week/pastLineup.js';
 import { resetRecapLines, saveRecapLines } from './week/recapLines.js';
 import './shortcuts.js';
 import { computePositionalPower, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank } from './power/shared.js';
@@ -77,6 +80,7 @@ import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
 import { delegate } from '../shared/ui/delegate.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
+import { openRosterShare } from './render/rosterShare.js';
 import { countSupportRun, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 
@@ -90,7 +94,7 @@ export { activeOwnRankings, activePowerRankings, activeSeasonRankings, getLeague
 export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, lookupSimPlayer, markActiveLeagueCard, onScoutTabShown, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, refreshTopAvailable, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, reoptimizeProjectionlessLeagues, runMarketDisconnectAnalysis, runScout, showTab, switchActiveLeague, updateMarketMetaDisplay };
 // For the Playwright tests, which import this module (`import('/js/mls/main.js')` in the page returns
 // this same instance) instead of reading the functions off window.
-export { confirmRankingsPreview, createManualLeague, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, stepScoreboardWeek, openRankingSetLeagues, setWaiverCompare, setWaiverMode, setWaiverPos, setWaiverScope, toggleDrawer };
+export { confirmRankingsPreview, createManualLeague, leaveLineupWeek, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, stepScoreboardWeek, openRankingSetLeagues, setWaiverCompare, setWaiverMode, setWaiverPos, setWaiverScope, toggleDrawer };
 // The Trade Analyzer's picker, for tests (callApp) to set a whole trade at once.
 export { setTradePlayers };
 export { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert }; // init.js, and the tests (mls-starter-alert.spec.mjs)
@@ -125,6 +129,7 @@ const clickActions = {
     toggleDrawer() { toggleDrawer(); },
     // "Share this site" (drawer), "Share with your league" (Guide note, Dashboard foot): improvements K2
     shareSite() { shareSite(this.dataset.share); },
+    shareRoster() { openRosterShare(this); },
     // The Final-week ask's buttons (improvements K4)
     supportAskLater() { supportAskLater(); },
     supportAskChipped() { supportAskChipped(); },
@@ -156,7 +161,14 @@ const clickActions = {
     syncAllLeagues() { syncAllLeagues(this); },
     optimizeAllLineups() { optimizeAllLineups(this); },
     // The "lineups need you" to-dos (improvements S11): the strip under those two buttons and each league card's.
-    openLeagueLineup() { openLeagueLineup(this.dataset.leagueId); },
+    // A past week's tile (improvements S41) carries its week: the Lineup tab opens on that week, read-only.
+    openLeagueLineup() { openLeagueLineup(this.dataset.leagueId, this.dataset.week ? Number(this.dataset.week) : null); },
+    // The Lineup tab's week (week/pastLineup.js, improvements S41)
+    stepLineupWeek() { stepLineupWeek(Number(this.dataset.step)); },
+    lineupThisWeek() { lineupThisWeek(); },
+    retryLineupWeek() { retryLineupWeek(); },
+    // The gear by "Optimal Lineup" (S41 round 5): Lineup settings, under the buttons.
+    toggleLineupSettings() { toggleLineupSettings(); },
     findLeaguePlayers() { findLeaguePlayers(this.dataset.leagueId, this.dataset.pos, this.dataset.week || null); },
     // Bye Crunch (improvements S52 round 7): Top Available's Show all, and Got it on a week's note.
     clearTopAvailableWeek() { clearTopAvailableWeek(); },
@@ -188,6 +200,36 @@ const clickActions = {
     toggleLeagueReorder() { toggleLeagueReorder(); },
     // Edit mode's Paid switch, and the Scoreboard tab (week/thisWeek.js, improvements S21)
     setLeaguePaid() { toggleLeaguePaid(this.dataset.leagueId); },
+    // A manual league's results (improvements S60): the Setup tab's grid cycles a week; the Scoreboard's Won / Lost / Tied
+    // sets this week's (tapping the one that's on clears it).
+    cycleManualResult() {
+        const l = getActiveLeague(), wk = Number(this.dataset.week);
+        if (setManualResult(l, wk, nextResult(resultNow(l, wk)) || null)) afterManualResult(l);
+    },
+    // The card's record (or "Enter results") and the Scoreboard tile's "Past weeks" (S60 round 2): the Results grid,
+    // in the Requirements card (opened if folded), scrolled to, focus on this week's cell (or week 1).
+    goToManualResults() {
+        const id = this.dataset.leagueId;
+        if (id && id !== State.activeLeagueId) switchActiveLeague(id);
+        openSetupFold('reqs');
+        renderManualResults(getActiveLeague());
+        showTab('setup').then(() => setTimeout(() => {
+            const wrap = document.getElementById('manualResultsWrap');
+            if (!wrap || wrap.hidden) return;
+            const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            wrap.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+            const wk = Math.min(Math.max(Number(State.currentNflWeek) || 1, 1), 18);
+            (wrap.querySelector(`[data-week="${wk}"]`) || wrap.querySelector('[data-week]'))?.focus({ preventScroll: true });
+        }, 60));
+    },
+    setManualResult() {
+        const l = (State.leagues || []).find(x => x.leagueId === this.dataset.leagueId), wk = Number(this.dataset.week);
+        const r = this.dataset.result;
+        if (!setManualResult(l, wk, resultNow(l, wk) === r ? null : r)) return;
+        afterManualResult(l);
+        // The tile is drawn again: keep focus on the same button.
+        document.querySelector(`#thisWeekCard [data-action="setManualResult"][data-league-id="${CSS.escape(l.leagueId)}"][data-result="${r}"]`)?.focus({ preventScroll: true });
+    },
     toggleLeaguePaid() { toggleLeaguePaid(this.dataset.leagueId); },
     refreshThisWeek() { refreshThisWeek({ force: true }); },
     // The Scoreboard's ‹ › (improvements S28)
@@ -355,6 +397,13 @@ const clickActions = {
     confirmRankingsPreview() { confirmRankingsPreview(); },
 };
 
+// Everything that shows a manual league's record: the Setup grid, the Dashboard card, the Scoreboard (S60).
+function afterManualResult(league) {
+    if (league === getActiveLeague()) renderManualResults(league);
+    renderLeagueCards();
+    renderThisWeek();
+}
+
 const changeActions = {
     // The drop-down already shows the new league; put the old one back (switchActiveLeague sets the new one again and
     // rolls the header's name from the old league's, improvements F22).
@@ -363,6 +412,7 @@ const changeActions = {
     onSeasonSetChange() { onSeasonSetChange(this); },
     setLeagueStyle() { setLeagueStyle(this.value); },
     setLeagueType() { setLeagueType(this.value); },
+    setManualPlayoffStart() { const l = getActiveLeague(); if (setManualPlayoffStart(l, this.value)) afterManualResult(l); },
     toggleUploadMode() { toggleUploadMode(this.dataset.type); },
     togglePosInput() { togglePosInput(this.dataset.type, this.dataset.pos); },
     updateMarketSetting() { updateMarketSetting(this.dataset.setting, this.value); },

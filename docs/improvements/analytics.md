@@ -68,6 +68,10 @@ What it can't do: it isn't Cloudflare (one more account), and its idea of "the s
   (`cloud.umami.is`, `gateway.umami.is`) and for anything that isn't a GET. Offline, the script simply fails to load:
   nothing is shown and nothing logged by the app (the browser notes the failed request itself, as it does for Ko-fi's
   image). The pages have no Content-Security-Policy, so nothing else needs allowing.
+- Owner-device fallback (A3): typing `BTrerise` in a Sleeper Username field (or Draft Strategist's remembered username
+  being it) sets the same opt-out; only a SHA-256 of the name is in `analytics.js`. The script tag carries
+  `data-before-send="__mdsUmamiBeforeSend"`, which cancels every send while the opt-out is set, so it works on the
+  current page too.
 - Opt-out: `?nocount=1` on any page sets `shared_analytics_optout` = `'1'` (`KEYS.shared.analyticsOptOut`) and shows a
   toast; `?nocount=0` removes it and says so. The parameter is then taken out of the address bar. The key is
   site-wide (`shared_`, like the other keys both apps use), so it's in **neither app's Backup** (a restore doesn't

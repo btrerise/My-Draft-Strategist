@@ -133,6 +133,14 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4b | LOG.md | Q4b — Simulator: a Questionable player counts at about 71% to play
 - F24 | LOG.md | F24 — A Lineup Strategist page left open moves to the new NFL week
 - F33 | LOG.md | F33 — Who to drop: players your rankings leave out come first
+- A3 | LOG.md | A3 — Umami: Tool events on the Dashboard's four ways to add a league
+- W6 | LOG.md | W6 — CI: four parallel shards, and the starter-alert reload race pinned by a test
+- Q2 | LOG.md | Q2 — Research: are API calls as efficient as they can be?
+- Q4f | LOG.md | Q4f — Simulator: player ranges as the 16th–84th percentiles
+- S41 | LOG.md | S41 — The Lineup tab for a past week (read-only)
+- S39 | LOG.md | S39 — Share your whole roster
+- U3 | LOG.md | U3 — Research: a player card (tap a name for stats)
+- S60 | LOG.md | S60 — Manual leagues: a W-L tracker
 - Q1 | LOG.md | Q1 — Research: kickoff times without ESPN
 
 ## F23 — The flash when tapping things on phones
@@ -2133,6 +2141,259 @@ one; Auto-Find's candidate at that position is him too. No screenshot changes. C
 
 **Left over.** A player with no NFL team keeps his old scoring; not lifted. Possible card: Best Available names the same
 player as Drop 1 (needs `dropPicksFor` to score any league from its own sets, not just the active one).
+
+## A3 — Umami: Tool events on the Dashboard's four ways to add a league
+
+**What changed.** `lineup/index.html`: `data-umami-event="Tool"` with `data-umami-event-tool` = `sync-league` (Sync
+Sleeper, `#mainSyncBtn`), `create-manual` (Create Manual), `import-all` (`#importAllLeaguesBtn`) and `import-draft`
+(the hand-off banner's Import as New League). Static, no other attribute. Spec: the four names in the Lineup test, plus
+a test that after a sync no Umami attribute value contains the fixture's username, league IDs or league name and the
+Username and League ID inputs carry none. `organization.md`'s `Tool` list and the README's privacy line name them
+(A2's list above: sync-all, optimize-all, ... export-lineup now also has these four). The Guides' "main buttons (such as
+Sync, Optimize or Export)" already covers them, so no Guide or CHANGELOG change. `CACHE_NAME` 2.10.63.
+
+**Privacy check** (grep of both apps and T-Score). Every property sent: `Tab`: `tab` (fixed names), `where`
+(drawer/rail); `Tool`: `tool` (fixed names); `Section`: `section` (fixed names); `Ko-fi`, `Share`, `Maybe later`,
+`Chipped in`: `where` (header/drawer/guide/foot, or `ask-final`/`thanks`, from a two-value literal in `supportAsk.js`);
+`umami.track('Ask shown', {where})` the same; `Shared link opened`: `page` = `location.pathname` (`/`, `/lineup/`,
+`/t-score/`). None is built from a variable that can hold a username, league ID or league name. The Username and League
+ID inputs have no Umami attribute (tested). Recorded URLs: `analytics.js` sets `data-exclude-search` and
+`data-exclude-hash`, and the apps keep neither in the address (hash is only a tab id or Guide section). Nothing to fix.
+
+**Draft Strategist (owner, follow-up).** `index.html`: Sync Sleeper Draft = `sync-draft`, Create Manual Draft =
+`create-manual-draft` (MDS has no import-all; Send to Lineup Strategist and Import Backup left untagged). `CACHE_NAME` 2.10.64.
+
+**User-visible.** None on screen; Umami now shows how people add leagues and drafts.
+
+**Owner-device fallback (owner, follow-up).** `js/shared/analytics.js`: when the Username field changes to `BTrerise`
+(compared by SHA-256 of the lowercased name; the name isn't in the source) or Draft Strategist's remembered username is it,
+the device gets the existing "Don't count this device" opt-out and a toast. Umami's `data-before-send` hook
+(`__mdsUmamiBeforeSend`) also makes any opt-out stop events at once on the current page. No Guide change: other visitors
+never see it. Tests: `analytics.test.mjs`, `analytics.spec.mjs`. `CACHE_NAME` 2.10.65. Not covered: Lineup Strategist
+devices that synced before this shipped and never retype the name (open the field once, or use `?nocount=1`).
+
+**CI flake fixed.** `mls-starter-alert.spec` ("not again after a reload") failed on CI and on main about 1 run in 6:
+the check could run before Sleeper's NFL week loaded, saving "already alerted" under `null-null`, so the same alert came
+twice after a reload. `runStarterAlertCheck` (`starterAlert.js`) now waits for the week (the planner retries in a minute);
+the spec passed 144/144 over 12 repeats. `CACHE_NAME` 2.10.66.
+
+**Left over.** Screenshots unchanged. Full suite run before the PR: only the
+4 `visual.spec.mjs` cloud-font failures (CI re-checks).
+
+## W6 — CI: four parallel shards, and the starter-alert reload race pinned by a test
+
+**Owner's decisions (2026-12-12).** 4 shards (offered 3, 4 or 5; 3 would land right at 12 minutes with no room). The
+required status keeps its name, `check`, as a final job that waits for the shards, so branch protection is unchanged.
+
+**CI (`.github/workflows/check.yml`).** Three jobs: `changes` (W1's docs-only test, moved as is), `playwright` (matrix
+of 4, `--shard=N/4`, `fail-fast: false`; shard 1 also runs check-precache and `node --test`; each uploads
+`playwright-results-shard-N` on failure; 25-minute limit) and `check` (`if: always()`; passes when every shard passed,
+or when the pull request is docs-only and the shards were skipped; fails if `changes` failed). `update-screenshots.yml`
+is separate and unchanged. Layout described in docs/TESTING.md, "The checks".
+
+**Measured** (main's push run of 2026-12-11, list reporter's times): 1,509 tests, 61 test-minutes, 30.7 minutes on one
+job's 2 workers (job ~32 min). No single spec dominates (the slowest, `mls-lineup-needs`, is 2.1 test-minutes).
+Shards as `--list --shard` splits them: 8.6, 7.7, 7.6 and 6.3 minutes of tests, plus about 1 minute of setup each, so
+about 10 minutes expected. **Real:** the pull request's checks took **11 m 48 s** (slowest shard about 11.5 min),
+down from about 32.
+
+**Starter-alert flake.** Already fixed on main by A3 (`runStarterAlertCheck` waits for the NFL week). Cause: after a
+reload the kickoffs come back from storage (F29) before Sleeper's week, so the check on load could run with no week and
+save "already named" under `null-null`; the test's next check then named the same problems again. It didn't reproduce
+here at random (50/50 with and without A3's guard), so a new test pins it: "not again after a reload whose check runs
+before the NFL week has loaded" holds `/v1/state/nfl` until the load check is done. Without A3's guard it fails 6/6,
+with exactly the old symptom; with it, it and the original test passed 100/100 (`--repeat-each=25`, 4 workers).
+
+**Docs.** TESTING.md: CI layout, the artifact download pattern, both follow-ups (flaky test, CI time) and the stale
+"Settings page" wish (S45 built it) removed. No app file changed, so no `CACHE_NAME` bump (as W1 to W3).
+
+**Left over.** If a shard creeps well past 12 minutes later on, add a fifth.
+
+## Q2 — Research: are API calls as efficient as they can be?
+
+**Asked:** every network call the three pages make, when and how often, and what's duplicated, sequential, uncached or
+fetched more often than it changes (F25 / F26 had done Sync All). Research only: no app code changed.
+
+**Where:** [`network.md`](network.md): the call table (endpoint, who asks, count per step, size, where it's kept, how
+fresh it needs to be), what's wasted, and six proposed cards ranked by saving for effort. New opt-in tool
+`tests/tools/network.tool.mjs` (`cd tests && npm run network`, TESTING.md's opt-in tools): every request per step on
+the fixtures, with the module that asked; output in `tests/tools/.network/` (git-ignored).
+
+**Main findings:** Draft Strategist's live sync asks for the pick list every 3 s with no pause when hidden, no stop when
+the draft completes and no in-flight guard (1,200 requests an hour). Finished weeks are fetched again every visit: the
+Roster tab's past trade asks for every week's transactions (14 at week 14), the load asks for last week's for every
+league (20 of 40 with 20 leagues), playoff odds and the season view re-fetch finished matchups. This week's projections
+come down up to six times a visit (four modules, each its own copy). The service worker revalidates every site file on
+every load (165 on `/lineup/`, each a 304). PapaParse comes from cdnjs, outside the service worker.
+
+**Proposed cards (in network.md's order):** live-sync limits; finished weeks in IndexedDB; one shared projections copy;
+cache-first for precached files; self-hosted PapaParse; T-Score sheets refetch window (asks the owner: T3 chose every
+visit).
+
+**Left over:** sizes for Sleeper's league endpoints, projections, MathJax and the proxies weren't measured (this
+container's network policy refuses those hosts); F26's curl numbers are used where it took them. No served app file
+changed, so no `CACHE_NAME` bump (as W1 to W3, W6).
+
+## Q4f — Simulator: player ranges as the 16th–84th percentiles
+
+From the owner during Q4a ("Left over: New card"). Builds on Q4a (merged).
+
+**Where ranges show.** Only two places: the Simulator's starter rows (both teams) and Look Up a Specific Player, both
+reading `floor`/`ceiling` from `getPlayerVarianceProfile`. No team point range shows anywhere (the Simulator shows win
+chances; the Final Window's low/high are the 10th/90th percentiles of matchups won, already from the runs).
+
+**Owner's decisions (2026-12-12).** 16th–84th (over 10th–90th). Team totals left as they are (nothing to change). Mid-game:
+the low end is his 16th percentile, so it can sit a little above his points so far (never under); this supersedes
+S21's "the range starts exactly at his points so far".
+
+**What changed.** `sim/stats.js` `playerRange(profile)` beside `scoreQuantile`: the `RANGE_LOW` / `RANGE_HIGH`
+quantiles (P(Z ≤ −1) and 1 − that, so a normal curve gives exactly mean ± spread) of `scoreShape`, closed form.
+`getPlayerVarianceProfile` uses it for `floor`/`ceiling`, normal and mid-game alike (mid-game: the curve of his final
+score with `floorAt` his points so far, so the low end can sit above what he has, never under). The normal fallback
+(mean at or under the floor) stays symmetric; a fixed score is its own range. Simulator "i" tooltip: "Each player's
+range is where 2 weeks in 3 land" (trimmed to stay at 40 words, F19).
+
+**User-visible.** Ranges move inward by a few tenths at each end (15 ± 6: 9–21 → 9.31–20.57; median week 14.5, so the
+range reaches further above it than below). A player clipped hard at 0 loses more off the top (5.75 ± 9.81: 0–15.56 →
+0–14.85). A mid-game player's range no longer always starts at his points so far (S21) when little of his game is left.
+Win chances, Boom/Bust and everything else unchanged. Screenshots unchanged (no fixture shows a Simulator run).
+
+**Tests.** `scoreShape.test.mjs` `playerRange` (normal symmetric, within Monte Carlo error of simulated percentiles,
+the mid-game floor); `statsEngine.test.mjs` pins and exports; `mls-sim.spec.mjs` range text (old values in a comment).
+
+**Left over.** The Guide's Simulator step doesn't say what the range is (left alone to keep its screenshots identical).
+
+## S41 — The Lineup tab for a past week (read-only)
+
+Branch `claude/project-thread-iqr9o5`, from main at 22c9ee4. `CACHE_NAME` v2.10.74.
+
+**User-visible effect.** Past weeks' Scoreboard tiles (and Biggest win / Worst loss) open that league's Lineup tab for
+that week: "‹ Week 6 · final ›", "Back to week 14", the result, "Best possible: 132.0 · 14.0 left on the bench", then
+Starters (Sleeper's slots, points, box score) and Bench, 720px wide at most, read-only. "‹ Last week" in this week's
+strip (Sleeper leagues, from week 2) gets there too. Leaving the tab or "Back" returns to this week.
+
+**Owner's decisions.** Sleeper's lineup with points, no optimizer comparison. Round 4 (my user pass, all five picked): a
+text link, not a bare ‹ beside the strip; 720px; "As Sleeper had it · read-only"; Best possible; "—" for an unknown
+empty slot. Round 5 (scope he added: only his QB showed on opening the tab): the folded Weekly card is one 48px line,
+Lineup settings open from a gear (`toggleLineupSettings`), "Matches Sleeper" moved into the needs box's title, phones
+show Copy/PNG as icons; first row 586px → 485px at 375px. Rounds 6–8: the link sits inside the strip's frame at the
+start of its last line (left: where people look to go back, clear of the Scoreboard chevron), the status / who's-left
+line right-aligned; "✓ Matches Sleeper" is a second line under the needs title, chevron centered at the right.
+
+**Where.** `js/mls/week/pastLineup.js` (new). `week/thisWeek.js`: `loadLeagueWeek` (the Scoreboard's `otherWeeks` cache,
+else one league's matchups) and `pastWeekModel` (from `leagueResult`; Best possible is `bestBallLineup` in the
+league's slots); `renderMatchupStrip` syncs the link (the tab can draw before Sleeper's week is known). Strip layout:
+`.mls-lineup-weekbar` (link absolute), `.mls-strip-room` and `:has()` rules pick the line that makes room. No new key.
+
+**Auto-subs (F32 leftover).** A past week's named sub shows AUTO-SUB and counts as on the Scoreboard. **This week's
+row** still shows Sleeper's 0.0; counting it once he's ruled out is S32's area.
+
+**Tests.** `tests/mls-past-lineup.spec.mjs`; `mls-this-week` (past tiles are buttons); kickoff specs use the gear.
+
+**Screenshots** re-taken on CI in 87cfbf8 (main and branch rendered here; the other 45 match): `mls-league-lineup.png` (both
+widths), `desktop/mls-league-guide-part1-3`, `phone/mls-league-guide-part1-5` (the Guide's Scoreboard line).
+
+**Left over.** This week's auto-sub row. The Scoreboard resets to this week when a tile opens the Lineup tab (S28).
+
+## S39 — Share your whole roster
+
+From the owner, 2026-11-08: share a whole roster for trade talk and league chats (open follow-up "An Export for the
+Roster tab" in `docs/TESTING.md`, removed).
+
+**User-visible.** Roster tab: a **Share roster** button left of "Badges" (hidden with no roster). It opens the shared
+sheet, which draws the image straight away and shows it, with **Share image** and **Share text**. Image: a 480px card like
+Export Lineup's (M17's same-on-every-device options), league name and count, a "QB · 1" divider per position (QB, RB, WR,
+TE, K, DEF, then others), each player with position badge, name, injury, IR and TAXI badges, team and bye. Text: one line
+per player, `Justin Jefferson, MIN, bye 6, Q` (then IR or taxi). Within a position: your ROS order, else by name.
+
+**Owner's choices (2026-12-12, all as suggested).** (1) Positions with team, bye and injury, taxi and IR marked; your
+ranks off by default, a "Show my ranks" switch (only with ROS rankings loaded) adds position rank and tier (`WR2 T1`,
+`UR`). (2) The Export Lineup look, with a footer (owner, later the same day): the logo, "My Lineup Strategist" and
+mydraftstrategist.com/lineup on the image, and "Shared from My Lineup Strategist: <link with ?ref=share>" ending the text.
+html2canvas 1.4.1 drops an SVG `<img>`, so the logo is turned into a PNG before drawing.
+**Round 2 (owner picked 3 of 4 suggestions):** the league's format under its name on the image and in the text's first line
+("Fixture League (Redraft 1QB PPR)"); a sentence in the Guide's step 11, Exporting & Sharing; space above the preview.
+Not picked: player ages in dynasty leagues (would need sync to store age). (3) Your roster only: other teams' players have no team or injury
+stored (sync keeps only `globalRosterMap` / `globalPosMap`), so "their roster" from Power Rankings is a follow-up card.
+
+**How.** `js/mls/render/rosterShare.js`. K5 isn't merged, so the file share is here: the sheet draws first, then
+`navigator.share({ files })` runs inside the tap; without `canShare({ files })` it saves the PNG ("Save image"); text
+uses `navigator.share({ text })`, else the clipboard ("Copy text", "Copied!" flashed on the button, since toasts wait
+for the sheet to close). The sheet's buttons get their own listeners (outside `delegate()`'s containers, as the Drop
+sheet). Umami: `Share` with where=roster on the button. If html2canvas can't load, the sheet says so and text still works.
+**M9** (Share split button) isn't merged: when it is, make Share roster one of its items.
+
+**Tests.** `tests/mls-share-roster.spec.mjs`: the fixture's text, the image drawn (960px wide), the file and the text
+shared with `navigator.share` stubbed, save and copy with it absent, ranks switch, drawing failure, no button without a
+roster.
+
+**Screenshots** re-taken on CI in 10b8077: `mls-league-roster.png` both widths (the button makes the link row 12px taller);
+`desktop/mls-league-guide-part2.png`, `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png`,
+`phone/mls-league-guide-part5.png` (the Guide's new sentence).
+
+The button is 40px tall so its 48px tap area stays clear of Sync above (`touch-targets.spec.mjs`).
+
+**Left over.** Another team's roster from Power Rankings (needs their players' team and injury at sync).
+
+## U3 — Research: a player card (tap a name for stats)
+
+From the owner, 2026-11-08: tap a player's name for a card with his stats. Research only; no app code.
+
+**Where.** [`player-card.md`](player-card.md): mock-up (`player-card/card-375.png`, `card-375-full.png`, `card-1280.png`,
+fixture Ja'Marr Chase in the real sheet), every field's source, cost, freshness and terms, every place a name shows,
+Draft Strategist's needs, and a three-phase plan.
+
+**Findings (checked live 2026-12-13).**
+- Sleeper's per-player endpoint `api.sleeper.com/stats/nfl/player/<id>?season=<y>&grouping=week` returns his whole
+  season by week (opponent, date, snaps, every stat key) in 12 KB, 2.6 KB gzipped, any origin. It replaces S57's planned
+  17 x 500 KB season log; no Pages Function needed.
+- League points for any week: Sleeper's stat keys match `scoring_settings`; S37's `scoreLine` scores them. Default PPR on
+  week 13's raw stats matched `pts_ppr` for 256 of 256 offensive players, so S57's "standard scoring" fallback can go.
+- ESPN athlete JSON works but Disney's terms bar it, and many Sleeper players have no `espn_id`. Rejected.
+- Sleeper's injury notes are one-word labels and `practice_participation` is almost never set; there's no news endpoint.
+
+**Cards** (U3a–U3c): P1 the card from data the app has, folding in S32's details and S57's stat sheet
+(~15k); P2 game log, bars, season totals, league points (~12k); P3 Draft Strategist's card (~10k).
+
+**Owner's decisions.** 2026-12-12: all three phases go on the runbook, P1 first (as recommended). On the runbook as U3a, U3b and U3c (phase 14).
+
+## S60 — Manual leagues: a W-L tracker
+
+**Owner's ask (2026-12-11):** "W-L Tracker for Manual Leagues."
+
+**Owner's decisions (2026-12-12, all six as recommended, from 375px sketches):** (1) enter this week's result on the
+Scoreboard once the week is Final (Won / Lost / Tied), and any week in a Results grid on the Dashboard under League type;
+(2) the result alone, no points or opponent; (3) the record alone, no typed place; (4) a "Playoffs from" pick (week 15 by
+default, or None), playoff weeks dashed and not counted; (5) the record counts everywhere a Sleeper league's does;
+(6) manual leagues get $ Paid (Edit and Settings) so the paid / free split counts them.
+
+**What changed.** `league.manualResults = { season: { week: 'W'|'L'|'T' } }` and `league.playoffWeekStart` on the league
+object (no new key; Backup carries `mls_leagues`). `league.record` is worked out from them in `seasonRecord`'s shape with
+`manual: true` and null points and standings, so the readers work unchanged; it's recomputed before each draw (card,
+Roster tab, Scoreboard), so another season's or a stale one never shows. Pure rules in `js/mls/leagues/manualRecord.js`
+(unit-testable), saving and the grid in `manualResults.js`. Scoreboard (`thisWeek.js`): `buildModel` adds `manual` /
+`entered`; entered results count in `summarize` as decided matchups (and the paid / format / direction splits); a
+`manualTileHTML` tile after the Sleeper ones; before Final the old note says to come back then. Roster tab: no PF / PA
+for a manual record. Competing suggestion (`competingSuggestion`): a manual record has no points for, so the record alone
+moves it one step (winning stands in for "winning and PF top half"); the wording leaves out the PF rank. Guide step 1's
+Manual Leagues line names Results.
+
+**Round 2 (owner's user pass, picked 1–4):** a manual league's card always has its record as a link to Results ("Enter
+results" before any); the Scoreboard tile has "Past weeks"; both open the folded Requirements card (`openSetupFold`),
+scroll to the grid and focus this week's cell. The grid is nine across from 840px, and weeks after this one are dimmed.
+Not picked: a W / L / T picker instead of the tap cycle.
+
+**Tests.** `tests/unit/manualRecord.test.mjs` (a tie, a missing week, playoff weeks, seasons, the tap cycle, Competing);
+`tests/mls-manual-record.spec.mjs` (the grid's three results on the card and Roster tab, playoff weeks, reload; the
+Scoreboard's tile before and after Final, Record, paid split, clearing, Past weeks; the links and the folded card,
+dimmed weeks, nine across; Backup round trip). `mls-league-record.spec`, `mls-league-cards.spec`: a manual card now reads "Enter results".
+
+**Screenshots (CI re-takes them at PR time).** `desktop/mls-league-guide-part1..3.png`, `phone/mls-league-guide-part1..5.png`:
+the Guide's Manual Leagues line grows by a sentence, which moves everything below it. Nothing else changes (main and this
+branch compared in one container); the Results grid and the Scoreboard tile only show for manual leagues.
+
+**Left over.** A manual-only user (no Sleeper league) still gets "Sync a Sleeper league" on the Scoreboard, so enters
+results in the grid only. The Export Recap image counts entered results in its Record but has no tile for them.
 
 ## Q1 — Research: kickoff times without ESPN
 

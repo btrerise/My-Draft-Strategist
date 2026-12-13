@@ -18,9 +18,9 @@ const close = (actual, expected, eps = 1e-9) =>
 describe('exports', () => {
     test('public surface is unchanged', () => {
         assert.deepEqual(Object.keys(stats).sort(), [
-            'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
-            'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'playChance', 'scoreCDF',
-            'scoreQuantile', 'scoreShape', 'standardNormalCDF'
+            'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'RANGE_HIGH', 'RANGE_LOW', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
+            'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'playChance',
+            'playerRange', 'scoreCDF', 'scoreQuantile', 'scoreShape', 'standardNormalCDF'
         ]);
         assert.equal(MIN_RELIABLE_GAMES, 3);
     });
@@ -64,25 +64,26 @@ describe('standardNormalCDF (A&S 7.1.26 erf approximation)', () => {
 });
 
 describe('getPlayerVarianceProfile', () => {
+    // floor / ceiling are the 16th and 84th percentiles of his skewed curve (Q4f; before: mean ± spread, e.g. 9-21 for 15 ± 6).
     test('full sample: historical mean and sample stdDev, rounded to 2 dp', () => {
         assert.deepEqual(getPlayerVarianceProfile([14.2, 8.5, 22.1]), {
-            mean: 14.93, stdDev: 6.83, floor: 8.1, ceiling: 21.76,
+            mean: 14.93, stdDev: 6.83, floor: 8.46, ceiling: 21.27,
             gamesPlayed: 3, usedFallback: false, usingProjection: false, isActual: false
         });
     });
     test('fewer than MIN_RELIABLE_GAMES: stdDev floors at 40% of the mean', () => {
         assert.deepEqual(getPlayerVarianceProfile([12]), {
-            mean: 12, stdDev: 4.8, floor: 7.2, ceiling: 16.8,
+            mean: 12, stdDev: 4.8, floor: 7.45, ceiling: 16.45,
             gamesPlayed: 1, usedFallback: true, usingProjection: false, isActual: false
         });
     });
     test('projectedMean replaces the historical mean; fallback CV uses the projected mean', () => {
         assert.deepEqual(getPlayerVarianceProfile([12], { projectedMean: 15 }), {
-            mean: 15, stdDev: 6, floor: 9, ceiling: 21,
+            mean: 15, stdDev: 6, floor: 9.31, ceiling: 20.57,
             gamesPlayed: 1, usedFallback: true, usingProjection: true, isActual: false
         });
         assert.deepEqual(getPlayerVarianceProfile([], { projectedMean: 15 }), {
-            mean: 15, stdDev: 6, floor: 9, ceiling: 21,
+            mean: 15, stdDev: 6, floor: 9.31, ceiling: 20.57,
             gamesPlayed: 0, usedFallback: true, usingProjection: true, isActual: false
         });
     });
@@ -102,9 +103,9 @@ describe('getPlayerVarianceProfile', () => {
         });
         assert.equal(getPlayerVarianceProfile(null, { actualScore: 0 }).isActual, true);
     });
-    test('floor is clamped at 0 but ceiling is not', () => {
+    test('floor is clamped at 0 (the clip at 0 pulls the 84th percentile in too)', () => {
         assert.deepEqual(getPlayerVarianceProfile([4, -2, 20, 1]), {
-            mean: 5.75, stdDev: 9.81, floor: 0, ceiling: 15.56,
+            mean: 5.75, stdDev: 9.81, floor: 0, ceiling: 14.85,
             gamesPlayed: 4, usedFallback: false, usingProjection: false, isActual: false
         });
     });

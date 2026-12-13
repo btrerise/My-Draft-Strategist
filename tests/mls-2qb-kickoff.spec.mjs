@@ -100,7 +100,7 @@ test.describe('FLEX Kickoff Optimization in a 2-QB league (F17)', () => {
     test('with the toggle off, the QB slots follow the rank-based fill', async ({ page }) => {
         const state = await setUp(page);
         // In Lineup settings, folded by default (improvements S31).
-        await page.locator('#lineupSettings > summary').click();
+        await page.locator('#lineupSettingsBtn').click();
         await page.locator('#flexKickoffOptimizationToggle').uncheck();
         await callApp(page, 'optimizeLineup', true);
         expect((await starterRows(page)).slice(0, 2)).toEqual(['QB Josh Allen', 'QB Jalen Hurts']);

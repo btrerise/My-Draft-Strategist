@@ -139,6 +139,24 @@ export function scoreQuantile(shape, u) {
     return (lo + hi) / 2;
 }
 
+// --- A PLAYER'S RANGE (improvements Q4f) ---
+// The range the Simulator shows for a player (his rows, Look Up a Specific Player) is the middle two-thirds of the
+// curve he's drawn from: the 16th to 84th percentiles of scoreShape, so 2 weeks in 3 land in it. On a normal curve
+// that is exactly his mean plus and minus one spread (RANGE_LOW is P(Z <= -1)), the range shown before Q4a skewed the
+// draws; on the skewed curve it sits a little lower and reaches a little further up, as the draws do. Owner's choice
+// (2026-12-12): 16th-84th over 10th-90th. Closed form from the same parameters, not from the runs, so the rows match
+// before the run finishes. A player on the normal fallback (a mean at or under his floor) keeps a symmetric range, and
+// nobody's low end goes under his floor (0, or his points so far while his game is on).
+export const RANGE_LOW = standardNormalCDF(-1);
+export const RANGE_HIGH = 1 - RANGE_LOW;
+
+/** profile: { mean, stdDev, floorAt? } -> { floor, ceiling }: his 16th and 84th percentiles, to 2 decimals. */
+export function playerRange(profile) {
+    const shape = scoreShape(profile);
+    const r2 = (x) => Number(x.toFixed(2));
+    return { floor: r2(scoreQuantile(shape, RANGE_LOW)), ceiling: r2(scoreQuantile(shape, RANGE_HIGH)) };
+}
+
 // Absolute, position-specific point thresholds for Boom/Bust, matching a commonly-used FF
 // boom/bust framework rather than a threshold derived from each player's own average. This
 // means "boom" is the same real accomplishment (e.g. 20+ points from a WR) whether it's your
@@ -469,9 +487,9 @@ export const getPlayerVarianceProfile = (weeklyScores, options = {}) => {
         return {
             mean: Number((actualScore + restMean).toFixed(2)),
             stdDev: Number(restSd.toFixed(2)),
-            // The range starts at what he has (a floor above it read oddly: "4.05-6.31 (3.9 so far)").
-            floor: Number(actualScore.toFixed(2)),
-            ceiling: Number((actualScore + restMean + restSd).toFixed(2)),
+            // The 16th to 84th percentiles of his final score (Q4f), never under what he has (S21 started the range at
+            // his points so far; the floor in scoreShape keeps that guarantee).
+            ...playerRange({ mean: actualScore + restMean, stdDev: restSd, floorAt: actualScore }),
             floorAt: actualScore,
             gamesPlayed: full.gamesPlayed,
             usedFallback: full.usedFallback,
@@ -515,9 +533,8 @@ export const getPlayerVarianceProfile = (weeklyScores, options = {}) => {
     return {
         mean: Number(mean.toFixed(2)),
         stdDev: Number(stdDev.toFixed(2)),
-        // Floor shouldn't dip below zero in standard formats
-        floor: Number(Math.max(0, mean - stdDev).toFixed(2)),
-        ceiling: Number((mean + stdDev).toFixed(2)),
+        // The 16th to 84th percentiles of the curve he's drawn from (Q4f), never below zero.
+        ...playerRange({ mean, stdDev }),
         gamesPlayed,
         usedFallback,
         usingProjection,

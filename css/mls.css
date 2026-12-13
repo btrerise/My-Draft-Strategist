@@ -81,6 +81,15 @@
 .lineup-needs-title > .mls-change-chevron { flex-shrink: 0; color: var(--text-muted); }
 .lineup-needs-title > svg { flex-shrink: 0; color: var(--text-muted); }
 .lineup-needs-box.has-problems .lineup-needs-title > svg { color: #f59e0b; }
+/* "Matches Sleeper" in the title button (S41 round 5; it was a green line of its own under the box): on a second line
+   under the title (round 7, owner: not squeezing the title into two lines), the chevron centered at the right. */
+.lineup-needs-title:has(> .lineup-needs-match) { display: grid; grid-template-columns: auto 1fr auto; column-gap: 6px; row-gap: 2px; }
+.lineup-needs-title:has(> .lineup-needs-match) > svg:first-child { grid-row: 1; grid-column: 1; }
+.lineup-needs-title:has(> .lineup-needs-match) > span:not(.lineup-needs-match) { grid-row: 1; grid-column: 2; }
+.lineup-needs-title > .lineup-needs-match { grid-row: 2; grid-column: 2; display: inline-flex; align-items: center; gap: 4px; justify-self: start; color: var(--primary-green); font-size: 0.8rem; }
+.lineup-needs-title:has(> .lineup-needs-match) > .mls-change-chevron { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
+.lineup-needs-title > .lineup-needs-match > svg { width: 14px; height: 14px; }
+.lineup-sleeper-match { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 0.75rem; font-size: 0.85rem; font-weight: 600; color: var(--primary-green); }
 .lineup-needs-list { list-style: none; margin: 0.35rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .lineup-needs-item { line-height: 1.45; color: var(--text-muted); }
 .lineup-needs-btn { margin-left: 0.35rem; font-size: 0.75rem; padding: 2px 10px; }
@@ -301,6 +310,11 @@ button.mls-drop-badge { font-family: inherit; line-height: inherit; cursor: poin
 @media (max-width: 480px) {
     .lineup-action-row { gap: 0.5rem; }
     .lineup-action-row > .btn { min-width: 0; padding-left: 0.75rem; padding-right: 0.75rem; }
+}
+/* Phones (S41 round 5): Copy and PNG are their icons (named by aria-label and title), so Optimize gets the width. */
+@media (max-width: 599.98px) {
+    .lineup-action-row > .btn-flex-1 { flex: 0 0 48px; padding-left: 0; padding-right: 0; }
+    .lineup-action-row .lineup-action-label { display: none; }
 }
 
 .lineup-container-wrapper {
@@ -1318,6 +1332,11 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 /* Lineup settings (improvements S31): folded under the Optimize row like the Trade Analyzer's Value settings. The
    rows are the usual toggle rows, the last shown one without its bottom margin. */
 .mls-lineup-settings { margin-top: 0.75rem; }
+/* S41 round 5: opened by the gear by "Optimal Lineup" (#lineupSettingsBtn); no bar of its own while closed. */
+.mls-lineup-settings > summary { display: none; }
+.mls-lineup-settings:not([open]) { display: none; }
+.mls-lineup-settings-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; color: var(--text-muted); cursor: pointer; border-radius: 50%; }
+.mls-lineup-settings-btn[aria-expanded="true"] { color: var(--primary-green); }
 .mls-lineup-settings .accordion-body { padding-top: 0.75rem; }
 .mls-lineup-settings .toggle-row:last-child, .mls-lineup-settings .toggle-row:has(+ .toggle-row[hidden]) { margin-bottom: 0; }
 #matchupFlipRow[hidden] { display: none; }
@@ -1513,6 +1532,15 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
     border-bottom: none;
 }
 
+/* The Weekly card folded (S41 round 5): one line, "Weekly Rankings  Set: Week 14 ... Updated today (i) v", with less
+   padding, so the lineup starts higher on the Lineup tab. Opened, it's as before. */
+#weeklyRankingsCard:not(.expanded) { padding-top: 0; padding-bottom: 0; }
+/* The header (the toggle's tap area stretches over it) stays 48px tall: Material's target. */
+#weeklyRankingsCard:not(.expanded) > .rankings-card-header { min-height: 48px; align-items: center; }
+#weeklyRankingsCard:not(.expanded) .rankings-header-titles { flex-direction: row; align-items: baseline; gap: 0.5rem; }
+#weeklyRankingsCard:not(.expanded) h3 { font-size: 1rem; white-space: nowrap; }
+#weeklyRankingsCard:not(.expanded) :is(.mls-rankings-title-long, .rankings-header-set-label) { display: none; }
+
 .header-freshness {
     font-size: 0.75rem;
     color: var(--text-muted);
@@ -1590,6 +1618,31 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 /* Keeper: League type and League style read as one group (S58). */
 #leagueTypeWrap:not([hidden]) + #leagueStyleWrap:not([hidden]) { border-top: 0; padding-top: 0; margin-top: 0.75rem; }
 .mls-league-style { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1.25rem; margin-bottom: 0; }
+/* A manual league's Results (S60): 18 week cells, six a row at every width; a tap cycles W, L, T, blank. Playoff weeks
+   are dashed and don't count toward the record. */
+#manualResultsWrap[hidden] { display: none; }
+.mls-results { gap: 0.4rem; }
+.mls-results-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.mls-results-title { font-weight: 600; }
+.mls-results-record { margin-left: 0.3rem; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+#manualResultsWrap .mls-results-po { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: 0.8rem; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.mls-results-po .form-input { width: auto; padding: 0.3rem 1.7rem 0.3rem 0.55rem; background-position: right 0.45rem center; background-size: 0.85rem; font-size: 0.8rem; }
+.mls-results-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.3rem; }
+.mls-results-cell {
+    display: flex; flex-direction: column; align-items: center; min-height: 2.75rem; justify-content: center; padding: 0.2rem 0;
+    border: 1px solid var(--border); border-radius: 6px; background: rgba(0, 0, 0, 0.15); color: var(--text-muted); font: inherit; font-size: 0.72rem; line-height: 1.2; cursor: pointer;
+    transition: background var(--motion-effects-fast-ms) var(--motion-effects-fast);
+}
+.mls-results-cell:hover { background: rgba(255, 255, 255, 0.04); }
+.mls-results-cell:focus-visible { outline: 3px solid var(--primary-green); outline-offset: -3px; }
+.mls-results-cell.is-playoff { border-style: dashed; }
+.mls-results-cell.is-later { opacity: 0.5; }
+/* Desktop (S60 round 2): nine across, two rows, rather than six stretched cells. */
+@media (min-width: 840px) { .mls-results-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+.mls-results-r { font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
+.mls-results-cell.is-w .mls-results-r { color: #10b981; }
+.mls-results-cell.is-l .mls-results-r { color: #ef4444; }
+.mls-results-cell.is-t .mls-results-r { color: var(--text-main); }
 /* Its rows set display (flex), which would beat the hidden attribute the code toggles. */
 .mls-season-row[hidden], .mls-season-row [hidden] { display: none; }
 .mls-season-row .tooltip-container { margin-bottom: 0.35rem; }
@@ -2017,6 +2070,10 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
 @media (hover: hover) { .mls-lc-titles:hover { background-color: rgba(255, 255, 255, 0.06); } }
 .mls-lc-name-btn { align-self: flex-start; max-width: 100%; display: block; padding: 0.2rem 0; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
 .mls-lc-record { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A manual league's record links to its Results (S60 round 2); before any result it reads "Enter results". */
+.mls-lc-record-link { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; vertical-align: baseline; }
+.mls-lc-record-link.is-empty { color: var(--primary-green); }
+.mls-lc-record-link .mls-direction-go { opacity: 0.75; }
 .mls-direction-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; font: inherit; font-weight: 600; border: 0; background: none; cursor: pointer; vertical-align: baseline; }
 .mls-direction-badge.is-competing { color: color-mix(in srgb, #34d399 70%, var(--text-muted)); }
 .mls-direction-badge.is-rebuilding { color: color-mix(in srgb, #60a5fa 70%, var(--text-muted)); }
@@ -2162,6 +2219,19 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-tile.is-win .mls-week-tile-btn { border-left-color: #10b981; }
 .mls-week-tile.is-loss .mls-week-tile-btn { border-left-color: #ef4444; }
 .mls-week-tile.is-guillotine .mls-week-tile-btn { border-left-color: #60a5fa; }
+/* A manual league's tile (S60): not a button (it holds three), the same box, with Won / Lost / Tied at its foot. */
+.mls-week-manual-box {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem;
+    padding: 0.45rem 0.55rem 0.5rem; border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 8px; background: rgba(0, 0, 0, 0.15);
+}
+.mls-week-tile.is-win .mls-week-manual-box { border-left-color: #10b981; }
+.mls-week-tile.is-loss .mls-week-manual-box { border-left-color: #ef4444; }
+.mls-week-manual-seg { margin-top: 0.35rem; }
+.mls-week-manual-row { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+.mls-week-manual-row .mls-week-tile-who { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.mls-week-manual-past { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.75rem; font-weight: 600; color: var(--primary-green); cursor: pointer; }
+.mls-week-manual-go { opacity: 0.75; }
+.mls-week-manual-seg .mls-segmented-btn { padding: 0.45rem 0.25rem; font-size: 0.8rem; }
 /* The name runs as text with the "$" badge after its last word, so a paid league's name starts where every other
    one does (round 9: a badge before it, or a flex column beside it, made the names look uneven). */
 .mls-week-tile-top { grid-area: top; min-width: 0; line-height: 1.25; }
@@ -2219,6 +2289,43 @@ span.mls-direction-badge { cursor: default; }
     .mls-strip-sub { order: 3; }
 }
 .mls-strip-week { color: var(--text-muted); font-size: 0.78rem; }
+/* The Lineup tab's week (improvements S41): "‹ Last week's lineup" under the strip (after it in the markup, so it hides
+   with the strip; round 4, owner's pick: a bare ‹ beside the strip took its width and was easy to miss), and a past
+   week's lineup in place of the tab's sections. */
+/* Round 6 (owner: not a row of its own): inside the strip's frame, at the start of its last line, which keeps room for
+   it: the sub line (who's left) when there is one, else on phones the status line; a strip of one line keeps the room
+   at its start (.mls-strip-room). Round 7 (owner): on the left, where people look to go back, and clear of the chevron
+   that opens the Scoreboard. */
+.mls-lineup-weekbar { position: relative; margin-bottom: 0.9rem; }
+.mls-lineup-weekbar > .mls-matchup-strip { margin-bottom: 0; }
+#lineupPrevWeek { position: absolute; left: 0.7rem; bottom: calc(0.55rem + 1px); display: flex; align-items: center; gap: 0.2rem; width: max-content; margin: 0; padding: 0; line-height: 1.2; }
+.mls-strip-room { display: none; }
+/* Round 8 (owner): the status at the right end of that line, so it reads as the matchup's, not a caption for the link. */
+.has-prev > .mls-matchup-strip > .mls-strip-sub { padding-left: 6rem; text-align: right; }
+/* Each side ("You: …", "Them: …") wraps as a whole where it can, so a right-aligned line doesn't end on a lone word. */
+.mls-strip-side { display: inline-block; }
+.has-prev:not(:has(.mls-strip-sub)) > .mls-matchup-strip > .mls-strip-room { display: block; order: -1; flex: 0 0 5.6rem; height: 1px; }
+@media (max-width: 599.98px) {
+    .has-prev:not(:has(.mls-strip-sub)):has(.mls-strip-meta) > .mls-matchup-strip > .mls-strip-meta { padding-left: 6rem; justify-content: flex-end; }
+    .has-prev > .mls-matchup-strip > .mls-strip-meta { justify-content: flex-end; }
+    .has-prev:not(:has(.mls-strip-sub)):has(.mls-strip-meta) > .mls-matchup-strip > .mls-strip-room { display: none; }
+}
+#lineupPrevWeek[hidden], .mls-matchup-strip[hidden] + #lineupPrevWeek, #lineupPastWeek[hidden] { display: none; }
+/* Wide screens: the list keeps a reading width, so a name and its points read as one line (round 4). */
+#lineupPastWeek > * { max-width: 720px; }
+.mls-past-best { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.mls-past-best strong { color: var(--text-main); }
+#lineupTab.is-past-week > :not(#lineupPastWeek):not(.sr-only) { display: none; }
+.mls-past-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+.mls-past-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.5rem; margin: 0.7rem 0 0.2rem; font-size: 0.9rem; }
+.mls-past-note { margin: 0.6rem 0; font-size: 0.8rem; color: var(--text-muted); }
+.mls-past-group { margin: 0.9rem 0 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.mls-past-rows { list-style: none; margin: 0; padding: 0; }
+.mls-past-sub { margin-top: 0.15rem; font-size: 0.78rem; color: var(--text-muted); }
+.mls-past-row.is-subbed-in { box-shadow: inset 3px 0 0 #60a5fa; }
+.mls-past-pts { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.mls-past-pts-main { font-weight: 700; font-size: 1rem; color: var(--text-main); }
+.mls-past-pts .mls-stat-line { max-width: 11rem; font-size: 0.7rem; color: var(--text-muted); }
 .mls-strip-opp { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .mls-strip-score { font-variant-numeric: tabular-nums; }
 .mls-strip-sub { flex-basis: 100%; font-size: 0.78rem; color: var(--text-muted); }
@@ -2785,9 +2892,6 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-week-extremes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.4rem 0.6rem; margin: 0.5rem 0 0.2rem; max-width: 760px; }
 .mls-week-extreme { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; padding: 0.35rem 0.55rem; border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 8px; background: rgba(0, 0, 0, 0.15); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .mls-week-extreme:hover { background: rgba(255, 255, 255, 0.04); }
-/* A past week's tiles and extremes show results only (S28 round 3): no pointer, no hover. */
-.mls-week-tile-btn.is-static, .mls-week-extreme.is-static { cursor: default; }
-.mls-week-tile-btn.is-static:hover, .mls-week-extreme.is-static:hover { background: rgba(0, 0, 0, 0.15); }
 .mls-week-extreme.is-win { border-left-color: #10b981; }
 .mls-week-extreme.is-loss { border-left-color: #ef4444; }
 .mls-week-extreme-label { flex-shrink: 0; font-size: 0.72rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); }
@@ -3615,3 +3719,76 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 }
 /* Weeks 12 to 14, before the Season and Playoffs views open (S47). */
 .mls-season-soon { flex: 1 1 100%; margin: 0; font-size: 0.78rem; }
+
+/* --- SHARE ROSTER (improvements S39): the image drawn off-screen, like Export Lineup's 480px card --- */
+.mls-roster-share-image {
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    width: 480px;
+    padding: 1rem;
+    box-sizing: border-box;
+    background: #1c2541;
+    border-radius: 8px;
+    color: var(--text-main);
+}
+.mls-roster-share-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+.mls-roster-share-format { display: block; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; margin-top: 0.1rem; }
+.mls-roster-share-count {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.mls-roster-share-group {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.85rem 0 0.35rem;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+.mls-roster-share-rule { flex: 1; height: 1px; background: rgba(255, 255, 255, 0.14); }
+.mls-roster-share-row .pos-badge { min-width: 38px; box-sizing: border-box; }
+.mls-roster-share-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+}
+.mls-roster-share-row:last-child { border-bottom: 0; }
+.mls-roster-share-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mls-roster-share-meta { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
+.mls-roster-share-bye { color: var(--text-muted); font-size: 0.8rem; min-width: 3.2em; text-align: right; }
+.mls-roster-share-preview { margin-top: 1rem; display: flex; justify-content: center; min-height: 6rem; align-items: center; }
+.mls-roster-share-img { display: block; width: 100%; max-width: 480px; height: auto; border-radius: 8px; border: 1px solid var(--border); }
+.mls-roster-share-wait { color: var(--text-muted); font-size: 0.9rem; text-align: center; margin: 0; }
+.mls-roster-share-ranks { margin-top: 0.75rem; }
+.mls-roster-share-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.mls-roster-share-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
+.mls-roster-tools { justify-content: space-between; align-items: center; gap: 0.5rem; }
+.mls-share-roster-btn[hidden] { display: none; }
+.mls-share-roster-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0.35rem 0.9rem; font-size: 0.85rem; } /* 40px: its 48px area (TOUCH TARGETS, css/base.css) then stays clear of the Sync button above */
+.mls-roster-share-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.9rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+.mls-roster-share-brand strong { color: var(--text-main); font-weight: 700; }
+.mls-roster-share-brand span { margin-left: auto; }

@@ -271,7 +271,8 @@ test.describe('League Command Center: one card per league', () => {
         await callApp(page, 'createManualLeague');
         await showTab(page, 'setup');
         expect(await chipTones(page, 'Bench League')).toEqual(['Rankings:warn', 'Lineup:pending']);
-        await expect(card(page, 'Bench League').locator('.mls-lc-meta')).toHaveCount(0);
+        // Its second line is only the way to its results (improvements S60): no record yet, no format.
+        await expect(card(page, 'Bench League').locator('.mls-lc-meta')).toHaveText('Enter results');
         await expect(card(page, 'Bench League').locator('.mls-lc-ba')).toHaveText("No best available here: in a manual league the app only knows your own roster, not who's on the waiver wire.");
         // Nothing to do there, and you haven't opened it: it starts folded (round 4). Opening it is remembered.
         await expect(body(page, 'Bench League')).toBeHidden();

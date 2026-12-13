@@ -260,6 +260,29 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A W-L record for manual leagues.** Once a week is Final, the Scoreboard shows each manual league with Won / Lost /
+  Tied; one tap enters the result, and tapping it again clears it. Any week can be entered or fixed in the new Results
+  grid on the Dashboard (under League type). The record then shows where a Sleeper league's does: the league's card,
+  the Roster tab, the Scoreboard's Record and its splits, and the Competing suggestion. Playoff weeks (from week 15
+  unless you pick another) don't count. The record on a manual league's card (or "Enter results" before there is one)
+  and "Past weeks" on its Scoreboard tile both open the grid. Manual leagues can now be marked $ Paid too.
+- **Share your whole roster.** The Roster tab has a Share roster button: your players grouped by position, with each
+  one's team, bye week and injury, and taxi and IR marked. Share it as an image (straight to your phone's share sheet,
+  or saved on a computer) or as text for a group chat. "Show my ranks" adds your own position ranks and tiers; it's off
+  unless you turn it on. Both name the league and its format, and carry My Lineup Strategist's name and link.
+- **See a past week's lineup.** On the Scoreboard, a tile for an earlier week now opens that league's lineup as it was
+  that week: the starters and bench Sleeper had, each player's points and box score, the result, and "Week 6 · final"
+  with a way back to this week, plus the best score your roster could have put up and how much was left on the bench.
+  On the Lineup tab, "‹ Last week" in the corner of your matchup gets there too, and ‹ › step a week at a time. Nothing
+  there can be changed, and an auto-sub you named counts as it does on the Scoreboard.
+- **More of your lineup on the first screen.** The top of the Lineup tab is tighter: the folded Weekly Rankings card is
+  one line ("Weekly Rankings · Week 14 · Updated today"), Lineup settings open from a gear beside "Optimal Lineup",
+  "Matches Sleeper" sits in the "Nothing needs you" bar instead of a line of its own (on a line under its title), and on phones Copy and PNG are
+  icons beside a wider Optimize. On a phone the first starter moves up about 100px.
+- **A player's range in the Simulator is where 2 weeks in 3 land.** The range beside each starter (and in Look Up a
+  Specific Player) is now the middle two-thirds of the weeks the Simulator plays for him, instead of his average plus
+  and minus his spread. Most numbers move by under a point: a 15-point WR with a 6-point spread reads 9.31–20.57
+  instead of 9–21. For a player whose game is on, the low end never goes under his points so far. The "i" says so.
 - **Tap anywhere on a league's header to open it.** On the Dashboard, the empty space beside a league's name and
   its second line now switches to that league again, not just the words themselves; on a mouse the area tints as you
   point at it. The fold chevron, the Competing / Rebuilding badge and Edit mode's buttons still do their own thing.

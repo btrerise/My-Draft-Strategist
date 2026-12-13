@@ -24,6 +24,7 @@
 // They go into State.lineupActualPoints, the Lineup tab's per-league, per-week cache (lineup/gameInfo.js), widened to
 // hold the whole response, so each fetch serves both. Team names, the league-median flag and guillotine come from
 // the league (saved at sync since S21); a league synced before then reads them from Sleeper once per visit.
+import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { getByeWeek } from '../../shared/data/byes.js';
@@ -31,6 +32,7 @@ import { mdsFetch } from '../../shared/net.js';
 import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperMatchups, getSleeperPlayerMap } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { syncSupportAsk } from './supportAsk.js';
+import { syncLineupPrevWeek } from './pastLineup.js';
 import { State, parseEspnScoreboard, refreshGameTimes } from '../state.js';
 import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { fantasyPosition } from '../constants.js';
@@ -44,7 +46,7 @@ import { matchupWinChances, remainingProfiles } from '../sim/winChance.js';
 import { playChance } from '../sim/stats.js';
 import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, simulateWindow, twoPlayerTable } from './lastWindow.js';
 import { leagueScoring, sameSwings, windowStatLines } from './optimalLines.js';
-import { RECAP_SCALES, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
+import { RECAP_SCALES, bestBallLineup, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
 import { getRecapLines } from './recapLines.js';
 import { createSeasonView } from './seasonView.js';
 import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
@@ -461,6 +463,91 @@ export function refreshThisWeek({ force = false } = {}) {
     return view.loading;
 }
 
+// --- The Lineup tab's past week (improvements S41, week/pastLineup.js) ---
+// One league's matchups for a week before the app's current one: the ones the Scoreboard loaded (otherWeeks) when it has
+// them, else fetched here, with that week's stats (whether a starter you named an auto-sub for played) and the player
+// map. Resolves to the cached matchups; rejects when Sleeper's matchups didn't load. In memory only, like the Scoreboard's.
+const pastLoads = new Map();
+export function loadLeagueWeek(l, week) {
+    const season = State.currentNflSeason;
+    if (cachedFor(l, week) && weekStats.has(week) && cachedPlayerMap) return Promise.resolve(cachedFor(l, week));
+    const key = `${l.leagueId}|${week}`;
+    if (!pastLoads.has(key)) {
+        pastLoads.set(key, (async () => {
+            await Promise.all([
+                weekStats.has(week) ? null : Promise.resolve(getLiveWeekStats(season, week)).then(d => { if (d) weekStats.set(week, d); }).catch(() => null),
+                resolveForDraw(),
+            ]);
+            if (!cachedFor(l, week)) {
+                const got = await getSleeperMatchups(l.leagueId, week);
+                otherWeek(week).matchups.set(l.leagueId, { week, matchups: Array.isArray(got) ? got : [], fetchedAt: Date.now() });
+            }
+            return cachedFor(l, week);
+        })().finally(() => pastLoads.delete(key)));
+    }
+    return pastLoads.get(key);
+}
+export const leagueWeekLoaded = (l, week) => hasWeek(l, week);
+// What the Lineup tab shows for league l in a past week, from those matchups: null until loaded; { kind: 'empty' }
+// (Sleeper's [] for a week the league had no games), { kind: 'missing' } (your team isn't in it); otherwise
+// { kind: 'h2h' | 'guillotine' | 'nomatch', points, oppName, oppPoints, margin, result, median, place, bestBall,
+//   starters: [{ slot, player, sub }], bench: [player], autoSubs } where a player is { id, name, pos, team, points,
+//   statLine, subFor } and sub is the auto-sub you named who counts in that slot (F32: his points count, as on the
+//   Scoreboard). Points are Sleeper's players_points; a Best Ball league's starters are the ones Best Ball picks.
+export function pastWeekModel(l, week) {
+    const cached = cachedFor(l, week);
+    if (!cached) return null;
+    const matchups = cached.matchups;
+    if (!matchups.length) return { kind: 'empty' };
+    const mine = l.rosterId != null ? matchups.find(e => e.roster_id === l.rosterId) : null;
+    if (!mine) return { kind: 'missing' };
+    const o = otherWeeks.get(week);
+    const base = { week, season: State.currentNflSeason, playerMap: cachedPlayerMap || {}, projections: null, games: (o && o.games) || {}, times: (o && o.times) || {} };
+    const subbed = autoSubbedEntry(l, mine, { ...base, past: true });
+    const meta = resolvedMeta.get(l.leagueId) || (l.teamNames ? { teamNames: l.teamNames, median: l.medianMatch ?? null, guillotine: l.guillotine ?? null } : { teamNames: {}, median: null, guillotine: null });
+    const res = leagueResult(l, subbed.applied.length ? matchups.map(e => (e === mine ? subbed.entry : e)) : matchups, meta, base);
+    const pts = mine.players_points || {};
+    const player = (id) => {
+        const p = playerInfo(id, mine, base);
+        return { id, name: p.name, pos: p.pos, team: p.team, points: typeof pts[id] === 'number' ? pts[id] : 0, statLine: statLineOf(week, id, p.pos, 'post'), subFor: null };
+    };
+    const bestBall = isBestBallLeague(l);
+    const raw = (mine.starters || []).map(String);
+    const slots = Array.isArray(l.starterSlots) && l.starterSlots.length === raw.length ? l.starterSlots : null;
+    const subOf = new Map(subbed.applied.map(a => [String(a.starter), String(a.sub)]));
+    let starters;
+    if (bestBall && slots) {
+        // Best Ball: the lineup it picks from the week's points (as leagueResult scores it), each in the first slot it fits.
+        const ids = starterIdsOf(mine, { bestBall: true, slots, posOf: (id) => positionOf(l, id, base.playerMap) }).map(String);
+        const left = [...ids];
+        starters = slots.map(slot => {
+            const i = left.findIndex(id => fitsSlot(slot, positionOf(l, id, base.playerMap)));
+            return { slot, player: i < 0 ? null : player(left.splice(i, 1)[0]), sub: null };
+        });
+    } else {
+        starters = raw.map((id, i) => ({ slot: slots ? slots[i] : null, player: id && id !== '0' ? player(id) : null, sub: subOf.has(id) ? player(subOf.get(id)) : null }));
+    }
+    const shown = new Set(starters.filter(s => s.player).map(s => s.player.id));
+    const bench = (mine.players || []).map(String).filter(id => id && id !== '0' && !shown.has(id)).map(player);
+    starters.forEach(s => { if (s.sub) { const b = bench.find(p => p.id === s.sub.id); if (b) b.subFor = s.player ? s.player.name : null; } });
+    bench.sort((a, b) => b.points - a.points);
+    const out = { kind: res.kind, bestBall, starters, bench, autoSubs: subbed.applied.length, points: res.me ? res.me.points : pointsOf(subbed.entry) };
+    // Best possible (S41 round 4, owner's pick): the most your roster could have scored that week in the league's slots,
+    // from the same points (Best Ball's lineup, without the taxi squad or IR as they stand now: the matchup doesn't say
+    // who was where). Not for Best Ball (Sleeper already picks it) or without the league's slots.
+    if (!bestBall && slots) {
+        const away = new Set((l.roster || []).filter(p => p.isTaxi || p.isReserve).map(p => String(p.id)));
+        const pool = (mine.players || []).map(String).filter(id => !away.has(id) || raw.includes(id) || subOf.has(id));
+        const best = [...bestBallLineup(slots, pool, (id) => (typeof pts[id] === 'number' ? pts[id] : 0), (id) => positionOf(l, id, base.playerMap))];
+        const total = Math.round(best.reduce((t, id) => t + (typeof pts[id] === 'number' ? pts[id] : 0), 0) * 10) / 10;
+        out.best = { points: total, left: Math.max(0, Math.round((total - out.points) * 10) / 10) };
+    }
+    if (res.kind === 'h2h') {
+        Object.assign(out, { oppName: res.oppName, oppPoints: res.them.points, margin: res.margin, result: res.margin > 0 ? 'W' : (res.margin < 0 ? 'L' : 'T'), median: res.median });
+    } else if (res.kind === 'guillotine') out.place = res.place;
+    return out;
+}
+
 // One side's players as the Simulator takes them. On a bye: left out like Out (no projection, so he'd count at his season
 // average; Sunday live check).
 const simPlayers = (side) => side.starters.map(p => ({ id: p.id, pos: p.pos, team: p.team, actual: p.actual, shareLeft: p.shareLeft, projected: p.projected, playP: p.playP, excluded: (p.out && !(p.playP < 1)) || p.onBye }));
@@ -644,8 +731,8 @@ const liveText = (players) => players.length > NAMES_UP_TO ? `${players.length} 
 // "Median: L (4th of 6)": the median game's result as it stands, and your place among every team's score (owner,
 // round 9). Before kickoff, just that the league plays it.
 const medianText = (med, started) => started ? `Median: ${med.above ? 'W' : 'L'} (${ordinal(med.rank)} of ${med.of})` : 'Plays the median';
-const PREV_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
-const NEXT_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+export const PREV_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+export const NEXT_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 const TILE_ARROW = `<svg class="mls-week-tile-go" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 
 function weekStarted(rows, ctx) {
@@ -684,12 +771,19 @@ function buildModel(ctx = weekCtx()) {
     const listed = rows.filter(r => r.res.kind === 'h2h' || r.res.kind === 'guillotine');
     const started = ctx.past || weekStarted(rows, ctx);
     const final = ctx.past || (started && weekFinal(ctx));
-    const sum = summarize(h2h.map(r => ({
-        result: r.res.result, paid: !!r.league.paid, group: r.league.leagueType === 'dynasty' ? 'dynasty' : 'redraft', keeper: r.league.leagueType === 'keeper',
-        direction: leagueDirection(getPowerLeagueKind(r.league), !!r.league.powerCompeting), status: r.res.status, early: r.res.early,
-    })));
+    // Manual leagues (improvements S60): once the week is Final, a Won / Lost / Tied tile each; the results you entered
+    // count in the record and its splits like a decided matchup.
+    const manual = final ? (State.leagues || []).filter(l => !isSleeperLeague(l))
+        .map(l => { refreshManualRecord(l, seasonKey(State.currentNflSeason)); return { league: l, result: resultFor(l, ctx.week, seasonKey(ctx.season)) }; }) : [];
+    const entered = manual.filter(r => r.result);
+    const sumRow = (league, result, status, early) => ({
+        result, paid: !!league.paid, group: league.leagueType === 'dynasty' ? 'dynasty' : 'redraft', keeper: league.leagueType === 'keeper',
+        direction: leagueDirection(getPowerLeagueKind(league), !!league.powerCompeting), status, early,
+    });
+    const sum = summarize([...h2h.map(r => sumRow(r.league, r.res.result, r.res.status, r.res.early)),
+        ...entered.map(r => sumRow(r.league, r.result, 'done', false))]);
     const pending = rows.some(r => r.res.kind === 'pending');
-    return { ctx, sleeperLeagues, rows, h2h, listed, started, final, sum, pending };
+    return { ctx, sleeperLeagues, rows, h2h, listed, started, final, sum, pending, manual, entered };
 }
 
 // "Week 7 Recap" once a game has kicked off, "Week 7 Matchups" before.
@@ -697,7 +791,7 @@ const titleText = (m) => `Week ${m.ctx.week} ${m.started ? 'Recap' : 'Matchups'}
 function summaryText(m) {
     if (m.pending && !m.listed.length) return view.loading ? 'Loading matchups…' : 'Open to load your matchups';
     if (!m.started) return `starts ${firstKickoffLabel(m.ctx) || 'soon'}`;
-    const counted = m.h2h.length - m.sum.tooEarly;
+    const counted = m.h2h.length - m.sum.tooEarly + (m.entered ? m.entered.length : 0);
     return [
         counted ? `Record ${recordText(m.sum.all)}` : '',
         m.sum.stillLive ? `${m.sum.stillLive} still live` : '',
@@ -754,14 +848,31 @@ function tileHTML(r, started, ctx) {
     const inner = `<span class="mls-week-tile-top"><span class="mls-week-name">${leagueName(l)}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}${autoSubChip(res)}</span>
             <span class="mls-week-tile-pts is-you">${youPts}</span>
             <span class="mls-week-tile-who">${oppLabel}</span><span class="mls-week-tile-pts">${oppPts}</span>
-            <span class="mls-week-tile-foot"><span class="mls-week-tile-notes">${foot}</span>${ctx.past ? '' : TILE_ARROW}</span>`;
-    // A past week's tile shows the result only (S28 round 3, owner): the Lineup tab it would open is this week's, so the
-    // tap led somewhere that didn't match the tile.
-    if (ctx.past) return `<li class="mls-week-tile is-${tone}"><div class="mls-week-tile-btn is-static">${inner}</div></li>`;
+            <span class="mls-week-tile-foot"><span class="mls-week-tile-notes">${foot}</span>${TILE_ARROW}</span>`;
+    // A past week's tile (S28 round 3 showed the result only, since the Lineup tab knew only this week) opens that week's
+    // lineup, read-only (S41).
     return `<li class="mls-week-tile is-${tone}">
-        <button type="button" class="mls-week-tile-btn" data-action="openLeagueLineup" data-league-id="${escapeHtml(l.leagueId)}" aria-label="${leagueName(l)}: open its lineup">
+        <button type="button" class="mls-week-tile-btn" data-action="openLeagueLineup" data-league-id="${escapeHtml(l.leagueId)}"${ctx.past ? ` data-week="${ctx.week}"` : ''} aria-label="${leagueName(l)}: open its ${ctx.past ? `week ${ctx.week} ` : ''}lineup">
             ${inner}
         </button>
+    </li>`;
+}
+
+// A manual league's tile (improvements S60): no matchup to show, so Won / Lost / Tied for the week, once it's Final.
+// Tapping the one that's on clears it. Past weeks too; any week can also be fixed in the Setup tab's Results.
+const RESULT_WORDS = { W: 'Won', L: 'Lost', T: 'Tied' };
+function manualTileHTML(r, ctx) {
+    const l = r.league, id = escapeHtml(l.leagueId), name = leagueName(l);
+    const tone = r.result === 'W' ? 'win' : r.result === 'L' ? 'loss' : r.result === 'T' ? 'tie' : 'pre';
+    const rec = l.record ? `${l.record.wins}\u2013${l.record.losses}${l.record.ties ? `\u2013${l.record.ties}` : ''}` : '';
+    const note = r.result ? (rec ? `Season ${rec}` : 'Playoff week') : `Manual league: how did week ${ctx.week} go?`;
+    const btn = (res) => `<button type="button" class="mls-segmented-btn${r.result === res ? ' active' : ''}" data-action="setManualResult" data-league-id="${id}" data-week="${ctx.week}" data-result="${res}" aria-pressed="${r.result === res ? 'true' : 'false'}">${RESULT_WORDS[res]}</button>`;
+    return `<li class="mls-week-tile mls-week-manual is-${tone}">
+        <div class="mls-week-manual-box">
+            <span class="mls-week-tile-top"><span class="mls-week-name">${name}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}</span>
+            <span class="mls-week-manual-row"><span class="mls-week-tile-who">${note}</span><button type="button" class="btn-bare mls-week-manual-past" data-action="goToManualResults" data-league-id="${id}" aria-label="Past weeks: ${name}'s results">Past weeks<svg class="mls-week-manual-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button></span>
+            <div class="mls-segmented mls-week-manual-seg" role="group" aria-label="Week ${ctx.week} result, ${name}">${['W', 'L', 'T'].map(btn).join('')}</div>
+        </div>
     </li>`;
 }
 
@@ -769,8 +880,10 @@ function tileHTML(r, started, ctx) {
 // Dynasty, and Median where it's played. A part with no league of that kind is left out (S22 round 10: "Dynasty 0–0" for
 // someone with no dynasty league), and a group with no parts. A kind you have but that's too early to call keeps its 0–0.
 function splitGroups(m) {
-    const { h2h, sum } = m;
-    const callable = h2h.filter(r => !r.res.early);
+    const { sum } = m;
+    const callable = m.h2h.filter(r => !r.res.early);
+    // A manual league's entered result (S60) counts as a decided matchup here.
+    const h2h = [...m.h2h, ...(m.entered || []).map(r => ({ league: r.league, res: { early: false } }))];
     const isDynasty = (r) => r.league.leagueType === 'dynasty';
     const direction = (r) => leagueDirection(getPowerLeagueKind(r.league), !!r.league.powerCompeting);
     const has = {
@@ -781,7 +894,7 @@ function splitGroups(m) {
     };
     const medians = callable.filter(r => r.res.median);
     const medRec = { W: medians.filter(r => r.res.median.above).length, L: medians.filter(r => !r.res.median.above).length, T: 0 };
-    const anyPaid = m.sleeperLeagues.some(l => l.paid);
+    const anyPaid = h2h.some(r => r.league.paid);
     return [
         ...(anyPaid ? [{ label: 'By stakes', parts: [['Paid', sum.paid], ['Free', sum.free]] }] : []),
         { label: 'By format', parts: [['Redraft', sum.redraft], ['Dynasty', sum.dynasty]] },
@@ -800,11 +913,9 @@ export function weekExtremes(callable, final) {
 }
 function extremesHTML(callable, final, ctx) {
     const { win, loss } = weekExtremes(callable, final);
-    // A past week: results only, like its tiles (S28 round 3).
-    const still = (r, label, tone) => `<div class="mls-week-extreme is-${tone} is-static">
-        <span class="mls-week-extreme-label">${label}</span><span class="mls-week-name">${leagueName(r.league)}</span><span class="mls-week-tile-margin${r.res.margin < 0 ? ' is-behind' : ''}">${signed(r.res.margin)}</span>
-    </div>`;
-    const item = ctx.past ? still : (r, label, tone) => `<button type="button" class="btn-bare mls-week-extreme is-${tone}" data-action="openLeagueLineup" data-league-id="${escapeHtml(r.league.leagueId)}" aria-label="${label}: ${leagueName(r.league)}, ${signed(r.res.margin)}. Open its lineup">
+    // A past week's open that week's lineup, like its tiles (S41).
+    const wk = ctx.past ? ` data-week="${ctx.week}"` : '';
+    const item = (r, label, tone) => `<button type="button" class="btn-bare mls-week-extreme is-${tone}" data-action="openLeagueLineup" data-league-id="${escapeHtml(r.league.leagueId)}"${wk} aria-label="${label}: ${leagueName(r.league)}, ${signed(r.res.margin)}. Open its ${ctx.past ? `week ${ctx.week} ` : ''}lineup">
         <span class="mls-week-extreme-label">${label}</span><span class="mls-week-name">${leagueName(r.league)}</span><span class="mls-week-tile-margin${r.res.margin < 0 ? ' is-behind' : ''}">${signed(r.res.margin)}</span>
     </button>`;
     const items = [win && item(win, 'Biggest win', 'win'), loss && item(loss, 'Worst loss', 'loss')].filter(Boolean);
@@ -944,10 +1055,11 @@ function renderScoreboard(m) {
     const top = [], parts = [];
     if (ctx.asked) top.push(`<p class="mls-week-override">Showing week ${ctx.week} because the address has <code>?week=${ctx.week}</code>. Remove it to go back to this week (${State.recapNflWeek ?? State.currentNflWeek}).</p>`);
     const callable = h2h.filter(r => !r.res.early);
-    if (started && callable.length) {
+    const entered = m.entered || [];
+    if (started && (callable.length || entered.length)) {
         // The splits as one row of small stat chips (owner, round 9: the stacked lines looked plain), plus the median
         // games' own record in the leagues that play it (Sleeper's record counts them; the headline is head-to-head).
-        const anyPaid = sleeperLeagues.some(l => l.paid);
+        const anyPaid = (State.leagues || []).some(l => l.paid);
         const medians = callable.filter(r => r.res.median);
         // Grouped (owner, round 10: five loose chips read as five kinds of league): each group is one segmented pill whose
         // parts add up to every league (Paid + Free, Redraft + Dynasty); Median stands apart, with how many leagues play it.
@@ -999,8 +1111,9 @@ function renderScoreboard(m) {
     if (!listed.length && empty.length && !rows.some(r => r.res.kind === 'pending')) {
         parts.push(`<p class="text-helper mls-week-empty">No matchups in week ${ctx.week} in your Sleeper leagues.</p>`);
     }
-    if (listed.length) {
-        parts.push(`<h4 class="mls-week-sub">${!started ? 'Your matchups' : (final ? 'Every league' : 'Every league, closest first')}</h4><ul class="mls-week-tiles">${tileOrder(listed, started, final, ctx).map(r => tileHTML(r, started, ctx)).join('')}</ul>`);
+    const manualTiles = (m.manual || []).map(r => manualTileHTML(r, ctx)).join('');
+    if (listed.length || manualTiles) {
+        parts.push(`<h4 class="mls-week-sub">${!started ? 'Your matchups' : (final ? 'Every league' : 'Every league, closest first')}</h4><ul class="mls-week-tiles">${tileOrder(listed, started, final, ctx).map(r => tileHTML(r, started, ctx)).join('')}${manualTiles}</ul>`);
     }
 
     // Leagues without a matchup to show, and any that didn't load.
@@ -1010,7 +1123,8 @@ function renderScoreboard(m) {
     const missing = rows.filter(r => r.res.kind === 'missing');
     if (missing.length) notes.push(`<li>Your team wasn't found (sync the league again): ${missing.map(r => leagueName(r.league)).join(', ')}</li>`);
     const offSleeper = (State.leagues || []).filter(l => !isSleeperLeague(l)).length;
-    if (offSleeper) notes.push(`<li>${offSleeper} manual league${offSleeper === 1 ? '' : 's'}: no Sleeper matchup to show</li>`);
+    // Until the week is Final; then each has a tile to enter its result (S60).
+    if (offSleeper && !final) notes.push(`<li>${offSleeper} manual league${offSleeper === 1 ? '' : 's'}: enter ${offSleeper === 1 ? 'its result' : 'their results'} here once the week is Final</li>`);
     const failed = sleeperLeagues.filter(l => failedFor(ctx.week).get(l.leagueId));
     if (failed.length) notes.push(`<li class="mls-week-failed">Couldn't load from Sleeper: ${failed.map(leagueName).join(', ')}. Tap Refresh to try again.</li>`);
     if (notes.length) parts.push(`<ul class="mls-week-notes">${notes.join('')}</ul>`);
@@ -1491,7 +1605,7 @@ export function scoreboardSummary() {
     if (seasonView.active()) { const d = seasonView.summary(); return d && { ...d, statusHTML: weekStatusMarkup(d.final) }; }
     const m = buildModel();
     if (!m.started || !m.listed.length) return null;
-    const callable = m.h2h.filter(r => !r.res.early);
+    const callable = [...m.h2h.filter(r => !r.res.early), ...(m.entered || [])];
     const splits = splitGroups(m).map(g => ({ label: g.label, groups: g.parts }));
     const rc = buildPlayerRecap(recapInput(m.ctx));
     return {
@@ -2248,6 +2362,7 @@ function renderSummaryLine(m) {
 function renderMatchupStrip(m) {
     const el = document.getElementById('lineupMatchupStrip');
     if (!el) return;
+    syncLineupPrevWeek(); // the ‹ beside it (S41), which hides with it
     const r = (m.rows || []).find(x => x.league.leagueId === State.activeLeagueId);
     if (!r || (r.res.kind !== 'h2h' && r.res.kind !== 'guillotine')) { el.hidden = true; el.innerHTML = ''; return; }
     const res = r.res;
@@ -2275,10 +2390,12 @@ function renderMatchupStrip(m) {
             + `<span class="mls-strip-score"><strong>${fmt(res.me.points)}</strong>&ndash;${fmt(res.them.points)}</span>`
             + `<span class="mls-week-margin${res.margin < 0 ? ' is-behind' : ''}">${signed(res.margin)}</span>`;
         meta = status + (res.median ? `<span class="mls-strip-status">${medianText(res.median, true)}</span>` : '') + autoSubChip(res);
-        if (res.status === 'swing') sub = `<span class="mls-week-side">You:</span> ${liveText(liveOf(res.me))} <span class="mls-week-side">Them:</span> ${liveText(liveOf(res.them))}`;
+        if (res.status === 'swing') sub = `<span class="mls-strip-side"><span class="mls-week-side">You:</span> ${liveText(liveOf(res.me))}</span> <span class="mls-strip-side"><span class="mls-week-side">Them:</span> ${liveText(liveOf(res.them))}</span>`;
     }
     el.hidden = false;
     el.innerHTML = `<span class="mls-strip-main">${main}</span>${meta ? ` <span class="mls-strip-meta">${meta}</span>` : ''}${ARROW_ICON}`
-        + (sub ? `<span class="mls-strip-sub">${sub}</span>` : '');
+        + (sub ? `<span class="mls-strip-sub">${sub}</span>` : '')
+        // Room at the end of its last line for "‹ Last week", drawn over it (week/pastLineup.js, S41 round 6).
+        + '<span class="mls-strip-room" aria-hidden="true"></span>';
     el.setAttribute('aria-label', `${el.textContent.replace(/\s+/g, ' ').trim()}. Open the Scoreboard`);
 }
