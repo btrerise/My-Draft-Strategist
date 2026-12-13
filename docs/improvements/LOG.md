@@ -2150,3 +2150,6 @@ other vendors' pages came from a second research session, not tested here.
 written: `scripts/log-live-game.mjs` (tested on Thursday's final only). On Sunday Dec 13 from about 10:55 AM MST, on any
 machine with Node 18+: `node scripts/log-live-game.mjs --week 14 --team BAL --out live-log.jsonl`, leave it through the
 game, then bring back `live-log.jsonl` and the printed first-seen strings. Q1a-Q1c wait for that result.
+**Q1d result (Dec 13, run by a scheduled task):** go. Clock matched ESPN (median 0 s, 76% within 15 s); no failed fetches in
+10 games incl. one OT. Four parser rules (over = `is_over`, OT quirks, unknown clock, team aliases) in `kickoffs.md`;
+log in `q1d-live-log-2026-12-13.jsonl.gz`. Awaiting the owner's go on Q1a-Q1c.

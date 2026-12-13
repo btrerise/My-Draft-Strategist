@@ -94,9 +94,35 @@ completely is possible after a season of `/scores` logs, at the price of the fal
 Not recommended: NFL.com (terms and tokens), Fox (borrowed key), paid APIs (cost, plus a key to guard, for data Sleeper
 already returns).
 
+## Q1d result (2026-12-13): go, with four parser rules
+
+Logged Sleeper `/scores` and ESPN every 10 s from 10:55 AM to 2:50 PM MST (21,738 lines; compressed copy in
+`q1d-live-log-2026-12-13.jsonl.gz`): 10 games finished, one in overtime (HOU@WAS, 19-22). No fetch failed in either feed.
+
+- **Clock agrees with ESPN.** Same moment, same quarter (n = 2,493): median difference 0 s, 76% within 15 s, 10th to 90th
+  percentile -12 to +29 s. Sleeper's clock is `MM:SS` or `M:SS` ("9:15"), so parse `^\d{1,2}:\d{2}$`.
+- **Strings seen (Sleeper).** `status`: `pre_game`, `in_game`, `complete`. `quarter`: `""`, `1`-`4`, `HALF`, `OT`, `F`, `F/OT`.
+  `quarter_num` is numeric (`4` at halftime-through-final of regulation, `5` and `6` in OT). ESPN: `STATUS_SCHEDULED`,
+  `STATUS_IN_PROGRESS`, `STATUS_END_PERIOD`, `STATUS_HALFTIME`, `STATUS_FINAL`, with period 1-5.
+- **Lag.** Halftime started within 10 s of ESPN's; finals were seen 10 s earlier on Sleeper (median, 11 games). Quarter
+  changes differ in meaning, not in speed: ESPN moves to quarter 2 or 4 at 15:00 during the break (`END_PERIOD` for about
+  10 s, then the next quarter); Sleeper stays on quarter 1 or 3 at 0:00 until play resumes (a median 132 s later). The
+  share of the game left comes out the same (0.75 or 0.25 either way).
+- **Quirks to code for:** (1) At the end of regulation Sleeper showed `complete` with `is_in_progress` true and `quarter` 4
+  for about 40 s (TB@BAL 21:24:08) before `F`: treat a game as over only when `is_over` is true or `quarter` is `F`/`F/OT`.
+  (2) Overtime: `quarter` `OT` appeared with `quarter_num` 4 (tied, before OT), then 5, then 6 with the clock at `00:00` for
+  about two minutes while ESPN stayed on period 5; the final said `F/OT` with `quarter_num` 6, later corrected to 5. In
+  OT use `is_overtime`/`OT`, not `quarter_num`, and treat `00:00` mid-OT as unknown (half left), not 0. (3) Sleeper
+  rows can lack `time_remaining` before a game: that is "unknown". (4) Team codes in both feeds matched the app's after
+  `LA` -> `LAR` and ESPN's `WSH` -> `WAS`.
+
+**Go.** Sleeper `/scores` is good enough to be the primary source for kickoff, state, period and clock, with ESPN as the
+fallback. Terms remain gray. Next: Q1a to Q1c, built on fixtures taken from this log. Not seen: a postseason game, a
+weather delay or a postponement.
+
 ## Build cards it would need (revised)
 
-- **Q1d — Log a live game (first, Sunday Dec 13).** A throwaway script (not shipped) polling `/scores` and ESPN every
+- **Q1d — Log a live game (done 2026-12-13, see result above).** A script (not shipped) polling `/scores` and ESPN every
   10 s through one game; record the in-play strings and the lag. Decides whether the rest goes ahead.
 - **Q1a — Scores Function and parser.** `functions/api/scores` and a pure `js/shared/api/scores.js` returning the
   `{ map, games }` shape; unit tests with fixtures from Q1d (pre, each quarter, halftime, OT, final, `LA` -> `LAR`).
