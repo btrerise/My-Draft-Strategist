@@ -2350,7 +2350,7 @@ Draft Strategist's needs, and a three-phase plan.
 - ESPN athlete JSON works but Disney's terms bar it, and many Sleeper players have no `espn_id`. Rejected.
 - Sleeper's injury notes are one-word labels and `practice_participation` is almost never set; there's no news endpoint.
 
-**Proposed cards** (owner to decide): P1 the card from data the app has, folding in S32's details and S57's stat sheet
+**Proposed cards**: P1 the card from data the app has, folding in S32's details and S57's stat sheet
 (~15k); P2 game log, bars, season totals, league points (~12k); P3 Draft Strategist's card (~10k).
 
-**Owner's decisions.** Pending.
+**Owner's decisions.** 2026-12-12: all three phases go on the runbook, P1 first (as recommended). Not yet on the runbook.
