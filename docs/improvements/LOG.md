@@ -139,6 +139,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4f | LOG.md | Q4f — Simulator: player ranges as the 16th–84th percentiles
 - S41 | LOG.md | S41 — The Lineup tab for a past week (read-only)
 - S39 | LOG.md | S39 — Share your whole roster
+- U3 | LOG.md | U3 — Research: a player card (tap a name for stats)
 
 ## F23 — The flash when tapping things on phones
 
@@ -2331,3 +2332,25 @@ roster.
 The button is 40px tall so its 48px tap area stays clear of Sync above (`touch-targets.spec.mjs`).
 
 **Left over.** Another team's roster from Power Rankings (needs their players' team and injury at sync).
+
+## U3 — Research: a player card (tap a name for stats)
+
+From the owner, 2026-11-08: tap a player's name for a card with his stats. Research only; no app code.
+
+**Where.** [`player-card.md`](player-card.md): mock-up (`player-card/card-375.png`, `card-375-full.png`, `card-1280.png`,
+fixture Ja'Marr Chase in the real sheet), every field's source, cost, freshness and terms, every place a name shows,
+Draft Strategist's needs, and a three-phase plan.
+
+**Findings (checked live 2026-12-13).**
+- Sleeper's per-player endpoint `api.sleeper.com/stats/nfl/player/<id>?season=<y>&grouping=week` returns his whole
+  season by week (opponent, date, snaps, every stat key) in 12 KB, 2.6 KB gzipped, any origin. It replaces S57's planned
+  17 x 500 KB season log; no Pages Function needed.
+- League points for any week: Sleeper's stat keys match `scoring_settings`; S37's `scoreLine` scores them. Default PPR on
+  week 13's raw stats matched `pts_ppr` for 256 of 256 offensive players, so S57's "standard scoring" fallback can go.
+- ESPN athlete JSON works but Disney's terms bar it, and many Sleeper players have no `espn_id`. Rejected.
+- Sleeper's injury notes are one-word labels and `practice_participation` is almost never set; there's no news endpoint.
+
+**Proposed cards** (owner to decide): P1 the card from data the app has, folding in S32's details and S57's stat sheet
+(~15k); P2 game log, bars, season totals, league points (~12k); P3 Draft Strategist's card (~10k).
+
+**Owner's decisions.** Pending.
