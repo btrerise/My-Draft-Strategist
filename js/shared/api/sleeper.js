@@ -163,6 +163,18 @@ export async function getSleeperWinnersBracket(leagueId) {
 }
 
 /**
+ * One league's losers' bracket (improvements S62): the consolation (or toilet bowl) games, in the winners' bracket's
+ * shape. Lineup Strategist's Scoreboard reads it to tell a consolation game from a title game. Throws on a non-ok
+ * response; a league with no losers' bracket answers [].
+ */
+export async function getSleeperLosersBracket(leagueId) {
+    const res = await mdsFetch(`https://api.sleeper.app/v1/league/${leagueId}/losers_bracket`);
+    if (!res.ok) throw new Error("Could not fetch the losers' bracket.");
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+}
+
+/**
  * One league's moves in one week (Sleeper calls it a round, `leg`): trades, waiver claims, free-agent adds and drops,
  * commissioner moves. Each: { transaction_id, type, status ('complete' | 'failed' | ...), roster_ids, adds
  * ({ player_id: roster_id } or null), drops (the same), draft_picks ([{ season, round, roster_id, previous_owner_id,

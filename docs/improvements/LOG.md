@@ -2477,12 +2477,19 @@ his 2025 league 1258146506532196352, weeks 15–17). So:
   bracket (`getSleeperWinnersBracket`, `seasonRecap.playoffWeeks`), though it counts 3rd/5th-place games as playoff
   weeks; manual leagues use S60's "Playoffs from" week.
 
-**Proposed band-aid (S62a, before week 15's Thursday game; waits on the owner's go-ahead).** Scoreboard only: from
-`playoff_week_start` on, fetch each league's winners' and losers' brackets with the week's matchups; each league is
-Playoffs (title game, with the round), Consolation (losers' bracket or a place game), Bye or Season over. Tiles get a
-chip and two groups (Playoffs, then Consolation); the record counts Playoffs, with a Consolation chip beside it; no
-median line; notes split into "Bye this week" and "Season over"; Who to root for drops bye and season-over leagues.
-Sketch: project files `playoffs/sketch-scoreboard-375.png`.
+**Owner's call (2026-12-14):** build all of S62 now, in two PRs: the Scoreboard first (merged before week 15's
+Thursday game), the Dashboard second. Who to root for as sketched (project files `playoffs/sketch-scoreboard-375.png`).
+
+**Part 1, Scoreboard (built).** `week/playoffStatus.js` (pure: title / place / consolation / bye / out from the two
+brackets) and `week/playoffBrackets.js` (fetched with the week's matchups from `playoff_week_start` on, in memory,
+10 minutes; sync now saves `playoffStart` / `playoffRoundType`, older syncs read them once per visit from week 10).
+Tiles get a chip (round name green; Consolation / 3rd place grey) and a Consolation group below; the record, its
+splits, Biggest win and Still in play count title (and regular-season) games, "Playoffs" when all are title games;
+consolation gets its own split chip and summary part; no median line; "Playoff bye this week" / "Season over" notes;
+Who to root for skips bye and season-over leagues, consolation counts × 0.5 (`CONSOLATION_WEIGHT`). A game Sleeper
+pairs while the brackets say bye/out counts as consolation; a bracket game Sleeper hasn't paired stays "No matchup".
+Tests: `unit/playoffStatus.test.mjs` (his 2025 brackets), `mls-playoff-weeks.spec.mjs`, a root-for weight test; a
+default `[]` bracket fixture in helpers. Guide legend line (screenshots re-taken by CI).
 
 **Card S62 (the full structure).** Goal: in playoff weeks, the app leads with what can still win you something.
 Ask: the band-aid's statuses everywhere: Dashboard league cards get the status chip and sort live title runs first
@@ -2491,6 +2498,5 @@ leagues; the Lineup strip and Final Window follow the Scoreboard; Export Recap i
 consolation counts less on Who to root for; S47 leaves place games out of "Playoffs". Scope: js/mls/week/, render/
 leagueCards.js, render/dashboard.js, a small `leagues/playoffStatus.js` (pure, unit-tested), badges + legend.
 Avoid: new storage keys (the bracket is fetched with the matchups, kept in memory); changing Sleeper's own record;
-guillotine and manual leagues (S60 covers those). Done: each status right on fixtures built from his 2025 weeks 15–17,
-legend lines, CHANGELOG, screenshots re-taken by CI. Needs: S62a. Parallel: yes. Model: Opus.
+guillotine and manual leagues (S60 covers those). Part 2 is what's left of it: the Dashboard, the Lineup strip, S47's place games. Model: Opus.
 
