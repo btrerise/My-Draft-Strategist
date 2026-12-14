@@ -2219,6 +2219,9 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-tile.is-win .mls-week-tile-btn { border-left-color: #10b981; }
 .mls-week-tile.is-loss .mls-week-tile-btn { border-left-color: #ef4444; }
 .mls-week-tile.is-guillotine .mls-week-tile-btn { border-left-color: #60a5fa; }
+/* A playoff week's consolation or place game (S62 round 2): dimmed, so the title games stand out. */
+.mls-week-tile.is-cons .mls-week-tile-btn { border-left-color: var(--border); background: transparent; }
+.mls-week-tile.is-cons .mls-week-tile-btn > * { opacity: 0.72; }
 /* A manual league's tile (S60): not a button (it holds three), the same box, with Won / Lost / Tied at its foot. */
 .mls-week-manual-box {
     flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem;
@@ -2241,6 +2244,7 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-tile-opp { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mls-week-tile-fmt { flex-shrink: 0; margin-left: 0.3em; }
 .mls-week-tile-who { grid-area: opp; }
+.mls-week-tile-who .mls-po-chip { flex: none; align-self: center; margin-left: 0.35rem; }
 .mls-week-tile-pts { grid-area: theirs; text-align: right; font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .mls-week-tile-pts.is-you { grid-area: you; color: var(--text-main); font-weight: 700; font-size: 0.9rem; }
 /* The foot: the result chip and margin, then the notes, and a chevron in the bottom-right corner (it opens the lineup). */
@@ -2335,6 +2339,9 @@ span.mls-direction-badge { cursor: default; }
 /* "$" on a paid league (Edit mode's "$ Paid"): on its league card's name and its This week lines. */
 .mls-paid-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.05rem; padding: 0 4px; font-size: 0.7rem; font-weight: 700; line-height: 1.35; color: #fbbf24; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 4px; vertical-align: 1px; }
 /* AUTO-SUB after a league's name on a Scoreboard tile and the Lineup strip (F32): the score counts an auto-sub you named. */
+/* A playoff week's chip on a Scoreboard tile (improvements S62): the title round green, anything else grey. */
+.mls-po-chip { display: inline-flex; align-items: center; padding: 0 5px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.35; color: var(--text-muted); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); border-radius: 4px; vertical-align: 1px; white-space: nowrap; }
+.mls-po-chip.is-title { color: #4ade80; background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.5); }
 .mls-autosub-badge { display: inline-flex; align-items: center; padding: 0 4px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.35; color: #93c5fd; background: rgba(96, 165, 250, 0.12); border: 1px solid rgba(96, 165, 250, 0.5); border-radius: 4px; vertical-align: 1px; white-space: nowrap; }
 .mls-lc-paid.is-on { color: #fbbf24; border-color: rgba(251, 191, 36, 0.6); }
 /* The Roster tab's season record under the league name (S21). */

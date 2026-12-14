@@ -17,7 +17,8 @@
 // you only, and the board says which leagues those are.
 //
 // The weight of one league for one player (owner's choice, S27): paid × stakes × impact.
-// - paid: PAID_WEIGHT in a league marked "$ Paid", 1 otherwise.
+// - paid: PAID_WEIGHT in a league marked "$ Paid", 1 otherwise; times CONSOLATION_WEIGHT for a playoff week's
+//   consolation game (S62).
 // - stakes: how much the matchup is still open, from the Matchup Simulator's win chance p: 4·p·(1 − p), so 1 at 50/50,
 //   0.36 at 90/10 and 0 at 0 or 100. A matchup that's done or effectively decided (week/scoreboard.js) is 0. Without a
 //   chance (Best Ball, a guillotine league, week 1, or before the Simulator answers) an open matchup is 1.
@@ -30,6 +31,8 @@
 
 
 export const PAID_WEIGHT = 1.5;
+// A playoff week's consolation or place game (improvements S62): it can't win the title, so it counts half.
+export const CONSOLATION_WEIGHT = 0.5;
 // "In 2 or more" of your matchups for Root for and Against you.
 export const SPOTLIGHT_MIN = 2;
 // A player on both sides who leans one way (owner's choices, S27 rounds 4 and 6): 75% or more of his leagues yours puts
@@ -63,7 +66,7 @@ export function impactsOf(side = []) {
     return out;
 }
 
-// leagues: [{ id, name, paid, status ('swing' | 'decided' | 'done' | 'none'), chance (percent or null),
+// leagues: [{ id, name, paid, consolation (S62), status ('swing' | 'decided' | 'done' | 'none'), chance (percent or null),
 //   mine: [{ id, remaining, over }], theirs: [...] (empty for a league with no opponent), noOpponent: boolean }].
 // Returns { players: [row], root, against, both, noOpponent: [league names] }, each list sorted: players still to play
 // first, by total weight, then by how many leagues, then by id (stable for the tests). A row:
@@ -79,7 +82,7 @@ export function buildRootFor({ leagues = [] } = {}) {
     const noOpponent = [];
     leagues.forEach(l => {
         if (!l) return;
-        const paid = l.paid ? PAID_WEIGHT : 1;
+        const paid = (l.paid ? PAID_WEIGHT : 1) * (l.consolation ? CONSOLATION_WEIGHT : 1);
         const stakes = stakesOf(l.noOpponent ? { status: l.status === 'done' ? 'done' : 'none', chance: null } : l);
         if (l.noOpponent) noOpponent.push(l.name);
         const add = (side, list) => {

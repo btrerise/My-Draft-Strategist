@@ -222,6 +222,11 @@ export const directionBadgeMarkup = (direction, { sample = false, leagueId = '',
     const go = '<svg class="mls-direction-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
     return `<button type="button" class="${cls}" data-action="openCompetingSwitch" data-league-id="${escapeHtml(leagueId)}" data-focus-key="dir:${escapeHtml(leagueId)}" title="Your plan for ${escapeHtml(name)}: tap to change it on the Roster tab" aria-label="${word}: change on the Roster tab">${inner}${go}</button>`;
 };
+// A league's playoff week on its Scoreboard tile (improvements S62, week/playoffStatus.js): the title round it's in
+// (Quarterfinal, Semifinal, Final; green), or Consolation / 3rd place (grey); Bye and Season over (grey) on the Dashboard.
+export const PLAYOFF_CHIP_KINDS = ['title', 'place', 'consolation', 'bye', 'out'];
+export const playoffChipMarkup = (kind, label) =>
+    `<span class="badge mls-po-chip is-${PLAYOFF_CHIP_KINDS.includes(kind) ? kind : 'out'}">${escapeHtml(label)}</span>`;
 // A matchup's result as it stands: W, L or T (green, red, grey).
 export const weekResultMarkup = (result) =>
     `<span class="badge mls-week-result is-${result === 'W' ? 'win' : (result === 'L' ? 'loss' : 'tie')}">${result === 'W' ? 'W' : (result === 'L' ? 'L' : 'T')}</span>`;

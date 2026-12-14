@@ -1,0 +1,69 @@
+// improvements S62: where you are in a league's playoff week (js/mls/week/playoffStatus.js). The brackets are the owner's
+// 2025 league's (10 teams, 6 in the playoffs, playoffs from week 15, a week a round), as Sleeper sent them.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { playoffStatus, playoffLabel, isTitleGame, isConsolationGame } from '../../js/mls/week/playoffStatus.js';
+
+const WINNERS = [
+    { m: 1, r: 1, l: 9, w: 5, t1: 9, t2: 5 }, { m: 2, r: 1, l: 3, w: 7, t1: 7, t2: 3 },
+    { m: 3, r: 2, l: 1, w: 5, t1: 1, t2: 5, t2_from: { w: 1 } }, { m: 4, r: 2, l: 7, w: 2, t1: 2, t2: 7, t2_from: { w: 2 } },
+    { p: 5, m: 5, r: 2, l: 3, w: 9, t1: 9, t2: 3, t2_from: { l: 2 }, t1_from: { l: 1 } },
+    { p: 1, m: 6, r: 3, l: 2, w: 5, t1: 5, t2: 2, t2_from: { w: 4 }, t1_from: { w: 3 } },
+    { p: 3, m: 7, r: 3, l: 7, w: 1, t1: 1, t2: 7, t2_from: { l: 4 }, t1_from: { l: 3 } },
+];
+const LOSERS = [
+    { m: 1, r: 1, l: 8, w: 10, t1: 10, t2: 8 }, { m: 2, r: 1, l: 4, w: 6, t1: 4, t2: 6 },
+    { m: 3, p: 1, r: 2, l: 6, w: 10, t1: 10, t2: 6, t2_from: { w: 2 }, t1_from: { w: 1 } },
+    { m: 4, p: 3, r: 2, l: 8, w: 4, t1: 8, t2: 4, t2_from: { l: 2 }, t1_from: { l: 1 } },
+];
+const at = (rosterId, week, extra = {}) => playoffStatus({ start: 15, roundType: 0, winners: WINNERS, losers: LOSERS, rosterId, week, ...extra });
+const kind = (rid, week, extra) => (at(rid, week, extra) || {}).kind ?? null;
+
+test('before the playoffs, without playoff settings or brackets: null', () => {
+    assert.equal(at(5, 14), null);
+    assert.equal(playoffStatus({ start: 0, winners: WINNERS, losers: LOSERS, rosterId: 5, week: 15 }), null);
+    assert.equal(playoffStatus({ start: 15, winners: [], losers: LOSERS, rosterId: 5, week: 15 }), null);
+    assert.equal(at(5, 18), null); // past the bracket's last week
+});
+
+test('week 15 (round 1): title games, the top seeds\' byes, consolation games', () => {
+    assert.deepEqual(at(5, 15), { round: 1, rounds: 3, kind: 'title', roundName: 'Quarterfinal' });
+    assert.equal(kind(1, 15), 'bye');
+    assert.equal(kind(2, 15), 'bye');
+    assert.equal(kind(4, 15), 'consolation');
+    assert.equal(kind(10, 15), 'consolation');
+});
+
+test('week 16: semifinals, the 5th-place game, the consolation round 2', () => {
+    assert.equal(at(1, 16).roundName, 'Semifinal');
+    assert.deepEqual(at(9, 16), { round: 2, rounds: 3, kind: 'place', place: 5 });
+    assert.equal(kind(6, 16), 'consolation');
+});
+
+test('week 17: the final and the 3rd-place game; everyone else is done', () => {
+    assert.equal(at(5, 17).roundName, 'Final');
+    assert.equal(kind(7, 17), 'place');
+    assert.equal(kind(9, 17), 'out');
+    assert.equal(kind(10, 17), 'out');
+});
+
+test('a two-week final (playoff_round_type 1) covers weeks 17 and 18', () => {
+    assert.equal(at(2, 18, { roundType: 1 }).roundName, 'Final');
+    assert.equal(kind(3, 18, { roundType: 1 }), 'out');
+});
+
+test('no losers\' bracket: out of the winners\' bracket is season over', () => {
+    assert.equal(playoffStatus({ start: 15, winners: WINNERS, losers: [], rosterId: 4, week: 15 }).kind, 'out');
+});
+
+test('labels and groups', () => {
+    assert.equal(playoffLabel(at(5, 15)), 'Quarterfinal');
+    assert.equal(playoffLabel(at(9, 16)), '5th place');
+    assert.equal(playoffLabel(at(7, 17)), '3rd place');
+    assert.equal(playoffLabel(at(4, 15)), 'Consolation');
+    assert.equal(playoffLabel(at(1, 15)), 'Bye');
+    assert.equal(playoffLabel(at(9, 17)), 'Season over');
+    assert.ok(isTitleGame(at(5, 15)) && !isConsolationGame(at(5, 15)));
+    assert.ok(isConsolationGame(at(9, 16)) && isConsolationGame(at(4, 15)));
+    assert.ok(!isConsolationGame(at(1, 15)) && !isTitleGame(null));
+});

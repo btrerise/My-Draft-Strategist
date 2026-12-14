@@ -805,6 +805,10 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 // and against rank (null before anyone has played).
                 teamNames: teamNamesFrom(usersData, rosters),
                 medianMatch: playsMedian(ls),
+                // Playoff weeks (improvements S62): where the playoffs start and how long a round is, so the Scoreboard
+                // knows when to read the brackets (week/playoffBrackets.js). 0: no playoffs.
+                playoffStart: Number(ls.playoff_week_start) || 0,
+                playoffRoundType: Number(ls.playoff_round_type) || 0,
                 guillotine: isGuillotine(ls),
                 // Auto-subs per team per week (improvements F32): 0 = off. The Lineup tab's player sheet lets you name yours.
                 maxSubs: Number(ls.max_subs) || 0,

@@ -38,6 +38,8 @@ const SLEEPER_FIXTURES = [
     [/^\/v1\/league\/\d+\/users$/, 'league-users.json'],
     [/^\/v1\/league\/\d+\/rosters$/, 'league-rosters.json'],
     [/^\/v1\/league\/\d+\/matchups\/\d+$/, 'league-matchups.json'],
+    // Playoff brackets (improvements S62's playoff weeks, S47's Playoffs view): none by default; specs serve their own.
+    [/^\/v1\/league\/\d+\/(winners|losers)_bracket$/, 'bracket-empty.json'],
     [/^\/v1\/league\/\d+\/traded_picks$/, 'league-traded-picks.json'],
     // Each week's moves (improvements S29: the Roster tab's past trade). None by default; mls-past-trade.spec.mjs serves a trade.
     [/^\/v1\/league\/\d+\/transactions\/\d+$/, 'league-transactions.json'],

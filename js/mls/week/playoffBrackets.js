@@ -1,0 +1,71 @@
+// --- PLAYOFF WEEKS: EACH LEAGUE'S BRACKETS, FETCHED WITH THE WEEK'S MATCHUPS (improvements S62) ---
+// The Scoreboard (week/thisWeek.js) loads them beside each league's matchups from its playoff_week_start on, and reads
+// each league's status (week/playoffStatus.js) when it draws. In memory for the visit, no storage key: Sleeper fills
+// the next round in once a week is over, so a bracket older than BRACKET_FRESH_MS is fetched again with the matchups.
+// The playoff settings are saved by sync (league.playoffStart, league.playoffRoundType); a league synced before S62 reads
+// them from Sleeper once per visit, kept on the league in memory, as its auto-subs setting is.
+import { getSleeperLeague, getSleeperLosersBracket, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
+import { playoffStatus } from './playoffStatus.js';
+
+export const BRACKET_FRESH_MS = 10 * 60 * 1000;
+// Sent on document when a league's brackets change, so the Dashboard's cards (render/leagueCards.js) redraw.
+export const PLAYOFF_EVENT = 'mls:playoff-brackets';
+const brackets = new Map();   // leagueId -> { winners, losers, fetchedAt }
+const settingsAsked = new Map();
+
+// Before week EARLIEST no league is in its playoffs, so an old sync's league isn't asked about them yet.
+const EARLIEST = 10;
+async function playoffSettings(l, week) {
+    if (l.playoffStart !== undefined || !(week >= EARLIEST)) return;
+    if (!settingsAsked.has(l.leagueId)) {
+        settingsAsked.set(l.leagueId, getSleeperLeague(l.leagueId).then(d => d && d.settings).catch(() => undefined));
+    }
+    const s = await settingsAsked.get(l.leagueId);
+    if (s && l.playoffStart === undefined) {
+        l.playoffStart = Number(s.playoff_week_start) || 0;
+        l.playoffRoundType = Number(s.playoff_round_type) || 0;
+    } else if (!s) settingsAsked.delete(l.leagueId);
+}
+
+// League l's brackets for `week`, when it's a playoff week there. Never throws: a league whose brackets don't load
+// draws as before (no status).
+export async function loadPlayoffBrackets(l, week, { force = false } = {}) {
+    try {
+        await playoffSettings(l, week);
+        if (!(l.playoffStart > 0) || !(week >= l.playoffStart)) return;
+        const had = brackets.get(l.leagueId);
+        if (!force && had && Date.now() - had.fetchedAt < BRACKET_FRESH_MS) return;
+        const [winners, losers] = await Promise.all([getSleeperWinnersBracket(l.leagueId), getSleeperLosersBracket(l.leagueId).catch(() => [])]);
+        brackets.set(l.leagueId, { winners, losers, fetchedAt: Date.now() });
+        if (!had || JSON.stringify([had.winners, had.losers]) !== JSON.stringify([winners, losers])) changed();
+    } catch (e) { /* no status for this league */ }
+}
+
+// One event for any number of leagues loading together.
+let pending = false;
+function changed() {
+    if (pending || typeof document === 'undefined') return;
+    pending = true;
+    setTimeout(() => { pending = false; document.dispatchEvent(new CustomEvent(PLAYOFF_EVENT)); }, 0);
+}
+
+// Every Sleeper league's brackets for `week`, a few at a time (the Dashboard, for the lineup week).
+export async function loadAllPlayoffBrackets(leagues, week) {
+    const list = [...leagues];
+    const run = async () => { while (list.length) await loadPlayoffBrackets(list.shift(), week); };
+    await Promise.all([run(), run(), run(), run()]);
+}
+
+// A league where your lineup doesn't count this week: a playoff bye, or your season is over (S62 part 2). The Dashboard
+// leaves its to-dos out.
+export function restingIn(l, week) {
+    const s = playoffStatusFor(l, week);
+    return !!s && (s.kind === 'bye' || s.kind === 'out');
+}
+
+// League l's status in `week` from what's loaded: { kind, ... } (week/playoffStatus.js) or null.
+export function playoffStatusFor(l, week) {
+    const b = brackets.get(l.leagueId);
+    if (!b || !(l.playoffStart > 0) || l.rosterId == null) return null;
+    return playoffStatus({ start: l.playoffStart, roundType: l.playoffRoundType, winners: b.winners, losers: b.losers, rosterId: l.rosterId, week });
+}

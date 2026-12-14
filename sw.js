@@ -34,7 +34,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md and the apps' footer versions.
-const CACHE_NAME = 'draft-strategist-v2.10.78';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v2.10.81';  // Update this version on EVERY deploy - see note above
 // While you're here: if this deploy includes a change users will notice, also bump the
 // visible version label for whichever app it touched - "Draft Strategist vX.X" in /index.html
 // and/or "My Lineup Strategist vX.X" in /lineup/index.html (look for the APP VERSION comment
@@ -219,6 +219,8 @@ const PRECACHE_ASSETS = [
     '/js/mls/week/scoreboard.js',
     '/js/mls/week/weekWatch.js',
     '/js/mls/week/playerRecap.js',    // the Scoreboard's MVPs & LVPs (improvements S22)
+    '/js/mls/week/playoffStatus.js',  // a playoff week: title game, consolation, bye or season over (improvements S62)
+    '/js/mls/week/playoffBrackets.js', // each league's brackets, loaded with the week's matchups (improvements S62)
     '/js/mls/week/seasonRecap.js',    // the Season's and Playoffs' MVPs & LVPs, added up (improvements S47)
     '/js/mls/week/draftValue.js',        // steals of your drafts: pick cost against finish
     '/js/mls/week/seasonView.js',     // their fetching and drawing

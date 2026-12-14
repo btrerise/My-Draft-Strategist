@@ -1,0 +1,137 @@
+// Playoff weeks on the Scoreboard (improvements S62, js/mls/week/playoffStatus.js and playoffBrackets.js): from a league's
+// playoff_week_start on, its winners' and losers' brackets say which matchup is a title game and which a consolation one,
+// and which league has you on a bye or out. The fixtures' week 2 stands in for a playoff week here: both leagues' playoffs
+// start in week 2. Fixture League (you trail 98.0 to 110.0, Jefferson to play) is a semifinal; Second Fixture League
+// (you lead 130.4 to 95.2) is a consolation game, or a bye / season over in the last test.
+import { test, expect } from '@playwright/test';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
+import { readFileSync } from 'node:fs';
+
+const SUNDAY = new Date('2026-09-20T22:00:00Z');
+const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
+const GAMES = [['BUF', 'BAL'], ['CIN', 'DAL'], ['LV', 'ATL'], ['DET', 'NYG'], ['HOU', 'PHI'], ['KC', 'DEN'], ['MIN', 'CHI']];
+const scoreboard = () => ({
+    events: GAMES.map(([a, b]) => ({
+        date: a === 'MIN' ? '2026-09-21T00:20:00Z' : '2026-09-20T17:00:00Z', status: { type: { state: a === 'MIN' ? 'pre' : 'post' } },
+        competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }],
+    })),
+});
+// You are roster 1 in both leagues, Rival roster 2. Two rounds: a semifinal in week 2, the final in week 3.
+const TITLE = [{ r: 1, m: 1, t1: 1, t2: 2, w: null, l: null }, { r: 1, m: 2, t1: 3, t2: 4, w: null, l: null },
+    { r: 2, m: 3, p: 1, t1: null, t2: null, t1_from: { w: 1 }, t2_from: { w: 2 } }];
+const OTHERS = [{ r: 1, m: 1, t1: 3, t2: 4, w: null, l: null }, { r: 2, m: 2, p: 1, t1: 1, t2: null, t2_from: { w: 1 } }];
+// A 3rd-place game in week 2 (a one-round bracket for the test).
+const PLACE = [{ r: 1, m: 1, p: 1, t1: 3, t2: 4, w: null, l: null }, { r: 1, m: 2, p: 3, t1: 1, t2: 2, w: null, l: null }];
+const CONSOLATION = [{ r: 1, m: 1, t1: 1, t2: 2, w: null, l: null }];
+
+const card = (page) => page.locator('#thisWeekCard');
+
+async function setup(page, { league2 = 'consolation', league1 = 'title' } = {}) {
+    await page.clock.setFixedTime(SUNDAY);
+    const state = await openApp(page, '/lineup/');
+    await page.clock.setFixedTime(SUNDAY);
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard() }));
+    // Both leagues' playoffs start in week 2, as sync saves it.
+    for (const [id, file] of [[FIXTURE_LEAGUE_ID, 'league.json'], [FIXTURE_LEAGUE2_ID, 'league2.json']]) {
+        await page.route(new RegExp(`sleeper\\.app/v1/league/${id}$`), route => {
+            const l = JSON.parse(fixture(file));
+            l.settings = { ...l.settings, playoff_week_start: 2, playoff_round_type: 0 };
+            return route.fulfill({ json: l });
+        });
+    }
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => {
+        const m = JSON.parse(fixture('league-matchups-live.json'));
+        if (league1 === 'out') m.forEach(e => { e.matchup_id = null; });
+        return route.fulfill({ json: m });
+    });
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => {
+        const m = JSON.parse(fixture('league2-matchups.json'));
+        // A bye or a season that's over: Sleeper gives you no matchup_id.
+        if (league2 === 'bye' || league2 === 'out') m.forEach(e => { e.matchup_id = null; });
+        return route.fulfill({ json: m });
+    });
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/winners_bracket$`), route => route.fulfill({ json: league1 === 'out' ? OTHERS.slice(0, 1) : TITLE }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/winners_bracket$`), route =>
+        route.fulfill({ json: league2 === 'bye' ? OTHERS : league2 === 'place' ? PLACE : [{ r: 1, m: 1, t1: 3, t2: 4, w: null, l: null }] }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/losers_bracket$`), route =>
+        route.fulfill({ json: league2 === 'consolation' ? CONSOLATION : [] }));
+    await page.evaluate(() => localStorage.setItem('mls_scoreboard_folds', JSON.stringify({ final: false })));
+    await seedMls(page);
+    await page.fill('#sleeperLeagueId', FIXTURE_LEAGUE2_ID);
+    await page.click('#mainSyncBtn');
+    await expect(page.locator('#headerLeagueSelect option')).toHaveCount(2);
+    await page.waitForLoadState('networkidle');
+    await showTab(page, league1 === 'out' ? 'setup' : 'scoreboard');
+    return state;
+}
+
+test.describe('Playoff weeks on the Scoreboard', () => {
+    test('the title game first with its round, the consolation game apart with its own record', async ({ page }) => {
+        const state = await setup(page);
+        const head = card(page).locator('.mls-week-head');
+        // The record counts the semifinal only (you trail it); the consolation win has its own chip, not in the header.
+        await expect(head.locator('.mls-week-summary')).toHaveText('Playoffs 0–1 · 1 still live');
+        await expect(card(page).locator('h4.mls-week-sub')).toContainText(['Playoffs, closest first', 'Consolation']);
+        const tiles = card(page).locator('.mls-week-tile');
+        await expect(tiles).toHaveCount(2);
+        await expect(tiles.nth(0)).toContainText('Fixture League');
+        await expect(tiles.nth(0).locator('.mls-po-chip.is-title')).toHaveText('Semifinal');
+        await expect(tiles.nth(1)).toContainText('Second Fixture League');
+        await expect(tiles.nth(1).locator('.mls-po-chip.is-consolation')).toHaveText('Consolation');
+        // On the "vs" line, and the consolation tile is dimmed (round 2).
+        await expect(tiles.nth(0).locator('.mls-week-tile-who .mls-po-chip')).toHaveCount(1);
+        await expect(tiles.nth(1)).toHaveClass(/is-cons/);
+        await expect(tiles.nth(0)).not.toHaveClass(/is-cons/);
+        // The splits count the semifinal; the consolation game is a chip of its own.
+        await expect(card(page).locator('.mls-week-split')).toContainText(['Redraft 0–1', 'Consolation 1–0']);
+        // Biggest win was the consolation game's: with one game counted, there's nothing to compare.
+        await expect(card(page).locator('.mls-week-extreme')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+
+    test('a bye and a season that\'s over are named under the tiles, not as "No matchup"', async ({ page }) => {
+        const state = await setup(page, { league2: 'bye' });
+        await expect(card(page).locator('.mls-week-tile')).toHaveCount(1);
+        await expect(card(page).locator('.mls-week-notes')).toContainText('Playoff bye this week: Second Fixture League');
+        await expect(card(page).locator('.mls-week-notes')).not.toContainText('No matchup this week');
+        await expect(card(page).locator('.mls-week-head')).toContainText('Playoffs 0–1');
+        await expectClean(page, state);
+    });
+
+    test('season over', async ({ page }) => {
+        const state = await setup(page, { league2: 'out' });
+        await expect(card(page).locator('.mls-week-notes')).toContainText('Season over: Second Fixture League');
+        await expectClean(page, state);
+    });
+
+    test('the Dashboard: each card\'s playoff chip, a finished season last and without to-dos (part 2)', async ({ page }) => {
+        const state = await setup(page, { league1: 'out' });
+        const cards = page.locator('#leagueCards > .mls-lc-card');
+        await expect(cards).toHaveCount(2);
+        // Your league order is Fixture League first; its season is over, so it goes last.
+        await expect(cards.nth(0)).toHaveAttribute('data-league-id', FIXTURE_LEAGUE2_ID);
+        await expect(cards.nth(0).locator('.mls-po-chip')).toHaveText('Consolation');
+        await expect(cards.nth(1)).toHaveAttribute('data-league-id', FIXTURE_LEAGUE_ID);
+        await expect(cards.nth(1).locator('.mls-po-chip.is-out')).toHaveText('Season over');
+        await expect(cards.nth(1)).not.toHaveClass(/needs-you/);
+        await expect(cards.nth(1).locator('.mls-lc-todo')).toHaveCount(0);
+        // Round 2: folded, no Rankings or Lineup warnings, no Best available.
+        await expect(cards.nth(1)).toHaveClass(/is-collapsed/);
+        await expect(cards.nth(1).locator('.mls-lc-status .badge')).toHaveCount(1);
+        await expect(cards.nth(1).locator('.mls-lc-ba')).toHaveCount(0);
+        // Edit (reorder mode) shows your own order, so the arrows move what you see.
+        await page.locator('[data-action="toggleLeagueReorder"]').first().click();
+        await expect(cards.nth(0)).toHaveAttribute('data-league-id', FIXTURE_LEAGUE_ID);
+        await expectClean(page, state);
+    });
+
+    test('a place game: its own heading and record chip, dimmed (round 2)', async ({ page }) => {
+        const state = await setup(page, { league2: 'place' });
+        await expect(card(page).locator('h4.mls-week-sub')).toContainText(['Playoffs, closest first', 'Place games']);
+        const tile = card(page).locator('.mls-week-tile', { hasText: 'Second Fixture League' });
+        await expect(tile.locator('.mls-po-chip.is-place')).toHaveText('3rd place');
+        await expect(tile).toHaveClass(/is-cons/);
+        await expect(card(page).locator('.mls-week-split')).toContainText(['Place games 1–0']);
+        await expectClean(page, state);
+    });
+});

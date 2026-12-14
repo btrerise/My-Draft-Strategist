@@ -6,6 +6,7 @@ import { endFetchAhead, fetchAhead, getSleeperPlayerMap, getSleeperUser, sleeper
 import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
 import { isBestBallLeague } from '../helpers.js';
+import { restingIn } from '../week/playoffBrackets.js';
 import { formatNameList, hydrateRankingsForLeague, processSleeperData, renderLeagueManager, switchActiveLeague } from '../leagues/sync.js';
 import { loadRosterTab } from './roster.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -110,7 +111,8 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
     // a league id to its { line, sleeper, need } (line and sleeper may be missing; need is leagueNeeds' answer,
     // lineup/issues.js). The league cards, the strip and the toasts all read this; nothing else works the to-dos out.
     export function collectLineupNeeds() {
-        const leagues = (State.leagues || []).filter(l => !isBestBallLeague(l));
+        // A playoff bye, or a season that's over (improvements S62): that lineup doesn't count this week, so nothing to do.
+        const leagues = (State.leagues || []).filter(l => !isBestBallLeague(l) && !restingIn(l, State.currentNflWeek));
         const byLeague = new Map();
         const lines = [], sleeper = [];
         leagues.forEach(l => {

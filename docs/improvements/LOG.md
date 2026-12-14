@@ -143,6 +143,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S60 | LOG.md | S60 — Manual leagues: a W-L tracker
 - Q1 | LOG.md | Q1 — Kickoff times and game states without ESPN as the first source
 - H1 | LOG.md | H1 — Research: player headshots, a backup plan and the legal side
+- S62 | LOG.md | S62 — Playoff weeks: Playoffs, Consolation, Bye and Season over (audit and card)
 
 ## F23 — The flash when tapping things on phones
 
@@ -2456,3 +2457,52 @@ circles show initials with no requests. One missing photo never trips it. Shared
 `js/mls/lineup/headshots.js`; unit test for the rule, a spec that blocks `sleepercdn.com` and counts requests. No
 visual change. Don't strip the referrer or proxy photos to get round a block. If Sleeper says no: option D
 (team-colored initials, ~6k) or C (off by default).
+
+## S62 — Playoff weeks: Playoffs, Consolation, Bye and Season over (audit and card)
+
+Owner's question (2026-12-14): should the Dashboard and Scoreboard put playoff matchups first, or at least set them
+apart? Audit of main at 2113a4f, read-only, with Sleeper's live data for his 21 leagues.
+
+**What the app does today in a playoff week (Sleeper leagues).** All 21 of his leagues start playoffs in week 15, so week
+14 is the last regular week. In playoff weeks Sleeper gives `matchup_id`s to winners' bracket games, the 3rd/5th-place
+games and the losers' bracket (consolation or toilet bowl); a team on a bye or out of both brackets has none (checked on
+his 2025 league 1258146506532196352, weeks 15–17). So:
+- Scoreboard tiles: a consolation game looks and sorts exactly like a title game; both count in the week's record, its
+  paid/free and redraft/dynasty splits, Biggest win, the Export Recap image and the support ask.
+- A bye and "season over" are both `nomatch`: one note, "No matchup this week: …".
+- Median line ("Median: W (4th of 12)") still shows, though Sleeper plays no median game in the playoffs.
+- Who to root for still counts your starters in leagues where your season is over or you're on a bye.
+- Dashboard: lineup to-dos and "needs you" counts include those leagues too; the cards stay in your league order.
+- Fine already: playoff chances and Clinch Watch stop with the regular season; S47's Playoffs view reads the winners'
+  bracket (`getSleeperWinnersBracket`, `seasonRecap.playoffWeeks`), though it counts 3rd/5th-place games as playoff
+  weeks; manual leagues use S60's "Playoffs from" week.
+
+**Owner's call (2026-12-14):** build all of S62 now, in two PRs: the Scoreboard first (merged before week 15's
+Thursday game), the Dashboard second. Who to root for as sketched (project files `playoffs/sketch-scoreboard-375.png`).
+
+**Part 1, Scoreboard (built).** `week/playoffStatus.js` (pure: title / place / consolation / bye / out from the two
+brackets) and `week/playoffBrackets.js` (fetched with the week's matchups from `playoff_week_start` on, in memory,
+10 minutes; sync now saves `playoffStart` / `playoffRoundType`, older syncs read them once per visit from week 10).
+Tiles get a chip (round name green; Consolation / 3rd place grey) and a Consolation group below; the record, its
+splits, Biggest win and Still in play count title (and regular-season) games, "Playoffs" when all are title games;
+consolation gets its own split chip and summary part; no median line; "Playoff bye this week" / "Season over" notes;
+Who to root for skips bye and season-over leagues, consolation counts × 0.5 (`CONSOLATION_WEIGHT`). A game Sleeper
+pairs while the brackets say bye/out counts as consolation; a bracket game Sleeper hasn't paired stays "No matchup".
+Tests: `unit/playoffStatus.test.mjs` (his 2025 brackets), `mls-playoff-weeks.spec.mjs`, a root-for weight test; a
+default `[]` bracket fixture in helpers. Guide legend line (screenshots re-taken by CI).
+
+**Part 2, Dashboard (built, second PR).** Cards get the same chip (status row, first) for the lineup week
+(`State.currentNflWeek`; `renderLeagueCards` loads every Sleeper league's brackets, `PLAYOFF_EVENT` redraws on a change).
+Order: title runs and leagues not in their playoffs, then consolation, bye, season over, each in your order; Edit
+(reorder mode) shows your own order. `collectLineupNeeds` skips bye and season-over leagues, so no to-dos, no amber,
+not in "lineups need you". Not done (left in the card): the Lineup strip, S47's Playoffs view counting place games.
+
+**Card S62 (the full structure).** Goal: in playoff weeks, the app leads with what can still win you something.
+Ask: the band-aid's statuses everywhere: Dashboard league cards get the status chip and sort live title runs first
+(then consolation, bye, season over; your order within each); to-dos and "needs you" skip season-over (and bye)
+leagues; the Lineup strip and Final Window follow the Scoreboard; Export Recap image shows the Playoffs record;
+consolation counts less on Who to root for; S47 leaves place games out of "Playoffs". Scope: js/mls/week/, render/
+leagueCards.js, render/dashboard.js, a small `leagues/playoffStatus.js` (pure, unit-tested), badges + legend.
+Avoid: new storage keys (the bracket is fetched with the matchups, kept in memory); changing Sleeper's own record;
+guillotine and manual leagues (S60 covers those). Part 2 is what's left of it: the Dashboard, the Lineup strip, S47's place games. Model: Opus.
+

@@ -19,6 +19,7 @@ const rec = (r) => `${r.W}–${r.L}${r.T ? `–${r.T}` : ''}`;
 
 // data: {
 //   week, final, statusHTML (the Provisional / Final pill), record ({ W, L, T } or null when nothing counts yet),
+//   recordLabel ("Playoffs" in a playoff week where every game counted is a title game, S62; else "Record"),
 //   stillLive, tooEarly, splits: [{ label, groups: [[name, { W, L, T }], ...] }],
 //   mvps / lvps: [{ name, pos, started, own, value }]: value is his points on the verdict's scale ("28.4"), or each
 //   league's range without one; scaleLabel ("Half PPR") or null, single (one league counted), leagueCount,
@@ -28,7 +29,7 @@ const rec = (r) => `${r.W}–${r.L}${r.T ? `–${r.T}` : ''}`;
 // Round 8: both lists read "started X of N" and the number Boom / Bust was judged on; the footer names the scale.
 export function scoreboardImageHTML(d) {
     const summary = [
-        d.record ? `Record ${rec(d.record)}` : '',
+        d.record ? `${d.recordLabel || 'Record'} ${rec(d.record)}` : '',
         d.stillLive ? `${d.stillLive} still live` : '',
         d.tooEarly ? `${d.tooEarly} too early to call` : '',
         d.weekCount ? `${d.weekCount} week${d.weekCount === 1 ? '' : 's'}` : '',

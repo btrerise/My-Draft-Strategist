@@ -2,7 +2,7 @@
 // share score, plus which ids count as starters (bench, Best Ball).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEAN_AGAINST, LEAN_ROOT, PAID_WEIGHT, buildRootFor, impactsOf, sideOrder, stakesOf, starterIdsOf } from '../../js/mls/week/rootFor.js';
+import { CONSOLATION_WEIGHT, LEAN_AGAINST, LEAN_ROOT, PAID_WEIGHT, buildRootFor, impactsOf, sideOrder, stakesOf, starterIdsOf } from '../../js/mls/week/rootFor.js';
 
 const p = (id, remaining = 10, over = false) => ({ id, remaining, over });
 const league = (id, mine, theirs, extra = {}) => ({ id, name: `League ${id}`, paid: false, status: 'swing', chance: null, mine, theirs, ...extra });
@@ -38,6 +38,17 @@ test('the share score weighs a paid league 1.5 times', () => {
     assert.equal(PAID_WEIGHT, 1.5);
     assert.equal(allen.share, 60); // 1.5 / (1.5 + 1)
     assert.equal(allen.yours[0].weight, 0.75); // 1.5 × 1 × 0.5
+});
+
+test('a playoff week\'s consolation game counts half (improvements S62)', () => {
+    const rf = buildRootFor({ leagues: [
+        league('A', [p('allen'), p('x')], [p('y'), p('z')], { paid: true, consolation: true }),
+        league('B', [p('w'), p('v')], [p('allen'), p('u')]),
+    ] });
+    const allen = rf.both[0];
+    assert.equal(CONSOLATION_WEIGHT, 0.5);
+    assert.equal(allen.yours[0].weight, 0.375); // 1.5 × 0.5 × 1 × 0.5
+    assert.equal(allen.against[0].weight, 0.5);
 });
 
 test('stakes: 1 at 50/50, less as the matchup leans one way, 0 once it is decided or done', () => {
