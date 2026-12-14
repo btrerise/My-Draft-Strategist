@@ -2447,4 +2447,11 @@ four options.
 with no successful load (~3k card), and send Sleeper the email (covers K1's tip-jar question too). D (team-colored
 initials) stays ready if Sleeper says no.
 
-**Owner's decision.** Pending.
+**Owner's decision.** 2026-12-13: A, as recommended. He sends Sleeper the email in `headshots.md` section 2.
+
+**Proposed card H1a: stop asking for photos after a block (~3k).** Both apps count headshot loads and errors for the
+visit (in memory, no storage key); after 8 errors with no successful load, render no `<img>` until the next visit, so
+circles show initials with no requests. One missing photo never trips it. Shared counter for `js/mds/headshots.js` and
+`js/mls/lineup/headshots.js`; unit test for the rule, a spec that blocks `sleepercdn.com` and counts requests. No
+visual change. Don't strip the referrer or proxy photos to get round a block. If Sleeper says no: option D
+(team-colored initials, ~6k) or C (off by default).
