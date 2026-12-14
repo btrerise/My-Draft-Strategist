@@ -5,7 +5,8 @@
 //   * PapaParse (cdnjs) is served from tests/node_modules, same pinned version as the pages.
 //   * Sleeper API calls are answered from tests/fixtures/sleeper/ (see SLEEPER_FIXTURES);
 //     any Sleeper URL without a fixture gets a 404 and is recorded in `unmocked`.
-//   * Sleeper's /scores/nfl/... (kickoffs and game states) is refused with a 404, so the app asks ESPN, as before Q1;
+//   * Sleeper's /scores/nfl/... (kickoffs and game states) is refused with a 404, so kickoffs are unknown, unless a spec serves
+//     it: routeScoreboard() below takes the ESPN-shaped boards the specs were written with (improvements Q1 moved the app to Sleeper's);
 //   * Everything else (MathJax, Ko-fi image, FantasyCalc, Google Sheets) is aborted.
 //   * The site's own font (fonts/*.woff2, self-hosted since improvements S17) is aborted too, as Google Fonts was
 //     before it: the screenshots are drawn in the OS's fallback fonts. fonts.spec.mjs checks the font itself.
@@ -91,7 +92,7 @@ export async function preparePage(page, { setupFolds = 'open' } = {}) {
         if (/(^|\.)sleeper\.(app|com)$/.test(url.hostname)) {
             const body = sleeperFixture(url.pathname);
             if (body !== null) return route.fulfill({ status: 200, contentType: 'application/json', body });
-            // Sleeper's scores (kickoffs and game states, improvements Q1) are offline here like ESPN's scoreboard: refused, so the
+            // Sleeper's scores (kickoffs and game states, improvements Q1) are offline here unless a spec serves them: refused, so the
             // page falls back to ESPN's, which each spec stubs or leaves aborted. mls-sleeper-scores.spec.mjs serves them.
             if (/^\/scores\/nfl\//.test(url.pathname)) return route.fulfill({ status: 404, contentType: 'application/json', body: 'null' });
             unmocked.push(url.href);
@@ -319,4 +320,51 @@ export async function stubInSeasonSheets(page, bodies = {}) {
         return route.fulfill({ status: 200, contentType: 'text/csv', body });
     });
     return requested;
+}
+
+// --- Kickoffs and game states: Sleeper's /scores (improvements Q1) ---------------------------------------------------
+// The specs were written against ESPN's scoreboard, so they describe a week as an ESPN-shaped board ({ events: [{ date,
+// status: { type: { state: 'pre' | 'in' | 'post' }, period, clock (seconds) }, competitions: [{ competitors: [{ team:
+// { abbreviation }, homeAway }] }] }] }). routeScoreboard() serves that board as Sleeper's /scores answer, so a scenario
+// reads the same as before. Any week of any season is matched; read the week from route.request().url() as before
+// (it is shown as the old scoreboard URL, ?week=N).
+export const SCORES_RE = /api\.sleeper\.(app|com)\/scores\/nfl\/regular\/\d+\/\d+/;
+
+const clockText = (seconds) => (Number.isFinite(seconds) ? `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}` : null);
+
+export function espnToScores(board) {
+    if (!board || !Array.isArray(board.events)) return board;
+    return board.events.map((e, i) => {
+        const comp = e.competitions[0];
+        const st = e.status && e.status.type ? e.status : (comp.status || {});
+        const state = st.type && st.type.state;
+        const away = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[0];
+        const home = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[1];
+        const period = Number(st.period);
+        const over = state === 'post', live = state === 'in';
+        return {
+            status: over ? 'complete' : live ? 'in_game' : 'pre_game', start_time: Date.parse(e.date), game_id: `t${i}`,
+            metadata: {
+                away_team: away.team.abbreviation, home_team: home.team.abbreviation,
+                is_over: over, is_in_progress: live, has_started: live || over,
+                quarter: over ? 'F' : live && period >= 1 ? (period > 4 ? 'OT' : String(period)) : '',
+                quarter_num: over ? 4 : live && period >= 1 ? period : '',
+                is_overtime: live && period > 4,
+                time_remaining: over ? '00:00' : live ? clockText(Number(st.clock)) : '15:00',
+            },
+        };
+    });
+}
+
+/** Serves a spec's ESPN-shaped board handler as Sleeper's scores. handler(route): route.fulfill({ json: board }) or { status }. */
+export function routeScoreboard(page, handler) {
+    return page.route(SCORES_RE, route => {
+        const m = /\/scores\/nfl\/regular\/(\d+)\/(\d+)/.exec(route.request().url());
+        const oldUrl = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${m[2]}&seasontype=2`;
+        return handler({
+            request: () => ({ url: () => oldUrl, method: () => route.request().method() }),
+            fulfill: (o = {}) => route.fulfill(o.json !== undefined ? { ...o, json: espnToScores(o.json) } : o),
+            abort: (code) => route.abort(code),
+        });
+    });
 }

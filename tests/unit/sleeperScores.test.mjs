@@ -1,5 +1,5 @@
 // parseSleeperScores (js/mls/scores.js, improvements Q1): Sleeper's /scores feed -> the { map, games } shape
-// parseEspnScoreboard returns. The fixtures copy the fields and strings seen in the 2026-12-13 live log (docs/improvements/kickoffs.md).
+// the earlier ESPN parser returned. The fixtures copy the fields and strings seen in the 2026-12-13 live log (docs/improvements/kickoffs.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

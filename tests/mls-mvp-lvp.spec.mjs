@@ -9,7 +9,7 @@
 // Round 8: Boom / Bust is one verdict per player on Sleeper's half-PPR points for the week (stats-2026-2.json): Allen 25.0
 // and Chase 21.0 boom; Lamb's 25.0 in Second Fixture League is 18.0 in half PPR, so he doesn't; Jefferson has none yet.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard, SCORES_RE } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const SUNDAY = new Date('2026-09-20T22:00:00Z');
@@ -52,7 +52,7 @@ async function routeWeek(page, { minFinal = false, matchups = 'live', league2Poi
             return route.fulfill({ json: proj });
         });
     }
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard({ minFinal }) }));
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard({ minFinal }) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route =>
         route.fulfill({ contentType: 'application/json', body: fixture(matchups === 'final' ? 'league-matchups-final.json' : 'league-matchups-live.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => {
@@ -152,7 +152,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
             data['11604'] = { ...(data['11604'] || {}), pts_half_ppr: 4, pts_ppr: 5, pts_std: 3 };
             return route.fulfill({ json: data });
         });
-        await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard\?week=1&/, route => route.abort());
+        await page.route(/api\.sleeper\.app\/scores\/nfl\/regular\/\d+\/1$/, route => route.abort());
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
         await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 1 Recap');
         await expect(page.locator('#thisWeekCard .mls-week-head .mls-week-status')).toHaveText('Final');
@@ -192,7 +192,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
 
     test('Final once every game is: the section says so and Jefferson leaves Still open', async ({ page }) => {
         const state = await setup(page);
-        await page.unroute(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/);
+        await page.unroute(SCORES_RE);
         await page.unroute(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`));
         await page.unroute(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`));
         await page.clock.setFixedTime(new Date('2026-09-21T04:00:00Z'));

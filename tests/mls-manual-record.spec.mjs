@@ -2,7 +2,7 @@
 // Scoreboard once a week is Final, and the record where a Sleeper league's shows: the Dashboard card, the Roster tab,
 // the Scoreboard's Record and its paid / free split. Playoff weeks don't count. Backup carries the results.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
@@ -84,7 +84,7 @@ test('the Scoreboard: Won / Lost / Tied once the week is Final, in the Record an
     let final = false;
     await page.clock.setFixedTime(new Date('2026-09-20T22:00:00Z'));
     const state = await openApp(page, '/lineup/');
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard(final) }));
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard(final) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route =>
         route.fulfill({ contentType: 'application/json', body: fixture(final ? 'league-matchups-final.json' : 'league-matchups-live.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route =>

@@ -190,7 +190,7 @@ const toMs = (v) => (v == null ? null : (typeof v === 'number' ? v : (Number.isF
 // kickoff, claimType }. reason: 'dropped' | 'played' (waivers) or null (free agent).
 export function waiverStatus(player, waivers, drops, kickoffs, now) {
     if (!player || !waivers || !drops) return null;
-    // No kickoff times (ESPN's scoreboard didn't load): the app can't tell who has played, and a wrong "add now" is worse
+    // No kickoff times (the scores feed didn't load): the app can't tell who has played, and a wrong "add now" is worse
     // than no chip (round 3), so no answer, as when the transactions fail.
     if (!kickoffs || Object.keys(kickoffs).length === 0) return null;
     const claimType = waivers.type;

@@ -2400,20 +2400,23 @@ results in the grid only. The Export Recap image counts entered results in its R
 Research in [`kickoffs.md`](kickoffs.md) (comparison table, the 2026-12-13 live log, the nflverse CC BY 4.0 license).
 
 **What changed.** Sleeper's `/scores/nfl/regular/{season}/{week}` is now asked first for kickoff, state, quarter and clock;
-ESPN's scoreboard only when Sleeper's fails, is refused or is empty. `js/mls/scores.js` (parser), `loadScoreboard` and
-`refreshGameTimes` in `js/mls/state.js`, This week's other-week scoreboard in `week/thisWeek.js`. The parser follows the
+**ESPN is gone** (owner, Dec 14: Disney, no commercial licence; the site has <100 users and charges nothing; Sleeper's API is
+open). `js/mls/scores.js` (parser, `fetchSleeperScores`), `refreshGameTimes` in `js/mls/state.js` and This week's other-week
+scoreboard in `week/thisWeek.js` ask only Sleeper; `parseEspnScoreboard` is deleted and `ESPN_TEAM_ALIASES` is now
+`TEAM_CODE_ALIASES`. The parser follows the
 live log: over only on `is_over` or quarter `F`/`F/OT` (not "complete"), overtime is period 5 with a 0:00 clock unknown,
 a missing clock is half left, team codes aliased. Tests: `unit/sleeperScores.test.mjs`, `mls-sleeper-scores.spec.mjs`;
-`helpers.mjs` refuses `/scores` (404) so the other specs keep their ESPN stubs. CHANGELOG line under Lineup Strategist.
+`helpers.mjs` refuses `/scores` (404) unless a spec serves it, and `routeScoreboard()` serves a spec's ESPN-shaped board as
+Sleeper's scores, so 19 specs changed one line each and no scenario did. CHANGELOG line under Lineup Strategist.
 
-**User-visible effect.** None when both sources answer; when one is down the other covers.
+**User-visible effect.** None while Sleeper's scores answer; when they don't, kickoffs are unknown for the visit (the saved ones stay).
 
 **Owner's decisions.** Dec 11: research and the Sleeper-first plan approved. Dec 13: the live log
 (`q1d-live-log-2026-12-13.jsonl.gz`, `scripts/log-live-game.mjs`) showed Sleeper's clock within 15 s of ESPN's 76% of the
 time and no failed fetch in 10 games, one in overtime; "yes, proceed" to Q1a-Q1c.
 
 **Deviations (owner to confirm).** (1) No Pages Function: the browser calls Sleeper directly (CORS-open, 10 s edge cache),
-as the app does for every other Sleeper call. (2) Q1c, the offline nflverse schedule, was built and dropped: it changed
+as the app does for every other Sleeper call (the owner accepted this). (2) Q1c, the offline nflverse schedule, was built and dropped: it changed
 what six specs see offline, and a table that can't see flex moves could lock a player at the wrong time. Code is not kept.
 
 **Left over.** Terms stay gray (`/scores` is undocumented, like ESPN's). Not seen live: a postseason game, a postponement,

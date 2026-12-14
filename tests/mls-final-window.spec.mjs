@@ -8,7 +8,7 @@
 // (up 42.2) and Third 100–102 (down 2).
 // On Sunday afternoon the 1:00 games are under way: not the final window, so no section.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const MONDAY = new Date('2026-09-21T23:30:00Z'); // 7:30 PM ET, before both Monday kickoffs
@@ -74,7 +74,7 @@ async function setup(page, when, { failWorker = false, lead = {}, extra = false,
     await page.clock.setFixedTime(when);
     const state = await openApp(page, '/lineup/');
     await page.clock.setFixedTime(when);
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard(monday, when === LIVE ? 'min' : (when === BOTH_LIVE ? 'both' : null)) }));
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard(monday, when === LIVE ? 'min' : (when === BOTH_LIVE ? 'both' : null)) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: benchButker('league-matchups-live.json', lead.first || 0) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: benchButker('league2-matchups.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: benchButker('league3-matchups.json', lead.third || 0) }));

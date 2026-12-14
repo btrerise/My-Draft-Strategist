@@ -227,7 +227,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         // Starter alerts (improvements N2): the Settings controls, and the first check's timer if they're on.
         initStarterAlerts();
         updatePulsePrompts();
-        // The NFL week from Sleeper, then the week's kickoff times from ESPN (refreshCurrentNflWeek chains them),
+        // The NFL week from Sleeper, then the week's kickoff times from the scores feed (refreshCurrentNflWeek chains them),
         // only once the page has painted (owner's choice, improvements S17): on a first visit their ~22 KB and two new
         // connections were competing with the stylesheets and the logo on a slow phone.
         afterFirstPaint(refreshCurrentNflWeek);

@@ -2,13 +2,12 @@
 // then visible, and Sleeper says the week moved: the page runs what a load runs. Same week: nothing is redrawn or re-read.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { openApp, expectClean, showTab, seedMls, callApp } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, callApp, routeScoreboard } from './helpers.mjs';
 
 const NFL = /sleeper\.app\/v1\/state\/nfl$/;
 const HOUR = 60 * 60 * 1000;
 const T0 = new Date('2026-09-22T03:00:00Z').getTime(); // helpers' fixed "now" is replaced below
 
-const ESPN = /site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/;
 const game = (a, b, date) => ({ date, status: { type: { state: 'pre' } },
     competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }] });
 
@@ -19,7 +18,7 @@ async function open(page, week) {
             // Week 3 has no fixtures of its own: its projections are week 2's.
             await p.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/3$/, route => route.fulfill({ json: JSON.parse(readFileSync(new URL('./fixtures/sleeper/projections-2026-2.json', import.meta.url), 'utf8')) }));
             // Week 2's games are all over by Tuesday; week 3's are the next Sunday.
-            await p.route(ESPN, route => route.fulfill({ json: { events: new URL(route.request().url()).searchParams.get('week') === '3'
+            await routeScoreboard(p, route => route.fulfill({ json: { events: new URL(route.request().url()).searchParams.get('week') === '3'
                 ? [game('BUF', 'BAL', '2026-09-27T17:00:00Z'), game('CIN', 'DAL', '2026-09-27T20:25:00Z')]
                 : [game('BUF', 'BAL', '2026-09-18T00:15:00Z'), game('CIN', 'DAL', '2026-09-22T00:15:00Z')] } }));
             await p.route(NFL, route => {

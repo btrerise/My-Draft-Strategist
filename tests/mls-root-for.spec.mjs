@@ -9,7 +9,7 @@
 // Fixture League, where Josh Allen and Lamar Jackson have swapped teams. So Allen is yours in two and against you in one,
 // Lamar the reverse (Both sides); your other seven starters are Root for and Rival's other seven Against you.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const SUNDAY = new Date('2026-09-20T22:00:00Z');
@@ -32,7 +32,7 @@ const group = (page, kind) => board(page).locator(`.mls-root-group.is-${kind}`);
 const names = (loc) => loc.locator('.mls-root-name');
 
 async function routeWeek(page, { empty = false } = {}) {
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard() }));
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard() }));
     const body = (file) => (empty ? '[]' : fixture(file));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: body('league-matchups-live.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: body('league2-matchups.json') }));

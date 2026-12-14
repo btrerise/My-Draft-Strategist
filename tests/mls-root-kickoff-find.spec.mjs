@@ -8,7 +8,7 @@
 // - Thursday evening: BUF @ BAL under way, everything else still to come.
 // - Sunday: BUF @ BAL final, the 1:00 games under way, MIN @ CHI at night.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, transitionsDone, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, transitionsDone, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const THURSDAY = new Date('2026-09-17T23:45:00Z');
@@ -40,7 +40,7 @@ async function setup(page, when, { noSchedule = false } = {}) {
     await page.clock.setFixedTime(when);
     const state = await openApp(page, '/lineup/');
     await page.clock.setFixedTime(when);
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: noSchedule ? { events: [] } : scoreboard(sunday) }));
+    await routeScoreboard(page, route => route.fulfill({ json: noSchedule ? { events: [] } : scoreboard(sunday) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league-matchups-live.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league2-matchups.json') }));
     await seedMls(page);
@@ -315,7 +315,7 @@ test.describe('Player Scoreboard: find a player', () => {
         await page.clock.setFixedTime(THURSDAY);
         const state = await openApp(page, '/lineup/');
         await page.clock.setFixedTime(THURSDAY);
-        await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard(false) }));
+        await routeScoreboard(page, route => route.fulfill({ json: scoreboard(false) }));
         await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league-matchups-live.json') }));
         await seedMls(page);
         await page.waitForLoadState('networkidle');

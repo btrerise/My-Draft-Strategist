@@ -133,7 +133,7 @@ weather delay or a postponement.
 
 No CHANGELOG line unless live-game behaviour changes visibly.
 
-## What was built (Q1a, Q1b) and what was not (Q1c)
+## What was built (Q1a, Q1b), ESPN removed, and what was not (Q1c)
 
 - **Built:** `js/mls/scores.js` (`parseSleeperScores`, `fetchSleeperScores`) and `loadScoreboard` in `js/mls/state.js`
   (Sleeper's scores first, ESPN's scoreboard when that fails or is empty). `refreshGameTimes` and This week's other-week
@@ -141,9 +141,16 @@ No CHANGELOG line unless live-game behaviour changes visibly.
   helper refuses `/scores` with a 404 so every other spec still runs on its ESPN stub.
 - **No Pages Function.** The browser calls `api.sleeper.app/scores/...` directly, like every other Sleeper call in the app:
   the feed is CORS-open and Sleeper's own edge already caches it for 10 s, so a Function would add a request quota and a
-  place to break without adding a cache. `loadScoreboard` is the one place to change if that stops being true.
+  place to break without adding a cache. `fetchSleeperScores` is the one place to change if that stops being true.
 - **Not built: the offline schedule (Q1c).** It was written (nflverse `games.csv` to a table, 272 games, with a script) and
   wired as a last resort. Dropped before merging: offline, every spec that expects "no kickoffs" saw times instead (six
   specs failed, and screenshots would likely change), and a table that can't see flex moves could lock a player at the
   wrong time. Returning visitors already keep their last kickoffs (F29). Revisit only if first-visit-offline matters, and
   then show the schedule as "scheduled" without feeding auto-lock.
+
+**ESPN removed (owner, 2026-12-14).** The owner's reason: ESPN sits under Disney with no licence for commercial use, and
+Sleeper's API is open; the site has under 100 regular users and charges for nothing. So the fallback went too: the app asks
+only Sleeper's scores (`fetchSleeperScores`), and `parseEspnScoreboard` and `loadScoreboard` are gone. If Sleeper's answer
+fails, kickoffs are unknown for the visit, as before when ESPN failed (the last saved ones are kept, F29). Revisit the
+sources when users climb: the comparison table above is the starting point. The specs still describe a week as an
+ESPN-shaped board; `routeScoreboard()` in `tests/helpers.mjs` serves it as Sleeper's scores.

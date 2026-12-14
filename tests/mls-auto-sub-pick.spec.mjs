@@ -9,7 +9,7 @@
 // your FLEX) on 0.0 with no stats, Amon-Ra St. Brown's 24.0 on the bench, you 105.4, Rival 95.2. Justin Jefferson (MIN,
 // still to play) is Questionable. Fixture League keeps no auto-subs.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const SUNDAY = new Date('2026-09-20T22:00:00Z');
@@ -38,7 +38,7 @@ async function setup(page) {
         },
     });
     await page.clock.setFixedTime(SUNDAY);
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard() }));
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard() }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}$`), route => {
         const l = JSON.parse(fixture('league2.json'));
         return route.fulfill({ json: { ...l, settings: { ...l.settings, max_subs: 1 } } });

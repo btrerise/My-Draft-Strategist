@@ -124,7 +124,7 @@ export async function runStarterAlertCheck({ refresh = true } = {}) {
 let cancelTimer = null;
 
 // The next check: at leadMinutes before the next window's kickoff, or now if a window is already due. With no schedule
-// yet (the NFL week or ESPN's scoreboard not loaded), it asks for it and tries again later; with no window left
+// yet (the NFL week or the scores feed not loaded), it asks for it and tries again later; with no window left
 // this week, every 6 hours (a later scoreboard can add one). Returns the planned time in ms, or null when off.
 // What the Settings line says about the next check (N2 round 6): { kind: 'next' | 'due' | 'waiting' | 'none', atMs,
 // kickoffMs }, or null while off.
@@ -146,7 +146,7 @@ function planNextCheck() {
     const now = notifyNow();
     let atMs;
     if (windows.length === 0) {
-        // The page is still loading the week (a minute), or ESPN had no schedule for it (half an hour: not a poll).
+        // The page is still loading the week (a minute), or the scores feed had no schedule for it (half an hour: not a poll).
         refreshGameTimes();
         atMs = now + (State.currentNflWeek == null ? 60 * 1000 : 30 * 60 * 1000);
         planned = { kind: 'waiting' };
