@@ -84,3 +84,8 @@ test('the request is the regular-season scores URL; a refused or failed request 
     assert.equal(await fetchSleeperScores(null, '2026'), null);
     assert.equal(await fetchSleeperScores(14, null), null);
 });
+
+test('a game further out than this week has most fields missing (week 15 on the 2026-12-13 feed): pre, a full game left', () => {
+    const r = parseSleeperScores([{ status: 'pre_game', start_time: KICK, metadata: { away_team: 'NYJ', home_team: 'ARI' } }]);
+    assert.deepEqual(r.games.ARI, { opp: 'NYJ', home: true, state: 'pre', left: 1 });
+});
