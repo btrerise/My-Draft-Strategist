@@ -2447,7 +2447,8 @@ four options.
 with no successful load (~3k card), and send Sleeper the email (covers K1's tip-jar question too). D (team-colored
 initials) stays ready if Sleeper says no.
 
-**Owner's decision.** 2026-12-13: A, as recommended. He sends Sleeper the email in `headshots.md` section 2.
+**Owner's decision.** 2026-12-13: A, as recommended. Follow-up, not now: send Sleeper the email in `headshots.md`
+section 2 once the site has about 100 regular users (owner, 2026-12-13: not worth it below that).
 
 **Proposed card H1a: stop asking for photos after a block (~3k).** Both apps count headshot loads and errors for the
 visit (in memory, no storage key); after 8 errors with no successful load, render no `<img>` until the next visit, so
