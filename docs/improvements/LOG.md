@@ -2420,5 +2420,5 @@ as the app does for every other Sleeper call (the owner accepted this). (2) Q1c,
 what six specs see offline, and a table that can't see flex moves could lock a player at the wrong time. Code is not kept.
 
 **Left over.** Terms stay gray (`/scores` is undocumented, like ESPN's). Not seen live: a postseason game, a postponement,
-a weather delay. Playoff weeks still ask for the regular-season feed, as the ESPN call did (`seasontype=2`). Possible
+a weather delay. Real NFL playoffs (Sleeper's `post` feed) are not covered, by the owner's call: fantasy seasons end in week 17 or 18. Possible
 cards: the Simulator's clock-less overtime reads half left; the Q1c schedule with a "scheduled" label if wanted.
