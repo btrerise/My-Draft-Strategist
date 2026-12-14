@@ -785,7 +785,9 @@ function buildModel(ctx = weekCtx()) {
     // A playoff week (S62): the record and its splits, Biggest win and Still in play count the games that can still
     // win something (the regular season's, the title run's); consolation and place games have their own record.
     const h2h = rows.filter(r => r.res.kind === 'h2h' && !isConsolationGame(r.res.po));
-    const consolation = rows.filter(r => r.res.kind === 'h2h' && isConsolationGame(r.res.po));
+    // Consolation (the losers' bracket) and place games (3rd, 5th: owner, S62 round 2) each have their own group and record.
+    const consolation = rows.filter(r => r.res.kind === 'h2h' && r.res.po && r.res.po.kind === 'consolation');
+    const place = rows.filter(r => r.res.kind === 'h2h' && r.res.po && r.res.po.kind === 'place');
     const listed = rows.filter(r => r.res.kind === 'h2h' || r.res.kind === 'guillotine');
     const started = ctx.past || weekStarted(rows, ctx);
     const final = ctx.past || (started && weekFinal(ctx));
@@ -801,10 +803,11 @@ function buildModel(ctx = weekCtx()) {
     const sum = summarize([...h2h.map(r => sumRow(r.league, r.res.result, r.res.status, r.res.early)),
         ...entered.map(r => sumRow(r.league, r.result, 'done', false))]);
     const consSum = summarize(consolation.map(r => sumRow(r.league, r.res.result, r.res.status, r.res.early)));
+    const placeSum = summarize(place.map(r => sumRow(r.league, r.res.result, r.res.status, r.res.early)));
     // "Playoffs 1–0" once every game it counts is a title game, else "Record".
     const playoffsOnly = h2h.length > 0 && h2h.every(r => isTitleGame(r.res.po)) && !entered.length;
     const pending = rows.some(r => r.res.kind === 'pending');
-    return { ctx, sleeperLeagues, rows, h2h, consolation, consSum, playoffsOnly, listed, started, final, sum, pending, manual, entered };
+    return { ctx, sleeperLeagues, rows, h2h, consolation, consSum, place, placeSum, playoffsOnly, listed, started, final, sum, pending, manual, entered };
 }
 
 // "Week 7 Recap" once a game has kicked off, "Week 7 Matchups" before.
@@ -813,10 +816,14 @@ function summaryText(m) {
     if (m.pending && !m.listed.length) return view.loading ? 'Loading matchups…' : 'Open to load your matchups';
     if (!m.started) return `starts ${firstKickoffLabel(m.ctx) || 'soon'}`;
     const counted = m.h2h.length - m.sum.tooEarly + (m.entered ? m.entered.length : 0);
-    const cons = (m.consolation || []).length - (m.consSum ? m.consSum.tooEarly : 0);
+    // The consolation and place records are chips in the splits row; the header names them only when nothing else
+    // counts (round 2: three lines on a phone).
+    const cons = counted ? 0 : (m.consolation || []).length - (m.consSum ? m.consSum.tooEarly : 0);
+    const place = counted ? 0 : (m.place || []).length - (m.placeSum ? m.placeSum.tooEarly : 0);
     return [
         counted ? `${m.playoffsOnly ? 'Playoffs' : 'Record'} ${recordText(m.sum.all)}` : '',
         cons ? `Consolation ${recordText(m.consSum.all)}` : '',
+        place ? `Place games ${recordText(m.placeSum.all)}` : '',
         m.sum.stillLive ? `${m.sum.stillLive} still live` : '',
         m.sum.tooEarly ? `${m.sum.tooEarly} too early to call` : '',
     ].filter(Boolean).join(' · ');
@@ -868,13 +875,14 @@ function tileHTML(r, started, ctx) {
     const sep = '<span class="mls-week-tile-sep"> · </span>';
     const line = (items) => items.length ? `<span class="mls-week-tile-line">${items.join(sep)}</span>` : '';
     const foot = line([lead, ...status].filter(Boolean)) + line(context);
-    const inner = `<span class="mls-week-tile-top"><span class="mls-week-name">${leagueName(l)}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}${autoSubChip(res)}${res.po ? ' ' + playoffChipMarkup(res.po.kind, playoffLabel(res.po)) : ''}</span>
+    const inner = `<span class="mls-week-tile-top"><span class="mls-week-name">${leagueName(l)}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}${autoSubChip(res)}</span>
             <span class="mls-week-tile-pts is-you">${youPts}</span>
-            <span class="mls-week-tile-who">${oppLabel}</span><span class="mls-week-tile-pts">${oppPts}</span>
+            <span class="mls-week-tile-who">${oppLabel}${res.po ? ' ' + playoffChipMarkup(res.po.kind, playoffLabel(res.po)) : ''}</span><span class="mls-week-tile-pts">${oppPts}</span>
             <span class="mls-week-tile-foot"><span class="mls-week-tile-notes">${foot}</span>${TILE_ARROW}</span>`;
     // A past week's tile (S28 round 3 showed the result only, since the Lineup tab knew only this week) opens that week's
     // lineup, read-only (S41).
-    return `<li class="mls-week-tile is-${tone}">
+    // A game that can't win the title is dimmed (S62 round 2), so the title games stand out.
+    return `<li class="mls-week-tile is-${tone}${isConsolationGame(res.po) ? ' is-cons' : ''}">
         <button type="button" class="mls-week-tile-btn" data-action="openLeagueLineup" data-league-id="${escapeHtml(l.leagueId)}"${ctx.past ? ` data-week="${ctx.week}"` : ''} aria-label="${leagueName(l)}: open its ${ctx.past ? `week ${ctx.week} ` : ''}lineup">
             ${inner}
         </button>
@@ -926,6 +934,7 @@ function splitGroups(m) {
         ...(medians.length ? [{ label: 'Against the median', parts: [['Median', medRec]] }] : []),
         // Playoff weeks (S62): consolation and place games, apart from the record.
         ...((m.consolation || []).some(r => !r.res.early) ? [{ label: 'Consolation games', parts: [['Consolation', m.consSum.all]] }] : []),
+        ...((m.place || []).some(r => !r.res.early) ? [{ label: 'Place games', parts: [['Place games', m.placeSum.all]] }] : []),
     ].map(g => ({ ...g, parts: g.parts.filter(([name]) => !(name in has) || has[name]) })).filter(g => g.parts.length);
 }
 
@@ -1081,7 +1090,7 @@ function renderScoreboard(m) {
     if (ctx.asked) top.push(`<p class="mls-week-override">Showing week ${ctx.week} because the address has <code>?week=${ctx.week}</code>. Remove it to go back to this week (${State.recapNflWeek ?? State.currentNflWeek}).</p>`);
     const callable = h2h.filter(r => !r.res.early);
     const entered = m.entered || [];
-    if (started && (callable.length || entered.length || (m.consolation || []).some(r => !r.res.early))) {
+    if (started && (callable.length || entered.length || [...(m.consolation || []), ...(m.place || [])].some(r => !r.res.early))) {
         // The splits as one row of small stat chips (owner, round 9: the stacked lines looked plain), plus the median
         // games' own record in the leagues that play it (Sleeper's record counts them; the headline is head-to-head).
         const anyPaid = (State.leagues || []).some(l => l.paid);
@@ -1138,8 +1147,8 @@ function renderScoreboard(m) {
     }
     const manualTiles = (m.manual || []).map(r => manualTileHTML(r, ctx)).join('');
     // A playoff week (S62): the consolation and place games in a group of their own under the rest.
-    const cons = new Set(m.consolation || []);
-    const main = listed.filter(r => !cons.has(r)), below = listed.filter(r => cons.has(r));
+    const cons = new Set(m.consolation || []), places = new Set(m.place || []);
+    const main = listed.filter(r => !cons.has(r) && !places.has(r)), below = listed.filter(r => cons.has(r)), placeRows = listed.filter(r => places.has(r));
     const tilesHTML = (list) => tileOrder(list, started, final, ctx).map(r => tileHTML(r, started, ctx)).join('');
     if (main.length || manualTiles) {
         const anyTitle = main.some(r => isTitleGame(r.res.po));
@@ -1147,6 +1156,7 @@ function renderScoreboard(m) {
             : (!started ? 'Your matchups' : (final ? 'Every league' : 'Every league, closest first'));
         parts.push(`<h4 class="mls-week-sub">${heading}</h4><ul class="mls-week-tiles">${tilesHTML(main)}${manualTiles}</ul>`);
     }
+    if (placeRows.length) parts.push(`<h4 class="mls-week-sub">Place games</h4><ul class="mls-week-tiles mls-week-tiles-cons">${tilesHTML(placeRows)}</ul>`);
     if (below.length) parts.push(`<h4 class="mls-week-sub">Consolation</h4><ul class="mls-week-tiles mls-week-tiles-cons">${tilesHTML(below)}</ul>`);
 
     // Leagues without a matchup to show, and any that didn't load.
@@ -1306,7 +1316,8 @@ function finalModel(m) {
     if (!ctx || ctx.past || ctx.other || !started || !rows || !rows.length) return null;
     const liveOf2 = (side) => side ? [...side.live, ...(side.liveBench || [])] : [];
     const h2h = rows.filter(r => r.res.kind === 'h2h' && liveOf2(r.res.me).length + liveOf2(r.res.them).length > 0);
-    const counted = h2h.filter(r => !r.res.bestBall);
+    // Only games that can still win something (S62 round 2): not a playoff week's consolation or place games.
+    const counted = h2h.filter(r => !r.res.bestBall && !isConsolationGame(r.res.po));
     if (!counted.length) return null;
     const noOpp = rows.filter(r => (r.res.kind === 'guillotine' || r.res.kind === 'nomatch') && liveOf2(r.res.me).length);
     // Only the counted matchups decide the window (S37 round 2): a Best Ball bench player or a league with no opponent
@@ -1649,7 +1660,7 @@ export function scoreboardSummary() {
     return {
         week: m.ctx.week, final: m.final, statusHTML: weekStatusMarkup(m.final),
         record: callable.length ? m.sum.all : null, recordLabel: m.playoffsOnly ? 'Playoffs' : 'Record', stillLive: m.sum.stillLive, tooEarly: m.sum.tooEarly,
-        splits: callable.length || (m.consolation || []).some(r => !r.res.early) ? splits : [],
+        splits: callable.length || [...(m.consolation || []), ...(m.place || [])].some(r => !r.res.early) ? splits : [],
         mvps: rc.mvps.map(r => ({ name: r.name, pos: r.pos, started: r.started, own: r.own, value: rc.scale ? fmt(r.ref) : pointsRange(r) })),
         lvps: rc.lvps.map(r => ({ name: r.name, pos: r.pos, started: r.started, own: r.own, value: rc.scale ? fmt(r.ref) : pointsRange(r) })),
         scaleLabel: rc.scale ? RECAP_SCALES[rc.scale].label : null,

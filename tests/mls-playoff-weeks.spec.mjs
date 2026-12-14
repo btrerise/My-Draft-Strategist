@@ -20,6 +20,8 @@ const scoreboard = () => ({
 const TITLE = [{ r: 1, m: 1, t1: 1, t2: 2, w: null, l: null }, { r: 1, m: 2, t1: 3, t2: 4, w: null, l: null },
     { r: 2, m: 3, p: 1, t1: null, t2: null, t1_from: { w: 1 }, t2_from: { w: 2 } }];
 const OTHERS = [{ r: 1, m: 1, t1: 3, t2: 4, w: null, l: null }, { r: 2, m: 2, p: 1, t1: 1, t2: null, t2_from: { w: 1 } }];
+// A 3rd-place game in week 2 (a one-round bracket for the test).
+const PLACE = [{ r: 1, m: 1, p: 1, t1: 3, t2: 4, w: null, l: null }, { r: 1, m: 2, p: 3, t1: 1, t2: 2, w: null, l: null }];
 const CONSOLATION = [{ r: 1, m: 1, t1: 1, t2: 2, w: null, l: null }];
 
 const card = (page) => page.locator('#thisWeekCard');
@@ -42,12 +44,12 @@ async function setup(page, { league2 = 'consolation' } = {}) {
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => {
         const m = JSON.parse(fixture('league2-matchups.json'));
         // A bye or a season that's over: Sleeper gives you no matchup_id.
-        if (league2 !== 'consolation') m.forEach(e => { e.matchup_id = null; });
+        if (league2 === 'bye' || league2 === 'out') m.forEach(e => { e.matchup_id = null; });
         return route.fulfill({ json: m });
     });
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/winners_bracket$`), route => route.fulfill({ json: TITLE }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/winners_bracket$`), route =>
-        route.fulfill({ json: league2 === 'bye' ? OTHERS : [{ r: 1, m: 1, t1: 3, t2: 4, w: null, l: null }] }));
+        route.fulfill({ json: league2 === 'bye' ? OTHERS : league2 === 'place' ? PLACE : [{ r: 1, m: 1, t1: 3, t2: 4, w: null, l: null }] }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/losers_bracket$`), route =>
         route.fulfill({ json: league2 === 'consolation' ? CONSOLATION : [] }));
     await page.evaluate(() => localStorage.setItem('mls_scoreboard_folds', JSON.stringify({ final: false })));
@@ -64,8 +66,8 @@ test.describe('Playoff weeks on the Scoreboard', () => {
     test('the title game first with its round, the consolation game apart with its own record', async ({ page }) => {
         const state = await setup(page);
         const head = card(page).locator('.mls-week-head');
-        // The record counts the semifinal only (you trail it); the consolation win has its own.
-        await expect(head).toContainText('Playoffs 0–1 · Consolation 1–0');
+        // The record counts the semifinal only (you trail it); the consolation win has its own chip, not in the header.
+        await expect(head.locator('.mls-week-summary')).toHaveText('Playoffs 0–1 · 1 still live');
         await expect(card(page).locator('h4.mls-week-sub')).toContainText(['Playoffs, closest first', 'Consolation']);
         const tiles = card(page).locator('.mls-week-tile');
         await expect(tiles).toHaveCount(2);
@@ -73,6 +75,10 @@ test.describe('Playoff weeks on the Scoreboard', () => {
         await expect(tiles.nth(0).locator('.mls-po-chip.is-title')).toHaveText('Semifinal');
         await expect(tiles.nth(1)).toContainText('Second Fixture League');
         await expect(tiles.nth(1).locator('.mls-po-chip.is-consolation')).toHaveText('Consolation');
+        // On the "vs" line, and the consolation tile is dimmed (round 2).
+        await expect(tiles.nth(0).locator('.mls-week-tile-who .mls-po-chip')).toHaveCount(1);
+        await expect(tiles.nth(1)).toHaveClass(/is-cons/);
+        await expect(tiles.nth(0)).not.toHaveClass(/is-cons/);
         // The splits count the semifinal; the consolation game is a chip of its own.
         await expect(card(page).locator('.mls-week-split')).toContainText(['Redraft 0–1', 'Consolation 1–0']);
         // Biggest win was the consolation game's: with one game counted, there's nothing to compare.
@@ -92,6 +98,16 @@ test.describe('Playoff weeks on the Scoreboard', () => {
     test('season over', async ({ page }) => {
         const state = await setup(page, { league2: 'out' });
         await expect(card(page).locator('.mls-week-notes')).toContainText('Season over: Second Fixture League');
+        await expectClean(page, state);
+    });
+
+    test('a place game: its own heading and record chip, dimmed (round 2)', async ({ page }) => {
+        const state = await setup(page, { league2: 'place' });
+        await expect(card(page).locator('h4.mls-week-sub')).toContainText(['Playoffs, closest first', 'Place games']);
+        const tile = card(page).locator('.mls-week-tile', { hasText: 'Second Fixture League' });
+        await expect(tile.locator('.mls-po-chip.is-place')).toHaveText('3rd place');
+        await expect(tile).toHaveClass(/is-cons/);
+        await expect(card(page).locator('.mls-week-split')).toContainText(['Place games 1–0']);
         await expectClean(page, state);
     });
 });
