@@ -2491,6 +2491,12 @@ pairs while the brackets say bye/out counts as consolation; a bracket game Sleep
 Tests: `unit/playoffStatus.test.mjs` (his 2025 brackets), `mls-playoff-weeks.spec.mjs`, a root-for weight test; a
 default `[]` bracket fixture in helpers. Guide legend line (screenshots re-taken by CI).
 
+**Part 2, Dashboard (built, second PR).** Cards get the same chip (status row, first) for the lineup week
+(`State.currentNflWeek`; `renderLeagueCards` loads every Sleeper league's brackets, `PLAYOFF_EVENT` redraws on a change).
+Order: title runs and leagues not in their playoffs, then consolation, bye, season over, each in your order; Edit
+(reorder mode) shows your own order. `collectLineupNeeds` skips bye and season-over leagues, so no to-dos, no amber,
+not in "lineups need you". Not done (left in the card): the Lineup strip, S47's Playoffs view counting place games.
+
 **Card S62 (the full structure).** Goal: in playoff weeks, the app leads with what can still win you something.
 Ask: the band-aid's statuses everywhere: Dashboard league cards get the status chip and sort live title runs first
 (then consolation, bye, season over; your order within each); to-dos and "needs you" skip season-over (and bye)

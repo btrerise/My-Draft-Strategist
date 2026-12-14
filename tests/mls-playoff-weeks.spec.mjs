@@ -24,7 +24,7 @@ const CONSOLATION = [{ r: 1, m: 1, t1: 1, t2: 2, w: null, l: null }];
 
 const card = (page) => page.locator('#thisWeekCard');
 
-async function setup(page, { league2 = 'consolation' } = {}) {
+async function setup(page, { league2 = 'consolation', league1 = 'title' } = {}) {
     await page.clock.setFixedTime(SUNDAY);
     const state = await openApp(page, '/lineup/');
     await page.clock.setFixedTime(SUNDAY);
@@ -37,15 +37,18 @@ async function setup(page, { league2 = 'consolation' } = {}) {
             return route.fulfill({ json: l });
         });
     }
-    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route =>
-        route.fulfill({ contentType: 'application/json', body: fixture('league-matchups-live.json') }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => {
+        const m = JSON.parse(fixture('league-matchups-live.json'));
+        if (league1 === 'out') m.forEach(e => { e.matchup_id = null; });
+        return route.fulfill({ json: m });
+    });
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => {
         const m = JSON.parse(fixture('league2-matchups.json'));
         // A bye or a season that's over: Sleeper gives you no matchup_id.
         if (league2 !== 'consolation') m.forEach(e => { e.matchup_id = null; });
         return route.fulfill({ json: m });
     });
-    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/winners_bracket$`), route => route.fulfill({ json: TITLE }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/winners_bracket$`), route => route.fulfill({ json: league1 === 'out' ? OTHERS.slice(0, 1) : TITLE }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/winners_bracket$`), route =>
         route.fulfill({ json: league2 === 'bye' ? OTHERS : [{ r: 1, m: 1, t1: 3, t2: 4, w: null, l: null }] }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/losers_bracket$`), route =>
@@ -56,7 +59,7 @@ async function setup(page, { league2 = 'consolation' } = {}) {
     await page.click('#mainSyncBtn');
     await expect(page.locator('#headerLeagueSelect option')).toHaveCount(2);
     await page.waitForLoadState('networkidle');
-    await showTab(page, 'scoreboard');
+    await showTab(page, league1 === 'out' ? 'setup' : 'scoreboard');
     return state;
 }
 
@@ -92,6 +95,23 @@ test.describe('Playoff weeks on the Scoreboard', () => {
     test('season over', async ({ page }) => {
         const state = await setup(page, { league2: 'out' });
         await expect(card(page).locator('.mls-week-notes')).toContainText('Season over: Second Fixture League');
+        await expectClean(page, state);
+    });
+
+    test('the Dashboard: each card\'s playoff chip, a finished season last and without to-dos (part 2)', async ({ page }) => {
+        const state = await setup(page, { league1: 'out' });
+        const cards = page.locator('#leagueCards > .mls-lc-card');
+        await expect(cards).toHaveCount(2);
+        // Your league order is Fixture League first; its season is over, so it goes last.
+        await expect(cards.nth(0)).toHaveAttribute('data-league-id', FIXTURE_LEAGUE2_ID);
+        await expect(cards.nth(0).locator('.mls-po-chip')).toHaveText('Consolation');
+        await expect(cards.nth(1)).toHaveAttribute('data-league-id', FIXTURE_LEAGUE_ID);
+        await expect(cards.nth(1).locator('.mls-po-chip.is-out')).toHaveText('Season over');
+        await expect(cards.nth(1)).not.toHaveClass(/needs-you/);
+        await expect(cards.nth(1).locator('.mls-lc-todo')).toHaveCount(0);
+        // Edit (reorder mode) shows your own order, so the arrows move what you see.
+        await page.locator('[data-action="toggleLeagueReorder"]').first().click();
+        await expect(cards.nth(0)).toHaveAttribute('data-league-id', FIXTURE_LEAGUE_ID);
         await expectClean(page, state);
     });
 });

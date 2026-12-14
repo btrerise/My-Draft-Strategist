@@ -265,6 +265,9 @@ What changed for users in each version of the two apps, in plain language. Newes
   Consolation, with their own record beside the week's Playoffs record. Leagues where you're on a bye or your season is
   over are named under the tiles instead of "No matchup this week", the median line is gone (Sleeper plays none in the
   playoffs), and Who to root for leaves out bye and season-over leagues and counts a consolation game half.
+- **Playoff weeks on the Dashboard.** Each league card shows its playoff round, Consolation, Bye or Season over. Leagues
+  that can still win the title come first, then consolation games, byes and finished seasons (Edit keeps your own
+  order). A league where you're on a bye or out lists no lineup to-dos and doesn't count in "lineups need you".
 - **Kickoff times and game states now come from Sleeper only.** Kickoff order, the kickoff badges, Early Games,
   auto-lock and the Simulator's players mid-game read Sleeper's scores; ESPN's unofficial scoreboard is no longer used.
   Nothing looks different. If Sleeper's scores can't be read, kickoff times are unknown for that visit (the app keeps

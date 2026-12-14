@@ -8,6 +8,8 @@ import { getSleeperLeague, getSleeperLosersBracket, getSleeperWinnersBracket } f
 import { playoffStatus } from './playoffStatus.js';
 
 export const BRACKET_FRESH_MS = 10 * 60 * 1000;
+// Sent on document when a league's brackets change, so the Dashboard's cards (render/leagueCards.js) redraw.
+export const PLAYOFF_EVENT = 'mls:playoff-brackets';
 const brackets = new Map();   // leagueId -> { winners, losers, fetchedAt }
 const settingsAsked = new Map();
 
@@ -35,7 +37,30 @@ export async function loadPlayoffBrackets(l, week, { force = false } = {}) {
         if (!force && had && Date.now() - had.fetchedAt < BRACKET_FRESH_MS) return;
         const [winners, losers] = await Promise.all([getSleeperWinnersBracket(l.leagueId), getSleeperLosersBracket(l.leagueId).catch(() => [])]);
         brackets.set(l.leagueId, { winners, losers, fetchedAt: Date.now() });
+        if (!had || JSON.stringify([had.winners, had.losers]) !== JSON.stringify([winners, losers])) changed();
     } catch (e) { /* no status for this league */ }
+}
+
+// One event for any number of leagues loading together.
+let pending = false;
+function changed() {
+    if (pending || typeof document === 'undefined') return;
+    pending = true;
+    setTimeout(() => { pending = false; document.dispatchEvent(new CustomEvent(PLAYOFF_EVENT)); }, 0);
+}
+
+// Every Sleeper league's brackets for `week`, a few at a time (the Dashboard, for the lineup week).
+export async function loadAllPlayoffBrackets(leagues, week) {
+    const list = [...leagues];
+    const run = async () => { while (list.length) await loadPlayoffBrackets(list.shift(), week); };
+    await Promise.all([run(), run(), run(), run()]);
+}
+
+// A league where your lineup doesn't count this week: a playoff bye, or your season is over (S62 part 2). The Dashboard
+// leaves its to-dos out.
+export function restingIn(l, week) {
+    const s = playoffStatusFor(l, week);
+    return !!s && (s.kind === 'bye' || s.kind === 'out');
 }
 
 // League l's status in `week` from what's loaded: { kind, ... } (week/playoffStatus.js) or null.

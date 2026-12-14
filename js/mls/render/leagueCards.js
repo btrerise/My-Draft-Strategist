@@ -38,12 +38,14 @@ import { State } from '../state.js';
 import { isBestBallLeague } from '../helpers.js';
 import { earlySwapCardLine, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { getValidSleeperStarterIds, hasKickedOff } from '../lineup/gameInfo.js';
-import { bestBallBadgeMarkup, directionBadgeMarkup, leagueStatusChipMarkup, paidBadgeMarkup } from '../badges.js';
+import { bestBallBadgeMarkup, directionBadgeMarkup, leagueStatusChipMarkup, paidBadgeMarkup, playoffChipMarkup } from '../badges.js';
 import { collectLineupNeeds, leagueTodoHTML, lineupNeedsHidden, reoptimizeKickedOffLeagues, renderLastSynced, renderLineupNeeds, syncChangesFor, syncChangesHTML } from './dashboard.js';
 import { renderBestAvailable } from '../scout/bestAvailable.js';
 import { refreshThisWeek, renderThisWeek } from '../week/thisWeek.js';
 import { ODDS_EVENT, cardOddsHTML, schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { leagueDirection, recordLineText } from '../week/scoreboard.js';
+import { PLAYOFF_EVENT, loadAllPlayoffBrackets, playoffStatusFor } from '../week/playoffBrackets.js';
+import { isConsolationGame, playoffLabel } from '../week/playoffStatus.js';
 import { refreshRecord } from '../leagues/manualResults.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/viewTransition.js';
@@ -125,10 +127,12 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         return { rankingsFresh, lineup, early, sync, format: shortFormat(l.formatBadge || ''), formatFull: l.formatBadge || '' };
     }
 
-    function statusChipsHTML(st) {
-        const chips = [st.rankingsFresh
+    function statusChipsHTML(st, po) {
+        // A playoff week (improvements S62): the league's round, Consolation, Bye or Season over, first.
+        const chips = po ? [playoffChipMarkup(po.kind, playoffLabel(po))] : [];
+        chips.push(st.rankingsFresh
             ? leagueStatusChipMarkup('good', 'Rankings', 'Weekly rankings are fresh (updated in the last 6 days)')
-            : leagueStatusChipMarkup('warn', 'Rankings', 'Weekly rankings are stale or missing: upload this week\'s on the Lineup tab')];
+            : leagueStatusChipMarkup('warn', 'Rankings', 'Weekly rankings are stale or missing: upload this week\'s on the Lineup tab'));
         if (st.lineup === 'bestball') chips.push(bestBallBadgeMarkup('<span class="tooltip-text">Best Ball (no lineup to set)</span>'));
         else if (st.lineup === 'pending') chips.push(leagueStatusChipMarkup('pending', 'Lineup', 'Not optimized yet'));
         else if (st.lineup === 'matches') chips.push(leagueStatusChipMarkup('good', 'Lineup', 'Matches your Sleeper lineup'));
@@ -203,7 +207,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
                     </div>` : ''}
                 </div>
                 <div class="mls-lc-status">
-                    ${statusChipsHTML(st)}
+                    ${statusChipsHTML(st, playoffStatusFor(l, State.currentNflWeek))}
                     <span class="mls-lc-counts">${count > 0 ? `<span class="mls-lc-count-todo">${count} to fix</span>` : ''}${need.set ? '<span class="mls-lc-count-sleeper">1 to set</span>' : ''}<span class="mls-lc-count-upgrades" data-league-id="${id}">${ctx.upgrades.get(l.leagueId) || ''}</span></span>
                 </div>
                 ${odds}
@@ -303,7 +307,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         // the page after every switch or reorder. Put focus back on the same control for the same league (or its
         // name, if that control is now disabled, e.g. ▲ on a league that just moved to the top).
         const focusKey = list.contains(document.activeElement) ? document.activeElement.getAttribute('data-focus-key') : null;
-        const html = State.leagues.map((l, i) => cardHTML(l, i, needs.byLeague.get(l.leagueId) || {}, ctx)).join('');
+        const html = cardOrder().map(i => cardHTML(State.leagues[i], i, needs.byLeague.get(State.leagues[i].leagueId) || {}, ctx)).join('');
         const unchanged = lastCards && lastCards.html === html && lastCards.first === list.firstElementChild
             && lastCards.count === list.childElementCount;
         if (!unchanged) {
@@ -327,6 +331,31 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         else renderThisWeek();
         // Playoff chances (improvements S55): worked out after this paint, once per sync; the cards redraw when they arrive.
         schedulePlayoffOdds();
+        // Playoff weeks (S62 part 2): the brackets for the lineup week; the cards redraw when any changed (PLAYOFF_EVENT).
+        const week = State.currentNflWeek;
+        if (week != null) loadAllPlayoffBrackets(State.leagues.filter(l => !isOffSleeper(l)), week);
+    }
+
+    // The cards' order: your league order, except in a playoff week (improvements S62 part 2), when leagues that can
+    // still win the title (and any not in its playoffs yet) come first, then consolation games, byes, and seasons that
+    // are over, each in your order. Reorder mode keeps your order, so ▲ ▼ move what you see.
+    function cardOrder() {
+        const idx = State.leagues.map((_, i) => i);
+        if (reordering) return idx;
+        const rank = (l) => {
+            const po = playoffStatusFor(l, State.currentNflWeek);
+            if (!po || po.kind === 'title') return 0;
+            if (isConsolationGame(po)) return 1;
+            return po.kind === 'bye' ? 2 : 3;
+        };
+        const ranks = State.leagues.map(rank);
+        return idx.sort((a, b) => ranks[a] - ranks[b] || a - b);
+    }
+    if (typeof document !== 'undefined') {
+        document.addEventListener(PLAYOFF_EVENT, () => {
+            const dashboard = document.getElementById('setupTab');
+            if (dashboard && dashboard.classList.contains('active')) renderLeagueCards();
+        });
     }
     if (typeof document !== 'undefined') {
         // Only each card's odds line is replaced (round 7): a whole Dashboard redraw (Best available, the Week Recap...)
