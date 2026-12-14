@@ -142,6 +142,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U3 | LOG.md | U3 — Research: a player card (tap a name for stats)
 - S60 | LOG.md | S60 — Manual leagues: a W-L tracker
 - Q1 | LOG.md | Q1 — Kickoff times and game states without ESPN as the first source
+- H1 | LOG.md | H1 — Research: player headshots, a backup plan and the legal side
 
 ## F23 — The flash when tapping things on phones
 
@@ -2422,3 +2423,36 @@ what six specs see offline, and a table that can't see flex moves could lock a p
 **Left over.** Terms stay gray (`/scores` is undocumented, like ESPN's). Not seen live: a postseason game, a postponement,
 a weather delay. Real NFL playoffs (Sleeper's `post` feed) are not covered, by the owner's call: fantasy seasons end in week 17 or 18. Possible
 cards: the Simulator's clock-less overtime reads half left; the Q1c schedule with a "scheduled" label if wanted.
+
+## H1 — Research: player headshots, a backup plan and the legal side
+
+From the owner's notes of 2026-11-12: "Research Headshot backup plan / legal issues." Research only; no app code.
+
+**Where.** [`headshots.md`](headshots.md): who owns the photos and the likenesses (with sources), Sleeper's terms
+and an email to send them, other photo sources and their ids, what a takedown or a sudden block would look like, and
+four options.
+
+**Findings (checked 2026-12-14).**
+- Hotlinking keeps no copy on the site; the Ninth Circuit's server test (*Hunley v. Instagram*, 2023) says that isn't
+  a display. A New York court disagreed in 2018 (settled, not binding).
+- Likeness: the NFLPA licenses six or more players as a group, fantasy games included. Names and stats in fantasy are
+  protected (*C.B.C. v. MLBAM*, 8th Cir. 2007); photos aren't covered by that. No case against a free fan tool found.
+- Sleeper's docs document avatar URLs on sleepercdn.com but not player photos; still no CDN terms. Its terms page
+  (support.sleeper.app) and nflpa.com aren't reachable from the cloud session.
+- No clean fallback: ESPN's photos sit under Disney's stricter terms, and Sleeper's map has `espn_id` for only 57 of
+  the top 200 fantasy players (`sportradar_id` and `fantasy_data_id` are near-complete; licensed sources are paid).
+- On a block, every row's photo fails and retries on each redraw; initials show, nothing breaks.
+
+**Recommended:** A, keep hotlinking Sleeper, add a guard that stops requesting photos for the visit after ~8 errors
+with no successful load (~3k card), and send Sleeper the email (covers K1's tip-jar question too). D (team-colored
+initials) stays ready if Sleeper says no.
+
+**Owner's decision.** 2026-12-13: A, as recommended. Follow-up, not now: send Sleeper the email in `headshots.md`
+section 2 once the site has about 100 regular users (owner, 2026-12-13: not worth it below that).
+
+**Proposed card H1a: stop asking for photos after a block (~3k).** Both apps count headshot loads and errors for the
+visit (in memory, no storage key); after 8 errors with no successful load, render no `<img>` until the next visit, so
+circles show initials with no requests. One missing photo never trips it. Shared counter for `js/mds/headshots.js` and
+`js/mls/lineup/headshots.js`; unit test for the rule, a spec that blocks `sleepercdn.com` and counts requests. No
+visual change. Don't strip the referrer or proxy photos to get round a block. If Sleeper says no: option D
+(team-colored initials, ~6k) or C (off by default).
