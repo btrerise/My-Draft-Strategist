@@ -115,6 +115,10 @@ test.describe('Playoff weeks on the Scoreboard', () => {
         await expect(cards.nth(1).locator('.mls-po-chip.is-out')).toHaveText('Season over');
         await expect(cards.nth(1)).not.toHaveClass(/needs-you/);
         await expect(cards.nth(1).locator('.mls-lc-todo')).toHaveCount(0);
+        // Round 2: folded, no Rankings or Lineup warnings, no Best available.
+        await expect(cards.nth(1)).toHaveClass(/is-collapsed/);
+        await expect(cards.nth(1).locator('.mls-lc-status .badge')).toHaveCount(1);
+        await expect(cards.nth(1).locator('.mls-lc-ba')).toHaveCount(0);
         // Edit (reorder mode) shows your own order, so the arrows move what you see.
         await page.locator('[data-action="toggleLeagueReorder"]').first().click();
         await expect(cards.nth(0)).toHaveAttribute('data-league-id', FIXTURE_LEAGUE_ID);

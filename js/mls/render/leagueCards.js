@@ -130,6 +130,8 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     function statusChipsHTML(st, po) {
         // A playoff week (improvements S62): the league's round, Consolation, Bye or Season over, first.
         const chips = po ? [playoffChipMarkup(po.kind, playoffLabel(po))] : [];
+        // Season over (round 2, owner's pass): nothing to act on, so no Rankings or Lineup warnings.
+        if (po && po.kind === 'out') return chips.join('');
         chips.push(st.rankingsFresh
             ? leagueStatusChipMarkup('good', 'Rankings', 'Weekly rankings are fresh (updated in the last 6 days)')
             : leagueStatusChipMarkup('warn', 'Rankings', 'Weekly rankings are stale or missing: upload this week\'s on the Lineup tab'));
@@ -146,6 +148,9 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         const id = escapeHtml(l.leagueId);
         const name = escapeHtml(l.name || 'Unnamed league');
         const st = leagueStatus(l, entry.sleeper ? entry.sleeper.changes : null);
+        // A playoff week's status (S62); a season that's over has no Best available either, so its card folds by default.
+        const po = playoffStatusFor(l, State.currentNflWeek);
+        const over = !!po && po.kind === 'out';
         // Your own choice; the default (folded when there's nothing to do) is applied by applyDefaultFolds.
         const collapsed = ctx.folds.folded.has(l.leagueId);
         const showNeeds = !ctx.hidden;
@@ -207,15 +212,15 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
                     </div>` : ''}
                 </div>
                 <div class="mls-lc-status">
-                    ${statusChipsHTML(st, playoffStatusFor(l, State.currentNflWeek))}
-                    <span class="mls-lc-counts">${count > 0 ? `<span class="mls-lc-count-todo">${count} to fix</span>` : ''}${need.set ? '<span class="mls-lc-count-sleeper">1 to set</span>' : ''}<span class="mls-lc-count-upgrades" data-league-id="${id}">${ctx.upgrades.get(l.leagueId) || ''}</span></span>
+                    ${statusChipsHTML(st, po)}
+                    <span class="mls-lc-counts">${count > 0 ? `<span class="mls-lc-count-todo">${count} to fix</span>` : ''}${need.set ? '<span class="mls-lc-count-sleeper">1 to set</span>' : ''}${over ? '' : `<span class="mls-lc-count-upgrades" data-league-id="${id}">${ctx.upgrades.get(l.leagueId) || ''}</span>`}</span>
                 </div>
                 ${odds}
                 ${earlyLine ? `<p class="mls-lc-early">${earlyLine}</p>` : ''}
                 ${synced ? `<p class="mls-lc-synced"><span class="mls-lc-synced-label">Synced:</span> ${syncChangesHTML(synced)}</p>` : ''}
                 <div class="mls-lc-body"${collapsed ? ' hidden' : ''}>
                     ${todo ? `<div class="mls-lc-todo">${todo}</div>` : ''}
-                    <div class="mls-lc-ba" data-league-id="${id}">${ctx.ba.get(l.leagueId) || ''}</div>
+                    ${over ? '' : `<div class="mls-lc-ba" data-league-id="${id}">${ctx.ba.get(l.leagueId) || ''}</div>`}
                 </div>
             </li>`;
     }
