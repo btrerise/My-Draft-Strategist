@@ -278,7 +278,7 @@ shot and S10 took four runs for 14.)
   and times switches to the Dashboard and Sync All: long tasks, the 4 s after, requests, and Chrome's own style, layout
   and script time. Every request leaving localhost is recorded the first time and replayed after (`perf-net.json` beside
   the backup), so `PERF_REF=<git ref>` compares commits on the same data; `PERF_PROFILE=1` adds the busiest functions;
-  `PERF_RTT_MS=150 PERF_KBPS=1250` delays each answer like a phone network (F26). Record ESPN's scoreboard by hand if a
+  `PERF_RTT_MS=150 PERF_KBPS=1250` delays each answer like a phone network (F26). Record Sleeper's scores (`api.sleeper.app/scores/nfl/regular/<season>/<week>`) by hand if a
   cloud container is refused it (LOG F25): without kickoff times several features do no work.
   A backup holds the owner's data: keep it and its `perf-net.json` out of the repo.
 - **`npm run network`** (`tests/tools/network.tool.mjs`, improvements Q2): every request the three pages make, per step

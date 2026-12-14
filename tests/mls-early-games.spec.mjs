@@ -4,7 +4,7 @@
 // install from before S50, and kickoffs that never load.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { openApp, expectClean, showTab, seedMls, loadMlsRankings, callApp, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, loadMlsRankings, callApp, FIXTURE_LEAGUE_ID, routeScoreboard } from './helpers.mjs';
 
 // Week 2 (the fixture's NFL state), from ESPN's scoreboard: Thursday night, a Saturday game, a 9:30 AM game abroad, the
 // 1:00 and 4:25 PM games and Monday night. FIXED_NOW (Tuesday 9/15) is before all of them.
@@ -22,7 +22,6 @@ const scoreboard = {
     events: GAMES.map(([a, b, date]) => ({ date, status: { type: { state: 'pre' } },
         competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }] })),
 };
-const SCOREBOARD_RE = /site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/;
 
 // Your lineup on Sleeper, for the reminder (round 3): QB RB RB WR WR TE FLEX K DEF, with Justin Jefferson (MIN, the
 // Sunday 9:30 AM ET game) in FLEX and Ja'Marr Chase and CeeDee Lamb (1:00 PM) at WR.
@@ -45,7 +44,7 @@ async function open(page, { storage = null, espn = true } = {}) {
     }
     const state = await openApp(page, '/lineup/', {
         beforeGoto: async (p) => {
-            await p.route(SCOREBOARD_RE, route => (espn ? route.fulfill({ json: scoreboard }) : route.fulfill({ status: 503, body: '' })));
+            await routeScoreboard(p, route => (espn ? route.fulfill({ json: scoreboard }) : route.fulfill({ status: 503, body: '' })));
         },
     });
     if (espn) await waitForKickoffs(page);

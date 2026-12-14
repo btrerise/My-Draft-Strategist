@@ -28,12 +28,12 @@ import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualReco
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { getByeWeek } from '../../shared/data/byes.js';
-import { mdsFetch } from '../../shared/net.js';
 import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperMatchups, getSleeperPlayerMap } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { syncSupportAsk } from './supportAsk.js';
 import { syncLineupPrevWeek } from './pastLineup.js';
-import { State, parseEspnScoreboard, refreshGameTimes } from '../state.js';
+import { State, refreshGameTimes } from '../state.js';
+import { fetchSleeperScores } from '../scores.js';
 import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
@@ -217,13 +217,12 @@ const kickedOff = (ctx, team) => {
     return !isNaN(ms) && Date.now() >= ms;
 };
 
-// Another week's ESPN scoreboard and Sleeper projections (the app's own are for the current week). A past week has no
+// Another week's scores (kickoffs and game states) and Sleeper projections (the app's own are for the current week). A past week has no
 // win chances, so no projections (S28).
 async function loadOtherWeek(week, season, past) {
     const o = otherWeek(week);
     try {
-        const res = await mdsFetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${week}&seasontype=2`);
-        const parsed = parseEspnScoreboard(res.ok ? await res.json() : null);
+        const parsed = await fetchSleeperScores(week, season);
         if (parsed) { o.times = parsed.map; o.games = parsed.games; }
     } catch (e) { /* game states stay unknown: everyone counts as live (a past week still reads Final), and the card says so */ }
     if (past) return;
@@ -1813,7 +1812,7 @@ function recapInput(ctx) {
         Object.keys(players).forEach(id => { const s = stats[id]; if (s && typeof s[key] === 'number') points[id] = s[key]; });
         verdict = { points };
     }
-    // A past week is over (S28 round 2): every game counts as final, even if that week's ESPN scoreboard didn't load, so
+    // A past week is over (S28 round 2): every game counts as final, even if that week's scores feed didn't load, so
     // the LVPs (who need "game over") match the Final pill.
     const games = ctx.past ? { ...Object.fromEntries(Object.values(players).filter(p => p.team).map(p => [p.team, { state: 'post' }])), ...ctx.games } : ctx.games;
     return { leagues, players, games, byeTeams, lines, verdict };
@@ -1969,7 +1968,7 @@ function rootModel(m) {
 // His points this week: Sleeper's own stats on the MVPs & LVPs scale (one number, as there), else the most he scored in
 // any of your leagues. Before his game, a dash.
 function rootPoints(pl, ctx, started) {
-    // Before his game; or, without game states (ESPN didn't load), before the week's first kickoff.
+    // Before his game; or, without game states (the scores feed didn't load), before the week's first kickoff.
     if (pl.gameState === 'pre' || (!pl.gameState && !started)) return '–';
     const stats = weekStats.get(ctx.week);
     const key = RECAP_SCALES[getRecapLines().scale].key;
@@ -2045,7 +2044,7 @@ function rootList(rows, list, ctx, cap, opts) {
     // dividers (S33, owner's choice): a small kickoff label where the window changes ("Thu 8:15 PM · Live"), so the rows
     // under it don't repeat the time.
     let last = null;
-    // No divider when no kickoff is known at all (ESPN's schedule didn't load): one "Kickoff time unknown" over the
+    // No divider when no kickoff is known at all (the scores feed's schedule didn't load): one "Kickoff time unknown" over the
     // whole box said nothing (round 5).
     const dividers = !!(opts && opts.dividers) && rows.some(r => kickoffKey(rootModelInfo.get(r.id), ctx) !== 'unknown');
     const items = shown.map(r => {
@@ -2071,7 +2070,7 @@ const ROOT_GROUPS = [
     ['against', 'Against you', 'Nobody starts against you in 2 or more matchups without also starting for you.'],
     ['both', 'Both sides', 'Nobody starts on both sides of your matchups.'],
 ];
-// The games in a window: "KC vs DEN" (away @ home as ESPN lists them) for one or two, else how many.
+// The games in a window: "KC vs DEN" (away @ home as the scores feed lists them) for one or two, else how many.
 function windowGames(rows, ctx) {
     const seen = new Map();
     rows.forEach(r => {

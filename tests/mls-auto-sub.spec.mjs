@@ -10,7 +10,7 @@
 // 24.0) in Lamb's slot: you 106.0, Rival 110.0. Second Fixture League has none, so Lamb started on 0.0 there and St.
 // Brown's 24.0 sat on the bench: you 105.4, Rival 95.2. Half PPR (the MVPs' verdict): St. Brown 21.0 (a boom), Lamb 0.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const SUNDAY = new Date('2026-09-20T22:00:00Z');
@@ -29,7 +29,7 @@ const json = (body) => (route) => route.fulfill({ contentType: 'application/json
 
 // autoSub false: Fixture League's ordinary matchups (Lamb started, 16.0), the same lineup with no swap.
 async function routeWeek(page, { autoSub = true } = {}) {
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard() }));
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard() }));
     if (autoSub) await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), json(fixture('league-autosub.json')));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), json(fixture(autoSub ? 'league-matchups-autosub.json' : 'league-matchups-live.json')));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), json(fixture(autoSub ? 'league2-matchups-inactive.json' : 'league2-matchups.json')));

@@ -404,7 +404,7 @@ function beatsPlaying(profileA, profileB) {
 export const MIN_RELIABLE_GAMES = 3;
 const FALLBACK_CV = 0.40;
 
-// The share of an NFL game still to play (0-1), from ESPN's scoreboard status for it: 1 before kickoff, 0 once
+// The share of an NFL game still to play (0-1), from the scores feed status for it: 1 before kickoff, 0 once
 // final, and in between from the quarter and the clock (four 15-minute quarters; at halftime, quarter 2 with 0:00
 // left, so half). Overtime counts as what's left of its 10 minutes against a full game. A game under way with no
 // clock: half. Used by getPlayerVarianceProfile's shareLeft (improvements S21, round 12).
@@ -477,7 +477,7 @@ export const getPlayerVarianceProfile = (weeklyScores, options = {}) => {
     // score. A receiver on 3 points in the first quarter used to count as finished on 3, so win chances during games
     // were badly off, and a matchup still wide open could read 0% or 100%. Now he's his points so far plus the rest of
     // his game: his usual distribution (projection or history, as below) scaled to the share of the game left (from
-    // ESPN's quarter and clock, gameShareLeft in lineup/gameInfo.js). The spread scales with the square root of that
+    // the scores feed's quarter and clock, gameShareLeft in lineup/gameInfo.js). The spread scales with the square root of that
     // share, as independent stretches of play add up. floorAt keeps a simulated draw from dropping below what he
     // has already scored.
     if (typeof actualScore === 'number' && shareLeft > 0) {

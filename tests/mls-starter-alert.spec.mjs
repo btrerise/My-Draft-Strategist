@@ -12,7 +12,7 @@
 // showNotification); the clock is Playwright's fixed time, moved between checks.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { openApp, expectClean, showTab, seedMls, callApp, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, callApp, FIXTURE_LEAGUE_ID, routeScoreboard } from './helpers.mjs';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8'));
 const KICK_1PM = Date.parse('2026-09-20T17:00:00Z');
@@ -62,7 +62,7 @@ async function setup(page, { mode = 'default', answer = 'granted', when = KICK_1
     await page.clock.setFixedTime(at(when));
     const state = await openApp(page, '/lineup/', {
         beforeGoto: async (p) => {
-            await p.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard }));
+            await routeScoreboard(p, route => route.fulfill({ json: scoreboard }));
             await p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/rosters$`), route => route.fulfill({ json: rosters }));
             await p.route(/sleeper\.app\/v1\/players\/nfl$/, route => {
                 players['4866'].injury_status = live.chase;

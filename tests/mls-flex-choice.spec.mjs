@@ -15,7 +15,7 @@
 //   project, and Kittle and Wilson are unranked.
 // - Before the fix: projections alone, so A.J. Brown (30) and Kittle (20).
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8'));
@@ -219,7 +219,7 @@ test.describe('Lineup Optimizer: FLEX without FLEX ranks', () => {
         const state = await openApp(page, '/lineup/');
         // ESPN doesn't answer while the app starts (a slow or failed request), only by the time you tap Optimize All.
         let espnUp = false;
-        await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, async route => {
+        await routeScoreboard(page, async route => {
             if (!espnUp) return route.fulfill({ status: 503, body: '' });
             return route.fulfill({ json: { events: [{ date: '2026-09-11T00:15:00Z', status: { type: { state: 'post' } }, competitions: [{
                 competitors: [{ team: { abbreviation: 'DAL' }, homeAway: 'home' }, { team: { abbreviation: 'NYG' }, homeAway: 'away' }] }] }] } });

@@ -7,7 +7,7 @@
 // record with Dee (and Cam, if Cam loses), so points for decides.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, routeScoreboard } from './helpers.mjs';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8'));
 const NAMES = { 1: 'mds_test', 2: 'Ace', 3: 'Cam', 4: 'Dee', 5: 'Eve', 6: 'Fay' };
@@ -45,7 +45,7 @@ async function routeLeague(page, { week = 14, records = RECORDS, scores = null }
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/rosters$`), r => r.fulfill({ json: rosters(records) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/users$`), r => r.fulfill({ json: users() }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), r => r.fulfill({ json: matchups(WEEK14, scores) }));
-    if (scores) await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, r => r.fulfill({ json: espn('post') }));
+    if (scores) await routeScoreboard(page, r => r.fulfill({ json: espn('post') }));
 }
 
 async function open(page, opts) {

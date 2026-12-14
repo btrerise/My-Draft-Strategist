@@ -260,6 +260,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Kickoff times and game states now come from Sleeper only.** Kickoff order, the kickoff badges, Early Games,
+  auto-lock and the Simulator's players mid-game read Sleeper's scores; ESPN's unofficial scoreboard is no longer used.
+  Nothing looks different. If Sleeper's scores can't be read, kickoff times are unknown for that visit (the app keeps
+  the last ones it saved), as it did when ESPN's couldn't be read.
 - **A W-L record for manual leagues.** Once a week is Final, the Scoreboard shows each manual league with Won / Lost /
   Tied; one tap enters the result, and tapping it again clears it. Any week can be entered or fixed in the new Results
   grid on the Dashboard (under League type). The record then shows where a Sleeper league's does: the league's card,

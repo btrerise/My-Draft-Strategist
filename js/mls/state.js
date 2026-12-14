@@ -4,17 +4,15 @@
 // (updateLineupSetting, applyLineupSettingsToUI), right after State.
 import { getNflState } from '../shared/api/sleeper.js';
 // readJSON is js/boot.js's window.readJSON (boot.js is a plain script, so it can't be imported).
-import { ESPN_TEAM_ALIASES } from './constants.js';
-import { gameShareLeft } from './sim/stats.js';
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
 import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { showToast } from '../shared/ui/toast.js';
-import { mdsFetch } from '../shared/net.js';
+import { fetchSleeperScores } from './scores.js';
 import { recentDropsFor } from './scout/recentDrops.js';
 import { noteEarlyKickoffs, noteEarlyWeek } from './lineup/earlyGames.js';
 
-    // The kickoff times saved by the last visit (improvements F29): until ESPN answers, the first render of this visit
+    // The kickoff times saved by the last visit (improvements F29): until Sleeper's scores answer, the first render of this visit
     // (the Dashboard's to-dos, the optimizer's kickoff locks) uses them, so a starter ruled Out after his game started
     // isn't counted as a fix that Sync All then clears. Only while that week can still be on: once 4 hours have passed
     // since its last kickoff, Sleeper's week has moved on and they're last week's. refreshCurrentNflWeek drops them if
@@ -129,18 +127,18 @@ import { noteEarlyKickoffs, noteEarlyWeek } from './lineup/earlyGames.js';
         // projections, kickoffs) follows currentNflWeek. Falls back to currentNflWeek.
         recapNflWeek: null,
         // Not persisted -- team -> ISO kickoff timestamp for the current week, refreshed from
-        // ESPN's scoreboard endpoint (see refreshGameTimes() below) once currentNflWeek is
+        // Sleeper's scores endpoint (see refreshGameTimes() below) once currentNflWeek is
         // known. Starts empty and stays empty if the fetch fails; every consumer treats a
         // missing entry as "unknown kickoff" and skips FLEX-kickoff reordering / the kickoff
         // badge for that player rather than guessing.
         gameTimesByTeam: savedAtLoad ? savedAtLoad.times : {},
-        // The week the saved times above are for (F29), or null once ESPN's have replaced them (or none were saved).
+        // The week the saved times above are for (F29), or null once the live ones have replaced them (or none were saved).
         savedKickoffsWeek: savedAtLoad ? savedAtLoad.week : null,
         // Which week gameTimesByTeam was last successfully fetched for, so a stale cache from
         // an earlier week doesn't silently get reused if currentNflWeek changes mid-session.
         gameTimesFetchedForWeek: null,
-        // Not persisted -- team -> { opp, home, state } for the current week, from the same ESPN
-        // scoreboard response as gameTimesByTeam. state is ESPN's 'pre' | 'in' | 'post'; 'post'
+        // Not persisted -- team -> { opp, home, state } for the current week, from the same scores
+        // response as gameTimesByTeam. state is 'pre' | 'in' | 'post'; 'post'
         // is the only thing that counts as a finished game (kickoff having passed doesn't). Empty
         // whenever gameTimesByTeam is; consumers treat a missing entry as unknown.
         gamesByTeam: {},
@@ -309,7 +307,7 @@ export function applyLineupSettingsToUI() {
                     // Dashboard draws, so Best available's Free agent / Waivers chips are usually there with its first
                     // lines (with 20 leagues they arrived 1 to 3 s after them). Cached for the visit; errors stay quiet.
                     recentDropsFor(State.leagues, State.currentNflWeek);
-                    // Kickoff times saved for another week (F29) are dropped: this week's come from ESPN below.
+                    // Kickoff times saved for another week (F29) are dropped: this week's come from Sleeper's scores below.
                     if (State.savedKickoffsWeek != null && State.savedKickoffsWeek !== State.currentNflWeek) {
                         State.gameTimesByTeam = {};
                         State.savedKickoffsWeek = null;
@@ -327,10 +325,10 @@ export function applyLineupSettingsToUI() {
     }
 
     // Refreshes State.gameTimesByTeam (team -> ISO kickoff timestamp) for the current NFL week
-    // from ESPN's public scoreboard endpoint. Like refreshCurrentNflWeek above, this is
+    // from Sleeper's scores (js/mls/scores.js; the scores feed was dropped in improvements Q1). Like refreshCurrentNflWeek above, this is
     // fire-and-forget with no loading indicator and no retry: it only powers the FLEX-kickoff
     // optimizer and the kickoff badge, both of which degrade gracefully (no reordering, no
-    // badge) if this never resolves. Note this is an unofficial/undocumented ESPN endpoint --
+    // badge) if this never resolves. Both are unofficial/undocumented endpoints --
     // like the Sleeper endpoints elsewhere in this app, it could change shape or start
     // rate-limiting without notice, which is exactly why every consumer treats a missing team
     // entry as "unknown" instead of assuming success.
@@ -342,38 +340,6 @@ export function applyLineupSettingsToUI() {
     // best available all wait for it now; S12).
     let gameTimesInFlight = null;
 
-    // ESPN's scoreboard response -> { map: team -> ISO kickoff, games: team -> { opp, home, state } }, or null for an
-    // empty or malformed one. Shared with the This week card (week/thisWeek.js), which reads another week's scoreboard
-    // when the address asks for one (?week=, improvements S21).
-    export function parseEspnScoreboard(data) {
-        if (!data || !Array.isArray(data.events)) return null;
-        const map = {};
-        const games = {};
-        data.events.forEach(evt => {
-            const iso = evt.date; // ISO 8601 UTC kickoff, shared by both competitors in the event
-            const comp = evt.competitions && evt.competitions[0];
-            if (!iso || !comp || !Array.isArray(comp.competitors)) return;
-            const abbrs = comp.competitors.map(c => {
-                const abbr = c.team && c.team.abbreviation;
-                return abbr ? (ESPN_TEAM_ALIASES[abbr] || abbr) : null;
-            });
-            const status = (evt.status && evt.status.type) ? evt.status : (comp.status || null);
-            const gameState = (status && status.type && status.type.state) || null;
-            // How much of the game is left, for the Simulator's players mid-game (sim/stats.js).
-            const left = gameState ? gameShareLeft(status) : null;
-            comp.competitors.forEach((c, i) => {
-                const abbr = abbrs[i];
-                if (!abbr) return;
-                map[abbr] = iso;
-                // The game has exactly two competitors, so the opponent is whichever
-                // entry isn't this one.
-                const opp = abbrs.find((_, j) => j !== i) || null;
-                games[abbr] = { opp, home: c.homeAway === 'home', state: gameState, left };
-            });
-        });
-        return Object.keys(map).length ? { map, games } : null;
-    }
-
     export function refreshGameTimes() {
         const week = State.currentNflWeek;
         if (week == null) return Promise.resolve();
@@ -381,14 +347,12 @@ export function applyLineupSettingsToUI() {
         if (gameTimesInFlight && gameTimesInFlight.week === week) return gameTimesInFlight.promise;
 
         State.gameTimesFetchedAt = Date.now();
-        // mdsFetch rather than a bare fetch: a stalled ESPN request would otherwise leave this
+        // mdsFetch rather than a bare fetch: a stalled request would otherwise leave this
         // promise pending forever, which matters beyond the fire-and-forget callers -- runMatchupSim
         // awaits this one before deciding whether to use a player's live score, so a hang here
         // would stall the whole simulation rather than just skip a kickoff badge.
-        const promise = mdsFetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${week}&seasontype=2`)
-            .then(res => res.ok ? res.json() : null)
-            .then(data => {
-                const parsed = parseEspnScoreboard(data);
+        const promise = fetchSleeperScores(week, State.currentNflSeason)
+            .then(parsed => {
                 if (!parsed) return;
                 const { map, games } = parsed;
                 const weekMoved = State.gameTimesFetchedForWeek != null && State.gameTimesFetchedForWeek !== week;

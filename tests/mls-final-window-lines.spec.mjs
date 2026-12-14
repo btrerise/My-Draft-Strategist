@@ -6,7 +6,7 @@
 // 2. Here the leagues score yards too (the fixtures' scoring has only rec and TDs), Third is half-PPR, and Jefferson's
 // projection has a stat line (4 rec 43 yds, his 8.3 PPR points). Butker is a kicker: points only.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const MONDAY = new Date('2026-09-21T23:30:00Z'); // 7:30 PM ET, before both Monday kickoffs
@@ -56,7 +56,7 @@ async function setup(page, when, { failStats = false, sundayBestBall = false } =
     await page.clock.setFixedTime(when);
     const state = await openApp(page, '/lineup/');
     await page.clock.setFixedTime(when);
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard(when === LIVE, sunday) }));
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard(when === LIVE, sunday) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), route => route.fulfill({ json: withScoring('league.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}$`), route => route.fulfill({ json: withScoring('league2.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}$`), route => route.fulfill({ json: sundayBestBall ? (l => ({ ...l, settings: { ...l.settings, best_ball: 1 } }))(withScoring('league3.json', { rec: 0.5 })) : withScoring('league3.json', { rec: 0.5 }) }));
@@ -101,7 +101,7 @@ async function setupBusy(page) {
     const state = await openApp(page, '/lineup/');
     await page.clock.setFixedTime(when);
     const games = GAMES.map(([a, b]) => [a, b, a === 'BUF' || a === 'MIN' ? '2026-09-22T00:15:00Z' : (a === 'KC' ? '2026-09-22T01:15:00Z' : null)]);
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: { events: games.map(([a, b, d]) => ({ date: d || '2026-09-20T17:00:00Z', status: { type: { state: d ? 'pre' : 'post' } }, competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }] })) } }));
+    await routeScoreboard(page, route => route.fulfill({ json: { events: games.map(([a, b, d]) => ({ date: d || '2026-09-20T17:00:00Z', status: { type: { state: d ? 'pre' : 'post' } }, competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }] })) } }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), route => route.fulfill({ json: withScoring('league.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}$`), route => route.fulfill({ json: withScoring('league2.json', { pass_td: 6 }) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE3_ID}$`), route => route.fulfill({ json: withScoring('league3.json', { rec: 0.5 }) }));

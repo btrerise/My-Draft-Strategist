@@ -78,7 +78,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
     // this week (fetch hasn't resolved, team not found in this week's schedule, bye week, etc).
     // Once kickoff has passed, shows "Started" instead of the (now-stale) clock time -- this is
     // also the visual cue that pairs with the auto-lock behavior below (see hasKickedOff and
-    // optimizeLineup's autoLocked handling). Once ESPN reports the game over it says "Final"
+    // optimizeLineup's autoLocked handling). Once the scores feed reports the game over it says "Final"
     // instead, matching the final score shown on the row (see getPlayerPointsHTML).
     function getKickoffBadgeHTML(team) {
         if (!team || team === "FA") return "";
@@ -161,7 +161,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
             || bench.some(p => kickoffFreeze(league, p) === 'in');
     }
 
-    // The share of the team's game still to play while it's under way (ESPN's quarter and clock), else 0: before
+    // The share of the team's game still to play while it's under way (the scores feed's quarter and clock), else 0: before
     // kickoff a player has no actual score to add to, and after the final whistle there's nothing left. For the
     // Simulator's players mid-game (sim/stats.js, getPlayerVarianceProfile's shareLeft).
     export function gameShareLeftFor(team) {
@@ -169,7 +169,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return g && g.state === 'in' && typeof g.left === 'number' ? g.left : 0;
     }
 
-    // True only when ESPN says the team's game is over -- unlike hasKickedOff, which is just
+    // True only when the scores feed says the team's game is over -- unlike hasKickedOff, which is just
     // "kickoff time has passed" and stays true through the whole game. Unknown is false.
     function isGameFinal(team) {
         const g = team && State.gamesByTeam[team];
@@ -320,7 +320,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
     // Refresh-on-render, not live: projections are refetched at most every 5 minutes and final
     // scores every 2, and only when the person is already opening or interacting with the tab.
     // This is a companion to the Sleeper app, not a scoreboard -- nothing polls on a timer, and
-    // in-progress scores are intentionally never shown (only a game ESPN reports as final).
+    // in-progress scores are intentionally never shown (only a game the scores feed reports as final).
     // Every failure path just leaves the display as it was.
     export function refreshLineupStats() {
         if (State.lineupStatsRefreshing) return;

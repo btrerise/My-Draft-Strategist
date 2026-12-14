@@ -17,7 +17,7 @@
 // would list too; one test uses that).
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, loadMlsRankings, transitionsDone, FIXTURE_LEAGUE_ID, FIXED_NOW } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, loadMlsRankings, transitionsDone, FIXTURE_LEAGUE_ID, FIXED_NOW, routeScoreboard } from './helpers.mjs';
 
 const SECOND_LEAGUE_ID = '1000000000000000002';
 const SECOND_LEAGUE_NAME = 'The Long-Named Dynasty League of Champions';
@@ -608,7 +608,7 @@ test.describe('the first Dashboard after a load knows which games have started (
     // ESPN's scoreboard, answered once open() is called (held: the page draws before the kickoff times arrive).
     async function routeEspn(page) {
         let open, held = new Promise(r => { open = r; });
-        await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, async route => {
+        await routeScoreboard(page, async route => {
             await held;
             await route.fulfill({ json: SCOREBOARD });
         });

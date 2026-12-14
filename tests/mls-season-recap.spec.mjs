@@ -5,7 +5,7 @@
 // bracket has you winning round 1 (week 15) and playing round 2 (week 16, not decided); in Second Fixture League you
 // aren't in it.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
@@ -30,7 +30,7 @@ async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:
     });
     await page.clock.setFixedTime(new Date(clock));
     await page.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/\d+$/, route => route.fulfill({ contentType: 'application/json', body: fixture('projections-2026-2.json') }));
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: SCOREBOARD }));
+    await routeScoreboard(page, route => route.fulfill({ json: SCOREBOARD }));
     await page.route(/sleeper\.app\/v1\/league\/\d+\/matchups\/\d+$/, route => {
         const m = route.request().url().match(/league\/(\d+)\/matchups\/(\d+)/);
         requested.push(`${m[1]}|${m[2]}`);

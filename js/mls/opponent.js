@@ -4,12 +4,12 @@
 // Weekly set's rows (opp, oppHome, oppRank; js/shared/rankings/parse.js), so they live in the set and travel
 // with Backup / Restore; there's no storage key of their own. This draws them as a badge on the Lineup tab's
 // rows and on the Waiver Wire Assistant's Auto-Find cards when Rank By is Weekly (owner's choices). It takes the
-// place of the plain "vs KC" ESPN's scoreboard puts after the kickoff time (getGameInfoHTML, lineup/gameInfo.js),
+// place of the plain "vs KC" the scores feed puts after the kickoff time (getGameInfoHTML, lineup/gameInfo.js),
 // so the opponent is named once (owner's choice after a review as a user).
 //
 // Shown only when the league's Weekly rankings have opponent data and were uploaded this rankings week
 // (Tuesday morning to Tuesday morning, isSameRankingsWeek), so last week's matchups never show as this
-// week's. Who and where come from ESPN's scoreboard (State.gamesByTeam, refreshGameTimes in state.js) when it
+// week's. Who and where come from the scores feed (State.gamesByTeam, refreshGameTimes in state.js) when it
 // has his game, else from the file ("vs KC" / "@ KC"; a bare "KC" shows as "KC", no guess).
 //
 // The rank is stored as the file wrote it, and flipped when shown if "My matchup files rank 1 = hardest" is on (Lineup
@@ -61,7 +61,7 @@ export function shownOpponentRank(rank, reversed = State.matchupReversed) {
 }
 
 // { opp, home, rank } for a player, or null. row: his Weekly rankings row (may be undefined).
-// game: ESPN's { opp, home } for his team this week (may be undefined). The scoreboard wins on who and where;
+// game: the scores feed's { opp, home } for his team this week (may be undefined). The scoreboard wins on who and where;
 // the file's rank counts only when the file names the same opponent (or none), so a stale or wrong file
 // never puts its rank beside another team. With no scoreboard, the file's opponent, and "vs" / "@" only
 // when the file says so (home: null otherwise; owner's choice, no guessing).

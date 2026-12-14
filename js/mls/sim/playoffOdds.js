@@ -57,7 +57,7 @@ const softKeyOf = (l) => `${rostersOf(l)}|${State.currentNflWeek ?? ''}|${liveKe
 // --- This week's live scores (round 4, owner: "why save them for later?") ---
 // While the first unplayed week is being played, the This week card's matchups (State.lineupActualPoints, loaded when
 // the Dashboard, the Scoreboard or the Lineup tab opens, at most every 2 minutes; lineup/gameInfo.js) give every team's
-// score so far, and ESPN's scoreboard (State.gameTimesByTeam, State.gamesByTeam) which games have kicked off and how
+// score so far, and the scores feed (State.gameTimesByTeam, State.gamesByTeam) which games have kicked off and how
 // much of each is left. null before the week's first kickoff, for another week, or before the matchups have loaded.
 const kickedOff = (team) => {
     const t = team && State.gameTimesByTeam ? State.gameTimesByTeam[team] : null;

@@ -327,7 +327,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
         setTimeout(async () => {
             // This week's projections first: they decide FLEX picks between positions (S12 round 5). And the kickoff
             // times (round 6): a starter whose game has started is auto-locked only once the app knows it has, so an
-            // Optimize All before ESPN answered benched Thursday's players your updated rankings no longer list.
+            // Optimize All before the scores feed answered benched Thursday's players your updated rankings no longer list.
             await Promise.all([ensureLineupProjections(), refreshGameTimes()]);
             const originalActiveId = State.activeLeagueId;
             let failed = false;

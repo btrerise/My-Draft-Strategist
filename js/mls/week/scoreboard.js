@@ -74,7 +74,7 @@ export function classifyMatchup(me, opp) {
 // kicked off). Before that a W or L is a guess (owner, after the Thursday-night pass: "Predicting W-L before then is
 // pointless"; 4 rather than 5 or 6 because some leagues start only 8). It's "too early to call" until then.
 export const MIN_PLAYED = 4;
-// Without the game states (ESPN's scoreboard didn't load), a starter with points has played.
+// Without the game states (the scores feed didn't load), a starter with points has played.
 export const playedCount = (side) => side.starters.filter(p => p.gameState === 'in' || p.gameState === 'post'
     || (p.gameState == null && (Number(p.points) || 0) !== 0)).length;
 // Still in play, and a side has fewer than MIN_PLAYED who have played. A matchup that's done or effectively decided is

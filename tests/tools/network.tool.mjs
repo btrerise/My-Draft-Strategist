@@ -1,6 +1,6 @@
 // Every network request the three pages make, per step (improvements Q2, docs/improvements/network.md). Opt-in:
 //   cd tests && npm run network
-// Offline like the specs: Sleeper answers from tests/fixtures/sleeper/ (helpers.mjs), ESPN's scoreboard, FantasyCalc,
+// Offline like the specs: Sleeper answers from tests/fixtures/sleeper/ (helpers.mjs), Sleeper's scores (from the ESPN-shaped board below), FantasyCalc,
 // the FFC proxy and the T-Score sheets from small stubs, everything else is aborted (and still counted). Each step's
 // requests are printed as a table (host + path with ids folded, count, worker or page), and written to
 // tests/tools/.network/<project>.json. The clock is helpers.mjs's FIXED_NOW (Tuesday of week 2).
@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import {
     openApp, preparePage, seedMls, loadMlsRankings, callApp, showTab, stubInSeasonSheets, FIXTURE_LEAGUE_ID,
-    MLS_TABS, MDS_TABS, TSCORE_TABS, showTScoreTab,
+    MLS_TABS, MDS_TABS, TSCORE_TABS, showTScoreTab, routeScoreboard,
 } from '../helpers.mjs';
 import { cloneLeagues } from './perf-helpers.mjs';
 
@@ -62,7 +62,7 @@ async function recorder(page) {
 }
 
 async function stubOthers(page) {
-    await page.route(/site\.api\.espn\.com\/.*scoreboard/, (r) => r.fulfill({ json: SCOREBOARD }));
+    await routeScoreboard(page, (r) => r.fulfill({ json: SCOREBOARD }));
     await page.route(/^http:\/\/localhost(:\d+)?\/api\/fantasycalc\?/, (r) => r.fulfill({ json: [] }));
     await page.route(/^http:\/\/localhost(:\d+)?\/api\/ffc\//, (r) => r.fulfill({ json: { source: 'live', short: false, savedAt: '2026-09-15T10:00:00.000Z', liveCount: 0, meta: { type: 'PPR' }, players: [] } }));
 }

@@ -52,7 +52,7 @@ export function createSeasonView(host) {
         open: new Set(),     // player ids whose league breakdown is open
     };
     const key = (l, week) => `${l.leagueId}|${week}`;
-    // A week still being played (or not yet): the app's live week or later. Earlier ones are over, whatever ESPN says.
+    // A week still being played (or not yet): the app's live week or later. Earlier ones are over, whatever the scores feed says.
     const isOpen = (week) => week >= host.liveWeek();
 
     const modes = () => [['week', 'Week'], ['season', 'Regular season'], ['playoffs', 'Playoffs'], ...(host.week() >= FULL_FROM ? [['full', 'Full season']] : [])];

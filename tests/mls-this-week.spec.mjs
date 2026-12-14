@@ -7,7 +7,7 @@
 // (redraft): you trail Rival 98.0 to 110.0 with Justin Jefferson (MIN) still to play, a swing. Second Fixture League
 // (dynasty): you lead 130.4 to 95.2 and Rival has nobody left, decided. ESPN's scoreboard is stubbed here.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard, SCORES_RE } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const SUNDAY = new Date('2026-09-20T22:00:00Z');
@@ -34,7 +34,7 @@ const pts = (tile) => tile.locator('.mls-week-tile-pts');
 
 // matchups: what Fixture League's matchups answer ('live' | 'final'); league2: 'ok' | 'fail'; minFinal: the MIN game.
 async function routeWeek(page, opts) {
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route =>
+    await routeScoreboard(page, route =>
         route.fulfill({ json: scoreboard({ minFinal: opts.minFinal }) }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route =>
         route.fulfill({ contentType: 'application/json', body: fixture(opts.matchups === 'final' ? 'league-matchups-final.json' : 'league-matchups-live.json') }));
@@ -186,8 +186,8 @@ test.describe('This week: every league\'s matchup', () => {
     // his game, not 0 as final, and while anyone is mid-game a matchup isn't settled by the Simulator, however low.
     test('mid-game: no settling by the Simulator, and the chance reads "<1%" rather than 0%', async ({ page }) => {
         const { state } = await setup(page, { jefferson: null, routes: async (page) => {
-            await page.unroute(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/);
-            await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => {
+            await page.unroute(SCORES_RE);
+            await routeScoreboard(page, route => {
                 const sb = scoreboard();
                 sb.events.forEach(e => { if (e.competitions[0].competitors[0].team.abbreviation === 'MIN') e.status = { type: { state: 'in' }, period: 4, clock: 300 }; });
                 return route.fulfill({ json: sb });
@@ -237,8 +237,8 @@ test.describe('This week: every league\'s matchup', () => {
     // Thursday night: one game on, so neither lineup has 4 players who've played (owner: a W or L before then is a guess).
     test('too early to call: no W-L until 4 players a side have played, scores still shown', async ({ page }) => {
         const { state } = await setup(page, { routes: async (page) => {
-            await page.unroute(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/);
-            await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => {
+            await page.unroute(SCORES_RE);
+            await routeScoreboard(page, route => {
                 const sb = scoreboard();
                 sb.events.forEach(e => { e.status.type.state = e.competitions[0].competitors[0].team.abbreviation === 'BUF' ? 'in' : 'pre'; });
                 return route.fulfill({ json: sb });
@@ -271,7 +271,7 @@ test.describe('This week: every league\'s matchup', () => {
         const { state } = await setup(page);
         await expect(card(page).locator('.mls-week-head .mls-week-status')).toHaveText('Provisional');
         // Sunday night's game ends; Refresh picks it up.
-        await page.unroute(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/);
+        await page.unroute(SCORES_RE);
         await page.unroute(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`));
         await page.clock.setFixedTime(new Date('2026-09-21T04:00:00Z'));
         await routeWeek(page, { matchups: 'final', league2: 'ok', minFinal: true });
@@ -389,7 +389,7 @@ test.describe('This week: every league\'s matchup', () => {
         const { state } = await setup(page);
         // Week 1's scoreboard: every game final. The fixture serves the same matchups for any week.
         let asked = null;
-        await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => {
+        await routeScoreboard(page, route => {
             asked = new URL(route.request().url()).searchParams.get('week');
             return route.fulfill({ json: scoreboard({ minFinal: true }) });
         });
@@ -415,7 +415,7 @@ test.describe('This week: every league\'s matchup', () => {
         await page.route(/sleeper\.app\/v1\/state\/nfl$/, route =>
             route.fulfill({ json: { ...JSON.parse(fixture('state-nfl.json')), week: 3, leg: 3, display_week: 2 } }));
         let asked = null;
-        await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => {
+        await routeScoreboard(page, route => {
             const w = new URL(route.request().url()).searchParams.get('week');
             if (w === '2') asked = w;
             return route.fulfill({ json: scoreboard({ minFinal: true }) });
@@ -454,7 +454,7 @@ test.describe('This week: every league\'s matchup', () => {
     // scoreboard with Sunday night's game still 'pre', which a past week ignores (it's final); week 2 as everywhere else.
     async function routeWeekOne(page, { empty = false } = {}) {
         const asked = { espn: [], matchups: [] };
-        await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => {
+        await routeScoreboard(page, route => {
             const week = new URL(route.request().url()).searchParams.get('week');
             asked.espn.push(week);
             return route.fulfill({ json: scoreboard() }); // MIN's game 'pre' in either week
@@ -543,7 +543,7 @@ test.describe('This week: every league\'s matchup', () => {
         const { state } = await setup(page);
         let release;
         const held = new Promise(r => { release = r; });
-        await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard() }));
+        await routeScoreboard(page, route => route.fulfill({ json: scoreboard() }));
         await page.route(new RegExp(`sleeper\\.app/v1/league/(${FIXTURE_LEAGUE_ID}|${FIXTURE_LEAGUE2_ID})/matchups/1$`), async route => {
             await held;
             return route.fulfill({ contentType: 'application/json', body: fixture(route.request().url().includes(FIXTURE_LEAGUE_ID + '/') ? 'league-matchups-final.json' : 'league2-matchups.json') });

@@ -1,7 +1,7 @@
 // Moved verbatim from js/utils.js in refactor chunk 1A. An ES module: the code that uses it imports it.
 
 // --- NETWORK FETCH WITH A TIMEOUT ---
-// Every remote call this app makes -- Sleeper, FFC, FantasyCalc, ESPN -- used to be a
+// Every remote call this app makes -- Sleeper, FFC, FantasyCalc, the scores feed -- used to be a
 // bare fetch(), and fetch() has no timeout of any kind. A connection that FAILS rejects
 // promptly, and every call site already handles that. A connection that STALLS never settles
 // at all: the promise just sits there, forever, and so does everything awaiting it.
@@ -41,7 +41,6 @@ const MDS_FETCH_SERVICES = [
     ['sleeper.app', 'Sleeper'],
     ['sleeper.com', 'Sleeper'],
     ['fantasycalc.com', 'FantasyCalc'],
-    ['espn.com', 'ESPN'],
     ['google.com', 'Google Sheets']
 ];
 

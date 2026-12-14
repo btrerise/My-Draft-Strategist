@@ -4,7 +4,7 @@
 //
 // Fixtures: mls-root-kickoff-find.spec.mjs's Sunday: BUF @ BAL final, the 1:00 games under way, MIN @ CHI at night.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const SUNDAY = new Date('2026-09-20T18:30:00Z');
@@ -41,7 +41,7 @@ async function setup(page, { stats = BOX, fail = false, week1 = null } = {}) {
     await page.clock.setFixedTime(SUNDAY);
     const state = await openApp(page, '/lineup/');
     await page.clock.setFixedTime(SUNDAY);
-    await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: scoreboard() }));
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard() }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league-matchups-live.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league2-matchups.json') }));
     await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/2$/, route => (fail ? route.fulfill({ status: 500, body: '' }) : route.fulfill({ json: statsWith(ref.box) })));

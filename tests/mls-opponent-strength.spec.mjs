@@ -10,7 +10,7 @@
 // Williams (24) has both blank.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { openApp, expectClean, showTab, seedMls, callApp, loadMlsRankings, RANKINGS_CSV, WAIVER_RANKINGS_CSV } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, callApp, loadMlsRankings, RANKINGS_CSV, WAIVER_RANKINGS_CSV, routeScoreboard } from './helpers.mjs';
 
 const WEEKLY_OPP_CSV = readFileSync(new URL('./fixtures/rankings-weekly-opponents.csv', import.meta.url), 'utf8');
 // Lineup settings (under Optimize) is folded by default; open it to reach the matchup toggle.
@@ -203,7 +203,7 @@ test.describe('Lineup Strategist: this week\'s opponent strength', () => {
         // ESPN's scoreboard: BAL at JAX, SF hosts NYJ, CIN hosts KC.
         const game = (home, away, date) => ({ date, status: { type: { state: 'pre' } }, competitions: [{ competitors: [
             { team: { abbreviation: home }, homeAway: 'home' }, { team: { abbreviation: away }, homeAway: 'away' }] }] });
-        await page.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => route.fulfill({ json: { events: [
+        await routeScoreboard(page, route => route.fulfill({ json: { events: [
             game('JAX', 'BAL', '2026-09-20T17:00:00Z'), game('SF', 'NYJ', '2026-09-20T20:25:00Z'), game('CIN', 'KC', '2026-09-20T20:25:00Z'),
         ] } }));
         await page.reload();

@@ -3,7 +3,7 @@
 // every week-5 game is final; week 6 starts Thursday night. Fixture League's matchup is the final fixture (118 to 110, a
 // win) and Second Fixture League's a win too, so the title is "Glad it helped"; with the live fixture (98 to 110) it's 1-1.
 import { test, expect } from '@playwright/test';
-import { openApp, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
@@ -29,7 +29,7 @@ async function setup(page, opts = {}) {
     const state = await openApp(page, '/lineup/', {
         beforeGoto: async (p) => {
             await p.route(/api\.sleeper\.app\/v1\/state\/nfl$/, route => route.fulfill({ json: { ...JSON.parse(fixture('state-nfl.json')), week: o.week, display_week: o.recap } }));
-            await p.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, route => {
+            await routeScoreboard(p, route => {
                 const w = Number(new URL(route.request().url()).searchParams.get('week') || o.week);
                 return route.fulfill({ json: o.board(w) });
             });
