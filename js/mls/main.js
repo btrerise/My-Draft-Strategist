@@ -323,6 +323,7 @@ const clickActions = {
     // The Roster record's playoff chance: to the Playoff picture (improvements S55, round 7).
     scrollToPlayoffPicture() { scrollToPlayoffPicture(); },
     openClinchWatch() { updateDrawerActiveState('scoreboard'); showTab('scoreboard').then(openClinchWatch); },
+    openPlayoffPicture() { updateDrawerActiveState('scoreboard'); showTab('scoreboard').then(() => setScoreboardMode('playoffs')); },
     // Lineup tab (and render/lineup.js, lineup/earlyGames.js, lineup/gameInfo.js)
     optimizeLineup() { optimizeLineup(true, true); },
     copyLineupAsText() { copyLineupAsText(this); },

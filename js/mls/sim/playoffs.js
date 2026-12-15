@@ -74,6 +74,17 @@ export function applyFinals(standings, finals = [], median = false) {
     return out;
 }
 
+// The current seeding: record (a tie counts half), then points for; with divisions, each division's leader first, as
+// Sleeper seeds them (and as scoreboard.js's seasonRecord does). Here (pure) since S47b.
+export function currentSeeds(po) {
+    const ws = (t) => t.w + t.t / 2;
+    const table = po.standings.slice().sort((a, b) => (ws(b) - ws(a)) || (b.pf - a.pf) || (a.rid - b.rid));
+    if (!po.divisions) return table;
+    const leaders = [];
+    table.forEach(t => { if (!leaders.some(x => x.div === t.div)) leaders.push(t); });
+    return leaders.concat(table.filter(t => !leaders.includes(t)));
+}
+
 // The bracket's size (the next power of two) and so how many top seeds sit out the first round.
 export const bracketSize = (P) => { let b = 1; while (b < P) b *= 2; return b; };
 export const byeCount = (P) => (P > 1 ? bracketSize(P) - P : 0);

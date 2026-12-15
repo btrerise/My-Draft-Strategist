@@ -20,7 +20,7 @@ import { State } from '../state.js';
 import { fantasyPosition } from '../constants.js';
 import { FOLD_CHEVRON, getLeagueScoringKey } from '../lineup/gameInfo.js';
 import { DIVISION_LEADER_MARK } from '../badges.js';
-import { applyFinals, byeCount, playoffCertainty } from './playoffs.js';
+import { applyFinals, byeCount, currentSeeds, playoffCertainty } from './playoffs.js';
 import { CLINCH_WEEKS, cardLineText, clinchScenario, weekEndText } from './clinch.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
@@ -352,17 +352,6 @@ export function cardOddsHTML(l) {
     const clinchLine = clinch ? `<button type="button" class="btn-bare mls-lc-clinch" data-action="openClinchWatch" title="What has to happen: Clinch Watch on the Scoreboard">${escapeHtml(clinch)}</button>` : '';
     // Once you're out, a folded card leaves the line out (owner's choice, round 2: nothing left to watch); open, it shows.
     return `<p class="mls-lc-odds${o.eliminated ? ' is-out' : ''}" title="${escapeHtml(ODDS_TITLE)}">${parts.join('<span class="mls-lc-sep" aria-hidden="true"> · </span>')}${clinchLine}</p>`;
-}
-
-// The current seeding: record (a tie counts half), then points for; with divisions, each division's leader first, as
-// Sleeper seeds them (and as scoreboard.js's seasonRecord does).
-export function currentSeeds(po) {
-    const ws = (t) => t.w + t.t / 2;
-    const table = po.standings.slice().sort((a, b) => (ws(b) - ws(a)) || (b.pf - a.pf) || (a.rid - b.rid));
-    if (!po.divisions) return table;
-    const leaders = [];
-    table.forEach(t => { if (!leaders.some(x => x.div === t.div)) leaders.push(t); });
-    return leaders.concat(table.filter(t => !leaders.includes(t)));
 }
 
 // The Roster tab's Playoff picture (owner's choice, round 2: its own table under Power Rankings, not three more columns
