@@ -1,7 +1,8 @@
 // --- THE SCOREBOARD'S SEASON AND PLAYOFFS VIEWS (improvements S47) ---
 // "Season" and "Playoffs" beside the week in the Scoreboard's header: the MVPs and LVPs of week/seasonRecap.js across your
 // Sleeper leagues, for the regular season (week 1 to the week before each league's playoff_week_start) and for the playoff
-// weeks you were still alive in the winners' bracket. They show from week 15 (SEASON_FROM); the Playoffs fill in week by week
+// weeks you were still alive in the winners' bracket. They show from week 15 (SEASON_FROM), or as soon as week 14 is Final
+// (owner, 2026-12-14: Sleeper's recap week stays on 14 until Wednesday, so they waited two days); the Playoffs fill in week by week
 // and read Provisional until your last bracket match is decided.
 // This module fetches (each league's settings and bracket, each league's matchups for each week, each week's stats: a few at
 // a time, kept in memory for the visit; finished weeks' stats also sit in IndexedDB, as the stat sheet's do) and draws; the
@@ -36,7 +37,7 @@ const signed = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(Math.round(
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // host: { leagues() (Sleeper leagues with your rosterId), playerMap(), week() (the recap week), liveWeek(), season(),
-//   isBestBall(l), isGuillotine(settings), byeWeek(team), playerInfo(id) -> { name, pos, team } or null,
+//   weekFinal() (every game of the recap week is over), isBestBall(l), isGuillotine(settings), byeWeek(team), playerInfo(id) -> { name, pos, team } or null,
 //   autoSubbed(l, entry, week, past, games) -> entry, openGames(week) ({ TEAM: { state } } for a week not over),
 //   ensureOpenWeek(week), lines() (getRecapLines), redraw() }
 export function createSeasonView(host) {
@@ -56,10 +57,12 @@ export function createSeasonView(host) {
     const isOpen = (week) => week >= host.liveWeek();
 
     const modes = () => [['week', 'Week'], ['season', 'Regular season'], ['playoffs', 'Playoffs'], ...(host.week() >= FULL_FROM ? [['full', 'Full season']] : [])];
-    // Weeks 12 to 14: nothing to open yet, so say when it opens (a user out of the playoffs has no other reason to come back).
-    const notice = () => (host.week() != null && host.week() >= SOON_FROM && host.week() < SEASON_FROM && host.leagues().length
+    // Weeks 12 to 14, until week 14 is Final: nothing to open yet, so say when it opens (a user out of the playoffs has no other reason to come back).
+    const notice = () => (host.week() != null && host.week() >= SOON_FROM && !opened() && host.leagues().length
         ? `<p class="text-helper mls-season-soon">Regular season and Playoffs recaps (MVPs, LVPs, steals of your drafts) open here after week ${SEASON_FROM - 1}'s games.</p>` : '');
-    const available = () => host.week() != null && host.week() >= SEASON_FROM && host.leagues().length > 0;
+    // Open from week 15, or once week 14's games are all over: the regular season is played by then.
+    const opened = () => host.week() != null && (host.week() >= SEASON_FROM || (host.week() === SEASON_FROM - 1 && !!host.weekFinal?.()));
+    const available = () => opened() && host.leagues().length > 0;
     const active = () => st.mode !== 'week' && available();
 
     // The weeks of league l that count for `kind`: [{ week, round? }], and whether the league is done (Playoffs).

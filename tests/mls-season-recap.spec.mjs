@@ -10,17 +10,17 @@ import { readFileSync } from 'node:fs';
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
 const GAMES = [['BUF', 'BAL'], ['CIN', 'DAL'], ['LV', 'ATL'], ['DET', 'NYG'], ['HOU', 'PHI'], ['KC', 'DEN'], ['MIN', 'CHI']];
-const SCOREBOARD = {
+const scoreboard = (state = 'post') => ({
     events: GAMES.map(([a, b]) => ({
-        date: '2026-12-20T18:00:00Z', status: { type: { state: 'post' } },
+        date: '2026-12-20T18:00:00Z', status: { type: { state } },
         competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }],
     })),
-};
+});
 const card = (page) => page.locator('#thisWeekCard');
 const modes = (page) => card(page).locator('.mls-week-modes .mls-segmented-btn');
 
-// week: Sleeper's current week. bracket1: Fixture League's winners' bracket ('ok' | 'fail' | 'out').
-async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:00:00Z' } = {}) {
+// week: Sleeper's current week. bracket1: Fixture League's winners' bracket ('ok' | 'fail' | 'out'). games: every game's state.
+async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:00:00Z', games = 'post' } = {}) {
     const requested = [];
     await page.clock.setFixedTime(new Date(clock));
     const state = await openApp(page, '/lineup/', {
@@ -30,7 +30,7 @@ async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:
     });
     await page.clock.setFixedTime(new Date(clock));
     await page.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/\d+$/, route => route.fulfill({ contentType: 'application/json', body: fixture('projections-2026-2.json') }));
-    await routeScoreboard(page, route => route.fulfill({ json: SCOREBOARD }));
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard(games) }));
     await page.route(/sleeper\.app\/v1\/league\/\d+\/matchups\/\d+$/, route => {
         const m = route.request().url().match(/league\/(\d+)\/matchups\/(\d+)/);
         requested.push(`${m[1]}|${m[2]}`);
@@ -60,10 +60,20 @@ async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:
 }
 
 test.describe('Season and Playoffs MVPs and LVPs', () => {
-    test('before week 15 there is no choice: the Scoreboard is the week, as before', async ({ page }) => {
-        await setup(page, { week: 14, clock: '2026-12-08T12:00:00Z' });
+    test('before week 14 is Final there is no choice: the Scoreboard is the week, as before', async ({ page }) => {
+        await setup(page, { week: 14, clock: '2026-12-08T12:00:00Z', games: 'in' });
         await expect(card(page).locator('.mls-week-title')).toHaveText(/^Week 14/);
         await expect(card(page).locator('.mls-week-modes')).toHaveCount(0);
+        await expect(card(page).locator('.mls-season-soon')).toContainText("open here after week 14's games");
+    });
+
+    test('once week 14 is Final the recaps open, without waiting for Sleeper to reach week 15', async ({ page }) => {
+        await setup(page, { week: 14, clock: '2026-12-15T05:00:00Z' });
+        await expect(modes(page)).toHaveText(['Week 14', 'Regular season', 'Playoffs']);
+        await expect(card(page).locator('.mls-season-soon')).toHaveCount(0);
+        await modes(page).nth(1).click();
+        await expect(card(page).locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
+        await expect(card(page).locator('.mls-week-summary').first()).toHaveText('2 leagues · 14 weeks');
     });
 
     test('week 16: Week, Season and Playoffs; Season adds up weeks 1 to 14 of both leagues, Final', async ({ page }) => {

@@ -260,6 +260,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The season recaps open as soon as week 14 is Final.** The Scoreboard's Regular season and Playoffs buttons now
+  appear once Monday night's game ends, instead of waiting for Sleeper to move to week 15 on Wednesday.
 - **Playoff weeks on the Scoreboard.** From a league's first playoff week, each matchup says which round of the title
   run it is (Quarterfinal, Semifinal, Final), and those come first. Consolation and place games (3rd, 5th) sit
   below, dimmed, under their own headings, each with its own record beside the week's Playoffs record; the Final Window

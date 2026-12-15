@@ -653,6 +653,11 @@ const seasonView = createSeasonView({
     leagues: () => (State.leagues || []).filter(l => isSleeperLeague(l) && l.rosterId),
     week: () => State.recapNflWeek ?? State.currentNflWeek,
     liveWeek: () => State.currentNflWeek ?? 0,
+    // The recap week is over: a week Sleeper has moved on from, or the live week with every game Final.
+    weekFinal: () => {
+        const live = State.currentNflWeek, recap = State.recapNflWeek ?? live;
+        return live != null && recap != null && (recap < live || weekFinal({ games: State.gamesByTeam || {} }));
+    },
     season: () => State.currentNflSeason,
     isBestBall: isBestBallLeague,
     isGuillotine,

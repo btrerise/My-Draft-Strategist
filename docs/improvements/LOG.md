@@ -144,6 +144,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q1 | LOG.md | Q1 — Kickoff times and game states without ESPN as the first source
 - H1 | LOG.md | H1 — Research: player headshots, a backup plan and the legal side
 - S62 | LOG.md | S62 — Playoff weeks: Playoffs, Consolation, Bye and Season over (audit and card)
+- S47b | LOG.md | S47b — Season recaps open once week 14 is Final
 
 ## F23 — The flash when tapping things on phones
 
@@ -2506,3 +2507,18 @@ leagueCards.js, render/dashboard.js, a small `leagues/playoffStatus.js` (pure, u
 Avoid: new storage keys (the bracket is fetched with the matchups, kept in memory); changing Sleeper's own record;
 guillotine and manual leagues (S60 covers those). Part 2 is what's left of it: the Dashboard, the Lineup strip, S47's place games. Model: Opus.
 
+## S47b — Season recaps open once week 14 is Final
+
+Owner's question (2026-12-14, Monday night): week 14 read Final, but the Scoreboard still said the Regular season and
+Playoffs recaps "open here after week 14's games". They opened at recap week 15 (`SEASON_FROM`), and the recap week is
+Sleeper's `display_week`, which stays on 14 until Wednesday ~12 AM PT, so the note was off by about two days.
+**Owner's call:** open them as soon as week 14 is Final (not just reword the note).
+
+- `seasonView.js`: `opened()` = recap week ≥ 15, or recap week 14 with `host.weekFinal()`. `available()` and the
+  week 12–14 note both use it, so the note goes away when the buttons appear.
+- `thisWeek.js` host: `weekFinal()` is true when the recap week is behind Sleeper's week, or when it is the live week and
+  every game in `State.gamesByTeam` is `post` (the same test as the Final pill).
+- Week 14 then counts as an open week (`isOpen`) until Sleeper moves on, so its matchups refresh on the 2-minute rule.
+  The Playoffs view is empty until week 15 starts, and says so.
+- Tests: `mls-season-recap.spec.mjs` (week 14 not Final: note, no buttons; week 14 Final: buttons, Season = 14 weeks).
+- Leftover: leagues whose playoffs start in week 14 still wait for week 14 to finish (unchanged, as before).
