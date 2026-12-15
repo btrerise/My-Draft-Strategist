@@ -144,7 +144,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q1 | LOG.md | Q1 — Kickoff times and game states without ESPN as the first source
 - H1 | LOG.md | H1 — Research: player headshots, a backup plan and the legal side
 - S62 | LOG.md | S62 — Playoff weeks: Playoffs, Consolation, Bye and Season over (audit and card)
-- S47b | LOG.md | S47b — Season recaps open once week 14 is Final
+- S47b | LOG.md | S47b — Season recaps open once week 14 is Final; Your playoff picture
 
 ## F23 — The flash when tapping things on phones
 
@@ -2507,18 +2507,23 @@ leagueCards.js, render/dashboard.js, a small `leagues/playoffStatus.js` (pure, u
 Avoid: new storage keys (the bracket is fetched with the matchups, kept in memory); changing Sleeper's own record;
 guillotine and manual leagues (S60 covers those). Part 2 is what's left of it: the Dashboard, the Lineup strip, S47's place games. Model: Opus.
 
-## S47b — Season recaps open once week 14 is Final
+## S47b — Season recaps open once week 14 is Final; Your playoff picture
 
 Owner's question (2026-12-14, Monday night): week 14 read Final, but the Scoreboard still said the Regular season and
 Playoffs recaps "open here after week 14's games". They opened at recap week 15 (`SEASON_FROM`), and the recap week is
-Sleeper's `display_week`, which stays on 14 until Wednesday ~12 AM PT, so the note was off by about two days.
-**Owner's call:** open them as soon as week 14 is Final (not just reword the note).
+Sleeper's `display_week`, which stays on 14 until Wednesday ~12 AM PT.
+**Owner's calls:** open them as soon as week 14 is Final; then (his idea) a summary at the **top of the Playoffs view, for
+the whole playoffs**: made it or not, seed, bye, round-1 opponent, then the round you're in / how it ended.
 
-- `seasonView.js`: `opened()` = recap week ≥ 15, or recap week 14 with `host.weekFinal()`. `available()` and the
-  week 12–14 note both use it, so the note goes away when the buttons appear.
-- `thisWeek.js` host: `weekFinal()` is true when the recap week is behind Sleeper's week, or when it is the live week and
-  every game in `State.gamesByTeam` is `post` (the same test as the Final pill).
-- Week 14 then counts as an open week (`isOpen`) until Sleeper moves on, so its matchups refresh on the 2-minute rule.
-  The Playoffs view is empty until week 15 starts, and says so.
-- Tests: `mls-season-recap.spec.mjs` (week 14 not Final: note, no buttons; week 14 Final: buttons, Season = 14 weeks).
-- Leftover: leagues whose playoffs start in week 14 still wait for week 14 to finish (unchanged, as before).
+- Unlock: `seasonView.js` `opened()` = recap week ≥ 15, or 14 with `host.weekFinal()` (thisWeek.js: the recap week is
+  behind Sleeper's, or every game in `State.gamesByTeam` is `post`, as the Final pill). The week 12–14 note uses it too.
+- `week/playoffPicture.js` (pure, `tests/unit/playoffPicture.test.mjs`): seeds from Sleeper's roster records, which hold
+  the regular season only (checked on a finished 2025 league: 14 games each), plus any regular week they don't hold yet
+  from that week's final matchups (`applyFinals`). Sleeper fills the winners' bracket from the standings as they stand,
+  so on Monday night it was still week 13's: before round 1 is played the picture pairs seeds itself (k v size+1−k,
+  which matched Sleeper's 2025 bracket), after that it reads the bracket (the final carries `p: 1`; 3rd/5th are place games).
+- `currentSeeds` moved from `sim/playoffOdds.js` to `sim/playoffs.js` (pure) so the module can use it.
+- seasonView fetches each league's rosters (once a visit) and missing weeks' matchups only in the Playoffs view; rows
+  sorted champion, alive, place, out, missed, paid first. Reuses the S62 playoff chips and the $ badge (no new badge).
+- Checked on the owner's 18 leagues (backup + live Sleeper): 12 in, 2 byes, 6 missed.
+- Leftovers: no consolation detail for teams that missed (losers' bracket not read); the Guide doesn't mention the picture.

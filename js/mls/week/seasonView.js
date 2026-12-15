@@ -7,12 +7,14 @@
 // This module fetches (each league's settings and bracket, each league's matchups for each week, each week's stats: a few at
 // a time, kept in memory for the visit; finished weeks' stats also sit in IndexedDB, as the stat sheet's do) and draws; the
 // week/thisWeek.js `host` gives it the app's state (leagues, player map, auto-subs, games), so nothing here reaches into it.
-import { getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperMatchups, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
+import { getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperMatchups, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getPastWeekStats } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { RECAP_SCALES } from './playerRecap.js';
 import { buildDraftValue } from './draftValue.js';
 import { buildSeasonRecap, playoffWeeks, regularWeeks } from './seasonRecap.js';
+import { ordinal, pictureFor, pictureHeadline, regularSeasonOf } from './playoffPicture.js';
+import { paidBadgeMarkup, playoffChipMarkup } from '../badges.js';
 
 export const SEASON_FROM = 15;
 const PARALLEL = 5;
@@ -51,6 +53,7 @@ export function createSeasonView(host) {
         shown: { mvp: ROWS, lvp: ROWS, bb: ROWS, rock: ROWS, steal: ROWS, short: ROWS, ...EXTRA_START },   // rows showing in each table: five, then ten more at a time
         total: {},
         open: new Set(),     // player ids whose league breakdown is open
+        picture: new Map(),  // leagueId -> { rosters, finals: { week: matchups }, failed } for Your playoff picture (S47b)
     };
     const key = (l, week) => `${l.leagueId}|${week}`;
     // A week still being played (or not yet): the app's live week or later. Earlier ones are over, whatever the scores feed says.
@@ -94,6 +97,27 @@ export function createSeasonView(host) {
         });
     }
 
+    // Your playoff picture (S47b, week/playoffPicture.js): each league's rosters (its records: the seeding) and the final
+    // scores of any regular-season week those records don't hold yet. Rosters once a visit (Refresh asks again).
+    const weekOver = (w) => w < host.liveWeek() || (w === host.week() && !!host.weekFinal?.());
+    async function loadPicture(force) {
+        await eachLimited(host.leagues(), PARALLEL, async (l) => {
+            const info = st.info.get(l.leagueId);
+            if (!info || !info.settings || host.isGuillotine(info.settings)) return;
+            const p = st.picture.get(l.leagueId) || { rosters: null, finals: {}, failed: false };
+            st.picture.set(l.leagueId, p);
+            try {
+                if (!p.rosters || force) p.rosters = await getSleeperLeagueRosters(l.leagueId);
+                const rs = regularSeasonOf(info.settings, p.rosters);
+                for (const w of (rs ? rs.missing : [])) {
+                    if (!weekOver(w)) break;
+                    if (!p.finals[w] || force) p.finals[w] = await getSleeperMatchups(l.leagueId, w);
+                }
+                p.failed = false;
+            } catch (e) { p.failed = true; }
+        });
+    }
+
     // Each league's finished snake draft of this season (not dynasty, not an auction: its pick number isn't a price). One look per league.
     async function loadDrafts(leagues, season) {
         await eachLimited(leagues.filter(l => !st.drafts.has(l.leagueId)), PARALLEL, async (l) => {
@@ -112,6 +136,7 @@ export function createSeasonView(host) {
     async function load(kind, force) {
         const cur = host.week(), season = host.season();
         await loadInfo(kind, force);
+        const picture = kind === 'playoffs' ? loadPicture(force).then(() => host.redraw()) : null;
         const leagues = host.leagues();
         const tasks = [];
         leagues.forEach(l => planFor(l, kind).weeks.forEach(({ week }) => {
@@ -148,6 +173,7 @@ export function createSeasonView(host) {
             }),
             ...weeks.filter(isOpen).map(w => host.ensureOpenWeek(w)),
             kind !== 'playoffs' ? loadDrafts(leagues, season) : null,
+            picture,
         ]);
     }
 
@@ -287,6 +313,48 @@ export function createSeasonView(host) {
         return `<li><strong>${title}</strong>${note ? ` <span class="mls-recap-extra-note">${note}</span>` : ''}<ul class="mls-recap-sublist">${shown}${more}</ul></li>`;
     }
 
+    // Your playoff picture: a line a league, in order: champion, still playing, place games, out, missed; paid first in each.
+    const ORDER = { champion: 0, bye: 1, title: 1, place: 2, out: 3, missed: 4 };
+    function pictureModel() {
+        const rows = [], waiting = [], failed = [];
+        host.leagues().forEach(l => {
+            const info = st.info.get(l.leagueId), p = st.picture.get(l.leagueId);
+            if (!info || !info.settings || !p) return;
+            if (p.failed) { failed.push(l.name || 'Unnamed league'); return; }
+            const rs = regularSeasonOf(info.settings, p.rosters);
+            if (!rs) return;
+            if (rs.missing.some(w => !weekOver(w))) { waiting.push(l); return; }
+            const r = pictureFor({ settings: info.settings, rosters: p.rosters, finals: p.finals, winners: info.bracket, rosterId: l.rosterId });
+            if (r) rows.push({ l, r });
+        });
+        rows.sort((a, b) => (ORDER[a.r.kind] - ORDER[b.r.kind]) || ((b.l.paid ? 1 : 0) - (a.l.paid ? 1 : 0)) || (a.r.seed - b.r.seed));
+        return { rows, waiting, failed };
+    }
+    const CHIP_KIND = { champion: 'title', bye: 'bye', title: 'title', place: 'place', out: 'out', missed: 'out' };
+    function pictureLine(l, r) {
+        const name = (rid) => escapeHtml((l.teamNames && l.teamNames[rid]) || `Team ${rid}`);
+        const wk = (ws) => (ws && ws.length ? `week${ws.length > 1 ? 's' : ''} ${ws.join(' and ')}` : '');
+        const vs = (rid, seed, ws) => (rid != null ? `vs ${seed ? `#${seed} ` : ''}${name(rid)}` : 'opponent to be decided') + (ws && ws.length ? `, ${wk(ws)}` : '');
+        const seed = `#${r.seed} seed`;
+        if (r.kind === 'missed') return `${ordinal(r.seed)} of ${r.of} · the top ${r.teams} made it`;
+        if (r.kind === 'bye') return `${seed} · bye in ${wk(r.weeks)}, then the ${r.roundName}${r.nextWeeks && r.nextWeeks.length ? ` in ${wk(r.nextWeeks)}` : ''}`;
+        if (r.kind === 'title') return `${seed} · ${vs(r.opponent, r.opponentSeed, r.weeks)}`;
+        if (r.kind === 'champion') return `${seed} · won the title`;
+        if (r.kind === 'out') return `${seed} · out in the ${r.roundName}`;
+        if (r.forPlace) return `${seed} · out in the ${r.roundName}; for ${ordinal(r.forPlace)} ${vs(r.opponent, r.opponentSeed, r.weeks)}`;
+        return `${seed} · finished ${ordinal(r.place)}`;
+    }
+    function pictureHTML() {
+        const { rows, waiting, failed } = pictureModel();
+        if (!rows.length && !waiting.length && !failed.length) return '';
+        const items = rows.map(({ l, r }) => `<li class="mls-ppx-row is-${r.kind}"><span class="mls-ppx-name"><span class="mls-ppx-league">${escapeHtml(l.name || 'Unnamed league')}</span>${l.paid ? paidBadgeMarkup() : ''}</span>${playoffChipMarkup(CHIP_KIND[r.kind], r.kind === 'missed' ? 'Missed' : r.label)}<span class="mls-ppx-line">${pictureLine(l, r)}</span></li>`).join('');
+        const notes = [];
+        if (waiting.length) notes.push(`<li>${plural(waiting.length, 'league')} still in the regular season: ${waiting.map(l => escapeHtml(l.name || 'Unnamed league')).join(', ')}</li>`);
+        if (failed.length) notes.push(`<li class="mls-week-failed">Couldn't read the standings of ${failed.map(escapeHtml).join(', ')}. Tap Refresh to try again.</li>`);
+        const tip = `<span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">Seeded as Sleeper seeds: record, then points for (division leaders first where a league has divisions). Until Sleeper takes in the last regular-season week, that week's final scores are added here. From round 1 on, the rounds come from Sleeper's bracket.</span></span>`;
+        return `<section class="mls-ppx" aria-label="Your playoff picture"><div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Your playoff picture</h4>${tip}</div>${rows.length ? `<p class="mls-ppx-head">${pictureHeadline(rows.map(x => x.r))}</p>` : ''}<ul class="mls-ppx-list">${items}</ul>${notes.length ? `<ul class="mls-week-notes">${notes.join('')}</ul>` : ''}</section>`;
+    }
+
     function summaryOf(m) {
         const r = m.recap;
         if (!r.leagueCount) return '';
@@ -299,6 +367,8 @@ export function createSeasonView(host) {
         const r = m.recap;
         const out = [];
         const label = TITLES[kind];
+        const pic = kind === 'playoffs' ? pictureHTML() : '';
+        out.push(pic);
         if (st.loading && !r.leagueCount) {
             const p = st.progress;
             out.push(`<p class="text-helper mls-week-empty" role="status">Loading your ${label.toLowerCase()}${p && p.total ? `: ${p.done} of ${p.total} league-weeks` : '…'}</p>`);
@@ -306,7 +376,7 @@ export function createSeasonView(host) {
         }
         if (!r.leagueCount) {
             out.push(`<p class="text-helper mls-week-empty">${kind === 'playoffs'
-                ? 'None of your Sleeper leagues has you in a winners\' bracket game yet. This fills in as the playoffs go.'
+                ? (pic ? 'MVPs and LVPs from your playoff games show here once the first round is played.' : 'None of your Sleeper leagues has you in a winners\' bracket game yet. This fills in as the playoffs go.')
                 : 'No regular-season matchups loaded from your Sleeper leagues. Tap Refresh to try again.'}</p>`);
         } else {
             const scopeLine = kind === 'season' ? `Regular season: week 1 to the end of each league's regular season.` : kind === 'full' ? `Full season: the regular season plus every winners' bracket game you played (out in round 1 is one week, a first-round bye isn't a game).` : `Playoffs: only the weeks you were in a winners' bracket game; out in round 1 is one week, a first-round bye isn't a game.`;

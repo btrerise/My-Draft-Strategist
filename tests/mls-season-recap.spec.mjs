@@ -20,7 +20,8 @@ const card = (page) => page.locator('#thisWeekCard');
 const modes = (page) => card(page).locator('.mls-week-modes .mls-segmented-btn');
 
 // week: Sleeper's current week. bracket1: Fixture League's winners' bracket ('ok' | 'fail' | 'out'). games: every game's state.
-async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:00:00Z', games = 'post' } = {}) {
+// playoffTeams: Sleeper's playoff_teams for both leagues (the fixtures have none, so no playoff picture).
+async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:00:00Z', games = 'post', playoffTeams = null } = {}) {
     const requested = [];
     await page.clock.setFixedTime(new Date(clock));
     const state = await openApp(page, '/lineup/', {
@@ -31,6 +32,13 @@ async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:
     await page.clock.setFixedTime(new Date(clock));
     await page.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/\d+$/, route => route.fulfill({ contentType: 'application/json', body: fixture('projections-2026-2.json') }));
     await routeScoreboard(page, route => route.fulfill({ json: scoreboard(games) }));
+    if (playoffTeams) {
+        await page.route(/sleeper\.app\/v1\/league\/\d+$/, route => {
+            const id = route.request().url().match(/league\/(\d+)$/)[1];
+            const d = JSON.parse(fixture(id === FIXTURE_LEAGUE2_ID ? 'league2.json' : 'league.json'));
+            return route.fulfill({ json: { ...d, settings: { ...d.settings, playoff_teams: playoffTeams } } });
+        });
+    }
     await page.route(/sleeper\.app\/v1\/league\/\d+\/matchups\/\d+$/, route => {
         const m = route.request().url().match(/league\/(\d+)\/matchups\/(\d+)/);
         requested.push(`${m[1]}|${m[2]}`);
@@ -68,12 +76,17 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
     });
 
     test('once week 14 is Final the recaps open, without waiting for Sleeper to reach week 15', async ({ page }) => {
-        await setup(page, { week: 14, clock: '2026-12-15T05:00:00Z' });
+        await setup(page, { week: 14, clock: '2026-12-15T05:00:00Z', playoffTeams: 2 });
         await expect(modes(page)).toHaveText(['Week 14', 'Regular season', 'Playoffs']);
         await expect(card(page).locator('.mls-season-soon')).toHaveCount(0);
         await modes(page).nth(1).click();
         await expect(card(page).locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
         await expect(card(page).locator('.mls-week-summary').first()).toHaveText('2 leagues · 14 weeks');
+        // Playoffs: Your playoff picture (S47b), a line a league, before any MVPs.
+        await modes(page).nth(2).click();
+        await expect(card(page).locator('.mls-ppx-row')).toHaveCount(2, { timeout: 20000 });
+        await expect(card(page).locator('.mls-ppx-head')).toBeVisible();
+        await expect(card(page).locator('.mls-week-empty')).toContainText('once the first round is played');
     });
 
     test('week 16: Week, Season and Playoffs; Season adds up weeks 1 to 14 of both leagues, Final', async ({ page }) => {

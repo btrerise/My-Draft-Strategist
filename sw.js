@@ -224,6 +224,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/week/seasonRecap.js',    // the Season's and Playoffs' MVPs & LVPs, added up (improvements S47)
     '/js/mls/week/draftValue.js',        // steals of your drafts: pick cost against finish
     '/js/mls/week/seasonView.js',     // their fetching and drawing
+    '/js/mls/week/playoffPicture.js', // Your playoff picture at the top of the Playoffs view (improvements S47b)
     '/js/mls/week/statSheet.js',      // the stat sheet on a Lineup row's points (improvements S57)
     '/js/mls/week/autoSubs.js',       // auto-subs you name in the stat sheet, counted on the Scoreboard (improvements F32)
     '/js/mls/week/statLine.js',       // players' stat lines under their points (improvements S57)
