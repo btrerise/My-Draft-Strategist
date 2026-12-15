@@ -50,7 +50,7 @@ import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, si
 import { leagueScoring, sameSwings, windowStatLines } from './optimalLines.js';
 import { RECAP_SCALES, bestBallLineup, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
 import { getRecapLines } from './recapLines.js';
-import { createSeasonView } from './seasonView.js';
+import { SEASON_FROM, createSeasonView } from './seasonView.js';
 import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
 import { formatStatLine } from './statLine.js';
 import { scoreboardImageHTML } from './shareImage.js';
@@ -686,7 +686,7 @@ export const showAllSeason = (list) => seasonView.toggleAll(list);
 export const toggleSeasonPlayer = (key) => { seasonView.toggleOpen(key); const f = [...document.querySelectorAll('#thisWeekCard [data-key]')].find(b => b.dataset.key === key); f?.focus(); };
 function announceMode() {
     const el = document.getElementById('scoreboardWeekAnnouncer');
-    if (el && seasonView.mode !== 'week') el.textContent = `${seasonView.title} MVPs and LVPs`;
+    if (el && seasonView.mode !== 'week') el.textContent = seasonView.mode === 'playoffs' ? 'Playoffs: your playoff picture, MVPs and LVPs' : `${seasonView.title} MVPs and LVPs`;
     else if (el) announceWeek();
 }
 const resolvedMeta = new Map();
@@ -2409,9 +2409,14 @@ function renderSummaryLine(m) {
     // And how many of them decide a playoff spot or a bye (S59).
     const races = fm ? fm.rows.filter(r => finalWindowClinch(r.league)).length : 0;
     const fwText = stake ? ` · Final Window: ${stake} at stake${races ? ` · ${races} playoff race${races === 1 ? '' : 's'}` : ''}` : '';
+    // Your playoff picture (S47b, owner's idea): from week 14 Final to the first playoff kickoff, a tag on the line, which
+    // then opens the Scoreboard on the Playoffs view.
+    const recapWeek = State.recapNflWeek ?? State.currentNflWeek;
+    const picture = seasonView.available() && (recapWeek === SEASON_FROM - 1 || (recapWeek === SEASON_FROM && m.ctx.week === SEASON_FROM && !m.started));
+    el.dataset.action = picture ? 'openPlayoffPicture' : 'showTab';
     el.innerHTML = `${SCOREBOARD_ICON}<span class="mls-week-summary-title">${titleText(m)}</span><span class="mls-week-summary">${summaryText(m)}${fwText}</span>`
-        + `${m.started && m.listed.length ? weekStatusMarkup(m.final) : ''}<span class="mls-week-summary-go">Scoreboard ${ARROW_ICON}</span>`;
-    el.setAttribute('aria-label', `${titleText(m)}: ${summaryText(m)}${fwText}. Open the Scoreboard`);
+        + `${m.started && m.listed.length ? weekStatusMarkup(m.final) : ''}${picture ? playoffChipMarkup('title', 'Playoff picture') : ''}<span class="mls-week-summary-go">Scoreboard ${ARROW_ICON}</span>`;
+    el.setAttribute('aria-label', `${titleText(m)}: ${summaryText(m)}${fwText}. ${picture ? 'Open your playoff picture on the Scoreboard' : 'Open the Scoreboard'}`);
 }
 
 // The Lineup tab's strip: this league's matchup.

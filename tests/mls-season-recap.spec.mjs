@@ -73,6 +73,8 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await expect(card(page).locator('.mls-week-title')).toHaveText(/^Week 14/);
         await expect(card(page).locator('.mls-week-modes')).toHaveCount(0);
         await expect(card(page).locator('.mls-season-soon')).toContainText("open here after week 14's games");
+        await showTab(page, 'setup');
+        await expect(page.locator('#weekSummaryLine .mls-po-chip')).toHaveCount(0);
     });
 
     test('once week 14 is Final the recaps open, without waiting for Sleeper to reach week 15', async ({ page }) => {
@@ -84,9 +86,19 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await expect(card(page).locator('.mls-week-summary').first()).toHaveText('2 leagues · 14 weeks');
         // Playoffs: Your playoff picture (S47b), a line a league, before any MVPs.
         await modes(page).nth(2).click();
-        await expect(card(page).locator('.mls-ppx-row')).toHaveCount(2, { timeout: 20000 });
+        // Fixture League: in the bracket; Second Fixture League: not in it, so one line under the cards.
+        await expect(card(page).locator('.mls-ppx-row')).toHaveCount(1, { timeout: 20000 });
+        await expect(card(page).locator('.mls-ppx-missed')).toContainText('Missed in 1: Second Fixture League');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Playoffs');
         await expect(card(page).locator('.mls-ppx-head')).toBeVisible();
         await expect(card(page).locator('.mls-week-empty')).toContainText('once the first round is played');
+        // The Dashboard's Scoreboard line carries a Playoff picture tag, which opens it.
+        await showTab(page, 'setup');
+        const line = page.locator('#weekSummaryLine');
+        await expect(line.locator('.mls-po-chip')).toHaveText('Playoff picture');
+        await line.click();
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Playoffs');
+        await expect(modes(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('week 16: Week, Season and Playoffs; Season adds up weeks 1 to 14 of both leagues, Final', async ({ page }) => {
@@ -156,7 +168,7 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
     test('Playoffs: only the weeks you were in a winners\' bracket game, Provisional while one is open', async ({ page }) => {
         const { state, requested } = await setup(page);
         await modes(page).nth(2).click();
-        await expect(card(page).locator('.mls-week-title')).toHaveText('Playoffs MVPs & LVPs');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Playoffs');
         await expect(card(page).locator('.mls-recap-table.is-mvp')).toBeVisible({ timeout: 20000 });
         // Fixture League only: week 15 (won round 1) and week 16 (round 2, still open). Second Fixture League: not in it.
         await expect(card(page).locator('.mls-week-summary').first()).toHaveText('1 league · 2 weeks');

@@ -264,7 +264,8 @@ What changed for users in each version of the two apps, in plain language. Newes
   appear once Monday night's game ends, instead of waiting for Sleeper to move to week 15 on Wednesday.
 - **Your playoff picture.** The Scoreboard's Playoffs view now opens with one line per league: whether you made the
   playoffs, your seed, a bye or your first-round opponent, and through the playoffs the round you're in and who's next,
-  or how it ended (Champion, 3rd place, Out).
+  or how it ended (Champion, 3rd place, Out). Leagues you missed share one line. Until the first playoff kickoff, the
+  Dashboard's Scoreboard line has a Playoff picture tag that opens it.
 - **Playoff weeks on the Scoreboard.** From a league's first playoff week, each matchup says which round of the title
   run it is (Quarterfinal, Semifinal, Final), and those come first. Consolation and place games (3rd, 5th) sit
   below, dimmed, under their own headings, each with its own record beside the week's Playoffs record; the Final Window

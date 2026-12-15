@@ -2526,4 +2526,7 @@ the whole playoffs**: made it or not, seed, bye, round-1 opponent, then the roun
 - seasonView fetches each league's rosters (once a visit) and missing weeks' matchups only in the Playoffs view; rows
   sorted champion, alive, place, out, missed, paid first. Reuses the S62 playoff chips and the $ badge (no new badge).
 - Checked on the owner's 18 leagues (backup + live Sleeper): 12 in, 2 byes, 6 missed.
+- Round 2 (owner picked): view header just "Playoffs"; Bye chip green in the picture (`is-title`); missed leagues fold into
+  one "Missed in N:" line; the Dashboard's Scoreboard line gets a "Playoff picture" tag from week 14 Final to week 15's
+  first kickoff, and then opens the Playoffs view (`openPlayoffPicture`, main.js).
 - Leftovers: no consolation detail for teams that missed (losers' bracket not read); the Guide doesn't mention the picture.

@@ -330,7 +330,8 @@ export function createSeasonView(host) {
         rows.sort((a, b) => (ORDER[a.r.kind] - ORDER[b.r.kind]) || ((b.l.paid ? 1 : 0) - (a.l.paid ? 1 : 0)) || (a.r.seed - b.r.seed));
         return { rows, waiting, failed };
     }
-    const CHIP_KIND = { champion: 'title', bye: 'bye', title: 'title', place: 'place', out: 'out', missed: 'out' };
+    // A bye is good news: green, like a title game (owner, round 2), not the Dashboard's grey Bye of a week off.
+    const CHIP_KIND = { champion: 'title', bye: 'title', title: 'title', place: 'place', out: 'out', missed: 'out' };
     function pictureLine(l, r) {
         const name = (rid) => escapeHtml((l.teamNames && l.teamNames[rid]) || `Team ${rid}`);
         const wk = (ws) => (ws && ws.length ? `week${ws.length > 1 ? 's' : ''} ${ws.join(' and ')}` : '');
@@ -347,12 +348,14 @@ export function createSeasonView(host) {
     function pictureHTML() {
         const { rows, waiting, failed } = pictureModel();
         if (!rows.length && !waiting.length && !failed.length) return '';
-        const items = rows.map(({ l, r }) => `<li class="mls-ppx-row is-${r.kind}"><span class="mls-ppx-name"><span class="mls-ppx-league">${escapeHtml(l.name || 'Unnamed league')}</span>${l.paid ? paidBadgeMarkup() : ''}</span>${playoffChipMarkup(CHIP_KIND[r.kind], r.kind === 'missed' ? 'Missed' : r.label)}<span class="mls-ppx-line">${pictureLine(l, r)}</span></li>`).join('');
+        // Missed leagues fold into one line under the cards (owner, round 2): nothing ahead in them.
+        const missed = rows.filter(x => x.r.kind === 'missed');
+        const items = rows.filter(x => x.r.kind !== 'missed').map(({ l, r }) => `<li class="mls-ppx-row is-${r.kind}"><span class="mls-ppx-name"><span class="mls-ppx-league">${escapeHtml(l.name || 'Unnamed league')}</span>${l.paid ? paidBadgeMarkup() : ''}</span>${playoffChipMarkup(CHIP_KIND[r.kind], r.kind === 'missed' ? 'Missed' : r.label)}<span class="mls-ppx-line">${pictureLine(l, r)}</span></li>`).join('');
         const notes = [];
         if (waiting.length) notes.push(`<li>${plural(waiting.length, 'league')} still in the regular season: ${waiting.map(l => escapeHtml(l.name || 'Unnamed league')).join(', ')}</li>`);
         if (failed.length) notes.push(`<li class="mls-week-failed">Couldn't read the standings of ${failed.map(escapeHtml).join(', ')}. Tap Refresh to try again.</li>`);
         const tip = `<span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">Seeded as Sleeper seeds: record, then points for (division leaders first where a league has divisions). Until Sleeper takes in the last regular-season week, that week's final scores are added here. From round 1 on, the rounds come from Sleeper's bracket.</span></span>`;
-        return `<section class="mls-ppx" aria-label="Your playoff picture"><div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Your playoff picture</h4>${tip}</div>${rows.length ? `<p class="mls-ppx-head">${pictureHeadline(rows.map(x => x.r))}</p>` : ''}<ul class="mls-ppx-list">${items}</ul>${notes.length ? `<ul class="mls-week-notes">${notes.join('')}</ul>` : ''}</section>`;
+        return `<section class="mls-ppx" aria-label="Your playoff picture"><div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Your playoff picture</h4>${tip}</div>${rows.length ? `<p class="mls-ppx-head">${pictureHeadline(rows.map(x => x.r))}</p>` : ''}<ul class="mls-ppx-list">${items}</ul>${missed.length ? `<p class="mls-ppx-missed"><strong>Missed in ${missed.length}:</strong> ${missed.map(({ l, r }) => `${escapeHtml(l.name || 'Unnamed league')} (${ordinal(r.seed)} of ${r.of})`).join(', ')}</p>` : ''}${notes.length ? `<ul class="mls-week-notes">${notes.join('')}</ul>` : ''}</section>`;
     }
 
     function summaryOf(m) {
@@ -445,7 +448,7 @@ export function createSeasonView(host) {
         const p = st.progress;
         const wait = loading ? `<p class="text-helper mls-season-loading" role="status">Still loading${p && p.total ? ` (${Math.round(p.done / p.total * 100)}%)` : ''}: the numbers below are partial.</p>` : '';
         return `<header class="mls-week-head">
-            <div class="mls-week-heading"><h3 class="mls-week-title">${TITLES[kind]} MVPs &amp; LVPs</h3><span class="mls-week-summary">${summary}</span></div>
+            <div class="mls-week-heading"><h3 class="mls-week-title">${kind === 'playoffs' ? TITLES[kind] : `${TITLES[kind]} MVPs &amp; LVPs`}</h3><span class="mls-week-summary">${summary}</span></div>
             ${info}
             <span class="mls-week-actions">${status}${refreshBtn}</span>
             ${modeButtons()}
