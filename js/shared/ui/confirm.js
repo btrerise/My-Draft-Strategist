@@ -71,7 +71,10 @@ function buildConfirmDialog() {
  * they cancel, press Escape, or click the backdrop.
  *
  * @param {string} message - Body text. Blank lines become separate paragraphs.
- * @param {{ title?: string, confirmText?: string, cancelText?: string, danger?: boolean }} [options]
+ * @param {{ title?: string, confirmText?: string, cancelText?: string, danger?: boolean, bodyHTML?: string }} [options]
+ *   bodyHTML: markup put after the message, for a dialog that needs more than text (the renewed leagues' checkboxes,
+ *   js/mls/leagues/renewalPrompt.js). The caller escapes anything outside in it. It stays in the dialog after it
+ *   resolves, so the caller can read it then.
  *   danger styles the confirm button red (.btn-danger) for anything that destroys data;
  *   everything else gets the normal green primary button.
  * @returns {Promise<boolean>}
@@ -85,10 +88,11 @@ export const showConfirm = function(message, options = {}) {
 
     const { overlay, titleEl, bodyEl, cancelBtn, okBtn } = confirmDialogEls;
     titleEl.textContent = options.title || 'Are you sure?';
-    bodyEl.innerHTML = dialogMessageHTML(message);
+    bodyEl.innerHTML = dialogMessageHTML(message) + (options.bodyHTML || '');
     cancelBtn.textContent = options.cancelText || 'Cancel';
     okBtn.textContent = options.confirmText || 'Confirm';
     okBtn.className = options.danger ? 'btn btn-danger' : 'btn btn-primary';
+    okBtn.disabled = false;
 
     confirmDialogOpen = true;
     overlay.style.display = 'flex';

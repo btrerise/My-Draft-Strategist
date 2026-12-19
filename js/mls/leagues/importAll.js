@@ -4,6 +4,7 @@ import { State } from '../state.js';
 import { updatePulsePrompts } from '../init.js';
 import { formatNameList, hydrateRankingsForLeague, loadActiveLeagueData, processSleeperData, refreshLeagueDropdown } from './sync.js';
 import { getActiveLeague } from '../helpers.js';
+import { askAboutRenewals } from './renewalPrompt.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
@@ -87,6 +88,8 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             updateRankingsMetaDisplay();
             loadActiveLeagueData();
             if (typeof updatePulsePrompts === 'function') updatePulsePrompts();
+            // A renewed league met by its new id was noted on last season's, not added (improvements F35, round 3).
+            setTimeout(() => askAboutRenewals(), 0);
 
             const failCount = failedLeagueNames.length;
             const summary = failCount > 0

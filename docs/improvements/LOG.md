@@ -2545,12 +2545,14 @@ ID provisional (Benton's bug, 2026-12-19; add to the runbook next pass). Branch 
   it fair" and `powerPickRank`. Checked live on his leagues: 2026 dynasty leagues are `post_season` now and their 2026
   drafts `complete`, so they list 2027-2029.
 - Fallback (manual leagues, no league, a sync from before this): the date, now switching on September 1.
-- Round 2 (Benton asked; on the card he chose "move the league"): renewed leagues (`leagues/renewal.js`). A sync of a
-  `complete` league asks once (10-minute cache, shared by Sync All) for the user's next-season leagues and follows the
-  one whose `previous_league_id` is it; a league synced by its new id (Import All, added by hand) while the old one is
-  saved takes the old one's place. `moveLeagueId` changes the id in place (settings carried, `renewedFrom` kept), the
-  active league and the Dashboard's folds follow; last season's lineup maps (locks, starters, undo) are dropped, the
-  other week-scoped bits (auto-subs, Bye Crunch, dismissals) stay under the old id. A single sync says so in a toast. Sync All finds your league again by `renewedFrom` and redraws the header list. None of his leagues are
-  renewed yet (2027 list empty on 2026-12-19), so it's tested on fixtures only (`mls-league-renewal.spec.mjs`).
+- Rounds 2-3 (Benton asked; he chose "move the league", then "ask first"): renewed leagues (`leagues/renewal.js`,
+  `renewalPrompt.js`). A sync of a `complete` league asks once (10-minute cache, shared by Sync All) for the user's
+  next-season leagues; the one whose `previous_league_id` is it is noted as `league.renewal`. A league met by its new id
+  (Import All, added by hand) while the old one is saved is noted there and not added. After a single sync, Sync All
+  (not the quiet starter-alert one) or Import All, one window lists every league waiting (all checked; "Move selected",
+  "Not now"; Escape = Not now; Move disabled with none checked). Moving (`moveLeagueId`) changes the id in place
+  (settings carried, `renewedFrom` kept), drops last season's lineup maps, then syncs each moved league and puts you back
+  on yours. `showConfirm` got a `bodyHTML` option for the checkboxes. Tested on fixtures only: none of his leagues are
+  renewed yet (2027 list empty on 2026-12-19). User pass: project files `f35/`.
 - Leftovers: last season's weeks aren't viewable after the move (his choice); a renewed league already saved beside
   the old one stays a duplicate for you to remove.

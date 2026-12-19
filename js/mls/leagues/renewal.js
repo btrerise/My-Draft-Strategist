@@ -2,9 +2,24 @@
 // When a commissioner renews a Sleeper league for the next season, Sleeper makes a new league with a new id whose
 // previous_league_id is the old one. The app kept syncing the old id, so a dynasty league's traded picks and
 // offseason rosters stopped changing, and Import All for the new season added each renewed league as a second copy.
-// The sync now follows the renewal: the saved league moves to the new id and keeps everything that's yours on it
+// The sync now notices the renewal (league.renewal: { id, season, name }) and, once you say yes in the window
+// renewalPrompt.js shows after a sync, the saved league moves to the new id and keeps everything that's yours on it
 // (rankings sets, $ Paid, League style, its place in your list), the way a re-sync does. Last season's weeks are
-// read from the new id afterwards, so they aren't viewable any more (the owner's choice).
+// read from the new id afterwards, so they aren't viewable any more (the owner's choices, rounds 2 and 3).
+
+// A renewal as kept on the saved league: the new league's id, season and name (Sleeper's league object).
+export function renewalFrom(id, leagueData) {
+    return { id: String(id), season: Number(leagueData && leagueData.season) || null, name: (leagueData && leagueData.name) || '' };
+}
+export function noteRenewal(league, id, leagueData) {
+    if (league) league.renewal = renewalFrom(id, leagueData);
+}
+// The saved leagues with a renewal waiting for your answer, in your list's order. One already saved under its new id
+// (added by hand beside the old one) isn't offered: there'd be nothing to move it to.
+export function pendingRenewals(leagues) {
+    const ids = new Set((leagues || []).map(l => l.leagueId));
+    return (leagues || []).filter(l => l && l.renewal && l.renewal.id && !ids.has(l.renewal.id));
+}
 
 // How long the next season's league list is reused before Sleeper is asked again: Sync All asks once for all your
 // leagues, not once per league.
@@ -55,6 +70,7 @@ export function moveLeagueId(state, oldId, newId, { storage = null, keys = null 
     if (!league) return false;
     league.leagueId = newId;
     league.renewedFrom = oldId;
+    delete league.renewal;
     LINEUP_MAPS.forEach(k => { if (state[k] && typeof state[k] === 'object') delete state[k][oldId]; });
     if (state.activeLeagueId === oldId) {
         state.activeLeagueId = newId;

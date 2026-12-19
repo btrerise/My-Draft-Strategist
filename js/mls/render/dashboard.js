@@ -7,6 +7,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
 import { isBestBallLeague } from '../helpers.js';
 import { restingIn } from '../week/playoffBrackets.js';
+import { askAboutRenewals } from '../leagues/renewalPrompt.js';
 import { formatNameList, hydrateRankingsForLeague, processSleeperData, refreshLeagueDropdown, renderLeagueManager, switchActiveLeague } from '../leagues/sync.js';
 import { loadRosterTab } from './roster.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -688,6 +689,9 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // the to-dos come back even if ✕ hid them.
                 State.lineupNeedsDismissed = null;
                 renderLeagueManager();
+                // Renewed leagues waiting to move (improvements F35, round 3): one window for all of them. Not on the
+                // starter alert's quiet refresh.
+                if (!quiet) askAboutRenewals();
             }
         })().catch(err => console.error('Sync All: could not finish.', err)).finally(() => { syncAllRunning = null; finished(); }), 50);
         return syncAllRunning;

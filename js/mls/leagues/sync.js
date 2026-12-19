@@ -4,7 +4,8 @@
 // league), and the Sleeper sync (processSleeperData and its roster diff, addAndSyncLeague,
 // syncActiveLeague), which sat under ADD PLAYER MANUALLY and IMPORT ALL LEAGUES.
 import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser, getSleeperUserLeagues } from '../../shared/api/sleeper.js';
-import { mayBeRenewed, moveLeagueId, nextSeasonLeagues, renewedLeagueId } from './renewal.js';
+import { mayBeRenewed, nextSeasonLeagues, noteRenewal, renewalFrom, renewedLeagueId } from './renewal.js';
+import { askAboutRenewals } from './renewalPrompt.js';
 import { pickOwnership } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
 import { isGuillotine, playsMedian, seasonRecord, sleeperTeamName, teamNamesFrom } from '../week/scoreboard.js';
@@ -628,26 +629,28 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             }
 
             let leagueData = await getSleeperLeague(leagueId);
-            let renewedMove = false;
-            // A renewed league (improvements F35, round 2, leagues/renewal.js). Synced by its new id (Import All, or
-            // added by hand) while last season's is saved: the saved one moves to the new id first, so it isn't added
-            // twice. Synced by last season's id once that season is complete: follow it to the new one, if Sleeper
-            // has it (one request for the next season's leagues, shared by Sync All).
+            // A renewed league (improvements F35, rounds 2-3, leagues/renewal.js): noted on the saved league, and moved
+            // only once you say so (renewalPrompt.js asks after the sync). Synced by its new id (Import All, or added by
+            // hand) while last season's is saved: noted there and not added, so it isn't saved twice. Synced by last
+            // season's id once that season is complete: Sleeper's next-season leagues say whether it was renewed (one
+            // request, shared by Sync All). Kept from the last sync when this one can't tell.
             const prevId = leagueData && leagueData.previous_league_id ? String(leagueData.previous_league_id) : '';
-            if (prevId && prevId !== leagueId && moveLeagueId(State, prevId, leagueId, { storage: localStorage, keys: KEYS.mls })) {
-                renewedMove = true;
-                console.info(`${leagueData.name || leagueId}: moved the saved league to its renewed id.`);
-            } else if (mayBeRenewed(leagueData) && State.leagues.some(l => l.leagueId === leagueId)) {
-                const next = await nextSeasonLeagues(userId, Number(leagueData.season) + 1, getSleeperUserLeagues);
-                const renewed = renewedLeagueId(leagueId, next);
-                if (renewed) {
-                    const renewedData = await getSleeperLeague(renewed, { nullIfNotOk: true });
-                    if (renewedData && moveLeagueId(State, leagueId, renewed, { storage: localStorage, keys: KEYS.mls })) {
-                        leagueId = renewed;
-                        leagueData = renewedData;
-                        renewedMove = true;
-                    }
+            const renewedFromSaved = prevId && prevId !== leagueId && !State.leagues.some(l => l.leagueId === leagueId)
+                ? State.leagues.find(l => l.leagueId === prevId) : null;
+            if (renewedFromSaved) {
+                noteRenewal(renewedFromSaved, leagueId, leagueData);
+                if (!skipSave) {
+                    localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+                    askAboutRenewals();
                 }
+                return true;
+            }
+            let renewal = null;
+            if (mayBeRenewed(leagueData) && State.leagues.some(l => l.leagueId === leagueId)) {
+                const next = await nextSeasonLeagues(userId, Number(leagueData.season) + 1, getSleeperUserLeagues);
+                const renewedId = renewedLeagueId(leagueId, next);
+                const hit = renewedId && !State.leagues.some(l => l.leagueId === renewedId) ? next.find(l => String(l.league_id) === renewedId) : null;
+                if (hit) renewal = renewalFrom(renewedId, hit);
             }
             let leagueName = leagueData.name || "My League";
             
@@ -877,6 +880,8 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 paid: existingLeague ? !!existingLeague.paid : false,
                 // The league's id last season, once it has followed a renewal (leagues/renewal.js).
                 renewedFrom: existingLeague && existingLeague.renewedFrom ? existingLeague.renewedFrom : undefined,
+                // A renewal waiting for your answer (leagues/renewal.js): this sync's, else the last one's.
+                renewal: renewal || (mayBeRenewed(leagueData) && existingLeague && existingLeague.renewal) || undefined,
                 // Set only here, i.e. only once every Sleeper fetch above has succeeded. A league
                 // that fails during Sync All keeps its previous object, and with it its previous
                 // lastSyncedAt -- which is exactly what the dashboard row's age label surfaces.
@@ -901,10 +906,6 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             rosterSaved = true;
             // The header's and Dashboard's league lists name leagues by id: redraw them for a league that moved to its
             // renewed id (a bulk sync redraws once after its loop).
-            if (renewedMove && !skipSave) {
-                refreshLeagueDropdown();
-                showToast(`${leagueName} was renewed on Sleeper: it now syncs its ${leagueData.season} season.`);
-            }
 
             // A single league's refresh that finishes after you've switched to another league (the Roster tab's Sync
             // button, or S29's automatic sync after a new trade; improvements S29, round 7): save it and leave you where
@@ -918,6 +919,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 if (rosterDiff && (rosterDiff.added.length || rosterDiff.dropped.length || rosterDiff.newlyOut.length)) {
                     showToast(`${leagueName}: ${toastPrefix}${rosterChangeText(rosterDiff)}`);
                 }
+                askAboutRenewals();
                 return rosterDiff || true;
             }
 
@@ -961,6 +963,8 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             }
 
             if (typeof updatePulsePrompts === 'function') updatePulsePrompts();
+            // A single sync asks about renewed leagues (improvements F35, round 3); bulk syncs ask once after their loop.
+            if (!skipSave) askAboutRenewals();
             return rosterDiff || true;
 
         } catch(err) {

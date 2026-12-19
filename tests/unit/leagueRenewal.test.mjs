@@ -2,7 +2,7 @@
 // saved one and moves the saved league to its new id, keeping its settings and place.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { clearNextSeasonCache, mayBeRenewed, moveLeagueId, nextSeasonLeagues, renewedLeagueId } from '../../js/mls/leagues/renewal.js';
+import { clearNextSeasonCache, mayBeRenewed, moveLeagueId, nextSeasonLeagues, noteRenewal, pendingRenewals, renewalFrom, renewedLeagueId } from '../../js/mls/leagues/renewal.js';
 
 const KEYS = { leagues: 'mls_leagues', activeLeague: 'mls_active_league', leagueCardsCollapsed: 'mls_league_cards_collapsed' };
 function memoryStorage(init = {}) {
@@ -32,6 +32,18 @@ describe('renewedLeagueId', () => {
     });
 });
 
+describe('pendingRenewals', () => {
+    test('the saved leagues waiting to move, in list order; one already saved under its new id isn\'t offered', () => {
+        const leagues = [{ leagueId: '1000', name: 'A' }, { leagueId: '1001', name: 'B' }, { leagueId: '1002', name: 'C' }, { leagueId: '2003', name: 'C again' }];
+        noteRenewal(leagues[1], '2002', { season: '2027', name: 'B 2027' });
+        noteRenewal(leagues[2], '2003', { season: '2027', name: 'C' });
+        assert.deepEqual(leagues[1].renewal, { id: '2002', season: 2027, name: 'B 2027' });
+        assert.deepEqual(pendingRenewals(leagues).map(l => l.leagueId), ['1001']);
+        assert.deepEqual(renewalFrom(5, null), { id: '5', season: null, name: '' });
+        assert.deepEqual(pendingRenewals(null), []);
+    });
+});
+
 describe('nextSeasonLeagues', () => {
     test('asked once for every league a Sync All follows, and a failure answers [] without being kept', async () => {
         clearNextSeasonCache();
@@ -57,7 +69,7 @@ describe('moveLeagueId', () => {
     const saved = () => ({
         leagues: [
             { leagueId: '1000', name: 'Other' },
-            { leagueId: '1001', name: 'Dynasty Bosses', paid: true, rosRankingSetId: 'set_a', seasonRankingSetId: 'set_s' },
+            { leagueId: '1001', name: 'Dynasty Bosses', renewal: { id: '2002', season: 2027, name: 'Dynasty Bosses' }, paid: true, rosRankingSetId: 'set_a', seasonRankingSetId: 'set_s' },
         ],
         activeLeagueId: '1001',
         manualStartersMap: { 1001: [{ slot: 'QB' }], 1000: [{ slot: 'RB' }] },
@@ -74,6 +86,7 @@ describe('moveLeagueId', () => {
         assert.equal(moved.rosRankingSetId, 'set_a');
         assert.equal(moved.seasonRankingSetId, 'set_s');
         assert.equal(moved.renewedFrom, '1001');
+        assert.equal(moved.renewal, undefined, 'no longer waiting');
         assert.equal(state.activeLeagueId, '2002');
         assert.equal(storage.getItem(KEYS.activeLeague), '2002');
         // Last season's lineups stay behind; other leagues' are untouched.
