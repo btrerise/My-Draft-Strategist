@@ -55,6 +55,7 @@ test.describe('A renewed Sleeper league', () => {
         await expect.poll(async () => (await saved(page)).active).toBe(RENEWED_ID);
         expect((await saved(page)).leagues).toEqual([{ id: RENEWED_ID, from: FIXTURE_LEAGUE_ID, paid: true, draftYears: [2027, 2028, 2029] }]);
         await expect(page.locator('#headerLeagueSelect')).toHaveValue(RENEWED_ID);
+        await expect(page.locator('.toast-message').filter({ hasText: 'Fixture League was renewed on Sleeper: it now syncs its 2027 season.' })).toBeVisible();
         const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues')).map(l => l.leagueId));
         expect(stored).toEqual([RENEWED_ID]);
         await expectClean(page, state);

@@ -901,7 +901,10 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             rosterSaved = true;
             // The header's and Dashboard's league lists name leagues by id: redraw them for a league that moved to its
             // renewed id (a bulk sync redraws once after its loop).
-            if (renewedMove && !skipSave) refreshLeagueDropdown();
+            if (renewedMove && !skipSave) {
+                refreshLeagueDropdown();
+                showToast(`${leagueName} was renewed on Sleeper: it now syncs its ${leagueData.season} season.`);
+            }
 
             // A single league's refresh that finishes after you've switched to another league (the Roster tab's Sync
             // button, or S29's automatic sync after a new trade; improvements S29, round 7): save it and leave you where

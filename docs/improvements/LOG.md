@@ -2549,8 +2549,8 @@ ID provisional (Benton's bug, 2026-12-19; add to the runbook next pass). Branch 
   `complete` league asks once (10-minute cache, shared by Sync All) for the user's next-season leagues and follows the
   one whose `previous_league_id` is it; a league synced by its new id (Import All, added by hand) while the old one is
   saved takes the old one's place. `moveLeagueId` changes the id in place (settings carried, `renewedFrom` kept), the
-  active league and the Dashboard's folds follow; week-scoped maps (locks, lineup maps, auto-subs) stay behind under
-  the old id. Sync All finds your league again by `renewedFrom` and redraws the header list. None of his leagues are
+  active league and the Dashboard's folds follow; last season's lineup maps (locks, starters, undo) are dropped, the
+  other week-scoped bits (auto-subs, Bye Crunch, dismissals) stay under the old id. A single sync says so in a toast. Sync All finds your league again by `renewedFrom` and redraws the header list. None of his leagues are
   renewed yet (2027 list empty on 2026-12-19), so it's tested on fixtures only (`mls-league-renewal.spec.mjs`).
 - Leftovers: last season's weeks aren't viewable after the move (his choice); a renewed league already saved beside
   the old one stays a duplicate for you to remove.

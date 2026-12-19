@@ -60,6 +60,8 @@ describe('moveLeagueId', () => {
             { leagueId: '1001', name: 'Dynasty Bosses', paid: true, rosRankingSetId: 'set_a', seasonRankingSetId: 'set_s' },
         ],
         activeLeagueId: '1001',
+        manualStartersMap: { 1001: [{ slot: 'QB' }], 1000: [{ slot: 'RB' }] },
+        lockedPlayersMap: { 1001: ['4046'] },
     });
 
     test('the saved league keeps its settings and place; the active league and folded cards follow it', () => {
@@ -74,6 +76,9 @@ describe('moveLeagueId', () => {
         assert.equal(moved.renewedFrom, '1001');
         assert.equal(state.activeLeagueId, '2002');
         assert.equal(storage.getItem(KEYS.activeLeague), '2002');
+        // Last season's lineups stay behind; other leagues' are untouched.
+        assert.deepEqual(state.manualStartersMap, { 1000: [{ slot: 'RB' }] });
+        assert.deepEqual(state.lockedPlayersMap, {});
         assert.deepEqual(JSON.parse(storage.getItem(KEYS.leagueCardsCollapsed)), { folded: ['2002'], open: ['1000'] });
         assert.deepEqual(JSON.parse(storage.getItem(KEYS.leagues)).map(l => l.leagueId), ['1000', '2002']);
     });

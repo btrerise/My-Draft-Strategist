@@ -39,10 +39,14 @@ export function nextSeasonLeagues(userId, season, fetchLeagues, now = Date.now()
 export function clearNextSeasonCache() { _nextSeason.clear(); }
 
 // Moves the saved league oldId to newId in place: the league object keeps its settings and its place in the list,
-// the active league follows it, and so do the Dashboard's folded cards. Week-by-week lineup state (locks, the lineup
-// maps, auto-subs) is last season's and is left behind. state: { leagues, activeLeagueId }; storage: localStorage's
+// the active league follows it, and so do the Dashboard's folded cards. Week-by-week lineup state is last season's:
+// the in-memory lineup maps drop it (the next lineup save writes them without it), and the rest (auto-subs, Bye
+// Crunch, Best Available dismissals) is left under the old id. state: State ({ leagues, activeLeagueId, maps });
+// storage: localStorage's
 // getItem/setItem; keys: KEYS.mls. Returns true when a league moved. Does nothing when newId is already saved (then
 // the old copy stays for you to remove).
+const LINEUP_MAPS = ['manualStartersMap', 'manualBenchMap', 'lockedPlayersMap', 'dontStartMap', 'autoLockOverridesMap',
+    'lineupUndoStackMap', 'lineupRedoStackMap'];
 export function moveLeagueId(state, oldId, newId, { storage = null, keys = null } = {}) {
     if (!state || !oldId || !newId || oldId === newId) return false;
     const leagues = state.leagues || [];
@@ -51,6 +55,7 @@ export function moveLeagueId(state, oldId, newId, { storage = null, keys = null 
     if (!league) return false;
     league.leagueId = newId;
     league.renewedFrom = oldId;
+    LINEUP_MAPS.forEach(k => { if (state[k] && typeof state[k] === 'object') delete state[k][oldId]; });
     if (state.activeLeagueId === oldId) {
         state.activeLeagueId = newId;
         if (storage && keys) storage.setItem(keys.activeLeague, newId);
