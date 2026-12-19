@@ -15,7 +15,7 @@ import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { isManualLeague } from '../leagues/manualInjuries.js';
 import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
 import { getMarketValue, isDraftPickName, rankToTradeValue } from './valueCurve.js';
-import { fairCandidates, fairRemovals, fairSuggestions, gapToClose, landing, verdictFromValues } from './makeFair.js';
+import { fairCandidates, fairRemovals, fairSuggestions, gapToClose, landing, leagueDraftYears, verdictFromValues } from './makeFair.js';
 import { pickKey } from '../leagues/picks.js';
 import { hasUnvaluedPick, tradeSeasonSet, unknownNames } from './verdict.js';
 import { activeOwnRankings } from '../main.js';
@@ -196,6 +196,7 @@ function fairBoxHTML(league, getNames, giveNames, getResults, giveResults, marke
         pickValue: State.marketRankings.length > 0 ? (name) => getMarketValue(null, name)?.value || 0 : null,
         // The picks this team holds, as Sleeper had them at the last sync (round 2); null assumes its own.
         picks: heldPicks,
+        years: leagueDraftYears(league),
         normalize: keyOf
     });
 

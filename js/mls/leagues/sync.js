@@ -8,7 +8,7 @@ import { pickOwnership } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
 import { isGuillotine, playsMedian, seasonRecord, sleeperTeamName, teamNamesFrom } from '../week/scoreboard.js';
 import { compactScoring } from '../week/optimalLines.js';
-import { nextDraftYears } from '../trade/makeFair.js';
+import { sleeperDraftYears, nextDraftYears } from '../trade/makeFair.js';
 import { clearSimResults } from '../sim/ui.js';
 import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG, fantasyPosition } from '../constants.js';
@@ -756,6 +756,10 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             // trade: each team's own picks for the next three drafts, moved by Sleeper's traded picks. The Trade
             // Analyzer suggests and checks picks with it. null in redraft leagues, or when the request fails (the
             // league still syncs, and the Trade Analyzer falls back to assuming every team has its own picks).
+            // The next three drafts: Sleeper's league says whether this season's rookie draft is done yet (its status),
+            // so a renewed league keeps its picks for this year's draft until the draft runs (makeFair.js). Kept on the
+            // league as draftYears for the pick picker and the Future column.
+            const draftYears = leagueType !== 'redraft' ? (sleeperDraftYears(leagueData) || nextDraftYears(new Date())) : null;
             let picks = null;
             if (leagueType !== 'redraft') {
                 try {
@@ -763,7 +767,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                     if (Array.isArray(traded)) {
                         picks = pickOwnership({
                             rosters: rosters.map(r => ({ rosterId: r.roster_id, owner: r.owner_id === userId ? 'You' : (userMap[r.owner_id] || 'Unknown Team') })),
-                            tradedPicks: traded, seasons: nextDraftYears(new Date()), rounds: ls.draft_rounds
+                            tradedPicks: traded, seasons: draftYears, rounds: ls.draft_rounds
                         });
                     }
                 } catch (e) {
@@ -784,7 +788,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
 
             let leagueObj = {
                 leagueId: leagueId, name: leagueName, username: username, formatBadge: formatBadge, leagueType: leagueType,
-                irRules, rosterSize, picks,
+                irRules, rosterSize, picks, draftYears,
                 // Sleeper's waiver settings (improvements S34): claim type, FAAB budget, clear days, the weekly run's day
                 // and hour, daily waivers. They say whether an unrostered player is a free agent or on waivers
                 // (scout/waiverStatus.js). Kept from the last sync if this response lacks them.

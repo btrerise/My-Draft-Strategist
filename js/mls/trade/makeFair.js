@@ -48,17 +48,38 @@ export function verdictFromValues(getValues, giveValues, waiver) {
     return { getTotal, giveTotal, bonusGet, bonusGive, diff, swingPct, verdict };
 }
 
-// The next three rookie drafts' years. A season's rookie draft is held before it starts, so from March on the
-// next draft is next year's (the Trade Analyzer's "+ Draft pick" row uses the same years).
+// The next three rookie drafts' years, by the date alone: the fallback for a league Sleeper hasn't told us about
+// (a manual league, a sync from before draftYears was kept, no league). Rookie drafts follow the NFL Draft (late
+// April) and can run all summer, so the next draft stays this year's until September 1, when the season starts.
 export function nextDraftYears(now = new Date()) {
-    const first = now.getFullYear() + (now.getMonth() >= 2 ? 1 : 0);
+    const first = now.getFullYear() + (now.getMonth() >= 8 ? 1 : 0);
     return [first, first + 1, first + 2];
+}
+
+// The next three rookie drafts' years for a Sleeper league, from its season and status (league/<id>): until the
+// season's draft is done (pre_draft, drafting) the next draft is that season's; once it's done (in_season,
+// post_season, complete) it's the next season's. A league renewed for 2027 is pre_draft until its 2027 rookie
+// draft, so the 2027 picks stay; last season's league (complete) points at 2027 too. Never earlier than this year
+// (a league left undrafted). null when the response lacks a season or status.
+export function sleeperDraftYears(leagueData, now = new Date()) {
+    const season = Number(leagueData && leagueData.season);
+    const status = leagueData && leagueData.status;
+    if (!season || !status) return null;
+    const first = Math.max(now.getFullYear(), season + (status === 'pre_draft' || status === 'drafting' ? 0 : 1));
+    return [first, first + 1, first + 2];
+}
+
+// The draft years for a stored league: the ones its last sync kept (league.draftYears, from sleeperDraftYears),
+// else the date's.
+export function leagueDraftYears(league, now = new Date()) {
+    const kept = league && league.draftYears;
+    return Array.isArray(kept) && kept.length === 3 ? kept.slice() : nextDraftYears(now);
 }
 
 // A team's own picks, as the picker names them ("2027 1st"): the next three drafts, rounds 1-4. Which picks a
 // team has traded away isn't synced, so every team is assumed to hold its own (the list says so).
-export function ownPickNames(now = new Date()) {
-    return nextDraftYears(now).flatMap(y => ['1st', '2nd', '3rd', '4th'].map(r => `${y} ${r}`));
+export function ownPickNames(now = new Date(), years = nextDraftYears(now)) {
+    return years.flatMap(y => ['1st', '2nd', '3rd', '4th'].map(r => `${y} ${r}`));
 }
 
 // The candidates for the side that adds: its roster's players with their values, and, in dynasty and keeper leagues
@@ -66,12 +87,12 @@ export function ownPickNames(now = new Date()) {
 // valueOf: clean name -> value; pickValue: a pick's name -> value (0 = none). normalize: a pick's matching key. picks: the team's picks as synced from Sleeper
 // ([{ name, from }], leagues/picks.js), or null to assume it holds its own picks for the next three drafts
 // (assumed: true on those). Players and picks with no value are left out; a pick held twice is listed once.
-export function fairCandidates({ roster, valueOf, dynasty = false, pickValue = null, picks = null, normalize = (n) => n, now = new Date() }) {
+export function fairCandidates({ roster, valueOf, dynasty = false, pickValue = null, picks = null, normalize = (n) => n, now = new Date(), years = null }) {
     const out = (roster || []).filter(p => p && p.cleanName && p.name)
         .map(p => ({ name: p.name, cleanName: p.cleanName, pos: p.pos || '', value: valueOf(p.cleanName) || 0, isPick: false }));
     if (dynasty && pickValue) {
         const list = picks ? picks.map(p => ({ name: p.name, from: p.from || null, assumed: false }))
-            : ownPickNames(now).map(name => ({ name, from: null, assumed: true }));
+            : ownPickNames(now, years || nextDraftYears(now)).map(name => ({ name, from: null, assumed: true }));
         const seen = new Set();
         list.forEach(p => {
             const clean = normalize(p.name);

@@ -145,6 +145,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - H1 | LOG.md | H1 — Research: player headshots, a backup plan and the legal side
 - S62 | LOG.md | S62 — Playoff weeks: Playoffs, Consolation, Bye and Season over (audit and card)
 - S47b | LOG.md | S47b — Season recaps open once week 14 is Final; Your playoff picture
+- F35 | LOG.md | F35 — Next year's rookie picks stay until the rookie draft
 
 ## F23 — The flash when tapping things on phones
 
@@ -2530,3 +2531,19 @@ the whole playoffs**: made it or not, seed, bye, round-1 opponent, then the roun
   one "Missed in N:" line; the Dashboard's Scoreboard line gets a "Playoff picture" tag from week 14 Final to week 15's
   first kickoff, and then opens the Playoffs view (`openPlayoffPicture`, main.js).
 - Leftovers: no consolation detail for teams that missed (losers' bracket not read); the Guide doesn't mention the picture.
+
+## F35 — Next year's rookie picks stay until the rookie draft
+
+ID provisional (Benton's bug, 2026-12-19; add to the runbook next pass). Branch `claude/project-thread-oy8jcb`.
+
+- Bug: `nextDraftYears` moved to next year on March 1, so 2027's picks dropped out of the Trade Analyzer, "To make it
+  fair", the pick picker and the Future column before any 2027 rookie draft (his ran Apr 27 to May 12, 2026).
+- Fix (makeFair.js): `sleeperDraftYears(leagueData)` reads the league's own `season` and `status`, which the sync
+  already fetches (no extra request): `pre_draft`/`drafting` means that season's draft is next, anything after
+  (`in_season`, `post_season`, `complete`) the next season's; never earlier than this year. Kept as
+  `league.draftYears` at sync and read through `leagueDraftYears(league)` by the picker (refilled per league), "To make
+  it fair" and `powerPickRank`. Checked live on his leagues: 2026 dynasty leagues are `post_season` now and their 2026
+  drafts `complete`, so they list 2027-2029.
+- Fallback (manual leagues, no league, a sync from before this): the date, now switching on September 1.
+- Leftover (not built): after a dynasty league is renewed on Sleeper, the app keeps syncing the old league id, whose
+  traded picks stop changing. Following the new league (`previous_league_id`) would be its own card.
