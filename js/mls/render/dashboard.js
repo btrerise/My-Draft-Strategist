@@ -7,7 +7,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
 import { isBestBallLeague } from '../helpers.js';
 import { restingIn } from '../week/playoffBrackets.js';
-import { formatNameList, hydrateRankingsForLeague, processSleeperData, renderLeagueManager, switchActiveLeague } from '../leagues/sync.js';
+import { formatNameList, hydrateRankingsForLeague, processSleeperData, refreshLeagueDropdown, renderLeagueManager, switchActiveLeague } from '../leagues/sync.js';
 import { loadRosterTab } from './roster.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { setToastsSuppressed, showToast } from '../../shared/ui/toast.js';
@@ -511,6 +511,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
             // and the app reopened on that league next visit. Put back in the finally below,
             // the same way optimizeAllLineups restores it.
             const originalActiveId = State.activeLeagueId;
+            const idsBefore = State.leagues.map(l => l.leagueId).join();
             try {
                 // Every league's requests start now, in the background, 6 at a time, while the leagues are still
                 // worked through one by one below (improvements F26: on a phone the waiting was most of a sync).
@@ -669,8 +670,13 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // Restore your league even if the loop threw partway: switchActiveLeague puts
                 // back its id AND its rankings (the loop left State holding the last synced
                 // league's), and re-renders the header, league manager and active tab.
-                if (originalActiveId && State.leagues.some(x => x.leagueId === originalActiveId)) {
-                    try { switchActiveLeague(originalActiveId); } catch (e) { console.error('Sync All: could not restore the active league.', e); }
+                // A league that followed its renewal (improvements F35, round 2) is found by the id it came from.
+                const restoreId = State.leagues.some(x => x.leagueId === originalActiveId) ? originalActiveId
+                    : (State.leagues.find(x => x.renewedFrom && x.renewedFrom === originalActiveId) || {}).leagueId;
+                // A league that moved to its renewed id: the header's list names it by its old one until redrawn.
+                if (State.leagues.map(l => l.leagueId).join() !== idsBefore) refreshLeagueDropdown();
+                if (originalActiveId && restoreId) {
+                    try { switchActiveLeague(restoreId); } catch (e) { console.error('Sync All: could not restore the active league.', e); }
                 }
 
                 // Refresh data states natively

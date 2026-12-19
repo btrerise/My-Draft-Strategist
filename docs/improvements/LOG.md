@@ -2545,5 +2545,12 @@ ID provisional (Benton's bug, 2026-12-19; add to the runbook next pass). Branch 
   it fair" and `powerPickRank`. Checked live on his leagues: 2026 dynasty leagues are `post_season` now and their 2026
   drafts `complete`, so they list 2027-2029.
 - Fallback (manual leagues, no league, a sync from before this): the date, now switching on September 1.
-- Leftover (not built): after a dynasty league is renewed on Sleeper, the app keeps syncing the old league id, whose
-  traded picks stop changing. Following the new league (`previous_league_id`) would be its own card.
+- Round 2 (Benton asked; on the card he chose "move the league"): renewed leagues (`leagues/renewal.js`). A sync of a
+  `complete` league asks once (10-minute cache, shared by Sync All) for the user's next-season leagues and follows the
+  one whose `previous_league_id` is it; a league synced by its new id (Import All, added by hand) while the old one is
+  saved takes the old one's place. `moveLeagueId` changes the id in place (settings carried, `renewedFrom` kept), the
+  active league and the Dashboard's folds follow; week-scoped maps (locks, lineup maps, auto-subs) stay behind under
+  the old id. Sync All finds your league again by `renewedFrom` and redraws the header list. None of his leagues are
+  renewed yet (2027 list empty on 2026-12-19), so it's tested on fixtures only (`mls-league-renewal.spec.mjs`).
+- Leftovers: last season's weeks aren't viewable after the move (his choice); a renewed league already saved beside
+  the old one stays a duplicate for you to remove.

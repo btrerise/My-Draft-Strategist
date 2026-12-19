@@ -3,7 +3,8 @@
 // after LEAGUE-SCOPED SCOUT RESULTS (market defaults, loadActiveLeagueData, requirements, manual
 // league), and the Sleeper sync (processSleeperData and its roster diff, addAndSyncLeague,
 // syncActiveLeague), which sat under ADD PLAYER MANUALLY and IMPORT ALL LEAGUES.
-import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser } from '../../shared/api/sleeper.js';
+import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser, getSleeperUserLeagues } from '../../shared/api/sleeper.js';
+import { mayBeRenewed, moveLeagueId, nextSeasonLeagues, renewedLeagueId } from './renewal.js';
 import { pickOwnership } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
 import { isGuillotine, playsMedian, seasonRecord, sleeperTeamName, teamNamesFrom } from '../week/scoreboard.js';
@@ -626,7 +627,28 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 userId = (await getSleeperUser(username)).user_id;
             }
 
-            const leagueData = await getSleeperLeague(leagueId);
+            let leagueData = await getSleeperLeague(leagueId);
+            let renewedMove = false;
+            // A renewed league (improvements F35, round 2, leagues/renewal.js). Synced by its new id (Import All, or
+            // added by hand) while last season's is saved: the saved one moves to the new id first, so it isn't added
+            // twice. Synced by last season's id once that season is complete: follow it to the new one, if Sleeper
+            // has it (one request for the next season's leagues, shared by Sync All).
+            const prevId = leagueData && leagueData.previous_league_id ? String(leagueData.previous_league_id) : '';
+            if (prevId && prevId !== leagueId && moveLeagueId(State, prevId, leagueId, { storage: localStorage, keys: KEYS.mls })) {
+                renewedMove = true;
+                console.info(`${leagueData.name || leagueId}: moved the saved league to its renewed id.`);
+            } else if (mayBeRenewed(leagueData) && State.leagues.some(l => l.leagueId === leagueId)) {
+                const next = await nextSeasonLeagues(userId, Number(leagueData.season) + 1, getSleeperUserLeagues);
+                const renewed = renewedLeagueId(leagueId, next);
+                if (renewed) {
+                    const renewedData = await getSleeperLeague(renewed, { nullIfNotOk: true });
+                    if (renewedData && moveLeagueId(State, leagueId, renewed, { storage: localStorage, keys: KEYS.mls })) {
+                        leagueId = renewed;
+                        leagueData = renewedData;
+                        renewedMove = true;
+                    }
+                }
+            }
             let leagueName = leagueData.name || "My League";
             
             let formatBadge = "";
@@ -853,6 +875,8 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 seasonMovedToRos: existingLeague && existingLeague.seasonMovedToRos ? true : undefined,
                 // Yours, like the rankings assignment: whether you pay for this league (Edit mode's "$ Paid", S21).
                 paid: existingLeague ? !!existingLeague.paid : false,
+                // The league's id last season, once it has followed a renewal (leagues/renewal.js).
+                renewedFrom: existingLeague && existingLeague.renewedFrom ? existingLeague.renewedFrom : undefined,
                 // Set only here, i.e. only once every Sleeper fetch above has succeeded. A league
                 // that fails during Sync All keeps its previous object, and with it its previous
                 // lastSyncedAt -- which is exactly what the dashboard row's age label surfaces.
@@ -875,6 +899,9 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             if (existingIdx !== -1) State.leagues[existingIdx] = leagueObj;
             else State.leagues.push(leagueObj);
             rosterSaved = true;
+            // The header's and Dashboard's league lists name leagues by id: redraw them for a league that moved to its
+            // renewed id (a bulk sync redraws once after its loop).
+            if (renewedMove && !skipSave) refreshLeagueDropdown();
 
             // A single league's refresh that finishes after you've switched to another league (the Roster tab's Sync
             // button, or S29's automatic sync after a new trade; improvements S29, round 7): save it and leave you where
