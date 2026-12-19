@@ -2553,6 +2553,7 @@ ID provisional (Benton's bug, 2026-12-19; add to the runbook next pass). Branch 
   "Not now"; Escape = Not now; Move disabled with none checked). Moving (`moveLeagueId`) changes the id in place
   (settings carried, `renewedFrom` kept), drops last season's lineup maps, then syncs each moved league and puts you back
   on yours. `showConfirm` got a `bodyHTML` option for the checkboxes. Tested on fixtures only: none of his leagues are
-  renewed yet (2027 list empty on 2026-12-19). User pass: project files `f35/`.
+  renewed yet (2027 list empty on 2026-12-19). User pass: project files `f35/`. Round 4 (he picked): Select all /
+  Clear all with 2+ leagues, "2026 to 2027" on each row (a new name wraps); he kept asking on every sync (no daily cap).
 - Leftovers: last season's weeks aren't viewable after the move (his choice); a renewed league already saved beside
   the old one stays a duplicate for you to remove.

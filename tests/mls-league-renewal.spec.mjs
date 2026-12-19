@@ -62,6 +62,9 @@ test.describe('A renewed Sleeper league', () => {
         await expect(dialog(page).locator('h3')).toHaveText('League renewed for 2027');
         await expect(dialog(page)).toContainText("After a move, last season's weeks can't be viewed here.");
         await expect(dialog(page).locator('.mls-league-picker-name')).toHaveText(['Fixture League']);
+        await expect(dialog(page).locator('.mls-league-picker-note')).toHaveText(['2026 to 2027']);
+        // One league: no Select all.
+        await expect(dialog(page).locator('[data-picker-all]')).toHaveCount(0);
         // Nothing moved before you answer.
         expect((await saved(page)).leagues.map(l => [l.id, l.waiting])).toEqual([[FIXTURE_LEAGUE_ID, RENEWED_ID]]);
 
@@ -140,6 +143,35 @@ test.describe('A renewed Sleeper league', () => {
         expect(sleeper.asked).toBe(0);
         await expect(dialog(page)).toBeHidden();
         expect((await saved(page)).leagues.map(l => l.id)).toEqual([FIXTURE_LEAGUE_ID]);
+        await expectClean(page, state);
+    });
+
+    test('two or more: Select all / Clear all, and each row\'s seasons and new name', async ({ page }) => {
+        const { state } = await syncedDynasty(page);
+        await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            State.leagues.push({ ...State.leagues[0], leagueId: '77', name: 'Any Given Sunday' });
+            State.leagues[0].renewal = { id: 'n0', season: 2027, name: 'Fixture League' };
+            State.leagues[1].renewal = { id: 'n1', season: 2027, name: 'Any Given Sunday 2027' };
+            (await import('/js/mls/leagues/renewalPrompt.js')).askAboutRenewals();
+        });
+        await expect(dialog(page).locator('h3')).toHaveText('2 leagues renewed for 2027');
+        await expect(dialog(page).locator('.mls-league-picker-note')).toHaveText(['2026 to 2027', '2026 to 2027 \u00b7 renewed as Any Given Sunday 2027']);
+        const all = dialog(page).locator('[data-picker-all]');
+        const move = dialog(page).getByRole('button', { name: 'Move selected' });
+        await expect(all).toHaveText('Clear all');
+        await all.click();
+        await expect(dialog(page).locator('input[type="checkbox"]:checked')).toHaveCount(0);
+        await expect(all).toHaveText('Select all');
+        await expect(move).toBeDisabled();
+        await dialog(page).locator('input[type="checkbox"]').first().check();
+        await expect(all).toHaveText('Select all');
+        await expect(move).toBeEnabled();
+        await all.click();
+        await expect(dialog(page).locator('input[type="checkbox"]:checked')).toHaveCount(2);
+        await expect(all).toHaveText('Clear all');
+        await dialog(page).getByRole('button', { name: 'Not now' }).click();
+        await expect(dialog(page)).toBeHidden();
         await expectClean(page, state);
     });
 });

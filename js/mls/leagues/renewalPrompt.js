@@ -25,7 +25,11 @@ export function renewalDialogContent(leagues) {
         + 'Your rankings, $\u00a0Paid and League style come along.\n\n'
         + "After a move, last season's weeks can't be viewed here.";
     const rows = leagues.map(l => {
-        const newName = l.renewal.name && l.renewal.name !== l.name ? `Renewed as ${l.renewal.name}` : '';
+        // Each row's move, "2026 to 2027", and its new name when the commissioner changed it (owner's picks, round 4).
+        const to = l.renewal.season;
+        const note = [to ? `${to - 1} to ${to}` : '', l.renewal.name && l.renewal.name !== l.name ? `renewed as ${l.renewal.name}` : '']
+            .filter(Boolean).join(' \u00b7 ');
+        const newName = note ? note.charAt(0).toUpperCase() + note.slice(1) : '';
         return `
             <label class="mls-league-picker-row">
                 <input type="checkbox" value="${escapeHtml(l.leagueId)}" checked>
@@ -35,7 +39,9 @@ export function renewalDialogContent(leagues) {
                 </span>
             </label>`;
     }).join('');
-    const bodyHTML = `<div class="mls-league-picker mls-renewal-picker"><div class="mls-league-picker-list">${rows}</div></div>`;
+    // Select all / Clear all with two or more (round 4), as the rankings league picker has.
+    const head = one ? '' : `<div class="mls-league-picker-head"><span></span><button type="button" class="mls-btn-sm btn-link-inline" data-picker-all>Clear all</button></div>`;
+    const bodyHTML = `<div class="mls-league-picker mls-renewal-picker">${head}<div class="mls-league-picker-list">${rows}</div></div>`;
     return { title, message, bodyHTML, confirmText: one ? 'Move league' : 'Move selected' };
 }
 
@@ -51,12 +57,27 @@ export async function askAboutRenewals() {
         const body = document.getElementById('mds-confirm-body');
         const ok = document.querySelector('#mds-confirm-overlay [data-confirm-action="ok"]');
         const boxes = () => [...(body ? body.querySelectorAll('.mls-renewal-picker input[type="checkbox"]') : [])];
-        if (body && ok) body.onchange = () => { ok.disabled = !boxes().some(b => b.checked); };
+        const allBtn = body ? body.querySelector('[data-picker-all]') : null;
+        const refresh = () => {
+            if (ok) ok.disabled = !boxes().some(b => b.checked);
+            if (allBtn) allBtn.textContent = boxes().every(b => b.checked) ? 'Clear all' : 'Select all';
+        };
+        if (body) {
+            body.onchange = refresh;
+            body.onclick = (e) => {
+                if (!e.target.closest('[data-picker-all]')) return;
+                const turnOn = !boxes().every(b => b.checked);
+                boxes().forEach(b => { b.checked = turnOn; });
+                refresh();
+            };
+        }
         if (!await answer) return 0;
         const chosen = new Set(boxes().filter(b => b.checked).map(b => b.value));
-        if (body) body.onchange = null;
         return await moveLeagues(waiting.filter(l => chosen.has(l.leagueId)));
     } finally {
+        // The dialog is shared: its next use mustn't run these.
+        const body = document.getElementById('mds-confirm-body');
+        if (body) { body.onchange = null; body.onclick = null; }
         _open = false;
     }
 }
