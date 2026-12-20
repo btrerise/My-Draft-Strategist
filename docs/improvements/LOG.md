@@ -2562,8 +2562,8 @@ ID provisional (Benton's bug, 2026-12-19; add to the runbook next pass). Branch 
 ## S64 — Playoff weeks: the Lineup tab's strip, place games out of Playoffs, the picture in the Guide
 
 Branch `claude/project-thread-sjxtar`, started 2026-12-19 during week 16's Saturday games (owner: "games already started").
-**Owner's calls:** asked on a card with my three suggestions (strip uses the Scoreboard's chip and words; place games left
-out of the Playoffs view; no losers' bracket in the picture for now); built on those while he answered.
+**Owner's calls:** he chose my three suggestions on 2026-12-19 (strip uses the Scoreboard's chip and words; place games
+left out of the Playoffs view; no losers' bracket in the picture for now).
 
 - Strip (`renderMatchupStrip`, week/thisWeek.js): S62's `playoffChipMarkup` beside "vs Opponent" from the result's `po`
   (round green, Consolation / place grey); no median line already (S62's `withPlayoff`). A bye or season-over league,
@@ -2576,5 +2576,5 @@ out of the Playoffs view; no losers' bracket in the picture for now); built on t
 - Tests: three strip tests in `mls-playoff-weeks.spec.mjs` (consolation + semifinal, bye, season over).
 - Screenshots re-taken by CI (the Guide's longer text and legend line): desktop/mls-league-guide-part1–3, phone/
   mls-league-guide-part2–5. Nothing else changed (pxdiff main vs branch in the cloud container).
-- Leftovers: losers' bracket detail for leagues you missed (not now, owner's call pending); Final Window in playoff weeks.
+- Leftovers: losers' bracket detail for leagues you missed (not now, owner's call); Final Window in playoff weeks.
 
