@@ -148,6 +148,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F35 | LOG.md | F35 — Next year's rookie picks stay until the rookie draft
 - S64 | LOG.md | S64 — Playoff weeks: the Lineup tab's strip, place games out of Playoffs, the picture in the Guide
 - W10 | LOG.md | W10 — A fresh code review before each pull request (REVIEW.md)
+- F44 | LOG.md | F44 — The Lineup tab's playoff rest follows this week, not the recap week
 
 ## F23 — The flash when tapping things on phones
 
@@ -2584,7 +2585,7 @@ left out of the Playoffs view; no losers' bracket in the picture for now).
 
 ## W10 — A fresh code review before each pull request (REVIEW.md)
 
-Branch `claude/project-thread-v2r3qg`, 2026-12-20. Docs only (no CACHE_NAME bump). From the "Rethinking Claude Code best
+Branch `claude/project-thread-v2r3qg`, 2026-12-20, one pull request with F44 (owner's choice). From the "Rethinking Claude Code best
 practices" ideas the owner agreed to on 2026-12-19: the agent that wrote a card shouldn't be the one to approve it.
 
 - `REVIEW.md` (repo root): what "broken" means here for `/code-review` or any fresh reviewer: stale caches, storage
@@ -2597,8 +2598,22 @@ practices" ideas the owner agreed to on 2026-12-19: the agent that wrote a card 
 - Trial run (2026-12-20): `/code-review medium 309` on S64's merged PR found one important issue: the Lineup tab's
   rest state (`restLineupTab`, called from `renderMatchupStrip` in `js/mls/week/thisWeek.js`) follows the strip's
   recap week, so through Tuesday a team coming off a playoff bye loses Rankings / Optimize for its next game (and a
-  team knocked out last week still sees them). Not fixed here; owner to decide.
+  team knocked out last week still sees them). Fixed as F44 (owner said yes).
 - Note: `/code-review` reads `REVIEW.md` only from the default branch and only when the session started in the repo,
   so the trial ran without it; it takes effect once this merges.
 - Left for W11 (process card): CI check that CACHE_NAME is above main's; a `verify` skill for the user pass.
+
+## F44 — The Lineup tab's playoff rest follows this week, not the recap week
+
+Built on `claude/fix-resting-week-1797754331`, merged into W10's branch for one pull request, 2026-12-20. Found by W10's trial `/code-review` of S64 (#309); owner said
+yes to fixing it before week 17. ID provisional (next free F; not on the runbook yet).
+
+- Bug: S64's `restLineupTab` (js/mls/week/thisWeek.js) took its bye / season-over status from the strip's row, and the
+  strip shows the recap week (Sleeper's display_week) through Tuesday, while the Lineup tab sets Sleeper's week. So a
+  team off a playoff bye lost Rankings / Optimize for its next game until Wednesday, and a team knocked out last week
+  kept its to-dos.
+- Fix: when the strip's week isn't `State.currentNflWeek`, `liveRestKind` reads this week's bracket status
+  (`playoffStatusFor`); a bye or out rests unless this week's matchups (if loaded) pair you, as `withPlayoff` counts a
+  consolation game. The strip itself still shows the recap week (S28's choice). Nothing else changes; no screenshots.
+- Tests: two in `mls-playoff-weeks.spec.mjs` ("on recap days": off a bye, out after a semifinal loss), failing on main.
 
