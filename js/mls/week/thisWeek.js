@@ -2425,19 +2425,25 @@ function renderMatchupStrip(m) {
     if (!el) return;
     syncLineupPrevWeek(); // the ‹ beside it (S41), which hides with it
     const r = (m.rows || []).find(x => x.league.leagueId === State.activeLeagueId);
-    if (!r || (r.res.kind !== 'h2h' && r.res.kind !== 'guillotine')) { el.hidden = true; el.innerHTML = ''; return; }
+    // A playoff bye or a season that's over (S64): the Scoreboard's chip and words, in place of no strip at all.
+    const resting = r && r.res.kind === 'nomatch' && r.res.po && (r.res.po.kind === 'bye' || r.res.po.kind === 'out');
+    if (!r || (r.res.kind !== 'h2h' && r.res.kind !== 'guillotine' && !resting)) { el.hidden = true; el.innerHTML = ''; return; }
     const res = r.res;
     const week = `<span class="mls-strip-week">Week ${m.ctx.week}</span>`;
+    // In a playoff week, the game's round, Consolation or a place, as its Scoreboard tile shows it (S62's chip).
+    const opp = () => `<span class="mls-strip-opp">vs ${escapeHtml(res.oppName)}</span>${res.po ? playoffChipMarkup(res.po.kind, playoffLabel(res.po)) : ''}`;
     let main, meta = '', sub = '';
-    if (res.kind === 'guillotine') {
+    if (resting) {
+        main = `${week}${playoffChipMarkup(res.po.kind, playoffLabel(res.po))}<span class="mls-strip-opp">${res.po.kind === 'bye' ? 'Playoff bye this week' : 'No more games in this league'}</span>`;
+    } else if (res.kind === 'guillotine') {
         const g = res.place;
         main = `${week}<span class="mls-strip-opp">Guillotine</span>${g && m.started ? `<span class="mls-strip-score"><strong>${fmt(res.me.points)}</strong> · ${ordinal(g.rank)} of ${g.of} alive</span><span class="mls-week-margin${g.cushion < 0 ? ' is-behind' : ''}">${signed(g.cushion)}</span>` : ''}`;
         if (!g) sub = 'Your team has been chopped.';
         else if (m.started && res.me.live.length) sub = `<span class="mls-week-side">Still to play:</span> ${liveText(res.me.live)}`;
     } else if (!m.started) {
-        main = `${week}<span class="mls-strip-opp">vs ${escapeHtml(res.oppName)}</span><span class="mls-strip-score text-helper">starts ${firstKickoffLabel(m.ctx) || 'soon'}</span>`;
+        main = `${week}${opp()}<span class="mls-strip-score text-helper">starts ${firstKickoffLabel(m.ctx) || 'soon'}</span>`;
     } else if (res.early) {
-        main = `${week}<span class="mls-strip-opp">vs ${escapeHtml(res.oppName)}</span>`
+        main = `${week}${opp()}`
             + `<span class="mls-strip-score"><strong>${fmt(res.me.points)}</strong>&ndash;${fmt(res.them.points)}</span>`;
         meta = `<span class="mls-strip-status">Too early to call</span>` + autoSubChip(res);
     } else {
@@ -2447,7 +2453,7 @@ function renderMatchupStrip(m) {
         const status = res.status === 'swing'
             ? (chance != null ? `<span class="mls-week-chance ${chanceTone(chance)}">${pctText(chance)} to win</span>` : '')
             : `<span class="mls-strip-status">${m.final ? 'Final' : 'Effectively decided'}</span>`;
-        main = `${weekResultMarkup(res.result)}${week}<span class="mls-strip-opp">vs ${escapeHtml(res.oppName)}</span>`
+        main = `${weekResultMarkup(res.result)}${week}${opp()}`
             + `<span class="mls-strip-score"><strong>${fmt(res.me.points)}</strong>&ndash;${fmt(res.them.points)}</span>`
             + `<span class="mls-week-margin${res.margin < 0 ? ' is-behind' : ''}">${signed(res.margin)}</span>`;
         meta = status + (res.median ? `<span class="mls-strip-status">${medianText(res.median, true)}</span>` : '') + autoSubChip(res);

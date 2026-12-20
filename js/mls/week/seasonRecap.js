@@ -57,13 +57,15 @@ export function regularWeeks(settings, through = 18) {
     return Array.from({ length: Math.max(0, last) }, (_, i) => i + 1);
 }
 
-// The playoff weeks you were in a winners' bracket match for: [{ week, round, result: 'W' | 'L' | null }], earliest first.
+// The playoff weeks you were in a winners' bracket title match for (place games left out): [{ week, round, result: 'W' | 'L' | null }], earliest first.
 // bracket: Sleeper's list [{ r, m, t1, t2, w, l }] (roster ids; w / l null until played). Weeks past `through` aren't
 // counted (not played yet). done: your last match is decided (you won the final, or lost out).
 export function playoffWeeks({ settings, bracket, rosterId, through = 18 }) {
     const list = Array.isArray(bracket) ? bracket.filter(x => x && Number(x.r) >= 1) : [];
     const rounds = list.reduce((m, x) => Math.max(m, Number(x.r)), 0);
-    const mine = list.filter(x => x.t1 === rosterId || x.t2 === rosterId).sort((a, b) => a.r - b.r);
+    // A 3rd- or 5th-place game (p: 3 / p: 5) can't win the title, so it isn't a playoff week here (S64, the owner's
+    // choice): a team that lost its semifinal is done then, as on the Scoreboard.
+    const mine = list.filter(x => (x.t1 === rosterId || x.t2 === rosterId) && !(Number(x.p) > 1)).sort((a, b) => a.r - b.r);
     const weeks = [];
     mine.forEach(x => {
         const result = x.w == null ? null : (x.w === rosterId ? 'W' : 'L');
