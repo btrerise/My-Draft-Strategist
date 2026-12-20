@@ -147,6 +147,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S47b | LOG.md | S47b — Season recaps open once week 14 is Final; Your playoff picture
 - F35 | LOG.md | F35 — Next year's rookie picks stay until the rookie draft
 - S64 | LOG.md | S64 — Playoff weeks: the Lineup tab's strip, place games out of Playoffs, the picture in the Guide
+- F44 | LOG.md | F44 — The Lineup tab's playoff rest follows this week, not the recap week
 
 ## F23 — The flash when tapping things on phones
 
@@ -2580,4 +2581,18 @@ left out of the Playoffs view; no losers' bracket in the picture for now).
 - Screenshots re-taken by CI (the Guide's longer text and legend line): desktop/mls-league-guide-part1–3, phone/
   mls-league-guide-part2–5. Nothing else changed (pxdiff main vs branch in the cloud container).
 - Leftovers: losers' bracket detail for leagues you missed (not now, owner's call); Final Window in playoff weeks.
+
+## F44 — The Lineup tab's playoff rest follows this week, not the recap week
+
+Branch `claude/fix-resting-week-1797754331`, 2026-12-20. Found by W10's trial `/code-review` of S64 (#309); owner said
+yes to fixing it before week 17. ID provisional (next free F; not on the runbook yet).
+
+- Bug: S64's `restLineupTab` (js/mls/week/thisWeek.js) took its bye / season-over status from the strip's row, and the
+  strip shows the recap week (Sleeper's display_week) through Tuesday, while the Lineup tab sets Sleeper's week. So a
+  team off a playoff bye lost Rankings / Optimize for its next game until Wednesday, and a team knocked out last week
+  kept its to-dos.
+- Fix: when the strip's week isn't `State.currentNflWeek`, `liveRestKind` reads this week's bracket status
+  (`playoffStatusFor`); a bye or out rests unless this week's matchups (if loaded) pair you, as `withPlayoff` counts a
+  consolation game. The strip itself still shows the recap week (S28's choice). Nothing else changes; no screenshots.
+- Tests: two in `mls-playoff-weeks.spec.mjs` ("on recap days": off a bye, out after a semifinal loss), failing on main.
 

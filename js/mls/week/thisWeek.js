@@ -2431,6 +2431,17 @@ function restLineupTab(kind) {
     note.textContent = kind ? `Your lineup doesn\u2019t count this week (${kind === 'bye' ? 'playoff bye' : 'season over'}).${kind === 'bye' ? ' Rankings and Optimize are back next week.' : ''}` : '';
 }
 
+// Through Tuesday the strip shows the recap week while the Lineup tab sets this week's lineup (Sleeper's week), so
+// whether that lineup counts follows this week's bracket: a bye or out, unless Sleeper pairs you anyway (a consolation
+// game, as withPlayoff counts it). This week's matchups may not be loaded yet; the bracket alone decides then.
+function liveRestKind(l) {
+    const week = State.currentNflWeek;
+    const po = l && week != null ? playoffStatusFor(l, week) : null;
+    if (!po || (po.kind !== 'bye' && po.kind !== 'out')) return false;
+    const mine = cachedFor(l, week)?.matchups.find(e => e.roster_id === l.rosterId);
+    return mine && mine.matchup_id != null ? false : po.kind;
+}
+
 // The Lineup tab's strip: this league's matchup.
 function renderMatchupStrip(m) {
     const el = document.getElementById('lineupMatchupStrip');
@@ -2439,7 +2450,7 @@ function renderMatchupStrip(m) {
     const r = (m.rows || []).find(x => x.league.leagueId === State.activeLeagueId);
     // A playoff bye or a season that's over (S64): the Scoreboard's chip and words, in place of no strip at all.
     const resting = r && r.res.kind === 'nomatch' && r.res.po && (r.res.po.kind === 'bye' || r.res.po.kind === 'out');
-    restLineupTab(resting && r.res.po.kind);
+    restLineupTab(m.ctx.week === State.currentNflWeek ? resting && r.res.po.kind : liveRestKind(r && r.league));
     if (!r || (r.res.kind !== 'h2h' && r.res.kind !== 'guillotine' && !resting)) { el.hidden = true; el.innerHTML = ''; return; }
     const res = r.res;
     const week = `<span class="mls-strip-week">Week ${m.ctx.week}</span>`;
