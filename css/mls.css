@@ -1714,7 +1714,8 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 }
 /* In a dialog the whole middle scrolls (improvements F10), so the list doesn't scroll on its own as well: one scroll,
    not a scroll inside a scroll. */
-.preview-body .mls-league-picker-list { max-height: none; overflow: visible; }
+.preview-body .mls-league-picker-list,
+.mls-renewal-picker .mls-league-picker-list { max-height: none; overflow: visible; }
 .mls-league-picker-row {
     display: flex;
     align-items: center;
@@ -1751,6 +1752,8 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+/* The renewed leagues' window (improvements F35): a renamed league's new name wraps rather than ending in "…". */
+.mls-renewal-picker .mls-league-picker-note { white-space: normal; }
 
 .file-input {
     cursor: pointer;

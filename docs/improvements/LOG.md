@@ -145,6 +145,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - H1 | LOG.md | H1 — Research: player headshots, a backup plan and the legal side
 - S62 | LOG.md | S62 — Playoff weeks: Playoffs, Consolation, Bye and Season over (audit and card)
 - S47b | LOG.md | S47b — Season recaps open once week 14 is Final; Your playoff picture
+- F35 | LOG.md | F35 — Next year's rookie picks stay until the rookie draft
 
 ## F23 — The flash when tapping things on phones
 
@@ -2530,3 +2531,29 @@ the whole playoffs**: made it or not, seed, bye, round-1 opponent, then the roun
   one "Missed in N:" line; the Dashboard's Scoreboard line gets a "Playoff picture" tag from week 14 Final to week 15's
   first kickoff, and then opens the Playoffs view (`openPlayoffPicture`, main.js).
 - Leftovers: no consolation detail for teams that missed (losers' bracket not read); the Guide doesn't mention the picture.
+
+## F35 — Next year's rookie picks stay until the rookie draft
+
+ID provisional (Benton's bug, 2026-12-19; add to the runbook next pass). Branch `claude/project-thread-oy8jcb`.
+
+- Bug: `nextDraftYears` moved to next year on March 1, so 2027's picks dropped out of the Trade Analyzer, "To make it
+  fair", the pick picker and the Future column before any 2027 rookie draft (his ran Apr 27 to May 12, 2026).
+- Fix (makeFair.js): `sleeperDraftYears(leagueData)` reads the league's own `season` and `status`, which the sync
+  already fetches (no extra request): `pre_draft`/`drafting` means that season's draft is next, anything after
+  (`in_season`, `post_season`, `complete`) the next season's; never earlier than this year. Kept as
+  `league.draftYears` at sync and read through `leagueDraftYears(league)` by the picker (refilled per league), "To make
+  it fair" and `powerPickRank`. Checked live on his leagues: 2026 dynasty leagues are `post_season` now and their 2026
+  drafts `complete`, so they list 2027-2029.
+- Fallback (manual leagues, no league, a sync from before this): the date, now switching on September 1.
+- Rounds 2-3 (Benton asked; he chose "move the league", then "ask first"): renewed leagues (`leagues/renewal.js`,
+  `renewalPrompt.js`). A sync of a `complete` league asks once (10-minute cache, shared by Sync All) for the user's
+  next-season leagues; the one whose `previous_league_id` is it is noted as `league.renewal`. A league met by its new id
+  (Import All, added by hand) while the old one is saved is noted there and not added. After a single sync, Sync All
+  (not the quiet starter-alert one) or Import All, one window lists every league waiting (all checked; "Move selected",
+  "Not now"; Escape = Not now; Move disabled with none checked). Moving (`moveLeagueId`) changes the id in place
+  (settings carried, `renewedFrom` kept), drops last season's lineup maps, then syncs each moved league and puts you back
+  on yours. `showConfirm` got a `bodyHTML` option for the checkboxes. Tested on fixtures only: none of his leagues are
+  renewed yet (2027 list empty on 2026-12-19). User pass: project files `f35/`. Round 4 (he picked): Select all /
+  Clear all with 2+ leagues, "2026 to 2027" on each row (a new name wraps); he kept asking on every sync (no daily cap).
+- Leftovers: last season's weeks aren't viewable after the move (his choice); a renewed league already saved beside
+  the old one stays a duplicate for you to remove.

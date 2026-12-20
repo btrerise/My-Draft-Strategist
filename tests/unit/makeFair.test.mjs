@@ -4,7 +4,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    fairCandidates, fairRemovals, fairSuggestions, gapToClose, landing, nextDraftYears, ownPickNames, roundGap, verdictFromValues
+    fairCandidates, fairRemovals, fairSuggestions, gapToClose, landing, leagueDraftYears, nextDraftYears, ownPickNames, sleeperDraftYears, roundGap, verdictFromValues
 } from '../../js/mls/trade/makeFair.js';
 
 const OFF = { on: false, perSpot: 0 };
@@ -196,11 +196,41 @@ describe('fairCandidates', () => {
         assert.ok(fairCandidates({ roster, valueOf, dynasty: true, pickValue, now }).filter(c => c.isPick).every(c => c.assumed));
     });
 
-    test('the pick years are the picker\'s: from March on, next year\'s draft first', () => {
+    test('the pick years by date alone: this year\'s draft until September, when rookie drafts are done', () => {
         assert.deepEqual(nextDraftYears(new Date('2026-09-15T16:00:00Z')), [2027, 2028, 2029]);
         assert.deepEqual(nextDraftYears(new Date('2027-01-10T12:00:00Z')), [2027, 2028, 2029]);
+        // March to August: rookie drafts haven't all run, so 2027's picks stay (they vanished on March 1).
+        assert.deepEqual(nextDraftYears(new Date('2027-03-01T12:00:00')), [2027, 2028, 2029]);
+        assert.deepEqual(nextDraftYears(new Date('2027-08-31T12:00:00')), [2027, 2028, 2029]);
+        assert.deepEqual(nextDraftYears(new Date('2027-09-01T12:00:00')), [2028, 2029, 2030]);
         assert.equal(ownPickNames(now).length, 12);
         assert.equal(ownPickNames(now)[0], '2027 1st');
+        assert.equal(ownPickNames(now, [2028, 2029, 2030])[0], '2028 1st');
+    });
+
+    test('a Sleeper league\'s pick years: its season\'s draft until that draft is done', () => {
+        const march = new Date('2027-03-15T12:00:00');
+        // Last season's league, over: the next draft is 2027's.
+        assert.deepEqual(sleeperDraftYears({ season: '2026', status: 'complete' }, march), [2027, 2028, 2029]);
+        assert.deepEqual(sleeperDraftYears({ season: '2026', status: 'post_season' }, new Date('2026-12-19T12:00:00')), [2027, 2028, 2029]);
+        // Renewed for 2027: 2027's picks stay until its rookie draft runs, then 2028 comes first.
+        assert.deepEqual(sleeperDraftYears({ season: '2027', status: 'pre_draft' }, march), [2027, 2028, 2029]);
+        assert.deepEqual(sleeperDraftYears({ season: '2027', status: 'drafting' }, new Date('2027-04-28T12:00:00')), [2027, 2028, 2029]);
+        assert.deepEqual(sleeperDraftYears({ season: '2027', status: 'in_season' }, new Date('2027-05-04T12:00:00')), [2028, 2029, 2030]);
+        // A league left undrafted from an old season doesn't list past drafts.
+        assert.deepEqual(sleeperDraftYears({ season: '2025', status: 'pre_draft' }, march), [2027, 2028, 2029]);
+        assert.equal(sleeperDraftYears({ season: '2027' }, march), null);
+        assert.equal(sleeperDraftYears(null, march), null);
+    });
+
+    test('a stored league\'s pick years: the ones its sync kept, else the date\'s', () => {
+        const march = new Date('2027-03-15T12:00:00');
+        assert.deepEqual(leagueDraftYears({ draftYears: [2028, 2029, 2030] }, march), [2028, 2029, 2030]);
+        assert.deepEqual(leagueDraftYears({ name: 'synced before draftYears' }, march), [2027, 2028, 2029]);
+        assert.deepEqual(leagueDraftYears(null, march), [2027, 2028, 2029]);
+        const roster = [{ cleanName: 'nico collins', name: 'Nico Collins', pos: 'WR' }];
+        const list = fairCandidates({ roster, valueOf: () => 50, dynasty: true, pickValue: () => 10, now: march, years: [2028, 2029, 2030] });
+        assert.equal(list.find(c => c.isPick).name, '2028 1st');
     });
 });
 

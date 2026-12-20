@@ -27,7 +27,7 @@ import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { isManualLeague } from '../leagues/manualInjuries.js';
 import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
 import { runScout } from '../main.js';
-import { nextDraftYears } from './makeFair.js';
+import { leagueDraftYears } from './makeFair.js';
 import { addEntries, isPickEntry, removeEntries, removeEntryAt } from './entries.js';
 
 const SIDES = {
@@ -231,16 +231,27 @@ export function syncTradePicker() {
     // A manual league has no Sleeper league to read picks from (improvements S58).
     const dynasty = !!league && getPowerLeagueKind(league) === 'dynasty' && !isManualLeague(league);
     Object.values(SIDES).forEach(s => el(s.pickRow)?.toggleAttribute('hidden', !dynasty));
+    fillPickYears(league);
+}
+
+// The year drop-downs: the league's next three drafts (leagueDraftYears; "what would make it fair" offers the
+// same picks). Refilled when the league changes, keeping the chosen year when it's still listed.
+function fillPickYears(league) {
+    const years = leagueDraftYears(league, new Date()).map(String);
+    Object.values(SIDES).forEach(s => {
+        const year = el(s.year);
+        if (!year) return;
+        const now = [...year.options].map(o => o.value);
+        if (now.join() === years.join()) return;
+        const keep = year.value;
+        year.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+        if (years.includes(keep)) year.value = keep;
+    });
 }
 
 export function initTradePicker() {
-    // Pick years: the next three drafts (nextDraftYears; "what would make it fair" offers the same picks).
-    const years = nextDraftYears(new Date());
+    fillPickYears(getActiveLeague());
     Object.entries(SIDES).forEach(([side, s]) => {
-        const year = el(s.year);
-        if (year && !year.options.length) {
-            year.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
-        }
         const search = el(s.search);
         const ta = el(s.textarea);
         if (!search || !ta) return;

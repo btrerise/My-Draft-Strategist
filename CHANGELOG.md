@@ -260,6 +260,17 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Next year's rookie picks stay until your rookie draft.** From March 1 the Trade Analyzer, "To make it fair", the
+  pick picker and the Power Rankings' Future column jumped to the year after, so 2027's picks vanished in the weeks
+  they trade most. A Sleeper league now keeps its season's picks until Sleeper says that season's draft is done; with
+  no Sleeper league to ask, the switch waits until September 1.
+- **A league renewed on Sleeper carries over.** Renewing gives the league a new id on Sleeper, and the app kept syncing
+  last season's, so offseason trades, rosters and picks stopped updating, and Import All for the new season would have
+  added each league a second time. Once a season is complete, a sync now finds the renewed leagues and asks in one
+  window (each league checked) whether to move them. Move selected moves your saved league to the new season, with its
+  rankings sets, $ Paid, League style and place in your list; Not now asks again on a later sync. Last season's weeks
+  aren't viewable after a move.
+
 - **The season recaps open as soon as week 14 is Final.** The Scoreboard's Regular season and Playoffs buttons now
   appear once Monday night's game ends, instead of waiting for Sleeper to move to week 15 on Wednesday.
 - **Your playoff picture.** The Scoreboard's Playoffs view now opens with one line per league: whether you made the

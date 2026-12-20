@@ -178,7 +178,7 @@ export function computePositionalPower(league, rankings, opts = {}) {
             // like a player of the rank future.pickRank gives it (the market's value, else a set table).
             if (future.pickRank && league.picks) {
                 (league.picks[team.owner] || []).forEach((pk, i) => {
-                    const r = future.pickRank(pk);
+                    const r = future.pickRank(pk, league);
                     if (!r || !(r.rank > 0)) return;
                     const via = pk.from ? ` (via ${pk.from === 'You' ? 'you' : pk.from})` : '';
                     const value = powerValueForRank(r.rank);

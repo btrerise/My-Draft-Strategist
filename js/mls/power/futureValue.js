@@ -6,7 +6,7 @@ import { getSleeperMetaByName } from '../scout/waivers.js';
 import { refreshPowerRankings } from './rosterCard.js';
 import { tablePickRank } from '../leagues/picks.js';
 import { getMarketValue } from '../trade/valueCurve.js';
-import { nextDraftYears } from '../trade/makeFair.js';
+import { leagueDraftYears } from '../trade/makeFair.js';
 
 // --- FUTURE VALUE (dynasty / keeper) ---
 // Rough positional age curves: a multiplier on each player's rankings value, >1 before a
@@ -89,13 +89,14 @@ const picksLabel = () => isDynastyMarket() ? 'market' : 'table';
 
 // A draft pick's worth in the Future column (improvements S19, round 3, owner's choice): the overall rank dynasty
 // Market Consensus gives that pick (its year and round), else the set table (leagues/picks.js tablePickRank).
-// pick: a league.picks entry ({ name, season, round }).
-export function powerPickRank(pick) {
+// pick: a league.picks entry ({ name, season, round }); league: the league it's in (its next draft is the table's
+// first year, leagueDraftYears).
+export function powerPickRank(pick, league = null) {
     if (isDynastyMarket()) {
         const m = getMarketValue(null, pick.name);
         if (m && m.rank > 0) return { rank: m.rank, source: 'market' };
     }
-    const first = nextDraftYears(new Date())[0];
+    const first = leagueDraftYears(league, new Date())[0];
     return { rank: tablePickRank(pick.round, (Number(pick.season) || first) - first), source: 'table' };
 }
 
