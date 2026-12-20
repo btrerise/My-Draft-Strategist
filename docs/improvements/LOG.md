@@ -146,6 +146,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S62 | LOG.md | S62 — Playoff weeks: Playoffs, Consolation, Bye and Season over (audit and card)
 - S47b | LOG.md | S47b — Season recaps open once week 14 is Final; Your playoff picture
 - F35 | LOG.md | F35 — Next year's rookie picks stay until the rookie draft
+- S64 | LOG.md | S64 — Playoff weeks: the Lineup tab's strip, place games out of Playoffs, the picture in the Guide
 
 ## F23 — The flash when tapping things on phones
 
@@ -2557,3 +2558,23 @@ ID provisional (Benton's bug, 2026-12-19; add to the runbook next pass). Branch 
   Clear all with 2+ leagues, "2026 to 2027" on each row (a new name wraps); he kept asking on every sync (no daily cap).
 - Leftovers: last season's weeks aren't viewable after the move (his choice); a renewed league already saved beside
   the old one stays a duplicate for you to remove.
+
+## S64 — Playoff weeks: the Lineup tab's strip, place games out of Playoffs, the picture in the Guide
+
+Branch `claude/project-thread-sjxtar`, started 2026-12-19 during week 16's Saturday games (owner: "games already started").
+**Owner's calls:** asked on a card with my three suggestions (strip uses the Scoreboard's chip and words; place games left
+out of the Playoffs view; no losers' bracket in the picture for now); built on those while he answered.
+
+- Strip (`renderMatchupStrip`, week/thisWeek.js): S62's `playoffChipMarkup` beside "vs Opponent" from the result's `po`
+  (round green, Consolation / place grey); no median line already (S62's `withPlayoff`). A bye or season-over league,
+  which had no strip (`nomatch`), now shows Week N + the Bye / Season over chip + "Playoff bye this week" / "No more games
+  in this league". No new badge; the legend's playoff-chip line names the strip.
+- Playoffs view: `playoffWeeks` (week/seasonRecap.js) skips bracket games with `p > 1`, so a semifinal loss ends the
+  run (done) and Full season leaves place games out too. Unit test in `tests/unit/seasonRecap.test.mjs`.
+- Guide (lineup/index.html, Regular season and Playoffs item): place games not counted; Your playoff picture described,
+  with the Dashboard's Playoff picture tag.
+- Tests: three strip tests in `mls-playoff-weeks.spec.mjs` (consolation + semifinal, bye, season over).
+- Screenshots re-taken by CI (the Guide's longer text and legend line): desktop/mls-league-guide-part1–3, phone/
+  mls-league-guide-part2–5. Nothing else changed (pxdiff main vs branch in the cloud container).
+- Leftovers: losers' bracket detail for leagues you missed (not now, owner's call pending); Final Window in playoff weeks.
+
