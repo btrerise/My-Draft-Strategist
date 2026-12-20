@@ -147,7 +147,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S47b | LOG.md | S47b — Season recaps open once week 14 is Final; Your playoff picture
 - F35 | LOG.md | F35 — Next year's rookie picks stay until the rookie draft
 - S64 | LOG.md | S64 — Playoff weeks: the Lineup tab's strip, place games out of Playoffs, the picture in the Guide
-- F44 | LOG.md | F44 — Players in games that just kicked off read as Final
+- F45 | LOG.md | F45 — Players in games that just kicked off read as Final
 
 ## F23 — The flash when tapping things on phones
 
@@ -2582,7 +2582,7 @@ left out of the Playoffs view; no losers' bracket in the picture for now).
   mls-league-guide-part2–5. Nothing else changed (pxdiff main vs branch in the cloud container).
 - Leftovers: losers' bracket detail for leagues you missed (not now, owner's call); Final Window in playoff weeks.
 
-## F44 — Players in games that just kicked off read as Final
+## F45 — Players in games that just kicked off read as Final
 
 Branch `claude/project-thread-484848`, 2026-12-20 (owner's report from week 15's 4:25 pm ET games; id provisional,
 not yet on the runbook).
