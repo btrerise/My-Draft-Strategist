@@ -96,7 +96,7 @@ function livePlayers(l, entry, { playerMap, data, key }) {
         return {
             id,
             actual: typeof pts[id] === 'number' && kickedOff(team) ? pts[id] : null,
-            shareLeft: shareLeftOf(game),
+            shareLeft: shareLeftOf(game, team && State.gameTimesByTeam ? State.gameTimesByTeam[team] : null),
             projected, playP,
             excluded: isExcludedFromSimulation(p) && !(playP < 1),
         };

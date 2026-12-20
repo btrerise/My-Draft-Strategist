@@ -18,7 +18,7 @@ const close = (actual, expected, eps = 1e-9) =>
 describe('exports', () => {
     test('public surface is unchanged', () => {
         assert.deepEqual(Object.keys(stats).sort(), [
-            'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'RANGE_HIGH', 'RANGE_LOW', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
+            'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'PRE_GRACE_MS', 'RANGE_HIGH', 'RANGE_LOW', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
             'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'playChance',
             'playerRange', 'scoreCDF', 'scoreQuantile', 'scoreShape', 'shareLeftOf', 'standardNormalCDF'
         ]);
@@ -346,15 +346,18 @@ describe('a game still being played', () => {
     // Simulator. Their 4:25 games had passed kickoff on the clock while Sleeper's feed (last read under 2 minutes
     // before) still said pre_game, and only 'in' counted as still being played.
     test('shareLeftOf: a kicked-off game the feed still shows as not started has all of it left, not none', () => {
-        assert.equal(shareLeftOf({ state: 'pre', left: 1 }), 1);
-        assert.equal(shareLeftOf({ state: 'pre' }), 1);
-        assert.equal(shareLeftOf({ state: 'in', left: 0.25 }), 0.25);
+        const kick = Date.parse('2026-12-20T21:25:00Z'), at = (min) => kick + min * 60000;
+        assert.equal(shareLeftOf({ state: 'pre', left: 1 }, '2026-12-20T21:25:00Z', at(3)), 1);
+        assert.equal(shareLeftOf({ state: 'pre' }, kick, at(30)), 1);
+        // A 'pre' long after kickoff is a feed that stopped refreshing: his points count as they stand, as before.
+        assert.equal(shareLeftOf({ state: 'pre', left: 1 }, kick, at(31)), 0);
+        assert.equal(shareLeftOf({ state: 'pre', left: 1 }, null, at(3)), 0);
+        assert.equal(shareLeftOf({ state: 'in', left: 0.25 }, kick, at(200)), 0.25);
         assert.equal(shareLeftOf({ state: 'in' }), 0.5);
-        assert.equal(shareLeftOf({ state: 'post', left: 0 }), 0);
-        assert.equal(shareLeftOf(null), 0);
-        assert.equal(shareLeftOf(undefined), 0);
+        assert.equal(shareLeftOf({ state: 'post', left: 0 }, kick, at(3)), 0);
+        assert.equal(shareLeftOf(null, kick, at(3)), 0);
         // What the Simulator then shows: in progress on his 0 so far, not Final.
-        const prof = getPlayerVarianceProfile([10, 14, 8, 12], { projectedMean: 12, actualScore: 0, shareLeft: shareLeftOf({ state: 'pre', left: 1 }) });
+        const prof = getPlayerVarianceProfile([10, 14, 8, 12], { projectedMean: 12, actualScore: 0, shareLeft: shareLeftOf({ state: 'pre', left: 1 }, kick, at(3)) });
         assert.equal(prof.isActual, false);
         assert.equal(prof.inProgress, true);
     });

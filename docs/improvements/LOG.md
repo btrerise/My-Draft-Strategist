@@ -2591,7 +2591,9 @@ not yet on the runbook).
   (`hasKickedOff`) while the feed still said `pre` (Sleeper flips it a few minutes late, and the app re-reads it at
   most every 2 minutes), his `shareLeft` was 0, so the Simulator showed him "Final, 0 pts (actual)": Lamb, Javonte
   Williams (DAL) and Bowers (LV) at 4:28 pm ET.
-- Fix: one rule, `shareLeftOf(game)` in sim/stats.js (over: 0; else the feed's `left`, which is 1 before kickoff),
+- Fix: one rule, `shareLeftOf(game, kickoff)` in sim/stats.js (over: 0; `in`: the feed's share left; `pre` past
+  kickoff: all of it, for 30 min (`PRE_GRACE_MS`), then 0 as before, so a feed that stopped refreshing doesn't add a
+  whole game to a finished player: found by /code-review),
   used by the Simulator (`gameShareLeftFor`, lineup/gameInfo.js), This week's chances (week/thisWeek.js) and playoff
   odds (sim/playoffOdds.js), which each had their own copy of the old rule.
 - Test: `tests/unit/statsEngine.test.mjs` (shareLeftOf). No visual change.

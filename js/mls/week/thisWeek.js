@@ -343,7 +343,7 @@ function playerInfo(id, entry, ctx) {
         // For the win chance, the Simulator's rule: his points so far once his game has kicked off, plus the rest of
         // his game while it's still being played (shareLeft, sim/stats.js).
         actual: typeof pts === 'number' && kickedOff(ctx, team) ? pts : null,
-        shareLeft: shareLeftOf(team ? ctx.games[team] : null),
+        shareLeft: team ? shareLeftOf(ctx.games[team], ctx.times[team]) : 0,
         projected: typeof proj === 'number' ? proj : null,
     };
 }

@@ -166,7 +166,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
     // feed's quarter and clock, all of it while the feed hasn't caught up with the kickoff, none after the final whistle).
     // Only read for a player with an actual score. For the Simulator's players mid-game (getPlayerVarianceProfile's shareLeft).
     export function gameShareLeftFor(team) {
-        return shareLeftOf(team ? State.gamesByTeam[team] : null);
+        return team ? shareLeftOf(State.gamesByTeam[team], State.gameTimesByTeam[team]) : 0;
     }
 
     // True only when the scores feed says the team's game is over -- unlike hasKickedOff, which is just
