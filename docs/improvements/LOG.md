@@ -147,6 +147,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S47b | LOG.md | S47b — Season recaps open once week 14 is Final; Your playoff picture
 - F35 | LOG.md | F35 — Next year's rookie picks stay until the rookie draft
 - S64 | LOG.md | S64 — Playoff weeks: the Lineup tab's strip, place games out of Playoffs, the picture in the Guide
+- F44 | LOG.md | F44 — Players in games that just kicked off read as Final
 
 ## F23 — The flash when tapping things on phones
 
@@ -2581,3 +2582,18 @@ left out of the Playoffs view; no losers' bracket in the picture for now).
   mls-league-guide-part2–5. Nothing else changed (pxdiff main vs branch in the cloud container).
 - Leftovers: losers' bracket detail for leagues you missed (not now, owner's call); Final Window in playoff weeks.
 
+## F44 — Players in games that just kicked off read as Final
+
+Branch `claude/project-thread-484848`, 2026-12-20 (owner's report from week 15's 4:25 pm ET games; id provisional,
+not yet on the runbook).
+
+- Cause: a player counted as still playing only when the scores feed said `in`. Once the clock passed kickoff
+  (`hasKickedOff`) while the feed still said `pre` (Sleeper flips it a few minutes late, and the app re-reads it at
+  most every 2 minutes), his `shareLeft` was 0, so the Simulator showed him "Final, 0 pts (actual)": Lamb, Javonte
+  Williams (DAL) and Bowers (LV) at 4:28 pm ET.
+- Fix: one rule, `shareLeftOf(game)` in sim/stats.js (over: 0; else the feed's `left`, which is 1 before kickoff),
+  used by the Simulator (`gameShareLeftFor`, lineup/gameInfo.js), This week's chances (week/thisWeek.js) and playoff
+  odds (sim/playoffOdds.js), which each had their own copy of the old rule.
+- Test: `tests/unit/statsEngine.test.mjs` (shareLeftOf). No visual change.
+- Leftover: a team with a kickoff time but no feed entry (feed failed, kickoffs from the saved copy) still counts as
+  over once kicked off, as before.

@@ -260,6 +260,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Players whose game just kicked off no longer read "Final" on 0 points.** For the first few minutes after a listed
+  kickoff, Sleeper's scores can still say the game hasn't started; the Simulator showed those players as Final with
+  their 0 points, and the win chances (Simulator, Scoreboard, playoff odds) counted them as done. They now count as
+  in progress, with the whole game still to play.
+
 - **The Lineup tab's matchup strip knows playoff weeks.** It shows the round (Semifinal, Final), Consolation or a
   place game beside your opponent, as the Scoreboard's tiles do, and in a league where you're on a playoff bye or your
   season is over it says so instead of disappearing. That league's Lineup tab also stops asking for this week's

@@ -26,7 +26,7 @@ import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { pairsFrom } from '../leagues/playoffData.js';
 import { LASTING_SD, liveDraws, pointsForStrength, projectedStrength } from './playoffStrength.js';
-import { MIN_RELIABLE_GAMES, playChance } from './stats.js';
+import { MIN_RELIABLE_GAMES, playChance, shareLeftOf } from './stats.js';
 import { starterIdsOf } from '../week/playerRecap.js';
 import { getShortInjuryStatus, isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { withMyAutoSubs } from '../week/thisWeek.js';
@@ -96,7 +96,7 @@ function livePlayers(l, entry, { playerMap, data, key }) {
         return {
             id,
             actual: typeof pts[id] === 'number' && kickedOff(team) ? pts[id] : null,
-            shareLeft: game && game.state === 'in' && typeof game.left === 'number' ? game.left : 0,
+            shareLeft: shareLeftOf(game),
             projected, playP,
             excluded: isExcludedFromSimulation(p) && !(playP < 1),
         };

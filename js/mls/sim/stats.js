@@ -418,6 +418,17 @@ export function gameShareLeft(status) {
     return Math.min(Math.max(seconds / 3600, 0), 1);
 }
 
+// The share left of a game whose kickoff time has passed, from the scores feed's entry for the team ({ state, left },
+// scores.js): none once it's over, else the feed's share left. A game the clock says has started but the feed still
+// shows as not started (Sleeper flips it a few minutes after the listed kickoff, and the app re-reads the feed at most
+// every 2 minutes) has all of it left: before, only 'in' counted, so in those minutes every player in the 4 pm games
+// read as Final on his 0 points in the Simulator (owner's report, 2026-12-20). No entry: 0, as before (nothing known).
+export function shareLeftOf(game) {
+    if (!game || game.state === 'post') return 0;
+    if (typeof game.left === 'number') return Math.min(Math.max(game.left, 0), 1);
+    return game.state === 'in' ? 0.5 : 1;
+}
+
 /**
  * The share of players listed Questionable / Doubtful on the final injury report who then played (improvements Q4b):
  * about 71% and 7% (Footballguys, 2016-2025 reports; docs/improvements/simulator.md). Until his status is settled a
