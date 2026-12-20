@@ -265,6 +265,9 @@ What changed for users in each version of the two apps, in plain language. Newes
   their 0 points, and the win chances (Simulator, Scoreboard, playoff odds) counted them as done. They now count as
   in progress, with the whole game still to play.
 
+- **Sunday night to Tuesday, the Lineup tab's playoff note follows this week.** Coming off a playoff bye, this week's
+  game gets its rankings upload and Optimize back right away instead of on Wednesday, and if last week's loss ended your
+  season, the to-dos for this week go away at once.
 - **The Lineup tab's matchup strip knows playoff weeks.** It shows the round (Semifinal, Final), Consolation or a
   place game beside your opponent, as the Scoreboard's tiles do, and in a league where you're on a playoff bye or your
   season is over it says so instead of disappearing. That league's Lineup tab also stops asking for this week's

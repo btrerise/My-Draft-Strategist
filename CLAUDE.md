@@ -59,6 +59,9 @@ other screenshot changed ("Cloud sessions: let CI re-take them" in `docs/TESTING
 Baselines are tied to Playwright 1.63.0 on Ubuntu 24.04 with CI's fonts (`tests/render-env.mjs`); upgrading either means
 re-taking all of them ("Upgrading Playwright or the CI runner" in `docs/TESTING.md`).
 
+Before opening the pull request, run `/code-review` on the branch's diff (a fresh reviewer that didn't write the code).
+`REVIEW.md` says what to look for. Fix the real findings and note them in your LOG entry.
+
 ## Rules that bite
 
 - Add, rename or delete a JS or CSS file → update `PRECACHE_ASSETS` in `sw.js` in the same commit.
