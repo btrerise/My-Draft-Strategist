@@ -135,3 +135,54 @@ test.describe('Playoff weeks on the Scoreboard', () => {
         await expectClean(page, state);
     });
 });
+
+// The Lineup tab's matchup strip (S64): the same chip and words as the Scoreboard, for the league you're on.
+async function strip(page, leagueId) {
+    await page.selectOption('#headerLeagueSelect', leagueId);
+    await showTab(page, 'lineup');
+    return page.locator('#lineupMatchupStrip');
+}
+
+test.describe('Playoff weeks on the Lineup tab\'s strip (S64)', () => {
+    test('a title game shows its round, a consolation game says so', async ({ page }) => {
+        const state = await setup(page);
+        const semi = await strip(page, FIXTURE_LEAGUE_ID);
+        await expect(semi).toBeVisible();
+        await expect(semi.locator('.mls-po-chip.is-title')).toHaveText('Semifinal');
+        await expect(semi).not.toContainText('Median');
+        const cons = await strip(page, FIXTURE_LEAGUE2_ID);
+        await expect(cons.locator('.mls-po-chip.is-consolation')).toHaveText('Consolation');
+        await expectClean(page, state);
+    });
+
+    test('a playoff bye: the strip stays, with Bye', async ({ page }) => {
+        const state = await setup(page, { league2: 'bye' });
+        const el = await strip(page, FIXTURE_LEAGUE2_ID);
+        await expect(el).toBeVisible();
+        await expect(el.locator('.mls-po-chip.is-bye')).toHaveText('Bye');
+        await expect(el).toContainText('Playoff bye this week');
+        // Fix 1: nothing asks you to work on a lineup that doesn't count; one line says why.
+        await expect(page.locator('#lineupRestNote')).toHaveText(/doesn.t count this week \(playoff bye\)/);
+        for (const sel of ['#weeklyRankingsCard', '[data-action="optimizeLineup"]', '.lineup-needs-box', '.lineup-lock-countdown', '#setupChecklist']) {
+            await expect(page.locator(sel)).toBeHidden();
+        }
+        await expect(page.locator('#copyLineupBtn')).toBeVisible();
+        // Another league's Lineup tab is as before.
+        await strip(page, FIXTURE_LEAGUE_ID);
+        await expect(page.locator('#lineupRestNote')).toBeHidden();
+        await expect(page.locator('[data-action="optimizeLineup"]')).toBeVisible();
+        await expect(page.locator('#weeklyRankingsCard')).toBeVisible();
+        await expectClean(page, state);
+    });
+
+    test('season over: the strip says so', async ({ page }) => {
+        const state = await setup(page, { league2: 'out' });
+        const el = await strip(page, FIXTURE_LEAGUE2_ID);
+        await expect(el).toBeVisible();
+        await expect(el.locator('.mls-po-chip.is-out')).toHaveText('Season over');
+        await expect(el).toContainText('No more games in this league');
+        await expect(page.locator('#lineupRestNote')).toHaveText(/\(season over\)\.$/);
+        await expect(page.locator('#weeklyRankingsCard')).toBeHidden();
+        await expectClean(page, state);
+    });
+});

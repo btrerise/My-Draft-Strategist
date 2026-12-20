@@ -173,6 +173,20 @@ test('playoff weeks: out in round 1 is one week; a first-round bye is no game', 
     assert.equal(never.done, true);
 });
 
+test('playoff weeks: a 3rd- or 5th-place game is not a playoff week (S64)', () => {
+    // Team 3 won round 1, lost the semifinal (week 16) and then played the 3rd-place game in week 17.
+    const third = playoffWeeks({ settings: S, bracket: BRACKET, rosterId: 3 });
+    assert.deepEqual(third.weeks, [{ week: 15, round: 1, result: 'W' }, { week: 16, round: 2, result: 'L' }]);
+    assert.equal(third.done, true, 'done at the semifinal loss');
+    // While the place game is still to play, the season is over all the same.
+    const open = playoffWeeks({ settings: S, bracket: BRACKET.map(m => (m.p === 3 ? { ...m, w: null, l: null } : m)), rosterId: 5, through: 17 });
+    assert.deepEqual(open.weeks.map(w => w.week), [15, 16]);
+    assert.equal(open.done, true);
+    // A 5th-place game in round 2 (a team that lost in round 1).
+    const fifth = playoffWeeks({ settings: S, bracket: [...BRACKET, { r: 2, m: 7, t1: 4, t2: 6, w: 4, l: 6, p: 5 }], rosterId: 4 });
+    assert.deepEqual(fifth.weeks.map(w => w.week), [15]);
+});
+
 test('playoff weeks: only weeks played so far, and provisional while your last match is open', () => {
     const live = BRACKET.map(m => (m.r >= 2 ? { ...m, w: null, l: null } : m));
     const r = playoffWeeks({ settings: S, bracket: live, rosterId: 3, through: 16 });
