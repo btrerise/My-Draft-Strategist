@@ -262,7 +262,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **The Lineup tab's matchup strip knows playoff weeks.** It shows the round (Semifinal, Final), Consolation or a
   place game beside your opponent, as the Scoreboard's tiles do, and in a league where you're on a playoff bye or your
-  season is over it says so instead of disappearing.
+  season is over it says so instead of disappearing. That league's Lineup tab also stops asking for this week's
+  rankings, Optimize and lineup fixes, with one line saying your lineup doesn't count this week.
 - **The Playoffs view counts only games that could win the title.** A 3rd- or 5th-place game is no longer counted as a
   playoff week, so a semifinal loss ends your Playoffs there. The Guide now explains Your playoff picture.
 - **Next year's rookie picks stay until your rookie draft.** From March 1 the Trade Analyzer, "To make it fair", the

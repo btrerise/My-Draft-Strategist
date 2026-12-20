@@ -2569,6 +2569,9 @@ left out of the Playoffs view; no losers' bracket in the picture for now).
   (round green, Consolation / place grey); no median line already (S62's `withPlayoff`). A bye or season-over league,
   which had no strip (`nomatch`), now shows Week N + the Bye / Season over chip + "Playoff bye this week" / "No more games
   in this league". No new badge; the legend's playoff-chip line names the strip.
+- Fix 1 (user pass, owner picked, with the note lined up with the strip): in a bye / season-over league `restLineupTab`
+  puts `is-resting` on #lineupTab and fills #lineupRestNote; CSS hides Setup Progress (on that tab), Weekly Matchup
+  Rankings, Optimize, Next lock and This lineup needs you. Copy, PNG and the rows stay. User pass: project files s64/.
 - Playoffs view: `playoffWeeks` (week/seasonRecap.js) skips bracket games with `p > 1`, so a semifinal loss ends the
   run (done) and Full season leaves place games out too. Unit test in `tests/unit/seasonRecap.test.mjs`.
 - Guide (lineup/index.html, Regular season and Playoffs item): place games not counted; Your playoff picture described,

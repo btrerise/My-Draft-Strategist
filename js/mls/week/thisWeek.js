@@ -2419,6 +2419,18 @@ function renderSummaryLine(m) {
     el.setAttribute('aria-label', `${titleText(m)}: ${summaryText(m)}${fwText}. ${picture ? 'Open your playoff picture on the Scoreboard' : 'Open the Scoreboard'}`);
 }
 
+// A league where your lineup doesn't count this week (S64 fix 1, owner's pick): the Lineup tab drops what asks you to
+// work on it (Setup Progress's weekly step, Weekly Matchup Rankings, Optimize, Next lock, This lineup needs you; CSS on
+// #lineupTab.is-resting) and says why in one line. kind: 'bye' | 'out' | false.
+function restLineupTab(kind) {
+    const tab = document.getElementById('lineupTab');
+    const note = document.getElementById('lineupRestNote');
+    if (!tab || !note) return;
+    tab.classList.toggle('is-resting', !!kind);
+    note.hidden = !kind;
+    note.textContent = kind ? `Your lineup doesn\u2019t count this week (${kind === 'bye' ? 'playoff bye' : 'season over'}).${kind === 'bye' ? ' Rankings and Optimize are back next week.' : ''}` : '';
+}
+
 // The Lineup tab's strip: this league's matchup.
 function renderMatchupStrip(m) {
     const el = document.getElementById('lineupMatchupStrip');
@@ -2427,6 +2439,7 @@ function renderMatchupStrip(m) {
     const r = (m.rows || []).find(x => x.league.leagueId === State.activeLeagueId);
     // A playoff bye or a season that's over (S64): the Scoreboard's chip and words, in place of no strip at all.
     const resting = r && r.res.kind === 'nomatch' && r.res.po && (r.res.po.kind === 'bye' || r.res.po.kind === 'out');
+    restLineupTab(resting && r.res.po.kind);
     if (!r || (r.res.kind !== 'h2h' && r.res.kind !== 'guillotine' && !resting)) { el.hidden = true; el.innerHTML = ''; return; }
     const res = r.res;
     const week = `<span class="mls-strip-week">Week ${m.ctx.week}</span>`;

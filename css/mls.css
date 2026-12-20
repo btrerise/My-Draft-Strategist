@@ -2307,6 +2307,15 @@ span.mls-direction-badge { cursor: default; }
 .mls-lineup-weekbar > .mls-matchup-strip { margin-bottom: 0; }
 #lineupPrevWeek { position: absolute; left: 0.7rem; bottom: calc(0.55rem + 1px); display: flex; align-items: center; gap: 0.2rem; width: max-content; margin: 0; padding: 0; line-height: 1.2; }
 .mls-strip-room { display: none; }
+/* S64 fix 1: a playoff bye or season-over league. The note lines up with the strip's text; what asks for work goes. */
+.mls-lineup-rest-note { margin: -0.4rem 0 0.9rem; padding: 0 calc(0.7rem + 1px); font-size: 0.85rem; color: var(--text-muted); }
+.mls-lineup-rest-note[hidden] { display: none; }
+#lineupTab.is-resting #weeklyRankingsCard,
+#lineupTab.is-resting [data-action="optimizeLineup"],
+#lineupTab.is-resting .lineup-lock-countdown,
+#lineupTab.is-resting .lineup-lock-countdown-collapsible,
+#lineupTab.is-resting .lineup-needs-box,
+body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !important; }
 /* Round 8 (owner): the status at the right end of that line, so it reads as the matchup's, not a caption for the link. */
 .has-prev > .mls-matchup-strip > .mls-strip-sub { padding-left: 6rem; text-align: right; }
 /* Each side ("You: …", "Them: …") wraps as a whole where it can, so a right-aligned line doesn't end on a lone word. */

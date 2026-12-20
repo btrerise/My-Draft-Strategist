@@ -161,6 +161,17 @@ test.describe('Playoff weeks on the Lineup tab\'s strip (S64)', () => {
         await expect(el).toBeVisible();
         await expect(el.locator('.mls-po-chip.is-bye')).toHaveText('Bye');
         await expect(el).toContainText('Playoff bye this week');
+        // Fix 1: nothing asks you to work on a lineup that doesn't count; one line says why.
+        await expect(page.locator('#lineupRestNote')).toHaveText(/doesn.t count this week \(playoff bye\)/);
+        for (const sel of ['#weeklyRankingsCard', '[data-action="optimizeLineup"]', '.lineup-needs-box', '.lineup-lock-countdown', '#setupChecklist']) {
+            await expect(page.locator(sel)).toBeHidden();
+        }
+        await expect(page.locator('#copyLineupBtn')).toBeVisible();
+        // Another league's Lineup tab is as before.
+        await strip(page, FIXTURE_LEAGUE_ID);
+        await expect(page.locator('#lineupRestNote')).toBeHidden();
+        await expect(page.locator('[data-action="optimizeLineup"]')).toBeVisible();
+        await expect(page.locator('#weeklyRankingsCard')).toBeVisible();
         await expectClean(page, state);
     });
 
@@ -170,6 +181,8 @@ test.describe('Playoff weeks on the Lineup tab\'s strip (S64)', () => {
         await expect(el).toBeVisible();
         await expect(el.locator('.mls-po-chip.is-out')).toHaveText('Season over');
         await expect(el).toContainText('No more games in this league');
+        await expect(page.locator('#lineupRestNote')).toHaveText(/\(season over\)\.$/);
+        await expect(page.locator('#weeklyRankingsCard')).toBeHidden();
         await expectClean(page, state);
     });
 });
