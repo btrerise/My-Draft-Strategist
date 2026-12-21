@@ -151,6 +151,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F44 | LOG.md | F44 — The Lineup tab's playoff rest follows this week, not the recap week
 - F45 | LOG.md | F45 — Players in games that just kicked off read as Final
 - F46 | LOG.md | F46 — The Simulator leaves out a starter Sleeper lists as Out after he played
+- Runbook pass 2026-12-21 | LOG.md | Runbook pass 2026-12-21: leftovers parked or dropped
 
 ## F23 — The flash when tapping things on phones
 
@@ -2657,3 +2658,15 @@ provisional, not yet on the runbook).
   mismatch).
 - /code-review found: an Out player on 0 mid-game was given the rest of his game (now stays out), and a stale team
   still dropped a played Out starter (nonzero points now count as played). Both fixed, with tests.
+
+## Runbook pass 2026-12-21: leftovers parked or dropped
+
+Runbook pass after week 16 (no code). W10, F44, F45 and F46 archived; Benton's Lineup tab bugs of 2026-12-20 carded as
+F47 (projection opens earlier weeks), F48 (auto-sub choices miss bench players) and F49 (optimizer with nobody ranked),
+first in the runbook's Now step. F35's duplicate renewed league folded into S63.
+
+**Owner's calls (2026-12-21) on the leftovers since 2026-12-19:**
+- Parked in R1 (Later Cards): S64's Final Window in playoff weeks (regular-season wording, no title or semifinal
+  label; next season, needs his input on wording); F45's case of a failed scores feed (a kicked-off team counts as
+  finished); Q1's overtime with no clock (the Simulator treats much of the game as left).
+- Dropped: Q1c's offline nflverse schedule (a fixed table can't see flexed games).
