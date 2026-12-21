@@ -2698,6 +2698,12 @@ The fixture league has nobody ranked, so its strict slots now go by projection: 
 St. Brown start (were Chase, Jefferson, Bowers, Nacua by roster order). Every other PNG identical (pxdiff, main vs
 branch in the same container).
 
+**/code-review (fresh reviewer):** one finding. After a week's games are over (Tuesday), Best Available plans next
+week's lineup with the finished week's projections (`lineupCheckDeps` in `scout/waivers.js`; the projections follow
+`currentNflWeek`), and strict slots now use them too. Not changed here: the Lineup tab's optimizer and FLEX picks have
+used that same week's projections since S12, and Best Available has to agree with the optimizer. Left over: projections
+for next week once this week is over, for the optimizer and Best Available together (asked Benton).
+
 Also on this branch: the runbook pass note of 2026-12-21 above (R1 parking, offline schedule dropped), folded in from
 `claude/project-thread-tdgbhp`, where it sat unmerged.
 
