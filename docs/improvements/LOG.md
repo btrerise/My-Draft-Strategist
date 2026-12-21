@@ -2696,7 +2696,8 @@ one in `tests/unit/lineupIssues.test.mjs` (the suggestion); the projection ones 
 **Screenshots re-taken (CI, `[update screenshots]`):** `desktop/mls-league-lineup.png` and `phone/mls-league-lineup.png`.
 The fixture league has nobody ranked, so its strict slots now go by projection: WR Nacua and Lamb, TE Kittle, FLEX
 St. Brown start (were Chase, Jefferson, Bowers, Nacua by roster order). Every other PNG identical (pxdiff, main vs
-branch in the same container).
+branch in the same container). `tests/mls-roster-counts.spec.mjs`'s IR-slot test relied on roster order to start
+Chase; its healthy IR-slot starter is now Puka Nacua, the fixture's top projected WR.
 
 **/code-review (fresh reviewer):** one finding. After a week's games are over (Tuesday), Best Available plans next
 week's lineup with the finished week's projections (`lineupCheckDeps` in `scout/waivers.js`; the projections follow

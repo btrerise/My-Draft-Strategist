@@ -239,9 +239,10 @@ test.describe('Roster tab position counts', () => {
 
     test('the Lineup tab shows the IR badge too, on bench and starter rows', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
-        // In your IR slot: Jefferson (Out), Kittle (NFL IR) and Chase (healthy). Out and IR players
-        // are never started, so the first two sit on the bench; Chase can still be picked to start
-        // (keeping IR-slot players out of the starters is a later decision, see LOG S9 round 2).
+        // In your IR slot: Jefferson (Out), Kittle (NFL IR) and Nacua (healthy). Out and IR players
+        // are never started, so the first two sit on the bench; Nacua can still be picked to start
+        // (keeping IR-slot players out of the starters is a later decision, see LOG S9 round 2). Nobody is ranked here, so
+        // the WR slots go by projection (F49): Nacua, the fixture's top WR, rather than Chase by roster order.
         const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8'));
         await page.route(/sleeper\.app\/v1\/players\/nfl$/, route => {
             const players = fixture('players-nfl.json');
@@ -251,7 +252,7 @@ test.describe('Roster tab position counts', () => {
         });
         await page.route(/sleeper\.app\/v1\/league\/\d+\/rosters$/, route => {
             const rosters = fixture('league-rosters.json');
-            rosters[0].reserve = ['6794', '4217', '4866'];
+            rosters[0].reserve = ['6794', '4217', '9493'];
             return route.fulfill({ json: rosters });
         });
         await seedMls(page);
@@ -263,16 +264,16 @@ test.describe('Roster tab position counts', () => {
         await expect(slot('Justin Jefferson').locator('.inj-badge')).toHaveText('OUT');
         await expect(bench.locator('.lineup-slot').filter({ hasText: 'George Kittle' }).locator('.ir-slot-badge')).toHaveText('IR');
         await expect(slot('George Kittle').locator('.inj-badge')).toHaveCount(0);
-        // Chase is starting: his row says he's in the IR slot.
-        await expect(bench.locator('.lineup-slot').filter({ hasText: "Ja'Marr Chase" })).toHaveCount(0);
-        await expect(slot("Ja'Marr Chase").locator('.ir-slot-badge')).toHaveText('IR');
+        // Nacua is starting: his row says he's in the IR slot.
+        await expect(bench.locator('.lineup-slot').filter({ hasText: 'Puka Nacua' })).toHaveCount(0);
+        await expect(slot('Puka Nacua').locator('.ir-slot-badge')).toHaveText('IR');
         await expect(page.locator('#lineupTab .ir-slot-badge')).toHaveCount(3);
 
         // Starting him is the app's prompt to activate him (owner's decision, round 6): the box above the
         // lineup says so (improvements S11, round 4), and his badge says what to do. Bench badges keep their wording.
         await expect(page.locator('#lineupTab .lineup-needs-item.is-ir')).toHaveCount(1);
-        await expect(page.locator('#lineupTab .lineup-needs-item.is-ir')).toHaveText("Activate Ja'Marr\u00a0Chase from IR on Sleeper");
-        await slot("Ja'Marr Chase").locator('.ir-slot-badge').click();
+        await expect(page.locator('#lineupTab .lineup-needs-item.is-ir')).toHaveText("Activate Puka\u00a0Nacua from IR on Sleeper");
+        await slot('Puka Nacua').locator('.ir-slot-badge').click();
         await expect(page.locator('.toast-message').filter({ hasText: 'In your IR slot on Sleeper. Move him to your active roster there to start him.' })).toBeVisible();
         await expect(bench.locator('.lineup-slot').filter({ hasText: 'Justin Jefferson' }).locator('.ir-slot-badge')).toHaveAttribute('title', "In your IR slot on Sleeper. A player there can't start until you move him out of it.");
         await expectClean(page, state);
