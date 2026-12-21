@@ -13,6 +13,9 @@
 //      the running, and among those the higher projection wins: position ranks aren't comparable across positions
 //      (a TE24 isn't necessarily better than a WR50, the TE list is just shallower).
 //   3. Else (nobody ranked): the higher projection.
+// A strict slot (QB, RB, WR, TE, K, DEF) takes the best position rank, and with nobody at that position ranked, the
+// higher projection by the same rule as 3 (improvements F49: before, every unranked player tied at 999 and list order
+// won, so a TE projected 3.8 started over one projected 8.7 once a Weekly set stopped short of both).
 // Between projections, a projected player beats one Sleeper doesn't project (or projections aren't loaded); with no
 // projection to tell them apart, the better position rank. Ties keep list order: the first one wins.
 // Before S12 every pair without FLEX ranks went to projections, same position or not, ranked or not.
@@ -39,6 +42,19 @@ function positionLeaders(list) {
     return list.filter(p => byPos.get(p.pos) === p);
 }
 
+// The comparator for "the higher projection": a projected player beats an unprojected one; with no projection to tell
+// them apart, the better position rank. bestBy keeps list order on a tie.
+function byProjection(projOf) {
+    const proj = (p) => { const v = projOf(p); return typeof v === 'number' && Number.isFinite(v) ? v : null; };
+    return (a, b) => {
+        const pa = proj(a), pb = proj(b);
+        if (pa !== null && pb !== null && pa !== pb) return pb - pa;
+        if (pa !== null && pb === null) return -1;
+        if (pa === null && pb !== null) return 1;
+        return (a.posRank ?? UNRANKED) - (b.posRank ?? UNRANKED);
+    };
+}
+
 // candidates: [{ pos, posRank, flexRank, ... }] (999 = unranked). projOf(candidate) -> points, or null when unknown.
 // Returns the candidate who starts, or null for an empty list.
 export function pickFlexStarter(candidates, projOf = () => null) {
@@ -48,18 +64,11 @@ export function pickFlexStarter(candidates, projOf = () => null) {
     if (flexRanked.length > 0) return bestBy(flexRanked, (a, b) => a.flexRank - b.flexRank);
     const posRanked = list.filter(p => isRanked(p.posRank));
     const field = posRanked.length > 0 ? positionLeaders(posRanked) : list;
-    const proj = (p) => { const v = projOf(p); return typeof v === 'number' && Number.isFinite(v) ? v : null; };
-    return bestBy(field, (a, b) => {
-        const pa = proj(a), pb = proj(b);
-        if (pa !== null && pb !== null && pa !== pb) return pb - pa;
-        if (pa !== null && pb === null) return -1;
-        if (pa === null && pb !== null) return 1;
-        return (a.posRank ?? UNRANKED) - (b.posRank ?? UNRANKED);
-    });
+    return bestBy(field, byProjection(projOf));
 }
 
 // The player who starts in one slot, among `candidates` (any positions; the slot's own are picked out here), or null.
-//   Strict slots (QB, RB, WR, TE, K, DEF): the best position rank.
+//   Strict slots (QB, RB, WR, TE, K, DEF): the best position rank; with nobody there ranked, the higher projection.
 //   FLEX, W/T, W/R: pickFlexStarter.
 //   SFLEX: a ranked QB first (the best position rank), else a ranked RB/WR/TE by pickFlexStarter, else anyone it
 //     takes by projection (everyone left is unranked then). Before S12 round 3 SFLEX stayed empty rather than start
@@ -76,5 +85,6 @@ export function pickForSlot(slotType, candidates, projOf = () => null) {
         return flex || pickFlexStarter(list, projOf);
     }
     if (takes.length > 1) return pickFlexStarter(list, projOf);
-    return bestBy(list, byPosRank);
+    const ranked = list.filter(p => isRanked(p.posRank));
+    return ranked.length > 0 ? bestBy(ranked, byPosRank) : bestBy(list, byProjection(projOf));
 }

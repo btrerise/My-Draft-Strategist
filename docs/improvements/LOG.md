@@ -151,6 +151,8 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F44 | LOG.md | F44 — The Lineup tab's playoff rest follows this week, not the recap week
 - F45 | LOG.md | F45 — Players in games that just kicked off read as Final
 - F46 | LOG.md | F46 — The Simulator leaves out a starter Sleeper lists as Out after he played
+- Runbook pass 2026-12-21 | LOG.md | Runbook pass 2026-12-21: leftovers parked or dropped
+- F49 | LOG.md | F49 — With nobody ranked for a slot, the optimizer starts the higher projection
 
 ## F23 — The flash when tapping things on phones
 
@@ -2657,3 +2659,52 @@ provisional, not yet on the runbook).
   mismatch).
 - /code-review found: an Out player on 0 mid-game was given the rest of his game (now stays out), and a stale team
   still dropped a played Out starter (nonzero points now count as played). Both fixed, with tests.
+
+## Runbook pass 2026-12-21: leftovers parked or dropped
+
+Runbook pass after week 16 (no code). W10, F44, F45 and F46 archived; Benton's Lineup tab bugs of 2026-12-20 carded as
+F47 (projection opens earlier weeks), F48 (auto-sub choices miss bench players) and F49 (optimizer with nobody ranked),
+first in the runbook's Now step. F35's duplicate renewed league folded into S63.
+
+**Owner's calls (2026-12-21) on the leftovers since 2026-12-19:**
+- Parked in R1 (Later Cards): S64's Final Window in playoff weeks (regular-season wording, no title or semifinal
+  label; next season, needs his input on wording); F45's case of a failed scores feed (a kicked-off team counts as
+  finished); Q1's overtime with no clock (the Simulator treats much of the game as left).
+- Dropped: Q1c's offline nflverse schedule (a fixed table can't see flexed games).
+
+## F49 — With nobody ranked for a slot, the optimizer starts the higher projection
+
+Owner's report (2026-12-20): "the optimizer lately suggests a lower-projected player over a higher-projected one".
+
+**Cause: single-position slots, not missing projections.** `pickForSlot` (`js/mls/lineup/flexChoice.js`) took a
+strict slot (QB, RB, WR, TE, K, DEF) by position rank alone, so when nobody at that position was ranked every candidate
+tied at 999 and list order won. Reproduced from the owner's backup of 2026-12-20 (Week 15 set still active, Sleeper's
+week 16 half-PPR projections): Legends of the Pocket's TE slot took Elijah Higgins (3.8) over Colston Loveland (8.7)
+and its QB slot an unprojected QB over Justin Herbert (18.0); BB Yang's and Ryan's Team's QB slots had nobody ranked
+too (list order happened to pick the right one). "Lately" fits: the Week 15 set ranks fewer of his deep-roster QBs and
+TEs. Missing projections were ruled out: the optimizer already re-runs once they load (`projectionlessLineups`).
+
+**Fix:** a strict slot takes the best position rank among ranked players; with none ranked, the higher projection, by
+the same comparator FLEX uses (`byProjection`, now shared by `pickFlexStarter` and `pickForSlot`: a projected player
+beats an unprojected one, then list order). The optimizer, the "start X instead?" suggestions (`lineup/issues.js`) and
+Best Available (`scout/waiverScanner.js` `fillLineup`) all call `pickForSlot`, so they agree. Order among ranked
+players unchanged.
+
+**Tests:** three in `tests/unit/flexChoice.test.mjs` (strict slots by projection, ranked still wins, `fillLineup`) and
+one in `tests/unit/lineupIssues.test.mjs` (the suggestion); the projection ones failed on main.
+
+**Screenshots re-taken (CI, `[update screenshots]`):** `desktop/mls-league-lineup.png` and `phone/mls-league-lineup.png`.
+The fixture league has nobody ranked, so its strict slots now go by projection: WR Nacua and Lamb, TE Kittle, FLEX
+St. Brown start (were Chase, Jefferson, Bowers, Nacua by roster order). Every other PNG identical (pxdiff, main vs
+branch in the same container). `tests/mls-roster-counts.spec.mjs`'s IR-slot test relied on roster order to start
+Chase; its healthy IR-slot starter is now Puka Nacua, the fixture's top projected WR.
+
+**/code-review (fresh reviewer):** one finding. After a week's games are over (Tuesday), Best Available plans next
+week's lineup with the finished week's projections (`lineupCheckDeps` in `scout/waivers.js`; the projections follow
+`currentNflWeek`), and strict slots now use them too. Not changed here: the Lineup tab's optimizer and FLEX picks have
+used that same week's projections since S12, and Best Available has to agree with the optimizer. Left over: projections
+for next week once this week is over, for the optimizer and Best Available together (asked Benton).
+
+Also on this branch: the runbook pass note of 2026-12-21 above (R1 parking, offline schedule dropped), folded in from
+`claude/project-thread-tdgbhp`, where it sat unmerged.
+

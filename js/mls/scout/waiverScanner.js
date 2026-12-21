@@ -198,7 +198,7 @@ export function upgradeGap({ faRank, faTier = null, benchRank, benchTier = null,
 
 // --- LINEUP SIMULATION ---
 // Fills a set of starter slots from a candidate pool using the exact same rules as
-// optimizeLineup in js/mls/render/lineup.js (pickForSlot, js/mls/lineup/flexChoice.js: strict slots by posRank,
+// optimizeLineup in js/mls/render/lineup.js (pickForSlot, js/mls/lineup/flexChoice.js: strict slots by posRank, then projection,
 // FLEX-type slots by FLEX rank, then the best-ranked at each position by projection; SFLEX a ranked QB, a ranked
 // RB/WR/TE, then anyone by projection), locked players placed first, unavailable
 // players only as a last resort so no slot is left empty). If the two ever drift apart, this

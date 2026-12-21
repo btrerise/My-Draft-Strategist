@@ -122,6 +122,14 @@ describe('swaps and pickups', () => {
         assert.equal(swapFor(lineupIssues([s('SFLEX1', hurt)], c, [a, b]), hurt), b);
     });
 
+    test('a strict slot with nobody ranked: the higher projection, as the optimizer picks (F49)', () => {
+        const hurt = pl('Hurt TE', 'TE', { inj: 'OUT' });
+        const c = ctx({ projOf: (p) => p.proj ?? null });
+        const low = pl('Higgins', 'TE', { posRank: 999, flexRank: 999, proj: 3.8 });
+        const high = pl('Loveland', 'TE', { posRank: 999, flexRank: 999, proj: 8.7 });
+        assert.equal(swapFor(lineupIssues([s('TE1', hurt)], c, [low, high]), hurt), high);
+    });
+
     test('each bench player is suggested once', () => {
         const a = pl('A', 'WR', { inj: 'D' }), b = pl('B', 'WR', { inj: 'D' });
         const issues = lineupIssues([s('WR1', a), s('WR2', b)], ctx(), [lamb]);
