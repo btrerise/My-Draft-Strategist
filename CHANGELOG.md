@@ -260,6 +260,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The Simulator no longer leaves out a starter who has played.** When Sleeper's player list still had someone as Out
+  after his game (Mike Evans, 15.6 points in week 16), the Simulator dropped him, so that side was short a player and
+  the chance was off (87% where the Dashboard said 50%). Anyone whose game has started now counts at his real points.
+  If a side's points so far still don't match Sleeper's, a line under the chance says so and names who wasn't counted.
 - **Players whose game just kicked off no longer read "Final" on 0 points.** For the first few minutes after a listed
   kickoff, Sleeper's scores can still say the game hasn't started; the Simulator showed those players as Final with
   their 0 points, and the win chances (Simulator, Scoreboard, playoff odds) counted them as done. They now count as

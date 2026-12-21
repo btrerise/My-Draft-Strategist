@@ -20,7 +20,7 @@ describe('exports', () => {
         assert.deepEqual(Object.keys(stats).sort(), [
             'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'PRE_GRACE_MS', 'RANGE_HIGH', 'RANGE_LOW', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
             'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'playChance',
-            'playerRange', 'scoreCDF', 'scoreQuantile', 'scoreShape', 'shareLeftOf', 'standardNormalCDF'
+            'playerRange', 'scoreCDF', 'scoreGap', 'scoreQuantile', 'scoreShape', 'shareLeftOf', 'standardNormalCDF'
         ]);
         assert.equal(MIN_RELIABLE_GAMES, 3);
     });
@@ -403,5 +403,21 @@ describe('canSimulate (players with no game history)', () => {
         assert.equal(p.mean, 15);
         assert.equal(p.stdDev, 6);
         assert.equal(p.usedFallback, true);
+    });
+});
+
+// Bug, Dec 20 2026: a starter left out of the Simulator's side. scoreGap checks a side's points so far against Sleeper's.
+describe('scoreGap', () => {
+    const entry = { players_points: { a: 15.6, b: 20.15, c: 0, d: 0 } };
+    test('agrees when every starter with points is counted', () => {
+        assert.equal(stats.scoreGap([{ id: 'a', actualScore: 15.6 }, { id: 'b', actualScore: 20.15 }, { id: 'c', actualScore: null }], entry, ['a', 'b', 'c', 'd']), null);
+    });
+    test('names a starter left out, or counted without his points', () => {
+        assert.deepEqual(stats.scoreGap([{ id: 'b', actualScore: 20.15 }, { id: 'c', actualScore: null }], entry, ['a', 'b', 'c', 'd']),
+            { sim: 20.15, sleeper: 35.75, missing: [{ id: 'a', points: 15.6 }] });
+        assert.deepEqual(stats.scoreGap([{ id: 'a', actualScore: null }, { id: 'b', actualScore: 20.15 }], entry, ['a', 'b']).missing, [{ id: 'a', points: 15.6 }]);
+    });
+    test('no matchup data: nothing to compare', () => {
+        assert.equal(stats.scoreGap([{ id: 'a', actualScore: null }], {}, ['a']), null);
     });
 });

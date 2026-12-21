@@ -699,6 +699,11 @@ button.close-chip {
     color: #93c5fd !important;
 }
 
+/* The Simulator's points so far don't match Sleeper's for a side (sim/stats.js scoreGap): a warning, like Waiver Insights'. */
+.sim-check-note {
+    color: #fbbf24 !important;
+}
+
 .sim-projection-note {
     color: #86efac !important;
 }

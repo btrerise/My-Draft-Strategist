@@ -1,6 +1,7 @@
 // js/mls/sim/ui.js (lineup/monteCarloUi.js until refactor chunk 3F)
 import { getPlayerVarianceProfile, getBoomBustRates } from './stats.js';
 import { createProgressBar, setProgress } from '../../shared/ui/statusFeedback.js';
+import { escapeHtml } from '../../shared/html.js';
 
 // 1. Initialize the Web Worker.
 // Guarded because this runs at module-import time: a worker that can't be constructed (the
@@ -21,6 +22,7 @@ try {
 let lastTeam1Profiles = [];
 let lastTeam2Profiles = [];
 let lastLineupDiffersFromSleeper = false;
+let lastScoreChecks = [];
 let lastBenchInsights = [];
 let lastWaiverInsights = [];
 let lastWaiverInsightsStatus = null;
@@ -183,7 +185,7 @@ function startProgressAnimation(simOutputDiv) {
  *   getBoomBustRates' tier 2 gate (see sim/stats.js).
  */
 export const runMatchupSimulation = (team1Players, team2Players, options = {}) => {
-    const { lineupDiffersFromSleeper = false, benchInsights = [], waiverInsights = [], waiverInsightsStatus = null, currentWeek = null } = options;
+    const { lineupDiffersFromSleeper = false, scoreChecks = [], benchInsights = [], waiverInsights = [], waiverInsightsStatus = null, currentWeek = null } = options;
     const simOutputDiv = document.getElementById('monte-carlo-results');
 
     if (team1Players.length === 0 || team2Players.length === 0) {
@@ -222,6 +224,7 @@ export const runMatchupSimulation = (team1Players, team2Players, options = {}) =
     lastTeam1Profiles = team1Profiles;
     lastTeam2Profiles = team2Profiles;
     lastLineupDiffersFromSleeper = lineupDiffersFromSleeper;
+    lastScoreChecks = scoreChecks;
     lastBenchInsights = benchInsights;
     lastWaiverInsights = waiverInsights;
     lastWaiverInsightsStatus = waiverInsightsStatus;
@@ -410,6 +413,13 @@ function renderResults(data) {
             ? `<small class="sim-lineup-note">Simulating your proposed lineup from this tool; it differs from what's currently synced to Sleeper.</small>`
             : '';
 
+        // A side whose points so far don't match Sleeper's (sim/stats.js scoreGap): a starter is missing or not seen as
+        // played, so the chance above is off. Names who, with his points on Sleeper.
+        const checkNote = lastScoreChecks.map(c => {
+            const who = c.missing.length ? ` Not counted as played: ${c.missing.map(m => `${escapeHtml(m.name)} (${m.points})`).join(', ')}.` : '';
+            return `<small class="sim-check-note">${c.side}: points so far here are ${c.sim}, Sleeper has ${c.sleeper}, so this chance may be off.${who}</small>`;
+        }).join('');
+
         // Labels live in a legend above the bar rather than inside each colored segment --
         // text inside a segment gets clipped whenever that side's share is small (a heavy
         // favorite reduces the underdog's segment to a sliver too narrow for its own label).
@@ -426,6 +436,7 @@ function renderResults(data) {
                     <span class="bar-opp" style="width: ${team2WinProb}%"></span>
                 </div>
                 <small>${ties} ties in 10,000 simulations</small>
+                ${checkNote}
                 ${playLine}
                 ${actualNote}
                 ${fallbackNote}
