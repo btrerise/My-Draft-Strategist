@@ -150,6 +150,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W10 | LOG.md | W10 — A fresh code review before each pull request (REVIEW.md)
 - F44 | LOG.md | F44 — The Lineup tab's playoff rest follows this week, not the recap week
 - F45 | LOG.md | F45 — Players in games that just kicked off read as Final
+- F46 | LOG.md | F46 — The Simulator leaves out a starter Sleeper lists as Out after he played
 
 ## F23 — The flash when tapping things on phones
 
@@ -2635,3 +2636,20 @@ not yet on the runbook).
 - Test: `tests/unit/statsEngine.test.mjs` (shareLeftOf). No visual change.
 - Leftover: a team with a kickoff time but no feed entry (feed failed, kickoffs from the saved copy) still counts as
   over once kicked off, as before.
+
+## F46 — The Simulator leaves out a starter Sleeper lists as Out after he played
+
+Branch `claude/project-thread-3hhdsg`, 2026-12-20 (owner's report: "May the Receptions Be With You", week 16; id
+provisional, not yet on the runbook).
+
+- Cause: Sleeper's player list still had Mike Evans as Out after he scored 15.6, and the Simulator (sim/matchup.js
+  `toPlayerObjs`) dropped Out/IR/bye players before looking at whether they'd played. The opponent showed 8 starters and
+  126.47 (Sleeper 142.07): 87% to win where the Dashboard, which keeps anyone with a result (winChance.js), said 50%.
+- Fix: a starter whose game has kicked off counts at his real points whatever his listed status; the Out/IR and bye
+  rules apply only before kickoff (the Dashboard's rule).
+- Check: `scoreGap` (sim/stats.js) compares each side's points so far with Sleeper's `players_points` for the same
+  starters (your side only when the Simulator runs Sleeper's lineup). A gap of 0.05 or more shows an amber line under
+  the chance naming the starters with points that weren't counted as played (e.g. a team change the player list hasn't
+  caught up with, so his game isn't seen as started).
+- Tests: `tests/mls-sim-starters.spec.mjs` (Collins listed Out after playing: fails on main; a stale team flagged),
+  `tests/unit/statsEngine.test.mjs` (scoreGap). No screenshot changes (the line only shows on a mismatch).

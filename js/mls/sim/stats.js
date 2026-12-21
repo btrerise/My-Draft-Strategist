@@ -558,3 +558,26 @@ export const getPlayerVarianceProfile = (weeklyScores, options = {}) => {
         isActual: false
     };
 };
+/**
+ * Checks one side of the Simulator against Sleeper (bug, Dec 20 2026: a starter left out made the Simulator's 87% disagree
+ * with the Dashboard's 50%). players: the side's simulated players ({ id, actualScore }); entry: Sleeper's matchup entry
+ * for that roster; starterIds: its starters. Compares the points so far the Simulator counts (each actualScore) with
+ * Sleeper's for the same starters (players_points). Returns null when they agree (to 0.05), else
+ * { sim, sleeper, missing: [{ id, points }] }: the starters with points on Sleeper that the Simulator doesn't count as
+ * played (left out, or his game not seen as started, as with a team change the player list hasn't caught up with).
+ */
+export function scoreGap(players, entry, starterIds) {
+    const pts = (entry && entry.players_points) || {};
+    const round = (n) => Math.round(n * 100) / 100;
+    const sleeper = round((starterIds || []).reduce((sum, id) => sum + (typeof pts[id] === 'number' ? pts[id] : 0), 0));
+    const counted = new Set();
+    const sim = round((players || []).reduce((sum, p) => {
+        if (typeof p.actualScore !== 'number') return sum;
+        counted.add(p.id);
+        return sum + p.actualScore;
+    }, 0));
+    if (Math.abs(sim - sleeper) < 0.05) return null;
+    const missing = (starterIds || []).filter(id => !counted.has(id) && typeof pts[id] === 'number' && pts[id] !== 0)
+        .map(id => ({ id, points: pts[id] }));
+    return { sim, sleeper, missing };
+}

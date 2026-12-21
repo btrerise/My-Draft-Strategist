@@ -4,7 +4,7 @@
 import { getNflState, getSleeperPlayerMap, getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { runMatchupSimulation, clearSimResults, showSimNotice } from './ui.js';
 import { getPlayerWeeklyScoreHistory, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
-import { MIN_RELIABLE_GAMES, canSimulate, getPlayerVarianceProfile, getProbabilityBeats, playChance } from './stats.js';
+import { MIN_RELIABLE_GAMES, canSimulate, getPlayerVarianceProfile, getProbabilityBeats, playChance, scoreGap } from './stats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { State, refreshGameTimes } from '../state.js';
 import { getByeWeek } from '../../shared/data/byes.js';
@@ -225,16 +225,29 @@ export const runMatchupSim = async function() {
             // Doubtful with a projection and a game still to play counts at his small chance instead (Q4b, playChance).
             // Bench and waiver comparisons keep leaving a Doubtful player out: they weigh one player against another, not a lineup's chance.
             const partial = starters && playChance(getShortInjuryStatus(rawPlayer), { projected: getProjectedMean(id), kickedOff: hasKickedOff({ team: rawPlayer.team || '' }) }) < 1;
-            if (isExcludedFromSimulation(rawPlayer) && !partial) { injuryExcludedCount++; return arr; }
-            const byeTeam = rawPlayer.team || (fantasyPosition(rawPlayer) === 'DEF' ? id : null);
-            if (byeTeam && getByeWeek(byeTeam, season) === currentWeek) { byeExcludedCount++; return arr; }
             const playerObj = toPlayerObj(id, matchupEntry);
+            // A player whose game has kicked off counts at his real points, whatever Sleeper's player list still says
+            // about him (bug, Dec 20 2026: Mike Evans listed Out after scoring 15.6 was left off the opponent's side).
+            // The Dashboard's chances already work this way (winChance.js: excluded only while actual is null).
+            const played = playerObj.actualScore !== null;
+            if (!played && isExcludedFromSimulation(rawPlayer) && !partial) { injuryExcludedCount++; return arr; }
+            const byeTeam = rawPlayer.team || (fantasyPosition(rawPlayer) === 'DEF' ? id : null);
+            if (!played && byeTeam && getByeWeek(byeTeam, season) === currentWeek) { byeExcludedCount++; return arr; }
             if (canSimulate(playerObj.weeklyScores, playerObj)) arr.push(playerObj); else excludedCount++;
             return arr;
         }, []);
 
         const team1Players = toPlayerObjs(myStarters, myEntry);
         const team2Players = toPlayerObjs(oppStarters, oppEntry);
+
+        // Each side's points so far against Sleeper's own for the same starters: a starter left out, or one whose
+        // game the player list puts on the wrong team, shows up here as a gap (sim/stats.js scoreGap). Your side only
+        // when the Simulator runs Sleeper's lineup.
+        const nameOf = (id) => { const p = playerMap[id] || {}; return p.first_name ? `${p.first_name} ${p.last_name}` : (p.last_name || id); };
+        const scoreChecks = [
+            ...(lineupDiffersFromSleeper ? [] : [{ side: 'Your team', gap: scoreGap(team1Players, myEntry, myStarters) }]),
+            { side: 'Opponent', gap: scoreGap(team2Players, oppEntry, oppStarters) },
+        ].filter(c => c.gap).map(c => ({ side: c.side, sim: c.gap.sim, sleeper: c.gap.sleeper, missing: c.gap.missing.map(m => ({ name: nameOf(m.id), points: m.points })) }));
 
         const exclusionNotes = [];
         if (excludedCount > 0) exclusionNotes.push(`${excludedCount} with no game history or projection`);
@@ -319,7 +332,7 @@ export const runMatchupSim = async function() {
         // Waiver Insights: the same comparison against available free agents (scout/waiverInsights.js).
         const { waiverInsights, waiverInsightsStatus } = await getWaiverInsights({ team1Players, lockedStarterIds, rosterMap, playerMap, season, currentWeek, scoringKey, getProjectedMean, compareAgainstWeakestStarter });
 
-        runMatchupSimulation(team1Players, team2Players, { lineupDiffersFromSleeper, benchInsights, waiverInsights, waiverInsightsStatus, currentWeek });
+        runMatchupSimulation(team1Players, team2Players, { lineupDiffersFromSleeper, scoreChecks, benchInsights, waiverInsights, waiverInsightsStatus, currentWeek });
     } catch (err) {
         console.error('Matchup simulation failed:', err);
         // A three-way split (the Global Injury Auditor, removed in improvements S11, used the same one):
