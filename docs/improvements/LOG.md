@@ -2691,7 +2691,12 @@ Best Available (`scout/waiverScanner.js` `fillLineup`) all call `pickForSlot`, s
 players unchanged.
 
 **Tests:** three in `tests/unit/flexChoice.test.mjs` (strict slots by projection, ranked still wins, `fillLineup`) and
-one in `tests/unit/lineupIssues.test.mjs` (the suggestion); the projection ones failed on main. No screenshots change.
+one in `tests/unit/lineupIssues.test.mjs` (the suggestion); the projection ones failed on main.
+
+**Screenshots re-taken (CI, `[update screenshots]`):** `desktop/mls-league-lineup.png` and `phone/mls-league-lineup.png`.
+The fixture league has nobody ranked, so its strict slots now go by projection: WR Nacua and Lamb, TE Kittle, FLEX
+St. Brown start (were Chase, Jefferson, Bowers, Nacua by roster order). Every other PNG identical (pxdiff, main vs
+branch in the same container).
 
 Also on this branch: the runbook pass note of 2026-12-21 above (R1 parking, offline schedule dropped), folded in from
 `claude/project-thread-tdgbhp`, where it sat unmerged.
