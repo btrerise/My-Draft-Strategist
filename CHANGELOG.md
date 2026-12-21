@@ -260,6 +260,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Players whose game just kicked off no longer read "Final" on 0 points.** For the first few minutes after a listed
+  kickoff, Sleeper's scores can still say the game hasn't started; the Simulator showed those players as Final with
+  their 0 points, and the win chances (Simulator, Scoreboard, playoff odds) counted them as done. They now count as
+  in progress, with the whole game still to play.
+
 - **Sunday night to Tuesday, the Lineup tab's playoff note follows this week.** Coming off a playoff bye, this week's
   game gets its rankings upload and Optimize back right away instead of on Wednesday, and if last week's loss ended your
   season, the to-dos for this week go away at once.

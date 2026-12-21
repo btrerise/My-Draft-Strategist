@@ -45,7 +45,7 @@ import { playerHeadshotHTML } from '../lineup/headshots.js';
 import { buildRootFor, kickoffOrder, sideOrder, starterIdsOf } from './rootFor.js';
 import { attachPlayerAutocomplete } from '../players.js';
 import { matchupWinChances, remainingProfiles } from '../sim/winChance.js';
-import { playChance } from '../sim/stats.js';
+import { playChance, shareLeftOf } from '../sim/stats.js';
 import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, simulateWindow, twoPlayerTable } from './lastWindow.js';
 import { leagueScoring, sameSwings, windowStatLines } from './optimalLines.js';
 import { RECAP_SCALES, bestBallLineup, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
@@ -343,7 +343,7 @@ function playerInfo(id, entry, ctx) {
         // For the win chance, the Simulator's rule: his points so far once his game has kicked off, plus the rest of
         // his game while it's still being played (shareLeft, sim/stats.js).
         actual: typeof pts === 'number' && kickedOff(ctx, team) ? pts : null,
-        shareLeft: team && ctx.games[team] && ctx.games[team].state === 'in' && typeof ctx.games[team].left === 'number' ? ctx.games[team].left : 0,
+        shareLeft: team ? shareLeftOf(ctx.games[team], ctx.times[team]) : 0,
         projected: typeof proj === 'number' ? proj : null,
     };
 }

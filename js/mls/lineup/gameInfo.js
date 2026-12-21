@@ -10,6 +10,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { turnChevronAcrossRedraw } from '../../shared/ui/chevron.js';
 import { LINEUP_PROJECTION_TTL_MS, LINEUP_STATS_TTL_MS } from '../constants.js';
+import { shareLeftOf } from '../sim/stats.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -161,12 +162,11 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
             || bench.some(p => kickoffFreeze(league, p) === 'in');
     }
 
-    // The share of the team's game still to play while it's under way (the scores feed's quarter and clock), else 0: before
-    // kickoff a player has no actual score to add to, and after the final whistle there's nothing left. For the
-    // Simulator's players mid-game (sim/stats.js, getPlayerVarianceProfile's shareLeft).
+    // The share of the team's game still to play once its kickoff time has passed (sim/stats.js shareLeftOf: the scores
+    // feed's quarter and clock, all of it while the feed hasn't caught up with the kickoff, none after the final whistle).
+    // Only read for a player with an actual score. For the Simulator's players mid-game (getPlayerVarianceProfile's shareLeft).
     export function gameShareLeftFor(team) {
-        const g = team && State.gamesByTeam[team];
-        return g && g.state === 'in' && typeof g.left === 'number' ? g.left : 0;
+        return team ? shareLeftOf(State.gamesByTeam[team], State.gameTimesByTeam[team]) : 0;
     }
 
     // True only when the scores feed says the team's game is over -- unlike hasKickedOff, which is just
