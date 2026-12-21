@@ -191,7 +191,11 @@ export const runMatchupSim = async function() {
             // never the right signal for that question, just a proxy that broke on both ends.
             const actualPts = matchupEntry && matchupEntry.players_points ? matchupEntry.players_points[id] : undefined;
             const playerTeam = p.team || '';
-            const actualScore = (typeof actualPts === 'number' && hasKickedOff({ team: playerTeam })) ? actualPts : null;
+            // The one exception (F46): points that aren't 0 mean he has played, even when the player list's team for
+            // him hasn't kicked off (a team change it hasn't caught up with). His game's state is unknown then, so he
+            // counts as done (shareLeft 0 below).
+            const kickedOff = hasKickedOff({ team: playerTeam });
+            const actualScore = (typeof actualPts === 'number' && (kickedOff || actualPts !== 0)) ? actualPts : null;
             return {
                 id, name, pos: fantasyPosition(p) || '', team: playerTeam, weeklyScores: history[id] || [], currentSeasonScores: currentSeasonOnly[id] || [],
                 isRookie: p.years_exp === 0, projectedMean: getProjectedMean(id),
@@ -201,7 +205,7 @@ export const runMatchupSim = async function() {
                 playP: playChance(getShortInjuryStatus(p), { projected: getProjectedMean(id), kickedOff: hasKickedOff({ team: playerTeam }) }),
                 injStatus: getShortInjuryStatus(p),
                 // His game still under way: his points so far plus the rest of it (sim/stats.js).
-                shareLeft: actualScore !== null ? gameShareLeftFor(playerTeam) : 0,
+                shareLeft: actualScore !== null && kickedOff ? gameShareLeftFor(playerTeam) : 0,
             };
         };
 
@@ -226,10 +230,10 @@ export const runMatchupSim = async function() {
             // Bench and waiver comparisons keep leaving a Doubtful player out: they weigh one player against another, not a lineup's chance.
             const partial = starters && playChance(getShortInjuryStatus(rawPlayer), { projected: getProjectedMean(id), kickedOff: hasKickedOff({ team: rawPlayer.team || '' }) }) < 1;
             const playerObj = toPlayerObj(id, matchupEntry);
-            // A player whose game has kicked off counts at his real points, whatever Sleeper's player list still says
-            // about him (bug, Dec 20 2026: Mike Evans listed Out after scoring 15.6 was left off the opponent's side).
-            // The Dashboard's chances already work this way (winChance.js: excluded only while actual is null).
-            const played = playerObj.actualScore !== null;
+            // A player with points on Sleeper counts at them, whatever Sleeper's player list still says about him (F46:
+            // Mike Evans listed Out after scoring 15.6 was left off the opponent's side). Still 0 after kickoff, an Out
+            // player stays out: he may not be playing, and counting him would add the rest of a game he isn't in.
+            const played = playerObj.actualScore !== null && playerObj.actualScore !== 0;
             if (!played && isExcludedFromSimulation(rawPlayer) && !partial) { injuryExcludedCount++; return arr; }
             const byeTeam = rawPlayer.team || (fantasyPosition(rawPlayer) === 'DEF' ? id : null);
             if (!played && byeTeam && getByeWeek(byeTeam, season) === currentWeek) { byeExcludedCount++; return arr; }

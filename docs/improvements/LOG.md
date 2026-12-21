@@ -2645,11 +2645,15 @@ provisional, not yet on the runbook).
 - Cause: Sleeper's player list still had Mike Evans as Out after he scored 15.6, and the Simulator (sim/matchup.js
   `toPlayerObjs`) dropped Out/IR/bye players before looking at whether they'd played. The opponent showed 8 starters and
   126.47 (Sleeper 142.07): 87% to win where the Dashboard, which keeps anyone with a result (winChance.js), said 50%.
-- Fix: a starter whose game has kicked off counts at his real points whatever his listed status; the Out/IR and bye
-  rules apply only before kickoff (the Dashboard's rule).
+- Fix: a starter with points on Sleeper (not 0) counts at them whatever his listed status, and even when the player
+  list's team for him hasn't kicked off (then as done: shareLeft 0). An Out/IR or bye starter on 0 stays out, before or
+  after kickoff, so an inactive player isn't given the rest of his game.
 - Check: `scoreGap` (sim/stats.js) compares each side's points so far with Sleeper's `players_points` for the same
   starters (your side only when the Simulator runs Sleeper's lineup). A gap of 0.05 or more shows an amber line under
   the chance naming the starters with points that weren't counted as played (e.g. a team change the player list hasn't
   caught up with, so his game isn't seen as started).
-- Tests: `tests/mls-sim-starters.spec.mjs` (Collins listed Out after playing: fails on main; a stale team flagged),
-  `tests/unit/statsEngine.test.mjs` (scoreGap). No screenshot changes (the line only shows on a mismatch).
+- Tests: `tests/mls-sim-starters.spec.mjs` (Out after playing; Out with a stale team; Out on 0 mid-game stays out;
+  the mismatch line), `tests/unit/statsEngine.test.mjs` (scoreGap). No screenshot changes (the line only shows on a
+  mismatch).
+- /code-review found: an Out player on 0 mid-game was given the rest of his game (now stays out), and a stale team
+  still dropped a played Out starter (nonzero points now count as played). Both fixed, with tests.
