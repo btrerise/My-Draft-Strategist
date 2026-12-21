@@ -519,7 +519,7 @@ import { refreshThisWeek } from '../main.js';
         let starters = [];
 
         // Who fills each slot: pickForSlot (lineup/flexChoice.js), the rule the waiver checks and the "start X
-        // instead?" suggestions share (improvements S12). Strict slots by position rank; W/R, W/T and FLEX by
+        // instead?" suggestions share (improvements S12). Strict slots by position rank, then projection with nobody ranked (F49); W/R, W/T and FLEX by
         // pickFlexStarter; SFLEX a ranked QB, else a ranked RB/WR/TE, else anyone by projection (it used to stay
         // empty when nobody left was ranked). Prefers players who are actually available this week per
         // isUnavailableThisWeek(); only falls back to an unavailable player if NO eligible one exists at all, so a

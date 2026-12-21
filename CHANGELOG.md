@@ -260,6 +260,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **With nobody ranked at a position, the higher projection starts.** When your rankings left out every player you
+  have at QB, RB, WR, TE, K or DEF (a Weekly set that stops short, say), the optimizer started whoever came first on
+  your roster, even a backup projected for half the points. It now starts the one Sleeper projects higher, as FLEX
+  already did; a ranked player still starts over an unranked one. Its "start X instead?" suggestions and Best
+  Available follow the same rule.
 - **The Simulator no longer leaves out a starter who has played.** When Sleeper's player list still had someone as Out
   after his game (Mike Evans, 15.6 points in week 16), the Simulator dropped him, so that side was short a player and
   the chance was off (87% where the Dashboard said 50%). Anyone whose game has started now counts at his real points.

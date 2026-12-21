@@ -94,3 +94,29 @@ test('pickForSlot: strict slots by position rank, flex slots by the FLEX rule, S
     assert.equal(name('WRRB'), 'wr4');
     assert.equal(name('SFLEX'), 'qb12'); // a ranked QB first
 });
+
+// F49 (owner, 2026-12-20): with nobody ranked at a strict slot's position, every candidate tied at 999 and list order
+// won, so in Legends of the Pocket (Week 15 set, no TE ranked) Elijah Higgins (3.8) started over Colston Loveland (8.7).
+test('pickForSlot: a strict slot with nobody ranked takes the higher projection', () => {
+    const list = [P('Higgins', 'TE', 999, 999, 3.8), P('Engram', 'TE', 999, 999, 4.1), P('Loveland', 'TE', 999, 999, 8.7)];
+    assert.equal((pickForSlot('TE', list, projOf) || {}).name, 'Loveland');
+    // Every strict slot, K and DEF included.
+    ['QB', 'RB', 'WR', 'K', 'DEF'].forEach(pos => {
+        const two = [P('low', pos, 999, 999, 2), P('high', pos, 999, 999, 9)];
+        assert.equal((pickForSlot(pos, two, projOf) || {}).name, 'high', pos);
+    });
+    // A projected player beats an unprojected one; with no projections at all, list order.
+    assert.equal((pickForSlot('QB', [P('Maye', 'QB', 999, 999, null), P('Herbert', 'QB', 999, 999, 18)], projOf) || {}).name, 'Herbert');
+    assert.equal((pickForSlot('TE', [P('A', 'TE'), P('B', 'TE')], projOf) || {}).name, 'A');
+});
+
+test('pickForSlot: a strict slot still takes a ranked player over an unranked one, whatever the projections', () => {
+    assert.equal((pickForSlot('TE', [P('Kincaid', 'TE', 30, 999, 2), P('Loveland', 'TE', 999, 999, 9)], projOf) || {}).name, 'Kincaid');
+    assert.equal((pickForSlot('WR', [P('wr40', 'WR', 40, 999, 20), P('wr12', 'WR', 12, 999, 3)], projOf) || {}).name, 'wr12');
+});
+
+test('fillLineup (Best Available) fills a strict slot with nobody ranked by projection, as the optimizer does', () => {
+    const c = (id, pos, proj) => ({ id, pos, posRank: 999, flexRank: 999, isLocked: false, unavailable: false, proj });
+    const { starters } = fillLineup(['TE', 'DEF'], [c('higgins', 'TE', 3.8), c('loveland', 'TE', 8.7), c('dal', 'DEF', 4), c('pit', 'DEF', 7)]);
+    assert.deepEqual(starters.map(s => s.player.id), ['loveland', 'pit']);
+});
