@@ -54,9 +54,9 @@ import { addTradeNames, addTradePick, clearTradeSide, removeTradeNames, removeTr
 import { rememberFairChange, setFairBasis, takeFairUndo } from './trade/fairSection.js';
 import './render/rookies.js';
 import { loadRosterTab, setRosterPosFilter, setRosterSort } from './render/roster.js';
-import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
+import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, ensureLineupForThisWeek, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
 import { openLineupDetails, openPointsSheet } from './render/lineupDetails.js';
-import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, openLeagueLineup, optimizeAllLineups, renderSyncLogs, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
+import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, openLeagueLineup, optimizeAllLineups, redrawForNewWeek, renderSyncLogs, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
 import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert, setStarterAlertLead, toggleStaleRankingsAlert, toggleStarterAlerts } from './lineup/starterAlert.js';
 import { nextResult } from './leagues/manualRecord.js';
 import { renderManualResults, resultNow, setManualPlayoffStart, setManualResult } from './leagues/manualResults.js';
@@ -91,7 +91,7 @@ import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 // out of mls.js order. main.js is the entry module, so it is always mid-evaluation while the
 // others evaluate, and importing from it never triggers an evaluation.
 export { activeOwnRankings, activePowerRankings, activeSeasonRankings, getLeagueSeasonRankings, leagueQbMarketPricing };
-export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, lookupSimPlayer, markActiveLeagueCard, onScoutTabShown, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, refreshTopAvailable, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, reoptimizeProjectionlessLeagues, runMarketDisconnectAnalysis, runScout, showTab, switchActiveLeague, updateMarketMetaDisplay };
+export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, ensureLineupForThisWeek, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, lookupSimPlayer, markActiveLeagueCard, onScoutTabShown, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, refreshTopAvailable, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, redrawForNewWeek, reoptimizeProjectionlessLeagues, runMarketDisconnectAnalysis, runScout, showTab, switchActiveLeague, updateMarketMetaDisplay };
 // For the Playwright tests, which import this module (`import('/js/mls/main.js')` in the page returns
 // this same instance) instead of reading the functions off window.
 export { confirmRankingsPreview, createManualLeague, leaveLineupWeek, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, stepScoreboardWeek, openRankingSetLeagues, setWaiverCompare, setWaiverMode, setWaiverPos, setWaiverScope, toggleDrawer };

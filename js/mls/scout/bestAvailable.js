@@ -90,7 +90,7 @@ import { isFullyMappedLeague } from './allLeaguesSearch.js';
 import { isDraftPickName } from '../trade/valueCurve.js';
 import { applyDefaultFolds, showTab, switchActiveLeague } from '../main.js';
 import { DISMISS_ICON, UPGRADE_ICON } from '../badges.js';
-import { ensureLineupProjections, FOLD_CHEVRON } from '../lineup/gameInfo.js';
+import { ensureLineupProjections, FOLD_CHEVRON, projectionsMissing } from '../lineup/gameInfo.js';
 import { isWeekOver, nextWeeklyRun, shortWhen, waiverStatus } from './waiverStatus.js';
 import { recentDropsFor } from './recentDrops.js';
 import { faabBidHTML, waiverChipHTML } from './waivers.js';
@@ -421,6 +421,8 @@ import { applyFaabSettingsToUI, faabBidsOn, updateFaabStatus } from './faabSetti
         const parts = [];
         if (ranked > 0) parts.push(upgrades > 0 ? `Upgrades in ${upgrades} of ${plural(ranked, 'league')}` : `No upgrades in your ${plural(ranked, 'league')}`);
         if (unranked > 0) parts.push(`${plural(unranked, 'league')} without rankings`);
+        // Weekly compares with your lineup, which reads this week's projections (improvements F50).
+        if (analyses.some(a => a.lineupMode) && projectionsMissing()) parts.push(`Week ${State.currentNflWeek} projections aren't in yet`);
         return parts.join(' · ');
     }
 

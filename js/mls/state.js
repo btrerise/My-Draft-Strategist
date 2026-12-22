@@ -5,7 +5,7 @@
 import { getNflState } from '../shared/api/sleeper.js';
 // readJSON is js/boot.js's window.readJSON (boot.js is a plain script, so it can't be imported).
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
-import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup } from './main.js';
+import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup, redrawForNewWeek } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { showToast } from '../shared/ui/toast.js';
 import { fetchSleeperScores } from './scores.js';
@@ -152,6 +152,8 @@ import { noteEarlyKickoffs, noteEarlyWeek } from './lineup/earlyGames.js';
         // data is { playerId: { pts_ppr, ... } } or null if never fetched; week guards against a
         // stale week's numbers being shown after currentNflWeek moves on.
         lineupProjections: { week: null, data: null, fetchedAt: 0 },
+        // Not persisted -- the week whose projections last failed to load (projectionsMissing, lineup/gameInfo.js; F50).
+        projectionsFailedWeek: null,
         // Not persisted -- leagueIds whose lineup optimizeLineup computed this session before
         // lineupProjections had loaded, i.e. without the FLEX projection fallback (see
         // pickFlexStarter). refreshLineupStats re-optimizes such a league once projections
@@ -282,12 +284,20 @@ export function applyLineupSettingsToUI() {
 
     // `answer`: a state answer the caller already has (weekWatch.js, F24), so Sleeper isn't asked twice.
     export function refreshCurrentNflWeek(answer = null) {
-        (answer && typeof answer.week === 'number' ? Promise.resolve(answer) : getNflState())
+        return (answer && typeof answer.week === 'number' ? Promise.resolve(answer) : getNflState())
             .then(data => {
                 if (data && typeof data.week === 'number') {
                     State.currentNflWeek = data.week;
                     State.recapNflWeek = recapWeekOf(data);
                     State.currentNflSeason = data.league_season || data.season || null;
+                    // Last week's kickoffs and results would hold everyone in place when lineups are rebuilt for the new
+                    // week (F50); this week's come from refreshGameTimes below.
+                    // (Saved ones from the last visit too, F29.)
+                    const oldSaved = State.savedKickoffsWeek != null && State.savedKickoffsWeek !== State.currentNflWeek;
+                    if (oldSaved || (State.gameTimesFetchedForWeek != null && State.gameTimesFetchedForWeek !== State.currentNflWeek)) {
+                        State.gameTimesByTeam = {};
+                        State.gamesByTeam = {};
+                    }
                     // A new NFL week clears last week's manual locks (improvements S11, round 5).
                     clearLocksForNewWeek(State.currentNflSeason, State.currentNflWeek);
                     // The Roster or Lineup tab may already be showing (opened from the URL hash, or
@@ -307,9 +317,8 @@ export function applyLineupSettingsToUI() {
                     // Dashboard draws, so Best available's Free agent / Waivers chips are usually there with its first
                     // lines (with 20 leagues they arrived 1 to 3 s after them). Cached for the visit; errors stay quiet.
                     recentDropsFor(State.leagues, State.currentNflWeek);
-                    // Kickoff times saved for another week (F29) are dropped: this week's come from Sleeper's scores below.
-                    if (State.savedKickoffsWeek != null && State.savedKickoffsWeek !== State.currentNflWeek) {
-                        State.gameTimesByTeam = {};
+                    // Kickoff times saved for another week were dropped above: the cards drawn from them are drawn again.
+                    if (oldSaved) {
                         State.savedKickoffsWeek = null;
                         if (activeTab && activeTab.id === 'setupTab') renderLeagueCards();
                     }
@@ -317,6 +326,8 @@ export function applyLineupSettingsToUI() {
                     // which week we're on -- chain it here rather than firing both requests
                     // independently at page load.
                     refreshGameTimes();
+                    // The Dashboard's cards read the saved lineups: rebuilt for the new week once its projections are in (F50).
+                    if (activeTab && activeTab.id === 'setupTab') redrawForNewWeek();
                     // Early Games follows the NFL week: last week's teams clear (improvements S50).
                     noteEarlyWeek();
                 }
