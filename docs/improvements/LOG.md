@@ -166,6 +166,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F52 | LOG.md | F52 — Your playoff picture: how your round went once its games are Final
 - W9 | LOG.md | W9 — Security headers for the site (_headers)
 - F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
+- F53 | LOG.md | F53 — The player-photo test that failed now and then
 
 ## F23 — The flash when tapping things on phones
 
@@ -3106,3 +3107,24 @@ link them, so his Gridiron league is "For 5th", not "Season over" (`afterLoss`; 
 - Leagues where you missed the playoffs have no chip until Sleeper settles their consolation bracket.
 - Seven teams: one round 1 loser skips a week before the 5th-place game, and the app can't tell which until Sleeper does.
 - A tie stays unknown, and an opponent's auto-subs aren't public (both as in F52).
+
+## F53 — The player-photo test that failed now and then
+
+From F52's full run. No visible effect; tests only, so no `CACHE_NAME` bump.
+
+**Which test.** `tests/mls-headshots.spec.mjs`, "a loaded photo hides the initials; a missing one shows them": 6 of 80 runs
+failed on main with 8 workers on 4 cores (`--repeat-each=40`), both screen sizes, always at Chase's "still loading" photo.
+
+**Cause.** The test failed every photo but Josh Allen's. Since H1a, eight failed photos with none loaded count as a block and
+the rest are taken out. Under load the eight could fail before Allen's loaded, and Chase's held photo went with them. The app
+did what H1a chose. With Allen's photo delayed by 1 s, the old test failed 6 of 6 and the fixed one passed 6 of 6.
+
+**Fix.** Everyone else's photo now loads; only Jefferson's and Chase's fail. `--repeat-each=50` under the same load: 100 of
+100 passed.
+
+**/code-review:** no findings; `REVIEW.md` checked by hand, since the reviewer ran without it. Full suite: only `visual.spec.mjs`'s
+cloud-session message.
+
+**Left over.** `tests/headshot-block.spec.mjs` hit the 30 s limit in 10 of 100 runs with 8 workers on 4 cores, always while
+scrolling photos into view one by one (`seeAll`), never at a check. No failures in 178 runs of the three headshot specs with the default 2 workers.
+Its slowest test takes 13 to 18 s with 4 workers. If it ever times out on CI, make `seeAll` quicker.
