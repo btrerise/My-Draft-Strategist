@@ -13,7 +13,7 @@ import './sim/stats.js';
 import './constants.js';
 import { State, redoLineupChange, undoLineupChange, updateLineupSetting } from './state.js';
 import { getActiveLeague } from './helpers.js';
-import { navigateFromDrawer, showTab, toggleDrawer, updateDrawerActiveState } from './nav.js';
+import { navigateFromDrawer, rememberScoreboardSpot, showTab, toggleDrawer, updateDrawerActiveState } from './nav.js';
 import { focusBadgeLegend, focusGuideSection, openBadgeLegendSheet } from './legend.js';
 import { exportMlsSettings, factoryReset, importMlsSettings } from './backup.js';
 import { goToSetupStep, onload } from './init.js';
@@ -162,7 +162,7 @@ const clickActions = {
     optimizeAllLineups() { optimizeAllLineups(this); },
     // The "lineups need you" to-dos (improvements S11): the strip under those two buttons and each league card's.
     // A past week's tile (improvements S41) carries its week: the Lineup tab opens on that week, read-only.
-    openLeagueLineup() { openLeagueLineup(this.dataset.leagueId, this.dataset.week ? Number(this.dataset.week) : null); },
+    openLeagueLineup() { rememberScoreboardSpot(this); openLeagueLineup(this.dataset.leagueId, this.dataset.week ? Number(this.dataset.week) : null); },
     // The Lineup tab's week (week/pastLineup.js, improvements S41)
     stepLineupWeek() { stepLineupWeek(Number(this.dataset.step)); },
     lineupThisWeek() { lineupThisWeek(); },

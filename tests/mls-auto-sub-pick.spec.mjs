@@ -184,6 +184,21 @@ test.describe('Auto-subs you name', () => {
         await expectClean(page, state);
     });
 
+    test('a past week\'s lineup never shows the tip; this week\'s still does afterwards (F36)', async ({ page }) => {
+        const state = await setup(page);
+        await card(page).locator('.mls-week-step[data-step="-1"]').click();
+        await card(page).locator(`.mls-week-tile-btn[data-league-id="${FIXTURE_LEAGUE2_ID}"][data-week="1"]`).click();
+        await expect(page.locator('#lineupPastWeek .mls-week-title')).toHaveText('Week 1 · final');
+        await expect(page.locator('#lineupPastWeek .mls-past-row').first()).toBeVisible();
+        await page.waitForTimeout(500);
+        await expect(toast(page)).toHaveCount(0);
+        expect(await page.evaluate(() => localStorage.getItem('mls_auto_sub_tip_shown'))).toBeNull();
+        await showTab(page, 'scoreboard');
+        await showTab(page, 'lineup');
+        await expect(toast(page)).toContainText('If you set an auto-sub for him in Sleeper');
+        await expectClean(page, state);
+    });
+
     test('a league without auto-subs: no Auto-sub part, no tip', async ({ page }) => {
         const state = await setup(page);
         await lineupOf(page, 'Fixture League');

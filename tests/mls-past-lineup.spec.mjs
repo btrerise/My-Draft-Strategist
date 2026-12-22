@@ -185,6 +185,41 @@ test.describe('The Lineup tab for a past week', () => {
         await expectClean(page, state);
     });
 
+    test('back from a lineup, the Scoreboard is at the league you tapped; from another tab, at the top (F36)', async ({ page }) => {
+        const { state } = await setup(page);
+        await page.setViewportSize({ width: page.viewportSize().width, height: 420 }); // short, so two leagues scroll
+        await showTab(page, 'scoreboard');
+        const tile = (week) => page.locator(`#thisWeekCard .mls-week-tile-btn[data-league-id="${FIXTURE_LEAGUE2_ID}"]${week ? `[data-week="${week}"]` : ':not([data-week])'}`);
+        const topOf = async (loc) => Math.round((await loc.boundingBox()).y);
+        const goTo = (loc) => loc.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 150));
+        // A past week, by the tab bar.
+        await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
+        await expect(tile(1)).toBeVisible();
+        await goTo(tile(1));
+        await expect.poll(() => topOf(tile(1))).toBe(150);
+        await tile(1).click();
+        await expect(pastCard(page)).toBeVisible();
+        await showTab(page, 'scoreboard');
+        await expect.poll(async () => Math.abs(await topOf(tile(1)) - 150)).toBeLessThanOrEqual(2);
+        // This week, by the browser's Back.
+        await page.locator('#thisWeekCard .mls-week-back').click();
+        await expect(tile()).toBeVisible();
+        await goTo(tile());
+        await expect.poll(() => topOf(tile())).toBe(150);
+        await tile().click();
+        await expect(page.locator('#lineupTab')).toHaveClass(/\bactive\b/);
+        await page.goBack();
+        await expect(page.locator('#scoreboardTab')).toHaveClass(/\bactive\b/);
+        await expect.poll(async () => Math.abs(await topOf(tile()) - 150)).toBeLessThanOrEqual(2);
+        // By way of another tab: the top, as before.
+        await tile().click();
+        await expect(page.locator('#lineupTab')).toHaveClass(/\bactive\b/);
+        await showTab(page, 'roster');
+        await showTab(page, 'scoreboard');
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+        await expectClean(page, state);
+    });
+
     test('"Last week" in the strip\'s corner steps back a week and › forward; ‹ stops at week 1; leaving the tab returns to this week', async ({ page }) => {
         const { state, asked } = await setup(page);
         await showTab(page, 'lineup');

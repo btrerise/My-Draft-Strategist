@@ -150,6 +150,8 @@ export function lineupPointsHTML(p, pointsHtml) {
 // Once ever (F32): the first time the Lineup tab shows one of your Sleeper starters the sheets can name an auto-sub for,
 // with none named yet, a toast says where (his details on a phone, his points otherwise). Called after the Lineup tab draws its rows.
 export function maybeAutoSubTip() {
+    // Not over a past week's read-only lineup (F36): this week's rows, which the tip is about, are hidden behind it.
+    if (document.getElementById('lineupTab')?.classList.contains('is-past-week')) return;
     try { if (localStorage.getItem(KEYS.mls.autoSubTipShown) === '1') return; } catch (e) { return; }
     const btns = [...document.querySelectorAll('#lineupTab .mls-pts-btn[data-action="openStatSheet"]')];
     for (const btn of btns) {
@@ -686,6 +688,7 @@ let cachedPlayerMap = null;
 const seasonView = createSeasonView({
     leagues: () => (State.leagues || []).filter(l => isSleeperLeague(l) && l.rosterId),
     week: () => State.recapNflWeek ?? State.currentNflWeek,
+    shownWeek: () => weekCtx().week, // the week its own button opens: the one chosen with the arrows, if any (F36)
     liveWeek: () => State.currentNflWeek ?? 0,
     // The recap week is over: a week Sleeper has moved on from, or the live week with every game Final.
     weekFinal: () => {

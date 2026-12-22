@@ -2997,13 +2997,16 @@ S41's leftover: a past week's tile opened that league's Lineup tab, and coming b
 new NFL week, returns the Scoreboard to this week. The Guide's Scoreboard line says so.
 
 **Benton's decision (2026-12-22).** Kept while going to the Lineup tab and back, not until a reload (the card's suggestion):
-a page left open on a phone shouldn't open on an old week on game day.
+a page left open on a phone shouldn't open on an old week on game day. From the user pass he took all three fixes: coming back
+lands on the league you tapped, not the top; the first view button names the week on screen ("Week 14"), not always this
+week; and F32's one-time auto-sub tip no longer covers a past week's read-only lineup (an older bug; it waits for this week's).
 
 **Where.** `js/mls/week/thisWeek.js`: `leaveScoreboardWeek({ keepWeek })`, called by `nav.js`. The chosen week can now be set
 while the Lineup tab shows, so `weekCtx` uses it only on the Scoreboard (otherwise the Lineup tab would load the past week),
-and only in the NFL week it was picked in (`chosenDuring`). No storage key.
+and only in the NFL week it was picked in (`chosenDuring`). `nav.js`: `rememberScoreboardSpot` (the tapped button and where
+it was on screen) and `applyTab`. `seasonView.js`: `host.shownWeek`. No storage key.
 
-**Tests.** Two in `tests/mls-past-lineup.spec.mjs` (the first failed on main).
+**Tests.** Three in `tests/mls-past-lineup.spec.mjs`, one in `mls-auto-sub-pick`, a step in `mls-season-recap`; each fix's failed first.
 
 **Screenshots to re-take at PR time.** The Guide's Scoreboard line is longer, so the `mls-league-guide-part*` shots may move;
 compare with main first.

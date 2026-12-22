@@ -152,6 +152,23 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
             : (item.el && item.el.isConnected ? item.el : null);
     }
 
+    // The league you tapped on the Scoreboard to open its lineup (F36, the owner's choice): coming straight back from the
+    // Lineup tab puts it where it was on screen, so going through several leagues doesn't start from the top each time.
+    // Called before the lineup opens (main.js), as switching the league can redraw the card.
+    let scoreboardSpot = null;
+    export function rememberScoreboardSpot(btn) {
+        const kind = [...btn.classList].find(c => c.startsWith('mls-')); // its tile, Biggest win, a Final Window card…
+        scoreboardSpot = btn.closest('#thisWeekCard') && kind
+            ? { kind, leagueId: btn.dataset.leagueId, week: btn.dataset.week, top: pageTop(btn) - window.scrollY } : null;
+    }
+    function scoreboardSpotY() {
+        if (!scoreboardSpot) return 0;
+        const { kind, leagueId, week, top } = scoreboardSpot;
+        const el = [...document.querySelectorAll(`#thisWeekCard .${kind}[data-league-id="${CSS.escape(leagueId)}"]`)]
+            .find(b => b.dataset.week === week && b.offsetHeight > 0);
+        return el ? pageTop(el) - top : 0;
+    }
+
     function applyTab(tabId, skipHistory) {
         const fromTab = document.querySelector('.tab-content.active')?.id;
         if (fromTab === 'setupTab' && tabId !== 'setup') dashboardSpot = { y: window.scrollY, item: window.scrollY > 0 ? dashboardTopItem() : null, leagueId: State.activeLeagueId };
@@ -198,7 +215,8 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
             const item = dashboardSpot.item && dashboardItemNow(dashboardSpot.item);
             window.scrollTo(0, item ? pageTop(item) - dashboardSpot.item.top : dashboardSpot.y);
             if (dashboardSpot.leagueId !== State.activeLeagueId) revealActiveLeagueCard();
-        } else window.scrollTo(0, 0);
+        } else window.scrollTo(0, tabId === 'scoreboard' ? scoreboardSpotY() : 0);
+        if (tabId !== 'lineup') scoreboardSpot = null; // used, or another tab was opened
         // An address that names a Guide section (#guide-trade-analyzer, improvements G1) lands on it.
         if (tabId === 'guide') revealGuideHash();
 
