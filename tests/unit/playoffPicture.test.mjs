@@ -55,6 +55,72 @@ test('from round 1 on, the bracket: rounds, places, the title', () => {
     assert.equal(at(3, noPlaces).roundName, 'Quarterfinal');
 });
 
+// F52: Sleeper writes a round's winners hours after its last game. Until then, your result from the final scores.
+const SETTLED = (r) => DONE.map(g => (g.r < r ? g : { ...g, w: null, l: null, ...(g.r > r ? { t1: g.t1_from ? null : g.t1, t2: g.t2_from ? null : g.t2 } : {}) }));
+const won = (opponent, week) => ({ results: { [week]: { mine: 120.5, theirs: 100, opponent } }, overThrough: week });
+const lost = (opponent, week) => ({ results: { [week]: { mine: 100, theirs: 100.02, opponent } }, overThrough: week });
+
+test('round 1 Final, no winners from Sleeper yet: won, out or on to a place game; nobody named next', () => {
+    const w = at(6, BEFORE, won(11, 15));
+    assert.deepEqual(pick(w), { seed: 4, kind: 'title', label: 'Semifinal', opponent: null, opponentSeed: null, weeks: [16] });
+    assert.equal(w.won, 'Quarterfinal');
+    const l = at(11, BEFORE, lost(6, 15));
+    assert.deepEqual(pick(l), { seed: 5, kind: 'place', label: 'For 5th', opponent: null, opponentSeed: null, weeks: [16] });
+    assert.equal(l.roundName, 'Quarterfinal');
+    const noPlaces = BEFORE.filter(g => !g.p || g.p === 1);
+    assert.deepEqual(pick(at(11, noPlaces, lost(6, 15))), { seed: 5, kind: 'out', label: 'Out' });
+    // A first-round bye: the semifinal is next.
+    assert.deepEqual(pick(at(7, BEFORE, { overThrough: 15 })), { seed: 1, kind: 'title', label: 'Semifinal', opponent: null, opponentSeed: null, weeks: [16] });
+    assert.equal(at(7, BEFORE, { overThrough: 14 }).kind, 'bye');
+    assert.equal(pictureHeadline([w, l]), 'Alive in 1 of 2 playoff leagues');
+});
+
+test('the semifinal, the final and the place games Final before Sleeper has them', () => {
+    const semis = SETTLED(2), finals = SETTLED(3);
+    const s = at(6, semis, won(7, 16));
+    assert.deepEqual([s.won, s.label, s.opponent, s.weeks], ['Semifinal', 'Final', null, [17]]);
+    assert.deepEqual(pick(at(7, semis, lost(6, 16))), { seed: 1, kind: 'place', label: 'For 3rd', opponent: null, opponentSeed: null, weeks: [17] });
+    assert.deepEqual(pick(at(11, semis, won(3, 16))), { seed: 5, kind: 'place', label: '5th place' });
+    assert.deepEqual(pick(at(3, semis, lost(11, 16))), { seed: 3, kind: 'place', label: '6th place' });
+    assert.deepEqual(pick(at(2, finals, won(6, 17))), { seed: 6, kind: 'champion', label: 'Champion' });
+    assert.deepEqual(pick(at(6, finals, lost(2, 17))), { seed: 4, kind: 'place', label: '2nd place' });
+    assert.deepEqual(pick(at(7, finals, won(8, 17))), { seed: 1, kind: 'place', label: '3rd place' });
+});
+
+test('once Sleeper has the round, its bracket wins over the scores', () => {
+    assert.equal(at(2, DONE, lost(6, 17)).kind, 'champion');
+    assert.equal(at(3, SETTLED(2), won(2, 15)).label, 'For 5th');
+});
+
+test('a tie is left to Sleeper; scores that are missing, or against another team, change nothing', () => {
+    const t = at(6, BEFORE, { results: { 15: { mine: 110.1, theirs: 110.1, opponent: 11 } }, overThrough: 15 });
+    assert.deepEqual([t.tied, t.label, t.opponent, t.opponentSeed], [true, 'Quarterfinal', 11, 5]);
+    const before = at(6, BEFORE);
+    assert.deepEqual(at(6, BEFORE, { results: {}, overThrough: 15 }), before);
+    assert.deepEqual(at(6, BEFORE, won(3, 15)), before);
+    assert.deepEqual(at(6, BEFORE, { results: { 15: { mine: 0, theirs: 0, opponent: 11 } }, overThrough: 15 }), before);
+    assert.equal(at(6, null, won(11, 15)).label, 'Quarterfinal'); // the bracket didn't load
+});
+
+test('a two-week round: its result only once both weeks are over, from their sum', () => {
+    const settings = { ...SETTINGS, playoff_round_type: 2 };
+    const one = { 15: { mine: 150, theirs: 100, opponent: 11 } };
+    assert.equal(at(6, BEFORE, { settings, results: one, overThrough: 15 }).won, undefined);
+    assert.equal(at(7, BEFORE, { settings, overThrough: 15 }).kind, 'bye');
+    const r = at(6, BEFORE, { settings, results: { ...one, 16: { mine: 80, theirs: 129.9, opponent: 11 } }, overThrough: 16 });
+    assert.deepEqual([r.won, r.weeks], ['Quarterfinal', [17, 18]]);
+});
+
+test('a league that re-seeds has no links in its bracket: the 5th-place game still, never an opponent', () => {
+    const bare = BEFORE.map(({ t1_from, t2_from, ...g }) => (g.r === 2 && !g.p ? g : { ...g, ...(g.r > 1 ? { t1: null, t2: null } : {}) }));
+    assert.equal(at(6, bare, won(11, 15)).opponent, null);
+    assert.equal(at(11, bare, lost(6, 15)).label, 'For 5th');
+    // Seven teams (his Gridiron league): round 2 has a losers' game Sleeper doesn't mark, so it's just Out.
+    const seven = [{ m: 1, r: 1, t1: 6, t2: 11, w: null }, { m: 2, r: 1, t1: 2, t2: 3, w: null }, { m: 3, r: 1, t1: 4, t2: 5, w: null },
+        { m: 4, r: 2, t1: 7, t2: null }, { m: 5, r: 2, t1: null, t2: null }, { m: 6, r: 2, t1: null, t2: null }, { p: 1, m: 7, r: 3 }, { p: 3, m: 8, r: 3 }, { p: 5, m: 9, r: 3 }];
+    assert.deepEqual([at(11, seven, lost(6, 15)).label, at(11, seven, lost(6, 15)).roundName], ['Out', 'Quarterfinal']);
+});
+
 test('no playoffs, a guillotine league or your roster missing: null', () => {
     assert.equal(pictureFor({ settings: { ...SETTINGS, playoff_teams: 0 }, rosters: rosters(RECORDS), rosterId: 3 }), null);
     assert.equal(pictureFor({ settings: { ...SETTINGS, type: 3 }, rosters: rosters(RECORDS), rosterId: 3 }), null);

@@ -162,6 +162,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F50 | LOG.md | F50 — After Monday night, an open page plans next week
 - F39 | LOG.md | F39 — A backup restore finishes or changes nothing, and writes only the app's own keys
 - F42 | LOG.md | F42 — Slot boxes, the scrollbar jump and four small gaps
+- F52 | LOG.md | F52 — Your playoff picture: how your round went once its games are Final
 
 ## F23 — The flash when tapping things on phones
 
@@ -2987,3 +2988,27 @@ step stayed ticked after its set was deleted.
 
 **Screenshots to re-take at PR time** (15, compared with main in one container): `mds-empty-setup`, `mls-empty-setup` (slot
 boxes), `mls-league-lineup`, `mls-league-roster` (New Set Name), desktop and phone; phone `tscore-*` (7, the fade).
+
+## F52 — Your playoff picture: how your round went once its games are Final
+
+**Benton's report (2026-12-21):** the picture still showed the Quarterfinal after Monday night. Sleeper fills in a round's
+winners late: at 9:20 AM Phoenix on Tuesday, Dec 22, all 18 of his brackets still had none for week 15. **His call:** the
+lighter version, your own result only; the next opponent stays "to be decided" until Sleeper names one (some leagues re-seed).
+
+- `week/playoffPicture.js`: `undecidedGame` (your next bracket game with no winner) and `resultFrom` (its final scores,
+  summed over a two-week round, only when Sleeper paired you with the bracket's opponent). A result is worded as the bracket's
+  will be: "won the Quarterfinal; opponent to be decided, week 16", "out in the …", "Champion", a finished place. A bye moves on
+  to the next round once round 1's weeks are over. Once the bracket has a winner, it wins.
+- Place games: Sleeper links a place game to the game its losers come from (`t1_from.l`); a league that re-seeds has no
+  links, so there it counts only when both of the round's losers have a spot in it. Otherwise the line just says Out.
+- A tie stays "to be decided": no league setting Sleeper sends names a tie-break.
+- `week/seasonView.js`: uses the matchups the Playoffs view already loads, plus the week of a place game. A week read while its
+  games were on is read again once it's over. Your named auto-subs count, as on the Scoreboard's tiles.
+- Tests: six in `unit/playoffPicture.test.mjs` (five failed on main), three in `mls-season-recap.spec.mjs`. Checked on his 18
+  leagues with live data (project files `f52/`). No screenshot baseline shows the picture.
+
+**Left over**
+- An opponent's auto-subs aren't public (F32), so a close game can read the wrong way until Sleeper's bracket has it.
+- Found, not fixed (separate bug, asked Benton): with seven playoff teams (his Gridiron Best Ball) round 2 has a losers' game
+  Sleeper doesn't mark (no `p`). Once Sleeper fills it in, a team that lost round 1 reads "Semifinal" here and on the
+  Scoreboard and Dashboard chips (`week/playoffStatus.js`), and `playoffWeeks` counts the game.

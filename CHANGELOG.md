@@ -272,6 +272,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Your playoff picture says how your round went as soon as its games are Final.** It used to show the round you'd just
+  played until Sleeper updated its bracket, often a day later. Now your line says you won the Quarterfinal, went out in the
+  Semifinal or are the Champion, with your next opponent to be decided until Sleeper names one.
 - **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
   everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
 - **Teams you co-manage sync from Sleeper.** Add League said "Could not find your team in this league", and Import All
