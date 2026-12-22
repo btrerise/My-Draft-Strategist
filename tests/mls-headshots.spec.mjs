@@ -64,7 +64,9 @@ test.describe('MLS headshots', () => {
             if (id === ALLEN) return route.fulfill({ status: 200, contentType: 'image/png', body: photo });
             if (id === JEFFERSON) return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' });
             if (id === CHASE) { await held; return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }); }
-            return route.abort();
+            // Everyone else's photo loads. Failing them all here made this test flaky (improvements F53): eight failures
+            // before Allen's photo loaded looked like a block (js/shared/headshotGuard.js), which takes Chase's photo out.
+            return route.fulfill({ status: 200, contentType: 'image/png', body: photo });
         });
 
         await showTab(page, 'roster');
