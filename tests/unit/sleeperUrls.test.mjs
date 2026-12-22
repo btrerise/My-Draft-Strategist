@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 
 let asked = [];
 let body = {};
-globalThis.fetch = async (url) => { asked.push(String(url)); return new Response(JSON.stringify(body), { status: 200 }); };
+let status = 200;
+globalThis.fetch = async (url) => { asked.push(String(url)); return new Response(JSON.stringify(body), { status }); };
 globalThis.window = globalThis;
 const api = await import('../../js/shared/api/sleeper.js');
 
@@ -39,10 +40,14 @@ test('typed usernames, league ids and draft ids are encoded in every address', a
     assert.deepEqual(asked, [`https://api.sleeper.app/v1/draft/${enc}`, `https://api.sleeper.app/v1/draft/${enc}/picks`]);
 });
 
-test('a name nobody has: Sleeper answers null with a 200, which is "not found"', async () => {
+test('a name nobody has: Sleeper answers null with a 200, which names him; an outage doesn\'t', async () => {
     body = null;
-    await assert.rejects(api.getSleeperUser('nobody'), /User not found\./);
+    await assert.rejects(api.getSleeperUser('fantasy guru'), /^Error: No Sleeper user named "fantasy guru"\.$/);
+    status = 404;
+    await assert.rejects(api.getSleeperUser('nobody'), /No Sleeper user named "nobody"\./);
+    status = 500;
     await assert.rejects(api.getSleeperUser('nobody', { notFoundMessage: 'Could not find Sleeper User.' }), /Could not find Sleeper User\./);
+    status = 200;
 });
 
 test('your roster: the one you own, else one you co-manage', () => {

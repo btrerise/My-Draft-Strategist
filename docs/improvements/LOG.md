@@ -2826,7 +2826,8 @@ in the draft order (a co-manager), from the league's rosters (one more request p
 
 **Typed values.** Every username, league id and draft id in a Sleeper address goes through `encodeURIComponent`. Checked
 against Sleeper: an unknown username answers `null` with a 200, not a 404, so both apps showed "Cannot read properties of
-null". `getSleeperUser` now throws its not-found message for that too.
+null". `getSleeperUser` now names what was typed (`No Sleeper user named "…".`, Benton's pick from the user pass); an
+outage keeps the old message.
 
 **Round trips.** One league's sync asks for the user, league, users, rosters and (when the last sync says it has them)
 traded picks together. Import All starts its leagues' requests ahead as Sync All has since F26 (`fetchAhead`).

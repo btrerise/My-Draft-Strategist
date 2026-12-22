@@ -354,15 +354,15 @@ test.describe('Draft Strategist network features', () => {
         await expectClean(page, state);
     });
 
-    test('an unknown Sleeper user gets the existing error toast', async ({ page }) => {
+    test('an unknown Sleeper user is named in the error toast', async ({ page }) => {
         const state = await openApp(page, '/');
         await page.route(/api\.sleeper\.app\/v1\/user\/nobody_here$/, (route) =>
             route.fulfill({ status: 404, contentType: 'application/json', body: 'null' }));
         await page.fill('#sleeperUsername', 'nobody_here');
         await page.fill('#sleeperDraftId', DRAFT_ID);
         await page.click('#syncBtn');
-        await expect(toast(page, 'Sleeper Sync Error:')).toContainText('Could not find Sleeper User.');
-        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Could not find Sleeper User.')));
+        await expect(toast(page, 'Sleeper Sync Error:')).toContainText('No Sleeper user named "nobody_here".');
+        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('No Sleeper user named')));
         await expectClean(page, state);
     });
 });

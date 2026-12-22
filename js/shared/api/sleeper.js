@@ -75,14 +75,16 @@ export async function getNflState() {
 }
 
 /**
- * Throws "User not found." on a non-ok response, and on the `null` Sleeper really sends for a name nobody has (with a
- * 200, so it used to fail later with "Cannot read properties of null"; improvements F41).
+ * A name nobody has throws `No Sleeper user named "..."`, so a typo is easy to spot: Sleeper answers it with `null` and a
+ * 200 (it used to fail later with "Cannot read properties of null"; improvements F41). Any other failed answer (an outage,
+ * a rate limit) isn't about the name, and throws "User not found." as before.
  * Draft Strategist's draft sync passes its own wording as `notFoundMessage` (refactor 2C).
  */
 export async function getSleeperUser(username, { notFoundMessage = "User not found." } = {}) {
     const res = await sleeperFetch(sleeperUserUrl(username));
+    if (!res.ok && res.status !== 404) throw new Error(notFoundMessage);
     const user = res.ok ? await res.json() : null;
-    if (!user || !user.user_id) throw new Error(notFoundMessage);
+    if (!user || !user.user_id) throw new Error(`No Sleeper user named "${username}".`);
     return user;
 }
 
