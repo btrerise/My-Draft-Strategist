@@ -1,5 +1,6 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3B: PLAYER HEADSHOTS.
 import { getSleeperPlayerMap } from '../../shared/api/sleeper.js';
+import { headshotsAllowed } from '../../shared/headshotGuard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { headshotInitials, normalizeName } from '../../shared/names.js';
@@ -17,6 +18,7 @@ import { fantasyPosition } from '../constants.js';
 // circle's background, so no letters show behind it, even where it's transparent or while it
 // loads (css/mls.css, improvements F3). DEF rows get the team code instead
 // of a photo or logo (team logos are NFL trademarks, so they're deliberately not used here).
+// After a block, no photos are asked for until the next visit (js/shared/headshotGuard.js).
 //
 // Synced Sleeper leagues store the real Sleeper id as p.id. Manual and MDS-handoff rosters
 // carry made-up ids ('p_...'), so those resolve by normalized name through a lazily built
@@ -79,8 +81,8 @@ export function playerHeadshotHTML(p) {
     // loading="lazy" matters beyond scrolling: while headshots are toggled off, the avatar is
     // display:none, and Chromium never starts a lazy image that isn't rendered -- so turning
     // the setting off also stops the requests to Sleeper's CDN, not just the pixels.
-    const img = id
-        ? `<img class="mls-headshot-img" src="${HEADSHOT_URL(id)}" alt="" width="32" height="32" loading="lazy" decoding="async" data-action="removeImage">`
+    const img = id && headshotsAllowed()
+        ? `<img class="mls-headshot-img" src="${HEADSHOT_URL(id)}" alt="" width="32" height="32" loading="lazy" decoding="async" data-action="headshot">`
         : '';
     return `<span class="mls-headshot${p.pos === 'DEF' ? ' mls-headshot-def' : ''}" aria-hidden="true"><span class="mls-headshot-initials">${escapeHtml(headshotInitials(p.name, p.pos, p.team))}</span>${img}</span>`;
 }

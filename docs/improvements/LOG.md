@@ -153,6 +153,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F46 | LOG.md | F46 — The Simulator leaves out a starter Sleeper lists as Out after he played
 - Runbook pass 2026-12-21 | LOG.md | Runbook pass 2026-12-21: leftovers parked or dropped
 - F49 | LOG.md | F49 — With nobody ranked for a slot, the optimizer starts the higher projection
+- H1a | LOG.md | H1a — Headshots: stop asking for photos after a block
 - F50 | LOG.md | F50 — After Monday night, an open page plans next week
 
 ## F23 — The flash when tapping things on phones
@@ -2708,6 +2709,35 @@ for next week once this week is over, for the optimizer and Best Available toget
 
 Also on this branch: the runbook pass note of 2026-12-21 above (R1 parking, offline schedule dropped), folded in from
 `claude/project-thread-tdgbhp`, where it sat unmerged.
+
+## H1a — Headshots: stop asking for photos after a block
+
+From H1 (Benton chose option A, 2026-12-13). If Sleeper blocked hotlinking, every redraw asked for every photo again:
+in the new spec, 39 (Lineup Strategist) and 19 (Draft Strategist) more requests on main after all photos had failed.
+
+**What changed.** `js/shared/headshotGuard.js` (new, in `PRECACHE_ASSETS`) counts photo loads and errors for the visit,
+in memory. After 8 failed photos with none loaded, `js/mds/headshots.js` and `js/mls/lineup/headshots.js` leave the
+`<img>` out, and the lazy photos already on the page are removed, since they'd still be asked for on scroll. The photos' `data-action` is now `headshot` (was `removeImage`), handled for both `load` and `error`.
+
+**Two choices beyond the card.** It counts different photos, not errors, so one missing photo redrawn eight times never
+trips it. Errors while the browser says it's offline don't count.
+
+**/code-review (fresh reviewer):** three findings. Fixed: (1) weak or captive Wi-Fi looks like a block, and an installed
+app can go days without a reload, so photos get another try when the connection comes back or on a return to the tab 10
+or more minutes after the block; (2) a photo still downloading when the eighth failed was thrown away: it now goes back
+when it loads, and lifts the block. Not changed: (3), the limit below, which is the card's rule (a success before the
+errors means no block); counting failures since the last load instead would trip on a deep bench of missing photos.
+
+**Limit.** Any photo that loads turns the guard off for the visit, including one from the browser's cache. So a block
+that starts mid-visit isn't noticed, nor one where a photo is still cached, until no cached photo is left.
+
+**Visible effect:** none (no CHANGELOG line). All 55 screenshots identical to main in the same container.
+
+**Tests.** `tests/headshot-block.spec.mjs` (both apps blocked; one photo loaded; one
+still downloading; the retries) and
+`tests/unit/headshotGuard.test.mjs` (the rule).
+
+**Left over.** Nothing. H1b (the email to Sleeper) stays parked.
 
 ## F50 — After Monday night, an open page plans next week
 

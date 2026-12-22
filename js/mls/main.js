@@ -78,6 +78,7 @@ import { selectPastTrade } from './power/tradeLine.js';
 import './scout/waiverInsights.js';
 import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
 import { delegate } from '../shared/ui/delegate.js';
+import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGuard.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
 import { openRosterShare } from './render/rosterShare.js';
@@ -453,7 +454,7 @@ const changeActions = {
 // itself, leaving the initials underneath.
 const errorActions = {
     hideImage() { this.style.display='none'; },
-    removeImage() { this.remove(); },
+    ...headshotErrorActions,
 };
 
 // The page's static regions, each with one listener per event type it needs. None of them is ever
@@ -469,6 +470,7 @@ for (const container of [drawerOverlay, drawer, header, mainApp, navBar, ranking
 delegate(header, 'change', changeActions);
 delegate(mainApp, 'change', changeActions);
 delegate(mainApp, 'error', errorActions);
+delegate(mainApp, 'load', headshotLoadActions);
 // Don't start (improvements S56): press and hold or right-click a lock control.
 delegate(mainApp, 'pointerdown', { toggleLock: dontStartGesture.press });
 for (const type of ['pointerup', 'pointercancel', 'pointerleave']) delegate(mainApp, type, { toggleLock: dontStartGesture.release });
