@@ -149,16 +149,18 @@ export function statPart(p, { before = '', after = '' } = {}) {
     const nowHTML = () => {
         const line = lineupStatLine(p);
         const g = State.gamesByTeam[p.team] || {};
-        // Kicked off by the clock counts as on: the scores may be from before it.
+        // Started: kicked off by the clock, though the scores don't say it's on (from before the kickoff, not loaded, or
+        // the game was postponed). Not called Live, since it may be over.
         const noTeam = !p.team || p.team === 'FA';
-        const on = g.state === 'in' || (g.state !== 'post' && !noTeam && (!!line || hasKickedOff(p)));
+        const playing = g.state === 'in';
+        const on = playing || (g.state !== 'post' && !noTeam && (!!line || hasKickedOff(p)));
         const final = g.state === 'post';
         const against = g.opp ? (g.home ? `, against ${g.opp}` : `, at ${g.opp}`) : '';
         let text = '', pts = null, unit = 'pts';
         if (on || final) {
             text = !weekStatsFor(week) ? "This week's stats haven't loaded." : final ? 'No stats this week.' : 'No stats yet.';
             pts = pointsNow(p, league, week);
-            if (on) unit = 'so far';
+            if (playing) unit = 'so far';
         } else if (noTeam) {
             text = "No game: he isn't on a team.";
             if (line) pts = pointsNow(p, league, week); // cut since his game
@@ -170,7 +172,7 @@ export function statPart(p, { before = '', after = '' } = {}) {
             unit = 'proj';
         }
         const at = on || final ? weekLoadedAt(week) : null;
-        const state = on ? 'Live' : final ? 'Final' : '';
+        const state = playing ? 'Live' : on ? 'Started' : final ? 'Final' : '';
         return `<div class="mls-details-head">${before}<span class="mls-plain-pos pos-text-${escapeHtml(String(p.pos).toLowerCase())}">${escapeHtml(p.pos)}</span> <span class="badge">${escapeHtml(p.team || 'FA')}</span>${state ? ` <span class="mls-details-bye">${state}${g.opp ? ` · ${g.home ? 'vs' : '@'} ${escapeHtml(g.opp)}` : ''}</span>` : ''}${after}</div>
     <div class="mls-statsheet-hrow"><h3 class="mls-statsheet-h">This week</h3>
         <span class="mls-statsheet-fresh">${at ? `<span class="mls-statsheet-asof">as of ${escapeHtml(clock(at))}</span>` : ''}${on ? `<button type="button" class="btn-bare mls-statsheet-refresh" data-refresh aria-label="Refresh this week's stats">${REFRESH_ICON(false)}<span>Refresh</span></button>` : ''}</span></div>

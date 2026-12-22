@@ -222,6 +222,15 @@ test.describe('Players\' stat lines', () => {
         await change("p.team = 'MIN'; State.gamesByTeam.MIN.state = 'in'; State.gameTimesByTeam.MIN = '2026-09-20T17:00:00Z'");
         await opens('No stats yet.');
         await expect(sheet.locator('[data-refresh]')).toBeVisible();
+        await expect(sheet.locator('.mls-details-bye').first()).toContainText('Live');
+        await close();
+
+        // The scores didn't load, or still say it hasn't started: started, but not called Live (it may be over).
+        await change("State.gamesByTeam.MIN.state = null");
+        await opens('No stats yet.');
+        await expect(sheet.locator('.mls-details-bye').first()).toContainText('Started');
+        await expect(sheet).not.toContainText('so far');
+        await expect(sheet.locator('[data-refresh]')).toBeVisible();
         await close();
 
         // On a bye: the week moved to his.

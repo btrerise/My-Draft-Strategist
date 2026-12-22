@@ -2840,4 +2840,7 @@ button only with a stat line this week or an auto-sub to offer, so before kickof
 **Screenshots to re-take at PR time:** `desktop/mls-league-lineup.png`, `phone/mls-league-lineup.png` (the chevron on
 every row).
 
+**/code-review found** (all fixed, with tests): Export Lineup's picture would have shown the arrows; a game whose scores
+hadn't loaded read "Live" (now "Started"); the button's label hid the number from screen readers.
+
 **Left over.** U3a folds this sheet into the player card.

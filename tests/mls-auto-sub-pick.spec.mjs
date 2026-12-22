@@ -141,7 +141,7 @@ test.describe('Auto-subs you name', () => {
         const note = page.locator('#optimalLineupContainer .lineup-needs-box .lineup-needs-item.is-autosub');
         await expect(note).toHaveText(/^Justin.Jefferson is Questionable: set an auto-sub for him in Sleeper in case he sits$/);
         const btn = slot(page, 'Jefferson').locator('[data-action="openStatSheet"]');
-        await expect(btn).toHaveAttribute('aria-label', 'Stats and auto-sub for Justin Jefferson');
+        await expect(btn).toHaveAccessibleName(/^\S+ proj ?, Stats and auto-sub for Justin Jefferson$/);
         await btn.click();
         await expect(sheet(page).locator('.mls-statsheet-lines')).toHaveText(/^Kicks off \w+ at \d+:\d\d [AP]M, at CHI\.$/);
         // A WR slot: the bench WRs only.
