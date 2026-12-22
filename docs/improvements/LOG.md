@@ -2994,13 +2994,13 @@ boxes), `mls-league-lineup`, `mls-league-roster` (New Set Name), desktop and pho
 **From the code review of 2026-12-18 (quick win C).** No visible effect.
 
 **What changed**
-- `_headers` (new, at the root), read by Cloudflare Pages: nosniff, the referrer policy, and a Permissions-Policy that turns
-  off camera, microphone and location. No page uses those three. Notifications, sharing and copying aren't affected.
+- `_headers` (new, at the root), read by Cloudflare Pages: nosniff, the referrer policy, X-Frame-Options DENY, and a
+  Permissions-Policy that turns off camera, microphone and location. No page uses those three. Notifications, sharing and copying aren't affected.
 - On main the live site already sent nosniff and the referrer policy (checked with curl, 2026-12-22): Cloudflare's own
-  defaults. The file states them so they don't depend on that. The Permissions-Policy is new.
+  defaults. The file states them so they don't depend on that. The other two are new.
 - `tests/unit/securityHeaders.test.mjs` pins the file's contents. A paragraph in `docs/TESTING.md`, Conventions.
 
-**Benton's decisions.** Asked 2026-12-22, waiting: block other sites from embedding ours (X-Frame-Options DENY), and
-whether a report-only Content-Security-Policy starts now or is its own card.
+**Benton's decisions (2026-12-22).** Block other sites from embedding ours (nothing in the code frames our pages), and
+leave the Content-Security-Policy for its own card, report-only first.
 
 **Not checked yet:** the headers on the deployed preview.

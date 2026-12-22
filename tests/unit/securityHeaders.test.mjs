@@ -18,6 +18,7 @@ test('_headers: one rule for every path, with the security headers', () => {
     assert.deepEqual(Object.fromEntries(headers), {
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'X-Frame-Options': 'DENY',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     });
 });
