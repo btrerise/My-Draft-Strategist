@@ -4,6 +4,8 @@
 // transparent or while it loads. When it can't load (a 404, the CDN blocked, offline) it removes itself
 // and the initials show. Custom players from an uploaded file have no Sleeper id, so they get initials
 // only, and DEF the team code. Hotlinked from Sleeper's CDN, never cached (sw.js skips cross-origin).
+// After a block, no photos are asked for until the next visit (js/shared/headshotGuard.js).
+import { headshotsAllowed } from '../shared/headshotGuard.js';
 import { escapeHtml } from '../shared/html.js';
 import { headshotInitials } from '../shared/names.js';
 
@@ -11,8 +13,8 @@ import { headshotInitials } from '../shared/names.js';
 // Headshots toggle) or 'roster-avatar' (Team tab, hidden in the Export Team image).
 export function headshotHTML({ id, name, pos, team }, sizeClass) {
     const sleeperId = id != null && !String(id).startsWith('custom_') ? String(id) : null;
-    const img = sleeperId
-        ? `<img class="mds-headshot-img" src="https://sleepercdn.com/content/nfl/players/thumb/${encodeURIComponent(sleeperId)}.jpg" alt="" loading="lazy" decoding="async" data-action="removeImage">`
+    const img = sleeperId && headshotsAllowed()
+        ? `<img class="mds-headshot-img" src="https://sleepercdn.com/content/nfl/players/thumb/${encodeURIComponent(sleeperId)}.jpg" alt="" loading="lazy" decoding="async" data-action="headshot">`
         : '';
     return `<span class="${sizeClass} mds-headshot" aria-hidden="true"><span class="mds-headshot-initials">${escapeHtml(headshotInitials(name, pos, team))}</span>${img}</span>`;
 }

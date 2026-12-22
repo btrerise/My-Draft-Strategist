@@ -153,6 +153,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F46 | LOG.md | F46 — The Simulator leaves out a starter Sleeper lists as Out after he played
 - Runbook pass 2026-12-21 | LOG.md | Runbook pass 2026-12-21: leftovers parked or dropped
 - F49 | LOG.md | F49 — With nobody ranked for a slot, the optimizer starts the higher projection
+- H1a | LOG.md | H1a — Headshots: stop asking for photos after a block
 
 ## F23 — The flash when tapping things on phones
 
@@ -2708,3 +2709,25 @@ for next week once this week is over, for the optimizer and Best Available toget
 Also on this branch: the runbook pass note of 2026-12-21 above (R1 parking, offline schedule dropped), folded in from
 `claude/project-thread-tdgbhp`, where it sat unmerged.
 
+## H1a — Headshots: stop asking for photos after a block
+
+From H1 (Benton chose option A, 2026-12-13). If Sleeper blocked hotlinking, every redraw asked for every photo again:
+in the new spec, 39 (Lineup Strategist) and 19 (Draft Strategist) more requests on main after all photos had failed.
+
+**What changed.** `js/shared/headshotGuard.js` (new, in `PRECACHE_ASSETS`) counts photo loads and errors for the visit,
+in memory. After 8 failed photos with none loaded, `js/mds/headshots.js` and `js/mls/lineup/headshots.js` leave the
+`<img>` out, and the lazy photos already on the page are removed, since they'd still be asked for on scroll. A reload
+tries again. The photos' `data-action` is now `headshot` (was `removeImage`), handled for both `load` and `error`.
+
+**Two choices beyond the card.** It counts different photos, not errors, so one missing photo redrawn eight times never
+trips it. Errors while the browser says it's offline don't count, so photos come back with the connection.
+
+**Limit.** Any photo that loads turns the guard off for the visit, so a block that starts mid-visit is only noticed on
+the next one.
+
+**Visible effect:** none (no CHANGELOG line). All 55 screenshots identical to main in the same container.
+
+**Tests.** `tests/headshot-block.spec.mjs` (both apps blocked; one photo loaded, the rest still asked for) and
+`tests/unit/headshotGuard.test.mjs` (the rule).
+
+**Left over.** Nothing. H1b (the email to Sleeper) stays parked.
