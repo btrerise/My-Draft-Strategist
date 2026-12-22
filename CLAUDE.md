@@ -22,7 +22,7 @@ All three share one origin, so one localStorage and one service worker (`sw.js`,
   sets the load order.
 - `css/base.css` (shared) plus one file per page. `functions/api/ffc/`: a Pages Function (FFC proxy).
 - `tests/`: Playwright specs, `tests/unit/` (node --test), fixtures, screenshot baselines, opt-in tools.
-- `scripts/`: `check-precache.mjs`, `update-byes.mjs`. `docs/TESTING.md`: the testing and conventions guide.
+- `scripts/`: `check-precache.mjs`, `check-cache-name.mjs`, `update-byes.mjs`. `docs/TESTING.md`: the testing and conventions guide.
 - `CHANGELOG.md`: user-visible changes. `docs/refactor/LOG.md`: history of the module-structure refactor.
 - `docs/improvements/LOG.md`: the improvements cards. Read its standing rules (first 20 lines) and grep its index for a
   card ID; **never read the whole file or `docs/improvements/log/`** (the archive of older entries). `docs/TESTING.md`
@@ -59,13 +59,17 @@ other screenshot changed ("Cloud sessions: let CI re-take them" in `docs/TESTING
 Baselines are tied to Playwright 1.63.0 on Ubuntu 24.04 with CI's fonts (`tests/render-env.mjs`); upgrading either means
 re-taking all of them ("Upgrading Playwright or the CI runner" in `docs/TESTING.md`).
 
+When a card changes anything users see, do the user pass before asking about the pull request: the `verify` skill
+(`.claude/skills/verify/`) has the screenshots, the checklist and how to report.
+
 Before opening the pull request, run `/code-review` on the branch's diff (a fresh reviewer that didn't write the code).
 `REVIEW.md` says what to look for. Fix the real findings and note them in your LOG entry.
 
 ## Rules that bite
 
 - Add, rename or delete a JS or CSS file → update `PRECACHE_ASSETS` in `sw.js` in the same commit.
-- Bump `CACHE_NAME` in `sw.js` (last number, above main's) whenever a file the site serves changes.
+- Bump `CACHE_NAME` in `sw.js` (last number, above main's) whenever a file the site serves changes. CI fails
+  the pull request otherwise; `git fetch origin main && node scripts/check-cache-name.mjs` checks it before you push.
 - Every storage key is spelled only in `js/shared/storage/keys.js`, with its app's prefix (`mds_` / `mls_`).
 - No inline `on*=` handlers: use `data-action` and `delegate()`.
 - Icons are inline SVG (`aria-hidden="true"`, `stroke="currentColor"`), never emoji, in anything users see (owner's rule).
