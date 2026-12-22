@@ -39,7 +39,7 @@ import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFrom
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
 import { ensureLineupProjections, formatKickoffLabel, getLeagueScoringKey, storeLeagueMatchups } from '../lineup/gameInfo.js';
-import { loadPlayoffBrackets, playoffStatusFor } from './playoffBrackets.js';
+import { announceStatuses, loadPlayoffBrackets, playoffStatusFor, setRoundScores, undecidedWeeks } from './playoffBrackets.js';
 import { isConsolationGame, isTitleGame, playoffLabel } from './playoffStatus.js';
 import { ROOT_ICONS, autoSubBadgeMarkup, playoffChipMarkup, finalChanceMarkup, paidBadgeMarkup, swingWinsMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
@@ -107,6 +107,12 @@ const chanceOf = (ctx, leagueId) => finalChanceOf(ctx, leagueId) ?? (view.chance
 // Each week's player stats from Sleeper (S22, round 8): each player's points on the MVPs & LVPs scale, loaded with the
 // matchups (and again with them), in memory only.
 const weekStats = new Map();
+// The weeks in weekStats read once the app had moved past them, so final (F54): who played decides an auto-sub.
+const weekStatsFinal = new Set();
+function setWeekStats(week, data) {
+    weekStats.set(week, data);
+    if (data && week < State.currentNflWeek) weekStatsFinal.add(week);
+}
 
 // Players' stat lines (improvements S57): the box score under a player's points, from the same week stats, so Refresh
 // updates them while games are on and they're final once the games are. Not before his game (state 'pre'); nothing when
@@ -385,23 +391,31 @@ function playerInfo(id, entry, ctx) {
     };
 }
 
+// How league l's teams score a week: lineupOf(entry), its Best Ball lineup (null: Sleeper's starters), and scoreOf(entry).
+// Best Ball (S22 round 5): Sleeper sets its lineup after the games, so until then a team's `points` are the lineup as it
+// was left (the owner's Legacy Best Ball read −73.8 with a 17.6 TE on the bench behind a 0.0). With the league's slot order
+// (saved at sync since S22), each team's lineup and score are the ones Best Ball would pick from the points so far, as
+// Sleeper will once the games are over. Without it, Sleeper's as they stand.
+function teamScorer(l, playerMap = {}) {
+    const slots = isBestBallLeague(l) && Array.isArray(l.starterSlots) && l.starterSlots.length ? l.starterSlots : null;
+    const posOf = (id) => { const p = playerMap[id]; return p ? (fantasyPosition(p) || p.position || null) : (/^[A-Z]{2,3}$/.test(id) ? 'DEF' : null); };
+    const ptsOf = (e, id) => { const v = (e.players_points || {})[id]; return typeof v === 'number' ? v : 0; };
+    const lineupOf = (e) => slots && (e.starters || []).length === slots.length
+        ? starterIdsOf(e, { bestBall: true, slots, posOf })
+        : null;
+    const scoreOf = (e) => { const lu = lineupOf(e); return lu ? Math.round(lu.reduce((t, id) => t + ptsOf(e, id), 0) * 100) / 100 : pointsOf(e); };
+    return { lineupOf, scoreOf };
+}
+// A finished week's score for one team, or null while a Best Ball lineup can't be picked (the player map isn't in).
+const finalScoreOf = (l, entry) => (isBestBallLeague(l) && !cachedPlayerMap ? null : teamScorer(l, cachedPlayerMap || {}).scoreOf(entry));
+
 // One league's line. Kinds: 'h2h', 'guillotine', 'nomatch' (no opponent this week), 'missing' (your team isn't in it).
 function leagueResult(l, matchups, meta, base) {
     const mine = matchups.find(m => m.roster_id === l.rosterId);
     if (!mine) return { kind: 'missing' };
     const ctx = { ...base, scoringKey: getLeagueScoringKey(l) };
     const bestBall = isBestBallLeague(l);
-    // Best Ball (S22 round 5): Sleeper sets its lineup after the games, so during the week a team's `points` are the
-    // lineup as it was left (the owner's Legacy Best Ball read −73.8 with a 17.6 TE on the bench behind a 0.0). With the
-    // league's slot order (saved at sync since S22), each team's lineup and score are the ones Best Ball would pick from
-    // the points so far, as Sleeper will once the games are over. Without it, Sleeper's as they stand.
-    const slots = bestBall && Array.isArray(l.starterSlots) && l.starterSlots.length ? l.starterSlots : null;
-    const posOf = (id) => { const p = ctx.playerMap[id]; return p ? (fantasyPosition(p) || p.position || null) : (/^[A-Z]{2,3}$/.test(id) ? 'DEF' : null); };
-    const ptsOf = (e, id) => { const v = (e.players_points || {})[id]; return typeof v === 'number' ? v : 0; };
-    const lineupOf = (e) => slots && (e.starters || []).length === slots.length
-        ? starterIdsOf(e, { bestBall: true, slots, posOf })
-        : null;
-    const scoreOf = (e) => { const lu = lineupOf(e); return lu ? Math.round(lu.reduce((t, id) => t + ptsOf(e, id), 0) * 100) / 100 : pointsOf(e); };
+    const { lineupOf, scoreOf } = teamScorer(l, ctx.playerMap);
     const side = (e) => {
         const starters = lineupOf(e) || starterIdsOf(e);
         return sideSummary({
@@ -465,7 +479,7 @@ export function refreshThisWeek({ force = false } = {}) {
             await Promise.all([
                 isOther ? loadOtherWeek(week, season, past) : Promise.all([refreshGameTimes(), ensureLineupProjections()]),
                 getSleeperPlayerMap().catch(() => null),
-                getLiveWeekStats(season, week).then(data => { weekStats.set(week, data); }),
+                getLiveWeekStats(season, week).then(data => { setWeekStats(week, data); }),
             ]);
             const failed = new Map();
             await eachLimited(leagues, PARALLEL, async (l) => {
@@ -482,6 +496,7 @@ export function refreshThisWeek({ force = false } = {}) {
                 }
                 // Playoff weeks (S62): the brackets, to tell a title game from a consolation game, a bye from a season over.
                 await loadPlayoffBrackets(l, week, { force });
+                await loadUndecidedRound(l, { force, shown: week });
             });
             await resolveForDraw();
             // New scores: the Final Window's numbers (which the tiles also show, above) wait for its next run.
@@ -494,6 +509,7 @@ export function refreshThisWeek({ force = false } = {}) {
         }
         renderThisWeek();
         redrawLineupForStats(week);
+        announceStatuses(leagues, State.currentNflWeek);
         // A league added while this was loading, or another week chosen meanwhile, gets its turn now.
         const now = weekCtx().week;
         if (now !== week || (State.leagues || []).filter(isSleeperLeague).some(l => !hasWeek(l, week) && !failedFor(week).has(l.leagueId))) refreshThisWeek();
@@ -502,6 +518,48 @@ export function refreshThisWeek({ force = false } = {}) {
     renderThisWeek();
     return view.loading;
 }
+
+// --- Your last playoff round, until Sleeper names its winner (improvements F54) ---
+// Hours pass between a round's last game and Sleeper's bracket, and by then the app is on the next week: that week's
+// round chip comes from your final scores (week/playoffStatus.js). They're usually loaded already (the recap week);
+// a week that isn't is asked for once.
+const namesAutoSubs = (l, week) => allowsAutoSubs(l) && !isBestBallLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length > 0;
+const finalStatsLoads = new Map();   // week -> the request under way, shared by the leagues that need it
+function loadFinalStats(week) {
+    if (weekStatsFinal.has(week)) return null;
+    if (!finalStatsLoads.has(week)) {
+        finalStatsLoads.set(week, Promise.resolve(getLiveWeekStats(State.currentNflSeason, week)).then(d => { if (d) setWeekStats(week, d); }).finally(() => finalStatsLoads.delete(week)));
+    }
+    return finalStatsLoads.get(week);
+}
+// force: Refresh, which reads those scores again (they can still be corrected). shown: the week this refresh just loaded.
+async function loadUndecidedRound(l, { force, shown }) {
+    for (const w of undecidedWeeks(l, State.currentNflWeek)) {
+        try {
+            const cached = cachedFor(l, w);
+            if (w !== shown && (force || !cached || !cached.matchups.length)) {
+                const got = await getSleeperMatchups(l.leagueId, w);
+                otherWeek(w).matchups.set(l.leagueId, { week: w, matchups: Array.isArray(got) ? got : [], fetchedAt: Date.now() });
+            }
+            // Whether your named auto-subs count needs that week's final stats too.
+            if (namesAutoSubs(l, w)) await loadFinalStats(w);
+        } catch (e) { /* no chip until the next refresh */ }
+    }
+}
+setRoundScores((l, weeks) => {
+    const out = {};
+    weeks.forEach(week => {
+        if (!(week < State.currentNflWeek)) return;   // still being played
+        const list = cachedFor(l, week)?.matchups || [];
+        const mine = list.find(e => e.roster_id === l.rosterId);
+        const opp = mine && mine.matchup_id != null ? list.find(e => e.matchup_id === mine.matchup_id && e !== mine) : null;
+        if (!opp || (namesAutoSubs(l, week) && !(weekStatsFinal.has(week) && cachedPlayerMap))) return;
+        const { entry } = autoSubbedEntry(l, mine, { week, season: State.currentNflSeason, past: true, playerMap: cachedPlayerMap || {} });
+        const me = finalScoreOf(l, entry), them = finalScoreOf(l, opp);
+        if (me != null && them != null) out[week] = { mine: me, theirs: them, opponent: opp.roster_id };
+    });
+    return out;
+});
 
 // --- The Lineup tab's past week (improvements S41, week/pastLineup.js) ---
 // One league's matchups for a week before the app's current one: the ones the Scoreboard loaded (otherWeeks) when it has
@@ -515,7 +573,7 @@ export function loadLeagueWeek(l, week) {
     if (!pastLoads.has(key)) {
         pastLoads.set(key, (async () => {
             await Promise.all([
-                weekStats.has(week) ? null : Promise.resolve(getLiveWeekStats(season, week)).then(d => { if (d) weekStats.set(week, d); }).catch(() => null),
+                weekStats.has(week) ? null : Promise.resolve(getLiveWeekStats(season, week)).then(d => { if (d) setWeekStats(week, d); }).catch(() => null),
                 resolveForDraw(),
             ]);
             if (!cachedFor(l, week)) {
@@ -708,10 +766,11 @@ const seasonView = createSeasonView({
         return p ? { name: p.first_name ? `${p.first_name} ${p.last_name}`.trim() : (p.full_name || p.last_name || id), pos: fantasyPosition(p) || p.position || '', team: p.team || null } : null;
     },
     autoSubbed: (l, entry, week, past, games) => autoSubbedEntry(l, entry, { week, season: State.currentNflSeason, games, past, playerMap: cachedPlayerMap || {} }).entry,
-    namesAutoSubs: (l, week) => allowsAutoSubs(l) && !isBestBallLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length > 0,
+    namesAutoSubs,
+    scoreOf: finalScoreOf, // a finished week's score; Best Ball's own lineup, as on the tiles (F54)
     // A week's stats are kept (for the auto-subs' status) only where you named auto-subs that week.
     keepStats: (week, raw) => {
-        if ((State.leagues || []).some(l => isSleeperLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length)) weekStats.set(week, raw);
+        if ((State.leagues || []).some(l => isSleeperLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length)) setWeekStats(week, raw);
     },
     openGames: (week) => (week === State.currentNflWeek ? (State.gamesByTeam || {}) : {}),
     ensureOpenWeek: () => Promise.resolve(refreshGameTimes()).catch(() => null),
