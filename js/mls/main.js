@@ -13,7 +13,7 @@ import './sim/stats.js';
 import './constants.js';
 import { State, redoLineupChange, undoLineupChange, updateLineupSetting } from './state.js';
 import { getActiveLeague } from './helpers.js';
-import { navigateFromDrawer, showTab, toggleDrawer, updateDrawerActiveState } from './nav.js';
+import { navigateFromDrawer, rememberScoreboardSpot, showTab, toggleDrawer, updateDrawerActiveState } from './nav.js';
 import { focusBadgeLegend, focusGuideSection, openBadgeLegendSheet } from './legend.js';
 import { exportMlsSettings, factoryReset, importMlsSettings } from './backup.js';
 import { goToSetupStep, onload } from './init.js';
@@ -136,6 +136,9 @@ const clickActions = {
     supportAskKofi() { supportAskKofi(); },
     navigateFromDrawer() { navigateFromDrawer(this.dataset.tab); },
     showTab() { showTab(this.dataset.tab); },
+    // The Lineup tab's matchup strip shows this week, so it opens the Scoreboard on this week, not on an earlier one you
+    // were going through (F36); the tab bar and Back keep that one.
+    openThisWeekScoreboard() { rememberScoreboardSpot(this); leaveScoreboardWeek(); showTab('scoreboard'); },
     sendTestStarterAlert() { sendTestStarterAlert(); }, // Advanced Settings, Starter Alerts (improvements N2)
     // The Guide's contents and its "Back to contents" links (improvements G1; js/shared/ui/guideToc.js).
     guideJump(e) { e.preventDefault(); goToGuideSection(this.dataset.guideTarget, { ring: e.detail === 0 }); }, // detail 0: the keyboard
@@ -162,7 +165,7 @@ const clickActions = {
     optimizeAllLineups() { optimizeAllLineups(this); },
     // The "lineups need you" to-dos (improvements S11): the strip under those two buttons and each league card's.
     // A past week's tile (improvements S41) carries its week: the Lineup tab opens on that week, read-only.
-    openLeagueLineup() { openLeagueLineup(this.dataset.leagueId, this.dataset.week ? Number(this.dataset.week) : null); },
+    openLeagueLineup() { rememberScoreboardSpot(this); openLeagueLineup(this.dataset.leagueId, this.dataset.week ? Number(this.dataset.week) : null); },
     // The Lineup tab's week (week/pastLineup.js, improvements S41)
     stepLineupWeek() { stepLineupWeek(Number(this.dataset.step)); },
     lineupThisWeek() { lineupThisWeek(); },

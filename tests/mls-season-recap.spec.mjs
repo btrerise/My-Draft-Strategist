@@ -21,7 +21,7 @@ const modes = (page) => card(page).locator('.mls-week-modes .mls-segmented-btn')
 
 // week: Sleeper's current week. bracket1: Fixture League's winners' bracket ('ok' | 'fail' | 'out'). games: every game's state.
 // playoffTeams: Sleeper's playoff_teams for both leagues (the fixtures have none, so no playoff picture).
-async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:00:00Z', games = 'post', playoffTeams = null } = {}) {
+async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:00:00Z', games = 'post', playoffTeams = null, maxSubs = 0 } = {}) {
     const requested = [];
     await page.clock.setFixedTime(new Date(clock));
     const state = await openApp(page, '/lineup/', {
@@ -36,7 +36,7 @@ async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:
         await page.route(/sleeper\.app\/v1\/league\/\d+$/, route => {
             const id = route.request().url().match(/league\/(\d+)$/)[1];
             const d = JSON.parse(fixture(id === FIXTURE_LEAGUE2_ID ? 'league2.json' : 'league.json'));
-            return route.fulfill({ json: { ...d, settings: { ...d.settings, playoff_teams: playoffTeams } } });
+            return route.fulfill({ json: { ...d, settings: { ...d.settings, playoff_teams: playoffTeams, max_subs: maxSubs } } });
         });
     }
     await page.route(/sleeper\.app\/v1\/league\/\d+\/matchups\/\d+$/, route => {
@@ -46,7 +46,7 @@ async function setup(page, { week = 16, bracket1 = 'ok', clock = '2026-12-22T12:
     });
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/winners_bracket$`), route => {
         if (bracket1 === 'fail') return route.fulfill({ status: 500, body: '' });
-        const rounds = bracket1 === 'out'
+        const rounds = Array.isArray(bracket1) ? bracket1 : bracket1 === 'out'
             ? [{ r: 1, m: 1, t1: 1, t2: 4, w: 4, l: 1 }, { r: 2, m: 2, t1: 4, t2: 3, w: null, l: null }]
             : [{ r: 1, m: 1, t1: 1, t2: 4, w: 1, l: 4 }, { r: 2, m: 2, t1: 1, t2: 3, w: null, l: null }];
         return route.fulfill({ json: rounds });
@@ -80,6 +80,15 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
     test('once week 14 is Final the recaps open, without waiting for Sleeper to reach week 15', async ({ page }) => {
         await setup(page, { week: 14, clock: '2026-12-15T05:00:00Z', playoffTeams: 2 });
         await expect(modes(page)).toHaveText(['Week 14', 'Regular season', 'Playoffs']);
+        // The week's button names the week on screen, also from the other views (F36).
+        await card(page).locator('.mls-week-step[data-step="-1"]').click();
+        await expect(modes(page)).toHaveText(['Week 13', 'Regular season', 'Playoffs']);
+        await modes(page).nth(1).click();
+        await expect(modes(page)).toHaveText(['Week 13', 'Regular season', 'Playoffs']);
+        await modes(page).nth(0).click();
+        await expect(card(page).locator('.mls-week-title')).toHaveText(/^Week 13 /);
+        await card(page).locator('.mls-week-back').click();
+        await expect(modes(page)).toHaveText(['Week 14', 'Regular season', 'Playoffs']);
         await expect(card(page).locator('.mls-season-soon')).toHaveCount(0);
         await modes(page).nth(1).click();
         await expect(card(page).locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
@@ -99,6 +108,62 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await line.click();
         await expect(card(page).locator('.mls-week-title')).toHaveText('Playoffs');
         await expect(modes(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    // F52: Sleeper writes a round's winners hours after its last game; until then your line comes from the final scores.
+    test("Your playoff picture says how your round went once its games are Final, before Sleeper's bracket does", async ({ page }) => {
+        const title = [{ r: 1, m: 1, t1: 1, t2: 4, w: 1, l: 4 }, { r: 2, m: 2, p: 1, t1: 1, t2: 2, w: null, l: null }];
+        const { state } = await setup(page, { bracket1: title, playoffTeams: 4 });
+        await modes(page).nth(2).click();
+        const row = card(page).locator('.mls-ppx-row').filter({ hasText: /^Fixture League/ });
+        await expect(row.locator('.mls-po-chip')).toHaveText('Champion', { timeout: 20000 });
+        await expect(row).toContainText('won the title');
+        await expect(card(page).locator('.mls-ppx-head')).toContainText('Champion in 1');
+        await expectClean(page, state);
+    });
+
+    test('Your playoff picture: a semifinal won, with the next opponent to be decided; games still on change nothing', async ({ page }) => {
+        const semi = [{ r: 1, m: 1, t1: 1, t2: 4, w: 1, l: 4 }, { r: 2, m: 2, t1: 1, t2: 2, w: null, l: null }, { r: 3, m: 3, p: 1, t1: null, t2: null, t1_from: { w: 2 }, w: null, l: null }];
+        await setup(page, { bracket1: semi, playoffTeams: 4, games: 'in' });
+        await modes(page).nth(2).click();
+        const line = card(page).locator('.mls-ppx-row').filter({ hasText: /^Fixture League/ });
+        await expect(line.locator('.mls-po-chip')).toHaveText('Semifinal', { timeout: 20000 });
+        await expect(line).toContainText(', week 16');
+        await expect(card(page).locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
+        // The last game ends: the next look reads the final scores.
+        await routeScoreboard(page, route => route.fulfill({ json: scoreboard('post') }));
+        await page.clock.setFixedTime(new Date('2026-12-22T12:10:00Z'));
+        await card(page).locator('[data-action="refreshThisWeek"]').click();
+        await expect(line.locator('.mls-po-chip')).toHaveText('Final', { timeout: 20000 });
+        await expect(line).toContainText('won the Semifinal; week 17 opponent TBD');
+    });
+
+    test('Your playoff picture: scores that fail to load leave the line as it was', async ({ page }) => {
+        const title = [{ r: 1, m: 1, t1: 1, t2: 4, w: 1, l: 4 }, { r: 2, m: 2, p: 1, t1: 1, t2: 2, w: null, l: null }];
+        await setup(page, { bracket1: title, playoffTeams: 4 });
+        await page.route(/sleeper\.app\/v1\/league\/\d+\/matchups\/16$/, route => route.fulfill({ status: 500, body: '' }));
+        await modes(page).nth(2).click();
+        await expect(card(page)).toContainText("Some weeks didn't load in: Fixture League", { timeout: 20000 });
+        const row = card(page).locator('.mls-ppx-row').filter({ hasText: /^Fixture League/ });
+        await expect(row.locator('.mls-po-chip')).toHaveText('Final');
+        await expect(row).toContainText(', week 16');
+    });
+
+    test('Your playoff picture: with an auto-sub named, no result until the final stats say whether he counts', async ({ page }) => {
+        const title = [{ r: 1, m: 1, t1: 1, t2: 4, w: 1, l: 4 }, { r: 2, m: 2, p: 1, t1: 1, t2: 2, w: null, l: null }];
+        await setup(page, { bracket1: title, playoffTeams: 4, maxSubs: 2 });
+        const { starters, players } = JSON.parse(fixture('league-matchups-final.json')).find(e => e.roster_id === 1);
+        const starter = starters[0], sub = players.find(id => !starters.includes(id));
+        await page.evaluate(([id, a, b]) => localStorage.setItem('mls_auto_subs', JSON.stringify({ [id]: { '2026-16': { [a]: b } } })), [FIXTURE_LEAGUE_ID, starter, sub]);
+        await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/16$/, route => route.fulfill({ status: 500, body: '' }));
+        await modes(page).nth(2).click();
+        const chip = card(page).locator('.mls-ppx-row').filter({ hasText: /^Fixture League/ }).locator('.mls-po-chip');
+        await expect(card(page).locator('.mls-recap-table.is-mvp')).toBeVisible({ timeout: 20000 });
+        await expect(card(page).locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
+        await expect(chip).toHaveText('Final');
+        await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/16$/, route => route.fulfill({ json: { [starter]: { gp: 1, gms_active: 1 } } }));
+        await card(page).locator('[data-action="refreshThisWeek"]').click();
+        await expect(chip).toHaveText('Champion', { timeout: 20000 });
     });
 
     test('week 16: Week, Season and Playoffs; Season adds up weeks 1 to 14 of both leagues, Final', async ({ page }) => {

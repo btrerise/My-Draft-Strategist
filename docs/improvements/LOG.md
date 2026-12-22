@@ -162,6 +162,8 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F50 | LOG.md | F50 — After Monday night, an open page plans next week
 - F39 | LOG.md | F39 — A backup restore finishes or changes nothing, and writes only the app's own keys
 - F42 | LOG.md | F42 — Slot boxes, the scrollbar jump and four small gaps
+- F36 | LOG.md | F36 — The Scoreboard keeps an earlier week while you go to a lineup and back
+- F52 | LOG.md | F52 — Your playoff picture: how your round went once its games are Final
 - W9 | LOG.md | W9 — Security headers for the site (_headers)
 
 ## F23 — The flash when tapping things on phones
@@ -2988,6 +2990,66 @@ step stayed ticked after its set was deleted.
 
 **Screenshots to re-take at PR time** (15, compared with main in one container): `mds-empty-setup`, `mls-empty-setup` (slot
 boxes), `mls-league-lineup`, `mls-league-roster` (New Set Name), desktop and phone; phone `tscore-*` (7, the fade).
+
+## F36 — The Scoreboard keeps an earlier week while you go to a lineup and back
+
+S41's leftover: a past week's tile opened that league's Lineup tab, and coming back showed this week again (S28's rule).
+
+**User-visible effect.** Step back to an earlier week, open a league's lineup, return: still that week. Any other tab, or a
+new NFL week, returns the Scoreboard to this week. The Guide's Scoreboard line says so.
+
+**Benton's decision (2026-12-22).** Kept while going to the Lineup tab and back, not until a reload (the card's suggestion):
+a page left open on a phone shouldn't open on an old week on game day. From the user pass he took all three fixes: coming back
+lands on the league you tapped, not the top; the first view button names the week on screen ("Week 14"), not always this
+week; and F32's one-time auto-sub tip no longer covers a past week's read-only lineup (an older bug; it waits for this week's).
+
+**Where.** `js/mls/week/thisWeek.js`: `leaveScoreboardWeek({ keepWeek })`, called by `nav.js`. The chosen week can now be set
+while the Lineup tab shows, so `weekCtx` uses it only on the Scoreboard (otherwise the Lineup tab would load the past week),
+and only in the NFL week it was picked in (`chosenDuring`). `nav.js`: `rememberScoreboardSpot` (the tapped button and where
+it was on screen) and `applyTab`. `seasonView.js`: `host.shownWeek`. No storage key.
+
+**Tests.** Three in `tests/mls-past-lineup.spec.mjs`, one in `mls-auto-sub-pick`, a step in `mls-season-recap`; each fix's failed first.
+
+**/code-review found** (both fixed, with tests): the Lineup tab's matchup strip, which shows this week, opened the
+Scoreboard on the earlier one (it has its own action now, `openThisWeekScoreboard`); and on Monday night Sleeper's week
+moving on undid a step back just made (the choice now ends when the Scoreboard's own week moves).
+
+**Screenshots re-taken on CI** (compared with main in one container first; the other 47 match): the Guide's Scoreboard line
+is a line longer, which moves what's below it: `desktop/mls-league-guide-part1-3`, `phone/mls-league-guide-part1-5`.
+
+## F52 — Your playoff picture: how your round went once its games are Final
+
+**Benton's report (2026-12-21):** the picture still showed the Quarterfinal after Monday night. Sleeper fills in a round's
+winners late: at 9:20 AM Phoenix on Tuesday, Dec 22, all 18 of his brackets still had none for week 15. **His call:** the
+lighter version, your own result only; the next opponent stays "to be decided" until Sleeper names one (some leagues re-seed).
+
+- `week/playoffPicture.js`: `undecidedGame` (your next bracket game with no winner) and `resultFrom` (its final scores,
+  summed over a two-week round, only when Sleeper paired you with the bracket's opponent). A result is worded as the bracket's
+  will be: "won the Quarterfinal; week 16 opponent TBD", "lost the …", "Champion", a finished place. A bye moves on
+  to the next round once round 1's weeks are over. Once the bracket has a winner, it wins.
+- Place games follow Sleeper's links (`t1_from.l`); a league that re-seeds can have none, so there a round 1 place game counts
+  only when both losers have a spot in it. Otherwise the line just says Out.
+- A tie stays "to be decided": no league setting Sleeper sends names a tie-break.
+- `week/seasonView.js`: uses the matchups the Playoffs view already loads, plus the week of a place game. A week read while its
+  games were on is read again once it's over. Your named auto-subs count, as on the Scoreboard's tiles.
+- Tests: six in `unit/playoffPicture.test.mjs` (five failed on main), three in `mls-season-recap.spec.mjs`. Checked on his 18
+  leagues with live data (project files `f52/`). No screenshot baseline shows the picture.
+
+- User pass, he picked: (1) seven playoff teams: round 2 has a losers' game Sleeper doesn't mark (no `p`; his Gridiron league),
+  which read "Semifinal" once filled in. `losersGame` (`week/seasonRecap.js`) spots it by your earlier title loss and names the
+  place its winner plays for; used by the picture, `playoffStatus` (Scoreboard and Dashboard chips) and `playoffWeeks`.
+  (2) shorter lines ("week 16 opponent TBD"), one line at 375px. Not picked: the score in the line.
+
+- Found in the second pass, fixed here (his choice): between a round's last game and Sleeper's winners, `playoffStatus` called
+  the new week "Season over" for everyone who had played that round, winners too (Dashboard chips and to-dos, the Lineup
+  tab's rest note and Optimize; live on 2026-12-22). It's null (no chip, nothing hidden) until your last game has a winner.
+- **Code review** (eight findings, all fixed): a league with a named auto-sub gets no result until that week's final stats are
+  read; stats read mid-week are read again; Refresh re-reads an undecided round's scores; brackets without links, losers'
+  games before Sleeper fills them and a 7th-place game (`afterLoss`); no median line in a playoff week without a status.
+
+**Left over**
+- An opponent's auto-subs aren't public (F32), so a close game can read the wrong way until Sleeper's bracket has it.
+- A round 1 loser in a seven-team league reads Out until Sleeper fills round 2 (then "For 5th"): the bracket has no link.
 
 ## W9 — Security headers for the site (_headers)
 

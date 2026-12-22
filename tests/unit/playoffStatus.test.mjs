@@ -56,6 +56,19 @@ test('no losers\' bracket: out of the winners\' bracket is season over', () => {
     assert.equal(playoffStatus({ start: 15, winners: WINNERS, losers: [], rosterId: 4, week: 15 }).kind, 'out');
 });
 
+test('the week after a round Sleeper has no winners for yet: unknown, not Season over (F52)', () => {
+    const undecided = (list, from) => list.map(g => (g.r < from ? g : { ...g, w: null, l: null, ...(g.r > from ? { t1: g.t1_from ? null : g.t1, t2: g.t2_from ? null : g.t2 } : {}) }));
+    const after15 = { winners: undecided(WINNERS, 1), losers: undecided(LOSERS, 1) };
+    for (const rid of [5, 9, 3, 7]) assert.equal(at(rid, 16, after15), null); // played round 1: next round not known
+    for (const rid of [4, 10]) assert.equal(at(rid, 16, after15), null);      // the consolation bracket's round 1
+    assert.equal(at(1, 16, after15).roundName, 'Semifinal');                    // off a bye: already in round 2
+    assert.equal(at(5, 15, after15).roundName, 'Quarterfinal');                 // the round itself reads as before
+    const after16 = { winners: undecided(WINNERS, 2), losers: undecided(LOSERS, 2) };
+    assert.equal(at(5, 17, after16), null);
+    assert.equal(kind(9, 17, after16), 'out');  // a 5th-place game ends the season whoever won it
+    assert.equal(kind(10, 17, after16), 'out'); // the consolation bracket's last round
+});
+
 test('labels and groups', () => {
     assert.equal(playoffLabel(at(5, 15)), 'Quarterfinal');
     assert.equal(playoffLabel(at(9, 16)), '5th place');
@@ -66,4 +79,18 @@ test('labels and groups', () => {
     assert.ok(isTitleGame(at(5, 15)) && !isConsolationGame(at(5, 15)));
     assert.ok(isConsolationGame(at(9, 16)) && isConsolationGame(at(4, 15)));
     assert.ok(!isConsolationGame(at(1, 15)) && !isTitleGame(null));
+});
+
+// The owner's 2025 seven-team league, as Sleeper sent it: game 6 is round 2's losers' game, with no place on it.
+const SEVEN = [{ m: 1, r: 1, l: 7, w: 2, t1: 2, t2: 7 }, { m: 2, r: 1, l: 11, w: 3, t1: 3, t2: 11 }, { m: 3, r: 1, l: 12, w: 6, t1: 12, t2: 6 },
+    { m: 4, r: 2, l: 6, w: 14, t1: 14, t2: 6 }, { m: 5, r: 2, l: 2, w: 3, t1: 3, t2: 2 }, { m: 6, r: 2, l: 7, w: 11, t1: 7, t2: 11 },
+    { p: 1, m: 7, r: 3, l: 14, w: 3, t1: 14, t2: 3, t2_from: { w: 5 }, t1_from: { w: 4 } }, { p: 3, m: 8, r: 3, l: 6, w: 2, t1: 6, t2: 2, t2_from: { l: 5 }, t1_from: { l: 4 } },
+    { p: 5, m: 9, r: 3, l: 12, w: 11, t1: 12, t2: 11, t2_from: { w: 6 } }];
+test('seven playoff teams: round 2\'s losers\' game is for 5th, not a Semifinal', () => {
+    const s = (rosterId, week, winners = SEVEN) => playoffStatus({ start: 15, winners, losers: [], rosterId, week });
+    assert.deepEqual(s(11, 16), { round: 2, rounds: 3, kind: 'place', place: 5 });
+    assert.equal(s(7, 16).kind, 'place');
+    assert.equal(s(2, 16).roundName, 'Semifinal');
+    assert.equal(s(14, 16).roundName, 'Semifinal'); // had the bye
+    assert.equal(s(11, 16, SEVEN.filter(g => g.m !== 9)).kind, 'consolation'); // no 5th-place game to name
 });

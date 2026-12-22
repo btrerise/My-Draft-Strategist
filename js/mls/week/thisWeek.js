@@ -16,8 +16,9 @@
 // memory.
 // The week (S28, the owner's choice): arrows around the Scoreboard's title ("‹ Week 7 Recap ›") step back to earlier
 // weeks, each loaded with its own scoreboard and matchups (nothing else in the app changes), and kept 2 minutes like
-// this week's. A past week is final. The choice is in memory and lasts until you leave the Scoreboard tab; the
-// Dashboard's line and the Lineup strip stay on this week. /lineup/?week=6 still opens it on week 6 (the tests use it),
+// this week's. A past week is final. The choice is in memory and lasts while you go to the Lineup tab and back (F36, the
+// owner's choice: several leagues' lineups for one week, without stepping back each time); any other tab, or a new NFL
+// week, ends it. The Dashboard's line and the Lineup strip stay on this week. /lineup/?week=6 still opens it on week 6 (the tests use it),
 // with a line saying so.
 //
 // Data: one GET /v1/league/<id>/matchups/<week> per Sleeper league, five at a time, for Sleeper's current `week`.
@@ -85,8 +86,9 @@ const TOOLTIP = `<span class="tt-lead">Your matchup in every Sleeper league this
 
 // --- What this card last loaded (in memory) ---
 // loads: per week, when it last loaded and which leagues' fetches failed then. chances: the swing matchups' win chances,
-// for chancesWeek only. chosen: the week picked with the Scoreboard's arrows (S28), null for this week.
-const view = { loads: new Map(), loading: null, chances: new Map(), chancesWeek: null, chancesKey: '', allSwingsWeek: null, chosen: null, lastBody: null,
+// for chancesWeek only. chosen: the week picked with the Scoreboard's arrows (S28), null for this week; chosenDuring: the
+// Scoreboard's own week when it was picked (weekKey).
+const view = { loads: new Map(), loading: null, chances: new Map(), chancesWeek: null, chancesKey: '', allSwingsWeek: null, chosen: null, chosenDuring: null, lastBody: null,
     // S27: the win chances of the open matchups that aren't in Still in play (before kickoff, too early to call), for the
     // root-for board's weights only; and a row to focus after the next draw (Show all).
     boardChances: new Map(), boardChancesWeek: null, boardKey: '', focusNext: null };
@@ -148,6 +150,8 @@ export function lineupPointsHTML(p, pointsHtml) {
 // Once ever (F32): the first time the Lineup tab shows one of your Sleeper starters the sheets can name an auto-sub for,
 // with none named yet, a toast says where (his details on a phone, his points otherwise). Called after the Lineup tab draws its rows.
 export function maybeAutoSubTip() {
+    // Not over a past week's read-only lineup (F36): this week's rows, which the tip is about, are hidden behind it.
+    if (document.getElementById('lineupTab')?.classList.contains('is-past-week')) return;
     try { if (localStorage.getItem(KEYS.mls.autoSubTipShown) === '1') return; } catch (e) { return; }
     const btns = [...document.querySelectorAll('#lineupTab .mls-pts-btn[data-action="openStatSheet"]')];
     for (const btn of btns) {
@@ -200,13 +204,17 @@ const otherWeek = (week) => {
 // week chosen with its arrows instead, when there is one. When the week isn't the app's current one, it reads its own
 // (otherWeeks) instead of the Lineup tab's. past: before the recap week, so final (S28). last: the latest week the
 // arrows reach.
+// The Scoreboard's own week: on Monday night Sleeper's `week` moves on before it does, which must not undo a step back.
+const weekKey = () => `${State.currentNflSeason}|${State.recapNflWeek ?? State.currentNflWeek}`;
 function weekCtx({ scoreboard = true } = {}) {
     const asked = typeof location !== 'undefined' ? weekFromSearch(location.search) : null;
     const season = State.currentNflSeason;
     const live = State.currentNflWeek;
     const current = State.recapNflWeek ?? live;
     const home = asked ?? current;
-    const target = scoreboard && view.chosen != null ? view.chosen : home;
+    // The chosen week is the Scoreboard's alone: it can still be set while the Lineup tab shows (F36), which loads this week.
+    const picked = scoreboard && onScoreboard() && view.chosenDuring === weekKey() ? view.chosen : null;
+    const target = picked ?? home;
     // The latest week the arrows reach: this week's recap, or the app's own week when that's ahead of it (S28 round 3:
     // on Tuesday › shows next week's matchups, which the Lineup tab is already on), or the address's week if later.
     const last = current == null ? null : Math.max(current, live ?? 0, asked ?? 0);
@@ -537,7 +545,7 @@ export function pastWeekModel(l, week) {
     const base = { week, season: State.currentNflSeason, playerMap: cachedPlayerMap || {}, projections: null, games: (o && o.games) || {}, times: (o && o.times) || {} };
     const subbed = autoSubbedEntry(l, mine, { ...base, past: true });
     const meta = resolvedMeta.get(l.leagueId) || (l.teamNames ? { teamNames: l.teamNames, median: l.medianMatch ?? null, guillotine: l.guillotine ?? null } : { teamNames: {}, median: null, guillotine: null });
-    const res = withPlayoff(leagueResult(l, subbed.applied.length ? matchups.map(e => (e === mine ? subbed.entry : e)) : matchups, meta, base), playoffStatusFor(l, week));
+    const res = withPlayoff(leagueResult(l, subbed.applied.length ? matchups.map(e => (e === mine ? subbed.entry : e)) : matchups, meta, base), playoffStatusFor(l, week), inPlayoffs(l, week));
     const pts = mine.players_points || {};
     const player = (id) => {
         const p = playerInfo(id, mine, base);
@@ -658,7 +666,7 @@ function buildRows(ctx) {
         const subbed = autoSubbedEntry(l, mine, { ...base, past: !!ctx.past });
         const res = leagueResult(l, subbed.applied.length ? matchups.map(e => (e === mine ? subbed.entry : e)) : matchups, meta, base);
         if (subbed.applied.length) res.autoSubs = subbed.applied.map(a => ({ ...a, starterName: shortName(playerInfo(a.starter, mine, base).name), subName: shortName(playerInfo(a.sub, mine, base).name) }));
-        rows.push({ league: l, res: withPlayoff(res, playoffStatusFor(l, week)) });
+        rows.push({ league: l, res: withPlayoff(res, playoffStatusFor(l, week), inPlayoffs(l, week)) });
     });
     return { rows };
 }
@@ -666,7 +674,10 @@ function buildRows(ctx) {
 // A playoff week (S62): the league's bracket status on its result (res.po), and no median line (Sleeper plays no median
 // game in the playoffs). A game Sleeper pairs you in while the brackets say you're out or on a bye (a league that
 // matches its other teams up anyway) is a consolation game: it can't win the title.
-function withPlayoff(res, po) {
+const inPlayoffs = (l, week) => Number(l.playoffStart) > 0 && week >= l.playoffStart;
+function withPlayoff(res, po, playoffWeek) {
+    // A playoff week with no status yet (brackets not loaded, or last round's winners not in, F52): still no median game.
+    if (!po && playoffWeek && res.kind === 'h2h') return { ...res, median: null };
     if (!po || res.kind === 'guillotine') return res;
     let status = po;
     if (res.kind === 'h2h' && (po.kind === 'bye' || po.kind === 'out')) status = { ...po, kind: 'consolation' };
@@ -681,6 +692,7 @@ let cachedPlayerMap = null;
 const seasonView = createSeasonView({
     leagues: () => (State.leagues || []).filter(l => isSleeperLeague(l) && l.rosterId),
     week: () => State.recapNflWeek ?? State.currentNflWeek,
+    shownWeek: () => weekCtx().week, // the week its own button opens: the one chosen with the arrows, if any (F36)
     liveWeek: () => State.currentNflWeek ?? 0,
     // The recap week is over: a week Sleeper has moved on from, or the live week with every game Final.
     weekFinal: () => {
@@ -696,6 +708,7 @@ const seasonView = createSeasonView({
         return p ? { name: p.first_name ? `${p.first_name} ${p.last_name}`.trim() : (p.full_name || p.last_name || id), pos: fantasyPosition(p) || p.position || '', team: p.team || null } : null;
     },
     autoSubbed: (l, entry, week, past, games) => autoSubbedEntry(l, entry, { week, season: State.currentNflSeason, games, past, playerMap: cachedPlayerMap || {} }).entry,
+    namesAutoSubs: (l, week) => allowsAutoSubs(l) && !isBestBallLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length > 0,
     // A week's stats are kept (for the auto-subs' status) only where you named auto-subs that week.
     keepStats: (week, raw) => {
         if ((State.leagues || []).some(l => isSleeperLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length)) weekStats.set(week, raw);
@@ -1034,8 +1047,8 @@ export function renderThisWeek() {
 }
 
 // --- The Scoreboard's week (S28) ---
-// ‹ and ›: a step to an earlier or later week, between week 1 and this week's recap. In memory; leaving the tab
-// (nav.js) goes back to this week. The step's button keeps focus (the other one if it's now at the end), and the
+// ‹ and ›: a step to an earlier or later week, between week 1 and this week's recap. In memory; opening
+// any tab but Lineup (nav.js) goes back to this week. The step's button keeps focus (the other one if it's now at the end), and the
 // announcer below the card (lineup/index.html) reads out the week for screen readers.
 export function stepScoreboardWeek(step) {
     const ctx = weekCtx();
@@ -1043,6 +1056,7 @@ export function stepScoreboardWeek(step) {
     if (next == null) return Promise.resolve();
     const home = weekCtx({ scoreboard: false }).week;
     view.chosen = next === home ? null : next;
+    view.chosenDuring = weekKey();
     renderThisWeek(); // at once, from what's loaded (a load already under way for another week doesn't draw)
     focusStep(step);
     const done = refreshThisWeek();
@@ -1065,9 +1079,10 @@ export function scoreboardThisWeek() {
     document.querySelector('#thisWeekCard .mls-week-step[data-step="-1"]')?.focus();
     return done;
 }
-export function leaveScoreboardWeek() {
-    if (seasonView.mode !== 'week') { seasonView.leave(); if (view.chosen == null) renderThisWeek(); }
-    if (view.chosen == null) return;
+// Another tab was shown (nav.js). keepWeek: the Lineup tab, so coming back finds the same week (F36).
+export function leaveScoreboardWeek({ keepWeek = false } = {}) {
+    if (seasonView.mode !== 'week') { seasonView.leave(); if (keepWeek || view.chosen == null) renderThisWeek(); }
+    if (keepWeek || view.chosen == null) return;
     view.chosen = null;
     renderThisWeek();
 }
