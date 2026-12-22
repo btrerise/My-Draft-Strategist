@@ -2952,8 +2952,9 @@ Benton's real backup (19 leagues) in Chromium: into a nearly full browser it cha
 
 **/code-review:** no findings; `REVIEW.md`'s list was checked by hand, since the reviewer ran without it.
 
-**Left over.** F47's phone test in `tests/mls-stat-lines.spec.mjs` ("his name opens one sheet") fails about 1 run in 35, on
-main too: it reads three positions one by one while the sheet slides up. Fix, tried 70 times: read them in one `evaluate`.
+**Left over, done 2026-12-22** (Benton: "do the fix"; its own PR). F47's phone test in `tests/mls-stat-lines.spec.mjs` ("his
+name opens one sheet") failed about 1 run in 35, on main too: it read three positions one by one while the sheet slid up.
+It now reads them in one `evaluate`.
 
 ## F42 — Slot boxes, the scrollbar jump and four small gaps
 

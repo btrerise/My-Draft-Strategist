@@ -180,7 +180,8 @@ test.describe('Players\' stat lines', () => {
             await expect(sheet.locator('.mls-statsheet-lines')).toHaveText(/^Kicks off /);
             await expect(sheet.locator('.mls-sg')).toContainText(['8 rec, 102 yds (11 tgt)']);
             await expect(sheet.locator('.mls-details-head')).toHaveCount(1);
-            const [games, lock, badges] = await Promise.all(['.mls-statsheet-games', '.mls-details-lock >> nth=0', '.mls-details-list'].map(s => sheet.locator(s).boundingBox()));
+            // All three in one go: the sheet may still be sliding up, so separate reads can be from different moments.
+            const [games, lock, badges] = await sheet.evaluate(el => ['.mls-statsheet-games', '.mls-details-lock', '.mls-details-list'].map(s => ({ y: el.querySelector(s).getBoundingClientRect().y })));
             expect(games.y).toBeLessThan(lock.y); // stats, lock, badges
             expect(lock.y).toBeLessThan(badges.y);
             await page.keyboard.press('Escape');
