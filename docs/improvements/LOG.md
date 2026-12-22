@@ -2812,7 +2812,7 @@ button only with a stat line this week or an auto-sub to offer, so before kickof
 - Phones: the first build split each row's height between points and swap (39px each). Benton chose tapping the name
   instead (2026-12-21). The name already opened the row's details, so the two are one sheet (`statPart`, used by
   `openStatSheet` and `render/lineupDetails.js`): this week, earlier games, auto-sub, lock buttons, badges. The points
-  open the same sheet. Asked on a decision card; built as recommended.
+  open the same sheet. He chose the one sheet, stats on top (2026-12-21).
 - Swap has 48px again (`css/mls.css`, PHONE ROWS). Its area grows down past the divider, not up, so a tap on the points
   never swaps (before, it took their bottom 7px). The points keep their own size, allowlisted in `touch-targets.spec.mjs`.
   The chevron stays, hung beside the number so points and swap keep one centre line.
