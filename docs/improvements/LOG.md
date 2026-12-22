@@ -3088,6 +3088,9 @@ did what H1a chose. With Allen's photo delayed by 1 s, the old test failed 6 of 
 **Fix.** Everyone else's photo now loads; only Jefferson's and Chase's fail. `--repeat-each=50` under the same load: 100 of
 100 passed.
 
+**/code-review:** no findings; `REVIEW.md` checked by hand, since the reviewer ran without it. Full suite: only `visual.spec.mjs`'s
+cloud-session message.
+
 **Left over.** `tests/headshot-block.spec.mjs` hit the 30 s limit in 10 of 100 runs with 8 workers on 4 cores, always while
 scrolling photos into view one by one (`seeAll`), never at a check. No failures in 178 runs of the three headshot specs with the default 2 workers.
 Its slowest test takes 13 to 18 s with 4 workers. If it ever times out on CI, make `seeAll` quicker.
