@@ -154,6 +154,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Runbook pass 2026-12-21 | LOG.md | Runbook pass 2026-12-21: leftovers parked or dropped
 - F49 | LOG.md | F49 — With nobody ranked for a slot, the optimizer starts the higher projection
 - H1a | LOG.md | H1a — Headshots: stop asking for photos after a block
+- W11 | LOG.md | W11 — CI checks that CACHE_NAME went up, and a verify skill for the user pass
 - F48 | LOG.md | F48 — Auto-sub choices leave out a player this lineup benches
 
 ## F23 — The flash when tapping things on phones
@@ -2739,6 +2740,30 @@ still downloading; the retries) and
 
 **Left over.** Nothing. H1b (the email to Sleeper) stays parked.
 
+## W11 — CI checks that CACHE_NAME went up, and a verify skill for the user pass
+
+Branch `claude/project-thread-lv3yc7`, 2026-12-21. From the "Rethinking Claude Code best practices" ideas the owner agreed
+to on 2026-12-19. No app file changed, so no `CACHE_NAME` bump and nothing for users to see.
+
+- **The check:** `scripts/check-cache-name.mjs` compares `sw.js`'s `CACHE_NAME` with main's, part by part, and names both
+  and the next number when it isn't higher. `check.yml`'s `changes` job has a new `served` output, set in the same
+  `case` as W1's docs-only list; shard 1 runs the script when it's true, against main as fetched at that moment.
+- **The skill:** `.claude/skills/verify/SKILL.md` (screenshots, checklist, numbered fixes, never opens the pull request) and
+  `shots.mjs` beside it, which takes the 375 and 1280 px shots from the tests' fixtures or the owner's backup. The site's
+  own font is on, unlike in the tests. `CLAUDE.md` points to it.
+- **Owner's decisions** (2026-12-21, card): all as suggested. The check is a step in shard 1, so the required check stays
+  `check`; pull requests that change only docs, tests or CI files skip it; the skill as drafted.
+- **Differs from the card:** "served" isn't simply "not docs-only", or a tests-only pull request would need a bump.
+  `tests/`, `scripts/`, `functions/` and dotfiles don't count either.
+- **Tests:** `tests/unit/checkCacheName.test.mjs` (the compare, and the workflow step's own script run on throwaway repos).
+  Replayed on the last 49 merges: 42 changed served files and all 42 would have passed.
+- **/code-review (fresh reviewer):** three findings, all in `shots.mjs`, fixed: with `--backup` page errors weren't reported,
+  later waits returned at once (Playwright's `networkidle` fires once per page load), and settings folds were open.
+- **Bug found on the way:** Lineup Strategist asked Sleeper for the same playoff brackets thousands of times with many
+  leagues. Fixed on its own branch as F51 (owner's choice).
+- **Left over:** two open pull requests can both go green on the same number, since the first merge doesn't re-run the
+  second's checks (`docs/TESTING.md`, "CI, CACHE_NAME", says what to do).
+
 ## F48 — Auto-sub choices leave out a player this lineup benches
 
 **Benton's report (2026-12-20).** In Apex, Brenton Strange wasn't offered as T.J. Hockenson's auto-sub, though he was on
@@ -2748,8 +2773,9 @@ the roster in the app.
 read right. What leaves him out is Sleeper's `starters` as last loaded: he started there until that Sunday, when Tyler
 Higbee, off waivers that morning, took his place. The app's own lineup can bench him before Sleeper does, or before the
 app has loaded the change, and `autoSubOffer` looked only at Sleeper's, and at the loaded matchup even when a sync was
-newer. Replayed with Apex's real data and Strange still starting on Sleeper: main lists only Higbee, this branch lists
-Strange too. Which of the two it was that morning isn't recorded; both are fixed.
+newer. Replayed with Apex's real data and Strange on the app's bench (where Benton thinks he was): main leaves him out whenever
+Sleeper's lineup as loaded still starts him, and lists him when it doesn't; this branch lists him every time. Which
+order it was that morning isn't recorded.
 
 **What changed** (`js/mls/week/thisWeek.js`): the list is Sleeper's bench from the newer of the matchup and the last sync,
 plus any player this lineup benches whom Sleeper still started then, unless his game had begun by then (he's locked in).

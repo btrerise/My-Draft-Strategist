@@ -22,6 +22,7 @@ All dev tooling lives in `tests/` (its own `package.json`, so the site's root ne
 
 ```sh
 node scripts/check-precache.mjs              # sw.js PRECACHE_ASSETS vs. what the pages load
+node scripts/check-cache-name.mjs            # sw.js CACHE_NAME vs. origin/main's (fetch first; only if served files changed)
 node --test                                  # unit tests in tests/unit/ (Node 22+)
 cd tests && npm ci && npm run check          # all of it: precache + unit tests + Playwright
 ```
@@ -63,6 +64,12 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   `changes` job does the test; the shards skip when it says docs-only, and `check` (`if: always()`) still reports. A
   new job in `check.yml` needs the same `if: needs.changes.outputs.docs_only != 'true'` and a place in `check`'s
   `needs`.
+- **CI, CACHE_NAME** (improvements W11): when a pull request changes a file the site serves, shard 1 also runs
+  `scripts/check-cache-name.mjs`, which fails unless the branch's `CACHE_NAME` is higher than `main`'s at that moment.
+  Served means anything except docs (the list above), `tests/`, `scripts/`, `functions/` and dotfiles; the `changes`
+  job decides, in the same `case` as the docs-only list. It isn't part of `npm run check`, since a branch that changes
+  nothing served would fail it. A green pull request isn't checked again when another one merges: if both raised
+  `CACHE_NAME` to the same number, update the second to the latest main, raise it again and push.
 - **CI, screenshots only:** `.github/workflows/update-screenshots.yml` (improvements S38) re-takes the baselines a
   change is meant to touch on CI's renderer and commits them to the branch, before the pull request. It must be told
   which PNGs to expect and fails, committing nothing, if any other screenshot changed. It doesn't replace `check`.
@@ -296,7 +303,8 @@ shot and S10 took four runs for 14.)
     a mismatch.
   - Bump `CACHE_NAME` on every deploy that changes a file the site serves. Last number for every deploy, once per
     branch and above `main`'s (update to the latest main right before pushing); middle number only when the service
-    worker's own behavior changes. A change only to tests, docs or tooling needs no bump.
+    worker's own behavior changes. A change only to tests, docs or tooling needs no bump. CI checks it
+    ("CI, CACHE_NAME" above).
   - `sw.js` stays at the site root, and the public URLs `/`, `/lineup/` and `/t-score/` don't change.
   - The service worker never stores or serves an HTML page as a script, stylesheet, image or font (`isHtmlForAsset`,
     improvements A1 follow-up). With no `404.html`, Cloudflare Pages answers a path it doesn't have (a new file
