@@ -257,7 +257,7 @@ export function createSeasonView(host) {
 
     // --- Drawing ---
     const modeButtons = () => `<div class="mls-week-modes"><div class="mls-segmented" role="group" aria-label="Scoreboard view">${modes().map(([m, label]) =>
-        `<button type="button" class="mls-segmented-btn${st.mode === m ? ' active' : ''}" data-action="setScoreboardMode" data-mode="${m}" aria-pressed="${st.mode === m}">${m === 'week' ? `${label}${host.week() != null ? ` ${host.week()}` : ''}` : label}</button>`).join('')}</div></div>`;
+        `<button type="button" class="mls-segmented-btn${st.mode === m ? ' active' : ''}" data-action="setScoreboardMode" data-mode="${m}" aria-pressed="${st.mode === m}">${m === 'week' ? `${label}${host.shownWeek() != null ? ` ${host.shownWeek()}` : ''}` : label}</button>`).join('')}</div></div>`;
 
     const CHEVRON = '<svg class="mls-season-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
     const cell = (cls, html) => `<span class="mls-recap-cell mls-recap-${cls}" role="cell">${html}</span>`;

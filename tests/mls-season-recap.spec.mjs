@@ -80,6 +80,15 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
     test('once week 14 is Final the recaps open, without waiting for Sleeper to reach week 15', async ({ page }) => {
         await setup(page, { week: 14, clock: '2026-12-15T05:00:00Z', playoffTeams: 2 });
         await expect(modes(page)).toHaveText(['Week 14', 'Regular season', 'Playoffs']);
+        // The week's button names the week on screen, also from the other views (F36).
+        await card(page).locator('.mls-week-step[data-step="-1"]').click();
+        await expect(modes(page)).toHaveText(['Week 13', 'Regular season', 'Playoffs']);
+        await modes(page).nth(1).click();
+        await expect(modes(page)).toHaveText(['Week 13', 'Regular season', 'Playoffs']);
+        await modes(page).nth(0).click();
+        await expect(card(page).locator('.mls-week-title')).toHaveText(/^Week 13 /);
+        await card(page).locator('.mls-week-back').click();
+        await expect(modes(page)).toHaveText(['Week 14', 'Regular season', 'Playoffs']);
         await expect(card(page).locator('.mls-season-soon')).toHaveCount(0);
         await modes(page).nth(1).click();
         await expect(card(page).locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
