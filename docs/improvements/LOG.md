@@ -3089,5 +3089,5 @@ did what H1a chose. With Allen's photo delayed by 1 s, the old test failed 6 of 
 100 passed.
 
 **Left over.** `tests/headshot-block.spec.mjs` hit the 30 s limit in 10 of 100 runs with 8 workers on 4 cores, always while
-scrolling photos into view one by one (`seeAll`), never at a check, and didn't fail in about 150 runs at the default workers.
+scrolling photos into view one by one (`seeAll`), never at a check. No failures in 178 runs of the three headshot specs with the default 2 workers.
 Its slowest test takes 13 to 18 s with 4 workers. If it ever times out on CI, make `seeAll` quicker.
