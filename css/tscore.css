@@ -156,7 +156,23 @@ th:has(> .table-header-tooltip > .tooltip-text:is(.mobile-visible, .tt-linger)) 
     gap: 0.5rem;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* the fade below says there's more (improvements F42) */
 }
+.tscore-nav-wrapper::-webkit-scrollbar { display: none; }
+/* The fade at the strip's right edge while more tabs are out of view (.has-scroll-shadow: js/shared/ui/scrollShadows.js).
+   Sticky, so it stays at the edge as the strip scrolls; its negative margin means it takes no room. */
+.tscore-nav-wrapper::after {
+    content: '';
+    position: sticky;
+    right: -1.5rem;
+    flex: 0 0 3rem;
+    margin: -0.75rem -1.5rem -0.75rem -2rem;
+    background: linear-gradient(to right, rgba(10, 14, 23, 0), var(--bg-color) 85%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--motion-effects-fast-ms) var(--motion-effects-fast);
+}
+.tscore-nav-wrapper.has-scroll-shadow::after { opacity: 1; }
 @media (max-width: 599.98px) {
     .tscore-nav-wrapper {
         top: 49px;

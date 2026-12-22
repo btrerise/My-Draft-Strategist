@@ -158,6 +158,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F51 | LOG.md | F51 — Playoff brackets asked for over and over with many leagues
 - F48 | LOG.md | F48 — Auto-sub choices leave out a player this lineup benches
 - F47 | LOG.md | F47 — Every projection on the Lineup tab opens his earlier games
+- F42 | LOG.md | F42 — Slot boxes, the scrollbar jump and four small gaps
 
 ## F23 — The flash when tapping things on phones
 
@@ -2844,3 +2845,29 @@ every row).
 hadn't loaded read "Live" (now "Started"); the button's label hid the number from screen readers.
 
 **Left over.** U3a folds this sheet into the player card.
+
+## F42 — Slot boxes, the scrollbar jump and four small gaps
+
+From the code review's live check (2026-12-18). The cut slot numbers and T-Score's scrollbar with arrows show in a narrow
+**computer** window, not with a phone's touch settings, where the numbers were already whole.
+
+**What changed**
+- Slot boxes (`.roster-grid .form-input`, css/base.css; Draft Strategist's roster limits too): 0.25rem sides and no number
+  arrows, which together had left half a digit. Checked at 320px.
+- The sideways jump: `scrollbar-gutter: stable` on `html`, all three pages. The cost is an empty 15px strip on short tabs.
+- T-Score's tab strip: scrollbar hidden, a fade at the right edge until the last tab is in view (`scrollShadows.js` now
+  watches it; the fade is in css/tscore.css).
+- Optimize with no league, or a league with no players, says so (`optimizeLineup`, the button only).
+- `js/mls/setupState.js` (new): one answer to "what's set up", read by Setup Progress and the Roster tab's welcome list.
+  The Lineup tab's welcome list had the same gap, so it reads it too.
+- New Set Name (ROS and Weekly) has 0.75rem above it.
+
+**Benton's decisions.** Before and after pictures of the slot boxes, the jump and the T-Score fade sent 2026-12-21; answer
+pending.
+
+**Tests.** `tests/phone-polish.spec.mjs`, all six failing on main. It turns scrollbars on (Playwright hides them).
+`preparePage` sets the gutter to auto everywhere else: the browser keeps its 15px even with scrollbars hidden, which would
+make every phone test 15px too narrow. `{ scrollbars: true }` keeps it.
+
+**Screenshots to re-take at PR time** (15, compared with main in one container): `mds-empty-setup`, `mls-empty-setup` (slot
+boxes), `mls-league-lineup`, `mls-league-roster` (New Set Name), desktop and phone; phone `tscore-*` (7, the fade).

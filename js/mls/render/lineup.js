@@ -19,6 +19,7 @@ import { DONT_START_PATH, leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeper
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
+import { setupState, welcomeListHTML } from '../setupState.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
 import { refreshThisWeek } from '../main.js';
 
@@ -396,16 +397,17 @@ import { refreshThisWeek } from '../main.js';
             // the Lineup tab was legitimately showing for the league the person is actually
             // on. Nothing to compute for this league either way, so just leave.
             if (batch) return;
+            // The Optimize button used to do nothing here, and say nothing (improvements F42).
+            if (isManualAction) {
+                showToast(league ? 'This league has no players yet. Sync it, or add players on the Roster tab.' : 'Please add or select a league first.', { isError: true });
+            }
             if (container) {
-                container.innerHTML = `
-                <div style="background: rgba(0,0,0,0.15); border: 1px dashed var(--border); border-radius: 8px; padding: 1.5rem; text-align: left; color: var(--text-muted);">
-                    <div style="font-weight: 600; color: var(--text-main); margin-bottom: 1rem; text-align: center;">Welcome to the Lineup Optimizer</div>
-                    <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">
-                        <div style="display: flex; align-items: center; gap: 0.5rem;"><span style="color:var(--primary-green); display:flex;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg></span> 1. Sync your Sleeper League (Dashboard)</div>
-                        <div style="display: flex; align-items: center; gap: 0.5rem;"><span style="color:var(--primary-green); display:flex;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg></span> 2. Upload Weekly Rankings (Above)</div>
-                        <div style="display: flex; align-items: center; gap: 0.5rem;"><span style="color:var(--primary-green); display:flex;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg></span> 3. Click 'Optimize Lineup'</div>
-                    </div>
-                </div>`;
+                const setup = setupState();
+                container.innerHTML = welcomeListHTML('Welcome to the Lineup Optimizer', [
+                    { text: 'Sync your Sleeper League (Dashboard)', done: setup.leagues },
+                    { text: 'Upload Weekly Rankings (Above)', done: setup.weekly },
+                    { text: "Click 'Optimize Lineup'", done: false },
+                ]);
             }
             if (benchContainer) benchContainer.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 1rem; font-size:0.9rem; font-style:italic;">No bench data yet.</div>`; 
             return;
