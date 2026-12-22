@@ -13,7 +13,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { RECAP_SCALES } from './playerRecap.js';
 import { buildDraftValue } from './draftValue.js';
 import { buildSeasonRecap, playoffWeeks, regularWeeks } from './seasonRecap.js';
-import { ordinal, pictureFor, pictureHeadline, regularSeasonOf } from './playoffPicture.js';
+import { ordinal, pictureFor, pictureHeadline, regularSeasonOf, undecidedGame } from './playoffPicture.js';
 import { paidBadgeMarkup, playoffChipMarkup } from '../badges.js';
 
 export const SEASON_FROM = 15;
@@ -40,15 +40,16 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // host: { leagues() (Sleeper leagues with your rosterId), playerMap(), week() (the recap week), liveWeek(), season(),
 //   weekFinal() (every game of the recap week is over), isBestBall(l), isGuillotine(settings), byeWeek(team), playerInfo(id) -> { name, pos, team } or null,
-//   autoSubbed(l, entry, week, past, games) -> entry, openGames(week) ({ TEAM: { state } } for a week not over),
+//   autoSubbed(l, entry, week, past, games) -> entry, namesAutoSubs(l, week) (you named an auto-sub there that week), openGames(week) ({ TEAM: { state } } for a week not over),
 //   ensureOpenWeek(week), lines() (getRecapLines), redraw() }
 export function createSeasonView(host) {
     const st = {
         mode: 'week', loading: null, progress: null,
         info: new Map(),     // leagueId -> { settings, bracket, bracketAt, failed }
-        mine: new Map(),     // `${leagueId}|${week}` -> { entry, margin, fetchedAt }
+        mine: new Map(),     // `${leagueId}|${week}` -> { entry, margin, opponent, fetchedAt, over (the week's games were all Final when it was read) }
         failed: new Set(),   // `${leagueId}|${week}`
         pts: new Map(),      // week -> { playerId: { pts_half_ppr, pts_ppr, pts_std } }, null when the week's stats didn't load
+        ptsOver: new Set(),  // the weeks in pts read once their games were all Final
         drafts: new Map(),   // leagueId -> { rounds, picks } for a finished snake draft of this season, null when there's none to use
         shown: { mvp: ROWS, lvp: ROWS, bb: ROWS, rock: ROWS, steal: ROWS, short: ROWS, ...EXTRA_START },   // rows showing in each table: five, then ten more at a time
         total: {},
@@ -100,6 +101,12 @@ export function createSeasonView(host) {
     // Your playoff picture (S47b, week/playoffPicture.js): each league's rosters (its records: the seeding) and the final
     // scores of any regular-season week those records don't hold yet. Rosters once a visit (Refresh asks again).
     const weekOver = (w) => w < host.liveWeek() || (w === host.week() && !!host.weekFinal?.());
+    // The weeks of your next undecided bracket game (place games too) that are over, for its result before Sleeper has it (F52).
+    const settledWeeks = (l) => {
+        const info = st.info.get(l.leagueId);
+        const u = info && info.settings && info.bracket && !host.isGuillotine(info.settings) ? undecidedGame({ settings: info.settings, winners: info.bracket, rosterId: l.rosterId }) : null;
+        return u ? u.weeks.filter(weekOver) : [];
+    };
     async function loadPicture(force) {
         await eachLimited(host.leagues(), PARALLEL, async (l) => {
             const info = st.info.get(l.leagueId);
@@ -135,34 +142,41 @@ export function createSeasonView(host) {
 
     async function load(kind, force) {
         const cur = host.week(), season = host.season();
-        await loadInfo(kind, force);
+        // Which games are Final decides whether a round's scores settle your picture (F52): read the scoreboard first.
+        await Promise.all([loadInfo(kind, force), kind === 'playoffs' && isOpen(cur) ? host.ensureOpenWeek(cur) : null]);
         const picture = kind === 'playoffs' ? loadPicture(force).then(() => host.redraw()) : null;
         const leagues = host.leagues();
         const tasks = [];
-        leagues.forEach(l => planFor(l, kind).weeks.forEach(({ week }) => {
+        const weeksFor = new Map(leagues.map(l => [l, [...new Set([...planFor(l, kind).weeks.map(w => w.week), ...(kind === 'playoffs' ? settledWeeks(l) : [])])]]));
+        leagues.forEach(l => weeksFor.get(l).forEach(week => {
             const c = st.mine.get(key(l, week));
             const open = isOpen(week);
-            if (!c || (open && (force || Date.now() - c.fetchedAt > FRESH_MS)) || (force && st.failed.has(key(l, week)))) tasks.push({ l, week });
+            // Read while its games were on, and they're over now: read it again for the final scores.
+            // Refresh also re-reads a round Sleeper hasn't settled: its scores decide your line, and can still be corrected.
+            if (!c || (!c.over && weekOver(week)) || (force && kind === 'playoffs' && settledWeeks(l).includes(week)) || (open && (force || Date.now() - c.fetchedAt > FRESH_MS)) || (force && st.failed.has(key(l, week)))) tasks.push({ l, week });
         }));
-        const weeks = [...new Set(leagues.flatMap(l => planFor(l, kind).weeks.map(w => w.week)))].sort((a, b) => a - b);
+        const weeks = [...new Set(leagues.flatMap(l => weeksFor.get(l)))].sort((a, b) => a - b);
         st.progress = { done: 0, total: tasks.length };
         let lastDraw = 0;
         await Promise.all([
             eachLimited(tasks, PARALLEL, async ({ l, week }) => {
                 try {
+                    const over = weekOver(week);
                     const got = await getSleeperMatchups(l.leagueId, week);
                     const list = Array.isArray(got) ? got : [];
                     const me = list.find(e => e.roster_id === l.rosterId);
                     const opp = me && me.matchup_id != null ? list.find(e => e.matchup_id === me.matchup_id && e.roster_id !== me.roster_id) : null;
-                    if (me) st.mine.set(key(l, week), { entry: me, margin: opp ? pointsOf(me) - pointsOf(opp) : null, fetchedAt: Date.now() });
+                    if (me) st.mine.set(key(l, week), { entry: me, margin: opp ? pointsOf(me) - pointsOf(opp) : null, opponent: opp ? { rosterId: opp.roster_id, points: pointsOf(opp) } : null, fetchedAt: Date.now(), over });
                     st.failed.delete(key(l, week));
                 } catch (e) { st.failed.add(key(l, week)); }
                 st.progress.done++;
                 if (Date.now() - lastDraw > 400) { lastDraw = Date.now(); host.redraw(); }
             }),
-            eachLimited(weeks.filter(w => (force && (isOpen(w) || st.pts.get(w) === null)) || !st.pts.has(w)), 3, async (week) => {
+            eachLimited(weeks.filter(w => (force && (isOpen(w) || st.pts.get(w) === null)) || !st.pts.has(w) || (!st.ptsOver.has(w) && weekOver(w))), 3, async (week) => {
+                const over = weekOver(week);
                 const raw = isOpen(week) ? await getLiveWeekStats(season, week) : await getPastWeekStats(season, week);
-                if (!raw) { st.pts.set(week, null); return; }
+                if (!raw) { if (!st.pts.get(week)) st.pts.set(week, null); return; }
+                if (over) st.ptsOver.add(week);
                 if (host.keepStats) host.keepStats(week, raw);
                 const out = {};
                 Object.keys(raw).forEach(id => {
@@ -313,10 +327,25 @@ export function createSeasonView(host) {
         return `<li><strong>${title}</strong>${note ? ` <span class="mls-recap-extra-note">${note}</span>` : ''}<ul class="mls-recap-sublist">${shown}${more}</ul></li>`;
     }
 
+    // Your final scores in the weeks settledWeeks names, your named auto-subs counted as on the Scoreboard's tiles.
+    function resultsFor(l) {
+        const out = {};
+        settledWeeks(l).forEach(week => {
+            const c = st.mine.get(key(l, week));
+            if (!c || !c.over || !c.opponent) return;
+            // Your named auto-subs count once the week's final stats say whether their starters played: no result until then.
+            if (host.namesAutoSubs(l, week) && !st.ptsOver.has(week)) return;
+            const open = isOpen(week);
+            const entry = host.autoSubbed(l, c.entry, week, !open, open ? host.openGames(week) : {}) || c.entry;
+            out[week] = { mine: pointsOf(entry), theirs: c.opponent.points, opponent: c.opponent.rosterId };
+        });
+        return out;
+    }
     // Your playoff picture: a line a league, in order: champion, still playing, place games, out, missed; paid first in each.
     const ORDER = { champion: 0, bye: 1, title: 1, place: 2, out: 3, missed: 4 };
     function pictureModel() {
         const rows = [], waiting = [], failed = [];
+        const overThrough = weekOver(host.week()) ? Math.max(host.week(), host.liveWeek() - 1) : host.liveWeek() - 1;
         host.leagues().forEach(l => {
             const info = st.info.get(l.leagueId), p = st.picture.get(l.leagueId);
             if (!info || !info.settings || !p) return;
@@ -324,7 +353,7 @@ export function createSeasonView(host) {
             const rs = regularSeasonOf(info.settings, p.rosters);
             if (!rs) return;
             if (rs.missing.some(w => !weekOver(w))) { waiting.push(l); return; }
-            const r = pictureFor({ settings: info.settings, rosters: p.rosters, finals: p.finals, winners: info.bracket, rosterId: l.rosterId });
+            const r = pictureFor({ settings: info.settings, rosters: p.rosters, finals: p.finals, winners: info.bracket, rosterId: l.rosterId, results: resultsFor(l), overThrough });
             if (r) rows.push({ l, r });
         });
         rows.sort((a, b) => (ORDER[a.r.kind] - ORDER[b.r.kind]) || ((b.l.paid ? 1 : 0) - (a.l.paid ? 1 : 0)) || (a.r.seed - b.r.seed));
@@ -335,14 +364,19 @@ export function createSeasonView(host) {
     function pictureLine(l, r) {
         const name = (rid) => escapeHtml((l.teamNames && l.teamNames[rid]) || `Team ${rid}`);
         const wk = (ws) => (ws && ws.length ? `week${ws.length > 1 ? 's' : ''} ${ws.join(' and ')}` : '');
-        const vs = (rid, seed, ws) => (rid != null ? `vs ${seed ? `#${seed} ` : ''}${name(rid)}` : 'opponent to be decided') + (ws && ws.length ? `, ${wk(ws)}` : '');
+        const vs = (rid, seed, ws) => (rid != null ? `vs ${seed ? `#${seed} ` : ''}${name(rid)}${ws && ws.length ? `, ${wk(ws)}` : ''}` : `${ws && ws.length ? `${wk(ws)} ` : ''}opponent TBD`);
         const seed = `#${r.seed} seed`;
+        // Short, so a 375px phone shows it on one line (the chip names the next round or place).
+        const next = (ws) => `${wk(ws).replace(' and ', '-')} opponent TBD`;
         if (r.kind === 'missed') return `${ordinal(r.seed)} of ${r.of} · the top ${r.teams} made it`;
         if (r.kind === 'bye') return `${seed} · bye in ${wk(r.weeks)}, then the ${r.roundName}${r.nextWeeks && r.nextWeeks.length ? ` in ${wk(r.nextWeeks)}` : ''}`;
+        if (r.tied) return `${seed} · tied ${vs(r.opponent, r.opponentSeed).slice(3)} in ${wk(r.weeks)}, result to be decided`;
+        if (r.won) return `${seed} · won the ${r.won}; ${next(r.weeks)}`;
         if (r.kind === 'title') return `${seed} · ${vs(r.opponent, r.opponentSeed, r.weeks)}`;
         if (r.kind === 'champion') return `${seed} · won the title`;
         if (r.kind === 'out') return `${seed} · out in the ${r.roundName}`;
-        if (r.forPlace) return `${seed} · out in the ${r.roundName}; for ${ordinal(r.forPlace)} ${vs(r.opponent, r.opponentSeed, r.weeks)}`;
+        if (r.weeks && r.opponent == null) return `${seed} · lost the ${r.roundName}; ${next(r.weeks)}`;
+        if (r.weeks) return `${seed} · out in the ${r.roundName}; ${r.forPlace ? `for ${ordinal(r.forPlace)} ` : ''}${vs(r.opponent, r.opponentSeed, r.weeks)}`;
         return `${seed} · finished ${ordinal(r.place)}`;
     }
     function pictureHTML() {
@@ -354,7 +388,7 @@ export function createSeasonView(host) {
         const notes = [];
         if (waiting.length) notes.push(`<li>${plural(waiting.length, 'league')} still in the regular season: ${waiting.map(l => escapeHtml(l.name || 'Unnamed league')).join(', ')}</li>`);
         if (failed.length) notes.push(`<li class="mls-week-failed">Couldn't read the standings of ${failed.map(escapeHtml).join(', ')}. Tap Refresh to try again.</li>`);
-        const tip = `<span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">Seeded as Sleeper seeds: record, then points for (division leaders first where a league has divisions). Until Sleeper takes in the last regular-season week, that week's final scores are added here. From round 1 on, the rounds come from Sleeper's bracket.</span></span>`;
+        const tip = `<span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">Seeded as Sleeper seeds: record, then points for (division leaders first where a league has divisions). Until Sleeper takes in the last regular-season week, that week's final scores are added here. From round 1 on, the rounds come from Sleeper's bracket, which can take a day to update: until then your result comes from the round's final scores, and your next opponent is TBD (to be decided).</span></span>`;
         return `<section class="mls-ppx" aria-label="Your playoff picture"><div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Your playoff picture</h4>${tip}</div>${rows.length ? `<p class="mls-ppx-head">${pictureHeadline(rows.map(x => x.r))}</p>` : ''}<ul class="mls-ppx-list">${items}</ul>${missed.length ? `<p class="mls-ppx-missed"><strong>Missed in ${missed.length}:</strong> ${missed.map(({ l, r }) => `${escapeHtml(l.name || 'Unnamed league')} (${ordinal(r.seed)} of ${r.of})`).join(', ')}</p>` : ''}${notes.length ? `<ul class="mls-week-notes">${notes.join('')}</ul>` : ''}</section>`;
     }
 

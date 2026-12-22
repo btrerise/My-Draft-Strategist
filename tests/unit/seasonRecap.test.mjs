@@ -320,3 +320,15 @@ test('Rock: positive points added, almost never a bust, too few boom weeks to be
     assert.equal(season(3, [16, 16, 3]).rocks.length, 0, 'a bust week in three is too many');
     assert.equal(season(3, [16, 16, 16]).rocks.length, 1);
 });
+
+// The owner's 2025 seven-team league, as Sleeper sent it: game 6 is round 2's losers' game, with no place on it.
+const SEVEN = [{ m: 1, r: 1, l: 7, w: 2, t1: 2, t2: 7 }, { m: 2, r: 1, l: 11, w: 3, t1: 3, t2: 11 }, { m: 3, r: 1, l: 12, w: 6, t1: 12, t2: 6 },
+    { m: 4, r: 2, l: 6, w: 14, t1: 14, t2: 6 }, { m: 5, r: 2, l: 2, w: 3, t1: 3, t2: 2 }, { m: 6, r: 2, l: 7, w: 11, t1: 7, t2: 11 },
+    { p: 1, m: 7, r: 3, l: 14, w: 3, t1: 14, t2: 3, t2_from: { w: 5 }, t1_from: { w: 4 } }, { p: 3, m: 8, r: 3, l: 6, w: 2, t1: 6, t2: 2, t2_from: { l: 5 }, t1_from: { l: 4 } },
+    { p: 5, m: 9, r: 3, l: 12, w: 11, t1: 12, t2: 11, t2_from: { w: 6 } }];
+test('playoffWeeks: seven playoff teams, the losers\' game after a round 1 loss does not count (F52)', () => {
+    const settings = { playoff_week_start: 15, playoff_round_type: 0 };
+    const lost = playoffWeeks({ settings, bracket: SEVEN, rosterId: 11 });
+    assert.deepEqual([lost.weeks.map(w => w.week), lost.done], [[15], true]);
+    assert.deepEqual(playoffWeeks({ settings, bracket: SEVEN, rosterId: 3 }).weeks.map(w => w.week), [15, 16, 17]);
+});

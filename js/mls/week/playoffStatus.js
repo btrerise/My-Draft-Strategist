@@ -11,8 +11,9 @@
 //   consolation  a losers' bracket game
 //   bye          no game this round, but a later winners' bracket game is already yours (a top seed's first round)
 //   out          none of those: your season is over
-// null before the playoffs, without playoff settings, past the bracket's last week, or without the brackets.
-import { roundWeeks } from './seasonRecap.js';
+// null before the playoffs, without playoff settings, past the bracket's last week, without the brackets, or while Sleeper
+// hasn't said who won your last round (your next game isn't known yet).
+import { losersGame, roundWeeks } from './seasonRecap.js';
 
 const ROUND_NAMES = ['Final', 'Semifinal', 'Quarterfinal'];
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`;
@@ -54,11 +55,17 @@ export function playoffStatus({ start, roundType = 0, winners, losers, rosterId,
     if (w) {
         const p = Number(w.p) || 0;
         if (p > 1) return { ...base, kind: 'place', place: p };
+        const after = losersGame(win, w, rosterId);
+        if (after) return after.place ? { ...base, kind: 'place', place: after.place } : { ...base, kind: 'consolation' };
         return { ...base, kind: 'title', roundName: ROUND_NAMES[rounds - round] || `Round ${round}` };
     }
     const lostRounds = lose.reduce((m, g) => Math.max(m, Number(g.r)), 0);
     // The losers' bracket can be shorter than the winners': it plays its own rounds in the first weeks.
     if (lose.some(g => Number(g.r) === round && round <= lostRounds && mine(g))) return { ...base, kind: 'consolation' };
     if (win.some(g => Number(g.r) > round && mine(g) && !(g.t1 === rosterId ? g.t1_from : g.t2_from))) return { ...base, kind: 'bye' };
+    // Sleeper names a round's winners hours after its last game (F52): until then your next game isn't in the bracket, so
+    // this week is unknown (null), not over. A place game, or the consolation bracket's last round, ends the season anyway.
+    const undecided = (g) => Number(g.r) < round && g.w == null && mine(g) && !(Number(g.p) >= 1);
+    if (win.some(undecided) || (round <= lostRounds && lose.some(undecided))) return null;
     return { ...base, kind: 'out' };
 }

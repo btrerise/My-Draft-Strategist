@@ -49,6 +49,24 @@ export function roundWeeks(settings, round, rounds) {
     return [start + round - 1];
 }
 
+// A losers' game in the winners' bracket that Sleeper doesn't mark with a place (F52): with seven playoff teams, two of round
+// 1's losers play in round 2 for a spot in the 5th-place game, and only `p` tells place games from title games. So a
+// game of yours after a title loss is one, whatever Sleeper leaves out. null for a title game or a marked place game, else
+// { place }: the place its winner goes on to play for, or null when the bracket has no link to it.
+export function losersGame(bracket, game, rosterId) {
+    if (!game || Number(game.p) >= 1) return null;
+    const list = Array.isArray(bracket) ? bracket.filter(Boolean) : [];
+    if (!list.some(g => !(Number(g.p) > 1) && Number(g.r) < Number(game.r) && g.l != null && g.l === rosterId)) return null;
+    return { place: placeAhead(list, game) };
+}
+// The place an unmarked losers' game leads to: the place game Sleeper links to its winner, or, in a bracket without links, next
+// round's 5th-place game.
+export function placeAhead(list, game) {
+    const linked = list.find(g => Number(g.p) > 1 && [g.t1_from, g.t2_from].some(f => f && f.w === game.m));
+    if (linked) return Number(linked.p);
+    return list.some(g => Number(g.p) === 5 && Number(g.r) === Number(game.r) + 1 && !g.t1_from && !g.t2_from) ? 5 : null;
+}
+
 // The weeks of the regular season: 1 to the week before playoff_week_start (`through` caps it at the latest week to count;
 // a league with no playoff_week_start has no playoffs, so every week up to 17).
 export function regularWeeks(settings, through = 18) {
@@ -65,7 +83,7 @@ export function playoffWeeks({ settings, bracket, rosterId, through = 18 }) {
     const rounds = list.reduce((m, x) => Math.max(m, Number(x.r)), 0);
     // A 3rd- or 5th-place game (p: 3 / p: 5) can't win the title, so it isn't a playoff week here (S64, the owner's
     // choice): a team that lost its semifinal is done then, as on the Scoreboard.
-    const mine = list.filter(x => (x.t1 === rosterId || x.t2 === rosterId) && !(Number(x.p) > 1)).sort((a, b) => a.r - b.r);
+    const mine = list.filter(x => (x.t1 === rosterId || x.t2 === rosterId) && !(Number(x.p) > 1) && !losersGame(list, x, rosterId)).sort((a, b) => a.r - b.r);
     const weeks = [];
     mine.forEach(x => {
         const result = x.w == null ? null : (x.w === rosterId ? 'W' : 'L');
