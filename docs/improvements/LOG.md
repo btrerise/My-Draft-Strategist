@@ -2862,8 +2862,8 @@ From the code review's live check (2026-12-18). The cut slot numbers and T-Score
   The Lineup tab's welcome list had the same gap, so it reads it too.
 - New Set Name (ROS and Weekly) has 0.75rem above it.
 
-**Benton's decisions.** Before and after pictures of the slot boxes, the jump and the T-Score fade sent 2026-12-21; answer
-pending.
+**Benton's decisions (2026-12-21).** Slot boxes, scrollbar gutter and T-Score fade approved as shown in before and after
+pictures.
 
 **Tests.** `tests/phone-polish.spec.mjs`, all six failing on main. It turns scrollbars on (Playwright hides them).
 `preparePage` sets the gutter to auto everywhere else: the browser keeps its 15px even with scrollbars hidden, which would
