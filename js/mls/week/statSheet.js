@@ -93,8 +93,8 @@ function autoSubHTML(p, offer) {
 }
 
 // The Auto-sub part for a sheet: '' when there's nothing to offer. In this sheet (every width) and the row's details
-// sheet (phones: the button after his name, render/lineupDetails.js), both wired with wireAutoSub.
-export function autoSubPartHTML(p) {
+// sheet (phones: the button after his name, render/lineupDetails.js), both through statPart.
+function autoSubPartHTML(p) {
     const offer = autoSubOffer(p.id);
     return offer ? `<div class="mls-autosub" data-autosub>${autoSubHTML(p, offer)}</div>` : '';
 }
@@ -102,7 +102,7 @@ export function autoSubPartHTML(p) {
 // Lineup tab's strip) and the part drawn again, with focus back on the same choice.
 // Returns a function for when the sheet has closed: a change redraws the Lineup tab (its "needs you" note for him goes)
 // and focus goes back to the redrawn opener.
-export function wireAutoSub(body, p) {
+function wireAutoSub(body, p) {
     let changed = false;
     const afterClose = (opener) => {
         if (!changed || !document.getElementById('lineupTab')?.classList.contains('active')) return;
@@ -131,10 +131,11 @@ export function wireAutoSub(body, p) {
 }
 const redrawAutoSub = (body, p) => { const el = body && body.querySelector('[data-autosub]'); if (el) el.innerHTML = autoSubHTML(p, autoSubOffer(p.id)); };
 
-// data-action="openStatSheet" (js/mls/main.js), on the points button of a Lineup row.
-export function openStatSheet(opener) {
-    const p = opener && findPlayer(opener.dataset.id);
-    if (!hasStatSheet(p)) return Promise.resolve();
+// The stats for a sheet: this week, the earlier games and the Auto-sub part. In this sheet and, on phones, at the top of
+// the sheet his name opens (render/lineupDetails.js, F47). head: more for the line under his name, before and after his
+// position and team. Returns { html, start(body) }: start loads the earlier games and wires Refresh and the auto-sub once
+// the sheet is open, and returns wireAutoSub's function for when it has closed.
+export function statPart(p, { before = '', after = '' } = {}) {
     const week = State.currentNflWeek, season = State.currentNflSeason;
     const league = getActiveLeague();
     const key = league ? getLeagueScoringKey(league) : 'pts_half_ppr';
@@ -169,7 +170,7 @@ export function openStatSheet(opener) {
         }
         const at = on || final ? weekLoadedAt(week) : null;
         const state = on ? 'Live' : final ? 'Final' : '';
-        return `<div class="mls-details-head"><span class="mls-plain-pos pos-text-${escapeHtml(String(p.pos).toLowerCase())}">${escapeHtml(p.pos)}</span> <span class="badge">${escapeHtml(p.team || 'FA')}</span>${state ? ` <span class="mls-details-bye">${state}${g.opp ? ` · ${g.home ? 'vs' : '@'} ${escapeHtml(g.opp)}` : ''}</span>` : ''}</div>
+        return `<div class="mls-details-head">${before}<span class="mls-plain-pos pos-text-${escapeHtml(String(p.pos).toLowerCase())}">${escapeHtml(p.pos)}</span> <span class="badge">${escapeHtml(p.team || 'FA')}</span>${state ? ` <span class="mls-details-bye">${state}${g.opp ? ` · ${g.home ? 'vs' : '@'} ${escapeHtml(g.opp)}` : ''}</span>` : ''}${after}</div>
     <div class="mls-statsheet-hrow"><h3 class="mls-statsheet-h">This week</h3>
         <span class="mls-statsheet-fresh">${at ? `<span class="mls-statsheet-asof">as of ${escapeHtml(clock(at))}</span>` : ''}${on ? `<button type="button" class="btn-bare mls-statsheet-refresh" data-refresh aria-label="Refresh this week's stats">${REFRESH_ICON(false)}<span>Refresh</span></button>` : ''}</span></div>
     <div class="mls-statsheet-now"><span class="mls-statsheet-lines">${line ? segs(line, '<br>') : `<span class="mls-statsheet-none">${escapeHtml(text)}</span>`}</span>${pts == null ? '' : `<span class="mls-statsheet-pts">${pts.toFixed(1)}<small>${unit}</small></span>`}</div>`;
@@ -181,16 +182,13 @@ export function openStatSheet(opener) {
         return `<h3 class="mls-statsheet-h">Earlier games</h3>${earlier && earlier.length
             ? `<ul class="mls-statsheet-games">${earlier.map(gameRow).join('')}</ul>` : `<p class="mls-statsheet-none mls-statsheet-note">${note}</p>`}`;
     };
-    const body = `<div class="mls-statsheet"><div data-now aria-live="polite">${nowHTML()}</div>${autoSubPartHTML(p)}<div id="${listId}" data-earlier>${earlierHTML()}</div></div>`;
-    const closed = openSheet({ title: p.name, body, opener, className: 'mls-details-sheet mls-statsheet-sheet' });
+    const html = `<div class="mls-statsheet"><div data-now aria-live="polite">${nowHTML()}</div><div id="${listId}" data-earlier>${earlierHTML()}</div>${autoSubPartHTML(p)}</div>`;
 
     const live = () => document.getElementById(listId);
     const root = () => (live() ? live().parentElement : null);
     const redrawNow = () => { const r = root(); if (r) { r.querySelector('[data-now]').innerHTML = nowHTML(); redrawAutoSub(r, p); } };
-    const afterSub = wireAutoSub([...document.querySelectorAll('.mls-statsheet-sheet .sheet-body')].pop(), p);
-    closed.then(() => afterSub(opener));
     // Refresh: the Scoreboard's own, forced (matchups and week stats together), then this week's part is drawn again.
-    document.querySelector('.mls-statsheet-sheet .sheet-body')?.addEventListener('click', async (e) => {
+    const onRefresh = async (e) => {
         const btn = e.target.closest('[data-refresh]');
         if (!btn || btn.disabled) return;
         btn.disabled = true;
@@ -201,7 +199,7 @@ export function openStatSheet(opener) {
         // The block was drawn again, so the button is a new one: focus goes back to it (none once his game is final).
         const again = root() && root().querySelector('[data-refresh]');
         if (again) again.focus({ preventScroll: true });
-    });
+    };
 
     // An earlier week's points in this league's own scoring: its matchups that week (small), your roster's entry.
     const pointsFor = async (w) => {
@@ -217,12 +215,28 @@ export function openStatSheet(opener) {
         if (!stats) missed = true;
         return stats;
     };
-    earlierGames(p, { season, week, key, pointsFor, load, byeWeek: getByeWeek(p.team, season), isOpen: () => !!live() })
+    const start = (sheetBody) => {
+        sheetBody?.addEventListener('click', onRefresh);
+        loadEarlier();
+        return wireAutoSub(sheetBody, p);
+    };
+    const loadEarlier = () => earlierGames(p, { season, week, key, pointsFor, load, byeWeek: getByeWeek(p.team, season), isOpen: () => !!live() })
         .catch(() => { missed = true; return []; })
         .then(games => {
             if (!live()) return;
             earlier = games;
             live().innerHTML = earlierHTML();
         });
+    return { html, start };
+}
+
+// data-action="openStatSheet" (js/mls/main.js), on the points button of a Lineup row.
+export function openStatSheet(opener) {
+    const p = opener && findPlayer(opener.dataset.id);
+    if (!hasStatSheet(p)) return Promise.resolve();
+    const part = statPart(p);
+    const closed = openSheet({ title: p.name, body: part.html, opener, className: 'mls-details-sheet mls-statsheet-sheet' });
+    const afterSub = part.start([...document.querySelectorAll('.mls-statsheet-sheet .sheet-body')].pop());
+    closed.then(() => afterSub(opener));
     return closed;
 }

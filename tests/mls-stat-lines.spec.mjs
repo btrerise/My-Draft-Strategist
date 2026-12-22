@@ -168,6 +168,27 @@ test.describe('Players\' stat lines', () => {
         await expectClean(page, state);
     });
 
+    test('on a phone his name opens one sheet: his stats, then the lock and his badges; his points open the same one', async ({ page }) => {
+        test.skip(test.info().project.name !== 'phone', 'the name is a button on phone rows only');
+        const { state } = await setup(page, { week1: { 6794: { rec: 8, rec_tgt: 11, rec_yd: 102 } } });
+        await showTab(page, 'lineup');
+        await page.waitForLoadState('networkidle');
+        const row = page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Jefferson' }).first();
+        const sheet = page.locator('.mls-details-sheet');
+        for (const open of [() => row.locator('.player-name-wrap').click({ force: true }), () => row.locator('.mls-pts-btn').click()]) {
+            await open();
+            await expect(sheet.locator('.mls-statsheet-lines')).toHaveText(/^Kicks off /);
+            await expect(sheet.locator('.mls-sg')).toContainText(['8 rec, 102 yds (11 tgt)']);
+            await expect(sheet.locator('.mls-details-head')).toHaveCount(1);
+            const [games, lock, badges] = await Promise.all(['.mls-statsheet-games', '.mls-details-lock >> nth=0', '.mls-details-list'].map(s => sheet.locator(s).boundingBox()));
+            expect(games.y).toBeLessThan(lock.y); // stats, lock, badges
+            expect(lock.y).toBeLessThan(badges.y);
+            await page.keyboard.press('Escape');
+            await expect(sheet).toHaveCount(0);
+        }
+        await expectClean(page, state);
+    });
+
     test('every row opens: on a bye, with no team, and once his game is on without stats; not a typed-in player', async ({ page }) => {
         const { state } = await setup(page, { week1: { 6794: { rec: 8, rec_yd: 102 } } });
         await showTab(page, 'lineup');

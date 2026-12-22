@@ -13,7 +13,8 @@ import { openSheet, closeSheet } from '../../shared/ui/sheet.js';
 import { State } from '../state.js';
 import { MEANING } from '../legend.js';
 import { overrideAutoLock, setPlayerMark } from './lineup.js';
-import { autoSubPartHTML, kicksOffText, wireAutoSub } from '../week/statSheet.js';
+import { hasStatSheet } from '../week/thisWeek.js';
+import { kicksOffText, openStatSheet, statPart } from '../week/statSheet.js';
 
 const LOCK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
 const DONT_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line></svg>';
@@ -136,7 +137,13 @@ function lockButtonHTML(row) {
 </div>`;
 }
 
-// data-action="openLineupDetails" (js/mls/main.js). opener: the row's "+N" button. Resolves when the sheet has closed.
+// data-action="openStatSheet" (js/mls/main.js): a row's points. On a phone they open the same sheet as his name.
+export function openPointsSheet(opener) {
+    const phone = window.matchMedia('(max-width: 599.98px)').matches;
+    return phone ? openLineupDetails(opener) : openStatSheet(opener);
+}
+
+// data-action="openLineupDetails" (js/mls/main.js). opener: the row's "+N" button, or its points. Resolves when the sheet has closed.
 export function openLineupDetails(opener) {
     const row = opener && opener.closest('.lineup-slot');
     const p = row && findPlayer(opener.dataset.id);
@@ -149,22 +156,26 @@ export function openLineupDetails(opener) {
     const slotEl = row.querySelector('.slot-badge');
     const slot = slotEl && slotEl.textContent.trim() !== String(p.pos) ? slotEl : null;
     const lines = badgeLines(row, p);
+    // His stats first (F47), then the lock buttons and the badges.
+    const slotHTML = slot ? `${inertCopy(slot)} ` : '';
+    const byeHTML = bye ? ` <span class="mls-details-bye">Bye week ${bye}</span>` : '';
+    const stats = hasStatSheet(p) ? statPart(p, { before: slotHTML, after: byeHTML }) : null;
     const body = `<div class="mls-details">
-    <div class="mls-details-head">${slot ? inertCopy(slot) : ''} ${head}${bye ? ` <span class="mls-details-bye">Bye week ${bye}</span>` : ''}</div>
+    ${stats ? stats.html : `<div class="mls-details-head">${slotHTML}${head}${byeHTML}</div>`}
+    ${lockButtonHTML(row)}
     ${lines.length
         ? `<dl class="badge-legend-list mls-details-list">${lines.map(([sample, text]) => `
         <div class="badge-legend-row"><dt class="badge-legend-sample">${sample}</dt><dd class="badge-legend-text">${text}</dd></div>`).join('')}
     </dl>`
         : '<p class="mls-details-empty">No badges on his row this week.</p>'}
-    ${autoSubPartHTML(p)}
-    ${lockButtonHTML(row)}
 </div>`;
 
     const id = String(p.id);
     const closed = openSheet({ title: p.name, body, opener, className: 'mls-details-sheet' });
-    // The Auto-sub part (improvements F32), the same as the points' sheet's.
-    const afterSub = wireAutoSub([...document.querySelectorAll('.mls-details-sheet .sheet-body')].pop(), p);
-    closed.then(() => afterSub(opener));
+    if (stats) {
+        const afterSub = stats.start([...document.querySelectorAll('.mls-details-sheet .sheet-body')].pop());
+        closed.then(() => afterSub(opener));
+    }
     document.querySelectorAll('.mls-details-sheet .mls-details-lock').forEach(btn => {
         btn.addEventListener('click', async () => {
             const mark = btn.dataset.mark;

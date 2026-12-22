@@ -2809,11 +2809,15 @@ button only with a stat line this week or an auto-sub to offer, so before kickof
   didn't load.
 - Requests: an earlier week's matchups are asked for once a visit per league (`pastMatchupsOf`), not once per player
   tapped. The week stats were already kept.
-- Phones (`css/mls.css`, PHONE ROWS): points and swap are now both buttons on every row of about 79px, so each gets about
-  39px of height (the swap had 48). Allowlisted in `touch-targets.spec.mjs` with the reason. The chevron hangs beside
-  the number so points and swap keep one centre line.
+- Phones: the first build split each row's height between points and swap (39px each). Benton chose tapping the name
+  instead (2026-12-21). The name already opened the row's details, so the two are one sheet (`statPart`, used by
+  `openStatSheet` and `render/lineupDetails.js`): this week, earlier games, auto-sub, lock buttons, badges. The points
+  open the same sheet. Asked on a decision card; built as recommended.
+- Swap has 48px again (`css/mls.css`, PHONE ROWS). Its area grows down past the divider, not up, so a tap on the points
+  never swaps (before, it took their bottom 7px). The points keep their own size, allowlisted in `touch-targets.spec.mjs`.
+  The chevron stays, hung beside the number so points and swap keep one centre line.
 
-**Tests.** Three in `tests/mls-stat-lines.spec.mjs`; two auto-sub specs updated for the new wording.
+**Tests.** Four in `tests/mls-stat-lines.spec.mjs`; two auto-sub specs updated for the new wording.
 
 **Screenshots to re-take at PR time:** `desktop/mls-league-lineup.png`, `phone/mls-league-lineup.png` (the chevron on
 every row).

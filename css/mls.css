@@ -3602,8 +3602,9 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
        here, so a tap on them goes to the details. */
     .lineup-slot .mls-rank-badge { pointer-events: none; }
 
-    /* Points over the swap button, one centre line. Both are buttons on every row (F47) and a row is about 79px tall, so
-       they split it: each about 39px tall and 48px wide with its hit area, meeting in the 2px between them. */
+    /* Points over the swap button, one centre line. The swap is 44x30px, 48px tall with its hit area, which grows down
+       (past the divider, up to the next row's points) and not up, so a tap on the points never swaps. The points keep
+       their own size: his name opens the same sheet (F47). */
     .lineup-slot .mls-row-actions { flex-direction: column; align-items: center; gap: 2px; padding-bottom: 2px; }
     .lineup-slot .mls-pts { margin-right: 0; align-items: center; min-width: 0; }
     .lineup-slot .swap-btn { position: relative; width: 44px; min-width: 44px; height: 30px; padding: 0; font-size: 0.95rem; }
@@ -3612,8 +3613,8 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
     .lineup-slot .swap-btn .mls-swap-cancel-x { display: block; margin: 0 auto; }
     /* The chevron hangs beside the points, so they keep the swap's centre line. */
     .lineup-slot .mls-pts-more { margin-right: -12px; }
-    .lineup-slot .mls-pts-btn::after { top: -8px; bottom: -1px; }
-    .lineup-slot .swap-btn::after { content: ''; position: absolute; top: -1px; bottom: -9px; left: min(0px, (100% - 48px) / 2); right: min(0px, (100% - 48px) / 2); }
+    .lineup-slot .mls-pts-btn::after { inset: 0; }
+    .lineup-slot .swap-btn::after { content: ''; position: absolute; top: 0; bottom: -18px; z-index: 1; left: min(0px, (100% - 48px) / 2); right: min(0px, (100% - 48px) / 2); }
 }
 
 /* A phone Lineup row's details, in the shared sheet (js/mls/render/lineupDetails.js; improvements S32). */
