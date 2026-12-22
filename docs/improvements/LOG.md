@@ -2999,8 +2999,8 @@ lighter version, your own result only; the next opponent stays "to be decided" u
   summed over a two-week round, only when Sleeper paired you with the bracket's opponent). A result is worded as the bracket's
   will be: "won the Quarterfinal; week 16 opponent TBD", "lost the …", "Champion", a finished place. A bye moves on
   to the next round once round 1's weeks are over. Once the bracket has a winner, it wins.
-- Place games: Sleeper links a place game to the game its losers come from (`t1_from.l`); a league that re-seeds has no
-  links, so there it counts only when both of the round's losers have a spot in it. Otherwise the line just says Out.
+- Place games follow Sleeper's links (`t1_from.l`); a league that re-seeds can have none, so there a round 1 place game counts
+  only when both losers have a spot in it. Otherwise the line just says Out.
 - A tie stays "to be decided": no league setting Sleeper sends names a tie-break.
 - `week/seasonView.js`: uses the matchups the Playoffs view already loads, plus the week of a place game. A week read while its
   games were on is read again once it's over. Your named auto-subs count, as on the Scoreboard's tiles.
@@ -3015,6 +3015,9 @@ lighter version, your own result only; the next opponent stays "to be decided" u
 - Found in the second pass, fixed here (his choice): between a round's last game and Sleeper's winners, `playoffStatus` called
   the new week "Season over" for everyone who had played that round, winners too (Dashboard chips and to-dos, the Lineup
   tab's rest note and Optimize; live on 2026-12-22). It's null (no chip, nothing hidden) until your last game has a winner.
+- **Code review** (eight findings, all fixed): a league with a named auto-sub gets no result until that week's final stats are
+  read; stats read mid-week are read again; Refresh re-reads an undecided round's scores; brackets without links, losers'
+  games before Sleeper fills them and a 7th-place game (`afterLoss`); no median line in a playoff week without a status.
 
 **Left over**
 - An opponent's auto-subs aren't public (F32), so a close game can read the wrong way until Sleeper's bracket has it.

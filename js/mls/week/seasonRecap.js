@@ -57,8 +57,14 @@ export function losersGame(bracket, game, rosterId) {
     if (!game || Number(game.p) >= 1) return null;
     const list = Array.isArray(bracket) ? bracket.filter(Boolean) : [];
     if (!list.some(g => !(Number(g.p) > 1) && Number(g.r) < Number(game.r) && g.l != null && g.l === rosterId)) return null;
-    const next = list.find(g => Number(g.p) > 1 && [g.t1_from, g.t2_from].some(f => f && f.w === game.m));
-    return { place: next ? Number(next.p) : null };
+    return { place: placeAhead(list, game) };
+}
+// The place an unmarked losers' game leads to: the place game Sleeper links to its winner, or, in a bracket without links, next
+// round's 5th-place game.
+export function placeAhead(list, game) {
+    const linked = list.find(g => Number(g.p) > 1 && [g.t1_from, g.t2_from].some(f => f && f.w === game.m));
+    if (linked) return Number(linked.p);
+    return list.some(g => Number(g.p) === 5 && Number(g.r) === Number(game.r) + 1 && !g.t1_from && !g.t2_from) ? 5 : null;
 }
 
 // The weeks of the regular season: 1 to the week before playoff_week_start (`through` caps it at the latest week to count;

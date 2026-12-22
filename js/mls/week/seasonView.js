@@ -40,7 +40,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // host: { leagues() (Sleeper leagues with your rosterId), playerMap(), week() (the recap week), liveWeek(), season(),
 //   weekFinal() (every game of the recap week is over), isBestBall(l), isGuillotine(settings), byeWeek(team), playerInfo(id) -> { name, pos, team } or null,
-//   autoSubbed(l, entry, week, past, games) -> entry, openGames(week) ({ TEAM: { state } } for a week not over),
+//   autoSubbed(l, entry, week, past, games) -> entry, namesAutoSubs(l, week) (you named an auto-sub there that week), openGames(week) ({ TEAM: { state } } for a week not over),
 //   ensureOpenWeek(week), lines() (getRecapLines), redraw() }
 export function createSeasonView(host) {
     const st = {
@@ -49,6 +49,7 @@ export function createSeasonView(host) {
         mine: new Map(),     // `${leagueId}|${week}` -> { entry, margin, opponent, fetchedAt, over (the week's games were all Final when it was read) }
         failed: new Set(),   // `${leagueId}|${week}`
         pts: new Map(),      // week -> { playerId: { pts_half_ppr, pts_ppr, pts_std } }, null when the week's stats didn't load
+        ptsOver: new Set(),  // the weeks in pts read once their games were all Final
         drafts: new Map(),   // leagueId -> { rounds, picks } for a finished snake draft of this season, null when there's none to use
         shown: { mvp: ROWS, lvp: ROWS, bb: ROWS, rock: ROWS, steal: ROWS, short: ROWS, ...EXTRA_START },   // rows showing in each table: five, then ten more at a time
         total: {},
@@ -151,7 +152,8 @@ export function createSeasonView(host) {
             const c = st.mine.get(key(l, week));
             const open = isOpen(week);
             // Read while its games were on, and they're over now: read it again for the final scores.
-            if (!c || (!c.over && weekOver(week)) || (open && (force || Date.now() - c.fetchedAt > FRESH_MS)) || (force && st.failed.has(key(l, week)))) tasks.push({ l, week });
+            // Refresh also re-reads a round Sleeper hasn't settled: its scores decide your line, and can still be corrected.
+            if (!c || (!c.over && weekOver(week)) || (force && kind === 'playoffs' && settledWeeks(l).includes(week)) || (open && (force || Date.now() - c.fetchedAt > FRESH_MS)) || (force && st.failed.has(key(l, week)))) tasks.push({ l, week });
         }));
         const weeks = [...new Set(leagues.flatMap(l => weeksFor.get(l)))].sort((a, b) => a - b);
         st.progress = { done: 0, total: tasks.length };
@@ -170,9 +172,11 @@ export function createSeasonView(host) {
                 st.progress.done++;
                 if (Date.now() - lastDraw > 400) { lastDraw = Date.now(); host.redraw(); }
             }),
-            eachLimited(weeks.filter(w => (force && (isOpen(w) || st.pts.get(w) === null)) || !st.pts.has(w)), 3, async (week) => {
+            eachLimited(weeks.filter(w => (force && (isOpen(w) || st.pts.get(w) === null)) || !st.pts.has(w) || (!st.ptsOver.has(w) && weekOver(w))), 3, async (week) => {
+                const over = weekOver(week);
                 const raw = isOpen(week) ? await getLiveWeekStats(season, week) : await getPastWeekStats(season, week);
-                if (!raw) { st.pts.set(week, null); return; }
+                if (!raw) { if (!st.pts.get(week)) st.pts.set(week, null); return; }
+                if (over) st.ptsOver.add(week);
                 if (host.keepStats) host.keepStats(week, raw);
                 const out = {};
                 Object.keys(raw).forEach(id => {
@@ -329,6 +333,8 @@ export function createSeasonView(host) {
         settledWeeks(l).forEach(week => {
             const c = st.mine.get(key(l, week));
             if (!c || !c.over || !c.opponent) return;
+            // Your named auto-subs count once the week's final stats say whether their starters played: no result until then.
+            if (host.namesAutoSubs(l, week) && !st.ptsOver.has(week)) return;
             const open = isOpen(week);
             const entry = host.autoSubbed(l, c.entry, week, !open, open ? host.openGames(week) : {}) || c.entry;
             out[week] = { mine: pointsOf(entry), theirs: c.opponent.points, opponent: c.opponent.rosterId };

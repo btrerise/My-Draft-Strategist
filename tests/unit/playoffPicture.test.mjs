@@ -150,6 +150,14 @@ test('seven playoff teams: round 2\'s losers\' game is for 5th, from the bracket
     const w = p(11, open, won(7, 16));
     assert.deepEqual([w.label, w.opponent, w.weeks, w.won], ['For 5th', null, [17], undefined]);
     assert.deepEqual([p(7, open, lost(11, 16)).label, p(7, open, lost(11, 16)).roundName], ['Out', 'Quarterfinal']);
+    // No links at all: a semifinal's loser still plays for 3rd, and the losers' game's winner for 5th.
+    const bare = open.map(({ t1_from, t2_from, ...g }) => g);
+    assert.equal(p(2, bare, lost(3, 16)).label, 'For 3rd');
+    assert.equal(p(11, bare, won(7, 16)).label, 'For 5th');
+    // Links to an unmarked losers' game, and from it to a 7th-place game, are followed.
+    const linked = [...open.map(g => (g.r === 1 ? { ...g, w: null, l: null } : g.m === 6 ? { ...g, t1: null, t2: null, t1_from: { l: 1 }, t2_from: { l: 2 } } : g)), { p: 7, m: 10, r: 3, t1_from: { l: 6 } }];
+    assert.equal(p(11, linked, lost(3, 15)).label, 'For 5th');
+    assert.equal(p(7, [...open, { p: 7, m: 10, r: 3, t1_from: { l: 6 } }], lost(11, 16)).label, 'For 7th');
     assert.equal(p(7, SEVEN).label, 'Out');
     assert.equal(p(11, SEVEN).label, '5th place');
 });

@@ -16,7 +16,7 @@
 // next stays "to be decided", since some leagues re-seed each round. Once the bracket has the round, the bracket wins.
 import { applyFinals, bracketSize, byeCount, currentSeeds } from '../sim/playoffs.js';
 import { pairsFrom } from '../leagues/playoffData.js';
-import { losersGame, roundWeeks } from './seasonRecap.js';
+import { losersGame, placeAhead, roundWeeks } from './seasonRecap.js';
 
 const ROUND_NAMES = ['Final', 'Semifinal', 'Quarterfinal'];
 export const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`;
@@ -47,14 +47,20 @@ function resultFrom({ game, weeks }, results, rosterId) {
     return mine > theirs ? 'W' : mine < theirs ? 'L' : 'T';
 }
 
-// The place a title game's loser plays for next round (3 or 5), or null. Sleeper links the place game to the game it
-// takes losers from; a league that re-seeds has no links, so there it counts only if every loser of the round has a spot.
-function placeAfterLoss(games, game) {
-    const next = games.filter(g => isPlace(g) && g.r === game.r + 1);
+// What the loser of `game` plays for next round: { place } (null: a losers' game with no place Sleeper names), or null when
+// the bracket has nothing for them. Sleeper links a place game, or an unmarked losers' game, to the game it takes losers
+// from. Without links (a league that re-seeds), a semifinal's losers play for 3rd, and an earlier round's place game counts
+// only if every loser of the round has a spot in it; a losers' game's loser only follows a link.
+function afterLoss(games, game, { inLosersGame = false } = {}) {
+    const next = games.filter(g => g.r === game.r + 1);
     const linked = next.find(g => [g.t1_from, g.t2_from].some(f => f && f.l === game.m));
-    if (linked) return linked.p;
+    if (linked) return { place: isPlace(linked) ? linked.p : placeAhead(games, linked) };
+    if (inLosersGame) return null;
+    const bare = next.filter(g => isPlace(g) && !g.t1_from && !g.t2_from);
+    const titleRounds = Math.max(...games.filter(g => !isPlace(g)).map(g => g.r));
+    if (game.r === titleRounds - 1) { const third = bare.find(g => g.p === 3); return third ? { place: 3 } : null; }
     const losers = games.filter(g => !isPlace(g) && g.r === game.r).length;
-    return next.length === 1 && !next[0].t1_from && !next[0].t2_from && losers === 2 ? next[0].p : null;
+    return bare.length === 1 && losers === 2 ? { place: bare[0].p } : null;
 }
 
 // The league's regular season: its first week, the playoffs' first week, and the weeks Sleeper's records already hold.
@@ -171,18 +177,18 @@ export function pictureFor({ settings, rosters, finals = {}, winners = null, ros
             const out = games.find(g => !isPlace(g) && g.l === rosterId);
             return { ...base, kind: 'place', label: `${ordinal(place)} place`, place, roundName: out ? nameOf(out.r) : null };
         }
+        const next = { round: r + 1, weeks: weeksOf(r + 1), opponent: null, opponentSeed: null };
+        const playsFor = (place, lostIn) => ({ ...base, ...next, kind: 'place', label: place ? `For ${ordinal(place)}` : 'Consolation', roundName: lostIn, forPlace: place });
         const after = losersGame(games, game, rosterId);
         if (after) {
-            const lost = nameOf(games.find(g => !isPlace(g) && g.l === rosterId).r);
-            return won && after.place
-                ? { ...base, kind: 'place', label: `For ${ordinal(after.place)}`, round: r + 1, roundName: lost, weeks: weeksOf(r + 1), opponent: null, opponentSeed: null, forPlace: after.place }
-                : { ...base, kind: 'out', label: 'Out', roundName: lost };
+            const lostIn = nameOf(games.find(g => !isPlace(g) && g.l === rosterId).r);
+            const ahead = won ? (after.place ? after : null) : afterLoss(games, game, { inLosersGame: true });
+            return ahead ? playsFor(ahead.place, lostIn) : { ...base, kind: 'out', label: 'Out', roundName: lostIn };
         }
         if (r === titleRounds) return won ? { ...base, kind: 'champion', label: 'Champion' } : { ...base, kind: 'place', label: '2nd place', place: 2 };
-        const next = { round: r + 1, weeks: weeksOf(r + 1), opponent: null, opponentSeed: null };
         if (won) return { ...base, ...next, kind: 'title', label: nameOf(r + 1), roundName: nameOf(r + 1), won: nameOf(r) };
-        const p = placeAfterLoss(games, game);
-        if (p) return { ...base, ...next, kind: 'place', label: `For ${ordinal(p)}`, roundName: nameOf(r), forPlace: p };
+        const ahead = afterLoss(games, game);
+        if (ahead) return playsFor(ahead.place, nameOf(r));
         return { ...base, kind: 'out', label: 'Out', roundName: nameOf(r), round: r };
     }
 }

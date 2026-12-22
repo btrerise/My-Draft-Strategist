@@ -537,7 +537,7 @@ export function pastWeekModel(l, week) {
     const base = { week, season: State.currentNflSeason, playerMap: cachedPlayerMap || {}, projections: null, games: (o && o.games) || {}, times: (o && o.times) || {} };
     const subbed = autoSubbedEntry(l, mine, { ...base, past: true });
     const meta = resolvedMeta.get(l.leagueId) || (l.teamNames ? { teamNames: l.teamNames, median: l.medianMatch ?? null, guillotine: l.guillotine ?? null } : { teamNames: {}, median: null, guillotine: null });
-    const res = withPlayoff(leagueResult(l, subbed.applied.length ? matchups.map(e => (e === mine ? subbed.entry : e)) : matchups, meta, base), playoffStatusFor(l, week));
+    const res = withPlayoff(leagueResult(l, subbed.applied.length ? matchups.map(e => (e === mine ? subbed.entry : e)) : matchups, meta, base), playoffStatusFor(l, week), inPlayoffs(l, week));
     const pts = mine.players_points || {};
     const player = (id) => {
         const p = playerInfo(id, mine, base);
@@ -658,7 +658,7 @@ function buildRows(ctx) {
         const subbed = autoSubbedEntry(l, mine, { ...base, past: !!ctx.past });
         const res = leagueResult(l, subbed.applied.length ? matchups.map(e => (e === mine ? subbed.entry : e)) : matchups, meta, base);
         if (subbed.applied.length) res.autoSubs = subbed.applied.map(a => ({ ...a, starterName: shortName(playerInfo(a.starter, mine, base).name), subName: shortName(playerInfo(a.sub, mine, base).name) }));
-        rows.push({ league: l, res: withPlayoff(res, playoffStatusFor(l, week)) });
+        rows.push({ league: l, res: withPlayoff(res, playoffStatusFor(l, week), inPlayoffs(l, week)) });
     });
     return { rows };
 }
@@ -666,7 +666,10 @@ function buildRows(ctx) {
 // A playoff week (S62): the league's bracket status on its result (res.po), and no median line (Sleeper plays no median
 // game in the playoffs). A game Sleeper pairs you in while the brackets say you're out or on a bye (a league that
 // matches its other teams up anyway) is a consolation game: it can't win the title.
-function withPlayoff(res, po) {
+const inPlayoffs = (l, week) => Number(l.playoffStart) > 0 && week >= l.playoffStart;
+function withPlayoff(res, po, playoffWeek) {
+    // A playoff week with no status yet (brackets not loaded, or last round's winners not in, F52): still no median game.
+    if (!po && playoffWeek && res.kind === 'h2h') return { ...res, median: null };
     if (!po || res.kind === 'guillotine') return res;
     let status = po;
     if (res.kind === 'h2h' && (po.kind === 'bye' || po.kind === 'out')) status = { ...po, kind: 'consolation' };
@@ -696,6 +699,7 @@ const seasonView = createSeasonView({
         return p ? { name: p.first_name ? `${p.first_name} ${p.last_name}`.trim() : (p.full_name || p.last_name || id), pos: fantasyPosition(p) || p.position || '', team: p.team || null } : null;
     },
     autoSubbed: (l, entry, week, past, games) => autoSubbedEntry(l, entry, { week, season: State.currentNflSeason, games, past, playerMap: cachedPlayerMap || {} }).entry,
+    namesAutoSubs: (l, week) => allowsAutoSubs(l) && !isBestBallLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length > 0,
     // A week's stats are kept (for the auto-subs' status) only where you named auto-subs that week.
     keepStats: (week, raw) => {
         if ((State.leagues || []).some(l => isSleeperLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length)) weekStats.set(week, raw);
