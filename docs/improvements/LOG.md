@@ -156,6 +156,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - H1a | LOG.md | H1a — Headshots: stop asking for photos after a block
 - W11 | LOG.md | W11 — CI checks that CACHE_NAME went up, and a verify skill for the user pass
 - F51 | LOG.md | F51 — Playoff brackets asked for over and over with many leagues
+- F48 | LOG.md | F48 — Auto-sub choices leave out a player this lineup benches
 
 ## F23 — The flash when tapping things on phones
 
@@ -2778,3 +2779,35 @@ backup; he chose "Fix it now, in its own small PR". ID provisional, not yet on t
 - **Measured** in the cloud container with the owner's Dec 20 backup (19 leagues, live Sleeper): about 4,300 bracket
   requests in 35 s before, still climbing; 36 after.
 - **Tests:** `tests/unit/playoffBrackets.test.mjs` (two of three failed on main). No screenshot changes.
+
+## F48 — Auto-sub choices leave out a player this lineup benches
+
+**Benton's report (2026-12-20).** In Apex, Brenton Strange wasn't offered as T.J. Hockenson's auto-sub, though he was on
+the roster in the app.
+
+**Cause: none of the card's three.** His backup of that day has Strange healthy, not on IR or taxi, at TE, with the slots
+read right. What leaves him out is Sleeper's `starters` as last loaded: he started there until that Sunday, when Tyler
+Higbee, off waivers that morning, took his place. The app's own lineup can bench him before Sleeper does, or before the
+app has loaded the change, and `autoSubOffer` looked only at Sleeper's, and at the loaded matchup even when a sync was
+newer. Replayed with Apex's real data and Strange on the app's bench (where Benton thinks he was): main leaves him out whenever
+Sleeper's lineup as loaded still starts him, and lists him when it doesn't; this branch lists him every time. Which
+order it was that morning isn't recorded.
+
+**What changed** (`js/mls/week/thisWeek.js`): the list is Sleeper's bench from the newer of the matchup and the last sync,
+plus any player this lineup benches whom Sleeper still started then, unless his game had begun by then (he's locked in).
+Naming him counts nothing until he's out of Sleeper's lineup (`applyAutoSubs`), and the sheet says so.
+
+**/code-review (fresh reviewer):** two findings, both fixed. The sheet said "Counted" for a sub Sleeper still started; and a
+sync's lineup was dated at the sync's end, so a matchup loaded meanwhile lost to it (now `startersAt`, saved by sync.js).
+
+**Benton's decision (2026-12-21).** No extra Sleeper request: a first version asked for the league's matchups and rosters
+(about 6 KB compressed) each time the list opened or you came back to the tab. Removed. A player off IR or taxi still
+needs a sync, as on the Roster tab.
+
+**What Sleeper allows** (its help center, through a search summary; the page itself wasn't reachable): both games not yet
+started, the sub fits the starter's slot, and, if the league turns it on, the sub's game no earlier than the starter's.
+The list doesn't filter on that: you may be naming here, later, a sub you set in time.
+
+**Tests.** Two in `tests/mls-auto-sub-pick.spec.mjs`, failing on main. No screenshot should change.
+
+**Left over.** F47 edits the same sheet next (before kickoff it says "No stats yet" beside 0.0 pts).
