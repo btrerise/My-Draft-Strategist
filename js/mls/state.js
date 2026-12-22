@@ -152,6 +152,8 @@ import { noteEarlyKickoffs, noteEarlyWeek } from './lineup/earlyGames.js';
         // data is { playerId: { pts_ppr, ... } } or null if never fetched; week guards against a
         // stale week's numbers being shown after currentNflWeek moves on.
         lineupProjections: { week: null, data: null, fetchedAt: 0 },
+        // Not persisted -- the week whose projections last failed to load (projectionsMissing, lineup/gameInfo.js; F50).
+        projectionsFailedWeek: null,
         // Not persisted -- leagueIds whose lineup optimizeLineup computed this session before
         // lineupProjections had loaded, i.e. without the FLEX projection fallback (see
         // pickFlexStarter). refreshLineupStats re-optimizes such a league once projections

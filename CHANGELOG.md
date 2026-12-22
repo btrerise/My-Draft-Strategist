@@ -260,6 +260,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **After Monday night, an open page moves on to next week.** If you kept Lineup Strategist open through the week's
+  last game, Optimize and Best Available went on using the finished week's projections until a reload. Now, once every
+  game is Final and Sleeper has moved to the next week, your next tap switches the page and a message says so. The
+  Scoreboard keeps showing the week that ended. If Sleeper's projections for the week aren't in yet, the Lineup tab and
+  Best Available say so.
 - **With nobody ranked at a position, the higher projection starts.** When your rankings left out every player you
   have at QB, RB, WR, TE, K or DEF (a Weekly set that stops short, say), the optimizer started whoever came first on
   your roster, even a backup projected for half the points. It now starts the one Sleeper projects higher, as FLEX

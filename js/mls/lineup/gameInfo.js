@@ -200,6 +200,16 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return State.currentNflWeek != null && proj.week === State.currentNflWeek && !!proj.data;
     }
 
+    // Sleeper's answer has numbers in it: a week it hasn't projected yet comes back empty, not as an error.
+    const hasProjections = (data) => !!data && Object.values(data).some(r => r && typeof r.pts_ppr === 'number');
+    // Whether this week's projections were asked for and aren't there (improvements F50): Sleeper didn't answer, or has
+    // none yet. The Lineup tab and the Dashboard's Best Available say so, since lineups then go by rankings alone.
+    export function projectionsMissing() {
+        const week = State.currentNflWeek;
+        if (week == null) return false;
+        return lineupProjectionsLoaded() ? !hasProjections(State.lineupProjections.data) : State.projectionsFailedWeek === week;
+    }
+
     // This week's Sleeper projections, loaded if they aren't yet (improvements S12 round 5). They used to load only
     // with the Lineup tab (refreshLineupStats), so Optimize All or Sync All from the Dashboard right after opening the
     // app chose between positions by position rank alone, and only the active league was redone when they arrived.
@@ -216,6 +226,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
             try {
                 const data = await getWeeklyProjections(State.currentNflSeason, week);
                 if (data) State.lineupProjections = { week, data, fetchedAt: Date.now() };
+                else State.projectionsFailedWeek = week;
             } catch (e) {
                 console.warn('Projections unavailable; FLEX picks between positions fall back to position rank.', e);
             } finally {
@@ -357,6 +368,9 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
                         // Keep whatever we had, but stamp the attempt so a failing endpoint
                         // isn't retried on every render.
                         State.lineupProjections = { ...proj, fetchedAt: Date.now() };
+                        // Drawn again once, to say they're missing.
+                        if (proj.week !== week && State.projectionsFailedWeek !== week) changed = true;
+                        State.projectionsFailedWeek = week;
                     }
                 }
 

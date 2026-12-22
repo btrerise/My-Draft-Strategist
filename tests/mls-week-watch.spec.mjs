@@ -2,7 +2,7 @@
 // then visible, and Sleeper says the week moved: the page runs what a load runs. Same week: nothing is redrawn or re-read.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { openApp, expectClean, showTab, seedMls, callApp, routeScoreboard } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, callApp, routeScoreboard, loadMlsRankings } from './helpers.mjs';
 
 const NFL = /sleeper\.app\/v1\/state\/nfl$/;
 const HOUR = 60 * 60 * 1000;
@@ -152,4 +152,93 @@ test.describe('A page left open across the week change', () => {
         await expect.poll(() => weekNow(page)).toBe(3);
         await expect(page.locator('#starterAlertsNext')).toContainText('Next check');
     });
+});
+
+// Improvements F50: a page you keep using through Monday night. Sleeper's week moves soon after the last game ends, but the
+// page only looked after an hour away, so its lineups, optimizer and Best Available kept the finished week's projections.
+test.describe('Monday night, the page still open', () => {
+    const KICK = Date.parse('2026-09-22T00:15:00Z'); // CIN at DAL, week 2's last game
+    const tap = (page) => page.locator('body').click({ position: { x: 5, y: 5 } });
+    const board = (over) => ({ events: [game('BUF', 'BAL', '2026-09-18T00:15:00Z'), game('CIN', 'DAL', '2026-09-22T00:15:00Z')]
+        .map((g, i) => ({ ...g, status: { type: { state: i === 0 || over ? 'post' : 'in' } } })) });
+
+    // The league synced, on the Lineup tab, during the week's last game. live.over: whether that game has ended;
+    // live.week3: how Sleeper answers for week 3's projections ('ok', 'empty', 'down'); live.asked: the weeks asked for.
+    async function duringLastGame(page, week3 = 'ok') {
+        const { seen, state } = await open(page, 2);
+        const live = { over: false, week3, asked: [] };
+        await routeScoreboard(page, route => route.fulfill({ json: new URL(route.request().url()).searchParams.get('week') === '3'
+            ? { events: [game('BUF', 'BAL', '2026-09-27T17:00:00Z'), game('CIN', 'DAL', '2026-09-27T20:25:00Z')] } : board(live.over) }));
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/sleeper/projections-2026-2.json', import.meta.url), 'utf8'));
+        await page.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/\d+$/, route => {
+            const wk = Number(route.request().url().split('/').pop());
+            live.asked.push(wk);
+            if (wk === 3 && live.week3 === 'down') return route.fulfill({ status: 503, body: '' });
+            return route.fulfill({ json: wk === 3 && live.week3 === 'empty' ? {} : rows });
+        });
+        await at(page, KICK + 2 * HOUR);
+        await page.evaluate(async () => { (await import('/js/mls/state.js')).State.gameTimesFetchedForWeek = null; });
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await showTab(page, 'lineup');
+        await expect.poll(() => page.evaluate(async () => (await import('/js/mls/state.js')).State.gamesByTeam.DAL?.state)).toBe('in');
+        await expect.poll(() => page.evaluate(async () => (await import('/js/mls/state.js')).State.lineupProjections.week)).toBe(2);
+        return { seen, state, live };
+    }
+
+    test('the last game ends and Sleeper moves on: the next tap plans next week, with its projections', async ({ page }) => {
+        const { seen, live } = await duringLastGame(page);
+        const before = seen.state;
+        await tap(page);
+        await page.waitForTimeout(600);
+        expect(seen.state).toBe(before); // a game is still on: Sleeper's week isn't asked for
+        live.over = true; seen.week = 3; seen.display = 2;
+        await at(page, KICK + 3.5 * HOUR);
+        await tap(page);
+        await expect.poll(() => weekNow(page)).toBe(3);
+        await expect.poll(() => page.evaluate(async () => (await import('/js/mls/state.js')).State.lineupProjections.week)).toBe(3);
+        expect(live.asked).toContain(3);
+        // The recap stays on the week that ended.
+        expect(await page.evaluate(async () => (await import('/js/mls/state.js')).State.recapNflWeek)).toBe(2);
+        await expect(page.locator('.mds-toast')).toContainText('Week 2 is over. Optimize now plans week 3.');
+        await expect(page.locator('.mls-projections-note')).toHaveCount(0);
+    });
+
+    test('Sleeper hasn\'t moved yet: it asks again, not on every tap', async ({ page }) => {
+        const { seen, live } = await duringLastGame(page);
+        live.over = true;
+        await at(page, KICK + 3.5 * HOUR);
+        const before = seen.state;
+        await tap(page);
+        await expect.poll(() => seen.state - before).toBe(1);
+        await tap(page); await tap(page);
+        await page.waitForTimeout(600);
+        expect(seen.state - before).toBe(1);
+        expect(await weekNow(page)).toBe(2);
+        seen.week = 3; seen.display = 2;
+        await at(page, KICK + 3.6 * HOUR);
+        await tap(page);
+        await expect.poll(() => weekNow(page)).toBe(3);
+    });
+
+    for (const how of ['empty', 'down']) {
+        test(`next week's projections aren't in (${how}): the Lineup tab says so and shows none of last week's`, async ({ page }) => {
+            const { seen, live } = await duringLastGame(page, how);
+            await expect(page.locator('#optimalLineupContainer .mls-pts-main').first()).toBeVisible();
+            live.over = true; seen.week = 3; seen.display = 2;
+            await at(page, KICK + 3.5 * HOUR);
+            await tap(page);
+            await expect.poll(() => weekNow(page)).toBe(3);
+            await expect(page.locator('#lineupTab .mls-projections-note')).toHaveText("Week 3 projections aren't in from Sleeper yet. Until they are, lineups go by your rankings.");
+            expect(await page.locator('#optimalLineupContainer .mls-pts-main').filter({ hasText: /\d/ }).count()).toBe(0);
+            await showTab(page, 'setup');
+            await expect(page.locator('#bestAvailableSummary')).toContainText("Week 3 projections aren't in yet");
+            // They arrive: the note goes.
+            live.week3 = 'ok';
+            await at(page, KICK + 4 * HOUR);
+            await showTab(page, 'lineup');
+            await expect(page.locator('#lineupTab .mls-projections-note')).toHaveCount(0);
+            await expect(page.locator('#optimalLineupContainer .mls-pts-main').filter({ hasText: /\d/ }).first()).toBeVisible();
+        });
+    }
 });

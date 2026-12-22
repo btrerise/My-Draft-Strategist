@@ -12,7 +12,7 @@ import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
 import { lineupPointsHTML, maybeAutoSubTip } from '../week/thisWeek.js';
 import { renderPastLineup } from '../week/pastLineup.js';
-import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
+import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, projectionsMissing, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
 import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
 import { DONT_START_PATH, leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeperLineupBadgeMarkup } from '../badges.js';
@@ -810,6 +810,10 @@ import { refreshThisWeek } from '../main.js';
         const lineupSeasonSet = rankedByRos ? seasonSetFor(league, State.rankingSets.ros) : null;
         if (lineupSeasonSet) {
             html += `<div class="mls-lineup-source">Ranked by your <span class="mls-nowrap">In-Season</span> rankings (<strong>${escapeHtml(lineupSeasonSet.name)}</strong>) until you upload Weekly rankings.</div>`;
+        }
+
+        if (projectionsMissing()) {
+            html += `<div class="mls-lineup-source mls-projections-note">Week ${escapeHtml(String(State.currentNflWeek))} projections aren't in from Sleeper yet. Until they are, lineups go by your rankings.</div>`;
         }
 
         ensureHeadshotNameIndex(league && league.roster, renderLineupUI);
