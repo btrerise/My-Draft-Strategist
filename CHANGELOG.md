@@ -265,6 +265,9 @@ What changed for users in each version of the two apps, in plain language. Newes
   game is Final and Sleeper has moved to the next week, your next tap switches the page and a message says so. The
   Scoreboard keeps showing the week that ended. If Sleeper's projections for the week aren't in yet, the Lineup tab and
   Best Available say so.
+- **A new week starts with a fresh lineup.** Last week's lineup used to stay until you tapped Optimize, synced or
+  uploaded rankings. Now each league's lineup is optimized again when the NFL week changes, and the heading says which
+  week it's for ("Optimal Lineup · Week 16").
 - **With nobody ranked at a position, the higher projection starts.** When your rankings left out every player you
   have at QB, RB, WR, TE, K or DEF (a Weekly set that stops short, say), the optimizer started whoever came first on
   your roster, even a backup projected for half the points. It now starts the one Sleeper projects higher, as FLEX

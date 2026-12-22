@@ -2712,7 +2712,8 @@ Also on this branch: the runbook pass note of 2026-12-21 above (R1 parking, offl
 ## F50 — After Monday night, an open page plans next week
 
 From F49's code review. **Owner's decision (2026-12-21):** switch as soon as every game is Final, and say so in the app
-when next week's projections aren't in, rather than show last week's.
+when next week's projections aren't in, rather than show last week's. Then both fixes offered after the user pass:
+re-optimize lineups at the switch, and the week in the heading.
 
 **The card's premise was partly wrong.** It said Sleeper's week moves on Wednesday. That is `display_week` (the recap) and
 the transactions' `leg` (S34 round 3). `week`, which `State.currentNflWeek` follows, was already 8 at 04:13 UTC on the
@@ -2724,14 +2725,22 @@ Reading for week 15 (2026-12-21): to be added after tonight's game.
 **What changed**
 - `js/mls/week/weekWatch.js` `checkAfterLastGame`: on a tap or a return to the page, once the last kickoff is 2.5 h old,
   it re-reads stale scores; when every game is `post` it asks Sleeper for the week (again after 3 min, doubling to 30,
-  while it hasn't moved). No timers. A trade or Simulator run still holds the switch. Toast: "Week 15 is over. Optimize
-  now plans week 16." (the cleared-locks toast replaces it when there were locks).
+  while it hasn't moved). No timers. A trade or Simulator run still holds the switch. Toast: "Week 15 is over. Your
+  lineups now plan week 16." (the cleared-locks toast replaces it when there were locks).
 - `projectionsMissing()` (`lineup/gameInfo.js`; `State.projectionsFailedWeek`): Sleeper failed or answered with no
   numbers. A line on the Lineup tab (left out of the PNG, as `.mls-lineup-source`) and in Best Available's summary (Weekly).
+- Rebuilt lineups: a saved lineup's rankings stamp (`State.lineupRankingsStamps`, no new key) now ends in the week it was
+  built for (`#2026-16`), so a new week rebuilds it, on a fresh load too: the Lineup tab when shown, every league but
+  Best Ball on the Dashboard (`redrawForNewWeek`, once projections and kickoffs have answered). Stamps from before have
+  no week, so each lineup is rebuilt once. `refreshCurrentNflWeek` drops the old week's kickoffs first: they held
+  everyone in place.
+- `#lineupWeekLabel` in the Lineup tab's heading, always shown once the week is known (wraps to two lines at 320px).
 - Q2c: key the shared projections on `State.currentNflWeek`; nothing else to follow.
 
-**Tests:** four in `mls-week-watch.spec.mjs` ("Monday night, the page still open"), all failing on main. No baseline
-should change: the note only shows with no projections, and the fixtures have them.
+**Tests:** seven in `mls-week-watch.spec.mjs` ("Monday night, the page still open"); the first four were run on main and
+failed there.
 
-**Left over:** the saved lineup isn't rebuilt at the switch (true of every new week): it stays until Optimize, a sync or
-new rankings. A canceled game never reads Final, so that week waits for F24's hour away or a reload.
+**Screenshots for CI to re-take:** `desktop/mls-league-lineup.png`, `phone/mls-league-lineup.png` (the week in the
+heading; pxdiff against main shows nothing else in the MLS set).
+
+**Left over:** the rebuilt lineup still goes by last week's Weekly rankings until you upload new ones. A canceled game never reads Final, so that week waits for F24's hour away or a reload.

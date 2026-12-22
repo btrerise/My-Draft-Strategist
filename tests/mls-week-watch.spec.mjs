@@ -200,7 +200,7 @@ test.describe('Monday night, the page still open', () => {
         expect(live.asked).toContain(3);
         // The recap stays on the week that ended.
         expect(await page.evaluate(async () => (await import('/js/mls/state.js')).State.recapNflWeek)).toBe(2);
-        await expect(page.locator('.mds-toast')).toContainText('Week 2 is over. Optimize now plans week 3.');
+        await expect(page.locator('.mds-toast')).toContainText('Week 2 is over. Your lineups now plan week 3.');
         await expect(page.locator('.mls-projections-note')).toHaveCount(0);
     });
 
@@ -241,4 +241,80 @@ test.describe('Monday night, the page still open', () => {
             await expect(page.locator('#optimalLineupContainer .mls-pts-main').filter({ hasText: /\d/ }).first()).toBeVisible();
         });
     }
+
+    // The first WR swapped with the last bench player in the saved lineup, unlocked: a lineup only a rebuild changes back.
+    const starters = (page) => page.evaluate(async () => {
+        const { State } = await import('/js/mls/state.js');
+        return (State.manualStartersMap[State.activeLeagueId] || []).map(s => s.player && s.player.id);
+    });
+    // What Optimize picks now, as sorted ids, and whether the saved lineup is that.
+    const expectOptimal = async (page) => {
+        await expect.poll(async () => page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            const { optimizeLineup } = await import('/js/mls/render/lineup.js');
+            const ids = (list) => JSON.stringify(list.map(s => s.player && s.player.id).sort());
+            const id = State.activeLeagueId, saved = [State.manualStartersMap[id], State.manualBenchMap[id]];
+            const now = ids(saved[0]);
+            optimizeLineup(true, false, { batch: true });
+            const best = ids(State.manualStartersMap[id]);
+            [State.manualStartersMap[id], State.manualBenchMap[id]] = saved;
+            return now === best;
+        })).toBe(true);
+    };
+    const spoil = (page) => page.evaluate(async () => {
+        const { State } = await import('/js/mls/state.js');
+        const st = State.manualStartersMap[State.activeLeagueId], bench = State.manualBenchMap[State.activeLeagueId];
+        const s = st.find(x => x.slot.startsWith('WR') && x.player), i = bench.length - 1;
+        [s.player, bench[i]] = [bench[i], s.player];
+        // No empty slots: those are filled again whatever the week.
+        State.manualStartersMap[State.activeLeagueId] = st.filter(x => x.player);
+        localStorage.setItem('mls_manual_starters', JSON.stringify(State.manualStartersMap));
+        localStorage.setItem('mls_manual_bench', JSON.stringify(State.manualBenchMap));
+    });
+
+    for (const tab of ['lineup', 'setup']) {
+        test(`the switch rebuilds the saved lineup for the new week (${tab} tab)`, async ({ page }) => {
+            const { seen, state, live } = await duringLastGame(page);
+            await expect(page.locator('#lineupWeekLabel')).toHaveText('· Week 2');
+            const best = await starters(page);
+            await showTab(page, tab);
+            await spoil(page);
+            const spoiled = await starters(page);
+            expect(spoiled).not.toEqual(best);
+            await tap(page);
+            await page.waitForTimeout(600);
+            expect(await starters(page)).toEqual(spoiled); // the same week: your lineup is left alone
+            live.over = true; seen.week = 3; seen.display = 2;
+            await at(page, KICK + 3.5 * HOUR);
+            await tap(page);
+            await expect.poll(() => weekNow(page)).toBe(3);
+            await expectOptimal(page);
+            expect(await starters(page)).not.toEqual(spoiled);
+            // Nobody is held by last week's kickoffs.
+            expect(await page.evaluate(async () => { const { State } = await import('/js/mls/state.js'); return State.manualStartersMap[State.activeLeagueId].filter(s => s.player && s.player.autoLocked).length; })).toBe(0);
+            await showTab(page, 'lineup');
+            await expect(page.locator('#lineupWeekLabel')).toHaveText('· Week 3');
+            await expectClean(page, state);
+        });
+    }
+
+    test('opened after the switch: last week\'s saved lineup is rebuilt, this week\'s is kept', async ({ page }) => {
+        const { seen } = await duringLastGame(page);
+        await at(page, KICK - 6 * 24 * HOUR); // before any kickoff, which would hold players
+        await callApp(page, 'optimizeLineup', true);
+        await spoil(page);
+        const spoiled = await starters(page);
+        await page.reload();
+        await expect.poll(() => weekNow(page)).toBe(2);
+        await showTab(page, 'lineup');
+        await page.waitForTimeout(600);
+        expect(await starters(page)).toEqual(spoiled);
+        seen.week = 3; seen.display = 2;
+        await at(page, KICK + 4 * HOUR);
+        await page.reload();
+        await expect.poll(() => weekNow(page)).toBe(3);
+        await showTab(page, 'lineup');
+        await expectOptimal(page);
+        expect(await starters(page)).not.toEqual(spoiled);
+    });
 });

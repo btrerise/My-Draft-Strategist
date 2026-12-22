@@ -48,7 +48,7 @@ function applyPending() {
     const inUse = usedThroughLastGame;
     usedThroughLastGame = false;
     // The week changed on a page you were using: say so. Before the switch, so the cleared-locks toast, if any, wins.
-    if (inUse && from != null && answer.week > from) showToast(`Week ${from} is over. Optimize now plans week ${answer.week}.`);
+    if (inUse && from != null && answer.week > from) showToast(`Week ${from} is over. Your lineups now plan week ${answer.week}.`);
     refreshCurrentNflWeek(answer);
 }
 

@@ -12,8 +12,8 @@ import { formatNameList, hydrateRankingsForLeague, processSleeperData, refreshLe
 import { loadRosterTab } from './roster.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { setToastsSuppressed, showToast } from '../../shared/ui/toast.js';
-import { optimizeLineup } from './lineup.js';
-import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, sleeperChangesHTML } from '../lineup/gameInfo.js';
+import { lineupFromAnotherWeek, optimizeLineup } from './lineup.js';
+import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, projectionsMissing, sleeperChangesHTML } from '../lineup/gameInfo.js';
 import { crunchDismissHTML, crunchFoldHTML } from '../lineup/byeCrunch.js';
 import { findChips, leagueNeedKeys, leagueNeeds, lineupIssueItems, needKindsText, needsLineupButton, needsYou } from '../lineup/issues.js';
 import { updateWaiverScanSetting } from '../scout/waivers.js';
@@ -412,6 +412,15 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
         }, 50);
     };
 
+// The week just became known or moved, with the Dashboard showing: if a saved lineup is for another week, the cards are
+// drawn again (which rebuilds it, below) once this week's projections and kickoffs have answered.
+export function redrawForNewWeek() {
+    if (!(State.leagues || []).some(l => !isBestBallLeague(l) && lineupFromAnotherWeek(l))) return;
+    Promise.all([ensureLineupProjections(), refreshGameTimes()]).then(() => {
+        if (document.getElementById('setupTab')?.classList.contains('active')) renderLeagueManager();
+    });
+}
+
 // Leagues whose saved lineup was built before a kickoff that now pins someone where it didn't put him
 // (lineupBuiltBeforeKickoff, lineup/gameInfo.js; improvements F7), re-optimized so each card's Sleeper changes name the
 // best change still allowed: the answer you'd get from the Lineup tab (owner's choice). Run on every Dashboard render
@@ -419,7 +428,10 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
 // toast), locks and auto-lock overrides kept, the active league included. The active league and its rankings are
 // restored without switchActiveLeague, which would redraw the Dashboard from inside its own render.
 export function reoptimizeKickedOffLeagues() {
-    const leagues = (State.leagues || []).filter(lineupBuiltBeforeKickoff);
+    // And lineups saved for another week (improvements F50), once this week's kickoffs and projections are in or known missing.
+    const weekReady = State.gameTimesFetchedForWeek === State.currentNflWeek && (lineupProjectionsLoaded() || projectionsMissing());
+    const leagues = (State.leagues || []).filter(l => lineupBuiltBeforeKickoff(l)
+        || (weekReady && !isBestBallLeague(l) && lineupFromAnotherWeek(l)));
     if (leagues.length === 0) return;
     const originalActiveId = State.activeLeagueId;
     setToastsSuppressed(true);

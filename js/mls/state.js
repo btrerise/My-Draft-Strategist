@@ -5,7 +5,7 @@
 import { getNflState } from '../shared/api/sleeper.js';
 // readJSON is js/boot.js's window.readJSON (boot.js is a plain script, so it can't be imported).
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
-import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup } from './main.js';
+import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup, redrawForNewWeek } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { showToast } from '../shared/ui/toast.js';
 import { fetchSleeperScores } from './scores.js';
@@ -290,6 +290,12 @@ export function applyLineupSettingsToUI() {
                     State.currentNflWeek = data.week;
                     State.recapNflWeek = recapWeekOf(data);
                     State.currentNflSeason = data.league_season || data.season || null;
+                    // Last week's kickoffs and results would hold everyone in place when lineups are rebuilt for the new
+                    // week (F50); this week's come from refreshGameTimes below.
+                    if (State.gameTimesFetchedForWeek != null && State.gameTimesFetchedForWeek !== State.currentNflWeek) {
+                        State.gameTimesByTeam = {};
+                        State.gamesByTeam = {};
+                    }
                     // A new NFL week clears last week's manual locks (improvements S11, round 5).
                     clearLocksForNewWeek(State.currentNflSeason, State.currentNflWeek);
                     // The Roster or Lineup tab may already be showing (opened from the URL hash, or
@@ -319,6 +325,8 @@ export function applyLineupSettingsToUI() {
                     // which week we're on -- chain it here rather than firing both requests
                     // independently at page load.
                     refreshGameTimes();
+                    // The Dashboard's cards read the saved lineups: rebuilt for the new week once its projections are in (F50).
+                    if (activeTab && activeTab.id === 'setupTab') redrawForNewWeek();
                     // Early Games follows the NFL week: last week's teams clear (improvements S50).
                     noteEarlyWeek();
                 }

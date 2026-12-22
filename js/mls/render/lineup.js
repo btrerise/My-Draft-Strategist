@@ -155,6 +155,21 @@ import { refreshThisWeek } from '../main.js';
     // The week is recorded only once there's a lock to track (here, or when you set one: setPlayerLockState), so
     // a browser with no locks never gets the key.
     const locksWeekStamp = (season, week) => (week == null ? null : `${season || ''}-${week}`);
+    // The NFL week a saved lineup was built for (improvements F50), kept at the end of its rankings stamp
+    // (State.lineupRankingsStamps): "<rankings>#2026-16". Once Sleeper's week moves, last week's lineup is rebuilt, as after
+    // a rankings upload. Unknown until Sleeper answers: then only the rankings part is compared.
+    const withLineupWeek = (stamp) => {
+        const week = locksWeekStamp(State.currentNflSeason, State.currentNflWeek);
+        return week ? `${stamp}#${week}` : stamp;
+    };
+    const savedStampMatches = (saved, stamp) => typeof saved === 'string'
+        && (State.currentNflWeek == null ? saved.replace(/#[^#|]*$/, '') === stamp : saved === withLineupWeek(stamp));
+    // For the Dashboard (reoptimizeKickedOffLeagues): a league whose saved lineup is for another week.
+    export const lineupFromAnotherWeek = (league) => {
+        const saved = league && State.lineupRankingsStamps[league.leagueId];
+        const week = locksWeekStamp(State.currentNflSeason, State.currentNflWeek);
+        return !!(league && week && State.manualStartersMap[league.leagueId] && !(saved && saved.endsWith(`#${week}`)));
+    };
     const countIn = (map) => Object.values(map || {}).reduce((n, ids) => n + (ids || []).length, 0);
     const lockCount = () => countIn(State.lockedPlayersMap);
     const dontStartCount = () => countIn(State.dontStartMap);
@@ -416,7 +431,7 @@ import { refreshThisWeek } from '../main.js';
         // upload, the set was re-uploaded, or the lineup predates stamps) it's recomputed, the
         // same full recompute a sync does: locks and manual swaps (which lock) carry over.
         const rankingsStamp = getLeagueRankingsStamp(league);
-        const savedLineupCurrent = State.lineupRankingsStamps[State.activeLeagueId] === rankingsStamp;
+        const savedLineupCurrent = savedStampMatches(State.lineupRankingsStamps[State.activeLeagueId], rankingsStamp);
         // A saved lineup with an empty slot is rebuilt too, in case someone can fill it now (improvements S12 round 9: a
         // bug in Best Ball saved empty slots, and Optimize All skips Best Ball, so they'd have stayed until a sync).
         const savedHasHole = (State.manualStartersMap[State.activeLeagueId] || []).some(s => s && !s.player);
@@ -593,7 +608,7 @@ import { refreshThisWeek } from '../main.js';
         noteLineupOptimized(league);
         // Written even in batch mode: it's one short string per league, not the full lineup
         // maps the batch caller defers.
-        State.lineupRankingsStamps[State.activeLeagueId] = rankingsStamp;
+        State.lineupRankingsStamps[State.activeLeagueId] = withLineupWeek(rankingsStamp);
         localStorage.setItem(KEYS.mls.lineupRankingsStamps, JSON.stringify(State.lineupRankingsStamps));
 
         // Batch runs defer both writes to the caller -- see the note on this function's
@@ -803,6 +818,10 @@ import { refreshThisWeek } from '../main.js';
         const rankedByRos = State.weeklyRankings.length === 0 && seasonRankings.length > 0;
         // Display position / FLEX ranks for those same rankings, built once per render (improvements F6).
         const rankDisplay = leagueRankDisplayIndex(league, rankedByRos ? seasonRankings : State.weeklyRankings, renderLineupUI);
+
+        // The week this lineup is for: on recap days the matchup strip above still shows the week that ended (F50).
+        const weekEl = document.getElementById('lineupWeekLabel');
+        if (weekEl) weekEl.textContent = State.currentNflWeek != null ? ` \u00b7 Week ${State.currentNflWeek}` : '';
 
         let html = "";
         // A dynasty league with an In-Season set and no Weekly set (improvements S23, round 6): the ranks below are
