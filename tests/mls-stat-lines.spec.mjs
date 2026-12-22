@@ -199,13 +199,14 @@ test.describe('Players\' stat lines', () => {
         const btn = page.locator('#lineupTab [data-action="openStatSheet"][data-id="6794"]');
         const sheet = page.locator('.mls-statsheet');
         // change(fn body) runs on Jefferson's player object and the State, then the tab is drawn again.
-        const change = (body) => page.evaluate(async (code) => {
+        // The code goes in as a string for Playwright to run: the site's content rules don't let the page itself run one.
+        const change = (body) => page.evaluate(`(async () => {
             const { State } = await import('/js/mls/state.js');
             const id = State.activeLeagueId;
             const p = [...State.manualStartersMap[id].map(s => s.player), ...State.manualBenchMap[id]].find(x => x && x.name.includes('Jefferson'));
-            new Function('State', 'p', code)(State, p);
+            ${body};
             (await import('/js/mls/main.js')).renderLineupUI();
-        }, body);
+        })()`);
         const opens = async (text) => {
             await btn.click();
             await expect(sheet.locator('.mls-statsheet-lines')).toHaveText(text);

@@ -3147,4 +3147,5 @@ requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one w
 
 **Left over (round 2, needs Benton's OK after a quiet week live):** read the consoles on the live site, on a phone and a computer;
 then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
-changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers.
+changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers. `medium-windows.spec.mjs`
+runs a string in the page (`new Function`), which enforcing blocks: pass it to `page.evaluate`, as `mls-stat-lines.spec.mjs` now does.
