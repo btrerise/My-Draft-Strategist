@@ -12,7 +12,7 @@
 //   bye          no game this round, but a later winners' bracket game is already yours (a top seed's first round)
 //   out          none of those: your season is over
 // null before the playoffs, without playoff settings, past the bracket's last week, or without the brackets.
-import { roundWeeks } from './seasonRecap.js';
+import { losersGame, roundWeeks } from './seasonRecap.js';
 
 const ROUND_NAMES = ['Final', 'Semifinal', 'Quarterfinal'];
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`;
@@ -54,6 +54,8 @@ export function playoffStatus({ start, roundType = 0, winners, losers, rosterId,
     if (w) {
         const p = Number(w.p) || 0;
         if (p > 1) return { ...base, kind: 'place', place: p };
+        const after = losersGame(win, w, rosterId);
+        if (after) return after.place ? { ...base, kind: 'place', place: after.place } : { ...base, kind: 'consolation' };
         return { ...base, kind: 'title', roundName: ROUND_NAMES[rounds - round] || `Round ${round}` };
     }
     const lostRounds = lose.reduce((m, g) => Math.max(m, Number(g.r)), 0);

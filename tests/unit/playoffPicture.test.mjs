@@ -134,6 +134,26 @@ test('the headline: before round 1, then once it is played', () => {
     assert.equal(pictureHeadline([at(2, DONE), at(5, DONE)]), 'Alive in 0 of 1 playoff league · Champion in 1');
 });
 
+// The owner's 2025 seven-team league, as Sleeper sent it: game 6 is round 2's losers' game, with no place on it.
+const SEVEN = [{ m: 1, r: 1, l: 7, w: 2, t1: 2, t2: 7 }, { m: 2, r: 1, l: 11, w: 3, t1: 3, t2: 11 }, { m: 3, r: 1, l: 12, w: 6, t1: 12, t2: 6 },
+    { m: 4, r: 2, l: 6, w: 14, t1: 14, t2: 6 }, { m: 5, r: 2, l: 2, w: 3, t1: 3, t2: 2 }, { m: 6, r: 2, l: 7, w: 11, t1: 7, t2: 11 },
+    { p: 1, m: 7, r: 3, l: 14, w: 3, t1: 14, t2: 3, t2_from: { w: 5 }, t1_from: { w: 4 } }, { p: 3, m: 8, r: 3, l: 6, w: 2, t1: 6, t2: 2, t2_from: { l: 5 }, t1_from: { l: 4 } },
+    { p: 5, m: 9, r: 3, l: 12, w: 11, t1: 12, t2: 11, t2_from: { w: 6 } }];
+test('seven playoff teams: round 2\'s losers\' game is for 5th, from the bracket and from the scores', () => {
+    const recs = [3, 14, 2, 6, 12, 11, 7, 1].map((rid, k) => [rid, 13 - k, 1 + k, 2000 - k]);
+    const settings = { ...SETTINGS, playoff_teams: 7 };
+    const open = SEVEN.map(g => (g.r >= 2 ? { ...g, w: null, l: null, ...(g.r > 2 ? { t1: null, t2: null } : {}) } : g));
+    const p = (rosterId, winners, extra = {}) => pictureFor({ settings, rosters: rosters(recs), winners, rosterId, ...extra });
+    const r = p(11, open);
+    assert.deepEqual([r.kind, r.label, r.roundName, r.opponent, r.weeks], ['place', 'For 5th', 'Quarterfinal', 7, [16]]);
+    assert.equal(p(2, open).label, 'Semifinal');
+    const w = p(11, open, won(7, 16));
+    assert.deepEqual([w.label, w.opponent, w.weeks, w.won], ['For 5th', null, [17], undefined]);
+    assert.deepEqual([p(7, open, lost(11, 16)).label, p(7, open, lost(11, 16)).roundName], ['Out', 'Quarterfinal']);
+    assert.equal(p(7, SEVEN).label, 'Out');
+    assert.equal(p(11, SEVEN).label, '5th place');
+});
+
 function pick(r) {
     const out = { seed: r.seed, kind: r.kind, label: r.label };
     ['opponent', 'opponentSeed', 'roundName', 'weeks', 'nextWeeks'].forEach(k => { if (r[k] !== undefined && !(k === 'roundName' && r.kind !== 'bye')) out[k] = r[k]; });

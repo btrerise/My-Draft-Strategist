@@ -16,7 +16,7 @@
 // next stays "to be decided", since some leagues re-seed each round. Once the bracket has the round, the bracket wins.
 import { applyFinals, bracketSize, byeCount, currentSeeds } from '../sim/playoffs.js';
 import { pairsFrom } from '../leagues/playoffData.js';
-import { roundWeeks } from './seasonRecap.js';
+import { losersGame, roundWeeks } from './seasonRecap.js';
 
 const ROUND_NAMES = ['Final', 'Semifinal', 'Quarterfinal'];
 export const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`;
@@ -118,11 +118,9 @@ export function pictureFor({ settings, rosters, finals = {}, winners = null, ros
     const weeksOf = (r) => roundWeeks(settings, r, rounds);
     const started = games.some(g => g.r === 1 && g.w != null);
 
-    // The bracket has no winner yet for a game of yours whose weeks are over: your result from the final scores. A game
-    // after a title loss that isn't marked as a place game (7 teams have one in round 2) is left to Sleeper.
+    // The bracket has no winner yet for a game of yours whose weeks are over: your result from the final scores.
     const undecided = undecidedGame({ settings, winners, rosterId });
-    const lostBefore = games.some(g => !isPlace(g) && g.l === rosterId);
-    const result = undecided && (isPlace(undecided.game) || !lostBefore) ? resultFrom(undecided, results, rosterId) : null;
+    const result = undecided ? resultFrom(undecided, results, rosterId) : null;
     if (result === 'W' || result === 'L') return fromScores(undecided.game, result);
     // Round 1's weeks are over and you had a bye: on to round 2.
     if (!started && undecided && undecided.game.r > 1 && overThrough >= Math.max(...weeksOf(1))) {
@@ -148,7 +146,8 @@ export function pictureFor({ settings, rosters, finals = {}, winners = null, ros
     const final = mine.find(g => g.p === 1 && g.w != null);
     if (final) return final.w === rosterId ? { ...base, kind: 'champion', label: 'Champion' } : { ...base, kind: 'place', label: '2nd place', place: 2 };
     const open = mine.filter(g => g.w == null).sort((a, b) => a.r - b.r)[0];
-    if (open && !isPlace(open)) {
+    const after = open && losersGame(games, open, rosterId);   // a losers' game Sleeper doesn't mark as one
+    if (open && !isPlace(open) && !after) {
         const opponent = other(open);
         return { ...base, kind: 'title', label: nameOf(open.r), round: open.r, roundName: nameOf(open.r), weeks: weeksOf(open.r), opponent, opponentSeed: opponent == null ? null : seedOf(opponent), ...tied };
     }
@@ -156,7 +155,8 @@ export function pictureFor({ settings, rosters, finals = {}, winners = null, ros
     const outIn = lost ? nameOf(lost.r) : null;
     if (open) {
         const opponent = other(open);
-        return { ...base, kind: 'place', label: `For ${ordinal(open.p)}`, round: open.r, roundName: outIn, weeks: weeksOf(open.r), opponent, opponentSeed: opponent == null ? null : seedOf(opponent), forPlace: open.p, ...tied };
+        const p = after ? after.place : open.p;
+        return { ...base, kind: 'place', label: p ? `For ${ordinal(p)}` : 'Consolation', round: open.r, roundName: outIn, weeks: weeksOf(open.r), opponent, opponentSeed: opponent == null ? null : seedOf(opponent), forPlace: p, ...tied };
     }
     const placed = mine.filter(g => isPlace(g) && g.w != null).sort((a, b) => b.r - a.r)[0];
     if (placed) { const place = placed.w === rosterId ? placed.p : placed.p + 1; return { ...base, kind: 'place', label: `${ordinal(place)} place`, place, roundName: outIn }; }
@@ -170,6 +170,13 @@ export function pictureFor({ settings, rosters, finals = {}, winners = null, ros
             const place = won ? game.p : game.p + 1;
             const out = games.find(g => !isPlace(g) && g.l === rosterId);
             return { ...base, kind: 'place', label: `${ordinal(place)} place`, place, roundName: out ? nameOf(out.r) : null };
+        }
+        const after = losersGame(games, game, rosterId);
+        if (after) {
+            const lost = nameOf(games.find(g => !isPlace(g) && g.l === rosterId).r);
+            return won && after.place
+                ? { ...base, kind: 'place', label: `For ${ordinal(after.place)}`, round: r + 1, roundName: lost, weeks: weeksOf(r + 1), opponent: null, opponentSeed: null, forPlace: after.place }
+                : { ...base, kind: 'out', label: 'Out', roundName: lost };
         }
         if (r === titleRounds) return won ? { ...base, kind: 'champion', label: 'Champion' } : { ...base, kind: 'place', label: '2nd place', place: 2 };
         const next = { round: r + 1, weeks: weeksOf(r + 1), opponent: null, opponentSeed: null };

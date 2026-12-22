@@ -2997,7 +2997,7 @@ lighter version, your own result only; the next opponent stays "to be decided" u
 
 - `week/playoffPicture.js`: `undecidedGame` (your next bracket game with no winner) and `resultFrom` (its final scores,
   summed over a two-week round, only when Sleeper paired you with the bracket's opponent). A result is worded as the bracket's
-  will be: "won the Quarterfinal; opponent to be decided, week 16", "out in the …", "Champion", a finished place. A bye moves on
+  will be: "won the Quarterfinal; week 16 opponent TBD", "lost the …", "Champion", a finished place. A bye moves on
   to the next round once round 1's weeks are over. Once the bracket has a winner, it wins.
 - Place games: Sleeper links a place game to the game its losers come from (`t1_from.l`); a league that re-seeds has no
   links, so there it counts only when both of the round's losers have a spot in it. Otherwise the line just says Out.
@@ -3007,8 +3007,13 @@ lighter version, your own result only; the next opponent stays "to be decided" u
 - Tests: six in `unit/playoffPicture.test.mjs` (five failed on main), three in `mls-season-recap.spec.mjs`. Checked on his 18
   leagues with live data (project files `f52/`). No screenshot baseline shows the picture.
 
+- User pass, he picked: (1) seven playoff teams: round 2 has a losers' game Sleeper doesn't mark (no `p`; his Gridiron league),
+  which read "Semifinal" once filled in. `losersGame` (`week/seasonRecap.js`) spots it by your earlier title loss and names the
+  place its winner plays for; used by the picture, `playoffStatus` (Scoreboard and Dashboard chips) and `playoffWeeks`.
+  (2) shorter lines ("week 16 opponent TBD"), one line at 375px. Not picked: the score in the line.
+
 **Left over**
 - An opponent's auto-subs aren't public (F32), so a close game can read the wrong way until Sleeper's bracket has it.
-- Found, not fixed (separate bug, asked Benton): with seven playoff teams (his Gridiron Best Ball) round 2 has a losers' game
-  Sleeper doesn't mark (no `p`). Once Sleeper fills it in, a team that lost round 1 reads "Semifinal" here and on the
-  Scoreboard and Dashboard chips (`week/playoffStatus.js`), and `playoffWeeks` counts the game.
+- A round 1 loser in a seven-team league reads Out until Sleeper fills round 2 (then "For 5th"): the bracket has no link.
+- Found, not fixed (asked Benton): between a round's last game and Sleeper's winners, `playoffStatus` for the new week says
+  "Season over" for everyone who played that round, winners too (Dashboard chips and to-dos, the Lineup tab's rest note).

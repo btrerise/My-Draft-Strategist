@@ -126,7 +126,7 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await page.clock.setFixedTime(new Date('2026-12-22T12:10:00Z'));
         await card(page).locator('[data-action="refreshThisWeek"]').click();
         await expect(line.locator('.mls-po-chip')).toHaveText('Final', { timeout: 20000 });
-        await expect(line).toContainText('won the Semifinal; opponent to be decided, week 17');
+        await expect(line).toContainText('won the Semifinal; week 17 opponent TBD');
     });
 
     test('Your playoff picture: scores that fail to load leave the line as it was', async ({ page }) => {
