@@ -6,14 +6,14 @@ import { runMatchupSimulation, clearSimResults, showSimNotice } from './ui.js';
 import { getPlayerWeeklyScoreHistory, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { MIN_RELIABLE_GAMES, canSimulate, getPlayerVarianceProfile, getProbabilityBeats, playChance, scoreGap } from './stats.js';
 import { escapeHtml } from '../../shared/html.js';
-import { State, refreshGameTimes } from '../state.js';
+import { State, refreshCurrentNflWeek, refreshGameTimes } from '../state.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { getShortInjuryStatus, isExcludedFromSimulation, SIM_EXCLUDE_STATUSES, getActiveLeague, isConnectionError } from '../helpers.js';
 import { getCleanNameToIdIndex } from '../players.js';
 import { fantasyPosition } from '../constants.js';
 import { gameShareLeftFor, getLeagueScoringKey, hasKickedOff, isDontStart } from '../lineup/gameInfo.js';
 import { getWaiverInsights } from '../scout/waiverInsights.js';
-import { slotAcceptsPos } from '../render/lineup.js';
+import { ensureLineupForThisWeek, slotAcceptsPos } from '../render/lineup.js';
 import { normalizeName } from '../../shared/names.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { loadingShape } from '../../shared/ui/statusFeedback.js';
@@ -85,8 +85,11 @@ export const runMatchupSim = async function() {
         // point of checking at all. Syncing here and awaiting the fetch (see refreshGameTimes'
         // own comment on why it's awaitable) means this Run always uses kickoff data for the
         // actual week it's simulating, not whatever the last background refresh happened to be.
+        // A week the app didn't know had moved goes through the week change (improvements F50: locks cleared, kickoffs dropped).
+        if (State.currentNflWeek != null && State.currentNflWeek !== currentWeek) await refreshCurrentNflWeek(nflState);
         State.currentNflWeek = currentWeek;
         await refreshGameTimes();
+        await ensureLineupForThisWeek();
 
         const matchups = await getSleeperMatchups(league.leagueId, currentWeek);
         const myEntry = matchups.find(m => m.roster_id === league.rosterId);

@@ -4,7 +4,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { seasonSetFor } from '../rankings/season.js';
 import { SLOT_POSITIONS, slotDisplayName, tierTag } from '../constants.js';
 import { getByeWeek } from '../../shared/data/byes.js';
-import { pushLineupUndoSnapshot, State, undoLineupChange } from '../state.js';
+import { pushLineupUndoSnapshot, refreshGameTimes, State, undoLineupChange } from '../state.js';
 import { isUnavailableThisWeek, rankingIndex, renderHTMLInto, getActiveLeague } from '../helpers.js';
 import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots.js';
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
@@ -12,7 +12,7 @@ import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
 import { lineupPointsHTML, maybeAutoSubTip } from '../week/thisWeek.js';
 import { renderPastLineup } from '../week/pastLineup.js';
-import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
+import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, projectionsMissing, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, ensureLineupProjections, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
 import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
 import { DONT_START_PATH, leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeperLineupBadgeMarkup } from '../badges.js';
@@ -155,6 +155,28 @@ import { refreshThisWeek } from '../main.js';
     // The week is recorded only once there's a lock to track (here, or when you set one: setPlayerLockState), so
     // a browser with no locks never gets the key.
     const locksWeekStamp = (season, week) => (week == null ? null : `${season || ''}-${week}`);
+    // The NFL week a saved lineup was built for (improvements F50), kept at the end of its rankings stamp
+    // (State.lineupRankingsStamps): "<rankings>#2026-16". Once Sleeper's week moves, last week's lineup is rebuilt, as after
+    // a rankings upload. Unknown until Sleeper answers: then only the rankings part is compared.
+    const withLineupWeek = (stamp) => {
+        const week = locksWeekStamp(State.currentNflSeason, State.currentNflWeek);
+        return week ? `${stamp}#${week}` : stamp;
+    };
+    const savedStampMatches = (saved, stamp) => typeof saved === 'string'
+        && (State.currentNflWeek == null ? saved.replace(/#[^#|]*$/, '') === stamp : saved === withLineupWeek(stamp));
+    // For the Dashboard (reoptimizeKickedOffLeagues): a league whose saved lineup is for another week.
+    export const lineupFromAnotherWeek = (league) => {
+        const saved = league && State.lineupRankingsStamps[league.leagueId];
+        const week = locksWeekStamp(State.currentNflSeason, State.currentNflWeek);
+        return !!(league && week && State.manualStartersMap[league.leagueId] && !(saved && saved.endsWith(`#${week}`)));
+    };
+    // For the tools that read the saved lineup without showing it (the Simulator, Auto-Find): the active league's, rebuilt
+    // first if it's for another week.
+    export async function ensureLineupForThisWeek() {
+        if (!lineupFromAnotherWeek(getActiveLeague())) return;
+        await Promise.all([ensureLineupProjections(), refreshGameTimes()]);
+        if (lineupFromAnotherWeek(getActiveLeague())) optimizeLineup(false);
+    }
     const countIn = (map) => Object.values(map || {}).reduce((n, ids) => n + (ids || []).length, 0);
     const lockCount = () => countIn(State.lockedPlayersMap);
     const dontStartCount = () => countIn(State.dontStartMap);
@@ -416,7 +438,7 @@ import { refreshThisWeek } from '../main.js';
         // upload, the set was re-uploaded, or the lineup predates stamps) it's recomputed, the
         // same full recompute a sync does: locks and manual swaps (which lock) carry over.
         const rankingsStamp = getLeagueRankingsStamp(league);
-        const savedLineupCurrent = State.lineupRankingsStamps[State.activeLeagueId] === rankingsStamp;
+        const savedLineupCurrent = savedStampMatches(State.lineupRankingsStamps[State.activeLeagueId], rankingsStamp);
         // A saved lineup with an empty slot is rebuilt too, in case someone can fill it now (improvements S12 round 9: a
         // bug in Best Ball saved empty slots, and Optimize All skips Best Ball, so they'd have stayed until a sync).
         const savedHasHole = (State.manualStartersMap[State.activeLeagueId] || []).some(s => s && !s.player);
@@ -593,7 +615,7 @@ import { refreshThisWeek } from '../main.js';
         noteLineupOptimized(league);
         // Written even in batch mode: it's one short string per league, not the full lineup
         // maps the batch caller defers.
-        State.lineupRankingsStamps[State.activeLeagueId] = rankingsStamp;
+        State.lineupRankingsStamps[State.activeLeagueId] = withLineupWeek(rankingsStamp);
         localStorage.setItem(KEYS.mls.lineupRankingsStamps, JSON.stringify(State.lineupRankingsStamps));
 
         // Batch runs defer both writes to the caller -- see the note on this function's
@@ -804,12 +826,20 @@ import { refreshThisWeek } from '../main.js';
         // Display position / FLEX ranks for those same rankings, built once per render (improvements F6).
         const rankDisplay = leagueRankDisplayIndex(league, rankedByRos ? seasonRankings : State.weeklyRankings, renderLineupUI);
 
+        // The week this lineup is for: on recap days the matchup strip above still shows the week that ended (F50).
+        const weekEl = document.getElementById('lineupWeekLabel');
+        if (weekEl) weekEl.textContent = State.currentNflWeek >= 1 ? ` \u00b7 Week ${State.currentNflWeek}` : '';
+
         let html = "";
         // A dynasty league with an In-Season set and no Weekly set (improvements S23, round 6): the ranks below are
         // the In-Season set's, while the Roster tab's rows show the dynasty set's, so say which. Left out of the PNG.
         const lineupSeasonSet = rankedByRos ? seasonSetFor(league, State.rankingSets.ros) : null;
         if (lineupSeasonSet) {
             html += `<div class="mls-lineup-source">Ranked by your <span class="mls-nowrap">In-Season</span> rankings (<strong>${escapeHtml(lineupSeasonSet.name)}</strong>) until you upload Weekly rankings.</div>`;
+        }
+
+        if (projectionsMissing()) {
+            html += `<div class="mls-lineup-source mls-projections-note">Week ${escapeHtml(String(State.currentNflWeek))} projections aren't in from Sleeper yet. Until they are, lineups go by your rankings.</div>`;
         }
 
         ensureHeadshotNameIndex(league && league.roster, renderLineupUI);
