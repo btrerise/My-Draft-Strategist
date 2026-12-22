@@ -300,7 +300,7 @@ export function withMyAutoSubs(l, matchups) {
 function sleeperLineupNow(l, week) {
     const cached = cachedFor(l, week);
     const entry = (cached && cached.matchups.find(e => e.roster_id === l.rosterId)) || null;
-    const synced = l.lastSyncedAt || 0;
+    const synced = l.startersAt || l.lastSyncedAt || 0;
     const useSync = !entry || (synced > cached.fetchedAt && (l.sleeperStarters || []).length === (entry.starters || []).length);
     return {
         entry, at: useSync ? synced : cached.fetchedAt,
@@ -316,7 +316,8 @@ function sleeperLineupNow(l, week) {
 // (the owner's Apex: Brenton Strange for T.J. Hockenson). A bench player whose game has started is listed too: Sleeper
 // won't let you set him now, but you may have set him before it, and are naming him here.
 // Returns { league, season, week, starterId, slot, status, pick, picks, max, candidates: [{ id, name, pos, team,
-// points }] } (candidates: the bench players who fit his slot, not on IR or taxi).
+// points, starting }] } (candidates: the bench players who fit his slot, not on IR or taxi; starting: he's still in the
+// lineup the Scoreboard counts, so it can't count him as a sub yet).
 export function autoSubOffer(id) {
     const l = getActiveLeague();
     const week = State.currentNflWeek, season = State.currentNflSeason;
@@ -345,7 +346,7 @@ export function autoSubOffer(id) {
     const candidates = players.filter(x => x && x !== '0' && onBench(x) && !offBench(x)).map(x => {
         const m = playerMap[x], r = roster.get(x);
         const name = m && m.first_name ? `${m.first_name} ${m.last_name}`.trim() : (r ? r.name : (m && m.full_name) || x);
-        return { id: x, name, pos: positionOf(l, x, playerMap), team: (m && m.team) || (r && r.team) || '', points: typeof pts[x] === 'number' ? pts[x] : null };
+        return { id: x, name, pos: positionOf(l, x, playerMap), team: (m && m.team) || (r && r.team) || '', points: typeof pts[x] === 'number' ? pts[x] : null, starting: ((entry && entry.starters) || starters).map(String).includes(x) };
     }).filter(c => !slot || fitsSlot(slot, c.pos));
     if (!candidates.length && !pick) return null;
     return { league: l, season, week, starterId: sid, slot, status, injury, pick, picks, max: Number(l.maxSubs), candidates };

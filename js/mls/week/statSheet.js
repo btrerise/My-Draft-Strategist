@@ -77,6 +77,7 @@ function autoSubHTML(p, offer) {
     const him = escapeHtml(p.name);
     let status;
     if (offer.pick && !pick) status = 'The player you named is no longer on your bench, so nothing is counted.';
+    else if (pick && pick.starting && offer.status !== 'played') status = `<strong>Not counted yet:</strong> when the app last checked Sleeper, ${escapeHtml(pick.name)} was still in your lineup there. He counts once he's on your bench and ${him} is out.`;
     else if (pick && offer.status === 'out') status = `<strong>Counted:</strong> the Scoreboard has ${escapeHtml(pick.name)}${pick.points != null ? `'s ${pick.points.toFixed(1)}` : ''} in place of ${him}.`;
     else if (pick && offer.status === 'played') status = `<strong>Not counted:</strong> ${him} played, so Sleeper keeps him in.`;
     else if (pick) status = `Counts once ${him} is ruled out, or his game ends without him. If he plays, nothing changes.`;

@@ -697,6 +697,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             usersData.forEach(u => userMap[u.user_id] = sleeperTeamName(u));
 
             const rosters = await getSleeperLeagueRosters(leagueId);
+            const startersAt = Date.now();
             
             if (btn) btn.innerText = "Loading Players…";
             const playerMap = preloaded.playerMap || await getSleeperPlayerMap();
@@ -845,6 +846,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 playoffs,
                 reqs: autoReqs, roster: rosterDetails, globalRosterMap: globalRosterMap,
                 globalPosMap: globalPosMap, sleeperStarters: sleeperStarters,
+                startersAt, // when Sleeper sent that lineup: the auto-sub list takes it or a newer matchup's (F48)
                 // Needed by the Matchup Simulator: rosterId identifies "us" within this
                 // league's matchups endpoint response, and pprVal (already computed above for
                 // the format badge) says which of Sleeper's pts_ppr/pts_half_ppr/pts_std

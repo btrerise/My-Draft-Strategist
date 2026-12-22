@@ -220,6 +220,10 @@ test.describe('Auto-subs you name', () => {
         const open = () => slot(page, 'Jefferson').locator('[data-action="openStatSheet"]').click();
         await open();
         await expect(sheet(page).locator('.mls-autosub-name')).toHaveText(['None', 'CeeDee Lamb', 'Puka Nacua', 'Amon-Ra St. Brown', 'A.J. Brown', 'Garrett Wilson']);
+        // The Scoreboard can't count him while Sleeper starts him, and the sheet says so.
+        await choice(page, 'Lamb').locator('input').check();
+        await expect(sheet(page).locator('.mls-autosub-status')).toHaveText("Not counted yet: when the app last checked Sleeper, CeeDee Lamb was still in your lineup there. He counts once he's on your bench and Justin Jefferson is out.");
+        await choice(page, 'None').locator('input').check();
         await page.keyboard.press('Escape');
         await expect(sheet(page)).toHaveCount(0);
         // Sleeper had him starting once his game was on: locked in, so not a sub.
