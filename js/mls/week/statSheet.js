@@ -18,6 +18,7 @@ import { getLeagueScoringKey } from '../lineup/gameInfo.js';
 import { earlierGames } from './statLine.js';
 import { REFRESH_ICON, autoSubOffer, lineupStatLine, refreshThisWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
 import { setAutoSub } from './autoSubs.js';
+import { LINEUP_CHANGED_EVENT, refreshSleeperLineup } from './sleeperLineup.js';
 import { schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { renderLineupUI } from '../main.js';
 
@@ -80,11 +81,25 @@ export function autoSubPartHTML(p) {
 }
 // Picking an auto-sub in the sheet whose body is `body`: saved for this league and week, then the Scoreboard (and the
 // Lineup tab's strip) and the part drawn again, with focus back on the same choice.
+// The list is checked against Sleeper as the sheet opens (sleeperLineup.js, F48) and drawn again if it changed.
 // Returns a function for when the sheet has closed: a change redraws the Lineup tab (its "needs you" note for him goes)
 // and focus goes back to the redrawn opener.
 export function wireAutoSub(body, p) {
     let changed = false;
+    // Your lineup changed in Sleeper: the list again, focus on the same choice. The Lineup tab waits for the sheet to close.
+    const onLineup = (e) => {
+        e.preventDefault();
+        changed = true;
+        const el = body && body.querySelector('[data-autosub]');
+        if (!el) return;
+        const at = el.contains(document.activeElement) ? document.activeElement.value : null;
+        redrawAutoSub(body, p);
+        const again = at !== null && [...el.querySelectorAll('input')].find(x => x.value === at);
+        if (again) again.focus({ preventScroll: true });
+    };
+    document.addEventListener(LINEUP_CHANGED_EVENT, onLineup);
     const afterClose = (opener) => {
+        document.removeEventListener(LINEUP_CHANGED_EVENT, onLineup);
         if (!changed || !document.getElementById('lineupTab')?.classList.contains('active')) return;
         const action = opener && opener.dataset.action;
         const focused = document.activeElement === opener;
@@ -94,6 +109,7 @@ export function wireAutoSub(body, p) {
     };
     if (!body) return afterClose;
     const part = () => body.querySelector('[data-autosub]');
+    if (part()) refreshSleeperLineup();
     body.addEventListener('change', (e) => {
         const input = e.target.closest('input[name^="mlsAutoSub-"]');
         const offer = input && autoSubOffer(p.id);

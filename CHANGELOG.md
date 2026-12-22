@@ -260,6 +260,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Auto-sub choices match your Sleeper bench.** A player you had just benched in Sleeper, or moved off IR or taxi, could be
+  missing from a starter's auto-sub list. The list is now checked against Sleeper when you open it and when you come back
+  to the Lineup tab.
 - **With nobody ranked at a position, the higher projection starts.** When your rankings left out every player you
   have at QB, RB, WR, TE, K or DEF (a Weekly set that stops short, say), the optimizer started whoever came first on
   your roster, even a backup projected for half the points. It now starts the one Sleeper projects higher, as FLEX

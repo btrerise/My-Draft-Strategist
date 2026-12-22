@@ -154,6 +154,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Runbook pass 2026-12-21 | LOG.md | Runbook pass 2026-12-21: leftovers parked or dropped
 - F49 | LOG.md | F49 — With nobody ranked for a slot, the optimizer starts the higher projection
 - H1a | LOG.md | H1a — Headshots: stop asking for photos after a block
+- F48 | LOG.md | F48 — Auto-sub choices: the bench as Sleeper has it now
 
 ## F23 — The flash when tapping things on phones
 
@@ -2737,3 +2738,34 @@ still downloading; the retries) and
 `tests/unit/headshotGuard.test.mjs` (the rule).
 
 **Left over.** Nothing. H1b (the email to Sleeper) stays parked.
+
+## F48 — Auto-sub choices: the bench as Sleeper has it now
+
+**Benton's report (2026-12-20).** In Apex, Brenton Strange wasn't offered as T.J. Hockenson's auto-sub.
+
+**Cause: an out-of-date lineup, none of the card's three.** His backup of that day has Strange healthy, not on IR or taxi,
+at TE, with the slots read right, and Sleeper has him in the matchup's `players`. What can leave him out is `starters`: he
+started in Apex until that Sunday morning, when Tyler Higbee came off waivers and took his place. `autoSubOffer` read the
+matchup as last loaded, however old (nothing refreshed it on a return to the page, and a sync didn't count), so a starter
+just benched still "started". With Apex's real data and that swap made after the page loaded, main lists only Higbee, the
+new starter, and this branch only Strange. The order of events that morning is inferred, not recorded.
+
+**What changed.**
+- `js/mls/week/sleeperLineup.js` (new, precached): `sleeperLineupNow` takes your starters and bench from the newer of the
+  matchup and the last sync. `refreshSleeperLineup` asks Sleeper for the one league's matchups and rosters (rosters for IR
+  and taxi, the card's cause 1, which was real too) when a sheet with the auto-sub list opens and on a return to the
+  Lineup tab; at most every 5 s, no timer, only in leagues with auto-subs. No answer: what was loaded stays.
+- `autoSubOffer` (thisWeek.js) reads it. The matchup goes in the shared cache, so the Scoreboard's count of a named sub
+  (`autoSubbedEntry`) sees the same lineup.
+- `statSheet.js`: an open sheet draws its list again, keeping focus; the Lineup tab redraws once it closes.
+
+**What Sleeper allows** (its help center, through a search summary; the page itself wasn't reachable): both games not yet
+started, the sub fits the starter's slot, and, if the league turns it on, the sub's game no earlier than the starter's.
+The list doesn't filter on that: you may be naming here, later, a sub you set in time.
+
+**Visible effect:** the right bench players in the list. No screenshot should change.
+
+**Tests.** Four in `tests/mls-auto-sub-pick.spec.mjs`, all failing on main: a starter just benched, back from Sleeper's
+app, off IR since the sync, and Sleeper not answering.
+
+**Left over.** F47 edits the same sheet next (before kickoff it says "No stats yet" beside 0.0 pts).

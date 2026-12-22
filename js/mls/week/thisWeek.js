@@ -52,6 +52,7 @@ import { RECAP_SCALES, bestBallLineup, buildPlayerRecap, ownText, pointsRange, s
 import { getRecapLines } from './recapLines.js';
 import { SEASON_FROM, createSeasonView } from './seasonView.js';
 import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
+import { sleeperLineupNow } from './sleeperLineup.js';
 import { formatStatLine } from './statLine.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
@@ -292,16 +293,15 @@ export function withMyAutoSubs(l, matchups) {
 // For the Lineup tab's player sheet (week/statSheet.js): what it can offer for one of your starters in the active league
 // this week, or null. Offered in a league with auto-subs (not Best Ball) for a starter in Sleeper's lineup with an injury
 // designation (Questionable and up), or one who's out, or one you already named a sub for. starters and the team come from
-// this week's matchup when it's loaded (a player added since the last sync is on it), else the last sync.
+// this week's matchup or the last sync, whichever is newer (week/sleeperLineup.js, F48). A bench player whose game has
+// started is listed too: Sleeper won't let you set him now, but you may have set him before it, and are naming him here.
 // Returns { league, season, week, starterId, slot, status, pick, picks, max, candidates: [{ id, name, pos, team,
-// points, reserve }] } (candidates: the bench players who fit his slot, not on IR or taxi).
+// points }] } (candidates: the bench players who fit his slot, not on IR or taxi).
 export function autoSubOffer(id) {
     const l = getActiveLeague();
     const week = State.currentNflWeek, season = State.currentNflSeason;
     if (!l || !allowsAutoSubs(l) || isBestBallLeague(l) || week == null || l.rosterId == null) return null;
-    const cached = cachedFor(l, week);
-    const entry = cached ? cached.matchups.find(e => e.roster_id === l.rosterId) : null;
-    const starters = ((entry ? entry.starters : l.sleeperStarters) || []).map(String);
+    const { entry, starters, players, reserve } = sleeperLineupNow(l);
     const sid = String(id);
     const i = starters.indexOf(sid);
     if (i < 0) return null;
@@ -315,12 +315,11 @@ export function autoSubOffer(id) {
     const slots = Array.isArray(l.starterSlots) && l.starterSlots.length === starters.length ? l.starterSlots : null;
     const slot = slots ? slots[i] : null;
     const pts = (entry && entry.players_points) || {};
-    const ids = ((entry ? entry.players : [...roster.keys()]) || []).map(String);
-    const candidates = ids.filter(x => x && x !== '0' && !starters.includes(x)).map(x => {
+    const candidates = players.filter(x => x && x !== '0' && !starters.includes(x) && !reserve.has(x)).map(x => {
         const m = playerMap[x], r = roster.get(x);
         const name = m && m.first_name ? `${m.first_name} ${m.last_name}`.trim() : (r ? r.name : (m && m.full_name) || x);
-        return { id: x, name, pos: positionOf(l, x, playerMap), team: (m && m.team) || (r && r.team) || '', points: typeof pts[x] === 'number' ? pts[x] : null, reserve: !!(r && (r.isReserve || r.isTaxi)) };
-    }).filter(c => !c.reserve && (!slot || fitsSlot(slot, c.pos)));
+        return { id: x, name, pos: positionOf(l, x, playerMap), team: (m && m.team) || (r && r.team) || '', points: typeof pts[x] === 'number' ? pts[x] : null };
+    }).filter(c => !slot || fitsSlot(slot, c.pos));
     if (!candidates.length && !pick) return null;
     return { league: l, season, week, starterId: sid, slot, status, injury, pick, picks, max: Number(l.maxSubs), candidates };
 }
