@@ -3012,5 +3012,5 @@ it was on screen) and `applyTab`. `seasonView.js`: `host.shownWeek`. No storage 
 Scoreboard on the earlier one (it has its own action now, `openThisWeekScoreboard`); and on Monday night Sleeper's week
 moving on undid a step back just made (the choice now ends when the Scoreboard's own week moves).
 
-**Screenshots to re-take at PR time.** The Guide's Scoreboard line is longer, so the `mls-league-guide-part*` shots may move;
-compare with main first.
+**Screenshots re-taken on CI** (compared with main in one container first; the other 47 match): the Guide's Scoreboard line
+is a line longer, which moves what's below it: `desktop/mls-league-guide-part1-3`, `phone/mls-league-guide-part1-5`.
