@@ -41,7 +41,7 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
                 load('img', { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }),
                 new FontFace('mj', 'url(https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff)').load().catch(() => {}),
                 ...['https://api.sleeper.app/v1/state/nfl', 'https://api.sleeper.com/projections/nfl/2026/2', 'https://docs.google.com/spreadsheets/x',
-                    'https://doc-0o-04-sheets.googleusercontent.com/pub/x'].map((u) => fetch(u).catch(() => {})),
+                    'https://doc-0o-04-sheets.googleusercontent.com/pub/x', 'https://gateway.umami.is/api/send'].map((u) => fetch(u).catch(() => {})),
             ]);
         });
         expect(breaks(errors)).toEqual([]);

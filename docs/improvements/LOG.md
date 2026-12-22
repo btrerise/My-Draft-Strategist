@@ -3090,7 +3090,7 @@ Content-Security-Policy card (to allow: Sleeper, cdnjs, jsDelivr, Umami, Formspr
 |---|---|
 | cdnjs (3 folders) | PapaParse on every page; html2canvas and SheetJS on first use |
 | jsDelivr `mathjax@3/` | T-Score's equations: script and fonts |
-| cloud.umami.is | visitor counts (live site only) |
+| cloud.umami.is, gateway.umami.is | visitor counts (live site only): the script, and where it sends (read from the script) |
 | static.cloudflareinsights.com, cloudflareinsights.com | Cloudflare's own page counter, which it adds to the live pages; not in the repo |
 | api.sleeper.app, api.sleeper.com | leagues, projections, scores |
 | sleepercdn.com | player photos |
