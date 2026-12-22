@@ -165,6 +165,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F36 | LOG.md | F36 — The Scoreboard keeps an earlier week while you go to a lineup and back
 - F52 | LOG.md | F52 — Your playoff picture: how your round went once its games are Final
 - W9 | LOG.md | W9 — Security headers for the site (_headers)
+- F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
 - F53 | LOG.md | F53 — The player-photo test that failed now and then
 
 ## F23 — The flash when tapping things on phones
@@ -3050,7 +3051,6 @@ lighter version, your own result only; the next opponent stays "to be decided" u
 
 **Left over**
 - An opponent's auto-subs aren't public (F32), so a close game can read the wrong way until Sleeper's bracket has it.
-- A round 1 loser in a seven-team league reads Out until Sleeper fills round 2 (then "For 5th"): the bracket has no link.
 
 ## W9 — Security headers for the site (_headers)
 
@@ -3073,6 +3073,40 @@ itself is a 404, and the three pages load. That preview was built before X-Frame
 
 **Left over:** `curl -I https://mydraftstrategist.com/` after the merge, to see X-Frame-Options live. The
 Content-Security-Policy card (to allow: Sleeper, cdnjs, jsDelivr, Umami, Formspree, Google Sheets, the inline scripts).
+
+## F54 — The Dashboard names your next playoff round before Sleeper does
+
+**Follow-up to F52** (Benton, 2026-12-22, with screenshots): leagues he'd won in week 15 had no round chip on the Dashboard,
+while the Scoreboard's playoff picture named it. F52 worked the result out for the picture only; the Dashboard, the Lineup
+tab and the Scoreboard's tiles read `playoffStatus`, which was null until Sleeper named the round's winners.
+
+**What changed**
+- `week/playoffPicture.js`: `stepAfter` (where a win or loss leaves you) pulled out of the picture's own code; `settledStep`
+  gives it for your undecided game, so the picture and the chips can't disagree.
+- `week/playoffStatus.js`: takes `results` (your final scores) and uses `settledStep` where it was null.
+- `week/playoffBrackets.js`: `setRoundScores`, `undecidedWeeks`, `announceStatuses` (one redraw when a status changed).
+- `week/thisWeek.js`: the scores come from the matchups already loaded for the recap week. Only a week that isn't loaded
+  (a two-week round, or after Wednesday) is asked for, once a league, and again on Refresh. Your named auto-subs count, as on the tiles.
+- Effect: the round, "For 5th" or "Season over" chip, the cards' order, and the Lineup tab's season-over note.
+
+**Checked** on his 18 leagues with live data (project files `f54/`): every chip matches the playoff picture, and the
+Dashboard sends the same 18 matchup requests as before. Two baselines re-taken by CI, for the legend's "For 3rd":
+`desktop/mls-league-guide-part3.png` (part 2 with this session's fonts), `phone/mls-league-guide-part4.png`; the other 53 are identical to main's.
+
+**User pass, he picked both:** (1) leagues where you missed the playoffs sort with the consolation games, below the ones you can
+still win, before they have a chip (`missedPlayoffs`); (2) "For 5th" in place of "5th place" on every chip (Dashboard,
+Scoreboard tiles, Lineup strip, the Guide's legend), as the playoff picture says it.
+
+**Code review** (six findings, all fixed, each with a test but the auto-sub one): Best Ball sides are scored by the lineup it picks
+(`teamScorer`, shared with the tiles; the picture too); a week still being played gives no result; your own card order once
+every bracket is over; Refresh re-reads a finished round's scores; a named auto-sub waits for stats read after the week
+(`weekStatsFinal`). And seven playoff teams: every round 1 loser still plays for 5th, though Sleeper's fresh bracket doesn't
+link them, so his Gridiron league is "For 5th", not "Season over" (`afterLoss`; closes F52's leftover, in the picture too).
+
+**Left over**
+- Leagues where you missed the playoffs have no chip until Sleeper settles their consolation bracket.
+- Seven teams: one round 1 loser skips a week before the 5th-place game, and the app can't tell which until Sleeper does.
+- A tie stays unknown, and an opponent's auto-subs aren't public (both as in F52).
 
 ## F53 — The player-photo test that failed now and then
 

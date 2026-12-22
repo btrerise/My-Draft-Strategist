@@ -115,10 +115,10 @@ test('a league that re-seeds has no links in its bracket: the 5th-place game sti
     const bare = BEFORE.map(({ t1_from, t2_from, ...g }) => (g.r === 2 && !g.p ? g : { ...g, ...(g.r > 1 ? { t1: null, t2: null } : {}) }));
     assert.equal(at(6, bare, won(11, 15)).opponent, null);
     assert.equal(at(11, bare, lost(6, 15)).label, 'For 5th');
-    // Seven teams (his Gridiron league): round 2 has a losers' game Sleeper doesn't mark, so it's just Out.
+    // Seven teams (his Gridiron league): round 2 has a losers' game Sleeper doesn't mark: every loser still plays for 5th (F54).
     const seven = [{ m: 1, r: 1, t1: 6, t2: 11, w: null }, { m: 2, r: 1, t1: 2, t2: 3, w: null }, { m: 3, r: 1, t1: 4, t2: 5, w: null },
         { m: 4, r: 2, t1: 7, t2: null }, { m: 5, r: 2, t1: null, t2: null }, { m: 6, r: 2, t1: null, t2: null }, { p: 1, m: 7, r: 3 }, { p: 3, m: 8, r: 3 }, { p: 5, m: 9, r: 3 }];
-    assert.deepEqual([at(11, seven, lost(6, 15)).label, at(11, seven, lost(6, 15)).roundName], ['Out', 'Quarterfinal']);
+    assert.deepEqual([at(11, seven, lost(6, 15)).label, at(11, seven, lost(6, 15)).roundName], ['For 5th', 'Quarterfinal']);
 });
 
 test('no playoffs, a guillotine league or your roster missing: null', () => {
@@ -158,6 +158,10 @@ test('seven playoff teams: round 2\'s losers\' game is for 5th, from the bracket
     const linked = [...open.map(g => (g.r === 1 ? { ...g, w: null, l: null } : g.m === 6 ? { ...g, t1: null, t2: null, t1_from: { l: 1 }, t2_from: { l: 2 } } : g)), { p: 7, m: 10, r: 3, t1_from: { l: 6 } }];
     assert.equal(p(11, linked, lost(3, 15)).label, 'For 5th');
     assert.equal(p(7, [...open, { p: 7, m: 10, r: 3, t1_from: { l: 6 } }], lost(11, 16)).label, 'For 7th');
+    // Round 1's losers, before Sleeper names its winners (the owner's Gridiron, 2026-12-22): a game for 5th is ahead, not Out.
+    const fresh = SEVEN.map(g => (g.r === 1 ? { ...g, w: null, l: null } : { ...g, w: null, l: null, t1: g.m === 4 ? 14 : null, t2: null, ...(g.m === 9 ? { t1_from: { l: 1 } } : {}) }));
+    for (const [me, them] of [[11, 3], [12, 6], [7, 2]]) assert.equal(p(me, fresh, lost(them, 15)).label, 'For 5th');
+    assert.equal(p(3, fresh, won(11, 15)).label, 'Semifinal');
     assert.equal(p(7, SEVEN).label, 'Out');
     assert.equal(p(11, SEVEN).label, '5th place');
 });
