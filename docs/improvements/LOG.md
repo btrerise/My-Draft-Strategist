@@ -2839,6 +2839,10 @@ Measured with 20 fixture leagues, 150 ms per request, medians of 3:
 | Import All, 20 leagues | 9.8 s | 2.1 s |
 | Sync All, 20 leagues | 1.8 s | 1.8 s (F26 had already done this) |
 
+**/code-review (fresh reviewer):** one finding, fixed. A request started ahead was read only when its league came up, and
+`mdsFetch`'s 12 s limit covers reading, so with a slow first download of the player file Import All could have failed
+leagues that had already answered. `fetchAhead` now reads each answer as it arrives, which covers Sync All (on main since F26) too.
+
 **Tests.** `tests/unit/sleeperUrls.test.mjs`, `tests/mls-sync-comanager.spec.mjs`, one in `tests/mds-sync.spec.mjs`; all
 fail on main but the wrong-league-id one, which guards the message now that requests run together. No screenshot should change.
 

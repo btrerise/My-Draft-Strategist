@@ -34,6 +34,12 @@ import { PLAYER_FIELDS_VERSION, slimPlayerMap } from './playerMapSlim.js';
 // started request's answer when they ask for that address, once (anything later asks Sleeper again). endFetchAhead drops
 // what's left. A request that fails fails the same way for the caller as it would have on its own.
 const FETCH_AHEAD_PARALLEL = 6;
+// The answer is read as it arrives, not when its league comes up: mdsFetch's time limit covers reading it too, so one left
+// waiting behind a slow player file or a long list of leagues failed though it had arrived (improvements F41).
+const readNow = async (res) => {
+    const text = await res.text();
+    return { ok: res.ok, status: res.status, json: async () => JSON.parse(text) };
+};
 let _ahead = null; // url -> { start, promise }
 export function fetchAhead(urls) {
     if (!_ahead) _ahead = new Map();
@@ -42,7 +48,7 @@ export function fetchAhead(urls) {
         if (_ahead.has(url)) continue;
         let started = false, resolve;
         const promise = new Promise(r => { resolve = r; });
-        const start = () => { if (!started) { started = true; resolve(mdsFetch(url)); } return promise; };
+        const start = () => { if (!started) { started = true; resolve(mdsFetch(url).then(readNow)); } return promise; };
         _ahead.set(url, { start, promise });
         queue.push(start);
     }

@@ -60,3 +60,18 @@ test('your roster: the one you own, else one you co-manage', () => {
     assert.equal(api.findUserRoster(rosters, 'x').roster_id, 1);
     assert.equal(api.findUserRoster(rosters, 'nobody'), undefined);
 });
+
+test('a request started ahead reads its answer when it arrives, not when its league comes up', async () => {
+    // mdsFetch's time limit covers reading the answer too: one left unread past it (a slow player file, a long list of
+    // leagues) used to fail, though it had arrived.
+    const realFetch = globalThis.fetch;
+    let expired = false;
+    const read = async () => { if (expired) throw new DOMException('timed out', 'TimeoutError'); return '{"name":"Fixture"}'; };
+    globalThis.fetch = async () => ({ ok: true, status: 200, text: read, json: async () => JSON.parse(await read()) });
+    api.fetchAhead(['https://api.sleeper.app/v1/league/7']);
+    await new Promise(r => setTimeout(r, 10));
+    expired = true;
+    assert.deepEqual(await api.getSleeperLeague('7'), { name: 'Fixture' });
+    api.endFetchAhead();
+    globalThis.fetch = realFetch;
+});
