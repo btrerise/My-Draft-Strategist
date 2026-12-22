@@ -119,6 +119,35 @@ test.describe('The Lineup tab for a past week', () => {
         await expectClean(page, state);
     });
 
+    test('back from a past week\'s lineup, the Scoreboard is still on that week (F36)', async ({ page }) => {
+        // Going through several leagues' week 1 used to mean stepping back again after each one.
+        const { state } = await setup(page);
+        await showTab(page, 'scoreboard');
+        const title = page.locator('#thisWeekCard .mls-week-title');
+        await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
+        await expect(title).toHaveText('Week 1 Recap');
+        const tile = (name) => page.locator('#thisWeekCard button.mls-week-tile-btn[data-week="1"]').and(page.getByRole('button', { name: `${name}: open its week 1 lineup`, exact: true }));
+        for (const name of ['Fixture League', 'Second Fixture League']) {
+            await tile(name).click();
+            await expect(pastCard(page).locator('.mls-week-title')).toHaveText('Week 1 · final');
+            await showTab(page, 'scoreboard');
+            await expect(title).toHaveText('Week 1 Recap');
+        }
+        // The browser's Back does the same.
+        await tile('Fixture League').click();
+        await expect(pastCard(page)).toBeVisible();
+        await page.goBack();
+        await expect(title).toHaveText('Week 1 Recap');
+        // One tap still returns to this week, and it stays there.
+        await page.locator('#thisWeekCard .mls-week-back').click();
+        await expect(title).toHaveText('Week 2 Recap');
+        await showTab(page, 'lineup');
+        await expect(pastCard(page)).toBeHidden();
+        await showTab(page, 'scoreboard');
+        await expect(title).toHaveText('Week 2 Recap');
+        await expectClean(page, state);
+    });
+
     test('"Last week" in the strip\'s corner steps back a week and › forward; ‹ stops at week 1; leaving the tab returns to this week', async ({ page }) => {
         const { state, asked } = await setup(page);
         await showTab(page, 'lineup');
