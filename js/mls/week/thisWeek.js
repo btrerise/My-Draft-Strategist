@@ -140,9 +140,10 @@ export function lineupPointsHTML(p, pointsHtml) {
     if (!hasStatSheet(p)) return pointsHtml;
     const onBye = !!p.team && getByeWeek(p.team, State.currentNflSeason) === State.currentNflWeek;
     const inner = pointsHtml || `<div class="mls-pts mls-pts-none"><span class="mls-pts-main">&mdash;</span><span class="mls-pts-sub">${onBye ? 'bye' : 'proj'}</span></div>`;
-    // No aria-label: it would replace the number, which screen readers should still say.
-    const label = `${autoSubOffer(p.id) ? 'Stats and auto-sub' : 'Stats'} for ${escapeHtml(p.name)}`;
-    return `<button type="button" class="btn-bare mls-pts-btn" data-action="openStatSheet" data-id="${escapeHtml(String(p.id))}" aria-haspopup="dialog">${inner}<span class="sr-only">, ${label}</span>${MORE_ICON}</button>`;
+    // The label replaces what's in the button for screen readers, so it says the number too: "22.3 proj, Stats for ...".
+    const said = inner.replace(/<[^>]+>/g, ' ').replace(/&mdash;\s+proj/, 'No projection').replace('&mdash;', '').replace(/\s+/g, ' ').trim();
+    const label = `${said}, ${autoSubOffer(p.id) ? 'Stats and auto-sub' : 'Stats'} for ${escapeHtml(p.name)}`;
+    return `<button type="button" class="btn-bare mls-pts-btn" data-action="openStatSheet" data-id="${escapeHtml(String(p.id))}" aria-haspopup="dialog" aria-label="${label}">${inner}${MORE_ICON}</button>`;
 }
 // Once ever (F32): the first time the Lineup tab shows one of your Sleeper starters the sheets can name an auto-sub for,
 // with none named yet, a toast says where (his details on a phone, his points otherwise). Called after the Lineup tab draws its rows.
