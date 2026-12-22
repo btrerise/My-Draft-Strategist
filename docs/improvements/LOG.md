@@ -3104,3 +3104,10 @@ Links (Ko-fi, FantasyCalc's site) need no rule. FantasyCalc and FFC data come th
 **Found:** Cloudflare also adds a small inline bot-check script to the live pages, with a different text each load, so no
 hash can allow it. The live console will show one report for it per page. Enforcing would block that check, nothing of ours.
 
+**Checked.** The main flows (sync, uploads, Simulator, image exports, T-Score, notifications, offline) pass with the rules blocking
+for real (`CSP=enforce`, 480 tests). The branch preview in a real Chromium, every tab at 390 and 1280 px with the real libraries and
+a photo: no reports. Not seen from here: Cloudflare's counter and the last hop of T-Score's sheets (the session's network blocks both).
+
+**Left over (round 2, needs Benton's OK after a quiet week live):** read the consoles on the live site, on a phone and a computer;
+then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
+changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers.
