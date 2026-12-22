@@ -124,7 +124,10 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
     page.on('console', (msg) => {
         // Blocked external requests log "Failed to load resource"; local failures are caught
         // by the response listener below instead, with the URL attached.
-        if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
+        // A broken content rule (_headers, improvements W12) is only an info message while the rules are on trial.
+        if (/violates the following Content Security Policy directive/.test(msg.text())) {
+            errors.push(`content rules (_headers): ${msg.text()}`);
+        } else if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
             errors.push(`console.error: ${msg.text()}`);
         }
     });

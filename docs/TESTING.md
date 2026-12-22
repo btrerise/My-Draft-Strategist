@@ -107,7 +107,7 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 ## How the tests work
 
 - **Server:** `tests/serve.mjs` serves the repo root with real 404s (the body is `404.html`, as Cloudflare Pages serves
-  it; `not-found.spec.mjs`). Playwright starts it on port 4173
+  it; `not-found.spec.mjs`) and the site's own `_headers`. Playwright starts it on port 4173
   (`reuseExistingServer`, so a server already on that port is reused).
 - **Stubs** (`tests/helpers.mjs`): every request that leaves localhost is intercepted.
   - PapaParse comes from `tests/node_modules`, pinned to the 5.4.1 the pages load.
@@ -313,9 +313,15 @@ shot and S10 took four runs for 14.)
     allowed; `playwright.config.mjs` sets `PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS` so `context.route()` sees
     the service worker's own requests.
 - **Response headers** (`_headers` at the root, improvements W9): Cloudflare Pages adds these to every static file (not to
-  Pages Functions) and doesn't serve the file itself. Security headers only, no caching. `tests/serve.mjs` doesn't send
-  them, so after a change check a deployed preview with `curl -I`. A feature that needs the camera, microphone or location
+  Pages Functions) and doesn't serve the file itself. Security headers only, no caching. `tests/serve.mjs` sends them too;
+  after a change also check a deployed preview with `curl -I`. A feature that needs the camera, microphone or location
   has to be allowed there first, and so does showing one of our pages in a frame (`X-Frame-Options: DENY`).
+- **Content rules** (the `Content-Security-Policy-Report-Only` line in `_headers`, improvements W12): the outside services
+  a page may load from. **A new outside service needs its host added there**, only in the directive it needs, and a changed
+  or new inline script needs its hash (`securityHeaders.test.mjs` prints it). They're on trial: a break is only logged in the
+  browser's console. In the tests it's an error (`preparePage`), so a missing host fails the spec that uses it, on any request,
+  stubbed or not. `CSP=enforce npx playwright test …` blocks for real. Libraries are allowed by folder and version, since
+  anyone can publish to those hosts: upgrading one means editing its path.
 - **Script order:** every page loads `js/boot.js` first (a plain script), then `js/shared/globals.js`, then its
   entry module. Last comes `js/shared/analytics.js` (improvements A1), which adds Umami's visitor
   counter on mydraftstrategist.com only; the tests run on localhost, so it adds nothing there (`analytics.spec.mjs`

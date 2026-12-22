@@ -165,6 +165,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F36 | LOG.md | F36 — The Scoreboard keeps an earlier week while you go to a lineup and back
 - F52 | LOG.md | F52 — Your playoff picture: how your round went once its games are Final
 - W9 | LOG.md | W9 — Security headers for the site (_headers)
+- W12 | LOG.md | W12 — Content rules for the site (a CSP), trial mode
 
 ## F23 — The flash when tapping things on phones
 
@@ -3072,3 +3073,34 @@ itself is a 404, and the three pages load. That preview was built before X-Frame
 
 **Left over:** `curl -I https://mydraftstrategist.com/` after the merge, to see X-Frame-Options live. The
 Content-Security-Policy card (to allow: Sleeper, cdnjs, jsDelivr, Umami, Formspree, Google Sheets, the inline scripts).
+
+## W12 — Content rules for the site (a CSP), trial mode
+
+**The part of W9 Benton left for later.** Round 1 only: `Content-Security-Policy-Report-Only` blocks nothing. No visible effect.
+
+**What changed**
+- `_headers`: the policy, one line (974 characters; Cloudflare Pages ignores a line over 2,000).
+- `tests/serve.mjs` sends `_headers`, and `preparePage` counts a broken rule as a page error, so every spec checks the rules
+  (`CSP=enforce` blocks for real). `tests/content-rules.spec.mjs`; hash and policy tests in `securityHeaders.test.mjs`.
+- `docs/TESTING.md`, "Content rules". `CACHE_NAME` v2.10.103 (F54 has .102).
+
+**The hosts, and why**
+
+| Host | For |
+|---|---|
+| cdnjs (3 folders) | PapaParse on every page; html2canvas and SheetJS on first use |
+| jsDelivr `mathjax@3/` | T-Score's equations: script and fonts |
+| cloud.umami.is | visitor counts (live site only) |
+| static.cloudflareinsights.com, cloudflareinsights.com | Cloudflare's own page counter, which it adds to the live pages; not in the repo |
+| api.sleeper.app, api.sleeper.com | leagues, projections, scores |
+| sleepercdn.com | player photos |
+| docs.google.com, *.googleusercontent.com | T-Score's sheets; Google redirects each to a `doc-…-sheets` host that varies |
+| mydraftstrategist.com (images) | `/`'s icon has a full address, so a preview or localhost loads it from the live site |
+| formspree.io (forms) | the feedback form |
+
+Links (Ko-fi, FantasyCalc's site) need no rule. FantasyCalc and FFC data come through our own `/api/`. `style-src` needs
+`'unsafe-inline'`: the pages have about 200 `style=""` attributes. Q2e would remove the cdnjs entries.
+
+**Found:** Cloudflare also adds a small inline bot-check script to the live pages, with a different text each load, so no
+hash can allow it. The live console will show one report for it per page. Enforcing would block that check, nothing of ours.
+
