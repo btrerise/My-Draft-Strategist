@@ -37,12 +37,31 @@ const hideToasts = readFileSync(`${TESTS}hide-transient.css`, 'utf8');
 const steps = opt.steps ? (await import(pathToFileURL(resolve(opt.steps)))).default : null;
 mkdirSync(opt.out, { recursive: true });
 
-// With live data the network may never go quiet (score refreshes, blocked images), so stop waiting after a while.
-const settle = (page) => page.waitForLoadState('networkidle', { timeout: opt.backup ? 6000 : 30000 })
-    .catch((e) => { if (!opt.backup) throw e; });
+// Waits until nothing has been in flight for 500 ms. Playwright's 'networkidle' fires once per page load, so it returns
+// at once after a tab or league switch. Live data (score refreshes) may never go quiet, so this gives up after 25 s and says so.
+const inFlight = new Set();
+function trackRequests(page) {
+    inFlight.clear();
+    page.on('request', (r) => inFlight.add(r));
+    for (const done of ['requestfinished', 'requestfailed']) page.on(done, (r) => inFlight.delete(r));
+}
+async function settle(page) {
+    const end = Date.now() + 25_000;
+    for (let quiet = 0; quiet < 500 && Date.now() < end;) {
+        await page.waitForTimeout(100);
+        quiet = inFlight.size ? 0 : quiet + 100;
+    }
+    if (inFlight.size) console.log(`! still loading after 25 s: ${[...inFlight].slice(0, 3).map((r) => r.url()).join(', ')}`);
+}
 
 async function open(page) {
     if (opt.backup) {
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
+        page.on('console', (m) => {
+            // Blocked photos and /api/ (Pages Functions, which serve.mjs doesn't run) only log a failed load.
+            if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(`console.error: ${m.text()}`);
+        });
         // Live data: only PapaParse is served locally (cdnjs is blocked in cloud sessions).
         await page.route(/cdnjs\.cloudflare\.com\/.*PapaParse/, (r) => r.fulfill({ path: `${TESTS}node_modules/papaparse/papaparse.min.js` }));
         await page.goto(opt.page);
@@ -53,7 +72,7 @@ async function open(page) {
             await page.locator('#headerLeagueSelect').selectOption({ label: opt.league }, { force: true });
             await settle(page);
         }
-        return null;
+        return { errors };
     }
     const tscore = opt.page === '/t-score/';
     const state = await helpers.openApp(page, opt.page, {
@@ -65,7 +84,6 @@ async function open(page) {
     });
     if (!opt.empty && opt.page === '/') await helpers.seedMds(page);
     if (!opt.empty && opt.page === '/lineup/') {
-        await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
         await helpers.seedMls(page);
         await helpers.loadMlsRankings(page);
     }
@@ -86,18 +104,22 @@ try {
             isMobile: phone, hasTouch: phone, serviceWorkers: 'block',
         });
         const page = await context.newPage();
+        trackRequests(page);
         const state = await open(page);
         for (const tab of opt.tabs.split(',')) {
             await (opt.page === '/t-score/' ? helpers.showTScoreTab : helpers.showTab)(page, tab);
             await settle(page);
-            if (steps) await steps(page, { width, helpers });
+            if (steps) {
+                await steps(page, { width, helpers });
+                await settle(page);
+            }
             const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             if (sideways > 0) console.log(`! ${tab} at ${width}px scrolls sideways by ${sideways}px`);
             const path = resolve(opt.out, `${opt.name}-${tab}-${width}.png`);
             await page.screenshot({ path, fullPage: opt.full, style: hideToasts });
             console.log(path);
         }
-        if (state?.errors.length) { console.error(`Page errors at ${width}px:\n  ${state.errors.join('\n  ')}`); process.exitCode = 1; }
+        if (state.errors.length) { console.error(`Page errors at ${width}px:\n  ${state.errors.join('\n  ')}`); process.exitCode = 1; }
         await context.close();
     }
 } finally {

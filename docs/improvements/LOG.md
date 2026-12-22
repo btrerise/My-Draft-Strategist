@@ -2727,5 +2727,9 @@ to on 2026-12-19. No app file changed, so no `CACHE_NAME` bump and nothing for u
   `tests/`, `scripts/`, `functions/` and dotfiles don't count either.
 - **Tests:** `tests/unit/checkCacheName.test.mjs` (the compare, and the workflow step's own script run on throwaway repos).
   Replayed on the last 49 merges: 42 changed served files and all 42 would have passed.
+- **/code-review (fresh reviewer):** three findings, all in `shots.mjs`, fixed: with `--backup` page errors weren't reported,
+  later waits returned at once (Playwright's `networkidle` fires once per page load), and settings folds were open.
+- **Bug found on the way:** Lineup Strategist asked Sleeper for the same playoff brackets thousands of times with many
+  leagues. Fixed on its own branch as F51 (owner's choice).
 - **Left over:** two open pull requests can both go green on the same number, since the first merge doesn't re-run the
   second's checks (`docs/TESTING.md`, "CI, CACHE_NAME", says what to do).
