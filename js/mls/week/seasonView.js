@@ -40,6 +40,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // host: { leagues() (Sleeper leagues with your rosterId), playerMap(), week() (the recap week), liveWeek(), season(),
 //   weekFinal() (every game of the recap week is over), isBestBall(l), isGuillotine(settings), byeWeek(team), playerInfo(id) -> { name, pos, team } or null,
+//   scoreOf(l, entry) -> a finished week's score, or null,
 //   autoSubbed(l, entry, week, past, games) -> entry, namesAutoSubs(l, week) (you named an auto-sub there that week), openGames(week) ({ TEAM: { state } } for a week not over),
 //   ensureOpenWeek(week), lines() (getRecapLines), redraw() }
 export function createSeasonView(host) {
@@ -166,7 +167,7 @@ export function createSeasonView(host) {
                     const list = Array.isArray(got) ? got : [];
                     const me = list.find(e => e.roster_id === l.rosterId);
                     const opp = me && me.matchup_id != null ? list.find(e => e.matchup_id === me.matchup_id && e.roster_id !== me.roster_id) : null;
-                    if (me) st.mine.set(key(l, week), { entry: me, margin: opp ? pointsOf(me) - pointsOf(opp) : null, opponent: opp ? { rosterId: opp.roster_id, points: pointsOf(opp) } : null, fetchedAt: Date.now(), over });
+                    if (me) st.mine.set(key(l, week), { entry: me, margin: opp ? pointsOf(me) - pointsOf(opp) : null, opponent: opp ? { rosterId: opp.roster_id, entry: opp } : null, fetchedAt: Date.now(), over });
                     st.failed.delete(key(l, week));
                 } catch (e) { st.failed.add(key(l, week)); }
                 st.progress.done++;
@@ -337,7 +338,8 @@ export function createSeasonView(host) {
             if (host.namesAutoSubs(l, week) && !st.ptsOver.has(week)) return;
             const open = isOpen(week);
             const entry = host.autoSubbed(l, c.entry, week, !open, open ? host.openGames(week) : {}) || c.entry;
-            out[week] = { mine: pointsOf(entry), theirs: c.opponent.points, opponent: c.opponent.rosterId };
+            const mine = host.scoreOf(l, entry), theirs = host.scoreOf(l, c.opponent.entry);
+            if (mine != null && theirs != null) out[week] = { mine, theirs, opponent: c.opponent.rosterId };
         });
         return out;
     }
