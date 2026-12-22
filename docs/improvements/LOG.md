@@ -2716,18 +2716,24 @@ in the new spec, 39 (Lineup Strategist) and 19 (Draft Strategist) more requests 
 
 **What changed.** `js/shared/headshotGuard.js` (new, in `PRECACHE_ASSETS`) counts photo loads and errors for the visit,
 in memory. After 8 failed photos with none loaded, `js/mds/headshots.js` and `js/mls/lineup/headshots.js` leave the
-`<img>` out, and the lazy photos already on the page are removed, since they'd still be asked for on scroll. A reload
-tries again. The photos' `data-action` is now `headshot` (was `removeImage`), handled for both `load` and `error`.
+`<img>` out, and the lazy photos already on the page are removed, since they'd still be asked for on scroll. The photos' `data-action` is now `headshot` (was `removeImage`), handled for both `load` and `error`.
 
 **Two choices beyond the card.** It counts different photos, not errors, so one missing photo redrawn eight times never
-trips it. Errors while the browser says it's offline don't count, so photos come back with the connection.
+trips it. Errors while the browser says it's offline don't count.
 
-**Limit.** Any photo that loads turns the guard off for the visit, so a block that starts mid-visit is only noticed on
-the next one.
+**/code-review (fresh reviewer):** three findings. Fixed: (1) weak or captive Wi-Fi looks like a block, and an installed
+app can go days without a reload, so photos get another try when the connection comes back or on a return to the tab 10
+or more minutes after the block; (2) a photo still downloading when the eighth failed was thrown away: it now goes back
+when it loads, and lifts the block. Not changed: (3), the limit below, which is the card's rule (a success before the
+errors means no block); counting failures since the last load instead would trip on a deep bench of missing photos.
+
+**Limit.** Any photo that loads turns the guard off for the visit, including one from the browser's cache. So a block
+that starts mid-visit isn't noticed, nor one where a photo is still cached, until no cached photo is left.
 
 **Visible effect:** none (no CHANGELOG line). All 55 screenshots identical to main in the same container.
 
-**Tests.** `tests/headshot-block.spec.mjs` (both apps blocked; one photo loaded, the rest still asked for) and
+**Tests.** `tests/headshot-block.spec.mjs` (both apps blocked; one photo loaded; one
+still downloading; the retries) and
 `tests/unit/headshotGuard.test.mjs` (the rule).
 
 **Left over.** Nothing. H1b (the email to Sleeper) stays parked.

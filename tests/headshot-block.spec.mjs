@@ -65,6 +65,64 @@ test('MLS: with one photo loaded, missing ones are still asked for', async ({ pa
     await expectClean(page, state);
 });
 
+test('MLS: a photo still downloading when eight others fail comes back and lifts the block', async ({ page }) => {
+    const state = await openApp(page, '/lineup/');
+    const asked = [];
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route(THUMBS, async (route) => {
+        const id = new URL(route.request().url()).pathname.match(/\/thumb\/([^/]+)\.jpg$/)?.[1];
+        asked.push(id);
+        if (id !== '4984') return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }); // not Josh Allen
+        await held;
+        return route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX });
+    });
+    await seedMls(page);
+
+    await showTab(page, 'roster');
+    for (const avatar of await page.locator('#rosterTab .mls-headshot').all()) await avatar.scrollIntoViewIfNeeded();
+    await expect(page.locator('#rosterTab .mls-headshot-img')).toHaveCount(0);
+    expect(asked).toContain('4984');
+    release();
+    await expect(page.locator('#rosterTab .mls-headshot').filter({ hasText: 'JA' }).locator('img')).toHaveCount(1);
+
+    const before = asked.length;
+    await showTab(page, 'lineup');
+    await seeAll(page, page.locator('#lineupTab .mls-headshot'));
+    expect(asked.length).toBeGreaterThan(before);
+
+    await expectClean(page, state);
+});
+
+test('MLS: photos get another try when the connection comes back, or on a return to the tab much later', async ({ page }) => {
+    const state = await openApp(page, '/lineup/');
+    const asked = await routePhotos(page);
+    await seedMls(page);
+    const redraw = async () => {
+        const before = asked.length;
+        await showTab(page, 'lineup');
+        await seeAll(page, page.locator('#lineupTab .mls-headshot'));
+        await showTab(page, 'roster');
+        await seeAll(page, page.locator('#rosterTab .mls-headshot'));
+        return asked.length - before;
+    };
+    const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    expect(await redraw()).toBeGreaterThanOrEqual(8);
+    expect(await redraw()).toBe(0);
+
+    await comeBack(); // a quick look at another tab isn't a new visit
+    expect(await redraw()).toBe(0);
+    await page.clock.setFixedTime(await page.evaluate(() => Date.now() + 11 * 60 * 1000)); // the helpers' clock stands still
+    await comeBack();
+    expect(await redraw()).toBeGreaterThanOrEqual(8);
+    expect(await redraw()).toBe(0);
+
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    expect(await redraw()).toBeGreaterThanOrEqual(8);
+
+    await expectClean(page, state);
+});
+
 test('MDS: a block stops the photo requests on the board and the Team tab', async ({ page }) => {
     const state = await openApp(page, '/');
     const asked = await routePhotos(page);

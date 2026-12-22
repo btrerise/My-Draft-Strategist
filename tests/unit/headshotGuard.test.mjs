@@ -28,6 +28,15 @@ test('a photo that loads after the failures lifts the block', () => {
     assert.equal(guard.blocked(), false);
 });
 
+test('a reset gives photos another try', () => {
+    const guard = createHeadshotGuard();
+    fail(guard, 8);
+    guard.reset();
+    assert.equal(guard.blocked(), false);
+    fail(guard, 8);
+    assert.equal(guard.blocked(), true);
+});
+
 test('one missing photo, redrawn many times, never counts as a block', () => {
     const guard = createHeadshotGuard();
     for (let i = 0; i < 100; i++) guard.failed('rookie.jpg');
