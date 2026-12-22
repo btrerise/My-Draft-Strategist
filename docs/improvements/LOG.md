@@ -153,6 +153,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F46 | LOG.md | F46 — The Simulator leaves out a starter Sleeper lists as Out after he played
 - Runbook pass 2026-12-21 | LOG.md | Runbook pass 2026-12-21: leftovers parked or dropped
 - F49 | LOG.md | F49 — With nobody ranked for a slot, the optimizer starts the higher projection
+- F51 | LOG.md | F51 — Playoff brackets asked for over and over with many leagues
 
 ## F23 — The flash when tapping things on phones
 
@@ -2708,3 +2709,17 @@ for next week once this week is over, for the optimizer and Best Available toget
 Also on this branch: the runbook pass note of 2026-12-21 above (R1 parking, offline schedule dropped), folded in from
 `claude/project-thread-tdgbhp`, where it sat unmerged.
 
+## F51 — Playoff brackets asked for over and over with many leagues
+
+Branch `claude/fix-bracket-requests-1797901787`, 2026-12-21. Found while trying W11's screenshot script on the owner's
+backup; he chose "Fix it now, in its own small PR". ID provisional, not yet on the runbook.
+
+- **Cause** (since S62): the Dashboard asks for every league's brackets on each redraw (`renderLeagueCards`), and a league's
+  first brackets redraw the Dashboard (`PLAYOFF_EVENT`). `loadPlayoffBrackets` (`js/mls/week/playoffBrackets.js`) only knew
+  about answers it already had, so each redraw asked again for every league still waiting, and each repeat answer counted as
+  a first one and redrew again.
+- **Fix:** a league's request under way is shared (`loading`); everyone who asks waits for that answer. Refresh, the
+  10-minute freshness and retrying after a failure are unchanged.
+- **Measured** in the cloud container with the owner's Dec 20 backup (19 leagues, live Sleeper): about 4,300 bracket
+  requests in 35 s before, still climbing; 36 after.
+- **Tests:** `tests/unit/playoffBrackets.test.mjs` (two of three failed on main). No screenshot changes.
