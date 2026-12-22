@@ -20,6 +20,7 @@ import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRank
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { setupState, welcomeListHTML } from '../setupState.js';
+import { isManualLeague } from '../leagues/manualInjuries.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
 import { refreshThisWeek } from '../main.js';
 
@@ -399,7 +400,8 @@ import { refreshThisWeek } from '../main.js';
             if (batch) return;
             // The Optimize button used to do nothing here, and say nothing (improvements F42).
             if (isManualAction) {
-                showToast(league ? 'This league has no players yet. Sync it, or add players on the Roster tab.' : 'Please add or select a league first.', { isError: true });
+                const noPlayers = `This league has no players yet. ${isManualLeague(league) ? 'Add them' : 'Sync it'} on the Dashboard.`;
+                showToast(league ? noPlayers : 'Please add or select a league first.', { isError: true });
             }
             if (container) {
                 const setup = setupState();

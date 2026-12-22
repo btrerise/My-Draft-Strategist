@@ -20,7 +20,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **The page stays put on a computer.** The header and cards no longer move about 15px sideways between a tab that scrolls
   and one that doesn't.
 - **T-Score's tabs fade at the edge.** On a narrow screen the row of tabs fades out while there are more to the right,
-  instead of showing a scrollbar. A link to a later tab, or Back, brings that tab's button into view.
+  instead of showing a scrollbar. The open tab's button comes into view, and a mouse wheel over the
+  tabs moves them sideways.
 - **Moving between the three pages fades instead of flashing.** Going from Draft Strategist to Lineup Strategist or
   T-Score, or back (the menu, the logos, the "My Lineup Strategist" links, Back), now fades the old page out and the new
   one in with a small rise, at the same speed as a tab change, and the new page already shows your draft's name. In

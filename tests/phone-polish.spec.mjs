@@ -24,7 +24,7 @@ test('Optimize says why it can\'t run: no league, then a league with no players'
     await createManual(page, 'Empty League');
     await showTab(page, 'lineup');
     await optimize.click();
-    await expect(page.getByText('This league has no players yet.')).toBeVisible();
+    await expect(page.getByText('This league has no players yet. Add them on the Dashboard.')).toBeVisible();
     await expectClean(page, state);
 });
 
@@ -48,6 +48,18 @@ test('the welcome lists tick the steps Setup Progress counts as done', async ({ 
     await showTab(page, 'lineup');
     const lineup = page.locator('#optimalLineupContainer .welcome-step');
     await expect(lineup.filter({ hasText: 'Done:' })).toHaveCount(2);
+
+    // Deleting a set unticks its step, on the tab that's open.
+    const weeklyCard = page.locator('#weeklyRankingsCard');
+    if (!await page.locator('#weeklyDeleteSetBtn').isVisible()) await weeklyCard.locator('[aria-controls="weeklyRankingsBody"]').first().click();
+    await page.click('#weeklyDeleteSetBtn');
+    await page.getByRole('button', { name: 'Delete Set' }).click();
+    await expect(lineup.nth(1)).not.toContainText('Done:');
+    await showTab(page, 'roster');
+    if (!await page.locator('#rosDeleteSetBtn').isVisible()) await page.locator('#rosRankingsCard [aria-controls="rosRankingsBody"]').first().click();
+    await page.click('#rosDeleteSetBtn');
+    await page.getByRole('button', { name: 'Delete Set' }).click();
+    await expect(roster.nth(1)).not.toContainText('Done:');
     await expectClean(page, state);
 });
 
@@ -132,5 +144,23 @@ test('T-Score: a link to a later tab, and Back, bring its button into view', asy
     await page.goBack();
     await expect(page.locator('#sleepersTab')).toHaveClass(/\bactive\b/);
     await expect(btn('sleepersTab')).toBeInViewport({ ratio: 1 });
+
+    // A tab that's only partly in view comes fully into view when tapped.
+    await btn('sleepersTab').evaluate((el) => { el.parentElement.scrollLeft = 0; });
+    await btn('top50Tab').click({ position: { x: 5, y: 10 } });
+    await expect(btn('top50Tab')).toBeInViewport({ ratio: 1 });
+    await expectClean(page, state);
+});
+
+test('T-Score: a mouse wheel over the tabs scrolls them sideways, then the page', async ({ page }) => {
+    await page.setViewportSize({ width: 600, height: 800 });
+    const state = await openApp(page, '/t-score/', { scrollbars: true, beforeGoto: (p) => stubInSeasonSheets(p) });
+    const strip = page.locator('.tscore-nav-wrapper');
+    await strip.hover();
+    await page.mouse.wheel(0, 2000);
+    await expect.poll(() => strip.evaluate((el) => el.scrollLeft + el.clientWidth >= el.scrollWidth - 1)).toBe(true);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await page.mouse.wheel(0, 200);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await expectClean(page, state);
 });
