@@ -157,6 +157,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W11 | LOG.md | W11 — CI checks that CACHE_NAME went up, and a verify skill for the user pass
 - F51 | LOG.md | F51 — Playoff brackets asked for over and over with many leagues
 - F48 | LOG.md | F48 — Auto-sub choices leave out a player this lineup benches
+- F47 | LOG.md | F47 — Every projection on the Lineup tab opens his earlier games
 
 ## F23 — The flash when tapping things on phones
 
@@ -2811,3 +2812,35 @@ The list doesn't filter on that: you may be naming here, later, a sub you set in
 **Tests.** Two in `tests/mls-auto-sub-pick.spec.mjs`, failing on main. No screenshot should change.
 
 **Left over.** F47 edits the same sheet next (before kickoff it says "No stats yet" beside 0.0 pts).
+
+## F47 — Every projection on the Lineup tab opens his earlier games
+
+**Benton's report (2026-12-20):** "Not every player's Projection is tappable to see previous weeks." The points were a
+button only with a stat line this week or an auto-sub to offer, so before kickoff most did nothing.
+
+**What changed**
+- `hasStatSheet` (`js/mls/week/thisWeek.js`): one rule for the button and the sheet. Everyone with a Sleeper id and a
+  position with a box score. Not a player typed into a manual league or handed off by Draft Strategist (`p_` ids: no
+  stats to look up), nor an IDP position. A bye or no-team row, blank before, shows a dash to tap.
+- The sheet (`week/statSheet.js`) before his game: kickoff and projection, no Refresh or "as of" (it said "No stats yet"
+  beside 0.0). Bye and no team say so. Refresh only while his game is on. Earlier games says Loading, none, or that they
+  didn't load.
+- Requests: an earlier week's matchups are asked for once a visit per league (`pastMatchupsOf`), not once per player
+  tapped. The week stats were already kept.
+- Phones: the first build split each row's height between points and swap (39px each). Benton chose tapping the name
+  instead (2026-12-21). The name already opened the row's details, so the two are one sheet (`statPart`, used by
+  `openStatSheet` and `render/lineupDetails.js`): this week, earlier games, auto-sub, lock buttons, badges. The points
+  open the same sheet. He chose the one sheet, stats on top (2026-12-21).
+- Swap has 48px again (`css/mls.css`, PHONE ROWS). Its area grows down past the divider, not up, so a tap on the points
+  never swaps (before, it took their bottom 7px). The points keep their own size, allowlisted in `touch-targets.spec.mjs`.
+  The chevron stays, hung beside the number so points and swap keep one centre line.
+
+**Tests.** Four in `tests/mls-stat-lines.spec.mjs`; two auto-sub specs updated for the new wording.
+
+**Screenshots to re-take at PR time:** `desktop/mls-league-lineup.png`, `phone/mls-league-lineup.png` (the chevron on
+every row).
+
+**/code-review found** (all fixed, with tests): Export Lineup's picture would have shown the arrows; a game whose scores
+hadn't loaded read "Live" (now "Started"); the button's label hid the number from screen readers.
+
+**Left over.** U3a folds this sheet into the player card.

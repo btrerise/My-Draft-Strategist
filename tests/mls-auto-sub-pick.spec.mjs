@@ -141,9 +141,9 @@ test.describe('Auto-subs you name', () => {
         const note = page.locator('#optimalLineupContainer .lineup-needs-box .lineup-needs-item.is-autosub');
         await expect(note).toHaveText(/^Justin.Jefferson is Questionable: set an auto-sub for him in Sleeper in case he sits$/);
         const btn = slot(page, 'Jefferson').locator('[data-action="openStatSheet"]');
-        await expect(btn).toHaveAttribute('aria-label', 'Auto-sub for Justin Jefferson');
+        await expect(btn).toHaveAccessibleName(/^(\d+\.\d proj|No projection), Stats and auto-sub for Justin Jefferson$/);
         await btn.click();
-        await expect(sheet(page).locator('.mls-statsheet-none')).toHaveText('No stats yet.');
+        await expect(sheet(page).locator('.mls-statsheet-lines')).toHaveText(/^Kicks off \w+ at \d+:\d\d [AP]M, at CHI\.$/);
         // A WR slot: the bench WRs only.
         await expect(sheet(page).locator('.mls-autosub-name')).toHaveText(['None', 'Puka Nacua', 'Amon-Ra St. Brown', 'A.J. Brown', 'Garrett Wilson']);
         await choice(page, 'Nacua').locator('input').check();
@@ -187,10 +187,14 @@ test.describe('Auto-subs you name', () => {
     test('a league without auto-subs: no Auto-sub part, no tip', async ({ page }) => {
         const state = await setup(page);
         await lineupOf(page, 'Fixture League');
-        // Lamb (no stats) and Jefferson (Questionable, before his game) have no line, so no sheet to open.
-        await expect(slot(page, 'Allen').locator('.mls-pts')).toBeVisible();
-        await expect(slot(page, 'Lamb').locator('[data-action="openStatSheet"]')).toHaveCount(0);
-        await expect(slot(page, 'Jefferson').locator('[data-action="openStatSheet"]')).toHaveCount(0);
+        // Their sheets open for the stats alone (F47).
+        for (const name of ['Lamb', 'Jefferson']) {
+            await slot(page, name).locator('[data-action="openStatSheet"]').click();
+            await expect(sheet(page)).toBeVisible();
+            await expect(sheet(page).locator('[data-autosub]')).toHaveCount(0);
+            await page.keyboard.press('Escape');
+            await expect(sheet(page)).toHaveCount(0);
+        }
         await expect(toast(page)).toHaveCount(0);
         await expectClean(page, state);
     });

@@ -6,7 +6,8 @@
 // loaded and has its own Refresh (the Scoreboard's, never a timer; not once his game is final). The earlier weeks are Sleeper's same per-week
 // endpoint, a finished week kept in IndexedDB for good (getPastWeekStats), loaded newest first as the sheet opens and
 // stopping at three. A week that doesn't load leaves its games out: no toast, no error. A bye week or one he didn't play
-// is skipped.
+// is skipped. Every player Sleeper knows has a sheet (F47, hasStatSheet): before his game it says when he kicks off, on a
+// bye or with no team that there's no game, and with no earlier games a short line says so.
 import { escapeHtml } from '../../shared/html.js';
 import { getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { getPastWeekStats } from '../../shared/api/sleeperStats.js';
@@ -14,9 +15,9 @@ import { getByeWeek } from '../../shared/data/byes.js';
 import { openSheet } from '../../shared/ui/sheet.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
-import { getLeagueScoringKey } from '../lineup/gameInfo.js';
-import { earlierGames } from './statLine.js';
-import { REFRESH_ICON, autoSubOffer, lineupStatLine, refreshThisWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
+import { getLeagueScoringKey, getLineupProjection, hasKickedOff } from '../lineup/gameInfo.js';
+import { LOOKBACK_WEEKS, earlierGames } from './statLine.js';
+import { REFRESH_ICON, autoSubOffer, hasStatSheet, lineupStatLine, refreshThisWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
 import { setAutoSub } from './autoSubs.js';
 import { schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { renderLineupUI } from '../main.js';
@@ -32,6 +33,25 @@ function findPlayer(id) {
 }
 
 const gameRow = (g) => `<li class="mls-sg"><span class="mls-sg-wk">Wk ${g.week}</span><span class="mls-sg-line">${segs(g.line, '<br>')}</span>${g.points == null ? '' : `<span class="mls-sg-pts">${g.points.toFixed(1)}<small>pts</small></span>`}</li>`;
+
+// "Kicks off Sunday at 1:00 PM, against CHI." (against: ", at CHI", ", against CHI" or ''); '' without a kickoff time.
+// Also the kickoff's line in the row's details (render/lineupDetails.js).
+export function kicksOffText(team, against) {
+    const when = new Date(State.gameTimesByTeam[team] || NaN);
+    if (isNaN(when.getTime())) return '';
+    return `Kicks off ${when.toLocaleDateString('en-US', { weekday: 'long' })} at ${when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}${against}.`;
+}
+// A league's matchups in a finished week, asked for once a visit: every player's sheet reads his points from the same ones.
+const pastMatchups = new Map();
+function pastMatchupsOf(leagueId, week) {
+    const k = `${leagueId}|${week}`;
+    if (!pastMatchups.has(k)) {
+        const asked = getSleeperMatchups(leagueId, week);
+        pastMatchups.set(k, asked);
+        asked.catch(() => pastMatchups.delete(k));
+    }
+    return pastMatchups.get(k);
+}
 
 // His points this week on this league's scoring: the league's own when this week's matchup is loaded, else Sleeper's total
 // for its format from the stats; null without either.
@@ -74,8 +94,8 @@ function autoSubHTML(p, offer) {
 }
 
 // The Auto-sub part for a sheet: '' when there's nothing to offer. In this sheet (every width) and the row's details
-// sheet (phones: the button after his name, render/lineupDetails.js), both wired with wireAutoSub.
-export function autoSubPartHTML(p) {
+// sheet (phones: the button after his name, render/lineupDetails.js), both through statPart.
+function autoSubPartHTML(p) {
     const offer = autoSubOffer(p.id);
     return offer ? `<div class="mls-autosub" data-autosub>${autoSubHTML(p, offer)}</div>` : '';
 }
@@ -83,7 +103,7 @@ export function autoSubPartHTML(p) {
 // Lineup tab's strip) and the part drawn again, with focus back on the same choice.
 // Returns a function for when the sheet has closed: a change redraws the Lineup tab (its "needs you" note for him goes)
 // and focus goes back to the redrawn opener.
-export function wireAutoSub(body, p) {
+function wireAutoSub(body, p) {
     let changed = false;
     const afterClose = (opener) => {
         if (!changed || !document.getElementById('lineupTab')?.classList.contains('active')) return;
@@ -112,40 +132,66 @@ export function wireAutoSub(body, p) {
 }
 const redrawAutoSub = (body, p) => { const el = body && body.querySelector('[data-autosub]'); if (el) el.innerHTML = autoSubHTML(p, autoSubOffer(p.id)); };
 
-// data-action="openStatSheet" (js/mls/main.js), on the points button of a Lineup row.
-export function openStatSheet(opener) {
-    const p = opener && findPlayer(opener.dataset.id);
-    if (!p || (!lineupStatLine(p) && !autoSubOffer(p.id))) return Promise.resolve();
+// The stats for a sheet: this week, the earlier games and the Auto-sub part. In this sheet and, on phones, at the top of
+// the sheet his name opens (render/lineupDetails.js, F47). head: more for the line under his name, before and after his
+// position and team. Returns { html, start(body) }: start loads the earlier games and wires Refresh and the auto-sub once
+// the sheet is open, and returns wireAutoSub's function for when it has closed.
+export function statPart(p, { before = '', after = '' } = {}) {
     const week = State.currentNflWeek, season = State.currentNflSeason;
     const league = getActiveLeague();
     const key = league ? getLeagueScoringKey(league) : 'pts_half_ppr';
     const listId = `mlsStatGames-${p.id}`;
-    let earlier = []; // the earlier games once loaded, kept across a Refresh's redraw
+    let earlier = null; // the earlier games once loaded (null until then), kept across a Refresh's redraw
+    let missed = false; // an earlier week didn't load
 
-    // This week's part: the box score with his points beside it (one row, like an earlier game's), and when it was loaded.
+    // This week's part: before his game, when it kicks off and his projection; once it's on, the box score with his points
+    // beside it (one row, like an earlier game's), and when it was loaded.
     const nowHTML = () => {
         const line = lineupStatLine(p);
         const g = State.gamesByTeam[p.team] || {};
-        const state = g.state === 'in' ? 'Live' : g.state === 'post' ? 'Final' : '';
-        const pts = pointsNow(p, league, week);
-        const at = weekLoadedAt(week);
-        return `<div class="mls-details-head"><span class="mls-plain-pos pos-text-${escapeHtml(String(p.pos).toLowerCase())}">${escapeHtml(p.pos)}</span> <span class="badge">${escapeHtml(p.team)}</span>${state ? ` <span class="mls-details-bye">${state}${g.opp ? ` · ${g.home ? 'vs' : '@'} ${escapeHtml(g.opp)}` : ''}</span>` : ''}</div>
+        // Started: kicked off by the clock, though the scores don't say it's on (from before the kickoff, not loaded, or
+        // the game was postponed). Not called Live, since it may be over.
+        const noTeam = !p.team || p.team === 'FA';
+        const playing = g.state === 'in';
+        const on = playing || (g.state !== 'post' && !noTeam && (!!line || hasKickedOff(p)));
+        const final = g.state === 'post';
+        const against = g.opp ? (g.home ? `, against ${g.opp}` : `, at ${g.opp}`) : '';
+        let text = '', pts = null, unit = 'pts';
+        if (on || final) {
+            text = !weekStatsFor(week) ? "This week's stats haven't loaded." : final ? 'No stats this week.' : 'No stats yet.';
+            pts = pointsNow(p, league, week);
+            if (playing) unit = 'so far';
+        } else if (noTeam) {
+            text = "No game: he isn't on a team.";
+            if (line) pts = pointsNow(p, league, week); // cut since his game
+        }
+        else if (getByeWeek(p.team, season) === week) text = 'On bye this week.';
+        else {
+            text = kicksOffText(p.team, against) || 'No kickoff time yet.';
+            pts = getLineupProjection(p.id, league);
+            unit = 'proj';
+        }
+        const at = on || final ? weekLoadedAt(week) : null;
+        const state = playing ? 'Live' : on ? 'Started' : final ? 'Final' : '';
+        return `<div class="mls-details-head">${before}<span class="mls-plain-pos pos-text-${escapeHtml(String(p.pos).toLowerCase())}">${escapeHtml(p.pos)}</span> <span class="badge">${escapeHtml(p.team || 'FA')}</span>${state ? ` <span class="mls-details-bye">${state}${g.opp ? ` · ${g.home ? 'vs' : '@'} ${escapeHtml(g.opp)}` : ''}</span>` : ''}${after}</div>
     <div class="mls-statsheet-hrow"><h3 class="mls-statsheet-h">This week</h3>
-        <span class="mls-statsheet-fresh">${at ? `<span class="mls-statsheet-asof">as of ${escapeHtml(clock(at))}</span>` : ''}${state === 'Final' ? '' : `<button type="button" class="btn-bare mls-statsheet-refresh" data-refresh aria-label="Refresh this week's stats">${REFRESH_ICON(false)}<span>Refresh</span></button>`}</span></div>
-    <div class="mls-statsheet-now"><span class="mls-statsheet-lines">${line ? segs(line, '<br>') : '<span class="mls-statsheet-none">No stats yet.</span>'}</span>${pts == null ? '' : `<span class="mls-statsheet-pts">${pts.toFixed(1)}<small>${state === 'Live' ? 'so far' : 'pts'}</small></span>`}</div>`;
+        <span class="mls-statsheet-fresh">${at ? `<span class="mls-statsheet-asof">as of ${escapeHtml(clock(at))}</span>` : ''}${on ? `<button type="button" class="btn-bare mls-statsheet-refresh" data-refresh aria-label="Refresh this week's stats">${REFRESH_ICON(false)}<span>Refresh</span></button>` : ''}</span></div>
+    <div class="mls-statsheet-now"><span class="mls-statsheet-lines">${line ? segs(line, '<br>') : `<span class="mls-statsheet-none">${escapeHtml(text)}</span>`}</span>${pts == null ? '' : `<span class="mls-statsheet-pts">${pts.toFixed(1)}<small>${unit}</small></span>`}</div>`;
     };
-    const earlierHTML = () => (earlier.length
-        ? `<h3 class="mls-statsheet-h">Earlier games</h3><ul class="mls-statsheet-games">${earlier.map(gameRow).join('')}</ul>` : '');
-    const body = `<div class="mls-statsheet"><div data-now aria-live="polite">${nowHTML()}</div>${autoSubPartHTML(p)}<div id="${listId}" data-earlier></div></div>`;
-    const closed = openSheet({ title: p.name, body, opener, className: 'mls-details-sheet mls-statsheet-sheet' });
+    const earlierHTML = () => {
+        const note = !earlier ? 'Loading…'
+            : missed ? "Earlier games didn't load."
+                : week - 1 > LOOKBACK_WEEKS ? `No games in the last ${LOOKBACK_WEEKS} weeks.` : 'No earlier games this season.';
+        return `<h3 class="mls-statsheet-h">Earlier games</h3>${earlier && earlier.length
+            ? `<ul class="mls-statsheet-games">${earlier.map(gameRow).join('')}</ul>` : `<p class="mls-statsheet-none mls-statsheet-note">${note}</p>`}`;
+    };
+    const html = `<div class="mls-statsheet"><div data-now aria-live="polite">${nowHTML()}</div><div id="${listId}" data-earlier>${earlierHTML()}</div>${autoSubPartHTML(p)}</div>`;
 
     const live = () => document.getElementById(listId);
     const root = () => (live() ? live().parentElement : null);
     const redrawNow = () => { const r = root(); if (r) { r.querySelector('[data-now]').innerHTML = nowHTML(); redrawAutoSub(r, p); } };
-    const afterSub = wireAutoSub([...document.querySelectorAll('.mls-statsheet-sheet .sheet-body')].pop(), p);
-    closed.then(() => afterSub(opener));
     // Refresh: the Scoreboard's own, forced (matchups and week stats together), then this week's part is drawn again.
-    document.querySelector('.mls-statsheet-sheet .sheet-body')?.addEventListener('click', async (e) => {
+    const onRefresh = async (e) => {
         const btn = e.target.closest('[data-refresh]');
         if (!btn || btn.disabled) return;
         btn.disabled = true;
@@ -156,23 +202,44 @@ export function openStatSheet(opener) {
         // The block was drawn again, so the button is a new one: focus goes back to it (none once his game is final).
         const again = root() && root().querySelector('[data-refresh]');
         if (again) again.focus({ preventScroll: true });
-    });
+    };
 
     // An earlier week's points in this league's own scoring: its matchups that week (small), your roster's entry.
     const pointsFor = async (w) => {
         if (!league || !league.leagueId || league.rosterId == null) return null;
         try {
-            const mine = (await getSleeperMatchups(league.leagueId, w)).find(m => m.roster_id === league.rosterId);
+            const mine = (await pastMatchupsOf(league.leagueId, w)).find(m => m.roster_id === league.rosterId);
             const v = mine && mine.players_points ? mine.players_points[p.id] : undefined;
             return typeof v === 'number' ? v : null;
         } catch (e) { return null; }
     };
-    earlierGames(p, { season, week, key, pointsFor, load: getPastWeekStats, byeWeek: getByeWeek(p.team, season), isOpen: () => !!live() })
+    const load = async (s, w) => {
+        const stats = await getPastWeekStats(s, w);
+        if (!stats) missed = true;
+        return stats;
+    };
+    const start = (sheetBody) => {
+        sheetBody?.addEventListener('click', onRefresh);
+        loadEarlier();
+        return wireAutoSub(sheetBody, p);
+    };
+    const loadEarlier = () => earlierGames(p, { season, week, key, pointsFor, load, byeWeek: getByeWeek(p.team, season), isOpen: () => !!live() })
+        .catch(() => { missed = true; return []; })
         .then(games => {
-            if (!live() || !games.length) return;
+            if (!live()) return;
             earlier = games;
             live().innerHTML = earlierHTML();
-        })
-        .catch(() => { /* leave the earlier games out */ });
+        });
+    return { html, start };
+}
+
+// data-action="openStatSheet" (js/mls/main.js), on the points button of a Lineup row.
+export function openStatSheet(opener) {
+    const p = opener && findPlayer(opener.dataset.id);
+    if (!hasStatSheet(p)) return Promise.resolve();
+    const part = statPart(p);
+    const closed = openSheet({ title: p.name, body: part.html, opener, className: 'mls-details-sheet mls-statsheet-sheet' });
+    const afterSub = part.start([...document.querySelectorAll('.mls-statsheet-sheet .sheet-body')].pop());
+    closed.then(() => afterSub(opener));
     return closed;
 }

@@ -39,6 +39,9 @@ const ORDER = {
     TE: [receiving, rushing, passing, fumbles],
 };
 
+// Whether a position has a box score here at all (an IDP player never gets a line, so there's nothing to look up).
+export const hasBoxScore = (pos) => pos === 'K' || pos === 'DEF' || Object.hasOwn(ORDER, pos);
+
 function kicker(s) {
     const fg = n(s.fga) > 0 || n(s.fgm) > 0
         ? `${n(s.fgm)}/${n(s.fga)} FG${n(s.fgm) > 0 && n(s.fgm_lng) > 0 ? `, long ${s.fgm_lng}` : ''}` : '';

@@ -260,6 +260,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Every projection opens a player's earlier games.** On the Lineup tab you could tap a player's points only once his
+  game had started. Now every starter's and bench player's number opens his sheet: before his game it shows his kickoff
+  and projection above his last three games, and it says when he's on a bye, has no team or has no earlier games.
+  On a phone, tapping his name opens it too: the stats now sit above his lock buttons and badges, in one sheet.
+  (Players typed into a manual league have no Sleeper stats, so theirs still don't open.)
 - **Auto-sub choices no longer miss bench players.** A player on your bench here could be missing from a starter's
   auto-sub list when the app still had him starting in Sleeper. He's now listed, unless his game had already begun.
 - **Far fewer requests to Sleeper in playoff weeks.** With many leagues in their playoffs, the Dashboard asked Sleeper for

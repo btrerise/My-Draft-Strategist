@@ -100,7 +100,7 @@ function splitBlendedBorders(root) {
     const buttons = container.querySelectorAll('.swap-btn, .lock-btn');
     buttons.forEach(b => b.style.display = 'none');
     // The on-screen projected/final points and opponent aren't part of the exported image.
-    const screenOnly = container.querySelectorAll('.mls-pts, .mls-opp');
+    const screenOnly = container.querySelectorAll('.mls-pts, .mls-pts-btn, .mls-opp');
     screenOnly.forEach(e => e.style.display = 'none');
 
     try {
