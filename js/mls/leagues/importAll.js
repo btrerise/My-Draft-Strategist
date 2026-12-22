@@ -1,5 +1,5 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3B: IMPORT ALL LEAGUES.
-import { getNflState, getSleeperPlayerMap, getSleeperUser, getSleeperUserLeagues } from '../../shared/api/sleeper.js';
+import { endFetchAhead, fetchAhead, getNflState, getSleeperPlayerMap, getSleeperUser, getSleeperUserLeagues, sleeperLeagueSyncUrls } from '../../shared/api/sleeper.js';
 import { State } from '../state.js';
 import { updatePulsePrompts } from '../init.js';
 import { formatNameList, hydrateRankingsForLeague, loadActiveLeagueData, processSleeperData, refreshLeagueDropdown } from './sync.js';
@@ -48,6 +48,8 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
                 return;
             }
 
+            // Every league's requests start now, 6 at a time, as Sync All's do (improvements F26, F41).
+            fetchAhead(leagues.flatMap(l => sleeperLeagueSyncUrls({ leagueId: l.league_id, leagueType: l.settings && !l.settings.type ? 'redraft' : undefined })));
             if (btn) btn.innerText = "Loading player data…";
             const playerMap = await getSleeperPlayerMap();
             const preloaded = { userId, playerMap };
@@ -107,6 +109,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             console.error(err);
             showToast(`Could not import leagues:\n${err.message}`, { isError: true });
         } finally {
+            endFetchAhead();
             endProgress(progressBar);
             if (btn) { btn.innerHTML = origHTML; btn.disabled = false; btn.style.opacity = "1"; }
         }

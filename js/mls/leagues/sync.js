@@ -3,7 +3,7 @@
 // after LEAGUE-SCOPED SCOUT RESULTS (market defaults, loadActiveLeagueData, requirements, manual
 // league), and the Sleeper sync (processSleeperData and its roster diff, addAndSyncLeague,
 // syncActiveLeague), which sat under ADD PLAYER MANUALLY and IMPORT ALL LEAGUES.
-import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser, getSleeperUserLeagues } from '../../shared/api/sleeper.js';
+import { findUserRoster, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser, getSleeperUserLeagues } from '../../shared/api/sleeper.js';
 import { mayBeRenewed, nextSeasonLeagues, noteRenewal, renewalFrom, renewedLeagueId } from './renewal.js';
 import { askAboutRenewals } from './renewalPrompt.js';
 import { pickOwnership } from './picks.js';
@@ -623,12 +623,20 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         // the stored roster is behind -- so it mustn't earn the "Last sync failed" flag.
         let rosterSaved = false;
         try {
-            let userId = preloaded.userId;
-            if (!userId) {
-                userId = (await getSleeperUser(username)).user_id;
-            }
+            // Your user, the league, its teams' names and its rosters don't need each other, so they're all asked for at
+            // once and each is awaited where it's used (improvements F41; they went one after another). Traded picks too,
+            // when the last sync says this league has them. started() keeps one that fails before its await from being
+            // reported as unhandled: the await still throws it.
+            const started = (promise) => { promise.catch(() => {}); return promise; };
+            const userAsked = preloaded.userId ? null : started(getSleeperUser(username));
+            const leagueAsked = started(getSleeperLeague(leagueId));
+            const usersAsked = started(getSleeperLeagueUsers(leagueId));
+            const rostersAsked = started(getSleeperLeagueRosters(leagueId).then(rosters => ({ rosters, startersAt: Date.now() })));
+            const lastType = State.leagues.find(l => l.leagueId === leagueId)?.leagueType;
+            const picksAsked = lastType && lastType !== 'redraft' ? started(getSleeperTradedPicks(leagueId)) : null;
 
-            let leagueData = await getSleeperLeague(leagueId);
+            const userId = preloaded.userId || (await userAsked).user_id;
+            let leagueData = await leagueAsked;
             // A renewed league (improvements F35, rounds 2-3, leagues/renewal.js): noted on the saved league, and moved
             // only once you say so (renewalPrompt.js asks after the sync). Synced by its new id (Import All, or added by
             // hand) while last season's is saved: noted there and not added, so it isn't saved twice. Synced by last
@@ -690,28 +698,27 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             }
 
             if (btn) btn.innerText = "Mapping League…";
-            const usersData = await getSleeperLeagueUsers(leagueId);
+            const usersData = await usersAsked;
             let userMap = {};
             // Each team by the name it goes by in Sleeper, else its manager's (owner's choice, S59: one name a team
             // across the app, as the Draft Strategist's draft slots already do).
             usersData.forEach(u => userMap[u.user_id] = sleeperTeamName(u));
 
-            const rosters = await getSleeperLeagueRosters(leagueId);
-            const startersAt = Date.now();
+            const { rosters, startersAt } = await rostersAsked;
             
             if (btn) btn.innerText = "Loading Players…";
             const playerMap = preloaded.playerMap || await getSleeperPlayerMap();
 
-            let myTeam = rosters.find(r => r.owner_id === userId);
+            const myTeam = findUserRoster(rosters, userId);
+            // The team's name in the app: "You" for yours, owned or co-managed.
+            const ownerOf = (r) => (r === myTeam ? 'You' : (userMap[r.owner_id] || 'Unknown Team'));
             if (!myTeam && !isRefresh) throw new Error("Could not find your team in this league.");
             let sleeperStarters = myTeam && myTeam.starters ? myTeam.starters : [];
             
             let globalRosterMap = {};
             let globalPosMap = {}; 
             rosters.forEach(r => {
-                let ownerName = userMap[r.owner_id] || "Unknown Team";
-                if (r.owner_id === userId) ownerName = "You";
-                
+                const ownerName = ownerOf(r);
                 if (r.players) {
                     r.players.forEach(pId => {
                         let p = playerMap[pId];
@@ -789,10 +796,10 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             let picks = null;
             if (leagueType !== 'redraft') {
                 try {
-                    const traded = await getSleeperTradedPicks(leagueId);
+                    const traded = await (picksAsked || getSleeperTradedPicks(leagueId));
                     if (Array.isArray(traded)) {
                         picks = pickOwnership({
-                            rosters: rosters.map(r => ({ rosterId: r.roster_id, owner: r.owner_id === userId ? 'You' : (userMap[r.owner_id] || 'Unknown Team') })),
+                            rosters: rosters.map(r => ({ rosterId: r.roster_id, owner: ownerOf(r) })),
                             tradedPicks: traded, seasons: draftYears, rounds: ls.draft_rounds
                         });
                     }
@@ -805,7 +812,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             let playoffs = null;
             try {
                 playoffs = await playoffDataFrom(leagueId, leagueData, rosters, {
-                    ownerOf: (r) => (r.owner_id === userId ? 'You' : (userMap[r.owner_id] || 'Unknown Team')),
+                    ownerOf,
                     existing: existingLeague ? existingLeague.playoffs : null,
                 });
             } catch (e) {

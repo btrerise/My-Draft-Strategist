@@ -34,6 +34,12 @@ import { PLAYER_FIELDS_VERSION, slimPlayerMap } from './playerMapSlim.js';
 // started request's answer when they ask for that address, once (anything later asks Sleeper again). endFetchAhead drops
 // what's left. A request that fails fails the same way for the caller as it would have on its own.
 const FETCH_AHEAD_PARALLEL = 6;
+// The answer is read as it arrives, not when its league comes up: mdsFetch's time limit covers reading it too, so one left
+// waiting behind a slow player file or a long list of leagues failed though it had arrived (improvements F41).
+const readNow = async (res) => {
+    const text = await res.text();
+    return { ok: res.ok, status: res.status, json: async () => JSON.parse(text) };
+};
 let _ahead = null; // url -> { start, promise }
 export function fetchAhead(urls) {
     if (!_ahead) _ahead = new Map();
@@ -42,7 +48,7 @@ export function fetchAhead(urls) {
         if (_ahead.has(url)) continue;
         let started = false, resolve;
         const promise = new Promise(r => { resolve = r; });
-        const start = () => { if (!started) { started = true; resolve(mdsFetch(url)); } return promise; };
+        const start = () => { if (!started) { started = true; resolve(mdsFetch(url).then(readNow)); } return promise; };
         _ahead.set(url, { start, promise });
         queue.push(start);
     }
@@ -59,9 +65,13 @@ function sleeperFetch(url) {
 }
 // The addresses a league's sync asks for (sync.js, processSleeperData): the league, its users, its rosters, and its
 // traded picks unless it's a redraft league (by its last sync; a league never synced gets them too).
-export const sleeperUserUrl = (username) => `https://api.sleeper.app/v1/user/${username}`;
+// A username, league id or draft id is whatever was typed, so each is encoded: a space, slash or "?" in one stays part of
+// the name and Sleeper answers "not found", instead of the request going to some other address (improvements F41).
+export const sleeperUserUrl = (username) => `https://api.sleeper.app/v1/user/${encodeURIComponent(username)}`;
+const sleeperLeagueUrl = (leagueId) => `https://api.sleeper.app/v1/league/${encodeURIComponent(leagueId)}`;
+const sleeperDraftUrl = (draftId) => `https://api.sleeper.app/v1/draft/${encodeURIComponent(draftId)}`;
 export function sleeperLeagueSyncUrls(league) {
-    const base = `https://api.sleeper.app/v1/league/${league.leagueId}`;
+    const base = sleeperLeagueUrl(league.leagueId);
     return [base, `${base}/users`, `${base}/rosters`, ...(league.leagueType === 'redraft' ? [] : [`${base}/traded_picks`])];
 }
 
@@ -71,13 +81,17 @@ export async function getNflState() {
 }
 
 /**
- * Throws "User not found." on a non-ok response -- matches the original sync-a-league path.
+ * A name nobody has throws `No Sleeper user named "..."`, so a typo is easy to spot: Sleeper answers it with `null` and a
+ * 200 (it used to fail later with "Cannot read properties of null"; improvements F41). Any other failed answer (an outage,
+ * a rate limit) isn't about the name, and throws "User not found." as before.
  * Draft Strategist's draft sync passes its own wording as `notFoundMessage` (refactor 2C).
  */
 export async function getSleeperUser(username, { notFoundMessage = "User not found." } = {}) {
     const res = await sleeperFetch(sleeperUserUrl(username));
-    if (!res.ok) throw new Error(notFoundMessage);
-    return res.json();
+    if (!res.ok && res.status !== 404) throw new Error(notFoundMessage);
+    const user = res.ok ? await res.json() : null;
+    if (!user || !user.user_id) throw new Error(`No Sleeper user named "${username}".`);
+    return user;
 }
 
 /**
@@ -85,7 +99,7 @@ export async function getSleeperUser(username, { notFoundMessage = "User not fou
  * Draft Strategist's draft sync treats the league as optional (a mock draft has none).
  */
 export async function getSleeperLeague(leagueId, { nullIfNotOk = false } = {}) {
-    const res = await sleeperFetch(`https://api.sleeper.app/v1/league/${leagueId}`);
+    const res = await sleeperFetch(sleeperLeagueUrl(leagueId));
     if (!res.ok) {
         if (nullIfNotOk) return null;
         throw new Error("League ID not found.");
@@ -98,16 +112,23 @@ export async function getSleeperLeague(leagueId, { nullIfNotOk = false } = {}) {
  * as JSON. `nullIfNotOk` returns null for a non-ok response instead (Draft Strategist).
  */
 export async function getSleeperLeagueUsers(leagueId, { nullIfNotOk = false } = {}) {
-    const res = await sleeperFetch(`https://api.sleeper.app/v1/league/${leagueId}/users`);
+    const res = await sleeperFetch(`${sleeperLeagueUrl(leagueId)}/users`);
     if (nullIfNotOk && !res.ok) return null;
     return res.json();
 }
 
 /** No ok-check, matching the original -- a non-ok response's body still gets parsed as JSON. */
 export async function getSleeperLeagueRosters(leagueId) {
-    const res = await sleeperFetch(`https://api.sleeper.app/v1/league/${leagueId}/rosters`);
+    const res = await sleeperFetch(`${sleeperLeagueUrl(leagueId)}/rosters`);
     return res.json();
 }
+
+/**
+ * The user's team among a league's rosters: the one they own, else one they co-manage (Sleeper lists a team's other
+ * managers in `co_owners`, null when there are none). undefined when they have neither (improvements F41).
+ */
+export const findUserRoster = (rosters, userId) => rosters.find(r => r.owner_id === userId)
+    || rosters.find(r => Array.isArray(r.co_owners) && r.co_owners.includes(userId));
 
 /**
  * Every rookie-draft pick that has changed hands in a league ({ season, round, roster_id, previous_owner_id,
@@ -115,7 +136,7 @@ export async function getSleeperLeagueRosters(leagueId) {
  * non-ok response, so a league still syncs without it.
  */
 export async function getSleeperTradedPicks(leagueId) {
-    const res = await sleeperFetch(`https://api.sleeper.app/v1/league/${leagueId}/traded_picks`);
+    const res = await sleeperFetch(`${sleeperLeagueUrl(leagueId)}/traded_picks`);
     if (!res.ok) return null;
     return res.json();
 }
@@ -145,7 +166,7 @@ export async function getSleeperUserLeagues(userId, season) {
  * UI keeps showing the projection after the fact purely for comparison, not as a live estimate.
  */
 export async function getSleeperMatchups(leagueId, week) {
-    const res = await mdsFetch(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${week}`);
+    const res = await mdsFetch(`${sleeperLeagueUrl(leagueId)}/matchups/${week}`);
     if (!res.ok) throw new Error("Could not fetch matchups for this league/week.");
     return res.json();
 }
@@ -156,7 +177,7 @@ export async function getSleeperMatchups(leagueId, week) {
  * reads it to see which rounds you were still alive in. Throws on a non-ok response; a league with no playoffs answers [].
  */
 export async function getSleeperWinnersBracket(leagueId) {
-    const res = await mdsFetch(`https://api.sleeper.app/v1/league/${leagueId}/winners_bracket`);
+    const res = await mdsFetch(`${sleeperLeagueUrl(leagueId)}/winners_bracket`);
     if (!res.ok) throw new Error("Could not fetch the winners' bracket.");
     const data = await res.json();
     return Array.isArray(data) ? data : [];
@@ -168,7 +189,7 @@ export async function getSleeperWinnersBracket(leagueId) {
  * response; a league with no losers' bracket answers [].
  */
 export async function getSleeperLosersBracket(leagueId) {
-    const res = await mdsFetch(`https://api.sleeper.app/v1/league/${leagueId}/losers_bracket`);
+    const res = await mdsFetch(`${sleeperLeagueUrl(leagueId)}/losers_bracket`);
     if (!res.ok) throw new Error("Could not fetch the losers' bracket.");
     const data = await res.json();
     return Array.isArray(data) ? data : [];
@@ -182,7 +203,7 @@ export async function getSleeperLosersBracket(leagueId) {
  * to your Power Rankings (improvements S29). Throws on a non-ok response; that caller shows nothing then.
  */
 export async function getSleeperTransactions(leagueId, week) {
-    const res = await mdsFetch(`https://api.sleeper.app/v1/league/${leagueId}/transactions/${week}`);
+    const res = await mdsFetch(`${sleeperLeagueUrl(leagueId)}/transactions/${week}`);
     if (!res.ok) throw new Error("Could not fetch transactions for this league/week.");
     return res.json();
 }
@@ -193,14 +214,14 @@ export async function getSleeperTransactions(leagueId, week) {
 
 /** One draft's settings, draft_order and league_id. Throws "Could not fetch Draft ID details." on a non-ok response. */
 export async function getSleeperDraft(draftId) {
-    const res = await mdsFetch(`https://api.sleeper.app/v1/draft/${draftId}`);
+    const res = await mdsFetch(sleeperDraftUrl(draftId));
     if (!res.ok) throw new Error("Could not fetch Draft ID details.");
     return res.json();
 }
 
 /** Every pick made so far in a draft. Throws "Could not fetch Draft ID picks." on a non-ok response. */
 export async function getSleeperDraftPicks(draftId) {
-    const res = await mdsFetch(`https://api.sleeper.app/v1/draft/${draftId}/picks`);
+    const res = await mdsFetch(`${sleeperDraftUrl(draftId)}/picks`);
     if (!res.ok) throw new Error("Could not fetch Draft ID picks.");
     return res.json();
 }
