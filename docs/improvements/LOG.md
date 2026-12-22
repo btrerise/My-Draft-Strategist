@@ -2867,4 +2867,6 @@ No screenshot should change.
 Benton's real backup (19 leagues) in Chromium: into a nearly full browser it changed nothing and said so; with room, all
 37 settings came back identical.
 
+**/code-review:** no findings; `REVIEW.md`'s list was checked by hand, since the reviewer ran without it.
+
 **Left over.** Nothing.
