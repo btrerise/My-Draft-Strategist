@@ -331,6 +331,29 @@ test.describe('Draft Strategist network features', () => {
         await expectClean(page, state);
     });
 
+    test('live Sleeper draft: a team you co-manage is yours, whichever manager made the pick (improvements F41)', async ({ page }) => {
+        const state = await openApp(page, '/');
+        await pasteRankings(page);
+        // The draft order and the picks name the team's owner (900009); the user, 900001, is its co-manager.
+        const pick = (pick_no, player_id, picked_by, roster_id) => ({ pick_no, round: 1, draft_slot: roster_id, roster_id, player_id, picked_by, metadata: {} });
+        const answers = {
+            [`/v1/draft/${DRAFT_ID}`]: { draft_id: DRAFT_ID, league_id: FIXTURE_LEAGUE_ID, status: 'drafting', settings: { teams: 2, rounds: 15 },
+                draft_order: { 900009: 1, 900002: 2 }, slot_to_roster_id: { 1: 1, 2: 2 }, metadata: {} },
+            [`/v1/draft/${DRAFT_ID}/picks`]: [pick(1, '9509', '900009', 1), pick(2, '4866', '900002', 2)],
+            [`/v1/league/${FIXTURE_LEAGUE_ID}/rosters`]: [{ roster_id: 1, owner_id: '900009', co_owners: ['900001'] }, { roster_id: 2, owner_id: '900002', co_owners: null }],
+        };
+        await page.route((url) => url.hostname === 'api.sleeper.app' && url.pathname in answers, (route) =>
+            route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answers[new URL(route.request().url()).pathname]) }));
+        await page.fill('#sleeperUsername', 'mds_test');
+        await page.fill('#sleeperDraftId', DRAFT_ID);
+        await page.click('#syncBtn');
+        await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+        const { draft } = await savedDraft(page);
+        expect(draft.draftedPlayers).toHaveLength(2);
+        expect(draft.myTeam, 'the first pick, Robinson').toEqual([draft.draftedPlayers[0]]);
+        await expectClean(page, state);
+    });
+
     test('an unknown Sleeper user gets the existing error toast', async ({ page }) => {
         const state = await openApp(page, '/');
         await page.route(/api\.sleeper\.app\/v1\/user\/nobody_here$/, (route) =>

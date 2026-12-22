@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Drafting a team you co-manage works with Sleeper sync.** Its picks now show as yours, whichever manager made them.
+  Before, a co-manager's My Team stayed empty. A Sleeper username nobody has now says so, instead of a code error.
 - **Moving between the three pages fades instead of flashing.** Going from Draft Strategist to Lineup Strategist or
   T-Score, or back (the menu, the logos, the "My Lineup Strategist" links, Back), now fades the old page out and the new
   one in with a small rise, at the same speed as a tab change, and the new page already shows your draft's name. In
@@ -260,6 +262,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Teams you co-manage sync from Sleeper.** Add League said "Could not find your team in this league", and Import All
+  added the league with an empty roster. Your co-managed team is now yours everywhere in the app; sync the league again
+  to fill it in.
+- **Import All and single-league syncs are much faster.** Import All took about 10 seconds with 20 leagues on a phone-like
+  connection and now takes about 2; adding or syncing one league went from 0.6 seconds to 0.2.
+- **A mistyped Sleeper username says "User not found."** It used to show a code error.
 - **Auto-sub choices no longer miss bench players.** A player on your bench here could be missing from a starter's
   auto-sub list when the app still had him starting in Sleeper. He's now listed, unless his game had already begun.
 - **Far fewer requests to Sleeper in playoff weeks.** With many leagues in their playoffs, the Dashboard asked Sleeper for

@@ -157,6 +157,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W11 | LOG.md | W11 — CI checks that CACHE_NAME went up, and a verify skill for the user pass
 - F51 | LOG.md | F51 — Playoff brackets asked for over and over with many leagues
 - F48 | LOG.md | F48 — Auto-sub choices leave out a player this lineup benches
+- F41 | LOG.md | F41 — Sleeper sync: co-managed teams, typed names in URLs, one round trip per league
 
 ## F23 — The flash when tapping things on phones
 
@@ -2811,3 +2812,34 @@ The list doesn't filter on that: you may be naming here, later, a sub you set in
 **Tests.** Two in `tests/mls-auto-sub-pick.spec.mjs`, failing on main. No screenshot should change.
 
 **Left over.** F47 edits the same sheet next (before kickoff it says "No stats yet" beside 0.0 pts).
+
+## F41 — Sleeper sync: co-managed teams, typed names in URLs, one round trip per league
+
+From the code review of 2026-12-18 (bug 7, quick wins H and I).
+
+**Co-managed teams.** `findUserRoster` (`js/shared/api/sleeper.js`): the roster you own, else one whose `co_owners` has you.
+The sync (`js/mls/leagues/sync.js`) uses it for your team and the "You" label in all four places. The review said Import
+All counted such a league as failed; it really added it with an empty roster (it syncs as a refresh, which skips the "could not
+find your team" error), so those leagues fill in at their next sync. Draft Strategist had the same gap: picks were yours
+only by `picked_by`. In a league draft they're now also yours by roster id, from `slot_to_roster_id`, or, when you aren't
+in the draft order (a co-manager), from the league's rosters (one more request per sync you start, none per live tick).
+
+**Typed values.** Every username, league id and draft id in a Sleeper address goes through `encodeURIComponent`. Checked
+against Sleeper: an unknown username answers `null` with a 200, not a 404, so both apps showed "Cannot read properties of
+null". `getSleeperUser` now throws its not-found message for that too.
+
+**Round trips.** One league's sync asks for the user, league, users, rosters and (when the last sync says it has them)
+traded picks together. Import All starts its leagues' requests ahead as Sync All has since F26 (`fetchAhead`).
+Measured with 20 fixture leagues, 150 ms per request, medians of 3:
+
+| | main | F41 |
+| --- | --- | --- |
+| One league | 647 ms | 191 ms |
+| Import All, 20 leagues | 9.8 s | 2.1 s |
+| Sync All, 20 leagues | 1.8 s | 1.8 s (F26 had already done this) |
+
+**Tests.** `tests/unit/sleeperUrls.test.mjs`, `tests/mls-sync-comanager.spec.mjs`, one in `tests/mds-sync.spec.mjs`; all
+fail on main but the wrong-league-id one, which guards the message now that requests run together. No screenshot should change.
+
+**Not checked on a real co-managed team.** All 208 rosters in Benton's leagues carry `co_owners`, all null, and Sleeper's docs
+don't describe the field, so a filled one is tested on fixtures only (a list of user ids).
