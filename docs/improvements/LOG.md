@@ -2857,7 +2857,8 @@ the transactions' `leg` (S34 round 3). `week`, which `State.currentNflWeek` foll
 Tuesday after week 7, under an hour after Monday night (S21 follow-up), so a page loaded after that already used next
 week's projections, byes and kickoffs. The bug was a page left open: F24 only asked Sleeper again after an hour hidden.
 So there is no second "planning week" helper: the app moves with Sleeper's `week`, on F24's path (locks clear there too).
-Reading for week 15 (2026-12-21): to be added after tonight's game.
+Reading for week 15: the last game went Final at 04:24 UTC on Tuesday, Dec 22; `week` was still 15 at 05:00 and 16 at 05:10
+(`display_week` stayed 15). So the app follows about 40 minutes after the final whistle, at the next tap after that.
 
 **What changed**
 - `js/mls/week/weekWatch.js` `checkAfterLastGame`: on a tap or a return to the page, once the last kickoff is 2.5 h old,
@@ -2886,4 +2887,5 @@ failed there.
 **Screenshots for CI to re-take:** `desktop/mls-league-lineup.png`, `phone/mls-league-lineup.png` (the week in the
 heading; pxdiff against main shows nothing else in the MLS set).
 
-**Left over:** the rebuilt lineup still goes by last week's Weekly rankings until you upload new ones. A canceled game never reads Final, so that week waits for F24's hour away or a reload.
+**Left over:** the rebuilt lineup still goes by last week's Weekly rankings until you upload new ones. Repeat looks at Sleeper back off to 30 min, so a tap
+can lag its move by up to that. A canceled game never reads Final, so that week waits for F24's hour away or a reload.
