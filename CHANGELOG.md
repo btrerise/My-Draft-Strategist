@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
+  everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
 - **Moving between the three pages fades instead of flashing.** Going from Draft Strategist to Lineup Strategist or
   T-Score, or back (the menu, the logos, the "My Lineup Strategist" links, Back), now fades the old page out and the new
   one in with a small rise, at the same speed as a tab change, and the new page already shows your draft's name. In
@@ -260,6 +262,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
+  everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
 - **Every projection opens a player's earlier games.** On the Lineup tab you could tap a player's points only once his
   game had started. Now every starter's and bench player's number opens his sheet: before his game it shows his kickoff
   and projection above his last three games, and it says when he's on a bye, has no team or has no earlier games.

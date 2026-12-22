@@ -3,7 +3,7 @@
 import { PREMIGRATION_BACKUP_KEY } from './storage.js';
 import { State } from './state.js';
 import { isMdsOwnedKey, isMdsOwnedOrLegacyKey } from '../shared/storage/keys.js';
-import { renameLegacyKeys, keepKeyNamesMarker } from '../shared/storage/keyMigration.js';
+import { ownBackupData, replaceOwnedKeys } from '../shared/storage/restoreBackup.js';
 import { showToast } from '../shared/ui/toast.js';
 import { backupFileName } from '../shared/exportName.js';
 import { showConfirm } from '../shared/ui/confirm.js';
@@ -69,14 +69,14 @@ import { showConfirm } from '../shared/ui/confirm.js';
                 return;
             }
 
-            if (!payload || payload.app !== "MDS" || typeof payload.data !== 'object') {
+            // Only this app's keys, and a backup saved before 6B (old key names) gets today's names.
+            const data = payload && payload.app === "MDS" ? ownBackupData(payload.data, isMdsOwnedKey) : null;
+            if (!data) {
                 showToast("This doesn't look like a My Draft Strategist backup file. If it's an MLS (Lineup Strategist) backup, use the Import button on that app instead.", { isError: true });
                 fileInput.value = "";
                 return;
             }
 
-            // A backup saved before 6B uses the old key names; this gives them today's.
-            const data = renameLegacyKeys(payload.data);
             const keyCount = Object.keys(data).length;
             const exportedDate = payload.exportedAt ? new Date(payload.exportedAt).toLocaleDateString() : "an unknown date";
             const confirmMsg = `This replaces your current My Draft Strategist data with this backup (from ${exportedDate}, ${keyCount} settings).\n\nYour current data will be lost unless you've backed it up separately.`;
@@ -94,11 +94,15 @@ import { showConfirm } from '../shared/ui/confirm.js';
             // not restoring it leaves the marker unset, and migrateDraftStorage() converts the
             // restored v1 drafts on the reload below. A post-migration backup carries the
             // marker and its own mdsDraftPoolKey(draftId) keys, so it restores as-is.
-            // The storage-key rename marker stays as this browser has it (6C, keyMigration.js).
-            keepKeyNamesMarker('mds', () => {
-                getMdsOwnedOrLegacyKeys().forEach(k => localStorage.removeItem(k));
-                Object.keys(data).forEach(k => localStorage.setItem(k, data[k]));
-            });
+            // If the backup doesn't fit, the old data goes back and the page stays as it is (F39).
+            const outcome = replaceOwnedKeys('mds', data, isMdsOwnedOrLegacyKey);
+            if (outcome !== 'restored') {
+                showToast(outcome === 'kept'
+                    ? "Couldn't restore that backup - browser storage may be full. Your data is as it was."
+                    : "Couldn't restore that backup, and some of your data couldn't be put back - browser storage may be full.", { isError: true });
+                fileInput.value = "";
+                return;
+            }
 
             showToast("Backup restored! Reloading now.");
             setTimeout(() => { window.location.reload(); }, 900);

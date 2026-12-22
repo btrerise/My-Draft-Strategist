@@ -99,12 +99,9 @@
             return fallback;
         }
 
-        // `parsed || fallback` rather than a null check, to exactly preserve the behavior of
-        // the `JSON.parse(...) || []` expressions this replaced: a stored `null`, `0`, `false`
-        // or `""` fell through to the default there and still does here. None of the keys in
-        // use legitimately store a falsy JSON value, so this is about not changing behavior
-        // while changing safety, not about a case anyone relies on.
-        return parsed || fallback;
+        // Only a stored `null` means "nothing saved" here. A stored 0, false or "" is a real value and comes back as
+        // it is (improvements F39; `||` used to swap it for the fallback).
+        return parsed ?? fallback;
     };
 
     function noteCorruptKey(key, reason, raw) {
