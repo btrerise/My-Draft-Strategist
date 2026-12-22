@@ -3012,8 +3012,10 @@ lighter version, your own result only; the next opponent stays "to be decided" u
   place its winner plays for; used by the picture, `playoffStatus` (Scoreboard and Dashboard chips) and `playoffWeeks`.
   (2) shorter lines ("week 16 opponent TBD"), one line at 375px. Not picked: the score in the line.
 
+- Found in the second pass, fixed here (his choice): between a round's last game and Sleeper's winners, `playoffStatus` called
+  the new week "Season over" for everyone who had played that round, winners too (Dashboard chips and to-dos, the Lineup
+  tab's rest note and Optimize; live on 2026-12-22). It's null (no chip, nothing hidden) until your last game has a winner.
+
 **Left over**
 - An opponent's auto-subs aren't public (F32), so a close game can read the wrong way until Sleeper's bracket has it.
 - A round 1 loser in a seven-team league reads Out until Sleeper fills round 2 (then "For 5th"): the bracket has no link.
-- Found, not fixed (asked Benton): between a round's last game and Sleeper's winners, `playoffStatus` for the new week says
-  "Season over" for everyone who played that round, winners too (Dashboard chips and to-dos, the Lineup tab's rest note).

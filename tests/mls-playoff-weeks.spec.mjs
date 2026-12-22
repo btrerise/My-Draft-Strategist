@@ -27,8 +27,9 @@ const CONSOLATION = [{ r: 1, m: 1, t1: 1, t2: 2, w: null, l: null }];
 const card = (page) => page.locator('#thisWeekCard');
 
 // recap: Tuesday after week 2 (Sleeper's week is 3, its display_week still 2), so the strip shows week 2 and the Lineup
-// tab week 3. league1Week3Out: you lost week 2's semifinal, so week 3 has no game for you.
-async function setup(page, { league2 = 'consolation', league1 = 'title', recap = false, league1Week3Out = false } = {}) {
+// tab week 3. league1Week3Out: you lost week 2's semifinal, so week 3 has no game for you. undecided: Sleeper has no
+// winners for week 2 yet (its brackets as they stand here), so no week 3 game either.
+async function setup(page, { league2 = 'consolation', league1 = 'title', recap = false, league1Week3Out = false, undecided = false } = {}) {
     await page.clock.setFixedTime(SUNDAY);
     const beforeGoto = recap ? (p) => p.route(/sleeper\.app\/v1\/state\/nfl$/, r => r.fulfill({ json: { ...JSON.parse(fixture('state-nfl.json')), week: 3, leg: 3, display_week: 2 } }))
         .then(() => p.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/3$/, r => r.fulfill({ contentType: 'application/json', body: fixture('projections-2026-2.json') }))) : undefined;
@@ -45,7 +46,7 @@ async function setup(page, { league2 = 'consolation', league1 = 'title', recap =
     }
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => {
         const m = JSON.parse(fixture('league-matchups-live.json'));
-        if (league1 === 'out' || (league1Week3Out && route.request().url().endsWith('/3'))) m.forEach(e => { e.matchup_id = null; });
+        if (league1 === 'out' || ((league1Week3Out || undecided) && route.request().url().endsWith('/3'))) m.forEach(e => { e.matchup_id = null; });
         return route.fulfill({ json: m });
     });
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => {
@@ -209,6 +210,17 @@ test.describe('Playoff weeks on the Lineup tab, on recap days', () => {
         await strip(page, FIXTURE_LEAGUE_ID);
         await expect(page.locator('#lineupRestNote')).toHaveText(/\(season over\)\.$/);
         await expect(page.locator('[data-action="optimizeLineup"]')).toBeHidden();
+        await expectClean(page, state);
+    });
+
+    test('last week\'s semifinal has no winner on Sleeper yet: no Season over, and Optimize stays (F52)', async ({ page }) => {
+        const state = await setup(page, { undecided: true, recap: true });
+        await strip(page, FIXTURE_LEAGUE_ID);
+        await expect(page.locator('#lineupRestNote')).toBeHidden();
+        await expect(page.locator('[data-action="optimizeLineup"]')).toBeVisible();
+        await showTab(page, 'setup');
+        await expect(page.locator('#leagueCards > .mls-lc-card')).toHaveCount(2);
+        await expect(page.locator('#leagueCards .mls-po-chip.is-out')).toHaveCount(0);
         await expectClean(page, state);
     });
 });

@@ -56,6 +56,19 @@ test('no losers\' bracket: out of the winners\' bracket is season over', () => {
     assert.equal(playoffStatus({ start: 15, winners: WINNERS, losers: [], rosterId: 4, week: 15 }).kind, 'out');
 });
 
+test('the week after a round Sleeper has no winners for yet: unknown, not Season over (F52)', () => {
+    const undecided = (list, from) => list.map(g => (g.r < from ? g : { ...g, w: null, l: null, ...(g.r > from ? { t1: g.t1_from ? null : g.t1, t2: g.t2_from ? null : g.t2 } : {}) }));
+    const after15 = { winners: undecided(WINNERS, 1), losers: undecided(LOSERS, 1) };
+    for (const rid of [5, 9, 3, 7]) assert.equal(at(rid, 16, after15), null); // played round 1: next round not known
+    for (const rid of [4, 10]) assert.equal(at(rid, 16, after15), null);      // the consolation bracket's round 1
+    assert.equal(at(1, 16, after15).roundName, 'Semifinal');                    // off a bye: already in round 2
+    assert.equal(at(5, 15, after15).roundName, 'Quarterfinal');                 // the round itself reads as before
+    const after16 = { winners: undecided(WINNERS, 2), losers: undecided(LOSERS, 2) };
+    assert.equal(at(5, 17, after16), null);
+    assert.equal(kind(9, 17, after16), 'out');  // a 5th-place game ends the season whoever won it
+    assert.equal(kind(10, 17, after16), 'out'); // the consolation bracket's last round
+});
+
 test('labels and groups', () => {
     assert.equal(playoffLabel(at(5, 15)), 'Quarterfinal');
     assert.equal(playoffLabel(at(9, 16)), '5th place');
