@@ -23,6 +23,7 @@ import { toggleRecapMath } from './recap.js';
 import { exportTeam } from './export.js';
 import { cycleAffinity } from './affinity.js';
 import { delegate } from '../shared/ui/delegate.js';
+import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGuard.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
 import { dismissBanner } from '../shared/ui/banners.js';
@@ -108,7 +109,7 @@ const inputActions = {
 // removes itself, leaving the initials underneath.
 const errorActions = {
     hideImage() { this.style.display='none'; },
-    removeImage() { this.remove(); },
+    ...headshotErrorActions,
 };
 
 // Queue cards (tracker.js): drag to reorder. `dragend` is the one event not delegated: it fires on
@@ -143,6 +144,7 @@ delegate(main, 'change', changeActions);
 delegate(main, 'input', inputActions);
 for (const [type, actions] of Object.entries(dragActions)) delegate(main, type, actions);
 delegate(main, 'error', errorActions);
+delegate(main, 'load', headshotLoadActions);
 
 // The inline onerror was attached while the HTML was parsed. This module runs after parsing, so
 // an image in the static HTML (the hero logo) may already have failed: hide it now.
