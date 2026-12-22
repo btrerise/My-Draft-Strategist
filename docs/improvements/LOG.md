@@ -158,6 +158,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F51 | LOG.md | F51 — Playoff brackets asked for over and over with many leagues
 - F48 | LOG.md | F48 — Auto-sub choices leave out a player this lineup benches
 - F47 | LOG.md | F47 — Every projection on the Lineup tab opens his earlier games
+- F41 | LOG.md | F41 — Sleeper sync: co-managed teams, typed names in URLs, one round trip per league
 
 ## F23 — The flash when tapping things on phones
 
@@ -2844,3 +2845,39 @@ every row).
 hadn't loaded read "Live" (now "Started"); the button's label hid the number from screen readers.
 
 **Left over.** U3a folds this sheet into the player card.
+
+## F41 — Sleeper sync: co-managed teams, typed names in URLs, one round trip per league
+
+From the code review of 2026-12-18 (bug 7, quick wins H and I).
+
+**Co-managed teams.** `findUserRoster` (`js/shared/api/sleeper.js`): the roster you own, else one whose `co_owners` has you.
+The sync (`js/mls/leagues/sync.js`) uses it for your team and the "You" label in all four places. The review said Import
+All counted such a league as failed; it really added it with an empty roster (it syncs as a refresh, which skips the "could not
+find your team" error), so those leagues fill in at their next sync. Draft Strategist had the same gap: picks were yours
+only by `picked_by`. In a league draft they're now also yours by roster id, from `slot_to_roster_id`, or, when you aren't
+in the draft order (a co-manager), from the league's rosters (one more request per sync you start, none per live tick).
+
+**Typed values.** Every username, league id and draft id in a Sleeper address goes through `encodeURIComponent`. Checked
+against Sleeper: an unknown username answers `null` with a 200, not a 404, so both apps showed "Cannot read properties of
+null". `getSleeperUser` now names what was typed (`No Sleeper user named "…".`, Benton's pick from the user pass); an
+outage keeps the old message.
+
+**Round trips.** One league's sync asks for the user, league, users, rosters and (when the last sync says it has them)
+traded picks together. Import All starts its leagues' requests ahead as Sync All has since F26 (`fetchAhead`).
+Measured with 20 fixture leagues, 150 ms per request, medians of 3:
+
+| | main | F41 |
+| --- | --- | --- |
+| One league | 647 ms | 191 ms |
+| Import All, 20 leagues | 9.8 s | 2.1 s |
+| Sync All, 20 leagues | 1.8 s | 1.8 s (F26 had already done this) |
+
+**/code-review (fresh reviewer):** one finding, fixed. A request started ahead was read only when its league came up, and
+`mdsFetch`'s 12 s limit covers reading, so with a slow first download of the player file Import All could have failed
+leagues that had already answered. `fetchAhead` now reads each answer as it arrives, which covers Sync All (on main since F26) too.
+
+**Tests.** `tests/unit/sleeperUrls.test.mjs`, `tests/mls-sync-comanager.spec.mjs`, one in `tests/mds-sync.spec.mjs`; all
+fail on main but the wrong-league-id one, which guards the message now that requests run together. No screenshot should change.
+
+**Not checked on a real co-managed team.** All 208 rosters in Benton's leagues carry `co_owners`, all null, and Sleeper's docs
+don't describe the field, so a filled one is tested on fixtures only (a list of user ids).
