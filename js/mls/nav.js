@@ -187,8 +187,9 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         if (tabId === 'scout') { onScoutTabShown(); syncTradePicker(); }
         // The Scoreboard (improvements S21) loads this week's matchups when shown (at most every 2 minutes).
         if (tabId === 'scoreboard') refreshThisWeek();
-        // A week chosen with the Scoreboard's arrows lasts until you leave the tab (S28, the owner's choice).
-        else leaveScoreboardWeek();
+        // A week chosen with the Scoreboard's arrows (S28) lasts while you go to a lineup and back; any other tab ends it
+        // (F36, the owner's choice).
+        else leaveScoreboardWeek({ keepWeek: tabId === 'lineup' });
         // A past week on the Lineup tab (S41) lasts until you leave the tab, too.
         if (tabId !== 'lineup') leaveLineupWeek();
         // The Guide's badge legend is built the first time the Guide is shown (improvements S10).

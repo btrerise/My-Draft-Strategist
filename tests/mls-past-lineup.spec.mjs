@@ -138,6 +138,18 @@ test.describe('The Lineup tab for a past week', () => {
         await expect(pastCard(page)).toBeVisible();
         await page.goBack();
         await expect(title).toHaveText('Week 1 Recap');
+        // Meanwhile the Lineup tab's own week is this one: its strip, and what it loads.
+        await showTab(page, 'lineup');
+        await expect(page.locator('#lineupMatchupStrip')).toContainText('Week 2');
+        await showTab(page, 'scoreboard');
+        await expect(title).toHaveText('Week 1 Recap');
+        // Any other tab ends it, also by way of the Lineup tab.
+        await showTab(page, 'lineup');
+        await showTab(page, 'roster');
+        await showTab(page, 'scoreboard');
+        await expect(title).toHaveText('Week 2 Recap');
+        await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
+        await expect(title).toHaveText('Week 1 Recap');
         // One tap still returns to this week, and it stays there.
         await page.locator('#thisWeekCard .mls-week-back').click();
         await expect(title).toHaveText('Week 2 Recap');
@@ -145,6 +157,31 @@ test.describe('The Lineup tab for a past week', () => {
         await expect(pastCard(page)).toBeHidden();
         await showTab(page, 'scoreboard');
         await expect(title).toHaveText('Week 2 Recap');
+        await expectClean(page, state);
+    });
+
+    test('a new NFL week ends the Scoreboard\'s chosen week, on the Lineup tab or the Scoreboard (F36)', async ({ page }) => {
+        const { state } = await setup(page, {
+            // Weeks 3 and 4 have no projections of their own in the fixtures.
+            routes: (p) => p.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/[34]$/, json(fixture('projections-2026-2.json'))),
+        });
+        const title = page.locator('#thisWeekCard .mls-week-title');
+        const newWeek = (week) => page.evaluate(async (w) => {
+            const s = await import('/js/mls/state.js');
+            await s.refreshCurrentNflWeek({ week: w, display_week: w, season: '2026', league_season: '2026' });
+        }, week);
+        await showTab(page, 'scoreboard');
+        await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
+        await expect(title).toHaveText('Week 1 Recap');
+        await showTab(page, 'lineup');
+        await newWeek(3);
+        await showTab(page, 'scoreboard');
+        await expect(title).toHaveText(/^Week 3 /);
+        await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
+        await expect(title).toHaveText('Week 2 Recap');
+        await newWeek(4);
+        await expect(title).toHaveText(/^Week 4 /);
+        await expect(page.locator('#thisWeekCard .mls-week-back')).toHaveCount(0);
         await expectClean(page, state);
     });
 
