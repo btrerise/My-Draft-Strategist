@@ -15,6 +15,7 @@ t-score/                 The T-Score page: index.html
 sw.js                    Service worker (offline cache; PRECACHE_ASSETS lists every JS and CSS file)
 manifest.json            PWA manifest for Draft Strategist
 robots.txt, sitemap.xml, llms.txt   Crawler and discovery files
+_headers                 Security headers Cloudflare Pages adds to every static file
 
 css/
   base.css               Shared by every page: tokens, resets, chrome, forms, buttons, badges, tooltips,
