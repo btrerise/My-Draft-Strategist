@@ -272,6 +272,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The Scoreboard remembers the week while you check lineups.** Step back to an earlier week, open a league's lineup, and
+  the Scoreboard is still on that week when you return, so you can go through every league without stepping back each
+  time. You come back to the league you tapped, not the top of the page. Opening any other tab returns it to this week.
+- **The Scoreboard's first view button names the week on screen.** It kept saying this week while you looked at an
+  earlier one.
+- **The auto-sub tip stays off past weeks' lineups.** It could cover an earlier week's read-only lineup.
 - **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
   everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
 - **Teams you co-manage sync from Sleeper.** Add League said "Could not find your team in this league", and Import All
