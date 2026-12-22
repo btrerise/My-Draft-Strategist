@@ -161,6 +161,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F41 | LOG.md | F41 — Sleeper sync: co-managed teams, typed names in URLs, one round trip per league
 - F50 | LOG.md | F50 — After Monday night, an open page plans next week
 - F39 | LOG.md | F39 — A backup restore finishes or changes nothing, and writes only the app's own keys
+- F42 | LOG.md | F42 — Slot boxes, the scrollbar jump and four small gaps
 
 ## F23 — The flash when tapping things on phones
 
@@ -2953,3 +2954,35 @@ Benton's real backup (19 leagues) in Chromium: into a nearly full browser it cha
 
 **Left over.** F47's phone test in `tests/mls-stat-lines.spec.mjs` ("his name opens one sheet") fails about 1 run in 35, on
 main too: it reads three positions one by one while the sheet slides up. Fix, tried 70 times: read them in one `evaluate`.
+
+## F42 — Slot boxes, the scrollbar jump and four small gaps
+
+From the code review's live check (2026-12-18). The cut slot numbers and T-Score's scrollbar with arrows show in a narrow
+**computer** window, not with a phone's touch settings, where the numbers were already whole.
+
+**What changed**
+- Slot boxes (`.roster-grid .form-input`, css/base.css; Draft Strategist's roster limits too): 0.25rem sides and no number
+  arrows, which together had left half a digit. Checked at 320px.
+- The sideways jump: `scrollbar-gutter: stable` on `html`, all three pages. The cost is an empty 15px strip on short tabs.
+- T-Score's tab strip: scrollbar hidden, a fade at the right edge until the last tab is in view (`scrollShadows.js` now
+  watches it; the fade is in css/tscore.css). The open tab's button
+  is brought into view (`showNavButton`), and a mouse wheel over the strip moves it sideways.
+- Optimize with no league, or a league with no players, says so (`optimizeLineup`, the button only).
+- `js/mls/setupState.js` (new): one answer to "what's set up", read by Setup Progress and the Roster tab's welcome list.
+  The Lineup tab's welcome list had the same gap, so it reads it too.
+- New Set Name (ROS and Weekly) has 0.75rem above it.
+
+**Benton's decisions (2026-12-21).** Slot boxes, scrollbar gutter and T-Score fade approved as shown in before and after
+pictures. From the user pass he took both extras: step 1 of the welcome lists reads "Sync or create a league", and T-Score's
+open tab scrolls into view.
+
+**Tests.** `tests/phone-polish.spec.mjs`, all failing on main. It turns scrollbars on (Playwright hides them).
+`preparePage` sets the gutter to auto everywhere else: the browser keeps its 15px even with scrollbars hidden, which would
+make every phone test 15px too narrow. `{ scrollbars: true }` keeps it.
+
+**/code-review found** (all fixed, with tests): no way for a wheel mouse to reach T-Score's later tabs without the
+scrollbar; a tapped tab could stay half hidden; the Optimize message named the wrong tab for adding players; a welcome
+step stayed ticked after its set was deleted.
+
+**Screenshots to re-take at PR time** (15, compared with main in one container): `mds-empty-setup`, `mls-empty-setup` (slot
+boxes), `mls-league-lineup`, `mls-league-roster` (New Set Name), desktop and phone; phone `tscore-*` (7, the fade).

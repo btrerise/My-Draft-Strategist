@@ -20,6 +20,13 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Drafting a team you co-manage works with Sleeper sync.** Its picks now show as yours, whichever manager made them.
   Before, a co-manager's My Team stayed empty. A Sleeper username nobody has is now named in the
   error, instead of a code error.
+- **Slot boxes show their whole number.** In Roster Limits & Settings the numbers were cut in half in a narrow computer window. They're
+  centered now, without the small up and down arrows (the arrow keys still work).
+- **The page stays put on a computer.** The header and cards no longer move about 15px sideways between a tab that scrolls
+  and one that doesn't.
+- **T-Score's tabs fade at the edge.** On a narrow screen the row of tabs fades out while there are more to the right,
+  instead of showing a scrollbar. The open tab's button comes into view, and a mouse wheel over the
+  tabs moves them sideways.
 - **Moving between the three pages fades instead of flashing.** Going from Draft Strategist to Lineup Strategist or
   T-Score, or back (the menu, the logos, the "My Lineup Strategist" links, Back), now fades the old page out and the new
   one in with a small rise, at the same speed as a tab change, and the new page already shows your draft's name. In
@@ -274,6 +281,14 @@ What changed for users in each version of the two apps, in plain language. Newes
   connection and now takes about 2; adding or syncing one league went from 0.6 seconds to 0.2.
 - **A mistyped Sleeper username is named in the error:** `No Sleeper user named "fantasy guru".` It used to show a code
   error.
+- **Optimize says what's missing.** With no league, or a league with no players, tapping Optimize did nothing; now it says
+  what to do first.
+- **The welcome lists tick what's done.** On the Roster and Lineup tabs of a league with no players, the steps you've
+  finished are ticked, as in Setup Progress, and step 1 reads "Sync or create a league". New Set Name also has space above it.
+- **Slot boxes show their whole number.** In Active League Requirements the numbers were cut in half in a narrow computer window. They're
+  centered now, without the small up and down arrows (the arrow keys still work).
+- **The page stays put on a computer.** The header and cards no longer move about 15px sideways between a tab that scrolls
+  and one that doesn't.
 - **Every projection opens a player's earlier games.** On the Lineup tab you could tap a player's points only once his
   game had started. Now every starter's and bench player's number opens his sheet: before his game it shows his kickoff
   and projection above his last three games, and it says when he's on a bye, has no team or has no earlier games.

@@ -2,13 +2,14 @@
 // pulse prompts). Chunk 3E added the page's window.onload handler (from legacy.js, where 3A-3D left
 // it) and STARTUP CLEANUP.
 import { State, refreshCurrentNflWeek, applyLineupSettingsToUI } from './state.js';
-import { isBestBallLeague, getActiveLeague } from './helpers.js';
+import { getActiveLeague } from './helpers.js';
+import { setupState } from './setupState.js';
 import { updateDrawerActiveState } from './nav.js';
 import { setRankingsCardExpanded, updateRankingsMetaDisplay } from './rankings/engine.js';
 import { RANKING_TYPE_CONFIG } from './constants.js';
 import { attachPlayerAutocomplete, attachScoutSuggestionHandler } from './players.js';
 import { populateEarlyGameDropdown } from './lineup/earlyGames.js';
-import { activeSeasonRankings, getLeagueRankings, loadActiveLeagueData, refreshLeagueDropdown, syncHeaderLeagueLabel } from './leagues/sync.js';
+import { getLeagueRankings, loadActiveLeagueData, refreshLeagueDropdown, syncHeaderLeagueLabel } from './leagues/sync.js';
 import { renderSetupFolds } from './leagues/setupFolds.js';
 import { isFullyMappedLeague } from './scout/allLeaguesSearch.js';
 import { initManualAddForm } from './leagues/addPlayer.js';
@@ -69,16 +70,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         // The three setup states. The checklist states them in words; the pulses below
         // highlight whichever card is next.
         const leagueCount = State.leagues.length;
-        const hasLeagues = leagueCount > 0;
-        // An In-Season set counts (improvements S23, round 14): after the one-tap FantasyCalc fetch it can be a dynasty
-        // league's only rankings, and Power Rankings, the lineup and the Waiver Wire already use it.
-        const hasRos = State.rosRankings.length > 0 || activeSeasonRankings().length > 0;
-        // Best Ball sets its own lineups, so there's no weekly lineup to rank for -- the rest of
-        // the app skips it too (Optimize All, the injury audit). Count the step as done there.
-        // Like the rankings themselves, this follows the active league.
         const activeLeague = getActiveLeague();
-        const weeklyNotNeeded = isBestBallLeague(activeLeague);
-        const hasWeekly = State.weeklyRankings.length > 0 || weeklyNotNeeded;
+        const { leagues: hasLeagues, ros: hasRos, weekly: hasWeekly, weeklyNotNeeded } = setupState();
 
         // Setup Checklist. Dashboard shows all three steps until everything is in place;
         // Roster and Lineup show only their own step (ROS / Weekly) while it's unfinished --

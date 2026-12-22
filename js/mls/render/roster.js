@@ -9,6 +9,7 @@ import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots
 import { getByeBadgeHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML } from '../lineup/gameInfo.js';
 import { renderManualAddLog } from '../leagues/addPlayer.js';
 import { getSoSBadgeHTML } from '../sos.js';
+import { setupState, welcomeListHTML } from '../setupState.js';
 import { _rookieIndex, getRookieIndex, isRookiePlayer } from './rookies.js';
 import { activeOwnRankings, fitRankBadges, refreshPowerRankings } from '../main.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
@@ -180,15 +181,12 @@ import { dropBadgeMarkup } from '../badges.js';
         if (!league || !league.roster || league.roster.length === 0) {
             if (posCountsEl) { posCountsEl.hidden = true; posCountsEl.innerHTML = ''; }
             rosterPosFilter = { leagueId: league ? league.leagueId : null, pos: null };
-            rosterListEl.innerHTML = `
-            <div style="background: rgba(0,0,0,0.15); border: 1px dashed var(--border); border-radius: 8px; padding: 1.5rem; text-align: left; color: var(--text-muted);">
-                <div style="font-weight: 600; color: var(--text-main); margin-bottom: 1rem; text-align: center;">Welcome to your Roster</div>
-                <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;"><span style="color:var(--primary-green); display:flex;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg></span> 1. Sync your Sleeper League (Dashboard)</div>
-                    <div style="display: flex; align-items: center; gap: 0.5rem;"><span style="color:var(--primary-green); display:flex;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg></span> 2. Upload ROS Rankings (Above)</div>
-                    <div style="display: flex; align-items: center; gap: 0.5rem;"><span style="color:var(--primary-green); display:flex;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg></span> 3. Evaluate your team</div>
-                </div>
-            </div>`;
+            const setup = setupState();
+            rosterListEl.innerHTML = welcomeListHTML('Welcome to your Roster', [
+                { text: 'Sync or create a league (Dashboard)', done: setup.leagues },
+                { text: 'Upload ROS Rankings (Above)', done: setup.ros },
+                { text: 'Evaluate your team', done: false },
+            ]);
             return;
         }
         

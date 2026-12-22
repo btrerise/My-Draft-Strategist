@@ -6,10 +6,10 @@
 // than a static always-on shadow -- a shadow that's still showing after the user has
 // scrolled all the way to the right would be actively misleading (implying there's more to
 // see when there isn't). Applies to .table-responsive (Command Center) and .sos-table-wrapper
-// (SoS grid) only; the Power Rankings heatmap intentionally doesn't use overflow-x: auto
+// (SoS grid), and to T-Score's tab strip, which draws it as a fade (improvements F42, css/tscore.css). Only those: the Power Rankings heatmap intentionally doesn't use overflow-x: auto
 // (see its own comment in css/mls.css -- tooltips would get clipped), so it's excluded here too.
 function initScrollShadows() {
-    const SCROLL_SHADOW_SELECTOR = '.table-responsive, .sos-table-wrapper';
+    const SCROLL_SHADOW_SELECTOR = '.table-responsive, .sos-table-wrapper, .tscore-nav-wrapper';
 
     function updateShadow(el) {
         const hasOverflow = el.scrollWidth > el.clientWidth + 1;

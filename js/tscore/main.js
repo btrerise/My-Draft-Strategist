@@ -118,12 +118,36 @@ function switchTab(tabId, skipHistory) {
     if (targetBtn) {
         targetBtn.classList.add('active');
         targetBtn.setAttribute('aria-pressed', 'true');
+        // Its button may be out of view on a phone, or half under the fade (improvements F42). After the browser's own
+        // layout, so opening the page isn't held up by a forced one.
+        requestAnimationFrame(() => showNavButton(targetBtn, skipHistory !== true));
     }
 
     if (skipHistory !== true) {
         history.pushState({ tab: tabId }, '', `#${tabId}`);
     }
 }
+
+// Centers a tab's button in the strip, unless it's already clear of both edges. Scrolls only the strip: scrollIntoView
+// would move the page too. `glide` after a tap (never with Reduce Motion); a link or Back just opens there.
+const NAV_EDGE = 48; // the fade's width (css/tscore.css)
+function showNavButton(btn, glide) {
+    const strip = btn.parentElement;
+    const left = btn.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    if (left >= 0 && left + btn.offsetWidth <= strip.clientWidth - NAV_EDGE) return;
+    const smooth = glide && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    strip.scrollBy({ left: left - (strip.clientWidth - btn.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+}
+
+// A mouse wheel over the strip moves it sideways: in a narrow computer window there's no scrollbar to drag (improvements
+// F42). At either end, or when every tab fits, the page scrolls as usual.
+document.querySelector('.tscore-nav-wrapper').addEventListener('wheel', (e) => {
+    const strip = e.currentTarget;
+    if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return; // a zoom, or already sideways
+    const before = strip.scrollLeft;
+    strip.scrollLeft += e.deltaMode === 1 ? e.deltaY * 20 : e.deltaY; // Firefox counts lines
+    if (strip.scrollLeft !== before) e.preventDefault();
+}, { passive: false });
 
 function switchPosition(pos, tabId) {
     const activeTab = document.getElementById(tabId);

@@ -64,8 +64,18 @@ function sleeperFixture(pathname) {
  * Returns { errors, unmocked } -- arrays filled in as the page runs. Use expectClean() to
  * assert on them.
  */
-export async function preparePage(page, { setupFolds = 'open' } = {}) {
+export async function preparePage(page, { setupFolds = 'open', scrollbars = false } = {}) {
     const errors = [];
+
+    // Playwright's browser hides its scrollbars, but the page's `scrollbar-gutter: stable` (css/base.css, improvements F42)
+    // would still keep their 15px, which no phone does. So no gutter here, unless the spec turned scrollbars on.
+    if (!scrollbars) {
+        await page.addInitScript(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync('html { scrollbar-gutter: auto; }');
+            document.adoptedStyleSheets = [sheet];
+        });
+    }
 
     // Lineup Strategist's Dashboard folds Add/Sync League and Active League Requirements once a league exists
     // (improvements U4). Most specs fill those fields after syncing, so by default the first load starts with both
@@ -141,8 +151,8 @@ export async function expectClean(page, { errors }) {
  * produced errors -- so a broken import reports the 404 rather than a confusing
  * "showTab is not a function" further down the test.
  */
-export async function openApp(page, path, { beforeGoto, setupFolds } = {}) {
-    const state = await preparePage(page, { setupFolds });
+export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars } = {}) {
+    const state = await preparePage(page, { setupFolds, scrollbars });
     // A spec's own routes for requests the page makes while it loads (T-Score's In-Season sheet, improvements T1):
     // added after preparePage's, so they win over its catch-all abort.
     if (beforeGoto) await beforeGoto(page);

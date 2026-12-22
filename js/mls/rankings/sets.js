@@ -528,6 +528,12 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         showToast(`Deleted "${set.name}".`);
         updateRankingsMetaDisplay();
         if (type === 'ros' && asSeason) refreshAfterSeasonChange();
+        // A league with no players shows a welcome list that ticks this step (improvements F42): untick it.
+        if (clearsActive && !(activeBefore.roster || []).length) {
+            const activeTab = document.querySelector('.tab-content.active');
+            if (activeTab && activeTab.id === 'rosterTab') loadRosterTab();
+            if (activeTab && activeTab.id === 'lineupTab') optimizeLineup(false);
+        }
     };
 
     // --- RENAMING A RANKING SET (improvements S2) ---
