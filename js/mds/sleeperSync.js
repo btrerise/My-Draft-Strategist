@@ -6,7 +6,7 @@ import { State, getActiveDraft, refreshDraftDropdown, saveActiveDraftState, save
 import { getByeWeek } from '../shared/data/byes.js';
 import { initSettingsUI, saveSettings } from './settings.js';
 import { renderBoard } from './tracker.js';
-import { getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
+import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { showToast } from '../shared/ui/toast.js';
@@ -133,6 +133,10 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             let draftName = document.getElementById('newDraftName')?.value.trim() || "";
             let fetchedLeague = null;
             let draftSlotNames = {}; // NEW: Store our mapped team names
+            // Your team's roster id in a league draft, so its picks are yours whichever of its managers made them
+            // (improvements F41). The draft order lists each team's owner; a co-manager isn't in it, and is found below.
+            const mySlot = dInfo.draft_order ? dInfo.draft_order[userId] : undefined;
+            let myRosterId = mySlot !== undefined && dInfo.league_id ? dInfo.slot_to_roster_id?.[mySlot] : undefined;
 
             if (dInfo.league_id) {
                 let currentUsername = document.getElementById('sleeperUsername')?.value.trim() || username || draftName || "";
@@ -161,6 +165,12 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
                                 }
                             }
                         }
+                    }
+                    if (dInfo.draft_order && mySlot === undefined) {
+                        const rosters = await fetchSleeperMeta(`league/${dInfo.league_id}/rosters`, () => getSleeperLeagueRosters(dInfo.league_id), {
+                            force: forceMeta, shouldCache: (d) => Array.isArray(d) && d.length > 0
+                        });
+                        if (Array.isArray(rosters)) myRosterId = findUserRoster(rosters, userId)?.roster_id;
                     }
                 } catch (e) { console.warn("Could not fetch league details or users", e); }
             }
@@ -307,7 +317,8 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
 
                     if (matchedPlayer) {
                         sleeperDrafted.push(matchedPlayer.id);
-                        if (pick.picked_by === userId) sleeperMyTeam.push(matchedPlayer.id);
+                        const myRosterPick = myRosterId != null && pick.roster_id != null && String(pick.roster_id) === String(myRosterId);
+                        if (pick.picked_by === userId || myRosterPick) sleeperMyTeam.push(matchedPlayer.id);
                     }
                 });
             }
