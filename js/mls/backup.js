@@ -1,6 +1,6 @@
 // Moved from lineup/mls.js in refactor chunk 3A: BACKUP & RESTORE.
 import { isMlsOwnedKey, isMlsOwnedOrLegacyKey } from '../shared/storage/keys.js';
-import { renameLegacyKeys, keepKeyNamesMarker } from '../shared/storage/keyMigration.js';
+import { ownBackupData, replaceOwnedKeys } from '../shared/storage/restoreBackup.js';
 import { showToast } from '../shared/ui/toast.js';
 import { backupFileName } from '../shared/exportName.js';
 import { showConfirm } from '../shared/ui/confirm.js';
@@ -60,14 +60,14 @@ import { showConfirm } from '../shared/ui/confirm.js';
                 return;
             }
 
-            if (!payload || payload.app !== "MLS" || typeof payload.data !== 'object') {
+            // Only this app's keys, and a backup saved before 6B (old key names) gets today's names.
+            const data = payload && payload.app === "MLS" ? ownBackupData(payload.data, isMlsOwnedKey) : null;
+            if (!data) {
                 showToast("This doesn't look like a My Lineup Strategist backup file. If it's an MDS (Draft Strategist) backup, use the Import button on that app instead.", { isError: true });
                 fileInput.value = "";
                 return;
             }
 
-            // A backup saved before 6B uses the old key names; this gives them today's.
-            const data = renameLegacyKeys(payload.data);
             const keyCount = Object.keys(data).length;
             const exportedDate = payload.exportedAt ? new Date(payload.exportedAt).toLocaleDateString() : "an unknown date";
             const confirmMsg = `This replaces your current My Lineup Strategist data with this backup (from ${exportedDate}, ${keyCount} settings).\n\nYour current data will be lost unless you've backed it up separately.`;
@@ -77,11 +77,15 @@ import { showConfirm } from '../shared/ui/confirm.js';
                 return;
             }
 
-            // The storage-key rename marker stays as this browser has it (6C, keyMigration.js).
-            keepKeyNamesMarker('mls', () => {
-                getMlsOwnedOrLegacyKeys().forEach(k => localStorage.removeItem(k));
-                Object.keys(data).forEach(k => localStorage.setItem(k, data[k]));
-            });
+            // If the backup doesn't fit, the old data goes back and the page stays as it is (F39).
+            const outcome = replaceOwnedKeys('mls', data, isMlsOwnedOrLegacyKey);
+            if (outcome !== 'restored') {
+                showToast(outcome === 'kept'
+                    ? "Couldn't restore that backup - browser storage may be full. Your data is as it was."
+                    : "Couldn't restore that backup, and some of your data couldn't be put back - browser storage may be full.", { isError: true });
+                fileInput.value = "";
+                return;
+            }
 
             showToast("Backup restored! Reloading now.");
             setTimeout(() => { window.location.reload(); }, 900);

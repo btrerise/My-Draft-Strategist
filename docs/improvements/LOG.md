@@ -160,6 +160,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F47 | LOG.md | F47 — Every projection on the Lineup tab opens his earlier games
 - F41 | LOG.md | F41 — Sleeper sync: co-managed teams, typed names in URLs, one round trip per league
 - F50 | LOG.md | F50 — After Monday night, an open page plans next week
+- F39 | LOG.md | F39 — A backup restore finishes or changes nothing, and writes only the app's own keys
 
 ## F23 — The flash when tapping things on phones
 
@@ -2926,3 +2927,29 @@ heading; pxdiff against main shows nothing else in the MLS set).
 
 **Left over:** the rebuilt lineup still goes by last week's Weekly rankings until you upload new ones. Repeat looks at Sleeper back off to 30 min, so a tap
 can lag its move by up to that. A canceled game never reads Final, so that week waits for F24's hour away or a reload.
+
+## F39 — A backup restore finishes or changes nothing, and writes only the app's own keys
+
+**From the code review of 2026-12-18 (bug 5).** Restore deleted every key, then wrote the file's with no try/catch: when
+storage ran out partway, the old data was gone and nothing was said. It also wrote every key in the file.
+
+**What changed**
+- `js/shared/storage/restoreBackup.js` (new), used by both `backup.js` files. `replaceOwnedKeys` reads the current values
+  into memory, clears and writes (the rename marker included), and on an error puts the old values back. The app then
+  says "Couldn't restore that backup ... Your data is as it was." and doesn't reload. If an old value can't go back
+  either, the message says that instead (not expected: the old data fitted before).
+- `ownBackupData` keeps only the app's keys (old names renamed first). The confirm dialog counts those.
+- A file whose data is null, a list, empty, or holds none of this app's keys gets the "doesn't look like a backup"
+  message. The last three weren't on the card, but restoring one would only have deleted your data.
+- `js/boot.js` `readJSON`: `??` for `||`, so a stored 0, false or "" comes back. No key in use stores one today.
+
+**Tests.** Six in `tests/backup.spec.mjs` (three per app; all failed on main) and `tests/unit/restoreBackup.test.mjs`.
+No screenshot should change.
+
+Benton's real backup (19 leagues) in Chromium: into a nearly full browser it changed nothing and said so; with room, all
+37 settings came back identical.
+
+**/code-review:** no findings; `REVIEW.md`'s list was checked by hand, since the reviewer ran without it.
+
+**Left over.** F47's phone test in `tests/mls-stat-lines.spec.mjs` ("his name opens one sheet") fails about 1 run in 35, on
+main too: it reads three positions one by one while the sheet slides up. Fix, tried 70 times: read them in one `evaluate`.

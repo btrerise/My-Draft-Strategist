@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
+  everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
 - **Drafting a team you co-manage works with Sleeper sync.** Its picks now show as yours, whichever manager made them.
   Before, a co-manager's My Team stayed empty. A Sleeper username nobody has is now named in the
   error, instead of a code error.
@@ -263,6 +265,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
+  everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
 - **Teams you co-manage sync from Sleeper.** Add League said "Could not find your team in this league", and Import All
   added the league with an empty roster. Your co-managed team is now yours everywhere in the app; sync the league again
   to fill it in.
