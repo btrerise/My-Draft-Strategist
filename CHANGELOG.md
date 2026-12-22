@@ -15,6 +15,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
+  everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
+- **Drafting a team you co-manage works with Sleeper sync.** Its picks now show as yours, whichever manager made them.
+  Before, a co-manager's My Team stayed empty. A Sleeper username nobody has is now named in the
+  error, instead of a code error.
 - **Slot boxes show their whole number.** In Roster Limits & Settings the numbers were cut in half in a narrow computer window. They're
   centered now, without the small up and down arrows (the arrow keys still work).
 - **The page stays put on a computer.** The header and cards no longer move about 15px sideways between a tab that scrolls
@@ -267,6 +272,15 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
+  everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
+- **Teams you co-manage sync from Sleeper.** Add League said "Could not find your team in this league", and Import All
+  added the league with an empty roster. Your co-managed team is now yours everywhere in the app; sync the league again
+  to fill it in.
+- **Import All and single-league syncs are much faster.** Import All took about 10 seconds with 20 leagues on a phone-like
+  connection and now takes about 2; adding or syncing one league went from 0.6 seconds to 0.2.
+- **A mistyped Sleeper username is named in the error:** `No Sleeper user named "fantasy guru".` It used to show a code
+  error.
 - **Optimize says what's missing.** With no league, or a league with no players, tapping Optimize did nothing; now it says
   what to do first.
 - **The welcome lists tick what's done.** On the Roster and Lineup tabs of a league with no players, the steps you've
@@ -285,6 +299,14 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Far fewer requests to Sleeper in playoff weeks.** With many leagues in their playoffs, the Dashboard asked Sleeper for
   the same playoff brackets over and over while the first answers were still on their way: thousands of requests in half
   a minute with 19 leagues, which slowed everything else loading. Each league's brackets are now asked for once.
+- **After Monday night, an open page moves on to next week.** If you kept Lineup Strategist open through the week's
+  last game, Optimize and Best Available went on using the finished week's projections until a reload. Now, once every
+  game is Final and Sleeper has moved to the next week, your next tap switches the page and a message says so. The
+  Scoreboard keeps showing the week that ended. If Sleeper's projections for the week aren't in yet, the Lineup tab and
+  Best Available say so.
+- **A new week starts with a fresh lineup.** Last week's lineup used to stay until you tapped Optimize, synced or
+  uploaded rankings. Now each league's lineup is optimized again when the NFL week changes, and the heading says which
+  week it's for ("Optimal Lineup · Week 16").
 - **With nobody ranked at a position, the higher projection starts.** When your rankings left out every player you
   have at QB, RB, WR, TE, K or DEF (a Weekly set that stops short, say), the optimizer started whoever came first on
   your roster, even a backup projected for half the points. It now starts the one Sleeper projects higher, as FLEX

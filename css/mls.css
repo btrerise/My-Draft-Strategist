@@ -1662,6 +1662,8 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 /* The Roster tab's "Ranks by your dynasty rankings (…)" line (S23, round 13). */
 .mls-roster-source { margin-bottom: 0.6rem; font-size: 0.8rem; color: var(--text-muted); text-align: left; }
 .mls-roster-source strong { color: var(--text-main); font-weight: 600; }
+/* "Optimal Lineup · Week 16": the week, quieter than the title (F50). */
+.mls-lineup-week { font-size: 0.8em; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
 /* The Lineup tab's "Ranked by your In-Season rankings (…)" line (S23, round 6). */
 .mls-lineup-source {
     margin-bottom: 0.75rem;

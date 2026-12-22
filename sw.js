@@ -129,6 +129,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/share.js',   // K2: "Share this site" (Web Share, else copy the link), all three pages
     '/js/shared/storage/keys.js',
     '/js/shared/storage/keyMigration.js', // 6B: old -> new key names, on load and in Restore
+    '/js/shared/storage/restoreBackup.js', // F39: Restore finishes or changes nothing
     '/js/shared/data/tscore.js',      // classic <script> on the root page; js/mds/ falls back to {} without it
     '/js/shared/data/byes.js',        // 7C: bye weeks by season, both apps (scripts/update-byes.mjs writes it)
     '/t-score/',

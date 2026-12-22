@@ -173,3 +173,91 @@ test('MLS restores a backup file saved before the 6B key rename', async ({ page 
     await expect(page.locator('#leagueSelect, select').filter({ hasText: 'Fixture League' }).first()).toBeAttached();
     await expectClean(page, state);
 });
+
+// F39: a restore either finishes or leaves this app's data as it was, and writes only this app's keys.
+const APPS = {
+    mds: { path: '/', seed: seedMds, inputId: 'mdsImportFileInput', other: 'mls_other_probe', oldOther: 'mds_season_leagues' },
+    mls: { path: '/lineup/', seed: seedMls, inputId: 'mlsImportFileInput', other: 'mds_other_probe', oldOther: 'ds_drafts' },
+};
+const backupFile = (app, data) => ({
+    name: 'backup.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ app: app.toUpperCase(), exportedAt: '2026-12-01T12:00:00Z', data })),
+});
+
+for (const [app, { path, seed, inputId, other, oldOther }] of Object.entries(APPS)) {
+    test(`${app.toUpperCase()} restore that runs out of storage leaves the data as it was and says so`, async ({ page }) => {
+        const state = await openApp(page, path);
+        await seed(page);
+        await showTab(page, 'settings');
+        await page.evaluate((k) => localStorage.setItem(k, 'still here'), `${app}_kept_probe`);
+        const before = await dumpStorage(page);
+
+        // A browser with 1,000 characters to spare: what's saved fits again, the backup doesn't.
+        await page.evaluate(() => {
+            const used = () => Object.keys(localStorage).reduce((n, k) => n + k.length + localStorage.getItem(k).length, 0);
+            const cap = used() + 1000;
+            const set = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (k, v) {
+                const had = this.getItem(k);
+                if (used() - (had === null ? 0 : k.length + had.length) + k.length + String(v).length > cap) {
+                    throw new DOMException('full', 'QuotaExceededError');
+                }
+                set.call(this, k, v);
+            };
+        });
+        const total = Object.entries(before).reduce((n, [k, v]) => n + k.length + v.length, 0);
+        await page.setInputFiles(`#${inputId}`, backupFile(app, {
+            [`${app}_first_probe`]: 'from the backup', [`${app}_big_probe`]: 'x'.repeat(total + 2000), [`${app}_last_probe`]: 'from the backup',
+        }));
+        await page.locator('#mds-confirm-overlay [data-confirm-action="ok"]').click();
+
+        await expect(page.locator('#mds-toast')).toContainText('Your data is as it was');
+        await expect(page.locator('#mds-toast')).toHaveClass(/toast-error/);
+        expect(await dumpStorage(page)).toEqual(before);
+        // The one logged error is the handled failure.
+        expect(state.errors.splice(0)).toEqual([expect.stringContaining('Restore failed, putting the old data back')]);
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        expect((await dumpStorage(page))[`${app}_kept_probe`]).toBe('still here');
+        await expectClean(page, state);
+    });
+
+    test(`${app.toUpperCase()} restore writes only this app's keys from a mixed file`, async ({ page }) => {
+        const state = await openApp(page, path);
+        await showTab(page, 'settings');
+        await page.evaluate((k) => localStorage.setItem(k, 'mine'), other);
+        await page.setInputFiles(`#${inputId}`, backupFile(app, {
+            [`${app}_probe`]: 'restored', [other]: 'overwritten', [oldOther]: '[{"id":"other app"}]',
+            shared_probe: 'x', tscore_probe: 'x', unrelated: 'x',
+        }));
+        await expect(page.locator('#mds-confirm-overlay')).toContainText('1 settings');
+        await Promise.all([
+            page.waitForEvent('load'),
+            page.locator('#mds-confirm-overlay [data-confirm-action="ok"]').click(),
+        ]);
+        await page.waitForLoadState('networkidle');
+        const after = await dumpStorage(page);
+        expect(after[`${app}_probe`]).toBe('restored');
+        expect(after[other], "the other app's key").toBe('mine');
+        for (const k of [oldOther, renamed(oldOther), 'shared_probe', 'tscore_probe', 'unrelated']) {
+            expect(after[k] ?? '', k).not.toMatch(/other app|^x$/);
+        }
+        await expectClean(page, state);
+    });
+
+    test(`${app.toUpperCase()} restore turns away a file with none of this app's data`, async ({ page }) => {
+        const state = await openApp(page, path);
+        await showTab(page, 'settings');
+        const before = await dumpStorage(page);
+        // null and a list both pass for an object; the last two would restore nothing and clear everything.
+        for (const data of [null, ['a'], {}, { [other]: 'x' }]) {
+            await page.setInputFiles(`#${inputId}`, backupFile(app, data));
+            await expect(page.locator('#mds-toast.show'), JSON.stringify(data)).toContainText("doesn't look like a");
+            await expect(page.locator('#mds-confirm-overlay')).toBeHidden();
+            await page.locator('#mds-toast .toast-dismiss-btn').click();
+            await expect(page.locator('#mds-toast.show')).toHaveCount(0);
+        }
+        expect(await dumpStorage(page)).toEqual(before);
+        await expectClean(page, state);
+    });
+}

@@ -12,7 +12,7 @@ import { getSoSBadgeHTML } from '../sos.js';
 import { rankedOpponentBadgeHTML, weeklyOpponentInfo } from '../opponent.js';
 import { runScout } from './engine.js';
 import { isFullyMappedLeague } from './allLeaguesSearch.js';
-import { activeSeasonRankings, optimizeLineup } from '../main.js';
+import { activeSeasonRankings, ensureLineupForThisWeek, optimizeLineup } from '../main.js';
 import { isDraftPickName } from '../trade/valueCurve.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { normalizeName } from '../../shared/names.js';
@@ -418,6 +418,7 @@ import { protectedText } from './droppable.js';
         // This league's recent drops, for Free agent or Waivers (improvements S34); {} for a league without them.
         // And a FAAB league's bid history (improvements S35), for the suggested bid; a failure only leaves the bid out.
         const mapped = isFullyMappedLeague(league) ? [league] : [];
+        await ensureLineupForThisWeek();
         const [metaResult, dropsResult] = await Promise.allSettled([getSleeperMetaByName(), recentDropsFor(mapped, State.currentNflWeek), faabBidsFor(mapped, State.currentNflWeek)]);
         if (metaResult.status === 'fulfilled') meta = metaResult.value;
         else console.warn('Waiver scan: Sleeper player map unavailable, falling back to league/market positions.', metaResult.reason);

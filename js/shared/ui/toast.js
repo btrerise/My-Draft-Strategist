@@ -13,6 +13,8 @@ export const setToastsSuppressed = function(suppressed) {
   toastsSuppressed = !!suppressed;
 };
 
+export const toastsAreSuppressed = () => toastsSuppressed;
+
 export const showToast = function(message, options = {}) {
   // options.force lets a batch caller surface something that genuinely matters (its summary,
   // or a failure) without having to unsuppress around the call.

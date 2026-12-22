@@ -193,11 +193,28 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return league.pprVal === 1 ? 'pts_ppr' : (league.pprVal === 0.5 ? 'pts_half_ppr' : 'pts_std');
     }
 
+    // Sleeper's answer has numbers in it: a week it hasn't projected yet comes back empty, not as an error (improvements
+    // F50). Worked out once per answer, since the rule is asked for every player.
+    const numbersIn = new WeakMap();
+    function hasProjections(data) {
+        if (!data) return false;
+        if (!numbersIn.has(data)) numbersIn.set(data, Object.values(data).some(r => r && ['pts_ppr', 'pts_half_ppr', 'pts_std'].some(k => typeof r[k] === 'number')));
+        return numbersIn.get(data);
+    }
+
     // True once Sleeper's weekly projections (State.lineupProjections, loaded by
     // refreshLineupStats) are in hand for the current NFL week.
     export function lineupProjectionsLoaded() {
         const proj = State.lineupProjections;
-        return State.currentNflWeek != null && proj.week === State.currentNflWeek && !!proj.data;
+        return State.currentNflWeek != null && proj.week === State.currentNflWeek && hasProjections(proj.data);
+    }
+
+    // Whether this week's projections were asked for and aren't there (improvements F50): Sleeper didn't answer, or has
+    // none yet. The Lineup tab and the Dashboard's Best Available say so, since lineups then go by rankings alone.
+    export function projectionsMissing() {
+        const week = State.currentNflWeek;
+        if (!(week >= 1) || lineupProjectionsLoaded()) return false; // the off-season is week 0
+        return State.projectionsFailedWeek === week || (State.lineupProjections.week === week && !!State.lineupProjections.data);
     }
 
     // This week's Sleeper projections, loaded if they aren't yet (improvements S12 round 5). They used to load only
@@ -211,11 +228,15 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         if (lineupProjectionsLoaded()) return Promise.resolve(true);
         const week = State.currentNflWeek;
         if (!State.currentNflSeason || week == null) return Promise.resolve(false);
+        // An empty answer is asked for again, but not on every redraw.
+        const held = State.lineupProjections;
+        if (held.week === week && held.data && Date.now() - held.fetchedAt < LINEUP_STATS_TTL_MS) return Promise.resolve(false);
         if (projectionsInFlight && projectionsInFlight.week === week) return projectionsInFlight.promise;
         const promise = (async () => {
             try {
                 const data = await getWeeklyProjections(State.currentNflSeason, week);
                 if (data) State.lineupProjections = { week, data, fetchedAt: Date.now() };
+                else State.projectionsFailedWeek = week;
             } catch (e) {
                 console.warn('Projections unavailable; FLEX picks between positions fall back to position rank.', e);
             } finally {
@@ -357,6 +378,9 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
                         // Keep whatever we had, but stamp the attempt so a failing endpoint
                         // isn't retried on every render.
                         State.lineupProjections = { ...proj, fetchedAt: Date.now() };
+                        // Drawn again once, to say they're missing.
+                        if (proj.week !== week && State.projectionsFailedWeek !== week) changed = true;
+                        State.projectionsFailedWeek = week;
                     }
                 }
 

@@ -158,6 +158,9 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F51 | LOG.md | F51 — Playoff brackets asked for over and over with many leagues
 - F48 | LOG.md | F48 — Auto-sub choices leave out a player this lineup benches
 - F47 | LOG.md | F47 — Every projection on the Lineup tab opens his earlier games
+- F41 | LOG.md | F41 — Sleeper sync: co-managed teams, typed names in URLs, one round trip per league
+- F50 | LOG.md | F50 — After Monday night, an open page plans next week
+- F39 | LOG.md | F39 — A backup restore finishes or changes nothing, and writes only the app's own keys
 - F42 | LOG.md | F42 — Slot boxes, the scrollbar jump and four small gaps
 
 ## F23 — The flash when tapping things on phones
@@ -2845,6 +2848,112 @@ every row).
 hadn't loaded read "Live" (now "Started"); the button's label hid the number from screen readers.
 
 **Left over.** U3a folds this sheet into the player card.
+
+## F41 — Sleeper sync: co-managed teams, typed names in URLs, one round trip per league
+
+From the code review of 2026-12-18 (bug 7, quick wins H and I).
+
+**Co-managed teams.** `findUserRoster` (`js/shared/api/sleeper.js`): the roster you own, else one whose `co_owners` has you.
+The sync (`js/mls/leagues/sync.js`) uses it for your team and the "You" label in all four places. The review said Import
+All counted such a league as failed; it really added it with an empty roster (it syncs as a refresh, which skips the "could not
+find your team" error), so those leagues fill in at their next sync. Draft Strategist had the same gap: picks were yours
+only by `picked_by`. In a league draft they're now also yours by roster id, from `slot_to_roster_id`, or, when you aren't
+in the draft order (a co-manager), from the league's rosters (one more request per sync you start, none per live tick).
+
+**Typed values.** Every username, league id and draft id in a Sleeper address goes through `encodeURIComponent`. Checked
+against Sleeper: an unknown username answers `null` with a 200, not a 404, so both apps showed "Cannot read properties of
+null". `getSleeperUser` now names what was typed (`No Sleeper user named "…".`, Benton's pick from the user pass); an
+outage keeps the old message.
+
+**Round trips.** One league's sync asks for the user, league, users, rosters and (when the last sync says it has them)
+traded picks together. Import All starts its leagues' requests ahead as Sync All has since F26 (`fetchAhead`).
+Measured with 20 fixture leagues, 150 ms per request, medians of 3:
+
+| | main | F41 |
+| --- | --- | --- |
+| One league | 647 ms | 191 ms |
+| Import All, 20 leagues | 9.8 s | 2.1 s |
+| Sync All, 20 leagues | 1.8 s | 1.8 s (F26 had already done this) |
+
+**/code-review (fresh reviewer):** one finding, fixed. A request started ahead was read only when its league came up, and
+`mdsFetch`'s 12 s limit covers reading, so with a slow first download of the player file Import All could have failed
+leagues that had already answered. `fetchAhead` now reads each answer as it arrives, which covers Sync All (on main since F26) too.
+
+**Tests.** `tests/unit/sleeperUrls.test.mjs`, `tests/mls-sync-comanager.spec.mjs`, one in `tests/mds-sync.spec.mjs`; all
+fail on main but the wrong-league-id one, which guards the message now that requests run together. No screenshot should change.
+
+**Not checked on a real co-managed team.** All 208 rosters in Benton's leagues carry `co_owners`, all null, and Sleeper's docs
+don't describe the field, so a filled one is tested on fixtures only (a list of user ids).
+
+## F50 — After Monday night, an open page plans next week
+
+From F49's code review. **Owner's decision (2026-12-21):** switch as soon as every game is Final, and say so in the app
+when next week's projections aren't in, rather than show last week's. Then both fixes offered after the user pass:
+re-optimize lineups at the switch, and the week in the heading.
+
+**The card's premise was partly wrong.** It said Sleeper's week moves on Wednesday. That is `display_week` (the recap) and
+the transactions' `leg` (S34 round 3). `week`, which `State.currentNflWeek` follows, was already 8 at 04:13 UTC on the
+Tuesday after week 7, under an hour after Monday night (S21 follow-up), so a page loaded after that already used next
+week's projections, byes and kickoffs. The bug was a page left open: F24 only asked Sleeper again after an hour hidden.
+So there is no second "planning week" helper: the app moves with Sleeper's `week`, on F24's path (locks clear there too).
+Reading for week 15: the last game went Final at 04:24 UTC on Tuesday, Dec 22; `week` was still 15 at 05:00 and 16 at 05:10
+(`display_week` stayed 15). So the app follows about 40 minutes after the final whistle, at the next tap after that.
+
+**What changed**
+- `js/mls/week/weekWatch.js` `checkAfterLastGame`: on a tap or a return to the page, once the last kickoff is 2.5 h old,
+  it re-reads stale scores; when every game is `post` it asks Sleeper for the week (again after 3 min, doubling to 30,
+  while it hasn't moved). No timers. A trade or Simulator run still holds the switch. Toast: "Week 15 is over. Your
+  lineups now plan week 16." (the cleared-locks toast replaces it when there were locks).
+- `projectionsMissing()` (`lineup/gameInfo.js`; `State.projectionsFailedWeek`): Sleeper failed or answered with no
+  numbers. A line on the Lineup tab (left out of the PNG, as `.mls-lineup-source`) and in Best Available's summary (Weekly).
+- Rebuilt lineups: a saved lineup's rankings stamp (`State.lineupRankingsStamps`, no new key) now ends in the week it was
+  built for (`#2026-16`), so a new week rebuilds it, on a fresh load too: the Lineup tab when shown, every league but
+  Best Ball on the Dashboard (`redrawForNewWeek`, once projections and kickoffs have answered). Stamps from before have
+  no week, so each lineup is rebuilt once. `refreshCurrentNflWeek` drops the old week's kickoffs first: they held
+  everyone in place.
+- `#lineupWeekLabel` in the Lineup tab's heading, always shown once the week is known (wraps to two lines at 320px).
+- Q2c: key the shared projections on `State.currentNflWeek`; nothing else to follow.
+
+**Code review (ten findings, all fixed).** A lineup is also rebuilt when the Dashboard opens after a switch made on another
+tab, and by the Simulator and Auto-Find (`ensureLineupForThisWeek`), which read the saved one. An answer with no numbers
+counts as not loaded (`lineupProjectionsLoaded`) and is asked for again. The Simulator's own week read goes through the
+switch. The switch waits for a half-made swap, Sync All and Optimize All, and isn't set off by a tap on a lineup row.
+Saved kickoffs of another week go before the rebuild. Nothing shows in week 0. Failed scores are asked for again on a tap.
+
+**Tests:** twelve in `mls-week-watch.spec.mjs` ("Monday night, the page still open"); the first four were run on main and
+failed there.
+
+**Screenshots for CI to re-take:** `desktop/mls-league-lineup.png`, `phone/mls-league-lineup.png` (the week in the
+heading; pxdiff against main shows nothing else in the MLS set).
+
+**Left over:** the rebuilt lineup still goes by last week's Weekly rankings until you upload new ones. Repeat looks at Sleeper back off to 30 min, so a tap
+can lag its move by up to that. A canceled game never reads Final, so that week waits for F24's hour away or a reload.
+
+## F39 — A backup restore finishes or changes nothing, and writes only the app's own keys
+
+**From the code review of 2026-12-18 (bug 5).** Restore deleted every key, then wrote the file's with no try/catch: when
+storage ran out partway, the old data was gone and nothing was said. It also wrote every key in the file.
+
+**What changed**
+- `js/shared/storage/restoreBackup.js` (new), used by both `backup.js` files. `replaceOwnedKeys` reads the current values
+  into memory, clears and writes (the rename marker included), and on an error puts the old values back. The app then
+  says "Couldn't restore that backup ... Your data is as it was." and doesn't reload. If an old value can't go back
+  either, the message says that instead (not expected: the old data fitted before).
+- `ownBackupData` keeps only the app's keys (old names renamed first). The confirm dialog counts those.
+- A file whose data is null, a list, empty, or holds none of this app's keys gets the "doesn't look like a backup"
+  message. The last three weren't on the card, but restoring one would only have deleted your data.
+- `js/boot.js` `readJSON`: `??` for `||`, so a stored 0, false or "" comes back. No key in use stores one today.
+
+**Tests.** Six in `tests/backup.spec.mjs` (three per app; all failed on main) and `tests/unit/restoreBackup.test.mjs`.
+No screenshot should change.
+
+Benton's real backup (19 leagues) in Chromium: into a nearly full browser it changed nothing and said so; with room, all
+37 settings came back identical.
+
+**/code-review:** no findings; `REVIEW.md`'s list was checked by hand, since the reviewer ran without it.
+
+**Left over.** F47's phone test in `tests/mls-stat-lines.spec.mjs` ("his name opens one sheet") fails about 1 run in 35, on
+main too: it reads three positions one by one while the sheet slides up. Fix, tried 70 times: read them in one `evaluate`.
 
 ## F42 — Slot boxes, the scrollbar jump and four small gaps
 
