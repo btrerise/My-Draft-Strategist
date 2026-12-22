@@ -155,6 +155,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F49 | LOG.md | F49 — With nobody ranked for a slot, the optimizer starts the higher projection
 - H1a | LOG.md | H1a — Headshots: stop asking for photos after a block
 - W11 | LOG.md | W11 — CI checks that CACHE_NAME went up, and a verify skill for the user pass
+- F51 | LOG.md | F51 — Playoff brackets asked for over and over with many leagues
 
 ## F23 — The flash when tapping things on phones
 
@@ -2762,3 +2763,18 @@ to on 2026-12-19. No app file changed, so no `CACHE_NAME` bump and nothing for u
   leagues. Fixed on its own branch as F51 (owner's choice).
 - **Left over:** two open pull requests can both go green on the same number, since the first merge doesn't re-run the
   second's checks (`docs/TESTING.md`, "CI, CACHE_NAME", says what to do).
+
+## F51 — Playoff brackets asked for over and over with many leagues
+
+Branch `claude/fix-bracket-requests-1797901787`, 2026-12-21. Found while trying W11's screenshot script on the owner's
+backup; he chose "Fix it now, in its own small PR". ID provisional, not yet on the runbook.
+
+- **Cause** (since S62): the Dashboard asks for every league's brackets on each redraw (`renderLeagueCards`), and a league's
+  first brackets redraw the Dashboard (`PLAYOFF_EVENT`). `loadPlayoffBrackets` (`js/mls/week/playoffBrackets.js`) only knew
+  about answers it already had, so each redraw asked again for every league still waiting, and each repeat answer counted as
+  a first one and redrew again.
+- **Fix:** a league's request under way is shared (`loading`); everyone who asks waits for that answer. Refresh, the
+  10-minute freshness and retrying after a failure are unchanged.
+- **Measured** in the cloud container with the owner's Dec 20 backup (19 leagues, live Sleeper): about 4,300 bracket
+  requests in 35 s before, still climbing; 36 after.
+- **Tests:** `tests/unit/playoffBrackets.test.mjs` (two of three failed on main). No screenshot changes.
