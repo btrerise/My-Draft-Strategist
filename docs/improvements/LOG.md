@@ -156,6 +156,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - H1a | LOG.md | H1a — Headshots: stop asking for photos after a block
 - W11 | LOG.md | W11 — CI checks that CACHE_NAME went up, and a verify skill for the user pass
 - F48 | LOG.md | F48 — Auto-sub choices leave out a player this lineup benches
+- F47 | LOG.md | F47 — Every projection on the Lineup tab opens his earlier games
 
 ## F23 — The flash when tapping things on phones
 
@@ -2792,3 +2793,28 @@ The list doesn't filter on that: you may be naming here, later, a sub you set in
 **Tests.** Two in `tests/mls-auto-sub-pick.spec.mjs`, failing on main. No screenshot should change.
 
 **Left over.** F47 edits the same sheet next (before kickoff it says "No stats yet" beside 0.0 pts).
+
+## F47 — Every projection on the Lineup tab opens his earlier games
+
+**Benton's report (2026-12-20):** "Not every player's Projection is tappable to see previous weeks." The points were a
+button only with a stat line this week or an auto-sub to offer, so before kickoff most did nothing.
+
+**What changed**
+- `hasStatSheet` (`js/mls/week/thisWeek.js`): one rule for the button and the sheet. Everyone with a Sleeper id and a
+  position with a box score. Not a player typed into a manual league or handed off by Draft Strategist (`p_` ids: no
+  stats to look up), nor an IDP position. A bye or no-team row, blank before, shows a dash to tap.
+- The sheet (`week/statSheet.js`) before his game: kickoff and projection, no Refresh or "as of" (it said "No stats yet"
+  beside 0.0). Bye and no team say so. Refresh only while his game is on. Earlier games says Loading, none, or that they
+  didn't load.
+- Requests: an earlier week's matchups are asked for once a visit per league (`pastMatchupsOf`), not once per player
+  tapped. The week stats were already kept.
+- Phones (`css/mls.css`, PHONE ROWS): points and swap are now both buttons on every row of about 79px, so each gets about
+  39px of height (the swap had 48). Allowlisted in `touch-targets.spec.mjs` with the reason. The chevron hangs beside
+  the number so points and swap keep one centre line.
+
+**Tests.** Three in `tests/mls-stat-lines.spec.mjs`; two auto-sub specs updated for the new wording.
+
+**Screenshots to re-take at PR time:** `desktop/mls-league-lineup.png`, `phone/mls-league-lineup.png` (the chevron on
+every row).
+
+**Left over.** U3a folds this sheet into the player card.

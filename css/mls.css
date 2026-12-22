@@ -3099,6 +3099,7 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .mls-statsheet-now { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; font-variant-numeric: tabular-nums; }
 .mls-statsheet-lines { flex: 1; min-width: 0; font-size: 1rem; line-height: 1.5; }
 .mls-statsheet-none { color: var(--text-muted); }
+.mls-statsheet-note { margin: 0; font-size: 0.9rem; }
 .mls-statsheet-pts { flex: none; font-size: 1.6rem; font-weight: 700; line-height: 1; text-align: right; }
 .mls-statsheet-pts small { display: block; margin-top: 2px; font-size: 0.65rem; font-weight: 400; color: var(--text-muted); }
 .mls-statsheet-games { list-style: none; margin: 0; padding: 0; }
@@ -3601,14 +3602,18 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
        here, so a tap on them goes to the details. */
     .lineup-slot .mls-rank-badge { pointer-events: none; }
 
-    /* Points over the swap button, one centre line. The swap is 44x30px, 48px tall with its hit area. */
+    /* Points over the swap button, one centre line. Both are buttons on every row (F47) and a row is about 79px tall, so
+       they split it: each about 39px tall and 48px wide with its hit area, meeting in the 2px between them. */
     .lineup-slot .mls-row-actions { flex-direction: column; align-items: center; gap: 2px; padding-bottom: 2px; }
     .lineup-slot .mls-pts { margin-right: 0; align-items: center; min-width: 0; }
     .lineup-slot .swap-btn { position: relative; width: 44px; min-width: 44px; height: 30px; padding: 0; font-size: 0.95rem; }
     /* While swapping, an ✕ in the ⇄'s place (round 3): same size, so the points above don't move. */
     .lineup-slot .swap-btn .mls-swap-cancel-word { display: none; }
     .lineup-slot .swap-btn .mls-swap-cancel-x { display: block; margin: 0 auto; }
-    .lineup-slot .swap-btn::after { content: ''; position: absolute; top: -9px; bottom: -9px; left: min(0px, (100% - 48px) / 2); right: min(0px, (100% - 48px) / 2); }
+    /* The chevron hangs beside the points, so they keep the swap's centre line. */
+    .lineup-slot .mls-pts-more { margin-right: -12px; }
+    .lineup-slot .mls-pts-btn::after { top: -8px; bottom: -1px; }
+    .lineup-slot .swap-btn::after { content: ''; position: absolute; top: -1px; bottom: -9px; left: min(0px, (100% - 48px) / 2); right: min(0px, (100% - 48px) / 2); }
 }
 
 /* A phone Lineup row's details, in the shared sheet (js/mls/render/lineupDetails.js; improvements S32). */

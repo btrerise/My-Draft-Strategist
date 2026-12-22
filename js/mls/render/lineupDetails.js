@@ -13,7 +13,7 @@ import { openSheet, closeSheet } from '../../shared/ui/sheet.js';
 import { State } from '../state.js';
 import { MEANING } from '../legend.js';
 import { overrideAutoLock, setPlayerMark } from './lineup.js';
-import { autoSubPartHTML, wireAutoSub } from '../week/statSheet.js';
+import { autoSubPartHTML, kicksOffText, wireAutoSub } from '../week/statSheet.js';
 
 const LOCK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
 const DONT_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line></svg>';
@@ -59,14 +59,9 @@ function kickoffLine(p, kickoff, plainOpp) {
     const text = kickoff.textContent.trim();
     if (text === 'Final') return 'His game is over.';
     if (kickoff.classList.contains('kickoff-started')) return 'His game has started.';
-    const iso = p && State.gameTimesByTeam[p.team];
-    const when = iso ? new Date(iso) : null;
-    if (!when || isNaN(when.getTime())) return '';
-    const day = when.toLocaleDateString('en-US', { weekday: 'long' });
-    const time = when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const opp = plainOpp ? plainOpp.textContent.trim() : '';
     const against = opp.startsWith('@ ') ? `, at ${opp.slice(2)}` : opp.startsWith('vs ') ? `, against ${opp.slice(3)}` : '';
-    return `Kicks off ${day} at ${time}${against}.`;
+    return p ? kicksOffText(p.team, against) : '';
 }
 function thisLine(kind, el) {
     const text = el.textContent.trim();

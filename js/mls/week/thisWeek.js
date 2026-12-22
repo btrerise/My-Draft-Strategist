@@ -52,7 +52,7 @@ import { RECAP_SCALES, bestBallLineup, buildPlayerRecap, ownText, pointsRange, s
 import { getRecapLines } from './recapLines.js';
 import { SEASON_FROM, createSeasonView } from './seasonView.js';
 import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
-import { formatStatLine } from './statLine.js';
+import { formatStatLine, hasBoxScore } from './statLine.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
 import { useProportionalDigits, EXPORT_WINDOW } from '../../shared/ui/exportImage.js';
@@ -127,15 +127,20 @@ export function lineupStatLine(p) {
     return statLineOf(week, p.id, p.pos, g && g.state);
 }
 const MORE_ICON = '<svg class="mls-pts-more" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
-// A Lineup row's points, as the button that opens his stat sheet when he has a line this week, or when the sheet can
-// name his auto-sub (F32: an injured starter in a league with auto-subs, before his game too); unchanged otherwise.
+// Whether a Lineup player has a stat sheet to open (improvements F47): one rule for the button on his row and the sheet
+// (week/statSheet.js). Everyone Sleeper knows does, before his game, on a bye and with no team too, for his earlier
+// games. Not a player typed into a manual league (no Sleeper id to look up), nor a position without a box score.
+export function hasStatSheet(p) {
+    if (!p || State.currentNflWeek == null) return false;
+    return (hasBoxScore(p.pos) && !String(p.id).startsWith('p_')) || !!autoSubOffer(p.id);
+}
+// A Lineup row's points, as the button that opens his stat sheet. A dash where the row has no number (a bye, no team, or
+// projections that didn't load).
 export function lineupPointsHTML(p, pointsHtml) {
-    const line = !!lineupStatLine(p);
-    const sub = !line && p && autoSubOffer(p.id);
-    if (!line && !sub) return pointsHtml;
-    if (!pointsHtml && !sub) return pointsHtml;
-    const inner = pointsHtml || '<div class="mls-pts mls-pts-none"><span class="mls-pts-main">&mdash;</span><span class="mls-pts-sub">proj</span></div>';
-    const label = line ? `Stats for ${escapeHtml(p.name)}` : `Auto-sub for ${escapeHtml(p.name)}`;
+    if (!hasStatSheet(p)) return pointsHtml;
+    const onBye = !!p.team && getByeWeek(p.team, State.currentNflSeason) === State.currentNflWeek;
+    const inner = pointsHtml || `<div class="mls-pts mls-pts-none"><span class="mls-pts-main">&mdash;</span><span class="mls-pts-sub">${onBye ? 'bye' : 'proj'}</span></div>`;
+    const label = `${autoSubOffer(p.id) ? 'Stats and auto-sub' : 'Stats'} for ${escapeHtml(p.name)}`;
     return `<button type="button" class="btn-bare mls-pts-btn" data-action="openStatSheet" data-id="${escapeHtml(String(p.id))}" aria-label="${label}">${inner}${MORE_ICON}</button>`;
 }
 // Once ever (F32): the first time the Lineup tab shows one of your Sleeper starters the sheets can name an auto-sub for,
