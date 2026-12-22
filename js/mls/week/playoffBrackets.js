@@ -6,6 +6,7 @@
 // them from Sleeper once per visit, kept on the league in memory, as its auto-subs setting is.
 import { getSleeperLeague, getSleeperLosersBracket, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { playoffStatus } from './playoffStatus.js';
+import { undecidedGame } from './playoffPicture.js';
 
 export const BRACKET_FRESH_MS = 10 * 60 * 1000;
 // Sent on document when a league's brackets change, so the Dashboard's cards (render/leagueCards.js) redraw.
@@ -73,9 +74,29 @@ export function restingIn(l, week) {
     return !!s && (s.kind === 'bye' || s.kind === 'out');
 }
 
+// Your final scores in league l's `weeks`: { week: { mine, theirs, opponent } } (F54). week/thisWeek.js, which holds the
+// matchups, sets it.
+let scoresFor = () => null;
+export const setRoundScores = (fn) => { scoresFor = fn; };
+// The weeks before `week` of your bracket game that Sleeper has no winner for yet: [] when there's none.
+export function undecidedWeeks(l, week) {
+    const b = brackets.get(l.leagueId);
+    if (!b || !(l.playoffStart > 0) || l.rosterId == null) return [];
+    const u = undecidedGame({ settings: { playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, winners: b.winners, rosterId: l.rosterId });
+    return u && u.weeks.every(w => w < week) ? u.weeks : [];
+}
+// Redraws the Dashboard's cards when a league's status in `week` changed since the last call (the scores came in).
+let statusKey = '';
+export function announceStatuses(leagues, week) {
+    const key = JSON.stringify([week, leagues.map(l => [l.leagueId, playoffStatusFor(l, week)])]);
+    if (key === statusKey) return;
+    statusKey = key;
+    changed();
+}
+
 // League l's status in `week` from what's loaded: { kind, ... } (week/playoffStatus.js) or null.
 export function playoffStatusFor(l, week) {
     const b = brackets.get(l.leagueId);
     if (!b || !(l.playoffStart > 0) || l.rosterId == null) return null;
-    return playoffStatus({ start: l.playoffStart, roundType: l.playoffRoundType, winners: b.winners, losers: b.losers, rosterId: l.rosterId, week });
+    return playoffStatus({ start: l.playoffStart, roundType: l.playoffRoundType, winners: b.winners, losers: b.losers, rosterId: l.rosterId, week, results: scoresFor(l, undecidedWeeks(l, week)) });
 }

@@ -39,7 +39,7 @@ import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFrom
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
 import { ensureLineupProjections, formatKickoffLabel, getLeagueScoringKey, storeLeagueMatchups } from '../lineup/gameInfo.js';
-import { loadPlayoffBrackets, playoffStatusFor } from './playoffBrackets.js';
+import { announceStatuses, loadPlayoffBrackets, playoffStatusFor, setRoundScores, undecidedWeeks } from './playoffBrackets.js';
 import { isConsolationGame, isTitleGame, playoffLabel } from './playoffStatus.js';
 import { ROOT_ICONS, autoSubBadgeMarkup, playoffChipMarkup, finalChanceMarkup, paidBadgeMarkup, swingWinsMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
@@ -482,6 +482,7 @@ export function refreshThisWeek({ force = false } = {}) {
                 }
                 // Playoff weeks (S62): the brackets, to tell a title game from a consolation game, a bye from a season over.
                 await loadPlayoffBrackets(l, week, { force });
+                await loadUndecidedRound(l);
             });
             await resolveForDraw();
             // New scores: the Final Window's numbers (which the tiles also show, above) wait for its next run.
@@ -494,6 +495,7 @@ export function refreshThisWeek({ force = false } = {}) {
         }
         renderThisWeek();
         redrawLineupForStats(week);
+        announceStatuses(leagues, State.currentNflWeek);
         // A league added while this was loading, or another week chosen meanwhile, gets its turn now.
         const now = weekCtx().week;
         if (now !== week || (State.leagues || []).filter(isSleeperLeague).some(l => !hasWeek(l, week) && !failedFor(week).has(l.leagueId))) refreshThisWeek();
@@ -502,6 +504,36 @@ export function refreshThisWeek({ force = false } = {}) {
     renderThisWeek();
     return view.loading;
 }
+
+// --- Your last playoff round, until Sleeper names its winner (improvements F54) ---
+// Hours pass between a round's last game and Sleeper's bracket, and by then the app is on the next week: that week's
+// round chip comes from your final scores (week/playoffStatus.js). They're usually loaded already (the recap week);
+// a week that isn't is asked for once.
+const namesAutoSubs = (l, week) => allowsAutoSubs(l) && !isBestBallLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length > 0;
+async function loadUndecidedRound(l) {
+    for (const w of undecidedWeeks(l, State.currentNflWeek)) {
+        try {
+            // Whether your named auto-subs count needs that week's stats too.
+            if (namesAutoSubs(l, w)) await loadLeagueWeek(l, w);
+            else if (!hasWeek(l, w)) {
+                const got = await getSleeperMatchups(l.leagueId, w);
+                otherWeek(w).matchups.set(l.leagueId, { week: w, matchups: Array.isArray(got) ? got : [], fetchedAt: Date.now() });
+            }
+        } catch (e) { /* no chip until the next refresh */ }
+    }
+}
+setRoundScores((l, weeks) => {
+    const out = {};
+    weeks.forEach(week => {
+        const list = cachedFor(l, week)?.matchups || [];
+        const mine = list.find(e => e.roster_id === l.rosterId);
+        const opp = mine && mine.matchup_id != null ? list.find(e => e.matchup_id === mine.matchup_id && e !== mine) : null;
+        if (!opp || (namesAutoSubs(l, week) && !(weekStats.get(week) && cachedPlayerMap))) return;
+        const { entry } = autoSubbedEntry(l, mine, { week, season: State.currentNflSeason, past: true, playerMap: cachedPlayerMap || {} });
+        out[week] = { mine: pointsOf(entry), theirs: pointsOf(opp), opponent: opp.roster_id };
+    });
+    return out;
+});
 
 // --- The Lineup tab's past week (improvements S41, week/pastLineup.js) ---
 // One league's matchups for a week before the app's current one: the ones the Scoreboard loaded (otherWeeks) when it has
@@ -708,7 +740,7 @@ const seasonView = createSeasonView({
         return p ? { name: p.first_name ? `${p.first_name} ${p.last_name}`.trim() : (p.full_name || p.last_name || id), pos: fantasyPosition(p) || p.position || '', team: p.team || null } : null;
     },
     autoSubbed: (l, entry, week, past, games) => autoSubbedEntry(l, entry, { week, season: State.currentNflSeason, games, past, playerMap: cachedPlayerMap || {} }).entry,
-    namesAutoSubs: (l, week) => allowsAutoSubs(l) && !isBestBallLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length > 0,
+    namesAutoSubs,
     // A week's stats are kept (for the auto-subs' status) only where you named auto-subs that week.
     keepStats: (week, raw) => {
         if ((State.leagues || []).some(l => isSleeperLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length)) weekStats.set(week, raw);

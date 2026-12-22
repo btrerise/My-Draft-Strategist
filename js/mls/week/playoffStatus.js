@@ -12,8 +12,9 @@
 //   bye          no game this round, but a later winners' bracket game is already yours (a top seed's first round)
 //   out          none of those: your season is over
 // null before the playoffs, without playoff settings, past the bracket's last week, without the brackets, or while Sleeper
-// hasn't said who won your last round (your next game isn't known yet).
+// hasn't said who won your last round and your final scores (`results`, F54) can't say either.
 import { losersGame, roundWeeks } from './seasonRecap.js';
+import { settledStep } from './playoffPicture.js';
 
 const ROUND_NAMES = ['Final', 'Semifinal', 'Quarterfinal'];
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`;
@@ -36,10 +37,11 @@ export const isConsolationGame = (s) => !!s && (s.kind === 'consolation' || s.ki
 
 /**
  * start: Sleeper's playoff_week_start; roundType: its playoff_round_type (0 a week a round, 1 a two-week final, 2 two
- * weeks a round); winners / losers: its brackets ([{ r, m, t1, t2, w, l, p }]); rosterId: yours; week: the NFL week.
+ * weeks a round); winners / losers: its brackets ([{ r, m, t1, t2, w, l, p }]); rosterId: yours; week: the NFL week;
+ * results: { week: { mine, theirs, opponent } }, your final scores in the weeks that are over (playoffPicture.js).
  * Returns { kind, round, rounds, roundName, place } or null (see the top).
  */
-export function playoffStatus({ start, roundType = 0, winners, losers, rosterId, week }) {
+export function playoffStatus({ start, roundType = 0, winners, losers, rosterId, week, results = null }) {
     const s = Number(start) || 0;
     if (!(s > 0) || !(Number(week) >= s) || rosterId == null || !Array.isArray(winners) || !winners.length) return null;
     const settings = { playoff_week_start: s, playoff_round_type: Number(roundType) || 0 };
@@ -64,8 +66,16 @@ export function playoffStatus({ start, roundType = 0, winners, losers, rosterId,
     if (lose.some(g => Number(g.r) === round && round <= lostRounds && mine(g))) return { ...base, kind: 'consolation' };
     if (win.some(g => Number(g.r) > round && mine(g) && !(g.t1 === rosterId ? g.t1_from : g.t2_from))) return { ...base, kind: 'bye' };
     // Sleeper names a round's winners hours after its last game (F52): until then your next game isn't in the bracket, so
-    // this week is unknown (null), not over. A place game, or the consolation bracket's last round, ends the season anyway.
+    // this week comes from your final scores, or is unknown (null), not over. A place game, or the consolation bracket's last round, ends the season anyway.
     const undecided = (g) => Number(g.r) < round && g.w == null && mine(g) && !(Number(g.p) >= 1);
-    if (win.some(undecided) || (round <= lostRounds && lose.some(undecided))) return null;
+    if (win.some(undecided)) {
+        const step = results ? settledStep({ settings, winners: win, rosterId, results }) : null;
+        if (!step) return null;
+        if (step.end) return { ...base, kind: 'out' };
+        if (step.round !== round - 1) return null;
+        if (step.next === 'title') return { ...base, kind: 'title', roundName: ROUND_NAMES[rounds - round] || `Round ${round}` };
+        return step.place ? { ...base, kind: 'place', place: step.place } : { ...base, kind: 'consolation' };
+    }
+    if (round <= lostRounds && lose.some(undecided)) return null;
     return { ...base, kind: 'out' };
 }

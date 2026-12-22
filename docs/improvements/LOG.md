@@ -165,6 +165,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F36 | LOG.md | F36 — The Scoreboard keeps an earlier week while you go to a lineup and back
 - F52 | LOG.md | F52 — Your playoff picture: how your round went once its games are Final
 - W9 | LOG.md | W9 — Security headers for the site (_headers)
+- F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
 
 ## F23 — The flash when tapping things on phones
 
@@ -3072,3 +3073,25 @@ itself is a 404, and the three pages load. That preview was built before X-Frame
 
 **Left over:** `curl -I https://mydraftstrategist.com/` after the merge, to see X-Frame-Options live. The
 Content-Security-Policy card (to allow: Sleeper, cdnjs, jsDelivr, Umami, Formspree, Google Sheets, the inline scripts).
+
+## F54 — The Dashboard names your next playoff round before Sleeper does
+
+**Follow-up to F52** (Benton, 2026-12-22, with screenshots): leagues he'd won in week 15 had no round chip on the Dashboard,
+while the Scoreboard's playoff picture named it. F52 worked the result out for the picture only; the Dashboard, the Lineup
+tab and the Scoreboard's tiles read `playoffStatus`, which was null until Sleeper named the round's winners.
+
+**What changed**
+- `week/playoffPicture.js`: `stepAfter` (where a win or loss leaves you) pulled out of the picture's own code; `settledStep`
+  gives it for your undecided game, so the picture and the chips can't disagree.
+- `week/playoffStatus.js`: takes `results` (your final scores) and uses `settledStep` where it was null.
+- `week/playoffBrackets.js`: `setRoundScores`, `undecidedWeeks`, `announceStatuses` (one redraw when a status changed).
+- `week/thisWeek.js`: the scores come from the matchups already loaded for the recap week. Only a week that isn't loaded
+  (a two-week round, or after Wednesday) is asked for, once a league. Your named auto-subs count, as on the tiles.
+- Effect: the round, "5th place" or "Season over" chip, the cards' order, and the Lineup tab's season-over note.
+
+**Checked** on his 18 leagues with live data (project files `f54/`): every chip matches the playoff picture, and the
+Dashboard sends the same 18 matchup requests as before. No screenshot baseline shows a playoff week's undecided round.
+
+**Left over**
+- Leagues where you missed the playoffs have no chip until Sleeper settles their consolation bracket.
+- A tie stays unknown, and an opponent's auto-subs aren't public (both as in F52).

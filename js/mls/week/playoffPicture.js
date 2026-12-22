@@ -63,6 +63,31 @@ function afterLoss(games, game, { inLosersGame = false } = {}) {
     return bare.length === 1 && losers === 2 ? { place: bare[0].p } : null;
 }
 
+// Where winning or losing `game` (how: 'W' or 'L') leaves you: { next: 'title' | 'place', place } (a game next round), or
+// { end: 'champion' | 'place' | 'out', place } (no more games). place: null for a losers' game with no place Sleeper names.
+function stepAfter(games, game, how, rosterId) {
+    const won = how === 'W';
+    if (isPlace(game)) return { end: 'place', place: won ? game.p : game.p + 1 };
+    const after = losersGame(games, game, rosterId);
+    if (after) {
+        const ahead = won ? (after.place ? after : null) : afterLoss(games, game, { inLosersGame: true });
+        return ahead ? { next: 'place', place: ahead.place } : { end: 'out' };
+    }
+    if (game.r === Math.max(...games.filter(g => !isPlace(g)).map(g => g.r))) return won ? { end: 'champion' } : { end: 'place', place: 2 };
+    if (won) return { next: 'title' };
+    const ahead = afterLoss(games, game);
+    return ahead ? { next: 'place', place: ahead.place } : { end: 'out' };
+}
+
+// The same from your final scores alone, for the round Sleeper has no winner for yet: { round (the one just played), next |
+// end, place }, or null when the scores can't say. The Dashboard, Lineup tab and Scoreboard chips (playoffStatus.js, F54).
+export function settledStep({ settings, winners, rosterId, results }) {
+    const undecided = undecidedGame({ settings, winners, rosterId });
+    const how = undecided ? resultFrom(undecided, results, rosterId) : null;
+    if (how !== 'W' && how !== 'L') return null;
+    return { round: undecided.game.r, ...stepAfter(winners.filter(g => g && g.r != null), undecided.game, how, rosterId) };
+}
+
 // The league's regular season: its first week, the playoffs' first week, and the weeks Sleeper's records already hold.
 export function regularSeasonOf(settings, rosters) {
     const s = settings || {};
@@ -171,25 +196,16 @@ export function pictureFor({ settings, rosters, finals = {}, winners = null, ros
 
     // Your line once the scores have settled `game`, worded as the bracket's will be when Sleeper updates it.
     function fromScores(game, how) {
-        const won = how === 'W', r = game.r;
-        if (isPlace(game)) {
-            const place = won ? game.p : game.p + 1;
-            const out = games.find(g => !isPlace(g) && g.l === rosterId);
-            return { ...base, kind: 'place', label: `${ordinal(place)} place`, place, roundName: out ? nameOf(out.r) : null };
-        }
+        const r = game.r, step = stepAfter(games, game, how, rosterId);
+        // The title round you lost in: this one, or an earlier one when this was a place or losers' game.
+        const lost = games.find(g => !isPlace(g) && g.l === rosterId);
+        const lostIn = lost ? nameOf(lost.r) : isPlace(game) ? null : nameOf(r);
+        if (step.end === 'champion') return { ...base, kind: 'champion', label: 'Champion' };
+        if (step.end === 'place') return { ...base, kind: 'place', label: `${ordinal(step.place)} place`, place: step.place, ...(isPlace(game) ? { roundName: lostIn } : {}) };
+        if (step.end === 'out') return { ...base, kind: 'out', label: 'Out', roundName: lostIn, ...(lost ? {} : { round: r }) };
         const next = { round: r + 1, weeks: weeksOf(r + 1), opponent: null, opponentSeed: null };
-        const playsFor = (place, lostIn) => ({ ...base, ...next, kind: 'place', label: place ? `For ${ordinal(place)}` : 'Consolation', roundName: lostIn, forPlace: place });
-        const after = losersGame(games, game, rosterId);
-        if (after) {
-            const lostIn = nameOf(games.find(g => !isPlace(g) && g.l === rosterId).r);
-            const ahead = won ? (after.place ? after : null) : afterLoss(games, game, { inLosersGame: true });
-            return ahead ? playsFor(ahead.place, lostIn) : { ...base, kind: 'out', label: 'Out', roundName: lostIn };
-        }
-        if (r === titleRounds) return won ? { ...base, kind: 'champion', label: 'Champion' } : { ...base, kind: 'place', label: '2nd place', place: 2 };
-        if (won) return { ...base, ...next, kind: 'title', label: nameOf(r + 1), roundName: nameOf(r + 1), won: nameOf(r) };
-        const ahead = afterLoss(games, game);
-        if (ahead) return playsFor(ahead.place, nameOf(r));
-        return { ...base, kind: 'out', label: 'Out', roundName: nameOf(r), round: r };
+        if (step.next === 'title') return { ...base, ...next, kind: 'title', label: nameOf(r + 1), roundName: nameOf(r + 1), won: nameOf(r) };
+        return { ...base, ...next, kind: 'place', label: step.place ? `For ${ordinal(step.place)}` : 'Consolation', roundName: lostIn, forPlace: step.place };
     }
 }
 

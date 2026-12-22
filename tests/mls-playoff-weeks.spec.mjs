@@ -28,8 +28,8 @@ const card = (page) => page.locator('#thisWeekCard');
 
 // recap: Tuesday after week 2 (Sleeper's week is 3, its display_week still 2), so the strip shows week 2 and the Lineup
 // tab week 3. league1Week3Out: you lost week 2's semifinal, so week 3 has no game for you. undecided: Sleeper has no
-// winners for week 2 yet (its brackets as they stand here), so no week 3 game either.
-async function setup(page, { league2 = 'consolation', league1 = 'title', recap = false, league1Week3Out = false, undecided = false } = {}) {
+// winners for week 2 yet (its brackets as they stand here), so no week 3 game either; your points that week.
+async function setup(page, { league2 = 'consolation', league1 = 'title', recap = false, league1Week3Out = false, undecided = null } = {}) {
     await page.clock.setFixedTime(SUNDAY);
     const beforeGoto = recap ? (p) => p.route(/sleeper\.app\/v1\/state\/nfl$/, r => r.fulfill({ json: { ...JSON.parse(fixture('state-nfl.json')), week: 3, leg: 3, display_week: 2 } }))
         .then(() => p.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/3$/, r => r.fulfill({ contentType: 'application/json', body: fixture('projections-2026-2.json') }))) : undefined;
@@ -46,7 +46,8 @@ async function setup(page, { league2 = 'consolation', league1 = 'title', recap =
     }
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => {
         const m = JSON.parse(fixture('league-matchups-live.json'));
-        if (league1 === 'out' || ((league1Week3Out || undecided) && route.request().url().endsWith('/3'))) m.forEach(e => { e.matchup_id = null; });
+        if (league1 === 'out' || ((league1Week3Out || undecided != null) && route.request().url().endsWith('/3'))) m.forEach(e => { e.matchup_id = null; });
+        if (undecided != null) m.find(e => e.roster_id === 1).points = undecided;
         return route.fulfill({ json: m });
     });
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => {
@@ -213,8 +214,41 @@ test.describe('Playoff weeks on the Lineup tab, on recap days', () => {
         await expectClean(page, state);
     });
 
-    test('last week\'s semifinal has no winner on Sleeper yet: no Season over, and Optimize stays (F52)', async ({ page }) => {
-        const state = await setup(page, { undecided: true, recap: true });
+    // Sleeper has no winner yet: your final scores against Rival's 110 say how it went (F54).
+    test('the scores say you won last week\'s semifinal: the Final on the Dashboard, and Optimize stays', async ({ page }) => {
+        const state = await setup(page, { undecided: 120, recap: true });
+        const asked = [];
+        page.on('request', r => { if (/\/matchups\//.test(r.url())) asked.push(r.url()); });
+        await showTab(page, 'setup');
+        const first = page.locator('#leagueCards > .mls-lc-card').first();
+        await expect(first).toContainText('Fixture League');
+        await expect(first.locator('.mls-po-chip.is-title')).toHaveText('Final');
+        expect(asked).toEqual([]); // read from the scores already loaded
+        await strip(page, FIXTURE_LEAGUE_ID);
+        await expect(page.locator('#lineupRestNote')).toBeHidden();
+        await expect(page.locator('[data-action="optimizeLineup"]')).toBeVisible();
+        await expectClean(page, state);
+    });
+    test('the scores say you lost it: Season over, without to-dos', async ({ page }) => {
+        const state = await setup(page, { undecided: 98, recap: true });
+        await strip(page, FIXTURE_LEAGUE_ID);
+        await expect(page.locator('#lineupRestNote')).toBeVisible();
+        await showTab(page, 'setup');
+        // Listed last. The other league's consolation bracket has no winner either: no chip.
+        await expect(page.locator('#leagueCards .mls-po-chip')).toHaveText(['Season over']);
+        await expect(page.locator('#leagueCards > .mls-lc-card').last().locator('.mls-po-chip.is-out')).toHaveCount(1);
+        await expectClean(page, state);
+    });
+    // Opened straight on the Dashboard: the chip arrives with the scores, without a tap.
+    test('a reload on the Dashboard fills the chip in by itself', async ({ page }) => {
+        const state = await setup(page, { undecided: 120, recap: true });
+        await showTab(page, 'setup');
+        await page.reload();
+        await expect(page.locator('#leagueCards .mls-po-chip.is-title')).toHaveText('Final');
+        await expectClean(page, state);
+    });
+    test('last week\'s semifinal has no winner on Sleeper yet, and a tie doesn\'t say: no Season over, and Optimize stays (F52)', async ({ page }) => {
+        const state = await setup(page, { undecided: 110, recap: true });
         await strip(page, FIXTURE_LEAGUE_ID);
         await expect(page.locator('#lineupRestNote')).toBeHidden();
         await expect(page.locator('[data-action="optimizeLineup"]')).toBeVisible();

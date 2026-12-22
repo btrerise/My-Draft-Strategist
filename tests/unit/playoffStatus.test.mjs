@@ -69,6 +69,26 @@ test('the week after a round Sleeper has no winners for yet: unknown, not Season
     assert.equal(kind(10, 17, after16), 'out'); // the consolation bracket's last round
 });
 
+test('the same week, with your final scores: your next round, a place game, or over (F54)', () => {
+    const undecided = (list, from) => list.map(g => (g.r < from ? g : { ...g, w: null, l: null, ...(g.r > from ? { t1: g.t1_from ? null : g.t1, t2: g.t2_from ? null : g.t2 } : {}) }));
+    const after15 = { winners: undecided(WINNERS, 1), losers: undecided(LOSERS, 1) };
+    const score = (opponent, mine, theirs) => ({ opponent, mine, theirs });
+    assert.deepEqual(at(5, 16, { ...after15, results: { 15: score(9, 120, 100) } }), { round: 2, rounds: 3, kind: 'title', roundName: 'Semifinal' });
+    assert.deepEqual(at(9, 16, { ...after15, results: { 15: score(5, 100, 120) } }), { round: 2, rounds: 3, kind: 'place', place: 5 });
+    const noFifth = { ...after15, winners: after15.winners.filter(g => g.p !== 5) };
+    assert.equal(kind(9, 16, { ...noFifth, results: { 15: score(5, 100, 120) } }), 'out');
+    // The scores can't say: a tie, someone else than the bracket's opponent, or none loaded.
+    for (const results of [{ 15: score(9, 100, 100) }, { 15: score(3, 120, 100) }, {}, null]) assert.equal(at(5, 16, { ...after15, results }), null);
+    assert.equal(at(5, 17, { ...after15, results: { 15: score(9, 120, 100) } }), null); // two rounds on: not known
+    const after16 = { winners: undecided(WINNERS, 2), losers: undecided(LOSERS, 2) };
+    assert.equal(at(5, 17, { ...after16, results: { 16: score(1, 120, 100) } }).roundName, 'Final');
+    assert.equal(at(7, 17, { ...after16, results: { 16: score(2, 90, 100) } }).place, 3);
+    // Two weeks a round: both weeks' scores, added up.
+    const two = { ...after15, roundType: 2 };
+    assert.equal(at(5, 17, { ...two, results: { 16: score(9, 120, 100) } }), null);
+    assert.equal(at(5, 17, { ...two, results: { 15: score(9, 90, 100), 16: score(9, 120, 100) } }).roundName, 'Semifinal');
+});
+
 test('labels and groups', () => {
     assert.equal(playoffLabel(at(5, 15)), 'Quarterfinal');
     assert.equal(playoffLabel(at(9, 16)), '5th place');
