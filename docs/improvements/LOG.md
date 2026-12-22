@@ -3003,4 +3003,8 @@ boxes), `mls-league-lineup`, `mls-league-roster` (New Set Name), desktop and pho
 **Benton's decisions (2026-12-22).** Block other sites from embedding ours (nothing in the code frames our pages), and
 leave the Content-Security-Policy for its own card, report-only first.
 
-**Not checked yet:** the headers on the deployed preview.
+**Checked on a deployed preview** (curl): every page, script, image and 404 sends the headers, caching is unchanged, `_headers`
+itself is a 404, and the three pages load. That preview was built before X-Frame-Options was added.
+
+**Left over:** `curl -I https://mydraftstrategist.com/` after the merge, to see X-Frame-Options live. The
+Content-Security-Policy card (to allow: Sleeper, cdnjs, jsDelivr, Umami, Formspree, Google Sheets, the inline scripts).
