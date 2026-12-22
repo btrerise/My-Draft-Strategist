@@ -183,7 +183,7 @@ import { dropBadgeMarkup } from '../badges.js';
             rosterPosFilter = { leagueId: league ? league.leagueId : null, pos: null };
             const setup = setupState();
             rosterListEl.innerHTML = welcomeListHTML('Welcome to your Roster', [
-                { text: 'Sync your Sleeper League (Dashboard)', done: setup.leagues },
+                { text: 'Sync or create a league (Dashboard)', done: setup.leagues },
                 { text: 'Upload ROS Rankings (Above)', done: setup.ros },
                 { text: 'Evaluate your team', done: false },
             ]);

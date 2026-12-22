@@ -118,11 +118,20 @@ function switchTab(tabId, skipHistory) {
     if (targetBtn) {
         targetBtn.classList.add('active');
         targetBtn.setAttribute('aria-pressed', 'true');
+        // A link or Back can open a tab whose button is out of view on a phone (improvements F42). A tap can't.
+        if (skipHistory === true) requestAnimationFrame(() => showNavButton(targetBtn));
     }
 
     if (skipHistory !== true) {
         history.pushState({ tab: tabId }, '', `#${tabId}`);
     }
+}
+
+// Centers a tab's button in the strip. Sets the strip's own scroll: scrollIntoView would move the page too.
+function showNavButton(btn) {
+    const strip = btn.parentElement;
+    const offset = btn.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    strip.scrollLeft += offset - (strip.clientWidth - btn.offsetWidth) / 2;
 }
 
 function switchPosition(pos, tabId) {

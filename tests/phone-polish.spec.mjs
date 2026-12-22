@@ -34,6 +34,7 @@ test('the welcome lists tick the steps Setup Progress counts as done', async ({ 
     const roster = page.locator('#rosterList .welcome-step');
     await expect(roster).toHaveCount(3);
     await expect(roster.filter({ hasText: 'Done:' })).toHaveCount(0);
+    await expect(roster.nth(0)).toContainText('Sync or create a league');
 
     await createManual(page, 'Empty League');
     await showTab(page, 'roster');
@@ -116,5 +117,20 @@ test('T-Score\'s tabs: no scrollbar, and a fade until the last one is in view', 
 
     await page.setViewportSize({ width: 1280, height: 900 }); // every tab fits
     await expect.poll(fade).toBe('0');
+    await expectClean(page, state);
+});
+
+test('T-Score: a link to a later tab, and Back, bring its button into view', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const state = await openApp(page, '/t-score/#sleepersTab', { scrollbars: true, beforeGoto: (p) => stubInSeasonSheets(p) });
+    const btn = (tab) => page.locator(`.tscore-nav-btn[data-tab="${tab}"]`);
+    await expect(page.locator('#sleepersTab')).toHaveClass(/\bactive\b/);
+    await expect(btn('sleepersTab')).toBeInViewport({ ratio: 1 });
+
+    await btn('inSeasonTab').click();
+    await expect(btn('sleepersTab')).not.toBeInViewport({ ratio: 1 });
+    await page.goBack();
+    await expect(page.locator('#sleepersTab')).toHaveClass(/\bactive\b/);
+    await expect(btn('sleepersTab')).toBeInViewport({ ratio: 1 });
     await expectClean(page, state);
 });

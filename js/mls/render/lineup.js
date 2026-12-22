@@ -404,7 +404,7 @@ import { refreshThisWeek } from '../main.js';
             if (container) {
                 const setup = setupState();
                 container.innerHTML = welcomeListHTML('Welcome to the Lineup Optimizer', [
-                    { text: 'Sync your Sleeper League (Dashboard)', done: setup.leagues },
+                    { text: 'Sync or create a league (Dashboard)', done: setup.leagues },
                     { text: 'Upload Weekly Rankings (Above)', done: setup.weekly },
                     { text: "Click 'Optimize Lineup'", done: false },
                 ]);

@@ -2856,16 +2856,17 @@ From the code review's live check (2026-12-18). The cut slot numbers and T-Score
   arrows, which together had left half a digit. Checked at 320px.
 - The sideways jump: `scrollbar-gutter: stable` on `html`, all three pages. The cost is an empty 15px strip on short tabs.
 - T-Score's tab strip: scrollbar hidden, a fade at the right edge until the last tab is in view (`scrollShadows.js` now
-  watches it; the fade is in css/tscore.css).
+  watches it; the fade is in css/tscore.css). A link to a later tab, or Back, centers its button (`showNavButton`).
 - Optimize with no league, or a league with no players, says so (`optimizeLineup`, the button only).
 - `js/mls/setupState.js` (new): one answer to "what's set up", read by Setup Progress and the Roster tab's welcome list.
   The Lineup tab's welcome list had the same gap, so it reads it too.
 - New Set Name (ROS and Weekly) has 0.75rem above it.
 
 **Benton's decisions (2026-12-21).** Slot boxes, scrollbar gutter and T-Score fade approved as shown in before and after
-pictures.
+pictures. From the user pass he took both extras: step 1 of the welcome lists reads "Sync or create a league", and T-Score's
+open tab scrolls into view.
 
-**Tests.** `tests/phone-polish.spec.mjs`, all six failing on main. It turns scrollbars on (Playwright hides them).
+**Tests.** `tests/phone-polish.spec.mjs`, all seven failing on main. It turns scrollbars on (Playwright hides them).
 `preparePage` sets the gutter to auto everywhere else: the browser keeps its 15px even with scrollbars hidden, which would
 make every phone test 15px too narrow. `{ scrollbars: true }` keeps it.
 
