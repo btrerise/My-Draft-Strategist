@@ -223,7 +223,7 @@ export const directionBadgeMarkup = (direction, { sample = false, leagueId = '',
     return `<button type="button" class="${cls}" data-action="openCompetingSwitch" data-league-id="${escapeHtml(leagueId)}" data-focus-key="dir:${escapeHtml(leagueId)}" title="Your plan for ${escapeHtml(name)}: tap to change it on the Roster tab" aria-label="${word}: change on the Roster tab">${inner}${go}</button>`;
 };
 // A league's playoff week on its Scoreboard tile (improvements S62, week/playoffStatus.js): the title round it's in
-// (Quarterfinal, Semifinal, Final; green), or Consolation / 3rd place (grey); Bye and Season over (grey) on the Dashboard.
+// (Quarterfinal, Semifinal, Final; green), or Consolation / For 3rd (grey); Bye and Season over (grey) on the Dashboard.
 export const PLAYOFF_CHIP_KINDS = ['title', 'place', 'consolation', 'bye', 'out'];
 export const playoffChipMarkup = (kind, label) =>
     `<span class="badge mls-po-chip is-${PLAYOFF_CHIP_KINDS.includes(kind) ? kind : 'out'}">${escapeHtml(label)}</span>`;

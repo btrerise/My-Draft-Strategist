@@ -44,7 +44,7 @@ import { renderBestAvailable } from '../scout/bestAvailable.js';
 import { refreshThisWeek, renderThisWeek } from '../week/thisWeek.js';
 import { ODDS_EVENT, cardOddsHTML, schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { leagueDirection, recordLineText } from '../week/scoreboard.js';
-import { PLAYOFF_EVENT, loadAllPlayoffBrackets, playoffStatusFor } from '../week/playoffBrackets.js';
+import { PLAYOFF_EVENT, loadAllPlayoffBrackets, missedPlayoffs, playoffStatusFor } from '../week/playoffBrackets.js';
 import { isConsolationGame, playoffLabel } from '../week/playoffStatus.js';
 import { refreshRecord } from '../leagues/manualResults.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
@@ -349,7 +349,9 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         if (reordering) return idx;
         const rank = (l) => {
             const po = playoffStatusFor(l, State.currentNflWeek);
-            if (!po || po.kind === 'title') return 0;
+            // No status yet, but you missed the playoffs: with the consolation games it's about to join (F54).
+            if (!po) return missedPlayoffs(l, State.currentNflWeek) ? 1 : 0;
+            if (po.kind === 'title') return 0;
             if (isConsolationGame(po)) return 1;
             return po.kind === 'bye' ? 2 : 3;
         };

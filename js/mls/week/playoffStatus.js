@@ -23,7 +23,7 @@ const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st'
 export function playoffLabel(s) {
     if (!s) return '';
     if (s.kind === 'title') return s.roundName || 'Playoffs';
-    if (s.kind === 'place') return `${ordinal(s.place)} place`;
+    if (s.kind === 'place') return `For ${ordinal(s.place)}`;
     if (s.kind === 'consolation') return 'Consolation';
     if (s.kind === 'bye') return 'Bye';
     if (s.kind === 'out') return 'Season over';
@@ -66,7 +66,8 @@ export function playoffStatus({ start, roundType = 0, winners, losers, rosterId,
     if (lose.some(g => Number(g.r) === round && round <= lostRounds && mine(g))) return { ...base, kind: 'consolation' };
     if (win.some(g => Number(g.r) > round && mine(g) && !(g.t1 === rosterId ? g.t1_from : g.t2_from))) return { ...base, kind: 'bye' };
     // Sleeper names a round's winners hours after its last game (F52): until then your next game isn't in the bracket, so
-    // this week comes from your final scores, or is unknown (null), not over. A place game, or the consolation bracket's last round, ends the season anyway.
+    // this week comes from your final scores (F54), or is unknown (null), not over. A place game, or the consolation
+    // bracket's last round, ends the season anyway.
     const undecided = (g) => Number(g.r) < round && g.w == null && mine(g) && !(Number(g.p) >= 1);
     if (win.some(undecided)) {
         const step = results ? settledStep({ settings, winners: win, rosterId, results }) : null;

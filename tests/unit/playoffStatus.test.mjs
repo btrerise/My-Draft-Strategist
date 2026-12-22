@@ -91,8 +91,8 @@ test('the same week, with your final scores: your next round, a place game, or o
 
 test('labels and groups', () => {
     assert.equal(playoffLabel(at(5, 15)), 'Quarterfinal');
-    assert.equal(playoffLabel(at(9, 16)), '5th place');
-    assert.equal(playoffLabel(at(7, 17)), '3rd place');
+    assert.equal(playoffLabel(at(9, 16)), 'For 5th');
+    assert.equal(playoffLabel(at(7, 17)), 'For 3rd');
     assert.equal(playoffLabel(at(4, 15)), 'Consolation');
     assert.equal(playoffLabel(at(1, 15)), 'Bye');
     assert.equal(playoffLabel(at(9, 17)), 'Season over');

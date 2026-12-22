@@ -135,7 +135,7 @@ test.describe('Playoff weeks on the Scoreboard', () => {
         const state = await setup(page, { league2: 'place' });
         await expect(card(page).locator('h4.mls-week-sub')).toContainText(['Playoffs, closest first', 'Place games']);
         const tile = card(page).locator('.mls-week-tile', { hasText: 'Second Fixture League' });
-        await expect(tile.locator('.mls-po-chip.is-place')).toHaveText('3rd place');
+        await expect(tile.locator('.mls-po-chip.is-place')).toHaveText('For 3rd');
         await expect(tile).toHaveClass(/is-cons/);
         await expect(card(page).locator('.mls-week-split')).toContainText(['Place games 1–0']);
         await expectClean(page, state);
@@ -227,6 +227,18 @@ test.describe('Playoff weeks on the Lineup tab, on recap days', () => {
         await strip(page, FIXTURE_LEAGUE_ID);
         await expect(page.locator('#lineupRestNote')).toBeHidden();
         await expect(page.locator('[data-action="optimizeLineup"]')).toBeVisible();
+        await expectClean(page, state);
+    });
+    test('a league where you missed the playoffs goes below one you can still win, before it has a chip', async ({ page }) => {
+        const state = await setup(page, { undecided: 120, recap: true });
+        await showTab(page, 'setup');
+        // Your own order puts it first.
+        await page.evaluate(() => localStorage.setItem('mls_leagues', JSON.stringify(JSON.parse(localStorage.getItem('mls_leagues')).reverse())));
+        await page.reload();
+        const cards = page.locator('#leagueCards > .mls-lc-card');
+        await expect(cards.nth(1)).toContainText('Second Fixture League');
+        await expect(cards.nth(1).locator('.mls-po-chip')).toHaveCount(0);
+        await expect(cards.nth(0).locator('.mls-po-chip')).toHaveText('Final');
         await expectClean(page, state);
     });
     test('the scores say you lost it: Season over, without to-dos', async ({ page }) => {

@@ -3090,7 +3090,12 @@ tab and the Scoreboard's tiles read `playoffStatus`, which was null until Sleepe
 - Effect: the round, "5th place" or "Season over" chip, the cards' order, and the Lineup tab's season-over note.
 
 **Checked** on his 18 leagues with live data (project files `f54/`): every chip matches the playoff picture, and the
-Dashboard sends the same 18 matchup requests as before. No screenshot baseline shows a playoff week's undecided round.
+Dashboard sends the same 18 matchup requests as before. Two baselines re-taken by CI, for the legend's "For 3rd":
+`desktop/mls-league-guide-part2.png`, `phone/mls-league-guide-part4.png`; the other 53 are identical to main's.
+
+**User pass, he picked both:** (1) leagues where you missed the playoffs sort with the consolation games, below the ones you can
+still win, before they have a chip (`missedPlayoffs`); (2) "For 5th" in place of "5th place" on every chip (Dashboard,
+Scoreboard tiles, Lineup strip, the Guide's legend), as the playoff picture says it.
 
 **Left over**
 - Leagues where you missed the playoffs have no chip until Sleeper settles their consolation bracket.

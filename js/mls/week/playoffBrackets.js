@@ -85,6 +85,12 @@ export function undecidedWeeks(l, week) {
     const u = undecidedGame({ settings: { playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, winners: b.winners, rosterId: l.rosterId });
     return u && u.weeks.every(w => w < week) ? u.weeks : [];
 }
+// In its playoffs in `week`, and you're not in its winners' bracket: no title to win there, whatever the chip (F54).
+export function missedPlayoffs(l, week) {
+    const b = brackets.get(l.leagueId);
+    if (!b || !Array.isArray(b.winners) || !b.winners.length || !(l.playoffStart > 0) || !(week >= l.playoffStart) || l.rosterId == null) return false;
+    return !b.winners.some(g => g && (g.t1 === l.rosterId || g.t2 === l.rosterId));
+}
 // Redraws the Dashboard's cards when a league's status in `week` changed since the last call (the scores came in).
 let statusKey = '';
 export function announceStatuses(leagues, week) {

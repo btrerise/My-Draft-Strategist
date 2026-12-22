@@ -272,9 +272,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
-- **The Dashboard names your next playoff round without waiting for Sleeper's bracket.** Once the app moves to the new week, a league you just won shows Semifinal or
-  Final, one you lost shows its place game or Season over, and the cards sort to match. Before, there was no tag until
-  Sleeper updated its bracket, hours later.
+- **The Dashboard names your next playoff round without waiting for Sleeper's bracket.** Once the app moves to the new
+  week, a league you just won shows Semifinal or Final, and one you lost shows its place game or Season over. Before, there
+  was no tag until Sleeper updated its bracket, hours later. Leagues you can still win come first; the ones where you missed
+  the playoffs go below them.
+- **A place game's tag says "For 5th", not "5th place".** The old wording read as if you'd already finished there.
 - **Your playoff picture says how your round went as soon as its games are Final.** It used to show the round you'd just
   played until Sleeper updated its bracket, often a day later. Now your line says you won the Quarterfinal, went out in the
   Semifinal or are the Champion, with your next opponent to be decided until Sleeper names one.
