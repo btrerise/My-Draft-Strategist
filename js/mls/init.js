@@ -20,7 +20,6 @@ import { applySimSettingsToUI, applyTradeSettingsToUI, applyMarketSettingsToUI }
 import { applyRecapLinesToUI } from './week/recapLines.js';
 import { checkForDraftStrategistHandoff, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts } from './main.js';
 import { initWeekWatch } from './week/weekWatch.js';
-import { initSleeperLineup } from './week/sleeperLineup.js';
 import { KEYS, RETIRED_KEYS } from '../shared/storage/keys.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { guideSectionFromHash } from '../shared/ui/guideToc.js';
@@ -234,7 +233,6 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         afterFirstPaint(refreshCurrentNflWeek);
         // A page left open across the week change picks up the new week when you come back (improvements F24).
         initWeekWatch();
-        initSleeperLineup(); // the auto-sub list after setting your lineup in Sleeper's app (F48)
         if (typeof renderSyncLogs === 'function') renderSyncLogs();
 
         if (State.leagues.length > 0 && !State.activeLeagueId) {

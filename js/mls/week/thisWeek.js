@@ -52,7 +52,6 @@ import { RECAP_SCALES, bestBallLineup, buildPlayerRecap, ownText, pointsRange, s
 import { getRecapLines } from './recapLines.js';
 import { SEASON_FROM, createSeasonView } from './seasonView.js';
 import { allowsAutoSubs, applyAutoSubs, autoSubsFor, fitsSlot, starterStatus } from './autoSubs.js';
-import { sleeperLineupNow } from './sleeperLineup.js';
 import { formatStatLine } from './statLine.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
@@ -290,18 +289,34 @@ export function withMyAutoSubs(l, matchups) {
     const sub = autoSubbedEntry(l, mine, { week: State.currentNflWeek, season: State.currentNflSeason, games: State.gamesByTeam || {}, playerMap: cachedPlayerMap || {} });
     return sub.applied.length ? matchups.map(e => (e === mine ? sub.entry : e)) : matchups;
 }
+// What the app last loaded about your Sleeper lineup, for the auto-sub list (improvements F48): { entry (this week's
+// matchup entry, or null), starters, players (ids), at (when) }. From this week's matchup or the last sync, whichever is
+// newer: a sync used to be ignored once the matchup had loaded, so a starter benched in between still counted as starting.
+function sleeperLineupNow(l, week) {
+    const cached = cachedFor(l, week);
+    const entry = (cached && cached.matchups.find(e => e.roster_id === l.rosterId)) || null;
+    const synced = l.lastSyncedAt || 0;
+    const useSync = !entry || (synced > cached.fetchedAt && (l.sleeperStarters || []).length === (entry.starters || []).length);
+    return {
+        entry, at: useSync ? synced : cached.fetchedAt,
+        starters: ((useSync ? l.sleeperStarters : entry.starters) || []).map(String),
+        players: ((useSync ? (l.roster || []).map(p => p.id) : entry.players) || []).map(String),
+    };
+}
 // For the Lineup tab's player sheet (week/statSheet.js): what it can offer for one of your starters in the active league
 // this week, or null. Offered in a league with auto-subs (not Best Ball) for a starter in Sleeper's lineup with an injury
 // designation (Questionable and up), or one who's out, or one you already named a sub for. starters and the team come from
-// this week's matchup or the last sync, whichever is newer (week/sleeperLineup.js, F48). A bench player whose game has
-// started is listed too: Sleeper won't let you set him now, but you may have set him before it, and are naming him here.
+// this week's matchup or the last sync, whichever is newer (F48). The bench is Sleeper's as last loaded, plus anyone this
+// lineup benches whom Sleeper still started then, before his game: you may have benched him there since, or be about to
+// (the owner's Apex: Brenton Strange for T.J. Hockenson). A bench player whose game has started is listed too: Sleeper
+// won't let you set him now, but you may have set him before it, and are naming him here.
 // Returns { league, season, week, starterId, slot, status, pick, picks, max, candidates: [{ id, name, pos, team,
 // points }] } (candidates: the bench players who fit his slot, not on IR or taxi).
 export function autoSubOffer(id) {
     const l = getActiveLeague();
     const week = State.currentNflWeek, season = State.currentNflSeason;
     if (!l || !allowsAutoSubs(l) || isBestBallLeague(l) || week == null || l.rosterId == null) return null;
-    const { entry, starters, players, reserve } = sleeperLineupNow(l);
+    const { entry, starters, players, at } = sleeperLineupNow(l, week);
     const sid = String(id);
     const i = starters.indexOf(sid);
     if (i < 0) return null;
@@ -315,7 +330,14 @@ export function autoSubOffer(id) {
     const slots = Array.isArray(l.starterSlots) && l.starterSlots.length === starters.length ? l.starterSlots : null;
     const slot = slots ? slots[i] : null;
     const pts = (entry && entry.players_points) || {};
-    const candidates = players.filter(x => x && x !== '0' && !starters.includes(x) && !reserve.has(x)).map(x => {
+    const benchedHere = new Set((State.manualBenchMap[l.leagueId] || []).map(p => String(p.id)));
+    const lockedIn = (x) => { // still starting in Sleeper when his game began, so he can't be anyone's sub
+        const kickoff = Date.parse(State.gameTimesByTeam[(playerMap[x] || roster.get(x) || {}).team]);
+        return kickoff <= at;
+    };
+    const onBench = (x) => !starters.includes(x) || (x !== sid && benchedHere.has(x) && !lockedIn(x));
+    const offBench = (x) => { const r = roster.get(x); return !!r && (r.isReserve || r.isTaxi); };
+    const candidates = players.filter(x => x && x !== '0' && onBench(x) && !offBench(x)).map(x => {
         const m = playerMap[x], r = roster.get(x);
         const name = m && m.first_name ? `${m.first_name} ${m.last_name}`.trim() : (r ? r.name : (m && m.full_name) || x);
         return { id: x, name, pos: positionOf(l, x, playerMap), team: (m && m.team) || (r && r.team) || '', points: typeof pts[x] === 'number' ? pts[x] : null };

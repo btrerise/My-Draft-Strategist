@@ -230,7 +230,6 @@ const PRECACHE_ASSETS = [
     '/js/mls/week/playoffPicture.js', // Your playoff picture at the top of the Playoffs view (improvements S47b)
     '/js/mls/week/statSheet.js',      // the stat sheet on a Lineup row's points (improvements S57)
     '/js/mls/week/autoSubs.js',       // auto-subs you name in the stat sheet, counted on the Scoreboard (improvements F32)
-    '/js/mls/week/sleeperLineup.js',  // your lineup and bench as Sleeper has them now, for the auto-sub list (improvements F48)
     '/js/mls/week/statLine.js',       // players' stat lines under their points (improvements S57)
     '/js/mls/week/rootFor.js',        // the Scoreboard's Who to root for (improvements S27)
     '/js/mls/week/lastWindow.js',     // the Scoreboard's Final Window (improvements S36)
