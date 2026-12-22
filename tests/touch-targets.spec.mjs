@@ -29,6 +29,7 @@ const ALLOW = [
     { sel: '.mls-root-player, .mls-root-window-head, .mls-week-fold-toggle', why: "Scoreboard lists: rows 2 to 6px apart, each row's full width its target" },
     { sel: '.mls-week-refresh, .mls-week-info .tooltip-icon', why: "the Scoreboard's \"i\" and Refresh sit side by side" },
     { sel: '.mls-lc-fold-all, .mls-lc-fold, .mls-lc-name-btn', why: "League Command Center: Edit and Fold all 14px apart, right above the first card's fold button and name" },
+    { sel: '.lineup-slot .mls-pts-btn', why: "a Lineup row's points sit 2px above its swap button, which has the 48px; the player's name, far bigger, opens the same sheet (F47)" },
     { sel: '.lineup-needs-title, .lineup-needs-box .mls-btn-sm', why: '"This lineup needs you" sits right above its first fix button' },
     { sel: '.mls-rank-dual-tip, .mls-gap-chip', why: "a dynasty league's Roster row: the In-Season | Dyn badge 3px above the gap chip (not in this spec's fixture; mls-now-and-later.spec.mjs clicks both)" },
     { sel: '.mls-ba-actions .mls-btn-sm, .mls-ba-restore, #fetchMarketValueBtn, .market-attribution a', why: "Best available's View 6px under its Restore line (phones), and Fetch Market Value 16px above \"Powered by FantasyCalc\": they split the gap" },

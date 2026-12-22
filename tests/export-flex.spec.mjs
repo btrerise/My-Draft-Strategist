@@ -44,6 +44,7 @@ const RECORD_CLONE = `
                 width: origin.width,
                 labels: boxes('.roster-slot:not(.empty) .roster-label'),
                 badges: boxes('.slot-badge'),
+                points: boxes('.mls-pts, .mls-pts-more').filter(b => b.width > 0),
                 clipText: [...container.querySelectorAll('*')]
                     .filter((el) => /text/.test(view.getComputedStyle(el).backgroundClip))
                     .map((el) => el.className || el.tagName),
@@ -183,11 +184,13 @@ test.describe('Exported images', () => {
         expect(screenClip).toBe('padding-box, border-box');
 
         const download = page.waitForEvent('download');
+        await expect(page.locator('#optimalLineupContainer .mls-pts-more').first()).toBeVisible();
         await page.click('#exportBtn');
         const file = await download;
         expect(file.suggestedFilename()).toMatch(/^[A-Za-z0-9_]+_Lineup_MLS\.png$|^Lineup_MLS\.png$/); // F14: league, week, thing, app
         const png = PNG.sync.read(readFileSync(await file.path()));
         const clone = await page.evaluate(() => window.__exportClone);
+        expect(clone.points, 'the points and their arrows stay out of the image (F47)').toEqual([]);
         expect(png.width).toBe(Math.round(clone.width * SCALE));
 
         // The 1px border's middle, left and right: RB green (#10b981) and TE orange (#f59e0b), the ends of
