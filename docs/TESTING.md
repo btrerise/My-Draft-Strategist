@@ -319,8 +319,9 @@ shot and S10 took four runs for 14.)
 - **Content rules** (the `Content-Security-Policy-Report-Only` line in `_headers`, improvements W12): the outside services
   a page may load from. **A new outside service needs its host added there**, only in the directive it needs, and a changed
   or new inline script needs its hash (`securityHeaders.test.mjs` prints it). They're on trial: a break is only logged in the
-  browser's console. In the tests it's an error (`preparePage`), so a missing host fails the spec that uses it, on any request,
-  stubbed or not. `CSP=enforce npx playwright test …` blocks for real. Libraries are allowed by folder and version, since
+  browser's console. In the tests it's an error (`preparePage`), so a missing host fails the spec that uses it, stubbed
+  or not, except from inside a Web Worker, whose reports Playwright doesn't show: a worker that calls an outside service gets a
+  line in `content-rules.spec.mjs`. `CSP=enforce npx playwright test …` blocks for real. Libraries are allowed by folder and version, since
   anyone can publish to those hosts: upgrading one means editing its path.
 - **Script order:** every page loads `js/boot.js` first (a plain script), then `js/shared/globals.js`, then its
   entry module. Last comes `js/shared/analytics.js` (improvements A1), which adds Umami's visitor

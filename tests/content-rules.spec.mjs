@@ -41,9 +41,27 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
                 load('img', { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }),
                 new FontFace('mj', 'url(https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff)').load().catch(() => {}),
                 ...['https://api.sleeper.app/v1/state/nfl', 'https://api.sleeper.com/projections/nfl/2026/2', 'https://docs.google.com/spreadsheets/x',
-                    'https://doc-0o-04-sheets.googleusercontent.com/pub/x', 'https://gateway.umami.is/api/send'].map((u) => fetch(u).catch(() => {})),
+                    'https://doc-0o-04-sheets.googleusercontent.com/pub/x', 'https://gateway.umami.is/api/send',
+                    'https://cdn.jsdelivr.net/npm/mathjax@3/es5/sre/mathmaps/base.json'].map((u) => fetch(u).catch(() => {})),
             ]);
         });
         expect(breaks(errors)).toEqual([]);
     });
 }
+
+// A worker's reports don't reach page.on('console'), so preparePage can't see them. playerMapWorker.js is the only worker that
+// calls an outside service.
+test('the worker that downloads the player file may reach Sleeper, and nothing unlisted', async ({ page }) => {
+    await openApp(page, '/lineup/');
+    const started = page.waitForEvent('worker');
+    await page.evaluate(() => { window.__w = new Worker('/js/shared/api/playerMapWorker.js', { type: 'module' }); });
+    const broken = await (await started).evaluate(async () => {
+        const seen = [];
+        self.addEventListener('securitypolicyviolation', (e) => seen.push(e.blockedURI));
+        await fetch('https://api.sleeper.app/v1/players/nfl').catch(() => {});
+        await fetch('https://example.com/x').catch(() => {});
+        await new Promise((r) => setTimeout(r, 200));
+        return [...new Set(seen)];
+    });
+    expect(broken).toEqual(['https://example.com/x']);
+});

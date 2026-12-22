@@ -3113,7 +3113,7 @@ link them, so his Gridiron league is "For 5th", not "Season over" (`afterLoss`; 
 **The part of W9 Benton left for later.** Round 1 only: `Content-Security-Policy-Report-Only` blocks nothing. No visible effect.
 
 **What changed**
-- `_headers`: the policy, one line (974 characters; Cloudflare Pages ignores a line over 2,000).
+- `_headers`: the policy, one line (1046 characters; Cloudflare Pages ignores a line over 2,000).
 - `tests/serve.mjs` sends `_headers`, and `preparePage` counts a broken rule as a page error, so every spec checks the rules
   (`CSP=enforce` blocks for real). `tests/content-rules.spec.mjs`; hash and policy tests in `securityHeaders.test.mjs`.
 - `docs/TESTING.md`, "Content rules". `CACHE_NAME` v2.10.103 (F54 has .102).
@@ -3123,7 +3123,7 @@ link them, so his Gridiron league is "For 5th", not "Season over" (`afterLoss`; 
 | Host | For |
 |---|---|
 | cdnjs (3 folders) | PapaParse on every page; html2canvas and SheetJS on first use |
-| jsDelivr `mathjax@3/` | T-Score's equations: script and fonts |
+| jsDelivr `mathjax@3/` | T-Score's equations: script, fonts, and the speech files its accessibility menu fetches |
 | cloud.umami.is, gateway.umami.is | visitor counts (live site only): the script, and where it sends (read from the script) |
 | static.cloudflareinsights.com, cloudflareinsights.com | Cloudflare's own page counter, which it adds to the live pages; not in the repo |
 | api.sleeper.app, api.sleeper.com | leagues, projections, scores |
@@ -3141,6 +3141,9 @@ hash can allow it. The live console will show one report for it per page. Enforc
 **Checked.** The main flows (sync, uploads, Simulator, image exports, T-Score, notifications, offline) pass with the rules blocking
 for real (`CSP=enforce`, 480 tests). The branch preview in a real Chromium, every tab at 390 and 1280 px with the real libraries and
 a photo: no reports. Not seen from here: Cloudflare's counter and the last hop of T-Score's sheets (the session's network blocks both).
+
+**/code-review:** two findings, fixed: MathJax's accessibility menu fetches files the rules didn't list, and a Web Worker's own
+requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one worker that goes outside (the player file).
 
 **Left over (round 2, needs Benton's OK after a quiet week live):** read the consoles on the live site, on a phone and a computer;
 then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
