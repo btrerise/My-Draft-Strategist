@@ -10,8 +10,9 @@ import { State, recapWeekOf, refreshCurrentNflWeek, refreshGameTimes } from '../
 import { getNflState } from '../../shared/api/sleeper.js';
 import { tradeNames } from '../trade/picker.js';
 import { isSimulationRunning } from '../sim/ui.js';
+import { LINEUP_STATS_TTL_MS } from '../constants.js';
 import { gameStatusMayBeStale } from '../lineup/gameInfo.js';
-import { showToast } from '../../shared/ui/toast.js';
+import { showToast, toastsAreSuppressed } from '../../shared/ui/toast.js';
 
 export const AWAY_MS = 60 * 60 * 1000;
 const SIM_RETRY_MS = 1000;
@@ -32,16 +33,19 @@ const inTradeWork = () => {
     return t.get.length > 0 || t.give.length > 0;
 };
 
+const inSwap = () => State.swapSourceId != null && !!document.querySelector('#lineupTab.active');
+
 export const weekSwitchPending = () => pending !== null;
 
 function applyPending() {
     if (!pending) return;
-    if (isSimulationRunning()) {
+    // A Simulator run, or Sync All / Optimize All (they hold toasts back, and are partway through the leagues).
+    if (isSimulationRunning() || toastsAreSuppressed()) {
         clearTimeout(retryTimer);
         retryTimer = setTimeout(applyPending, SIM_RETRY_MS);
         return;
     }
-    if (inTradeWork()) return; // retried on the next tap or return to the page
+    if (inTradeWork() || inSwap()) return; // a trade, or the first half of a swap: retried on the next tap or return to the page
     const answer = pending;
     pending = null;
     const from = State.currentNflWeek;
@@ -62,11 +66,12 @@ let usedThroughLastGame = false; // the pending switch came from the check below
 let overLook = { week: null, at: 0, wait: OVER_RETRY_MS };
 async function checkAfterLastGame() {
     const week = State.currentNflWeek;
-    if (week == null || pending || checking) return;
+    if (!(week >= 1) || pending || checking) return;
     const kickoffs = Object.values(State.gameTimesByTeam || {}).map(iso => new Date(iso).getTime()).filter(Number.isFinite);
     if (!kickoffs.length || Date.now() < Math.max(...kickoffs) + MIN_GAME_MS) return;
     // The scores on hand may be from before the final whistle (read again at most every 2 minutes).
-    if (gameStatusMayBeStale()) await refreshGameTimes();
+    const missing = State.gameTimesFetchedForWeek !== week && Date.now() - State.gameTimesFetchedAt > LINEUP_STATS_TTL_MS;
+    if (missing || gameStatusMayBeStale()) await refreshGameTimes();
     if (pending || checking || State.currentNflWeek !== week || !weekGamesFinal()) return;
     if (overLook.week !== week) overLook = { week, at: 0, wait: OVER_RETRY_MS };
     else if (Date.now() - overLook.at < overLook.wait) return;
@@ -107,7 +112,9 @@ function onVisibility() {
 export function initWeekWatch() {
     document.addEventListener('visibilitychange', onVisibility);
     // A held switch is tried again after the next tap (leaving the trade, for one).
-    document.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
+        // Not on a tap that changes the lineup (a lock, a swap): the switch would undo it right under your finger.
+        if (!pending && e.target.closest?.('#lineupTab .lineup-slot, dialog')) return;
         clearTimeout(retryTimer);
         retryTimer = setTimeout(pending ? applyPending : checkAfterLastGame, TAP_SETTLE_MS);
     }, { passive: true });

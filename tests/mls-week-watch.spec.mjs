@@ -317,4 +317,83 @@ test.describe('Monday night, the page still open', () => {
         await expectOptimal(page);
         expect(await starters(page)).not.toEqual(spoiled);
     });
+
+    const over = async (page, { seen, live }) => {
+        live.over = true; seen.week = 3; seen.display = 2;
+        await at(page, KICK + 3.5 * HOUR);
+        await page.evaluate(async () => { (await import('/js/mls/state.js')).State.gameTimesFetchedAt = 0; });
+    };
+
+    test('the switch on another tab: the Dashboard rebuilds the lineup when it opens', async ({ page }) => {
+        const run = await duringLastGame(page);
+        await spoil(page);
+        const spoiled = await starters(page);
+        await showTab(page, 'roster');
+        await over(page, run);
+        await tap(page);
+        await expect.poll(() => weekNow(page)).toBe(3);
+        expect(await starters(page)).toEqual(spoiled);
+        await showTab(page, 'setup');
+        await expect.poll(() => starters(page)).not.toEqual(spoiled);
+        await expectOptimal(page);
+    });
+
+    test('an empty answer is asked for again, and the Dashboard rebuilds once the numbers are in', async ({ page }) => {
+        const run = await duringLastGame(page, 'empty');
+        await showTab(page, 'setup');
+        await over(page, run);
+        await tap(page);
+        await expect.poll(() => weekNow(page)).toBe(3);
+        const waiting = () => page.evaluate(async () => { const { State } = await import('/js/mls/state.js'); return State.projectionlessLineups.has(State.activeLeagueId); });
+        await expect.poll(waiting).toBe(true);
+        run.live.week3 = 'ok';
+        await at(page, KICK + 4 * HOUR);
+        await showTab(page, 'roster');
+        await showTab(page, 'setup');
+        await expect.poll(waiting).toBe(false);
+        await expectOptimal(page);
+    });
+
+    test('the switch waits for a swap half made, and for Sync All', async ({ page }) => {
+        const run = await duringLastGame(page);
+        await over(page, run);
+        const before = run.seen.state;
+        await page.locator('#lineupTab .lineup-slot').first().click({ position: { x: 2, y: 2 } });
+        await page.waitForTimeout(600);
+        expect(run.seen.state).toBe(before); // a tap on a lineup row isn't the moment
+        await page.evaluate(async () => { const { State } = await import('/js/mls/state.js'); State.swapSourceId = State.manualStartersMap[State.activeLeagueId].find(s => s.player).player.id; });
+        await tap(page);
+        await expect.poll(() => run.seen.state).toBe(before + 1);
+        await page.waitForTimeout(300);
+        expect(await weekNow(page)).toBe(2);
+        await page.evaluate(async () => {
+            (await import('/js/mls/state.js')).State.swapSourceId = null;
+            (await import('/js/shared/ui/toast.js')).setToastsSuppressed(true);
+        });
+        await tap(page);
+        await page.waitForTimeout(800);
+        expect(await weekNow(page)).toBe(2);
+        await page.evaluate(async () => (await import('/js/shared/ui/toast.js')).setToastsSuppressed(false));
+        await expect.poll(() => weekNow(page)).toBe(3);
+        await expect(page.locator('.mds-toast')).toContainText('Week 2 is over.');
+    });
+
+    test('the Simulator finds the week has moved: last week\'s lineup is rebuilt before it runs', async ({ page }) => {
+        const run = await duringLastGame(page);
+        await spoil(page);
+        const spoiled = await starters(page);
+        await over(page, run);
+        await page.evaluate(async () => { await (await import('/js/mls/sim/matchup.js')).runMatchupSim(); });
+        expect(await weekNow(page)).toBe(3);
+        expect(await starters(page)).not.toEqual(spoiled);
+        await expectOptimal(page);
+    });
+
+    test('the scores failed while the game was on: the next tap asks for them again', async ({ page }) => {
+        const run = await duringLastGame(page);
+        await over(page, run);
+        await page.evaluate(async () => { (await import('/js/mls/state.js')).State.gameTimesFetchedForWeek = null; });
+        await tap(page);
+        await expect.poll(() => weekNow(page)).toBe(3);
+    });
 });

@@ -2874,7 +2874,13 @@ Reading for week 15 (2026-12-21): to be added after tonight's game.
 - `#lineupWeekLabel` in the Lineup tab's heading, always shown once the week is known (wraps to two lines at 320px).
 - Q2c: key the shared projections on `State.currentNflWeek`; nothing else to follow.
 
-**Tests:** seven in `mls-week-watch.spec.mjs` ("Monday night, the page still open"); the first four were run on main and
+**Code review (ten findings, all fixed).** A lineup is also rebuilt when the Dashboard opens after a switch made on another
+tab, and by the Simulator and Auto-Find (`ensureLineupForThisWeek`), which read the saved one. An answer with no numbers
+counts as not loaded (`lineupProjectionsLoaded`) and is asked for again. The Simulator's own week read goes through the
+switch. The switch waits for a half-made swap, Sync All and Optimize All, and isn't set off by a tap on a lineup row.
+Saved kickoffs of another week go before the rebuild. Nothing shows in week 0. Failed scores are asked for again on a tap.
+
+**Tests:** twelve in `mls-week-watch.spec.mjs` ("Monday night, the page still open"); the first four were run on main and
 failed there.
 
 **Screenshots for CI to re-take:** `desktop/mls-league-lineup.png`, `phone/mls-league-lineup.png` (the week in the

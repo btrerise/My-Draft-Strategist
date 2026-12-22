@@ -113,6 +113,8 @@ test.describe('Lineup Strategist: who should I drop?', () => {
         await seedMls(page);
         // Weekly only, without Chase: before S54 he was "unranked", the weakest WR, and Auto-Find's drop.
         await uploadWeekly(page, WEEKLY_NO_CHASE, N - 1);
+        // The lineup is rebuilt for the new week, which asks for its projections (F50); there's no fixture for week 6.
+        await page.route(/projections\/nfl\/regular\/2026\/6$/, r => r.fulfill({ json: {} }));
         await page.evaluate(async () => { (await import('/js/mls/state.js')).State.currentNflWeek = 6; });
         await showTab(page, 'roster');
         await expect(page.locator('#rosterList .mls-drop-badge')).toHaveCount(3);

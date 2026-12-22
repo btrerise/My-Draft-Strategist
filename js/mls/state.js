@@ -284,7 +284,7 @@ export function applyLineupSettingsToUI() {
 
     // `answer`: a state answer the caller already has (weekWatch.js, F24), so Sleeper isn't asked twice.
     export function refreshCurrentNflWeek(answer = null) {
-        (answer && typeof answer.week === 'number' ? Promise.resolve(answer) : getNflState())
+        return (answer && typeof answer.week === 'number' ? Promise.resolve(answer) : getNflState())
             .then(data => {
                 if (data && typeof data.week === 'number') {
                     State.currentNflWeek = data.week;
@@ -292,7 +292,9 @@ export function applyLineupSettingsToUI() {
                     State.currentNflSeason = data.league_season || data.season || null;
                     // Last week's kickoffs and results would hold everyone in place when lineups are rebuilt for the new
                     // week (F50); this week's come from refreshGameTimes below.
-                    if (State.gameTimesFetchedForWeek != null && State.gameTimesFetchedForWeek !== State.currentNflWeek) {
+                    // (Saved ones from the last visit too, F29.)
+                    const oldSaved = State.savedKickoffsWeek != null && State.savedKickoffsWeek !== State.currentNflWeek;
+                    if (oldSaved || (State.gameTimesFetchedForWeek != null && State.gameTimesFetchedForWeek !== State.currentNflWeek)) {
                         State.gameTimesByTeam = {};
                         State.gamesByTeam = {};
                     }
@@ -315,9 +317,8 @@ export function applyLineupSettingsToUI() {
                     // Dashboard draws, so Best available's Free agent / Waivers chips are usually there with its first
                     // lines (with 20 leagues they arrived 1 to 3 s after them). Cached for the visit; errors stay quiet.
                     recentDropsFor(State.leagues, State.currentNflWeek);
-                    // Kickoff times saved for another week (F29) are dropped: this week's come from Sleeper's scores below.
-                    if (State.savedKickoffsWeek != null && State.savedKickoffsWeek !== State.currentNflWeek) {
-                        State.gameTimesByTeam = {};
+                    // Kickoff times saved for another week were dropped above: the cards drawn from them are drawn again.
+                    if (oldSaved) {
                         State.savedKickoffsWeek = null;
                         if (activeTab && activeTab.id === 'setupTab') renderLeagueCards();
                     }

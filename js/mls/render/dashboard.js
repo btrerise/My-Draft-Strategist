@@ -11,7 +11,7 @@ import { askAboutRenewals } from '../leagues/renewalPrompt.js';
 import { formatNameList, hydrateRankingsForLeague, processSleeperData, refreshLeagueDropdown, renderLeagueManager, switchActiveLeague } from '../leagues/sync.js';
 import { loadRosterTab } from './roster.js';
 import { KEYS } from '../../shared/storage/keys.js';
-import { setToastsSuppressed, showToast } from '../../shared/ui/toast.js';
+import { setToastsSuppressed, showToast, toastsAreSuppressed } from '../../shared/ui/toast.js';
 import { lineupFromAnotherWeek, optimizeLineup } from './lineup.js';
 import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, projectionsMissing, sleeperChangesHTML } from '../lineup/gameInfo.js';
 import { crunchDismissHTML, crunchFoldHTML } from '../lineup/byeCrunch.js';
@@ -412,14 +412,21 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
         }, 50);
     };
 
-// The week just became known or moved, with the Dashboard showing: if a saved lineup is for another week, the cards are
-// drawn again (which rebuilds it, below) once this week's projections and kickoffs have answered.
+// Lineups for another week, or optimized before this week's projections were in (improvements F50): rebuilt by the
+// Dashboard once this week's kickoffs and projections are in (or, for the week, the projections known missing).
+const weekReady = () => State.gameTimesFetchedForWeek === State.currentNflWeek && (lineupProjectionsLoaded() || projectionsMissing());
+const lineupOutOfDate = (l) => !isBestBallLeague(l) && (lineupFromAnotherWeek(l)
+    || (State.projectionlessLineups.has(l.leagueId) && !!State.manualStartersMap[l.leagueId]));
+// Loads what they're waiting for, then draws the cards again, which rebuilds them (below).
+let newWeekRedraw = null;
 export function redrawForNewWeek() {
-    if (!(State.leagues || []).some(l => !isBestBallLeague(l) && lineupFromAnotherWeek(l))) return;
-    Promise.all([ensureLineupProjections(), refreshGameTimes()]).then(() => {
-        if (document.getElementById('setupTab')?.classList.contains('active')) renderLeagueManager();
+    if (newWeekRedraw || State.currentNflWeek == null || !(State.leagues || []).some(lineupOutOfDate)) return;
+    newWeekRedraw = Promise.all([ensureLineupProjections(), refreshGameTimes()]).finally(() => { newWeekRedraw = null; }).then(() => {
+        const dashboard = document.getElementById('setupTab');
+        if (dashboard && dashboard.classList.contains('active') && weekReady() && (State.leagues || []).some(lineupReadyToRebuild)) renderLeagueManager();
     });
 }
+const lineupReadyToRebuild = (l) => !isBestBallLeague(l) && weekReady() && (lineupFromAnotherWeek(l) || (lineupProjectionsLoaded() && lineupOutOfDate(l)));
 
 // Leagues whose saved lineup was built before a kickoff that now pins someone where it didn't put him
 // (lineupBuiltBeforeKickoff, lineup/gameInfo.js; improvements F7), re-optimized so each card's Sleeper changes name the
@@ -428,12 +435,10 @@ export function redrawForNewWeek() {
 // toast), locks and auto-lock overrides kept, the active league included. The active league and its rankings are
 // restored without switchActiveLeague, which would redraw the Dashboard from inside its own render.
 export function reoptimizeKickedOffLeagues() {
-    // And lineups saved for another week (improvements F50), once this week's kickoffs and projections are in or known missing.
-    const weekReady = State.gameTimesFetchedForWeek === State.currentNflWeek && (lineupProjectionsLoaded() || projectionsMissing());
-    const leagues = (State.leagues || []).filter(l => lineupBuiltBeforeKickoff(l)
-        || (weekReady && !isBestBallLeague(l) && lineupFromAnotherWeek(l)));
-    if (leagues.length === 0) return;
+    const leagues = (State.leagues || []).filter(l => lineupBuiltBeforeKickoff(l) || lineupReadyToRebuild(l));
+    if (leagues.length === 0) { redrawForNewWeek(); return; }
     const originalActiveId = State.activeLeagueId;
+    const wereSuppressed = toastsAreSuppressed(); // Sync All or Optimize All may be running
     setToastsSuppressed(true);
     try {
         leagues.forEach(l => {
@@ -446,7 +451,7 @@ export function reoptimizeKickedOffLeagues() {
     } catch (err) {
         console.warn('Re-optimizing after a kickoff did not finish; the cards still leave out locked players.', err);
     } finally {
-        setToastsSuppressed(false);
+        setToastsSuppressed(wereSuppressed);
         State.activeLeagueId = originalActiveId;
         hydrateRankingsForLeague((State.leagues || []).find(x => x.leagueId === originalActiveId));
     }
@@ -460,6 +465,7 @@ export function reoptimizeProjectionlessLeagues() {
     const originalActiveId = State.activeLeagueId;
     const leagues = (State.leagues || []).filter(l => l.leagueId !== originalActiveId && State.projectionlessLineups.has(l.leagueId));
     if (leagues.length === 0) return;
+    const wereSuppressed = toastsAreSuppressed();
     setToastsSuppressed(true);
     try {
         leagues.forEach(l => {
@@ -474,7 +480,7 @@ export function reoptimizeProjectionlessLeagues() {
     } catch (err) {
         console.warn('Re-optimizing with projections did not finish; Optimize All redoes every league.', err);
     } finally {
-        setToastsSuppressed(false);
+        setToastsSuppressed(wereSuppressed);
         if (State.leagues.some(x => x.leagueId === originalActiveId)) switchActiveLeague(originalActiveId);
     }
 }

@@ -4,7 +4,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { seasonSetFor } from '../rankings/season.js';
 import { SLOT_POSITIONS, slotDisplayName, tierTag } from '../constants.js';
 import { getByeWeek } from '../../shared/data/byes.js';
-import { pushLineupUndoSnapshot, State, undoLineupChange } from '../state.js';
+import { pushLineupUndoSnapshot, refreshGameTimes, State, undoLineupChange } from '../state.js';
 import { isUnavailableThisWeek, rankingIndex, renderHTMLInto, getActiveLeague } from '../helpers.js';
 import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots.js';
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
@@ -12,7 +12,7 @@ import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
 import { lineupPointsHTML, maybeAutoSubTip } from '../week/thisWeek.js';
 import { renderPastLineup } from '../week/pastLineup.js';
-import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, projectionsMissing, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
+import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, projectionsMissing, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, ensureLineupProjections, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
 import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
 import { DONT_START_PATH, leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeperLineupBadgeMarkup } from '../badges.js';
@@ -170,6 +170,13 @@ import { refreshThisWeek } from '../main.js';
         const week = locksWeekStamp(State.currentNflSeason, State.currentNflWeek);
         return !!(league && week && State.manualStartersMap[league.leagueId] && !(saved && saved.endsWith(`#${week}`)));
     };
+    // For the tools that read the saved lineup without showing it (the Simulator, Auto-Find): the active league's, rebuilt
+    // first if it's for another week.
+    export async function ensureLineupForThisWeek() {
+        if (!lineupFromAnotherWeek(getActiveLeague())) return;
+        await Promise.all([ensureLineupProjections(), refreshGameTimes()]);
+        if (lineupFromAnotherWeek(getActiveLeague())) optimizeLineup(false);
+    }
     const countIn = (map) => Object.values(map || {}).reduce((n, ids) => n + (ids || []).length, 0);
     const lockCount = () => countIn(State.lockedPlayersMap);
     const dontStartCount = () => countIn(State.dontStartMap);
@@ -821,7 +828,7 @@ import { refreshThisWeek } from '../main.js';
 
         // The week this lineup is for: on recap days the matchup strip above still shows the week that ended (F50).
         const weekEl = document.getElementById('lineupWeekLabel');
-        if (weekEl) weekEl.textContent = State.currentNflWeek != null ? ` \u00b7 Week ${State.currentNflWeek}` : '';
+        if (weekEl) weekEl.textContent = State.currentNflWeek >= 1 ? ` \u00b7 Week ${State.currentNflWeek}` : '';
 
         let html = "";
         // A dynasty league with an In-Season set and no Weekly set (improvements S23, round 6): the ranks below are
