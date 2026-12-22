@@ -89,6 +89,14 @@ test('the same week, with your final scores: your next round, a place game, or o
     assert.equal(at(5, 17, { ...two, results: { 15: score(9, 90, 100), 16: score(9, 120, 100) } }).roundName, 'Semifinal');
 });
 
+test('seven playoff teams, before Sleeper names round 1\'s winners: a loser still has a game, not Season over (F54)', () => {
+    const winners = [{ m: 1, r: 1, t1: 7, t2: 4 }, { m: 2, r: 1, t1: 3, t2: 6 }, { m: 3, r: 1, t1: 10, t2: 9 }, { m: 4, r: 2, t1: 11, t2: null },
+        { m: 5, r: 2, t1: null, t2: null }, { m: 6, r: 2, t1: null, t2: null }, { m: 7, p: 1, r: 3, t1_from: { w: 4 }, t2_from: { w: 5 } },
+        { m: 8, p: 3, r: 3, t1_from: { l: 4 }, t2_from: { l: 5 } }, { m: 9, p: 5, r: 3, t1_from: { l: 1 }, t2_from: { w: 6 } }].map(g => ({ w: null, l: null, ...g }));
+    const s = playoffStatus({ start: 15, winners, losers: [], rosterId: 3, week: 16, results: { 15: { mine: 101.6, theirs: 140.6, opponent: 6 } } });
+    assert.deepEqual([s.kind, s.place], ['place', 5]);
+});
+
 test('labels and groups', () => {
     assert.equal(playoffLabel(at(5, 15)), 'Quarterfinal');
     assert.equal(playoffLabel(at(9, 16)), 'For 5th');

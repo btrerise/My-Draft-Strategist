@@ -7,6 +7,7 @@
 import { getSleeperLeague, getSleeperLosersBracket, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { playoffStatus } from './playoffStatus.js';
 import { undecidedGame } from './playoffPicture.js';
+import { roundWeeks } from './seasonRecap.js';
 
 export const BRACKET_FRESH_MS = 10 * 60 * 1000;
 // Sent on document when a league's brackets change, so the Dashboard's cards (render/leagueCards.js) redraw.
@@ -85,10 +86,12 @@ export function undecidedWeeks(l, week) {
     const u = undecidedGame({ settings: { playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, winners: b.winners, rosterId: l.rosterId });
     return u && u.weeks.every(w => w < week) ? u.weeks : [];
 }
-// In its playoffs in `week`, and you're not in its winners' bracket: no title to win there, whatever the chip (F54).
+// In its playoffs in `week` (not after them, when no league has a chip), and you're not in its winners' bracket: no title to win there, whatever the chip (F54).
 export function missedPlayoffs(l, week) {
     const b = brackets.get(l.leagueId);
     if (!b || !Array.isArray(b.winners) || !b.winners.length || !(l.playoffStart > 0) || !(week >= l.playoffStart) || l.rosterId == null) return false;
+    const rounds = Math.max(0, ...b.winners.map(g => (g && Number(g.r)) || 0));
+    if (week > Math.max(...roundWeeks({ playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, rounds, rounds))) return false;
     return !b.winners.some(g => g && (g.t1 === l.rosterId || g.t2 === l.rosterId));
 }
 // Redraws the Dashboard's cards when a league's status in `week` changed since the last call (the scores came in).

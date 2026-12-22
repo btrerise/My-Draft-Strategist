@@ -56,9 +56,15 @@ function afterLoss(games, game, { inLosersGame = false } = {}) {
     const linked = next.find(g => [g.t1_from, g.t2_from].some(f => f && f.l === game.m));
     if (linked) return { place: isPlace(linked) ? linked.p : placeAhead(games, linked) };
     if (inLosersGame) return null;
+    // More games next round than the title run needs: losers' games Sleeper hasn't marked or linked yet (seven playoff teams,
+    // F54). Their winners' place is the one linked to them; the loser who skips the round plays for the same place.
+    const titleRound = Math.max(...games.filter(g => !isPlace(g)).map(g => g.r));
+    const unmarked = next.filter(g => !isPlace(g));
+    if (game.r < titleRound && unmarked.length > 2 ** (titleRound - next[0].r)) {
+        return { place: unmarked.map(g => placeAhead(games, g)).find(p => p != null) ?? null };
+    }
     const bare = next.filter(g => isPlace(g) && !g.t1_from && !g.t2_from);
-    const titleRounds = Math.max(...games.filter(g => !isPlace(g)).map(g => g.r));
-    if (game.r === titleRounds - 1) { const third = bare.find(g => g.p === 3); return third ? { place: 3 } : null; }
+    if (game.r === titleRound - 1) { const third = bare.find(g => g.p === 3); return third ? { place: 3 } : null; }
     const losers = games.filter(g => !isPlace(g) && g.r === game.r).length;
     return bare.length === 1 && losers === 2 ? { place: bare[0].p } : null;
 }
