@@ -3006,5 +3006,7 @@ leave the Content-Security-Policy for its own card, report-only first.
 **Checked on a deployed preview** (curl): every page, script, image and 404 sends the headers, caching is unchanged, `_headers`
 itself is a 404, and the three pages load. That preview was built before X-Frame-Options was added.
 
+**/code-review:** no findings; `REVIEW.md`'s list was checked by hand, since the reviewer ran without it.
+
 **Left over:** `curl -I https://mydraftstrategist.com/` after the merge, to see X-Frame-Options live. The
 Content-Security-Policy card (to allow: Sleeper, cdnjs, jsDelivr, Umami, Formspree, Google Sheets, the inline scripts).
