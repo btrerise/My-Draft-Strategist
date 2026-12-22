@@ -2,7 +2,7 @@
 # check-precache, the unit tests, and Playwright (smoke, feature specs, screenshots).
 #
 # Layout (improvements W6, owner's choices 2026-12-12): `changes` decides docs-only; `playwright` runs the specs in
-# 4 parallel shards (shard 1 also runs check-precache and the unit tests); `check` waits for both and is the one
+# 4 parallel shards (shard 1 also runs check-precache, the unit tests and, when served files changed, check-cache-name); `check` waits for both and is the one
 # required status on main, so branch protection names only `check`. Was one ~31-minute job.
 # compare-css and pxdiff stay opt-in and don't run here. The tests stub every outside
 # request, so no secrets are needed.
@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.changes.outputs.docs_only }}
+      served: ${{ steps.changes.outputs.served }}
     steps:
       # Depth 2: on a pull request this checks out GitHub's merge commit and its two parents, so the
       # first parent (main's tip) against the merge commit is exactly what the pull request changes.
@@ -44,18 +45,25 @@ jobs:
       # (always the full suite, owner's choice), or anything this step can't tell runs everything.
       # Renames and deletions count by both paths (--no-renames), so moving an app file into docs/ still
       # runs the suite. A quoted path (unusual characters) matches nothing and runs the suite too.
+      #
+      # `served` (improvements W11): some changed file is one browsers get from the site, so CACHE_NAME has to go up
+      # (scripts/check-cache-name.mjs, in shard 1). That's anything but docs, tests/, scripts/, functions/ (server
+      # code) and dotfiles. False on a push to main, which has nothing to compare with; true if this step can't tell.
       - id: changes
         name: Docs-only pull request?
         env:
           EVENT: ${{ github.event_name }}
         run: |
           docs_only=false
+          served=false
           files=""
           if [ "$EVENT" != pull_request ]; then
             reason="a $EVENT, not a pull request: pushes to main always run the full suite"
           elif ! git rev-parse -q --verify HEAD^2 >/dev/null; then
+            served=true
             reason="couldn't find the pull request's merge commit, so can't tell what changed"
           elif ! files=$(git diff --name-only --no-renames HEAD^1 HEAD); then
+            served=true
             reason="git diff failed, so can't tell what changed"
           elif [ -z "$files" ]; then
             reason="git diff listed no changed files"
@@ -65,7 +73,8 @@ jobs:
               case "$f" in
                 tests/*|scripts/*|.github/*) others="$others$f"$'\n' ;;
                 docs/*|*.md) ;;
-                *) others="$others$f"$'\n' ;;
+                functions/*|.*) others="$others$f"$'\n' ;;
+                *) others="$others$f"$'\n'; served=true ;;
               esac
             done <<< "$files"
             if [ -z "$others" ]; then
@@ -76,6 +85,7 @@ jobs:
             fi
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "served=$served" >> "$GITHUB_OUTPUT"
           if [ "$docs_only" = true ]; then
             title="Docs-only pull request: npm, Playwright and the checks are skipped"
           else
@@ -134,6 +144,13 @@ jobs:
       - name: check-precache and unit tests
         if: ${{ !cancelled() && matrix.shard == 1 }}
         run: node ../scripts/check-precache.mjs && node --test --test-reporter=dot
+
+      # Main as it is now, not as it was when this run was created, so a re-run sees what merged since.
+      - name: CACHE_NAME is above main's
+        if: ${{ !cancelled() && matrix.shard == 1 && needs.changes.outputs.served == 'true' }}
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          node ../scripts/check-cache-name.mjs
 
       # Playwright splits the tests evenly by count (fullyParallel); screenshots run in whichever shard holds them.
       - name: Playwright, shard ${{ matrix.shard }} of 4

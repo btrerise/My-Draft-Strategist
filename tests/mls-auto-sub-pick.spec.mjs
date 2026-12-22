@@ -26,6 +26,13 @@ const scoreboard = () => ({
 });
 const json = (body) => (route) => route.fulfill({ contentType: 'application/json', body });
 
+const rostersUrl = new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/rosters$`);
+const matchupsUrl = new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`);
+// Sleeper after you swap Lamb (FLEX) out for St. Brown.
+const SWAPPED = JSON.parse(fixture('league2-matchups-inactive.json'))[0].starters.map(id => (id === '6786' ? '7547' : id));
+const rosters = (mine) => JSON.stringify(JSON.parse(fixture('league-rosters.json')).map(r => (r.roster_id === 1 ? { ...r, ...mine } : r)));
+const later = (seconds) => new Date(SUNDAY.getTime() + seconds * 1000);
+
 async function setup(page) {
     await page.clock.setFixedTime(SUNDAY);
     const state = await openApp(page, '/lineup/', {
@@ -186,5 +193,54 @@ test.describe('Auto-subs you name', () => {
         await expect(slot(page, 'Jefferson').locator('[data-action="openStatSheet"]')).toHaveCount(0);
         await expect(toast(page)).toHaveCount(0);
         await expectClean(page, state);
+    });
+
+    // Improvements F48 (the owner's Apex, 2026-12-20: Brenton Strange, on his bench in the app, not offered for T.J.
+    // Hockenson): the list went only by Sleeper's lineup as last loaded, where he was still starting.
+    test('a player this lineup benches is offered while Sleeper still starts him, until his game starts; no request', async ({ page }) => {
+        const state = await setup(page);
+        await lineupOf(page, 'Second Fixture League');
+        await page.waitForLoadState('networkidle');
+        const app = await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            const id = State.activeLeagueId;
+            // Lamb: a Sleeper starter, on the bench here, his game (DAL) tonight.
+            State.gameTimesByTeam.DAL = '2026-09-21T00:20:00Z';
+            const lineup = State.manualStartersMap[id].find(s => s.player && s.player.id === '6786');
+            if (lineup) { State.manualBenchMap[id].push(lineup.player); lineup.player = null; }
+            return State.manualBenchMap[id].map(p => p.id);
+        });
+        expect(app).toContain('6786');
+        const asked = [];
+        page.on('request', r => { if (/\/(matchups|rosters)/.test(r.url())) asked.push(r.url()); });
+        const open = () => slot(page, 'Jefferson').locator('[data-action="openStatSheet"]').click();
+        await open();
+        await expect(sheet(page).locator('.mls-autosub-name')).toHaveText(['None', 'CeeDee Lamb', 'Puka Nacua', 'Amon-Ra St. Brown', 'A.J. Brown', 'Garrett Wilson']);
+        // The Scoreboard can't count him while Sleeper starts him, and the sheet says so.
+        await choice(page, 'Lamb').locator('input').check();
+        await expect(sheet(page).locator('.mls-autosub-status')).toHaveText("Not counted yet: when the app last checked Sleeper, CeeDee Lamb was still in your lineup there. He counts once he's on your bench and Justin Jefferson is out.");
+        await choice(page, 'None').locator('input').check();
+        await page.keyboard.press('Escape');
+        await expect(sheet(page)).toHaveCount(0);
+        // Sleeper had him starting once his game was on: locked in, so not a sub.
+        await page.evaluate(async () => { (await import('/js/mls/state.js')).State.gameTimesByTeam.DAL = '2026-09-20T17:00:00Z'; });
+        await open();
+        await expect(sheet(page).locator('.mls-autosub-name')).toHaveText(['None', 'Puka Nacua', 'Amon-Ra St. Brown', 'A.J. Brown', 'Garrett Wilson']);
+        expect(asked).toEqual([]);
+        await expectClean(page, state);
+    });
+
+    test('a sync newer than the loaded matchup decides who starts', async ({ page }) => {
+        await setup(page);
+        await lineupOf(page, 'Second Fixture League');
+        await page.waitForLoadState('networkidle');
+        // You put St. Brown in for Lamb on Sleeper, then sync; the matchup in memory is still from before.
+        await page.route(rostersUrl, json(rosters({ starters: SWAPPED })));
+        await page.route(matchupsUrl, route => route.abort());
+        await page.clock.setFixedTime(later(60));
+        await page.evaluate(async () => { await (await import('/js/mls/leagues/sync.js')).syncActiveLeague(); });
+        await expect.poll(() => page.evaluate(async () => (await import('/js/mls/helpers.js')).getActiveLeague().sleeperStarters.includes('7547'))).toBe(true);
+        await slot(page, 'Jefferson').locator('[data-action="openStatSheet"]').click();
+        await expect(sheet(page).locator('.mls-autosub-name')).toHaveText(['None', 'CeeDee Lamb', 'Puka Nacua', 'A.J. Brown', 'Garrett Wilson']);
     });
 });

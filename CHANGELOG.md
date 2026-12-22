@@ -260,6 +260,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Auto-sub choices no longer miss bench players.** A player on your bench here could be missing from a starter's
+  auto-sub list when the app still had him starting in Sleeper. He's now listed, unless his game had already begun.
+- **Far fewer requests to Sleeper in playoff weeks.** With many leagues in their playoffs, the Dashboard asked Sleeper for
+  the same playoff brackets over and over while the first answers were still on their way: thousands of requests in half
+  a minute with 19 leagues, which slowed everything else loading. Each league's brackets are now asked for once.
 - **After Monday night, an open page moves on to next week.** If you kept Lineup Strategist open through the week's
   last game, Optimize and Best Available went on using the finished week's projections until a reload. Now, once every
   game is Final and Sleeper has moved to the next week, your next tap switches the page and a message says so. The
