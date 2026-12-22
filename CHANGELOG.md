@@ -262,6 +262,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **Auto-sub choices no longer miss bench players.** A player on your bench here could be missing from a starter's
   auto-sub list when the app still had him starting in Sleeper. He's now listed, unless his game had already begun.
+- **Far fewer requests to Sleeper in playoff weeks.** With many leagues in their playoffs, the Dashboard asked Sleeper for
+  the same playoff brackets over and over while the first answers were still on their way: thousands of requests in half
+  a minute with 19 leagues, which slowed everything else loading. Each league's brackets are now asked for once.
 - **With nobody ranked at a position, the higher projection starts.** When your rankings left out every player you
   have at QB, RB, WR, TE, K or DEF (a Weekly set that stops short, say), the optimizer started whoever came first on
   your roster, even a backup projected for half the points. It now starts the one Sleeper projects higher, as FLEX
