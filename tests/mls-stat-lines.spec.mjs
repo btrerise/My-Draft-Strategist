@@ -85,10 +85,9 @@ test.describe('Players\' stat lines', () => {
         const { state } = await setup(page, { week1: { 4866: { rec: 5, rec_tgt: 8, rec_yd: 71, pts_half_ppr: 9.6, pts_ppr: 10.6, pts_std: 8.6 } } });
         await showTab(page, 'lineup');
         const slot = (name) => page.locator('#lineupTab .lineup-slot').filter({ hasText: name }).first();
-        // No line on the row itself; the points are a button, and only for a player with a line.
+        // No line on the row itself; the points are a button.
         await expect(slot('Chase').locator('[data-action="openStatSheet"]')).toBeVisible();
         await expect(page.locator('#lineupTab .mls-stat-line')).toHaveCount(0);
-        await expect(slot('Jefferson').locator('[data-action="openStatSheet"]')).toHaveCount(0);
         await slot('Chase').locator('[data-action="openStatSheet"]').click();
         const sheet = page.locator('.mls-statsheet');
         await expect(sheet).toBeVisible();
@@ -132,16 +131,129 @@ test.describe('Players\' stat lines', () => {
         await expectClean(page, state);
     });
 
-    test('the stat sheet when he did not play the earlier week: this week only, no empty heading', async ({ page }) => {
+    test('the stat sheet when he did not play the earlier week: a short line says so', async ({ page }) => {
         const { state } = await setup(page, { week1: { 4866: { gp: 0 } } });
         await showTab(page, 'lineup');
         await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Chase' }).first().locator('[data-action="openStatSheet"]').click();
         await expect(page.locator('.mls-statsheet .mls-statsheet-now')).toContainText('7 rec');
-        await page.waitForTimeout(300);
+        await expect(page.locator('.mls-statsheet [data-earlier]')).toContainText('No earlier games this season.');
         await expect(page.locator('.mls-statsheet .mls-sg')).toHaveCount(0);
         await expect(page.locator('.mls-statsheet-games')).toBeHidden();
         await expect(page.locator('.toast, .mls-toast')).toHaveCount(0);
         await expectClean(page, state);
+    });
+
+    // Improvements F47 (the owner, 2026-12-20: "Not every player's Projection is tappable to see previous weeks").
+    test('before his game, his projection opens the sheet: when he kicks off, his projection and his earlier games', async ({ page }) => {
+        const { state } = await setup(page, { week1: { 6794: { rec: 8, rec_tgt: 11, rec_yd: 102 }, 4866: { rec: 5, rec_tgt: 8, rec_yd: 71 } } });
+        await showTab(page, 'lineup');
+        await page.waitForLoadState('networkidle');
+        const asked = [];
+        page.on('request', r => { if (/\/matchups\/1$/.test(r.url())) asked.push(r.url()); });
+        const row = (name) => page.locator('#lineupTab .lineup-slot').filter({ hasText: name }).first();
+        const projected = await row('Jefferson').locator('.mls-pts-main').textContent();
+        await row('Jefferson').locator('[data-action="openStatSheet"]').click();
+        const sheet = page.locator('.mls-statsheet');
+        await expect(sheet.locator('.mls-statsheet-lines')).toHaveText(/^Kicks off \w+ at \d+:\d\d [AP]M, at CHI\.$/);
+        await expect(sheet.locator('.mls-statsheet-pts')).toHaveText(`${projected}proj`);
+        // Nothing to refresh yet, and nothing to date.
+        await expect(sheet.locator('[data-refresh], .mls-statsheet-asof')).toHaveCount(0);
+        await expect(sheet.locator('.mls-sg')).toContainText(['8 rec, 102 yds (11 tgt)']);
+        await page.keyboard.press('Escape');
+        await expect(sheet).toHaveCount(0);
+        // The next player's sheet reads his points from the same matchups.
+        await row('Chase').locator('[data-action="openStatSheet"]').click();
+        await expect(sheet.locator('.mls-sg')).toHaveCount(1);
+        expect(asked.length).toBeLessThanOrEqual(1);
+        await expectClean(page, state);
+    });
+
+    test('on a phone his name opens one sheet: his stats, then the lock and his badges; his points open the same one', async ({ page }) => {
+        test.skip(test.info().project.name !== 'phone', 'the name is a button on phone rows only');
+        const { state } = await setup(page, { week1: { 6794: { rec: 8, rec_tgt: 11, rec_yd: 102 } } });
+        await showTab(page, 'lineup');
+        await page.waitForLoadState('networkidle');
+        const row = page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Jefferson' }).first();
+        const sheet = page.locator('.mls-details-sheet');
+        for (const open of [() => row.locator('.player-name-wrap').click({ force: true }), () => row.locator('.mls-pts-btn').click()]) {
+            await open();
+            await expect(sheet.locator('.mls-statsheet-lines')).toHaveText(/^Kicks off /);
+            await expect(sheet.locator('.mls-sg')).toContainText(['8 rec, 102 yds (11 tgt)']);
+            await expect(sheet.locator('.mls-details-head')).toHaveCount(1);
+            const [games, lock, badges] = await Promise.all(['.mls-statsheet-games', '.mls-details-lock >> nth=0', '.mls-details-list'].map(s => sheet.locator(s).boundingBox()));
+            expect(games.y).toBeLessThan(lock.y); // stats, lock, badges
+            expect(lock.y).toBeLessThan(badges.y);
+            await page.keyboard.press('Escape');
+            await expect(sheet).toHaveCount(0);
+        }
+        await expectClean(page, state);
+    });
+
+    test('every row opens: on a bye, with no team, and once his game is on without stats; not a typed-in player', async ({ page }) => {
+        const { state } = await setup(page, { week1: { 6794: { rec: 8, rec_yd: 102 } } });
+        await showTab(page, 'lineup');
+        await page.waitForLoadState('networkidle');
+        const rows = page.locator('#lineupTab .lineup-slot:not(.empty)');
+        await expect(rows.locator('[data-action="openStatSheet"]')).toHaveCount(await rows.count());
+        const btn = page.locator('#lineupTab [data-action="openStatSheet"][data-id="6794"]');
+        const sheet = page.locator('.mls-statsheet');
+        // change(fn body) runs on Jefferson's player object and the State, then the tab is drawn again.
+        const change = (body) => page.evaluate(async (code) => {
+            const { State } = await import('/js/mls/state.js');
+            const id = State.activeLeagueId;
+            const p = [...State.manualStartersMap[id].map(s => s.player), ...State.manualBenchMap[id]].find(x => x && x.name.includes('Jefferson'));
+            new Function('State', 'p', code)(State, p);
+            (await import('/js/mls/main.js')).renderLineupUI();
+        }, body);
+        const opens = async (text) => {
+            await btn.click();
+            await expect(sheet.locator('.mls-statsheet-lines')).toHaveText(text);
+            await expect(sheet.locator('.mls-sg')).toHaveCount(1);
+        };
+        const close = async () => { await page.keyboard.press('Escape'); await expect(sheet).toHaveCount(0); };
+
+        await page.evaluate(async () => { delete (await import('/js/mls/week/thisWeek.js')).weekStatsFor(2)['6794']; });
+        await change("p.team = 'FA'");
+        await opens("No game: he isn't on a team.");
+        await expect(sheet.locator('.mls-statsheet-pts')).toHaveCount(0);
+        await close();
+
+        // His game on, no box score yet: Refresh is there.
+        await change("p.team = 'MIN'; State.gamesByTeam.MIN.state = 'in'; State.gameTimesByTeam.MIN = '2026-09-20T17:00:00Z'");
+        await opens('No stats yet.');
+        await expect(sheet.locator('[data-refresh]')).toBeVisible();
+        await expect(sheet.locator('.mls-details-bye').first()).toContainText('Live');
+        await close();
+
+        // The scores didn't load, or still say it hasn't started: started, but not called Live (it may be over).
+        await change("State.gamesByTeam.MIN.state = null");
+        await opens('No stats yet.');
+        await expect(sheet.locator('.mls-details-bye').first()).toContainText('Started');
+        await expect(sheet).not.toContainText('so far');
+        await expect(sheet.locator('[data-refresh]')).toBeVisible();
+        await close();
+
+        // On a bye: the week moved to his.
+        const bye = await page.evaluate(async () => (await import('/js/shared/data/byes.js')).getByeWeek('MIN', 2026));
+        await change(`State.currentNflWeek = ${bye}; delete State.gamesByTeam.MIN; delete State.gameTimesByTeam.MIN`);
+        await expect(btn.locator('.mls-pts-sub')).toHaveText('bye');
+        await btn.click();
+        await expect(sheet.locator('.mls-statsheet-lines')).toHaveText('On bye this week.');
+        await close();
+
+        // A player typed into a manual league has no Sleeper id to look up.
+        await change("p.id = 'p_1'; State.currentNflWeek = 2");
+        await expect(page.locator('#lineupTab [data-action="openStatSheet"][data-id="p_1"]')).toHaveCount(0);
+        // The bye week has no projections fixture; nothing else may fail.
+        expect(state.errors.filter(e => !e.includes('weekly projections'))).toEqual([]);
+    });
+
+    test('an earlier week that does not load says so, not that he has no games', async ({ page }) => {
+        await setup(page, { week1: 'fail' });
+        await showTab(page, 'lineup');
+        await page.locator('#lineupTab [data-action="openStatSheet"][data-id="6794"]').click();
+        await expect(page.locator('.mls-statsheet [data-earlier]')).toContainText("Earlier games didn't load.");
+        await expect(page.locator('.toast, .mls-toast')).toHaveCount(0);
     });
 
     test('the week\'s stats fail to load: no lines, no toast, nothing in the console but a warning', async ({ page }) => {

@@ -55,8 +55,7 @@ import { rememberFairChange, setFairBasis, takeFairUndo } from './trade/fairSect
 import './render/rookies.js';
 import { loadRosterTab, setRosterPosFilter, setRosterSort } from './render/roster.js';
 import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
-import { openLineupDetails } from './render/lineupDetails.js';
-import { openStatSheet } from './week/statSheet.js';
+import { openLineupDetails, openPointsSheet } from './render/lineupDetails.js';
 import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, openLeagueLineup, optimizeAllLineups, redrawForNewWeek, renderSyncLogs, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
 import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert, setStarterAlertLead, toggleStaleRankingsAlert, toggleStarterAlerts } from './lineup/starterAlert.js';
 import { nextResult } from './leagues/manualRecord.js';
@@ -336,7 +335,7 @@ const clickActions = {
     overrideAutoLock() { overrideAutoLock(this.dataset.id); },
     toggleLock() { toggleLock(this.dataset.id); },
     openLineupDetails() { openLineupDetails(this); },
-    openStatSheet() { openStatSheet(this); },
+    openStatSheet() { openPointsSheet(this); },
     cancelSwap() { cancelSwap(); },
     initiateSwap() { initiateSwap(this.dataset.id); },
     swapInSuggested() { swapInSuggested(this.dataset.out, this.dataset.in); },
