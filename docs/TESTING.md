@@ -312,6 +312,10 @@ shot and S10 took four runs for 14.)
     Free plan) keeps that in the browser. `sw-html-for-asset.spec.mjs` is the one spec that runs with service workers
     allowed; `playwright.config.mjs` sets `PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS` so `context.route()` sees
     the service worker's own requests.
+- **Response headers** (`_headers` at the root, improvements W9): Cloudflare Pages adds these to every static file (not to
+  Pages Functions) and doesn't serve the file itself. Security headers only, no caching. `tests/serve.mjs` doesn't send
+  them, so after a change check a deployed preview with `curl -I`. A feature that needs the camera, microphone or location
+  has to be allowed there first, and so does showing one of our pages in a frame (`X-Frame-Options: DENY`).
 - **Script order:** every page loads `js/boot.js` first (a plain script), then `js/shared/globals.js`, then its
   entry module. Last comes `js/shared/analytics.js` (improvements A1), which adds Umami's visitor
   counter on mydraftstrategist.com only; the tests run on localhost, so it adds nothing there (`analytics.spec.mjs`

@@ -1,0 +1,7 @@
+# Response headers for every static file, read by Cloudflare Pages (docs/TESTING.md, Conventions; improvements W9).
+# Not here on purpose: caching (sw.js owns it). Pages Functions (functions/) don't get these.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
