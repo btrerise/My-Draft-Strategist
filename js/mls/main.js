@@ -136,6 +136,9 @@ const clickActions = {
     supportAskKofi() { supportAskKofi(); },
     navigateFromDrawer() { navigateFromDrawer(this.dataset.tab); },
     showTab() { showTab(this.dataset.tab); },
+    // The Lineup tab's matchup strip shows this week, so it opens the Scoreboard on this week, not on an earlier one you
+    // were going through (F36); the tab bar and Back keep that one.
+    openThisWeekScoreboard() { rememberScoreboardSpot(this); leaveScoreboardWeek(); showTab('scoreboard'); },
     sendTestStarterAlert() { sendTestStarterAlert(); }, // Advanced Settings, Starter Alerts (improvements N2)
     // The Guide's contents and its "Back to contents" links (improvements G1; js/shared/ui/guideToc.js).
     guideJump(e) { e.preventDefault(); goToGuideSection(this.dataset.guideTarget, { ring: e.detail === 0 }); }, // detail 0: the keyboard

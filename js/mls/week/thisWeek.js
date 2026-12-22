@@ -87,7 +87,7 @@ const TOOLTIP = `<span class="tt-lead">Your matchup in every Sleeper league this
 // --- What this card last loaded (in memory) ---
 // loads: per week, when it last loaded and which leagues' fetches failed then. chances: the swing matchups' win chances,
 // for chancesWeek only. chosen: the week picked with the Scoreboard's arrows (S28), null for this week; chosenDuring: the
-// NFL week it was picked in (weekKey).
+// Scoreboard's own week when it was picked (weekKey).
 const view = { loads: new Map(), loading: null, chances: new Map(), chancesWeek: null, chancesKey: '', allSwingsWeek: null, chosen: null, chosenDuring: null, lastBody: null,
     // S27: the win chances of the open matchups that aren't in Still in play (before kickoff, too early to call), for the
     // root-for board's weights only; and a row to focus after the next draw (Show all).
@@ -204,7 +204,8 @@ const otherWeek = (week) => {
 // week chosen with its arrows instead, when there is one. When the week isn't the app's current one, it reads its own
 // (otherWeeks) instead of the Lineup tab's. past: before the recap week, so final (S28). last: the latest week the
 // arrows reach.
-const weekKey = () => `${State.currentNflSeason}|${State.currentNflWeek}|${State.recapNflWeek}`;
+// The Scoreboard's own week: on Monday night Sleeper's `week` moves on before it does, which must not undo a step back.
+const weekKey = () => `${State.currentNflSeason}|${State.recapNflWeek ?? State.currentNflWeek}`;
 function weekCtx({ scoreboard = true } = {}) {
     const asked = typeof location !== 'undefined' ? weekFromSearch(location.search) : null;
     const season = State.currentNflSeason;

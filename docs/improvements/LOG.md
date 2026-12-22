@@ -3008,5 +3008,9 @@ it was on screen) and `applyTab`. `seasonView.js`: `host.shownWeek`. No storage 
 
 **Tests.** Three in `tests/mls-past-lineup.spec.mjs`, one in `mls-auto-sub-pick`, a step in `mls-season-recap`; each fix's failed first.
 
+**/code-review found** (both fixed, with tests): the Lineup tab's matchup strip, which shows this week, opened the
+Scoreboard on the earlier one (it has its own action now, `openThisWeekScoreboard`); and on Monday night Sleeper's week
+moving on undid a step back just made (the choice now ends when the Scoreboard's own week moves).
+
 **Screenshots to re-take at PR time.** The Guide's Scoreboard line is longer, so the `mls-league-guide-part*` shots may move;
 compare with main first.

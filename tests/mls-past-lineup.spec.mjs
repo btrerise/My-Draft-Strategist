@@ -143,6 +143,13 @@ test.describe('The Lineup tab for a past week', () => {
         await expect(page.locator('#lineupMatchupStrip')).toContainText('Week 2');
         await showTab(page, 'scoreboard');
         await expect(title).toHaveText('Week 1 Recap');
+        // The strip is this week's matchup, so it opens the Scoreboard on this week.
+        await showTab(page, 'lineup');
+        await page.locator('#lineupMatchupStrip').click();
+        await expect(page.locator('#scoreboardTab')).toHaveClass(/\bactive\b/);
+        await expect(title).toHaveText('Week 2 Recap');
+        await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
+        await expect(title).toHaveText('Week 1 Recap');
         // Any other tab ends it, also by way of the Lineup tab.
         await showTab(page, 'lineup');
         await showTab(page, 'roster');
@@ -166,13 +173,17 @@ test.describe('The Lineup tab for a past week', () => {
             routes: (p) => p.route(/sleeper\.app\/v1\/projections\/nfl\/regular\/2026\/[34]$/, json(fixture('projections-2026-2.json'))),
         });
         const title = page.locator('#thisWeekCard .mls-week-title');
-        const newWeek = (week) => page.evaluate(async (w) => {
+        const newWeek = (week, display = week) => page.evaluate(async ([w, d]) => {
             const s = await import('/js/mls/state.js');
-            await s.refreshCurrentNflWeek({ week: w, display_week: w, season: '2026', league_season: '2026' });
-        }, week);
+            await s.refreshCurrentNflWeek({ week: w, display_week: d, season: '2026', league_season: '2026' });
+        }, [week, display]);
         await showTab(page, 'scoreboard');
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
         await expect(title).toHaveText('Week 1 Recap');
+        // Monday night: Sleeper's week has moved, the Scoreboard's own hasn't yet. The step back stays.
+        await newWeek(3, 2);
+        await expect(title).toHaveText('Week 1 Recap');
+        await expect(page.locator('#thisWeekCard .mls-week-back')).toHaveText('Back to week 2');
         await showTab(page, 'lineup');
         await newWeek(3);
         await showTab(page, 'scoreboard');
@@ -191,12 +202,19 @@ test.describe('The Lineup tab for a past week', () => {
         await showTab(page, 'scoreboard');
         const tile = (week) => page.locator(`#thisWeekCard .mls-week-tile-btn[data-league-id="${FIXTURE_LEAGUE2_ID}"]${week ? `[data-week="${week}"]` : ':not([data-week])'}`);
         const topOf = async (loc) => Math.round((await loc.boundingBox()).y);
-        const goTo = (loc) => loc.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 150));
+        // Until it stays there: the Final Window's numbers can still fill in above it.
+        const goTo = async (loc) => {
+            await page.waitForLoadState('networkidle');
+            await expect(async () => {
+                await loc.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 150));
+                await page.waitForTimeout(300);
+                expect(await topOf(loc)).toBe(150);
+            }).toPass();
+        };
         // A past week, by the tab bar.
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
         await expect(tile(1)).toBeVisible();
         await goTo(tile(1));
-        await expect.poll(() => topOf(tile(1))).toBe(150);
         await tile(1).click();
         await expect(pastCard(page)).toBeVisible();
         await showTab(page, 'scoreboard');
@@ -205,7 +223,6 @@ test.describe('The Lineup tab for a past week', () => {
         await page.locator('#thisWeekCard .mls-week-back').click();
         await expect(tile()).toBeVisible();
         await goTo(tile());
-        await expect.poll(() => topOf(tile())).toBe(150);
         await tile().click();
         await expect(page.locator('#lineupTab')).toHaveClass(/\bactive\b/);
         await page.goBack();
