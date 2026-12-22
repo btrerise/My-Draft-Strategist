@@ -11,6 +11,9 @@ export const BRACKET_FRESH_MS = 10 * 60 * 1000;
 // Sent on document when a league's brackets change, so the Dashboard's cards (render/leagueCards.js) redraw.
 export const PLAYOFF_EVENT = 'mls:playoff-brackets';
 const brackets = new Map();   // leagueId -> { winners, losers, fetchedAt }
+// leagueId -> the request under way. The Dashboard asks for every league on each redraw, and each league's answer redraws
+// it: without this, 19 leagues sent thousands of repeat requests in half a minute (F51).
+const loading = new Map();
 const settingsAsked = new Map();
 
 // Before week EARLIEST no league is in its playoffs, so an old sync's league isn't asked about them yet.
@@ -35,10 +38,17 @@ export async function loadPlayoffBrackets(l, week, { force = false } = {}) {
         if (!(l.playoffStart > 0) || !(week >= l.playoffStart)) return;
         const had = brackets.get(l.leagueId);
         if (!force && had && Date.now() - had.fetchedAt < BRACKET_FRESH_MS) return;
-        const [winners, losers] = await Promise.all([getSleeperWinnersBracket(l.leagueId), getSleeperLosersBracket(l.leagueId).catch(() => [])]);
-        brackets.set(l.leagueId, { winners, losers, fetchedAt: Date.now() });
-        if (!had || JSON.stringify([had.winners, had.losers]) !== JSON.stringify([winners, losers])) changed();
+        // Asked for already and not answered yet: wait for that answer (F51).
+        if (!loading.has(l.leagueId)) loading.set(l.leagueId, fetchBrackets(l.leagueId).finally(() => loading.delete(l.leagueId)));
+        await loading.get(l.leagueId);
     } catch (e) { /* no status for this league */ }
+}
+
+async function fetchBrackets(leagueId) {
+    const had = brackets.get(leagueId);
+    const [winners, losers] = await Promise.all([getSleeperWinnersBracket(leagueId), getSleeperLosersBracket(leagueId).catch(() => [])]);
+    brackets.set(leagueId, { winners, losers, fetchedAt: Date.now() });
+    if (!had || JSON.stringify([had.winners, had.losers]) !== JSON.stringify([winners, losers])) changed();
 }
 
 // One event for any number of leagues loading together.
