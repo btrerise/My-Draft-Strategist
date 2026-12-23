@@ -182,6 +182,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W7 | LOG.md | W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
 - F40 | LOG.md | F40 — Say so when the browser's storage is full
 - U3b | LOG.md | U3b — Player card: his game log, last weeks' bars and season totals
+- U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 
 ## F23 — The flash when tapping things on phones
 
@@ -3616,3 +3617,26 @@ specs moved to the new parts. `playerSeasonFixture` (helpers) answers the endpoi
 **Left over: Target %** (Benton: "maybe eventually"). Sleeper has it: the same endpoint answers for `TEAM_CIN`, with the team's
 `rec_tgt` each week (week 15: 40, and Chase's 16 = 40%). It takes one more small request per card, kept per team and season, and
 for a traded player each week's own team.
+
+## U3c — Player card in Draft Strategist: last season, ADP and the T-Score
+
+Phase 3 of player-card.md. A tap on a name on the Tracker, Queue, Team tab, Board or Recap opens U3a's card: who he is, your
+rank and tier beside ADP and the T-Score, Pick, Taken and Queue (or Undo), then last season.
+
+**What changed**
+- `js/mds/playerCard.js` (the card) and `js/mds/cardFacts.js` (pure: which season, which scoring, the ADP gap, "3.04"). Names are
+  U3a's `playerNameHTML`; on the Board the tap area is the whole filled cell.
+- Last season is U3b's `getPlayerSeason` with no `through` (a finished season is kept for good) and its bars, all 18 weeks, scored
+  in the loaded ADP's format, PPR without one. At 18 columns `seasonBarsHTML` stands BYE and DNP on end: side by side they overlapped.
+- `renderBoard()` ends with `refreshOpenCard()`, so a pick Live Sync brings in shows on an open card. The page's shortcuts and tab
+  swipes wait while a sheet is open.
+- A value from your own file is labelled Market, not ADP, and isn't compared with your rank: it can be an auction price.
+- The slimmed player map keeps `college` (`PLAYER_FIELDS_VERSION` 3, so each browser downloads the map once more).
+- `ordinal`, `INJURY_STATUS` and `injuryWords` moved from `js/mls/playerCard.js` to the shared card.
+
+**Benton's decisions (2026-12-23), from mock-ups.** Draft info first, last season below it. Names open the card during a live draft
+too. A rookie shows the tag and his college (the tag alone was suggested).
+
+**Tests.** `tests/mds-player-card.spec.mjs`, `tests/unit/cardFacts.test.mjs`.
+
+**Left over.** The bye table starts at 2026, so a 2025 bye shows a dash instead of BYE. It matters until drafts look back at 2026.

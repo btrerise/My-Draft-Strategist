@@ -41,7 +41,12 @@ export function seasonBarsHTML(log, { count = 8, average = null } = {}) {
     const cols = shown.map((w, i) => {
         const mid = n(step * (i + 0.5));
         const label = `<text class="pcard-bar-wk" x="${mid}" y="${BASE + 14}">${w.week}</text>`;
-        if (w.kind !== 'played') return `<text class="pcard-bar-none" x="${mid}" y="${BASE - 5}">${NO_BAR[w.kind]}</text>${label}`;
+        if (w.kind !== 'played') {
+            // A whole season's columns are narrower than the words, so BYE and DNP stand on end there.
+            const onEnd = step < 24 && w.kind !== 'none';
+            const at = onEnd ? `x="${n(mid + 3.7)}" y="${BASE - 15}" transform="rotate(-90 ${n(mid + 3.7)} ${BASE - 15})"` : `x="${mid}" y="${BASE - 5}"`;
+            return `<text class="pcard-bar-none" ${at}>${NO_BAR[w.kind]}</text>${label}`;
+        }
         const v = w.points || 0, h = Math.max(2, BASE - y(v)), r = Math.min(4, h), x = n(mid - bar / 2), top = n(BASE - h);
         // Square on the baseline, rounded at the top.
         return `<path class="pcard-bar" d="M${x} ${BASE}V${n(top + r)}q0 ${-r} ${r} ${-r}h${n(bar - 2 * r)}q${r} 0 ${r} ${r}V${BASE}z"></path>`

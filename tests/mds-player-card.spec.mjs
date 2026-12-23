@@ -65,6 +65,10 @@ test('from the Tracker: the draft first, then last season; Escape, close and Bac
     await expect(section(page, 'season')).toContainText('WR4Finish');
     await expect(section(page, 'season')).toContainText('15Games');
     await expect(section(page, 'season').getByRole('img')).toHaveAccessibleName(/week 5 did not play, week 6 22\.0, week 7 22\.0, week 8 no game/);
+    // Eighteen narrow columns: the word for a week he missed stays inside its own.
+    const missed = await section(page, 'season').locator('.pcard-bar-none').first().boundingBox();
+    const bar = await section(page, 'season').locator('.pcard-bar').first().boundingBox();
+    expect(missed.width).toBeLessThanOrEqual(bar.width + 4);
     expect(await page.locator('.pcard [data-section]').evaluateAll(els => els.map(e => e.dataset.section))).toEqual(['head', 'ranks', 'draft', 'season']);
     expect(state.asked, 'a finished season is asked for once').toHaveLength(2);
     expect((await drafted(page)).taken).not.toContain('Puka Nacua'); // opening his card drafts nobody
