@@ -2,6 +2,7 @@
 // the Team tab roster (renderFantasyRoster), which sat at the end of RENDER DRAFT MATRIX.
 import { escapeHtml } from '../shared/html.js';
 import { State, getActiveDraft } from './state.js';
+import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { headshotHTML } from './headshots.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
@@ -43,7 +44,7 @@ import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
                         ${slotLabelMarkup(label, color, textClass)}
                         ${imgHTML} <!-- Inject Image Here -->
                         <div>
-                            <div style="font-weight: bold;">${escapeHtml(p.name)} ${rookieBadge}</div>
+                            <div style="font-weight: bold;">${playerNameHTML({ id: p.id, name: p.name })} ${rookieBadge}</div>
                             <div style="margin-top: 2px;">
                                 <span class="badge pos-badge ${escapeHtml(p.posGroup)}">${escapeHtml(p.posDisplay)}</span>
                                 <span class="badge">${escapeHtml(p.team)}</span>

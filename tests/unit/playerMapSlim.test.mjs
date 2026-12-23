@@ -47,7 +47,7 @@ test('slimPlayerMap keeps the listed fields of every player, and nothing else', 
         'KC': { player_id: 'KC', first_name: 'Kansas City', last_name: 'Chiefs', position: 'DEF', team: 'KC' },
     };
     assert.deepEqual(slimPlayerMap(raw), {
-        '4046': { player_id: '4046', first_name: 'Patrick', last_name: 'Mahomes', position: 'QB', team: 'KC', injury_status: null, fantasy_positions: ['QB'] },
+        '4046': { player_id: '4046', first_name: 'Patrick', last_name: 'Mahomes', position: 'QB', team: 'KC', injury_status: null, college: 'Texas Tech', fantasy_positions: ['QB'] },
         'KC': { player_id: 'KC', first_name: 'Kansas City', last_name: 'Chiefs', position: 'DEF', team: 'KC' },
     });
 });

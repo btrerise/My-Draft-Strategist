@@ -84,6 +84,8 @@ const PRECACHE_ASSETS = [
     '/js/mds/recap.js',
     '/js/mds/export.js',
     '/js/mds/affinity.js',
+    '/js/mds/playerCard.js',          // a player's card: tap his name (improvements U3c)
+    '/js/mds/cardFacts.js',
     '/js/mds/setupGuide.js',
     '/js/mds/uploadPreview.js',       // 8C: rankings upload preview
     '/js/mds/badges.js',              // S10 (improvements): badge markup shared with the legend
@@ -121,6 +123,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/tabHash.js',
     '/js/shared/ui/guideToc.js',   // G1 (improvements): the Guide's table of contents, both apps
     '/js/shared/ui/toast.js',
+    '/js/shared/ui/tips.js',             // one-time tips (improvements U3c)
     '/js/shared/ui/tooltips.js',
     '/js/shared/ui/viewTransition.js', // S16: tab and league transitions, both apps
     '/js/shared/ui/navMenu.js', // S26: Back closes the menu, arrow keys between tab-bar and menu items, both apps

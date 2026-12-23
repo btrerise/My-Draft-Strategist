@@ -537,6 +537,22 @@
     line-height: 1.2;
 }
 
+/* His name opens his card (improvements U3c): a tap anywhere on a filled cell does. */
+.draft-cell .player-name-btn { position: static; max-width: 100%; }
+.draft-cell .player-name-btn::after { inset: 0; }
+.draft-cell-name { display: flex; flex-direction: column; align-items: center; }
+
+/* The player card's own parts (js/mds/playerCard.js); the rest is css/base.css, PLAYER CARD. */
+.pcard-hnote .badge { margin: 0; }
+.pcard-line .badge-rookie { margin-left: 0.3rem; }
+.pcard-photo .mds-headshot-initials { font-size: 1rem; }
+.pcard-drafted { align-items: center; }
+.pcard-drafted p { display: flex; flex: 1; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--text-muted); }
+.pcard-drafted p.is-mine { color: var(--primary-green); }
+.pcard-drafted .pcard-act { flex: none; padding: 0 1.25rem; }
+.pcard-season-note { font-size: 0.9rem; color: var(--text-muted); }
+.pcard-season-bars { margin: 0.5rem 0; }
+
 /* Position Colors using CSS Variables from :root */
 .draft-cell.QB { background-color: var(--pos-qb); border-left: 3px solid var(--pos-qb-border); }
 .draft-cell.RB { background-color: var(--pos-rb); border-left: 3px solid var(--pos-rb-border); }
@@ -912,7 +928,7 @@ button.edit-link {
     }
 }
 /* Instantly hides headshots when the body class is present */
-body.hide-headshots .draft-cell-img {
+body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
     display: none !important;
 }
 /* --- ROSTER AVATARS --- */

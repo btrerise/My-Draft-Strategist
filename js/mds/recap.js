@@ -3,6 +3,7 @@
 // RECAP MATH TOGGLE HELPER.
 import { escapeHtml } from '../shared/html.js';
 import { State, getActiveDraft } from './state.js';
+import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { boldPickLine } from '../shared/ui/easterEggs.js';
 
     // Resolves the overall pick number a player was actually drafted at. Sleeper syncs have
@@ -14,7 +15,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
     // Builds the two lookups getPickNumberForPlayer needs, once, for a caller that is about to
     // ask about many players. First entry wins in both, matching the .find()/.indexOf() the
     // lookup replaces.
-    function buildPickNumberIndex(draft) {
+    export function buildPickNumberIndex(draft) {
         const bySleeperId = new Map();
         if (draft.rawDraftPicks && draft.rawDraftPicks.length > 0) {
             draft.rawDraftPicks.forEach(r => { if (!bySleeperId.has(r.player_id)) bySleeperId.set(r.player_id, r.pick_no); });
@@ -38,6 +39,8 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
         if (byManual !== undefined) return byManual;
         return player.rank; // last-resort neutral fallback: treat as "drafted right at their rank"
     }
+
+    const nameOf = (p) => playerNameHTML({ id: p.id, name: p.name }); // opens his card (playerCard.js)
 
     // --- DRAFT RECAP & ANALYSIS RENDERER ---
     export function renderDraftRecap() {
@@ -167,7 +170,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
             html += `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--target-bg); padding:0.6rem 0.8rem; border-radius:6px; border:1px solid var(--target-border); margin-top:0.5rem;">
                 <span class="recap-callout-label">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary-green);"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
-                    <strong>Biggest Steal:</strong> ${escapeHtml(bestSteal.player.name)} (${escapeHtml(bestSteal.player.posDisplay)})
+                    <strong>Biggest Steal:</strong> ${nameOf(bestSteal.player)} (${escapeHtml(bestSteal.player.posDisplay)})
                 </span>
                 <span class="badge badge-value">+${Math.abs(bestSteal.diff)} Value</span>
             </div>`;
@@ -177,7 +180,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
             html += `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--avoid-bg); padding:0.6rem 0.8rem; border-radius:6px; border:1px solid var(--avoid-border); margin-top:0.5rem;">
                 <span class="recap-callout-label">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--avoid-border);"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                    <strong>Biggest Reach:</strong> ${escapeHtml(worstReach.player.name)} (${escapeHtml(worstReach.player.posDisplay)})
+                    <strong>Biggest Reach:</strong> ${nameOf(worstReach.player)} (${escapeHtml(worstReach.player.posDisplay)})
                 </span>
                 <span class="badge badge-reach">${worstReach.diff} Reach</span>
             </div>`;
@@ -210,7 +213,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
 
                 mathHTML += `
                     <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:3px;">
-                        <span><strong>${escapeHtml(sp.posDisplay)}:</strong> ${escapeHtml(sp.name)} (Rank: ${sp.rank} | Pick: ${pPick})</span>
+                        <span><strong>${escapeHtml(sp.posDisplay)}:</strong> ${nameOf(sp)} (Rank: ${sp.rank} | Pick: ${pPick})</span>
                         <span style="color:${valColor}; font-weight:bold;">${sign}${diff} Value</span>
                     </div>`;
             });

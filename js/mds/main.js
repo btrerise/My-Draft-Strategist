@@ -20,6 +20,8 @@ import { fetchMarketValue, processManualADP, quickStartFfc } from './market.js';
 import { toggleHeadshots, toggleQueueCollapse } from './tracker.js';
 import { sendRosterToLineupStrategist } from './handoff.js';
 import { toggleRecapMath } from './recap.js';
+import { openPlayerCard } from './playerCard.js';
+import { wirePlayerNames } from '../shared/ui/playerCard.js';
 import { exportTeam } from './export.js';
 import { cycleAffinity } from './affinity.js';
 import { delegate } from '../shared/ui/delegate.js';
@@ -144,6 +146,7 @@ const navBar = document.querySelector('body > nav.nav-bar');
 const rankingsPreview = document.getElementById('rankingsPreviewOverlay');
 
 for (const container of [header, menuOverlay, hamburgerMenu, main, navBar, rankingsPreview]) delegate(container, 'click', clickActions);
+wirePlayerNames(openPlayerCard); // a player's name, anywhere on the page, opens his card (improvements U3c)
 delegate(header, 'change', changeActions);
 delegate(main, 'change', changeActions);
 delegate(main, 'input', inputActions);

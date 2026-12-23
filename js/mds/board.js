@@ -2,6 +2,7 @@
 // RENDER DRAFT MATRIX.
 import { escapeHtml } from '../shared/html.js';
 import { State, getActiveDraft } from './state.js';
+import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { headshotHTML } from './headshots.js';
 
     // --- RENDER DRAFT MATRIX ---
@@ -122,13 +123,16 @@ import { headshotHTML } from './headshots.js';
                     // 2. The headshot: initials, with the photo on top when there's a Sleeper id (headshots.js)
                     let imgHTML = headshotHTML({ id: playerId, name: pName, pos: pPos, team: pObj?.team }, 'draft-cell-img');
 
-                    // 3. Inject into the cell
-                    cellContent = `
-                        ${imgHTML}
-                        <div style="display:flex; flex-direction:column; align-items:center;">
+                    // 3. The name, which opens his card (playerCard.js); its tap area is the whole cell (css/mds.css)
+                    const nameHTML = `<div class="draft-cell-name">
                             <div class="draft-cell-first" title="${escapeHtml(pName)}">${escapeHtml(firstName)}</div>
                             <div class="draft-cell-last" title="${escapeHtml(pName)}">${escapeHtml(lastName)}</div>
-                        </div>
+                        </div>`;
+
+                    // 4. Inject into the cell
+                    cellContent = `
+                        ${imgHTML}
+                        ${pObj ? playerNameHTML({ id: pObj.id, name: pName }, nameHTML) : nameHTML}
                     `;
                 }
 

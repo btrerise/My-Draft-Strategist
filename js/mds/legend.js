@@ -39,7 +39,7 @@ const GROUPS = [
     ['Ranks and tiers', [
         ['<div class="tier-divider">Tier 3</div>', 'In the Tracker\'s list: where the next tier of your rankings starts.'],
         [valueBadgeMarkup(12) + valueBadgeMarkup(-5) + valueBadgeMarkup(0),
-            'How the current pick compares with his rank: Value means he\'s gone later than your rankings say, Reach that taking him now is earlier, and At Rank that this is his spot.'],
+            'How the current pick compares with his rank, on the Tracker and on his card: Value means he\'s gone later than your rankings say, Reach that taking him now is earlier, and At Rank that this is his spot.'],
         [[['label-elite', 'Elite'], ['label-high', 'High-End Starter'], ['label-strong', 'Strong Starter'], ['label-quality', 'Quality Contributor'], ['label-boom', 'Boom/Bust'], ['label-depth', 'Depth Player']].map(([c, l]) => tScoreBadgeMarkup(c, l)).join(''),
             'T-Score\'s label for a WR or RB, when T-Score Analytics is on. Hover for the score.'],
     ]],

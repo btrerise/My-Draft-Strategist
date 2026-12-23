@@ -12,6 +12,9 @@ import { KEYS } from '../shared/storage/keys.js';
 import { normalizeName } from '../shared/names.js';
 import { tScoreData } from '../shared/data/tscore.js';
 import { updateSetupGuidance } from './setupGuide.js';
+import { playerNameHTML } from '../shared/ui/playerCard.js';
+import { pickOnClock } from './cardFacts.js';
+import { nameTip, refreshOpenCard } from './playerCard.js';
 import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
     // Reads and parses the three call-out lists ONCE, for a caller that is about to style many
@@ -71,7 +74,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
     // would be wasteful -- if the T-Score page writes a fresher cache mid-session, MDS picks it
     // up on its next full page load, not instantly without a reload.
     let cachedEffectiveTScoreData = null;
-    function getEffectiveTScoreData() {
+    export function getEffectiveTScoreData() {
         if (cachedEffectiveTScoreData !== null) return cachedEffectiveTScoreData;
         try {
             const raw = localStorage.getItem(KEYS.tscore.cache);
@@ -85,6 +88,9 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         cachedEffectiveTScoreData = tScoreData;
         return cachedEffectiveTScoreData;
     }
+
+    // What his name needs to open his card (playerCard.js): the pool's own id.
+    const cardOf = (p) => ({ id: p.id, name: p.name });
 
     // Pure function: player object + current draft context in, one player-card's HTML string out.
     // No side effects, no DOM access -- extracted from what used to be inline in renderBoard()'s
@@ -146,7 +152,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
                     <div class="card-top-row">
                         <span style="color: var(--text-muted); font-weight: 500; font-size: 1rem; flex-shrink: 0;">${p.rank}.</span> 
                         <h4 class="card-name">
-                            ${escapeHtml(p.name)}
+                            ${playerNameHTML(cardOf(p))}
                         </h4>
                     </div>
 
@@ -230,7 +236,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
                     <div class="card-top-row">
                         <span style="color: var(--text-muted); cursor: grab; user-select: none; flex-shrink: 0; font-size: 1.1rem; margin-right: 0.2rem;" title="Drag to reorder">⋮⋮</span>
                         <h4 class="card-name">
-                            ${escapeHtml(p.name)}
+                            ${playerNameHTML(cardOf(p))}
                         </h4>
                     </div>
 
@@ -335,9 +341,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
 
         let newPoolHTML = '';
         let posCounts = { "QB": 0, "RB": 0, "WR": 0, "TE": 0, "K": 0, "DEF": 0 };
-        // Check Sleeper's raw pick count first so unranked K/DEF are included in the math
-        let totalPicksDone = (draft && draft.rawDraftPicks && draft.rawDraftPicks.length > 0) ? draft.rawDraftPicks.length : draftedPlayers.length;
-        let currentOverallPick = totalPicksDone + 1;
+        let currentOverallPick = pickOnClock(draft);
         
         let teamsInLeague = draft?.settings?.teams || 12;
         let round = Math.ceil(currentOverallPick / teamsInLeague);
@@ -424,7 +428,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         // Class alone isn't enough: .btn-mine / .btn-draft are also the inline editor's Save /
         // Cancel, and both queue arrows share .queue-arrow-btn.
         const queueEl = document.getElementById('queueContainer');
-        const FOCUSABLE_SEL = 'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
+        const FOCUSABLE_SEL = 'button:not(.one-tip), input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
         const KEY_CLASSES = ['btn-mine', 'btn-draft', 'edit-link', 'btn-expand', 'queue-arrow-btn'];
         let focusSnap = null;
         const activeEl = document.activeElement;
@@ -549,7 +553,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
                 if (p) {
                     newOtherHTML += `
                         <div class="roster-item" style="display:flex; justify-content:space-between; align-items:center; padding:0.4rem 0; border-bottom:1px solid var(--border);">
-                            <div style="color: var(--text-muted);"><strike>${escapeHtml(p.name)}</strike> <span class="badge">${escapeHtml(p.posGroup)}</span></div>
+                            <div style="color: var(--text-muted);"><strike>${playerNameHTML(cardOf(p))}</strike> <span class="badge">${escapeHtml(p.posGroup)}</span></div>
                             <button class="mds-btn-sm btn-draft" style="padding:2px 6px;" data-action="undoDraft" data-id="${p.id}">Undo</button>
                         </div>`;
                 }
@@ -595,6 +599,9 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
 
         renderDraftMatrix();
         renderDraftRecap();
+        refreshOpenCard();
+        // Under the first name, but not while Live Sync moves the list.
+        nameTip.place(State.autoSyncTimer ? null : poolEl && poolEl.querySelector('.card-top-row'));
     }
 export const toggleHeadshots = function(show) {
     localStorage.setItem(KEYS.mds.showHeadshots, show);
