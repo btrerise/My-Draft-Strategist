@@ -3193,7 +3193,10 @@ drawings as WebP, each cut into body and arm so the arm waves; downloaded only w
   until his game ends (`startersPlaying`, the Ko-fi ask's window).
 - The phrase's keys are caught before the apps' shortcuts, or the T in "hut" would filter tight ends in Draft Strategist.
 - After the 8th version tap, 8 seconds to read before going on to 18 (elsewhere 2 seconds starts over).
-- New key `mls_titles` ([leagueId]), written when Sleeper's winners' bracket names you the final's winner
-  (`playoffBrackets.js`), read by both Guides. Sleeper does that hours after the game. Titles from before this card don't count.
+- The champion's line counts your trophies ("Eight taps, eight arms, six trophies."), every season Sleeper has, leagues
+  you've left too (`js/shared/titles.js`; new key `mls_titles`). The 4th tap starts the count: about 90 requests and a
+  second for Benton's account the first time, 4 after that (a season that's over is asked about once). A wait of over 6
+  seconds goes by the titles found so far. This season's come from the brackets the Scoreboard loads.
+- Not counted: manual leagues, and a guillotine league that Sleeper has no eliminations for (one of Benton's, 2024).
 
 **Tests.** `tests/unit/easterEggs.test.mjs`, `tests/easter-eggs.spec.mjs`. No screenshot changes expected.

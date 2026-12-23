@@ -7,7 +7,7 @@
 // They never get in the way: nothing here covers a control, needs closing or is saved, and initEasterEggs' isBusy()
 // (Live Sync, the hours around your starters' games) or an open dialog keeps them quiet.
 import { showToast } from './toast.js';
-import { KEYS } from '../storage/keys.js';
+import { countTitles, titleCount } from '../titles.js';
 
 // --- The rules (pure: tests/unit/easterEggs.test.mjs) ---
 
@@ -63,6 +63,12 @@ export function closeCallLine(margin) {
     return margin > 0 ? `Won by ${text}. Whew.` : `Lost by ${text}. That one stings.`;
 }
 
+// The octopus's second sentence: the coach's, or the champion's with your titles.
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export const octopusLine = (titles) => (titles > 0
+    ? `Eight taps, eight arms, ${NUMBERS[titles - 1] || titles} ${titles === 1 ? 'trophy' : 'trophies'}.`
+    : 'Eight taps, eight arms.');
+
 // --- On the page ---
 // The ball flies nose first; its laces cross it top to bottom, over and over, so it looks like a spiral.
 const FOOTBALL = `<svg aria-hidden="true" viewBox="-32 -22 64 44" fill="none" stroke-linecap="round">
@@ -79,11 +85,6 @@ const versionTaps = tapCounter({ pauses: { 8: 8000 } });
 const logoTaps = tapCounter({ gap: 600 });
 const hike = phraseDetector('hut hut hike');
 
-// A title in any league: Lineup Strategist saves it, and both apps share the browser's storage.
-function wonALeague() {
-    try { return JSON.parse(localStorage.getItem(KEYS.mls.titles) || '[]').length > 0; } catch (e) { return false; }
-}
-
 // Benton's drawings, each cut in two so its raised arm can wave: images/eggs/<name>-body.webp and -arm.webp, the same
 // size, one over the other. Not in sw.js's PRECACHE_ASSETS: only whoever finds the egg downloads them (about 45 KB).
 const EGG_SIZE = { coach: [480, 439], champion: [480, 478] };
@@ -98,25 +99,26 @@ function octopusImages(name) {
     });
 }
 
-// 8 taps on "About this project": the coach (the champion, once you've won a league) rises from the note's bottom edge and waves, until the tab changes.
+// 8 taps on "About this project": the coach (the champion, once you've won a league) rises from the note's bottom edge and
+// waves, until the tab changes. The first time, counting your titles can take a few seconds: he waits up to COUNT_WAIT_MS
+// under "You found the octopus.", then goes by the titles found so far.
+const COUNT_WAIT_MS = 6000;
+let titles = null; // the count under way or done, from the 4th tap
 function tapAbout(heading) {
     const n = aboutTaps.tap(performance.now());
-    if (n === 4) octopusImages(wonALeague() ? 'champion' : 'coach'); // a head start on the download
+    if (n === 4) titles = countTitles(); // a head start
     if (n !== 8 || quiet()) return;
     const note = heading.closest('.about-project');
     if (!note || note.querySelector('.egg-coach')) return;
     const coach = document.createElement('div');
     coach.className = 'egg-coach';
     coach.innerHTML = '<p class="egg-coach-says" role="status"></p><div class="egg-octopus"></div>';
-    const octopus = coach.lastElementChild;
-    const name = wonALeague() ? 'champion' : 'coach';
-    octopus.classList.add(`is-${name}`);
-    const images = octopusImages(name);
-    octopus.append(...images);
-    // It rises once both pictures are in; offline, without them, the words stand alone.
-    Promise.all(images.map(img => img.decode())).then(() => octopus.classList.add('is-ready'), () => octopus.remove());
     note.append(coach);
-    coach.querySelector('.egg-coach-says').innerHTML = '<span>You found the octopus.</span> <span>Eight taps, eight arms.</span>';
+    const says = coach.firstElementChild;
+    says.innerHTML = '<span>You found the octopus.</span>';
+    Promise.race([titles, new Promise(r => setTimeout(r, COUNT_WAIT_MS))]).then(() => {
+        if (coach.isConnected) showOctopus(coach.lastElementChild, says, titleCount());
+    });
     // On a phone the note's foot can be below the screen, behind the tab bar.
     coach.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     const tab = heading.closest('.tab-content');
@@ -127,6 +129,16 @@ function tapAbout(heading) {
         coach.remove();
     });
     leave.observe(tab, { attributes: true, attributeFilter: ['class'] });
+}
+
+function showOctopus(octopus, says, won) {
+    const name = won ? 'champion' : 'coach';
+    octopus.classList.add(`is-${name}`);
+    const images = octopusImages(name);
+    octopus.append(...images);
+    // It rises once both pictures are in; offline, without them, the words stand alone.
+    Promise.all(images.map(img => img.decode())).then(() => octopus.classList.add('is-ready'), () => octopus.remove());
+    says.insertAdjacentHTML('beforeend', ` <span>${octopusLine(won)}</span>`);
 }
 
 function tapVersion() {

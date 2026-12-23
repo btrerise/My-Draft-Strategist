@@ -1,8 +1,8 @@
 // The easter eggs' rules (improvements E1; js/shared/ui/easterEggs.js). On the page: tests/easter-eggs.spec.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boldPickLine, closeCallLine, phraseDetector, tapCounter } from '../../js/shared/ui/easterEggs.js';
-import { wonTitle } from '../../js/mls/week/playoffBrackets.js';
+import { boldPickLine, closeCallLine, octopusLine, phraseDetector, tapCounter } from '../../js/shared/ui/easterEggs.js';
+import { lastStanding, seasonIsOver, wonTitle } from '../../js/shared/titles.js';
 
 test('taps in a row count up; a long pause starts over', () => {
     const t = tapCounter();
@@ -69,4 +69,25 @@ test('a league title: the winner of the final (p: 1), nobody else', () => {
     assert.equal(wonTitle([{ r: 3, t1: 1, t2: 4, w: null, p: 1 }], 1), false);
     assert.equal(wonTitle(null, 1), false);
     assert.equal(wonTitle([{ r: 3, w: null, p: 1 }], null), false);
+});
+
+test('a guillotine league: the one roster never eliminated', () => {
+    const roster = (roster_id, eliminated) => ({ roster_id, settings: { eliminated } });
+    assert.equal(lastStanding([roster(1, 15), roster(2, null), roster(3, 7)]), 2);
+    assert.equal(lastStanding([roster(1, 15), roster(2, null), roster(3)]), null, 'two left');
+    assert.equal(lastStanding([{ roster_id: 1 }]), null);
+    assert.equal(lastStanding([]), null);
+});
+
+test('a season is over for good from March', () => {
+    assert.equal(seasonIsOver(2026, new Date(2027, 0, 5)), false);
+    assert.equal(seasonIsOver(2026, new Date(2027, 2, 1)), true);
+    assert.equal(seasonIsOver(2025, new Date(2026, 11, 23)), true);
+});
+
+test('the octopus counts your trophies', () => {
+    assert.equal(octopusLine(0), 'Eight taps, eight arms.');
+    assert.equal(octopusLine(1), 'Eight taps, eight arms, one trophy.');
+    assert.equal(octopusLine(6), 'Eight taps, eight arms, six trophies.');
+    assert.equal(octopusLine(11), 'Eight taps, eight arms, 11 trophies.');
 });

@@ -8,7 +8,7 @@ import { getSleeperLeague, getSleeperLosersBracket, getSleeperWinnersBracket } f
 import { playoffStatus } from './playoffStatus.js';
 import { undecidedGame } from './playoffPicture.js';
 import { roundWeeks } from './seasonRecap.js';
-import { KEYS } from '../../shared/storage/keys.js';
+import { rememberTitle, wonTitle } from '../../shared/titles.js';
 
 export const BRACKET_FRESH_MS = 10 * 60 * 1000;
 // Sent on document when a league's brackets change, so the Dashboard's cards (render/leagueCards.js) redraw.
@@ -52,19 +52,8 @@ async function fetchBrackets(l) {
     const had = brackets.get(leagueId);
     const [winners, losers] = await Promise.all([getSleeperWinnersBracket(leagueId), getSleeperLosersBracket(leagueId).catch(() => [])]);
     brackets.set(leagueId, { winners, losers, fetchedAt: Date.now() });
-    if (wonTitle(winners, l.rosterId)) rememberTitle(leagueId);
+    if (wonTitle(winners, l.rosterId)) rememberTitle(leagueId); // the Guide's champion octopus (E1)
     if (!had || JSON.stringify([had.winners, had.losers]) !== JSON.stringify([winners, losers])) changed();
-}
-
-// The league's title is yours: you won the final (p: 1 in Sleeper's winners' bracket).
-export const wonTitle = (winners, rosterId) => rosterId != null && Array.isArray(winners) && winners.some(g => g && Number(g.p) === 1 && g.w === rosterId);
-// For the Guide's hidden octopus (improvements E1).
-function rememberTitle(leagueId) {
-    try {
-        const saved = JSON.parse(localStorage.getItem(KEYS.mls.titles) || '[]');
-        const list = Array.isArray(saved) ? saved : [];
-        if (!list.includes(leagueId)) localStorage.setItem(KEYS.mls.titles, JSON.stringify([...list, leagueId]));
-    } catch (e) { /* storage full or blocked: the coach stays */ }
 }
 
 // One event for any number of leagues loading together.

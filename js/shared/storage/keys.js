@@ -132,8 +132,8 @@ export const KEYS = {
         // The polite ask (improvements K4, js/shared/support/askRules.js): { season, moments: { weeks, waiver, trade }, lastAskAt,
         // asksThisSeason, snoozeUntil, chippedIn, thanked, shown }. Carried by Backup and cleared by Factory Reset like the rest.
         supportAsk: 'mls_support_ask',
-        // [leagueId] of the leagues whose title you've won, from Sleeper's bracket (improvements E1): both Guides' hidden
-        // octopus wears a crown after that. js/mls/week/playoffBrackets.js writes it.
+        // { leagues: [the league ids whose title you've won], checked: { userId: [seasons asked about] } } (improvements E1;
+        // js/shared/titles.js): both Guides' hidden octopus wears a crown after that.
         titles: 'mls_titles',
         simSettings: 'mls_sim_settings',
         syncLogs: 'mls_sync_logs',

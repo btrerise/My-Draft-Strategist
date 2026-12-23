@@ -96,6 +96,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/names.js',
     '/js/shared/headshotGuard.js',    // improvements H1a: no more photo requests after a block
     '/js/shared/net.js',
+    '/js/shared/titles.js',          // E1: the league titles you've won, for the Guide's octopus
     '/js/shared/html.js',
     '/js/shared/exportName.js',
     '/js/shared/freshness.js',        // 8B: "Updated 3 days ago" labels, all three pages

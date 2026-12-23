@@ -55,10 +55,11 @@ for (const app of APPS) {
             const plain = await shown();
             expect(plain).toContain('is-coach');
             await showTab(page, 'setup');
-            await page.evaluate(() => localStorage.setItem('mls_titles', '["123"]'));
+            await page.evaluate(() => localStorage.setItem('mls_titles', '{"leagues":["123"]}'));
             await page.waitForTimeout(2100); // a new run of taps
             const crowned = await shown();
             expect(crowned).toContain('is-champion');
+            await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, one trophy.');
             // Saved data that can't be read: the coach, no error.
             await showTab(page, 'setup');
             await page.evaluate(() => localStorage.setItem('mls_titles', '{oops'));
@@ -244,5 +245,63 @@ test('winning a league\'s final is saved for the octopus; reaching it is not', a
     expect(await titles()).toBeNull();
     winner = 1;
     await Promise.all([bracket(), page.reload()]);
-    await expect.poll(titles).toBe(JSON.stringify([FIXTURE_LEAGUE_ID]));
+    await expect.poll(titles).toBe(JSON.stringify({ leagues: [FIXTURE_LEAGUE_ID], checked: {} }));
+});
+
+// Titles from earlier seasons: user 900001's leagues in 2024 and 2025 (roster 1 is theirs), one still being played.
+async function pastSeasons(page, { failing = () => false } = {}) {
+    const year = new Date().getFullYear();
+    const asked = [];
+    const league = (id, extra = {}) => ({ league_id: id, status: 'complete', settings: { type: 0 }, ...extra });
+    const leagues = {
+        2024: [league('won24'), league('lost24')],
+        2025: [league('won25'), league('chop25', { settings: { type: 3 } }), league('empty25')],
+        [year]: [league('live', { status: 'post_season' })],
+    };
+    const final = (w) => [{ r: 1, m: 1, p: 1, t1: 1, t2: 2, w, l: 3 - w }];
+    const brackets = { won24: final(1), lost24: final(2), won25: final(1), chop25: [], empty25: [], live: final(1) };
+    const roster = (roster_id, owner_id, eliminated = null) => ({ roster_id, owner_id, settings: { eliminated } });
+    await page.route(/sleeper\.app\/v1\/(user\/900001\/leagues\/nfl\/\d+|league\/\w+\/(winners_bracket|rosters))$/, r => {
+        const parts = new URL(r.request().url()).pathname.split('/');
+        const [id, what] = parts[2] === 'user' ? [parts.at(-1), 'leagues'] : [parts[3], parts[4]];
+        if (id === FIXTURE_LEAGUE_ID) return r.fallback();
+        asked.push(`${what} ${id}`);
+        if (failing(id)) return r.fulfill({ status: 500, body: '' });
+        if (what === 'leagues') return r.fulfill({ json: leagues[id] || [] });
+        return r.fulfill({ json: what === 'rosters' ? [roster(1, '900001'), roster(2, '900002', 9)] : brackets[id] });
+    });
+    return asked;
+}
+for (const app of APPS) {
+    test(`${app.name}: the champion counts titles from earlier seasons, and asks about each season once`, async ({ page }) => {
+        let down = true;
+        let asked;
+        await openApp(page, app.path, { beforeGoto: async (p) => { asked = await pastSeasons(p, { failing: (id) => down && id === 'won24' }); } });
+        await page.evaluate(() => localStorage.setItem('mds_username', 'mds_test'));
+        expect(asked).toEqual([]);
+        const find = async () => { await showTab(page, 'guide'); await tap(page.locator('#aboutProjectTitle'), 8); };
+        await find();
+        // 2025's bracket league and its guillotine league; 2024's answer failed.
+        await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, two trophies.');
+        await expect(octopus(page)).toHaveClass(/is-champion is-ready/);
+        expect(asked).not.toContain('winners_bracket live');
+        down = false;
+        asked.length = 0;
+        await showTab(page, 'setup');
+        await page.waitForTimeout(2100);
+        await find();
+        await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, three trophies.');
+        // The seasons answered in full aren't asked about again; 2024 was open, and this year always is.
+        expect(asked.filter(a => a.startsWith('leagues')).sort()).toEqual(['leagues 2024', `leagues ${new Date().getFullYear()}`]);
+        expect(asked).not.toContain('winners_bracket won25');
+    });
+}
+test('a slow count does not hold the octopus up for long', async ({ page }) => {
+    await openApp(page, '/', { beforeGoto: (p) => p.route(/leagues\/nfl\/\d+$/, () => {}) }); // never answers
+    await page.evaluate(() => localStorage.setItem('mds_username', 'mds_test'));
+    await showTab(page, 'guide');
+    await tap(page.locator('#aboutProjectTitle'), 8);
+    await expect(coach(page)).toHaveText('You found the octopus.');
+    await expect(coach(page)).toHaveText(SAYS, { timeout: 8000 });
+    await expect(octopus(page)).toHaveClass(/is-coach is-ready/);
 });
