@@ -15,7 +15,7 @@ import { getTopWaiverCandidatesByPosition } from '../trade/waiverValue.js';
     // Returns { waiverInsights, waiverInsightsStatus } for runMatchupSimulation. The arguments are
     // runMatchupSim's own locals (the rosters, the Sleeper player map, the week, the projection lookup
     // and its weakest-starter comparison), passed by name.
-    export async function getWaiverInsights({ team1Players, lockedStarterIds, rosterMap, playerMap, season, currentWeek, scoringKey, getProjectedMean, compareAgainstWeakestStarter }) {
+    export async function getWaiverInsights({ team1Players, lockedStarterIds, rosterMap, playerMap, season, currentWeek, score, getProjectedMean, compareAgainstWeakestStarter }) {
         // Same comparison as Lineup Insights above, pointed at available free agents instead
         // of your bench. Off by default (see the toggle in the Matchup Simulator card) since
         // it costs an extra round trip this function wouldn't otherwise make: free-agent
@@ -70,7 +70,7 @@ import { getTopWaiverCandidatesByPosition } from '../trade/waiverValue.js';
                 if (candidates.length > 0) {
                     const candidateIds = candidates.map(c => c.id);
                     const { blended: waiverHistory } = await getPlayerWeeklyScoreHistory(
-                        candidateIds, season, currentWeek, scoringKey, { minGamesBeforeSupplementing: MIN_RELIABLE_GAMES }
+                        candidateIds, season, currentWeek, score, { minGamesBeforeSupplementing: MIN_RELIABLE_GAMES }
                     );
 
                     candidates.forEach(c => {

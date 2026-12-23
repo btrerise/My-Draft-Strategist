@@ -4,7 +4,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
 import { attachPlayerAutocomplete } from '../players.js';
-import { loadRosterTab, optimizeLineup } from '../main.js';
+import { loadRosterTab, matchNewManualPlayers, optimizeLineup } from '../main.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { normalizeName } from '../../shared/names.js';
 import { showToast } from '../../shared/ui/toast.js';
@@ -163,7 +163,10 @@ import { showConfirm } from '../../shared/ui/confirm.js';
             return;
         }
 
-        let newP = { id: 'p_' + Date.now(), name: name, cleanName: cleanName, pos: pos, team: team };
+        let newP = { id: `p_${Date.now()}_${league.roster.length}`, name: name, cleanName: cleanName, pos: pos, team: team };
+        // Picked from the list, so it's known which Sleeper player he is (S49). Not for one with no team: the list can offer
+        // a long-gone namesake ("Kenneth Walker, WR, FA"), and the name match prefers the active player.
+        if (_manualSelected && _manualSelected.team !== 'FA' && _manualSelected.name === name) newP.sid = String(_manualSelected.id);
         league.roster.push(newP);
 
         league.globalRosterMap = league.globalRosterMap || {};
@@ -177,6 +180,7 @@ import { showConfirm } from '../../shared/ui/confirm.js';
         setManualAddMsg("");
         optimizeLineup(true);
         loadRosterTab(); // also re-renders the "Added this session" list
+        matchNewManualPlayers();
 
         // Keyboard adds keep the cursor in the name field for the next player. Button taps
         // don't, since refocusing there would pop the on-screen keyboard back open on phones.

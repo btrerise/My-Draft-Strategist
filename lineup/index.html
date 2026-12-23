@@ -304,13 +304,13 @@
         <button class="close-banner-btn close-banner-btn-sm" data-action="dismissBanner" data-banner="draftBanner" data-storage-key="mls_hide_draft_banner" aria-label="Dismiss Banner">✕</button>
     </div>
     <!-- DRAFT STRATEGIST ROSTER HANDOFF -->
-    <div class="info-banner" id="handoffBanner" style="display: none; justify-content: space-between; align-items: flex-start;">
+    <div class="info-banner mls-handoff" id="handoffBanner" style="display: none;">
         <div class="cluster cluster-sm">
             <div class="info-banner-icon" aria-hidden="true">i</div>
             <div id="handoffBannerText"><strong>Roster found from My Draft Strategist.</strong></div>
         </div>
-        <div class="cluster cluster-sm ml-3" style="flex-shrink: 0;">
-            <button class="btn btn-primary mls-btn-sm" data-action="importDraftStrategistRoster" data-umami-event="Tool" data-umami-event-tool="import-draft">Import as New League</button>
+        <div class="cluster cluster-sm ml-3 mls-handoff-actions">
+            <button id="handoffBannerBtn" class="btn btn-primary mls-btn-sm" data-action="importDraftStrategistRoster" data-umami-event="Tool" data-umami-event-tool="import-draft">Import as New League</button>
             <button class="close-banner-btn close-banner-btn-sm" data-action="dismissDraftStrategistHandoff" aria-label="Dismiss">✕</button>
         </div>
     </div>
@@ -490,6 +490,36 @@
             </select>
             <small class="text-helper">Changes as soon as you pick.</small>
             <small id="leagueStyleKeepers" class="text-helper"></small>
+        </div>
+        <!-- Scoring, manual and hand-off leagues only (improvements S49): js/mls/leagues/sync.js, renderManualScoring. -->
+        <div id="manualScoringWrap" class="input-group mls-league-style" role="group" aria-labelledby="manualScoringTitle" hidden>
+            <div class="cluster cluster-sm">
+                <span id="manualScoringTitle" class="mls-results-title">Scoring</span>
+                <div class="tooltip-container">
+                    <div class="tooltip-icon">i</div>
+                    <span class="tooltip-text">Projections in this league use these points, and so do lineup and waiver picks that go by projections. TE premium is extra points for each catch by a tight end.</span>
+                </div>
+            </div>
+            <div class="mls-scoring-grid">
+                <div><label for="manualRec">Receptions</label>
+                    <select id="manualRec" class="form-input" data-action="setManualScoring">
+                        <option value="0">Standard (0)</option>
+                        <option value="0.5">Half PPR (0.5)</option>
+                        <option value="1" selected>PPR (1)</option>
+                    </select></div>
+                <div><label for="manualTep">TE premium</label>
+                    <select id="manualTep" class="form-input" data-action="setManualScoring">
+                        <option value="0" selected>None</option>
+                        <option value="0.5">+0.5 a catch</option>
+                        <option value="1">+1 a catch</option>
+                    </select></div>
+                <div><label for="manualPassTd">Passing TD</label>
+                    <select id="manualPassTd" class="form-input" data-action="setManualScoring">
+                        <option value="4" selected>4 points</option>
+                        <option value="6">6 points</option>
+                    </select></div>
+            </div>
+            <small class="text-helper">Changes as soon as you pick.</small>
         </div>
         <!-- Results, manual and hand-off leagues only (improvements S60): each week's W / L / T, for the league's record.
              js/mls/leagues/manualRecord.js, renderManualResults. This week's can also be set on the Scoreboard. -->
@@ -1804,7 +1834,7 @@
                 <p class="step-desc">On the <strong class="text-main">Dashboard</strong> tab, enter your Sleeper Username and League ID and tap <strong class="text-main">Sync Sleeper</strong> to sync that league's roster automatically. To bring in every league at once, enter just your Username and tap <strong class="text-main">Import All My Leagues</strong> (no League ID needed). Switch between leagues using the header dropdown or its arrow buttons.</p>
                 <ul class="guide-list">
                     <li><strong class="text-main">Manual Leagues:</strong> If you don't use Sleeper, leave the Sleeper fields blank, tap "Create Manual", then add your players one by one under <strong class="text-main">Add Player Manually</strong> on the Dashboard (it shows while a manual league is open): type a name, press Enter to pick it, then Enter again to add it. For your record, enter each week's result under <strong class="text-main">Results</strong> on the Dashboard, or on the Scoreboard once the week is Final.</li>
-                    <li><strong class="text-main">From My Draft Strategist:</strong> If you just finished a draft in My Draft Strategist, a banner on the Dashboard offers to <strong class="text-main">Import as New League</strong> using your drafted roster.</li>
+                    <li><strong class="text-main">From My Draft Strategist:</strong> After a draft in My Draft Strategist, send it over from its Team tab. A Sleeper draft arrives as its synced Sleeper league (<strong class="text-main">Add League</strong> in the Dashboard's banner); a mock or manual draft becomes a manual league with your drafted roster.</li>
                     <li><strong class="text-main">Setup Progress:</strong> Until you've added a league and loaded ROS and Weekly rankings, a short checklist shows what's left to do.</li>
                 </ul>
             </div>
@@ -1836,6 +1866,7 @@
                     <li><strong class="text-main">Paid leagues:</strong> Tap Edit, then "$ Paid" on each league you pay for (or use Paid Leagues on the Settings page). Paid leagues get a "$" badge and their own record in the Week Recap.</li>
                     <li><strong class="text-main">Active League Requirements:</strong> Once you have a league this is one line showing its slots; tap it to open. The number of starting slots at each position for the active league. These auto-populate during Sleeper sync; for manual leagues, set them yourself and tap "Save Requirements".</li>
                     <li><strong class="text-main">League type (manual leagues):</strong> A league you added by hand has no type from Sleeper, so it counts as redraft. Choose <strong class="text-main">Keeper</strong> or <strong class="text-main">Dynasty</strong> and it gets the second rankings slot (In-Season, beside ROS) and Competing / Rebuilding labels. Switching back to Redraft hides the In-Season slot but keeps your choice, so switching again restores it. Draft picks in trades still need a Sleeper league. A Sleeper league gets its type from Sleeper.</li>
+                    <li><strong class="text-main">Scoring (manual leagues):</strong> Choose what a reception is worth, any TE premium and 4 or 6 points per passing TD; a manual league starts on PPR. Its projections, and the lineup and waiver picks that go by them, use it. A manual player's projection is found by his name, so one Sleeper doesn't know shows a dash. A Sleeper league's projections use its full scoring from Sleeper, except yardage bonuses (such as 100 rushing yards), which Sleeper doesn't project.</li>
                     <li><strong class="text-main">League style (keeper leagues):</strong> Keeper leagues differ, so choose whether this one <strong class="text-main">Plays like dynasty</strong> (the default: Contender / Retool / Rebuild labels, the Future column, draft picks, dynasty market values and In-Season rankings) or <strong class="text-main">Plays like redraft</strong> (treated as a redraft league everywhere). It shows how many players Sleeper lets each team keep. The Roster tab's Power Rankings card says which style a keeper league uses, with a link here.</li>
                 </ul>
             </div>

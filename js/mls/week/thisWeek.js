@@ -41,7 +41,7 @@ import { fetchSleeperScores } from '../scores.js';
 import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
-import { ensureLineupProjections, formatKickoffLabel, getLeagueScoringKey, storeLeagueMatchups } from '../lineup/gameInfo.js';
+import { ensureLineupProjections, formatKickoffLabel, storeLeagueMatchups } from '../lineup/gameInfo.js';
 import { announceStatuses, inTwoWeekRound, loadPlayoffBrackets, playoffStatusFor, setRoundScores, titleOf, undecidedWeeks } from './playoffBrackets.js';
 import { isConsolationGame, isTitleGame, playoffLabel } from './playoffStatus.js';
 import { ROOT_ICONS, autoSubBadgeMarkup, playoffChipMarkup, finalChanceMarkup, paidBadgeMarkup, swingWinsMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
@@ -51,6 +51,7 @@ import { attachPlayerAutocomplete } from '../players.js';
 import { matchupWinChances, remainingProfiles } from '../sim/winChance.js';
 import { playChance, shareLeftOf } from '../sim/stats.js';
 import { DEFAULT_RUNS, SETTLED, finalWindow, needsLine, shareText, shortName, simulateWindow, twoPlayerTable } from './lastWindow.js';
+import { leagueScorer } from '../scoring.js';
 import { leagueScoring, sameSwings, windowStatLines } from './optimalLines.js';
 import { RECAP_SCALES, bestBallLineup, buildPlayerRecap, ownText, pointsRange, slotLabel, startedText } from './playerRecap.js';
 import { getRecapLines } from './recapLines.js';
@@ -377,7 +378,7 @@ function playerInfo(id, entry, ctx) {
     const team = p.team || (pos === 'DEF' ? id : null);
     const name = p.first_name ? `${p.first_name} ${p.last_name}`.trim() : (p.last_name || p.full_name || (pos === 'DEF' ? `${id} DEF` : id));
     const pts = entry.players_points ? entry.players_points[id] : undefined;
-    const proj = ctx.projections && ctx.projections[id] ? ctx.projections[id][ctx.scoringKey] : undefined;
+    const proj = ctx.projections && ctx.score ? ctx.score(ctx.projections[id]) : null;
     return {
         id, name, pos, team,
         points: typeof pts === 'number' ? pts : 0,
@@ -416,7 +417,7 @@ const finalScoreOf = (l, entry) => (isBestBallLeague(l) && !cachedPlayerMap ? nu
 function leagueResult(l, matchups, meta, base) {
     const mine = matchups.find(m => m.roster_id === l.rosterId);
     if (!mine) return { kind: 'missing' };
-    const ctx = { ...base, scoringKey: getLeagueScoringKey(l) };
+    const ctx = { ...base, score: leagueScorer(l) };
     const bestBall = isBestBallLeague(l);
     const { lineupOf, scoreOf } = teamScorer(l, ctx.playerMap);
     const side = (e) => {
@@ -441,7 +442,7 @@ function leagueResult(l, matchups, meta, base) {
     const me = side(mine), them = side(opp);
     const m = classifyMatchup(me, them);
     return {
-        kind: 'h2h', me, them, ...m, result: resultOf(m), early: tooEarlyToCall(me, them, m.status), bestBall, scoringKey: ctx.scoringKey,
+        kind: 'h2h', me, them, ...m, result: resultOf(m), early: tooEarlyToCall(me, them, m.status), bestBall, score: ctx.score,
         oppName: (meta.teamNames && meta.teamNames[opp.roster_id]) || 'Opponent',
         median: meta.median ? medianPlace(scoreOf(mine), matchups.filter(e => e !== mine).map(scoreOf)) : null,
     };
@@ -460,7 +461,8 @@ const hasWeek = (l, week) => !!cachedFor(l, week);
 // A player card's (week/statSheet.js): always the app's own week, though the Scoreboard behind it may show another week or
 // a season view. league: the one whose points the card shows.
 export async function refreshCurrentWeek(league, { force = false } = {}) {
-    if (!weekCtx().other && !(seasonView.active() && onScoreboard())) return refreshThisWeek({ force });
+    // With only manual leagues the Scoreboard loads nothing, so his stats are asked for here (S49).
+    if (!weekCtx().other && !(seasonView.active() && onScoreboard()) && (State.leagues || []).some(isSleeperLeague)) return refreshThisWeek({ force });
     const week = State.currentNflWeek, season = State.currentNflSeason;
     if (week == null) return;
     if (force) State.gameTimesFetchedAt = 0;
@@ -687,7 +689,7 @@ async function addWinChances() {
     view.chances = new Map(); // last scores' percents don't stay up beside new scores
     view.chancesWeek = ctx.week;
     try {
-        view.chances = await matchupWinChances(swings.map(r => ({ key: r.league.leagueId, scoringKey: r.res.scoringKey, mine: simPlayers(r.res.me), theirs: simPlayers(r.res.them) })),
+        view.chances = await matchupWinChances(swings.map(r => ({ key: r.league.leagueId, score: r.res.score, mine: simPlayers(r.res.me), theirs: simPlayers(r.res.them) })),
             { season: ctx.season, week: ctx.week });
     } catch (e) {
         view.chances = new Map();
@@ -710,7 +712,7 @@ async function addBoardChances() {
     view.boardKey = key;
     let got;
     try {
-        got = await matchupWinChances(open.map(r => ({ key: r.league.leagueId, scoringKey: r.res.scoringKey, mine: simPlayers(r.res.me), theirs: simPlayers(r.res.them) })),
+        got = await matchupWinChances(open.map(r => ({ key: r.league.leagueId, score: r.res.score, mine: simPlayers(r.res.me), theirs: simPlayers(r.res.them) })),
             { season: ctx.season, week: ctx.week });
     } catch (e) {
         got = new Map();
@@ -1514,7 +1516,7 @@ async function addFinalWindow() {
     const ctx = weekCtx();
     let result = null;
     try {
-        const input = fm.rows.map(r => ({ key: r.league.leagueId, scoringKey: r.res.scoringKey, mine: liveSide(r.res.me), theirs: liveSide(r.res.them) }));
+        const input = fm.rows.map(r => ({ key: r.league.leagueId, score: r.res.score, mine: liveSide(r.res.me), theirs: liveSide(r.res.them) }));
         const profiles = await remainingProfiles(input, { season: ctx.season, week: ctx.week });
         const named = (list, profs) => list.map((p, i) => ({ ...profs[i], name: p.name }));
         const matchups = input.map(m => {

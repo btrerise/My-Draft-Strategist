@@ -1619,10 +1619,13 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 .mls-keeper-style-note[hidden] { display: none; }
 .mls-keeper-style-note strong { color: var(--text-main); font-weight: 600; }
 /* League style on the Setup tab (keeper leagues, S23 round 10): .input-group sets display, which beats [hidden]. */
-#leagueStyleWrap[hidden], #leagueTypeWrap[hidden], #leagueTypeHelper[hidden] { display: none; }
+#leagueStyleWrap[hidden], #leagueTypeWrap[hidden], #manualScoringWrap[hidden], #leagueTypeHelper[hidden] { display: none; }
 /* Keeper: League type and League style read as one group (S58). */
 #leagueTypeWrap:not([hidden]) + #leagueStyleWrap:not([hidden]) { border-top: 0; padding-top: 0; margin-top: 0.75rem; }
 .mls-league-style { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1.25rem; margin-bottom: 0; }
+/* A manual league's three scoring drop-downs (improvements S49). */
+.mls-scoring-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.375rem, 1fr)); gap: 0.75rem; margin-top: 0.5rem; }
+.mls-scoring-grid label { display: block; margin-bottom: 0.35rem; }
 /* A manual league's Results (S60): 18 week cells, six a row at every width; a tap cycles W, L, T, blank. Playoff weeks
    are dashed and don't count toward the record. */
 #manualResultsWrap[hidden] { display: none; }
@@ -3840,3 +3843,16 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 }
 .mls-roster-share-brand strong { color: var(--text-main); font-weight: 700; }
 .mls-roster-share-brand span { margin-left: auto; }
+
+/* --- DRAFT STRATEGIST HAND-OFF BANNER (improvements F21) --- */
+/* On phones the button goes under the text at full width, with ✕ in the corner: side by side, the text got a 65px column. */
+.mls-handoff { justify-content: space-between; align-items: center; }
+.mls-handoff > .cluster { margin-bottom: 0; }
+.mls-handoff-actions { flex-shrink: 0; }
+@media (max-width: 599.98px) {
+    .mls-handoff { flex-direction: column; align-items: stretch; position: relative; }
+    .mls-handoff > .cluster { flex-wrap: nowrap; align-items: flex-start; margin: 0; }
+    .mls-handoff > .cluster:first-child { padding-right: 2.25rem; }
+    .mls-handoff-actions .btn { flex: 1; min-height: 44px; font-size: 0.9rem; }
+    .mls-handoff-actions .close-banner-btn { position: absolute; top: 0.25rem; right: 0.25rem; }
+}

@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Send to Lineup Strategist brings your Sleeper league, not a manual copy.** A draft synced from a Sleeper league arrives
+  there as that league. Mock and manual drafts go over as before.
 - **The rankings preview opens at the top on iPhones.** It could open scrolled down to its first button.
 - **A few hidden surprises.**
 - **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
@@ -274,6 +276,18 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Manual leagues show projections.** The players you type in are matched to Sleeper by name, so each one now has his
+  projected points on the Lineup tab instead of a dash, and his real points once his game is final. His team and position
+  come from Sleeper too, so a trade doesn't leave him on his old team.
+- **Set a manual league's scoring.** Three drop-downs in League Setup: receptions (Standard, Half PPR or PPR), TE premium and
+  points for a passing touchdown. A manual league counts as PPR until you change it.
+- **Projections follow each Sleeper league's own scoring.** Six-point passing touchdowns, TE premium and defense or kicker
+  rules now count on the Lineup tab, waivers, the Scoreboard, the Simulator and playoff chances. Before, only the league's
+  points per reception did.
+- **A Sleeper draft sent from Draft Strategist arrives as its real league.** Add League in the banner syncs it from Sleeper:
+  your whole roster, everyone else's, matchups and waivers. If the league is already here, it opens and syncs instead of
+  adding a copy, and you can add one whose draft is still going. Mock and manual drafts still become manual leagues. The
+  banner also fits phones now.
 - **Tap a player's name for his card.** Anywhere in the app: his game this week with his projection or box score, his injury
   and depth chart spot, your ranks and FantasyCalc's, his last three games, and where he stands in each of your leagues.
   From it you can lock him, shop him, trade for him or check him on waivers. It replaces the two sheets a Lineup row
