@@ -3640,7 +3640,8 @@ rank and tier beside ADP and the T-Score, Pick, Taken and Queue (or Undo), then 
   His share of the team's targets joins once his team's season has answered.
 - `renderBoard()` ends with `refreshOpenCard()`, so a pick Live Sync brings in shows on an open card. The page's shortcuts and tab
   swipes wait while a sheet is open.
-- A value from your own file is labelled Market, not ADP, and isn't compared with your rank: it can be an auction price.
+- A value from your own file or pasted is labelled Market, not ADP, and isn't compared with your rank: it can be an auction
+  price. Fetched ones carry `adpFrom` ('ffc' or 'sleeper') on the player; ones fetched before this say Market until refetched.
 - The slimmed player map keeps `college` (`PLAYER_FIELDS_VERSION` 3, so each browser downloads the map once more).
 - `js/shared/ui/tips.js`: a one-time tip, "Tap a name for his stats", under the first name on the Tracker and on Lineup
   Strategist's Lineup tab. One tap on it, or any card opened, puts it away for good (`mds_tips_seen`, `mls_tips_seen`: lists of
@@ -3655,3 +3656,10 @@ He also took the one-time tip, over a dotted underline or an icon on every name,
 sees it once, people with leagues included (onboarding.md's rule to skip them is for tips about screens they know).
 
 **Tests.** `tests/mds-player-card.spec.mjs`, `tests/one-time-tips.spec.mjs`, `tests/unit/cardFacts.test.mjs`.
+
+**From `/code-review`** (all five fixed): the badge counted picks differently from the Tracker in a synced draft (`pickOnClock`);
+an auction value could pass as ADP after switching drafts; a rookie only Sleeper knows about said "No games last season"; a file
+with no positions gave "FLEX4"; the injury was the one from when your rankings were loaded.
+
+**Screenshots re-taken** (the Guide's Player Cards line moves what's below it): desktop `mds-empty-guide-part1`; phone
+`mds-empty-guide-part1`, `part2`.

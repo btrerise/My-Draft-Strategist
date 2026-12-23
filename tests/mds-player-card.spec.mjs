@@ -152,6 +152,43 @@ test('a rookie: the tag and his college, and no last season', async ({ page }) =
     await expectClean(page, state);
 });
 
+// Review findings: what only Sleeper's player file knows, and what changed there since the rankings were loaded.
+test('his status, rookie year and position come from Sleeper when it has them', async ({ page }) => {
+    const state = await setUp(page, { rookie: '9493', season: 'fail' });
+    const set = (change) => page.evaluate(async (c) => {
+        const { State } = await import('/js/mds/state.js');
+        Object.assign(State.players.find(p => p.name === 'Puka Nacua'), c);
+    }, change);
+    await set({ isRookie: false, posGroup: 'FLEX', injury: 'Q' }); // as Live Sync adds an unranked rookie; a file with no positions
+    await poolName(page, 'Puka Nacua').click();
+    await expect(section(page, 'head').locator('.badge-rookie')).toBeVisible();
+    await expect(section(page, 'head')).toContainText('WR LAR');
+    await expect(section(page, 'head').locator('.inj-badge')).toHaveCount(0); // healthy now
+    await expect(section(page, 'season')).toBeHidden();
+    await expectClean(page, state);
+});
+
+test('a value of your own is Market; pasting one after a fetch makes it yours again', async ({ page }) => {
+    const state = await setUp(page);
+    const set = (change) => page.evaluate(async (c) => {
+        const { State } = await import('/js/mds/state.js');
+        Object.assign(State.players.find(p => p.name === 'Puka Nacua'), c);
+    }, change);
+    await set({ adp: '9.0', adpFrom: 'ffc' });
+    await poolName(page, 'Puka Nacua').click();
+    await expect(section(page, 'ranks')).toContainText('9.0ADPGoes 2 later');
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await page.evaluate(async () => {
+        document.getElementById('adpPasteArea').value = 'Puka Nacua, 55';
+        (await import('/js/mds/market.js')).processManualADP(document.createElement('button'));
+    });
+    await poolName(page, 'Puka Nacua').click();
+    await expect(section(page, 'ranks')).toContainText('55.0Market');
+    await expect(page.locator('.pcard-credit')).toHaveText('Stats: Sleeper.');
+    await expectClean(page, state);
+});
+
 test("without Sleeper's stats it says so, and the draft's part still works", async ({ page }) => {
     await setUp(page, { season: 'fail' });
     await poolName(page, 'Puka Nacua').click();

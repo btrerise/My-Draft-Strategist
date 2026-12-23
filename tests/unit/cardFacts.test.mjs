@@ -1,7 +1,7 @@
 // What Draft Strategist's player card works out (improvements U3c, js/mds/cardFacts.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adpInfo, lastSeason, pickText, scoringOf } from '../../js/mds/cardFacts.js';
+import { adpInfo, lastSeason, pickOnClock, pickText, scoringOf } from '../../js/mds/cardFacts.js';
 
 test('last season is the one before the season being drafted', () => {
     assert.equal(lastSeason(new Date(2027, 7, 20)), 2026);
@@ -17,18 +17,24 @@ test('the points follow the ADP format, PPR without one', () => {
     assert.equal(scoringOf(null).key, 'pts_ppr');
 });
 
-test('a fetched ADP is compared with your rank; a value from your file is not', () => {
-    const meta = { format: 'FFC: Redraft - 1QB (PPR)', updatedAt: 2 }, ranks = { updatedAt: 1 };
-    const at = (adp, rank = 26) => adpInfo({ adp, rank }, meta, ranks);
+test('a fetched ADP is compared with your rank; a value of your own is not', () => {
+    const at = (adp, rank = 26, adpFrom = 'ffc') => adpInfo({ adp, rank, adpFrom });
     assert.deepEqual(at('28.4'), { tile: { value: '28.4', label: 'ADP', note: 'Goes 2 later' }, credit: 'ADP: Fantasy Football Calculator.' });
     assert.equal(at('20.0').tile.note, 'Goes 6 earlier');
     assert.equal(at('26.2').tile.note, 'Same as your rank');
     assert.equal(at('200', 999).tile.note, '');
+    assert.equal(at('5.0', 3, 'sleeper').credit, 'ADP: Sleeper.');
     assert.equal(at('-'), null);
-    assert.equal(adpInfo({ rank: 1 }, meta, ranks), null);
-    assert.equal(adpInfo({ adp: '$54', rank: 3 }, null, ranks).tile.label, 'Market');
-    assert.equal(adpInfo({ adp: '54', rank: 3 }, meta, { updatedAt: 3 }).tile.label, 'Market'); // rankings loaded since
-    assert.equal(adpInfo({ adp: '5.0', rank: 3 }, { format: 'SLEEPER: x', updatedAt: 9 }, ranks).credit, 'ADP: Sleeper.');
+    assert.equal(adpInfo({ rank: 1 }), null);
+    assert.deepEqual(adpInfo({ adp: '$54', rank: 3 }), { tile: { value: '$54', label: 'Market' }, credit: '' });
+    assert.equal(adpInfo({ adp: '54', rank: 3 }).tile.label, 'Market');
+});
+
+test("the pick on the clock is Sleeper's count when a draft is synced", () => {
+    assert.equal(pickOnClock({ draftedPlayers: [1, 2, 3] }), 4);
+    assert.equal(pickOnClock({ draftedPlayers: [1, 2, 3], rawDraftPicks: [{}, {}] }), 3); // one marked by hand
+    assert.equal(pickOnClock({ draftedPlayers: [], rawDraftPicks: [] }), 1);
+    assert.equal(pickOnClock(null), 1);
 });
 
 test('a pick as round and pick in the round', () => {

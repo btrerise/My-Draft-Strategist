@@ -18,7 +18,7 @@ import { closeSheet, isSheetOpen } from '../shared/ui/sheet.js';
 import { NAME_TIP, oneTimeTip } from '../shared/ui/tips.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { valueBadgeMarkup } from './badges.js';
-import { adpInfo, lastSeason, pickText, scoringOf } from './cardFacts.js';
+import { adpInfo, lastSeason, pickOnClock, pickText, scoringOf } from './cardFacts.js';
 import { headshotHTML } from './headshots.js';
 import { toggleQueue } from './queue.js';
 import { buildPickNumberIndex } from './recap.js';
@@ -33,13 +33,20 @@ const has = (v) => v !== undefined && v !== null && v !== '' && v !== '-';
 // Sleeper's id, or null for a player from an uploaded file that Sleeper doesn't know.
 const sleeperId = (p) => (has(p.sleeperId) && !String(p.sleeperId).startsWith('custom_') ? String(p.sleeperId) : null);
 
-const isRookie = (p, meta = {}) => p.posGroup !== 'DEF' && (p.isRookie || meta.years_exp === 0);
+const isRookie = (p, meta) => p.posGroup !== 'DEF' && (p.isRookie || meta.years_exp === 0);
+const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
+// A rankings file without a position column makes everyone FLEX: Sleeper's position then.
+const posOf = (p, meta) => (!POSITIONS.includes(p.posGroup) && POSITIONS.includes(meta.position) ? meta.position : p.posGroup);
+const posName = (pos) => (pos === 'DEF' ? 'D/ST' : pos);
+const SHORT_STATUS = { Questionable: 'Q', Doubtful: 'D', Out: 'O', Suspended: 'SUSP' }; // as js/mds/import.js writes them
+// Sleeper's status now, once his entry is there; until then the one saved with your rankings.
+const injuryOf = (p, meta) => (meta.player_id ? SHORT_STATUS[meta.injury_status] || meta.injury_status : p.injury);
 
 // --- Who he is. meta: his entry in Sleeper's player file, {} until it's loaded or when he isn't in it. ---
 function headHTML(p, meta) {
     const rookie = isRookie(p, meta);
-    const pos = p.posGroup === 'DEF' ? 'D/ST' : p.posGroup;
-    const line = `<strong><span class="pos-text-${escapeHtml(p.posGroup.toLowerCase())}">${escapeHtml(pos)}</span> ${escapeHtml([p.team && p.team !== 'FA' ? p.team : 'Free agent', meta.number ? `#${meta.number}` : ''].filter(Boolean).join(' '))}</strong>`
+    const pos = posOf(p, meta), injury = injuryOf(p, meta);
+    const line = `<strong><span class="pos-text-${escapeHtml(pos.toLowerCase())}">${escapeHtml(posName(pos))}</span> ${escapeHtml([p.team && p.team !== 'FA' ? p.team : 'Free agent', meta.number ? `#${meta.number}` : ''].filter(Boolean).join(' '))}</strong>`
         + `${has(p.bye) ? ` · Bye ${escapeHtml(p.bye)}` : ''}${rookie ? ' <span class="badge badge-rookie">Rookie</span>' : ''}`;
     const years = !rookie && meta.years_exp > 0 ? `${ordinal(meta.years_exp + 1)} year` : '';
     const sub = p.posGroup === 'DEF' ? '' : [
@@ -49,7 +56,7 @@ function headHTML(p, meta) {
     ].filter(Boolean).join(' · ');
     const part = meta.injury_body_part && !/^undisclosed$/i.test(meta.injury_body_part) ? injuryWords(meta.injury_body_part) : '';
     return cardHeadHTML({ photo: headshotHTML({ id: p.sleeperId, name: p.name, pos: p.posGroup, team: p.team }, 'roster-avatar'), line, sub: escapeHtml(sub) })
-        + (p.injury ? cardInjuryHTML({ badge: `<span class="badge inj-badge">${escapeHtml(p.injury)}</span>`, status: INJURY_STATUS[String(p.injury).toUpperCase()] || p.injury, part, note: part ? injuryWords(meta.injury_notes) : '' }) : '');
+        + (injury ? cardInjuryHTML({ badge: `<span class="badge inj-badge">${escapeHtml(injury)}</span>`, status: INJURY_STATUS[String(injury).toUpperCase()] || injury, part, note: part ? injuryWords(meta.injury_notes) : '' }) : '');
 }
 
 // His overall pick, once he's drafted.
@@ -62,7 +69,7 @@ const pickLabel = (pick, draft) => pickText(pick, draft.settings?.teams || 12);
 // The Tracker's Value or Reach badge: at the pick on the clock, or once he's drafted at the pick he went with.
 function valueHTML(p, draft) {
     const drafted = draft.draftedPlayers.includes(p.id);
-    const pick = drafted ? pickOf(p, draft) : draft.draftedPlayers.length + 1;
+    const pick = drafted ? pickOf(p, draft) : pickOnClock(draft);
     return pick ? `<span>${drafted ? 'Went' : 'Now'} ${pickLabel(pick, draft)}</span>${valueBadgeMarkup(pick - p.rank)}` : '';
 }
 
@@ -72,7 +79,7 @@ function ranksHTML(p) {
     const tiles = [ranked
         ? { value: `#${p.rank}`, label: 'Your rank', note: [p.posDisplay, has(p.tier) ? `Tier ${p.tier}` : ''].filter(Boolean).join(' · ') }
         : { value: '–', label: 'Your rank', note: 'Unranked' }];
-    const adp = adpInfo(p, State.adpMeta, State.rankingsMeta);
+    const adp = adpInfo(p);
     if (adp) tiles.push(adp.tile);
     const t = ['WR', 'RB'].includes(p.posGroup) && getEffectiveTScoreData()[normalizeName(p.name)];
     if (t) tiles.push({ value: String(Math.round(t.s)), label: 'T-Score', note: t.l });
@@ -94,23 +101,23 @@ function draftHTML(p) {
 
 // --- His last season ---
 // teams: { CIN: weeks }, the season of each team he played for (teamSeasons), for his share of its targets.
-function seasonHTML(p, got, season, scoring, teams = {}) {
+function seasonHTML(p, meta, got, season, scoring, teams) {
     // Sleeper didn't answer, and the copy kept from during the season stops early: the heading says where.
     const partial = !!got && got.through < 18;
     const heading = (note = '') => cardHeadingHTML('Last season', [partial ? `${season} to week ${got.through}` : season, note].filter(Boolean).join(' · '));
     const note = (text) => `${heading()}<p class="pcard-season-note">${text}</p>`;
-    if (!got) return note("Last season didn't load.");
+    if (!got) return isRookie(p, meta) ? '' : note("Last season didn't load.");
     const log = withTeamTargets(seasonLog(got.weeks, { through: got.through, season, team: p.team, score: (row) => row[scoring.key] ?? 0 }), teams);
     const played = log.filter(w => w.kind === 'played').length;
-    if (!played) return isRookie(p) ? '' : note('No games last season.');
+    if (!played) return isRookie(p, meta) ? '' : note('No games last season.');
     const average = seasonAverage(log);
     const rank = got.total && got.total[scoring.key.replace('pts', 'pos_rank')];
-    const pos = p.posGroup === 'DEF' ? 'D/ST' : p.posGroup;
+    const pos = posOf(p, meta);
     const tiles = [{ value: average.toFixed(1), label: 'Points a game' }];
-    if (!partial && rank > 0 && rank < 999) tiles.push({ value: `${pos}${rank}`, label: 'Finish' });
+    if (!partial && rank > 0 && rank < 999) tiles.push({ value: `${posName(pos)}${rank}`, label: 'Finish' });
     tiles.push({ value: String(played), label: played === 1 ? 'Game' : 'Games' });
-    const totals = seasonTiles(log, p.posGroup);
-    return heading(['K', 'DEF'].includes(p.posGroup) ? '' : scoring.label) + cardTilesHTML(tiles)
+    const totals = seasonTiles(log, pos);
+    return heading(['K', 'DEF'].includes(pos) ? '' : scoring.label) + cardTilesHTML(tiles)
         + `<div class="pcard-season-bars">${seasonBarsHTML(log, { count: 18, average })}</div>${totals.length ? cardTilesHTML(totals) : ''}`;
 }
 
@@ -160,14 +167,14 @@ export function openPlayerCard(el) {
     if (!p || isSheetOpen()) return;
     nameTip.done();
     const sid = sleeperId(p), season = lastSeason(), scoring = scoringOf(State.adpMeta);
-    const adp = adpInfo(p, State.adpMeta, State.rankingsMeta);
+    const adp = adpInfo(p);
     const { root, closed } = openCard({
         name: p.name, opener: el,
         sections: [
             { key: 'head', html: headHTML(p, {}) },
             { key: 'ranks', html: ranksHTML(p) },
             { key: 'draft', html: draftHTML(p) },
-            { key: 'season', html: sid && !isRookie(p) ? `${cardHeadingHTML('Last season', String(season))}<p class="pcard-season-note">Loading…</p>` : '' },
+            { key: 'season', html: sid && !isRookie(p, {}) ? `${cardHeadingHTML('Last season', String(season))}<p class="pcard-season-note">Loading…</p>` : '' },
         ],
         credit: [sid ? 'Stats: Sleeper.' : '', adp && adp.credit].filter(Boolean).join(' '),
     });
@@ -177,13 +184,21 @@ export function openPlayerCard(el) {
     delegate(root, 'load', headshotLoadActions);
     root.addEventListener('click', onTap);
     if (sid) {
+        let meta = {}, got, teams = {};
+        const drawSeason = () => { if (got !== undefined) updateCard(root, 'season', seasonHTML(p, meta, got, season, scoring, teams)); };
         // In memory once anything has used it; on a first visit the rest of his top lines come when it has downloaded.
-        getSleeperPlayerMap().then(map => { if (map && map[sid]) updateCard(root, 'head', headHTML(p, map[sid])); }).catch(() => {});
-        getPlayerSeason(sid, season).then(async got => {
-            if (!got && isRookie(p)) return;
-            updateCard(root, 'season', seasonHTML(p, got, season, scoring));
-            if (!got || !['RB', 'WR', 'TE'].includes(p.posGroup)) return;
-            updateCard(root, 'season', seasonHTML(p, got, season, scoring, await teamSeasons(got.weeks, season)));
+        getSleeperPlayerMap().then(map => {
+            if (!map || !map[sid]) return;
+            meta = map[sid];
+            updateCard(root, 'head', headHTML(p, meta));
+            drawSeason(); // a rookie, or his position, that only Sleeper knows
+        }).catch(() => {});
+        getPlayerSeason(sid, season).then(async answer => {
+            got = answer;
+            drawSeason();
+            if (!got || ['QB', 'K', 'DEF'].includes(p.posGroup)) return;
+            teams = await teamSeasons(got.weeks, season);
+            drawSeason();
         });
     }
     closed.then(() => {

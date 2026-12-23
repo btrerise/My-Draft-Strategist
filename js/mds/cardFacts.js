@@ -18,18 +18,24 @@ export function scoringOf(adpMeta) {
 }
 
 /**
- * His market tile and where it's from, or null without a market value. A value fetched after your rankings loaded is an
- * ADP, compared with your rank. One from your own file can be anything (an auction price), so it's shown as it is.
+ * His market tile and where it's from, or null without a market value. adpFrom: who a fetched value came from (js/mds/market.js); it's an
+ * ADP, compared with your rank. Any other value, from your own file or pasted, can be anything (an auction price), so it's
+ * shown as it is.
  */
-export function adpInfo(p, adpMeta, rankingsMeta) {
-    const value = String(p.adp ?? '').trim();
+export function adpInfo({ adp, adpFrom, rank }) {
+    const value = String(adp ?? '').trim();
     if (!value || value === '-') return null;
-    const fetched = adpMeta && (adpMeta.updatedAt || 0) >= ((rankingsMeta && rankingsMeta.updatedAt) || 0);
-    if (!fetched || !/^\d+(\.\d+)?$/.test(value)) return { tile: { value, label: 'Market', note: 'From your file' }, credit: '' };
-    const gap = Math.round(Number(value) - p.rank);
-    const note = Number(p.rank) === 999 ? '' : gap > 0 ? `Goes ${gap} later` : gap < 0 ? `Goes ${-gap} earlier` : 'Same as your rank';
-    const source = /^sleeper/i.test(adpMeta.format) ? 'Sleeper' : 'Fantasy Football Calculator';
-    return { tile: { value, label: 'ADP', note }, credit: `ADP: ${source}.` };
+    if (!Object.hasOwn(ADP_SOURCES, adpFrom || '') || !/^\d+(\.\d+)?$/.test(value)) return { tile: { value, label: 'Market' }, credit: '' };
+    const gap = Math.round(Number(value) - rank);
+    const note = Number(rank) === 999 ? '' : gap > 0 ? `Goes ${gap} later` : gap < 0 ? `Goes ${-gap} earlier` : 'Same as your rank';
+    return { tile: { value, label: 'ADP', note }, credit: `ADP: ${ADP_SOURCES[adpFrom]}.` };
+}
+const ADP_SOURCES = { ffc: 'Fantasy Football Calculator', sleeper: 'Sleeper' };
+
+/** The overall pick on the clock: Sleeper's own count when a draft is synced, which has its unranked kickers and defenses too. */
+export function pickOnClock(draft) {
+    const synced = (draft && draft.rawDraftPicks && draft.rawDraftPicks.length) || 0;
+    return (synced || ((draft && draft.draftedPlayers) || []).length) + 1;
 }
 
 /** Overall pick 28 of a 12-team draft: "3.04". */

@@ -13,6 +13,7 @@ import { normalizeName } from '../shared/names.js';
 import { tScoreData } from '../shared/data/tscore.js';
 import { updateSetupGuidance } from './setupGuide.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
+import { pickOnClock } from './cardFacts.js';
 import { nameTip, refreshOpenCard } from './playerCard.js';
 import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
@@ -340,9 +341,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
 
         let newPoolHTML = '';
         let posCounts = { "QB": 0, "RB": 0, "WR": 0, "TE": 0, "K": 0, "DEF": 0 };
-        // Check Sleeper's raw pick count first so unranked K/DEF are included in the math
-        let totalPicksDone = (draft && draft.rawDraftPicks && draft.rawDraftPicks.length > 0) ? draft.rawDraftPicks.length : draftedPlayers.length;
-        let currentOverallPick = totalPicksDone + 1;
+        let currentOverallPick = pickOnClock(draft);
         
         let teamsInLeague = draft?.settings?.teams || 12;
         let round = Math.ceil(currentOverallPick / teamsInLeague);
