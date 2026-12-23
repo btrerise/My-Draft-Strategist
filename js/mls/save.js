@@ -40,19 +40,27 @@ function sayNotSaved(err, { lost = LOST_ON_RELOAD, auto = false } = {}) {
     setTimeout(() => { const text = waiting; waiting = null; showToast(text, { isError: true, force: true }); }, 0);
 }
 
-function write(entries, opts) {
+// opts.silent: the caller deals with it.
+function write(entries, opts = {}) {
     const err = writeAll(entries);
-    if (err) sayNotSaved(err, opts);
+    if (err && !opts.silent) sayNotSaved(err, opts);
     return !err;
 }
 
-export const saveParts = (names, opts) => write(names.map(n => [KEYS.mls[n], JSON.stringify(PARTS[n]())]), opts);
+let leaguesStored = true;
+// Whether the last save of the leagues fit: a hand-off is kept until its league is stored (leagues/handoff.js).
+export const leaguesAreStored = () => leaguesStored;
+
+const entry = (n) => [KEYS.mls[n], JSON.stringify(PARTS[n]())];
+const note = (names, ok) => { if (names.includes('leagues')) leaguesStored = ok; return ok; };
+export const saveParts = (names, opts) => note(names, write(names.map(entry), opts));
 export const saveLeagues = (opts) => saveParts(['leagues'], opts);
 export const saveLineups = (opts) => saveParts(LINEUPS, opts);
 export const saveLineupsAnd = (names, opts) => saveParts([...names, ...LINEUPS], opts);
-export function saveRankingSets(type, opts) {
+// names: parts that go with the sets, all or none (the leagues that point at them).
+export function saveRankingSets(type, opts, names = []) {
     const cfg = RANKING_TYPE_CONFIG[type];
-    return write([[cfg.localStorageSetsKey, JSON.stringify(State.rankingSets[cfg.setsKey])]], opts);
+    return note(names, write([[cfg.localStorageSetsKey, JSON.stringify(State.rankingSets[cfg.setsKey])], ...names.map(entry)], opts));
 }
 export const saveEntries = write;
 

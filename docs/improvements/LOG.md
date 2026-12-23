@@ -3524,4 +3524,8 @@ limit and wasn't measured (about 170 characters a player, per draft).
 
 **Tests.** `tests/mls-storage-full.spec.mjs`, with storage really filled; `tests/unit/writeAll.test.mjs`.
 
+**/code-review.** Six findings, all fixed: a reload could open on a league that wasn't saved; Unlock All and a single sync could
+fail without a word; last week's locks could outlive the week; a hand-off was thrown away when its league didn't fit; "not
+saved" could show when only the change chips didn't fit; a ranking set could be kept without its league pointing at it.
+
 **Not covered.** Settings, market values and Draft Strategist's draft state still save directly. Safari's limit wasn't checked.

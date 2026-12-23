@@ -120,7 +120,15 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
             noteNewRankingsSet(type, newSet); // a new set replaced nothing; a Weekly one starts its week
         }
 
-        if (!saveRankingSets(type, { lost: RANKINGS_LOST })) { undo(); clearRankingsChange(type); return null; }
+        // The set and the league that uses it, together: one without the other is no use after a reload.
+        const usedBefore = league ? league[cfg.leagueSetIdKey] : null;
+        if (league) league[cfg.leagueSetIdKey] = setId;
+        if (!saveRankingSets(type, { lost: RANKINGS_LOST }, ['leagues'])) {
+            undo();
+            if (league) league[cfg.leagueSetIdKey] = usedBefore;
+            clearRankingsChange(type);
+            return null;
+        }
         if (nameInput) nameInput.value = '';
 
         State[cfg.stateKey] = [...parsedData];
@@ -131,8 +139,6 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         const fallback = [[cfg.globalDataKey, JSON.stringify(parsedData)], [cfg.globalUpdatedKey, String(State[cfg.updatedAtKey])]];
         if (league) writeAll(fallback); else saveEntries(fallback); // with a league, the set above is the copy that counts
 
-        if (league) league[cfg.leagueSetIdKey] = setId;
-        saveActiveLeagueState();
         updateRankingsMetaDisplay();
         return setId;
     }
@@ -729,9 +735,14 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
             undo = () => { State.rankingSets.ros = State.rankingSets.ros.filter(s => s !== set); };
             noteNewRankingsSet('ros', set);
         }
-        if (!saveRankingSets('ros', { lost: RANKINGS_LOST })) { undo(); clearRankingsChange('ros'); return null; }
+        const usedBefore = league ? league[SEASON_SET_KEY] : null;
         if (league) league[SEASON_SET_KEY] = set.id;
-        saveLeagues();
+        if (!saveRankingSets('ros', { lost: RANKINGS_LOST }, ['leagues'])) {
+            undo();
+            if (league) league[SEASON_SET_KEY] = usedBefore;
+            clearRankingsChange('ros');
+            return null;
+        }
         rosUploadSlot = 'dynasty';
         updateRankingsMetaDisplay();
         return set.id;

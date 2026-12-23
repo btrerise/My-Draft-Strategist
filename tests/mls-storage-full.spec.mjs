@@ -1,7 +1,7 @@
 // A save that doesn't fit in the browser's storage says so (improvements F40). Before, only Sync All did: every other
 // change looked saved until the next reload.
 import { test, expect } from '@playwright/test';
-import { openApp, seedMls, loadMlsRankings, showTab, RANKINGS_CSV } from './helpers.mjs';
+import { callApp, openApp, seedMls, loadMlsRankings, showTab, RANKINGS_CSV } from './helpers.mjs';
 
 const fullToast = (page) => page.locator('.toast-message').filter({ hasText: "browser's storage is full" });
 
@@ -86,5 +86,51 @@ test.describe('storage is full', () => {
         await page.reload();
         await showTab(page, 'lineup');
         await expect(marked).toHaveCount(2);
+    });
+
+    test('rankings that fit without their league are not kept: neither is saved', async ({ page }) => {
+        await showTab(page, 'roster');
+        const stored = () => page.evaluate(() => [localStorage.getItem('mls_ranking_sets_ros'), localStorage.getItem('mls_leagues')]);
+        const before = await stored();
+        await blockLeagues(page);
+        await page.locator('#rosRankingsCard .rankings-card-toggle').click();
+        await page.selectOption('#rosRankingSetSelect', '__new__');
+        await page.setInputFiles('#rosFileInput', { name: 'new.csv', mimeType: 'text/csv', buffer: Buffer.from(RANKINGS_CSV) });
+        await expect(page.locator('#rankingsPreviewOverlay')).toContainText('24 players parsed');
+        await page.locator('#rankingsPreviewConfirmBtn').click();
+        await expect(fullToast(page)).toContainText('nothing was changed');
+        expect(await stored()).toEqual(before);
+    });
+
+    test('a hand-off whose league did not fit is offered again after a reload, on a league that is saved', async ({ page }) => {
+        await page.evaluate(() => localStorage.setItem('shared_handoff_roster', JSON.stringify({
+            sourceLeagueName: 'Mock Draft', players: [{ name: 'Bijan Robinson', pos: 'RB', team: 'ATL' }], reqs: null })));
+        await page.reload();
+        const banner = page.locator('#handoffBanner');
+        await expect(banner).toBeVisible();
+        await blockLeagues(page);
+        await page.locator('#handoffBannerBtn').click();
+        await expect(fullToast(page)).toBeVisible();
+        await expect(banner).toBeHidden();
+        await page.reload();
+        await expect(banner).toBeVisible();
+        await expect(page.locator('#headerLeagueLabel')).toHaveText('Fixture League');
+        await showTab(page, 'roster');
+        await expect(page.locator('#rosterTab')).toContainText('Josh Allen');
+    });
+
+    test("last week's locks clear even when the lineups do not fit", async ({ page }) => {
+        await showTab(page, 'lineup');
+        await page.locator('#lineupTab [data-action="toggleLock"]:visible').first().click();
+        await page.evaluate(() => {
+            localStorage.setItem('mls_locks_week', '2026-1');
+            const setItem = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (k, v) {
+                if (k === 'mls_manual_starters') throw new DOMException('full', 'QuotaExceededError');
+                return setItem.call(this, k, v);
+            };
+        });
+        await callApp(page, 'clearLocksForNewWeek', '2026', 2);
+        expect(await page.evaluate(() => [localStorage.getItem('mls_locks_map'), localStorage.getItem('mls_locks_week')])).toEqual(['{}', '2026-2']);
     });
 });

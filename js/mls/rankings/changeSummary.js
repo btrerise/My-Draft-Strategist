@@ -200,7 +200,8 @@ export async function showRankingsChange(type) {
     // they were made and what they're measured from (moveChips.js hides old ones).
     if (set) {
         set.lastChanges = { at: Date.now(), since: p.since, ...chipData(result) };
-        saveRankingSets(type, { auto: true }); // only the chips
+        // No room for the chips: the rankings themselves are saved, so go without (improvements F40).
+        if (!saveRankingSets(type, { silent: true })) delete set.lastChanges;
         redrawPlayerRows();
     }
 

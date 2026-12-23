@@ -486,7 +486,7 @@ export async function matchNewManualPlayers() {
     // since refreshLineupStats skips its turn while another refresh runs.
     await ensureLineupProjections();
     reoptimizeProjectionlessLeagues();
-    if (changed.some(l => l.leagueId === State.activeLeagueId) && State.manualStartersMap[State.activeLeagueId]) optimizeLineup(true);
+    if (changed.some(l => l.leagueId === State.activeLeagueId) && State.manualStartersMap[State.activeLeagueId]) optimizeLineup(true, false, { background: true });
 }
 
 // Leagues whose lineup was optimized before this week's projections loaded (State.projectionlessLineups), other than the

@@ -357,7 +357,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         // re-renders, which calls back in here with nothing left to redo.
         if (State.projectionlessLineups.has(league.leagueId) && lineupProjectionsLoaded()) {
             State.projectionlessLineups.delete(league.leagueId); // cleared first so this can never loop
-            optimizeLineup(true);
+            optimizeLineup(true, false, { background: true });
             return;
         }
 
