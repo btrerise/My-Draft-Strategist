@@ -3191,7 +3191,8 @@ player matching, sources, and what couldn't be checked.
 **Recommended:** paste import first (proposed S67, then S68 for Draft Strategist); no ESPN API; decide on applying to Yahoo in
 mid-May. X1 agrees: P1 owns the paste import, which takes plain text from any source.
 
-**Benton's decision:** waiting.
+**Benton's decision.** 2026-12-23: paste import first, as recommended (S67, then S68, before August); Yahoo's API decided in
+mid-May.
 
 **Left over.** S67 needs real copies of an ESPN and a Yahoo rosters page (computer and phone); no one has confirmed Yahoo's
 whole-league page or copying on a phone.

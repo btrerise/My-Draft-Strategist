@@ -105,6 +105,8 @@ a player missing from your roster, or one shown as a free agent, so the preview 
 
 ## Cards I'd propose
 
+**Decided 2026-12-23 (Benton): paste import first**, so cards 1 and 2 below; Yahoo waits for mid-May.
+
 IDs are the next free ones; the coordinator can renumber.
 
 1. **S67, Paste a league into Lineup Strategist** (~12k, after S49, which adds to the same manual-league settings; before August).
