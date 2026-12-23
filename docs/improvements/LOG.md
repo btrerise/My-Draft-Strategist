@@ -173,6 +173,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 - P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
 - X1 | LOG.md | X1 — Research: a Chrome extension
+- F21 | LOG.md | F21 — A Sleeper draft hands off as its synced league
 
 ## F23 — The flash when tapping things on phones
 
@@ -3333,3 +3334,30 @@ again in June, only for live draft sync.
 
 **/code-review:** nothing in these files. It flagged `js/shared/ui/easterEggs.js` (E1, already on main): `onKey` reads
 `e.key.length` without checking `e.key`, which can be missing when Chrome autofills. Not run or fixed here; reported to Benton.
+
+## F21 — A Sleeper draft hands off as its synced league
+
+**What.** Send to Lineup Strategist always made a manual `handoff_` league, even for a draft synced from Sleeper. In a dynasty
+league that was only the rookies: 3 players, where the real roster has 33.
+
+**Where.** `js/mds/handoff.js` sends `leagueId`, `username` and `stillDrafting` (picks so far against teams x rounds) when the
+draft has a league. `js/mls/leagues/handoff.js` words the banner from them and runs `processSleeperData`, as Add League does.
+Without a `leagueId`, the old import is unchanged. No new storage key. The banner's layout is in `css/mls.css` (`.mls-handoff`).
+
+**Behavior worth knowing**
+- A league that moved to its renewed season is found by `renewedFrom`. One still saved under last season's id gets F35's
+  question about moving it.
+- The hand-off stays in storage until a sync works, so a failed one can be tried again from the banner.
+- An empty roster has two messages: before the draft ends, and otherwise (chopped from a guillotine league; found with a real one).
+- The banner put the league's name in as HTML; it's escaped now.
+
+**Benton's decisions** (2026-12-23, all as suggested): open and sync a league that's already here; leave older `handoff_`
+leagues alone (his backups have none); add the real league even when the draft isn't finished.
+
+**Tests.** `tests/mls-sleeper-handoff.spec.mjs`. Also run against the live API with two of his 2026 drafts.
+
+**Not checked.** A draft in progress on the live API: all his were complete, so that Sleeper fills redraft rosters only when
+the draft ends is an assumption. The toast reads the roster it got, so it's right either way.
+
+**Left over.** The Guide's line about the hand-off changed. To re-take right before the pull request, since U3a and S49 may
+change the same ones: `desktop/mls-league-guide-part1` to `part3` and `phone/mls-league-guide-part1` to `part5`.

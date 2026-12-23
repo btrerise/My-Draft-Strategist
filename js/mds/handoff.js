@@ -9,6 +9,9 @@ import { showToast } from '../shared/ui/toast.js';
     // they already share localStorage directly -- no URL params or backend needed. This writes
     // the drafted roster to a shared key that MLS's Setup tab checks for on load and offers to
     // import as a new league. See checkForDraftStrategistHandoff() in js/mls/leagues/handoff.js.
+    //
+    // A draft synced from a Sleeper league also sends that league's id and your username, so MLS adds the real, synced
+    // league (improvements F21). A mock or manual draft has no league and sends neither.
     export const sendRosterToLineupStrategist = function() {
         const draft = getActiveDraft();
         if (!draft || !draft.myTeam || draft.myTeam.length === 0) {
@@ -41,9 +44,16 @@ import { showToast } from '../shared/ui/toast.js';
             reqs: reqs,
             timestamp: Date.now()
         };
+        if (draft.leagueId) {
+            const { teams, rounds } = draft.settings || {};
+            payload.leagueId = String(draft.leagueId);
+            payload.username = draft.username || '';
+            // As of this draft's last sync: Sleeper adds the picks to its rosters once the draft is over.
+            payload.stillDrafting = (draft.totalPicks || 0) < (teams || 0) * (rounds || 0);
+        }
 
         localStorage.setItem(KEYS.shared.handoffRoster, JSON.stringify(payload));
 
-        showToast(`Sending ${players.length} players to Lineup Strategist…`);
+        showToast(payload.leagueId ? `Taking "${payload.sourceLeagueName}" to Lineup Strategist…` : `Sending ${players.length} players to Lineup Strategist…`);
         setTimeout(() => { window.location.href = './lineup/'; }, 700);
     };
