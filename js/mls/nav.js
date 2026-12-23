@@ -161,15 +161,42 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         scoreboardSpot = btn.closest('#thisWeekCard') && kind
             ? { kind, leagueId: btn.dataset.leagueId, week: btn.dataset.week, top: pageTop(btn) - window.scrollY } : null;
     }
-    function scoreboardSpotY() {
-        if (!scoreboardSpot) return 0;
-        const { kind, leagueId, week, top } = scoreboardSpot;
-        const el = [...document.querySelectorAll(`#thisWeekCard .${kind}[data-league-id="${CSS.escape(leagueId)}"]`)]
+    const scoreboardItemNow = ({ kind, leagueId, week }) =>
+        [...document.querySelectorAll(`#thisWeekCard .${kind}[data-league-id="${CSS.escape(leagueId)}"]`)]
             .find(b => b.dataset.week === week && b.offsetHeight > 0);
-        return el ? pageTop(el) - top : 0;
+    function returnToScoreboardSpot(tab) {
+        const spot = scoreboardSpot;
+        const el = spot && scoreboardItemNow(spot);
+        window.scrollTo(0, el ? pageTop(el) - spot.top : 0);
+        if (el) holdSpot(tab, () => scoreboardItemNow(spot), spot.top);
+    }
+
+    // Coming back to where you were, parts above it can still fill in and push it down the screen. Chrome holds it still
+    // by itself (scroll anchoring); Safari doesn't, so there it's put back whenever the tab changes height (improvements
+    // W7), until you touch the page, leave the tab, or five seconds pass.
+    let stopHolding = null;
+    function holdSpot(tab, find, top) {
+        if (CSS.supports('overflow-anchor', 'auto') || typeof ResizeObserver !== 'function') return;
+        const ro = new ResizeObserver(() => {
+            const el = find();
+            const by = el && el.offsetHeight > 0 ? pageTop(el) - window.scrollY - top : 0;
+            if (Math.abs(by) >= 1) window.scrollBy(0, by);
+        });
+        const ends = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+        const stop = () => {
+            ro.disconnect();
+            clearTimeout(timer);
+            ends.forEach(t => window.removeEventListener(t, stop, true));
+            stopHolding = null;
+        };
+        const timer = setTimeout(stop, 5000);
+        ends.forEach(t => window.addEventListener(t, stop, { capture: true, passive: true }));
+        ro.observe(tab);
+        stopHolding = stop;
     }
 
     function applyTab(tabId, skipHistory) {
+        if (stopHolding) stopHolding();
         const fromTab = document.querySelector('.tab-content.active')?.id;
         if (fromTab === 'setupTab' && tabId !== 'setup') dashboardSpot = { y: window.scrollY, item: window.scrollY > 0 ? dashboardTopItem() : null, leagueId: State.activeLeagueId };
         document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -215,7 +242,9 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
             const item = dashboardSpot.item && dashboardItemNow(dashboardSpot.item);
             window.scrollTo(0, item ? pageTop(item) - dashboardSpot.item.top : dashboardSpot.y);
             if (dashboardSpot.leagueId !== State.activeLeagueId) revealActiveLeagueCard();
-        } else window.scrollTo(0, tabId === 'scoreboard' ? scoreboardSpotY() : 0);
+            else if (item) { const spot = dashboardSpot.item; holdSpot(targetTab, () => dashboardItemNow(spot), spot.top); }
+        } else if (tabId === 'scoreboard') returnToScoreboardSpot(targetTab);
+        else window.scrollTo(0, 0);
         if (tabId !== 'lineup') scoreboardSpot = null; // used, or another tab was opened
         // An address that names a Guide section (#guide-trade-analyzer, improvements G1) lands on it.
         if (tabId === 'guide') revealGuideHash();

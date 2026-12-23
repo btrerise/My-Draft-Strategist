@@ -27,5 +27,8 @@ export default defineConfig({
     // CI's machines run WebKit slower than Chromium.
     expect: { timeout: 10_000 },
     use,
+    // A test that passes the second time is listed as flaky and doesn't fail the check: now and then WebKit's first page on a
+    // CI machine never finishes loading.
+    retries: process.env.CI ? 1 : 0,
     projects: [{ name: 'phone', use: { ...devices['iPhone 15'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 } }],
 });

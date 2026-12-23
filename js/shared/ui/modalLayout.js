@@ -24,6 +24,8 @@ export function watchModal(overlay) {
 
     if (body && actions) {
         body.scrollTop = 0; // each opening starts at the top, not where the last one was left
+        // Safari puts the last opening's place back when it draws the dialog, after the line above (improvements W7).
+        requestAnimationFrame(() => { body.scrollTop = 0; });
         const update = () => {
             const below = body.scrollHeight - body.scrollTop - body.clientHeight;
             actions.classList.toggle('is-scrolled-under', below > 1);
