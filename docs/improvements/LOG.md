@@ -3622,3 +3622,6 @@ small request per team and season, kept the same way; a traded player's games ea
 too high); weeks without a row, as on injured reserve, read "Did not play" and fold too; no "0% of snaps" for kickers; slow season
 totals or a failed request no longer hide weeks the browser has (it names the week that didn't load); every week counts in Sleeper's
 "off" season; an empty season is kept only a day; a late redraw keeps the focus on All games.
+
+**Screenshots re-taken** (the Guide's sentence about a player's card names the new parts, so what's below it moves): desktop
+`mls-league-guide-part2`, `part3`; phone `mls-league-guide-part3`, `part4`, `part5`.
