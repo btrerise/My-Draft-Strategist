@@ -9,13 +9,13 @@ export const PLAYER_FIELDS = Object.freeze([
     'player_id', 'first_name', 'last_name', 'full_name', 'position', 'fantasy_positions', 'team',
     'status', 'injury_status', 'years_exp', 'age', 'birth_date', 'search_rank',
     // The player card (improvements U3a).
-    'number', 'injury_body_part', 'injury_notes', 'depth_chart_position', 'depth_chart_order',
+    'number', 'injury_body_part', 'injury_notes', 'depth_chart_position', 'depth_chart_order', 'college',
     // Not read today; small, and what a later injury detail would want.
     'active', 'practice_participation',
 ]);
 
 // Bump when PLAYER_FIELDS changes: a saved copy from another version is downloaded again rather than trusted.
-export const PLAYER_FIELDS_VERSION = 2;
+export const PLAYER_FIELDS_VERSION = 3;
 
 // { id: { field: value } } with only PLAYER_FIELDS (missing fields stay missing, as in Sleeper's file).
 export function slimPlayerMap(raw) {

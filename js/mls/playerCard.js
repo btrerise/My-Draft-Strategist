@@ -11,7 +11,7 @@ import { getSleeperPlayerMap, getSleeperTrendingAdds } from '../shared/api/sleep
 import { getByeWeek } from '../shared/data/byes.js';
 import { escapeHtml } from '../shared/html.js';
 import { normalizeName } from '../shared/names.js';
-import { cardFoldHTML, cardHeadHTML, cardHeadingHTML, cardInjuryHTML, cardTilesHTML, openCard, redrawCard, updateCard } from '../shared/ui/playerCard.js';
+import { INJURY_STATUS, cardFoldHTML, cardHeadHTML, cardHeadingHTML, cardInjuryHTML, cardTilesHTML, injuryWords, openCard, ordinal, redrawCard, updateCard } from '../shared/ui/playerCard.js';
 import { closeSheet, isSheetOpen, sheetOpener } from '../shared/ui/sheet.js';
 import { injuryBadgeMarkup } from './badges.js';
 import { FANTASY_POSITIONS, fantasyPosition, slotDisplayName } from './constants.js';
@@ -78,10 +78,6 @@ function plainPos(pos) {
 }
 const soon = (promise, ms = 400) => Promise.race([promise.catch(() => null), new Promise(r => setTimeout(r, ms))]);
 
-const ordinal = (n) => { const t = n % 100; return `${n}${(t > 10 && t < 14) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`; };
-const INJURY_STATUS = { Q: 'Questionable', D: 'Doubtful', OUT: 'Out', IR: 'Injured reserve', PUP: 'PUP list', SUS: 'Suspended', NFI: 'Non-football injury list', DNR: 'Did not report' };
-// Sleeper's words in lower case, keeping its abbreviations ("ACL", "AC Joint" -> "AC joint").
-const injuryWords = (s) => String(s || '').split(' ').map(w => (/^[A-Z]{2,4}$/.test(w) ? w : w.toLowerCase())).join(' ');
 
 function headHTML(p, league) {
     const m = p.meta || {};

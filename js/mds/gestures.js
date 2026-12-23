@@ -6,7 +6,7 @@ import { showTab } from './ui.js';
     // --- GESTURE HANDLING ---
     function handleGesture(e) {
     // Prevent tab swipe if touch started/ended inside horizontal scrolling containers or inputs
-    if (e && e.target && e.target.closest('.draft-board-container, .table-responsive, .data-table-wrapper, select, input, textarea')) {
+    if (e && e.target && e.target.closest('.draft-board-container, .table-responsive, .data-table-wrapper, select, input, textarea, .sheet-host')) {
         return;
     }
 

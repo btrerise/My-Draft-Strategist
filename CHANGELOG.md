@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Tap a player's name for his card.** On the Tracker, Team tab and Board, a name opens his age, depth chart and injury, your
+  rank beside ADP and his T-Score, and his last season: points a game, finish, a bar for each week and his totals. Pick, Taken
+  and Queue work from the card, during a live draft too. A rookie shows a tag and his college.
 - **Send to Lineup Strategist brings your Sleeper league, not a manual copy.** A draft synced from a Sleeper league arrives
   there as that league. Mock and manual drafts go over as before.
 - **The rankings preview opens at the top on iPhones.** It could open scrolled down to its first button.
