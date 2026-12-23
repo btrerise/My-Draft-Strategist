@@ -190,7 +190,8 @@ function throwFootball() {
 // Runs before the apps' own shortcuts (capture): part of the phrase isn't also a shortcut (Draft Strategist's T filters
 // tight ends) and its spaces don't scroll the page or press a button.
 function onKey(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+    // Chrome filling in a field sends a keydown with no key.
+    if (!e.key || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
     const at = document.activeElement;
     if ((at && (/^(input|select|textarea)$/i.test(at.tagName) || at.isContentEditable)) || quiet()) { hike.reset(); return; }
     const got = hike.key(e.key, performance.now());
