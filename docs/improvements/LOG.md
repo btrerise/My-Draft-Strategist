@@ -172,6 +172,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2c | LOG.md | Q2c — One shared copy of the week's projections
 - Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 - P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
+- X1 | LOG.md | X1 — Research: a Chrome extension
 
 ## F23 — The flash when tapping things on phones
 
@@ -3308,3 +3309,27 @@ mid-May.
 
 **Left over.** S67 needs real copies of an ESPN and a Yahoo rosters page (computer and phone); no one has confirmed Yahoo's
 whole-league page or copying on a phone.
+
+## X1 — Research: a Chrome extension
+
+From the owner, 2026-11-12. Research only; no app code, no `CACHE_NAME` bump.
+
+**Where.** [`extension.md`](extension.md): what an extension, a bookmarklet and a paste could each do, sizes, stores, terms, sources.
+
+**Findings**
+- Sleeper leagues gain nothing. For Yahoo and ESPN rosters it saves seconds over P1's paste import. Only a live draft
+  needs one: ESPN's, and Yahoo's if its API (by application, P1) doesn't work out. Chrome on phones doesn't run extensions.
+- Yahoo's and Disney's terms both bar reading pages by script, for a bookmarklet too.
+- Tested with a throwaway extension in Chromium, content rules enforced: it can write to an open `/lineup/` tab; a page can
+  open `/lineup/#<data>` with up to 1.5 MB (the app replaces an unknown hash with `#setup`, so an importer must read it
+  first); W9's and W12's framing rules block the site inside an extension's side panel.
+
+**Recommendation.** Not now: P1's paste import first, taking plain text so a bookmarklet or extension could feed it later. Look
+again in June, only for live draft sync.
+
+**Owner's decision.** 2026-12-23: not now, look again in June (as recommended). No cards from X1.
+
+**Not checked.** Yahoo's and ESPN's pages, which this session couldn't open.
+
+**/code-review:** nothing in these files. It flagged `js/shared/ui/easterEggs.js` (E1, already on main): `onKey` reads
+`e.key.length` without checking `e.key`, which can be missing when Chrome autofills. Not run or fixed here; reported to Benton.
