@@ -3673,6 +3673,7 @@ soon as your own season is over, not on a fixed date, since people knocked out e
 re-taken for an unsteady test, not an app change: the Tracker skips off-screen cards (`content-visibility`), and a skipped card
 kept its real height or the placeholder's by timing, so the cards below moved a pixel in some runs, on main too (4,545 px).
 `tests/hide-transient.css` now draws every card, so the shots also show the last players instead of empty boxes.
+F57's filter test read the same cards by `innerText`, empty until one is drawn, and failed once on CI: it reads `textContent` now.
 
 **Tests.** `tests/keep-storage.spec.mjs`, `tests/mls-season-backup.spec.mjs`, `tests/unit/keepStorage.test.mjs`,
 `tests/unit/seasonBackup.test.mjs`.
