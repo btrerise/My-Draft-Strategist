@@ -182,6 +182,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W7 | LOG.md | W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
 - F40 | LOG.md | F40 — Say so when the browser's storage is full
 - U3b | LOG.md | U3b — Player card: his game log, last weeks' bars and season totals
+- F57 | LOG.md | F57 — A reload keeps your place in Draft Strategist on iPhones
 
 ## F23 — The flash when tapping things on phones
 
@@ -3557,7 +3558,7 @@ scrolled down (`focusTrap.js` puts an overlay back at its top). Tests in `league
 
 **Left over**
 - Make `webkit` required once it has been steady for two weeks.
-- Draft Strategist has the same jump to the top on a reload (`js/mds/ui.js`, `scrollTo(0, 0)`), not tried or fixed.
+- Draft Strategist's same jump to the top on a reload: fixed in F57.
 - The VoiceOver checklist hasn't been run yet, and the four fixes haven't been tried on a real iPhone.
 
 ## F40 — Say so when the browser's storage is full
@@ -3625,3 +3626,27 @@ totals or a failed request no longer hide weeks the browser has (it names the we
 
 **Screenshots re-taken** (the Guide's sentence about a player's card names the new parts, so what's below it moves): desktop
 `mls-league-guide-part2`, `part3`; phone `mls-league-guide-part3`, `part4`, `part5`.
+
+## F57 — A reload keeps your place in Draft Strategist on iPhones
+
+**What.** Confirmed in WebKit on main: a reload went to the top on all six tabs, the Dashboard included (its start-up never
+scrolls, so the first tab's `scrollTo(0, 0)` wasn't the only cause). Chrome puts the place back by itself.
+
+**Where.** `returnAfterReload` in `js/mds/ui.js`, called for the first tab shown (`init.js` for the Dashboard). The place is kept in
+sessionStorage, `mds_reload_spot`, as { tab, y, pos, playerId?, top? }. It's simpler than Lineup Strategist's (`js/mls/nav.js`), so the two aren't
+shared: every Draft Strategist tab is drawn whole from storage at once, with nothing filling in above your place later.
+It's also saved when the page is hidden, since a phone can drop a background page without a `pagehide`.
+
+In the Tracker the place is a player, not an offset (`topPlayer`, `holdPlayer`): the cards' stand-in heights
+(`content-visibility`) come back on a reload, so deep in a long list the offset is someone else.
+
+**Benton's decision** (2026-12-23): the Tracker's position filter comes back on a reload too, since the place is one in the
+filtered list. A restored backup and Hard Reset start on All.
+
+**Tests.** `tests/mds-reload-place.spec.mjs`: failed on main in WebKit on every tab, passes with the fix. No screenshots changed.
+
+**/code-review.** One finding, fixed: the offset in a long Tracker list (above; a 300-player test landed a player off).
+
+**Left over**
+- Not tried on a real iPhone.
+- Lineup Strategist saves its place on `pagehide` only, not when the page is hidden.

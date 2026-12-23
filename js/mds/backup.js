@@ -105,7 +105,10 @@ import { showConfirm } from '../shared/ui/confirm.js';
             }
 
             showToast("Backup restored! Reloading now.");
-            setTimeout(() => { window.location.reload(); }, 900);
+            setTimeout(() => {
+                State.activePosFilter = []; // a reload keeps the Tracker's filter (ui.js, F57): not over other data
+                window.location.reload();
+            }, 900);
         };
         reader.readAsText(file);
     };
@@ -114,6 +117,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
         if (await showConfirm("This deletes every saved draft, custom ranking set, and setting in My Draft Strategist.\n\nMy Lineup Strategist data is not affected. This can't be undone.", { title: 'Delete all My Draft Strategist data?', confirmText: 'Delete Everything', danger: true })) {
             if (State.autoSyncTimer) clearInterval(State.autoSyncTimer);
             getMdsOwnedOrLegacyKeys().forEach(k => localStorage.removeItem(k));
+            State.activePosFilter = []; // as after a restore
             window.location.reload();
         }
     };

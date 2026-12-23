@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Reloading the page keeps your place on iPhones.** Every tab used to go back to the top, so a reload in the middle of a
+  draft lost your spot in the Tracker.
+- **The Tracker's position filter stays on when you reload.** It used to go back to All, on every device.
 - **Send to Lineup Strategist brings your Sleeper league, not a manual copy.** A draft synced from a Sleeper league arrives
   there as that league. Mock and manual drafts go over as before.
 - **The rankings preview opens at the top on iPhones.** It could open scrolled down to its first button.
