@@ -129,6 +129,15 @@ test.describe('the Simulator still asks for matchups when the page\'s copy may b
     test('a game has ended since', async ({ page }) => {
         await run(page, () => page.evaluate(async () => { (await import('/js/mls/state.js')).State.gamesByTeam.CIN.state = 'post'; }));
     });
+    test('the league was synced since', async ({ page }) => {
+        await run(page, async () => {
+            await page.clock.setFixedTime(later(1));
+            await page.evaluate(async (id) => {
+                const l = (await import('/js/mls/state.js')).State.leagues.find(x => x.leagueId === id);
+                l.startersAt = l.lastSyncedAt = Date.now();
+            }, FIXTURE_LEAGUE_ID);
+        });
+    });
     test('your lineup there wasn\'t this one: you may have just set it on Sleeper', async ({ page }) => {
         await run(page, () => page.evaluate(async (id) => {
             const mine = (await import('/js/mls/state.js')).State.lineupActualPoints[id].matchups.find(m => m.roster_id === 1);
@@ -136,6 +145,21 @@ test.describe('the Simulator still asks for matchups when the page\'s copy may b
         }, FIXTURE_LEAGUE_ID));
         await expect(page.locator('#monte-carlo-results')).not.toContainText('it differs from what');
     });
+});
+
+test('when Sleeper stops answering, the Simulator runs on the page\'s last projections', async ({ page }) => {
+    const { seen, sleeper } = await open(page);
+    await reload(page, seen);
+    const range = async () => {
+        await runSim(page);
+        return page.locator('#monte-carlo-results .sim-player-row').allTextContents();
+    };
+    const before = await range();
+    expect(before.join()).toContain('proj');
+    sleeper.projections = 'down';
+    await page.clock.setFixedTime(later(6));
+    expect(await range()).toEqual(before);
+    expect(seen.projections.length).toBeGreaterThan(1); // it did ask
 });
 
 test('after the week\'s last game, the Simulator asks Sleeper whether the week has moved', async ({ page }) => {

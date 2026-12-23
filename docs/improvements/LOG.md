@@ -3188,8 +3188,9 @@ From Q2's research (network.md, card 3 and finding 5). No visible change, so no 
   (`lastGameOverFromMs`, `lineup/gameInfo.js`, shared with `weekWatch.js`), when Sleeper's week can move; then, or with no
   kickoffs known, they ask as before (F50).
 - The Simulator takes matchups from the copy the Lineup tab and Scoreboard share while it's under 2 minutes old. It still asks
-  when a game has ended since that copy, or when your lineup in it isn't the one in the app: right after you set it on
-  Sleeper, the old copy would still call it a proposed lineup.
+  when a game has ended or the league was synced since that copy, or when your lineup in it isn't the one in the app: right
+  after you set it on Sleeper, the old copy would still call it a proposed lineup.
+- When Sleeper doesn't send projections, the Simulator uses the page's last copy for the week, not each player's average.
 
 **Requests** (`npm run network`, one league; the tool now answers week 14's projections)
 
@@ -3203,5 +3204,8 @@ Q2 counted 6 in its week-14 visit, but week 14 had no projections fixture: each 
 
 **Tests.** `tests/mls-shared-projections.spec.mjs` (its first three tests fail on main). `progress-loading.spec.mjs` moves its clock 6 minutes on to force
 the download it holds.
+
+**/code-review:** three findings, all in the Simulator, all fixed: a swap made while it waited could put a player on both the
+starters and the bench; with Sleeper down it ran on season averages without saying so; it ignored a sync newer than the copy.
 
 **Left as is:** `sim/playoffOdds.js` still keeps later weeks' projections for the whole visit; asking every 5 minutes would download more, not less.

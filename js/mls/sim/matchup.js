@@ -28,16 +28,29 @@ function nflWeekNow() {
     return getNflState();
 }
 // The league's matchups: the copy the Lineup tab and the Scoreboard share (State.lineupActualPoints) while it's under 2
-// minutes old, as they use it. Not when a game has ended since (its last points may be missing), nor when your lineup there isn't the one here: you may have just set it on Sleeper, and
-// an old copy would still call it a proposed lineup.
-function matchupsNow(league, week, myLineupIds) {
+// minutes old, as they use it. Not when:
+// - a game has ended since (its last points may be missing);
+// - the league was synced since (a lineup may have changed on Sleeper; sleeperLineupNow, week/thisWeek.js, does the same);
+// - your lineup there isn't the one here: you may have just set it on Sleeper, and an old copy would still call it a
+//   proposed lineup.
+function matchupsNow(league, week) {
     const held = State.lineupActualPoints[league.leagueId];
-    if (held && held.week === week && Date.now() - held.fetchedAt < LINEUP_STATS_TTL_MS && finalTeamsNow().every(t => held.finalTeams.includes(t))) {
+    if (held && held.week === week && Date.now() - held.fetchedAt < LINEUP_STATS_TTL_MS
+        && (league.startersAt || league.lastSyncedAt || 0) <= held.fetchedAt
+        && finalTeamsNow().every(t => held.finalTeams.includes(t))) {
         const mine = held.matchups.find(m => m.roster_id === league.rosterId);
-        if (mine && (!myLineupIds.length || !lineupsDiffer(myLineupIds, startersOf(mine)))) return Promise.resolve(held.matchups);
+        const here = localStarterIdsOf(league);
+        if (mine && (!here.length || !lineupsDiffer(here, startersOf(mine)))) return Promise.resolve(held.matchups);
     }
     return getSleeperMatchups(league.leagueId, week);
 }
+// The week's projections, or the page's last copy of them, however old, when Sleeper doesn't answer: closer than every
+// player's average.
+async function projectionsNow(season, week) {
+    const held = State.lineupProjections;
+    return (await getWeeklyProjections(season, week)) || (held.week === week ? held.data : null);
+}
+const localStarterIdsOf = (league) => (State.manualStartersMap[league.leagueId] || []).filter(s => s.player).map(s => s.player.id).filter(id => id && id !== '0');
 // Sleeper pads empty slots with the literal string "0" rather than omitting them.
 const startersOf = (entry) => (entry.starters || []).filter(id => id && id !== '0');
 const lineupsDiffer = (a, b) => a.length !== b.length || !a.every(id => b.includes(id));
@@ -115,9 +128,7 @@ export const runMatchupSim = async function() {
         await refreshGameTimes();
         await ensureLineupForThisWeek();
 
-        const localStarters = State.manualStartersMap[league.leagueId] || [];
-        const localStarterIds = localStarters.filter(s => s.player).map(s => s.player.id).filter(id => id && id !== '0');
-        const matchups = await matchupsNow(league, currentWeek, localStarterIds);
+        const matchups = await matchupsNow(league, currentWeek);
         const myEntry = matchups.find(m => m.roster_id === league.rosterId);
         if (!myEntry || !myEntry.matchup_id) {
             const msg = `No matchup found for Week ${currentWeek} (bye week?).`;
@@ -141,6 +152,9 @@ export const runMatchupSim = async function() {
         // the optimizer/swap UI already reads and writes (see renderLineupUI), so a swap made
         // here but not yet pushed to Sleeper is reflected immediately. Only the opponent's side
         // has to come from Sleeper, since there's no in-app editing of their roster.
+        // Read after the wait above, with the bench below, so a swap made meanwhile is in both.
+        const localStarters = State.manualStartersMap[league.leagueId] || [];
+        const localStarterIds = localStarterIdsOf(league);
         const usingLocalLineup = localStarterIds.length > 0;
         const myStarters = usingLocalLineup ? localStarterIds : sleeperMyStarters;
 
@@ -184,7 +198,7 @@ export const runMatchupSim = async function() {
         // fetch (or a player Sleeper simply doesn't bother projecting -- common for deep
         // bench/waiver-tier guys) just means projectedMean stays null and that player falls
         // back to their historical average, exactly as before.
-        const projections = await getWeeklyProjections(season, currentWeek);
+        const projections = await projectionsNow(season, currentWeek);
         const getProjectedMean = (id) => {
             const proj = projections && projections[id];
             const val = proj ? proj[scoringKey] : undefined;
@@ -445,7 +459,7 @@ export const lookupSimPlayer = async function(p) {
             return;
         }
 
-        const projections = await getWeeklyProjections(season, currentWeek);
+        const projections = await projectionsNow(season, currentWeek);
         const proj = projections && projections[id];
         const projectedMean = (proj && typeof proj[scoringKey] === 'number') ? proj[scoringKey] : null;
 
