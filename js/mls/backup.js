@@ -22,6 +22,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
     }
 
     export const exportMlsSettings = function() {
+        answerSeasonBackup(); // first, so the file says so too and restoring it doesn't ask again (F55)
         const keys = getMlsOwnedKeys();
         const data = {};
         keys.forEach(k => data[k] = localStorage.getItem(k));
@@ -43,7 +44,6 @@ import { showConfirm } from '../shared/ui/confirm.js';
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
-        answerSeasonBackup();
         showToast("Backup downloaded!");
     };
 

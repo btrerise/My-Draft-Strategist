@@ -7,7 +7,7 @@
 import { getSleeperLeague, getSleeperLosersBracket, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { playoffStatus } from './playoffStatus.js';
 import { settledStep, undecidedGame } from './playoffPicture.js';
-import { roundWeeks } from './seasonRecap.js';
+import { losersGame, roundWeeks } from './seasonRecap.js';
 import { forgetTitle, leagueSeason, rememberTitle, seasonIsOver, wonTitle } from '../../shared/titles.js';
 
 export const BRACKET_FRESH_MS = 10 * 60 * 1000;
@@ -102,15 +102,28 @@ export function missedPlayoffs(l, week) {
 }
 // Whether league l's title is out of your reach in `week` (F55): true once you missed the playoffs, lost your title run (a
 // place or consolation game may be left) or the final is behind you; false while you're in it, or before the playoffs;
-// null when it can't say (brackets not loaded, or your last round not settled yet).
-export function titleOutOfReach(l, week) {
+// null when it can't say (brackets not loaded, or your last round not settled yet). shownWeek: Sleeper's display_week, which
+// waits for Wednesday: until then the bracket can be drawn from standings without the last regular week.
+export function titleOutOfReach(l, week, shownWeek = week) {
     if (l.playoffStart === undefined) return null;
     if (!(week >= l.playoffStart)) return false;
+    if (l.rosterId === null) return true;   // synced, and no team of yours in it any more
     const b = brackets.get(l.leagueId);
     const rounds = Math.max(0, ...((b && b.winners) || []).map(g => (g && Number(g.r)) || 0));
     if (!rounds) return b && week >= 18 ? true : null;   // no bracket was ever drawn
     if (week > Math.max(...roundWeeks({ playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, rounds, rounds))) return true;
-    if (missedPlayoffs(l, week)) return true;
+    const me = l.rosterId;
+    if (missedPlayoffs(l, week)) {
+        if (!(shownWeek >= l.playoffStart)) return null;
+        if (playoffStatusFor(l, week)?.kind === 'consolation') return true;
+        // Only once every team is in: Sleeper can leave a round 1 spot, or a bye's spot in round 2, empty at first.
+        const empty = (g) => [['t1', 't1_from'], ['t2', 't2_from']].some(([t, from]) => g[t] == null && !g[from]);
+        const roundOne = roundWeeks({ playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, 1, rounds).includes(week);
+        return b.winners.some(g => g && (Number(g.r) === 1 || (roundOne && Number(g.r) === 2 && !(Number(g.p) > 1))) && empty(g)) ? null : true;
+    }
+    // Your last title game won, and your next one maybe not in the bracket yet: still in it.
+    const run = b.winners.filter(g => g && (g.t1 === me || g.t2 === me) && !(Number(g.p) > 1) && !losersGame(b.winners, g, me)).sort((x, y) => y.r - x.r);
+    if (run.length && run[0].w === me) return false;
     const s = playoffStatusFor(l, week);
     return s ? s.kind !== 'title' && s.kind !== 'bye' : null;
 }

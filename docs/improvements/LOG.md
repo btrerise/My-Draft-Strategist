@@ -3611,5 +3611,10 @@ soon as your own season is over, not on a fixed date, since people knocked out e
 **Tests.** `tests/keep-storage.spec.mjs`, `tests/mls-season-backup.spec.mjs`, `tests/unit/keepStorage.test.mjs`,
 `tests/unit/seasonBackup.test.mjs`.
 
+**/code-review.** Six findings, all fixed: a win, or a bracket Sleeper hadn't filled in yet, could read as out (I also added: missing the
+playoffs counts from Wednesday, when Sleeper's bracket has the last regular week); ✕ didn't hold with
+storage full; restoring the backup asked again; an export before the week loaded didn't count; a league you left held the
+banner back.
+
 **Not checked.** Nothing was tried on a real iPhone, including whether Safari says yes. MDN says data a browser agreed to keep is
 skipped when it clears sites, but doesn't say so for the seven-day rule itself.

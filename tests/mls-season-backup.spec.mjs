@@ -48,6 +48,8 @@ test.describe('with a league', () => {
         await expect(banner(page)).toContainText(/(Safari|Your browser) can delete this site's saved data/);
         const [download] = await Promise.all([page.waitForEvent('download'), banner(page).getByRole('button', { name: 'Export Backup' }).click()]);
         expect(download.suggestedFilename()).toMatch(/\.json$/);
+        // The file carries the answer, so restoring it doesn't ask again.
+        expect(JSON.parse(readFileSync(await download.path(), 'utf8')).data.mls_season_backup).toBe('2026');
         await expect(banner(page)).toBeHidden();
         await page.reload();
         await page.waitForLoadState('networkidle');
@@ -64,6 +66,21 @@ test.describe('with a league', () => {
         await expect(banner(page)).toBeHidden();
         await comeBack(page, { date: '2028-02-01T18:00:00Z', type: 'off', week: 0 });
         await expect(banner(page)).toBeVisible();
+    });
+
+    test('✕ holds for the visit when storage is full', async ({ page }) => {
+        await comeBack(page);
+        await page.evaluate(() => {
+            const setItem = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (k, v) {
+                if (k === 'mls_season_backup') throw new DOMException('full', 'QuotaExceededError');
+                return setItem.call(this, k, v);
+            };
+        });
+        await banner(page).getByRole('button', { name: 'Dismiss' }).click();
+        await showTab(page, 'roster');
+        await showTab(page, 'setup');
+        await expect(banner(page)).toBeHidden();
     });
 
     test('a backup from Settings answers it too', async ({ page }) => {

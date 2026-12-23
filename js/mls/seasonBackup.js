@@ -12,20 +12,23 @@ import { endedSeason, isSafari } from './seasonBackupRule.js';
 
 const LAST_WEEK = 18;
 // A league with no playoffs (manual, guillotine, total points) goes on to the last week.
-const done = (l, week) => (isManualLeague(l) || l.playoffStart === 0 ? week >= LAST_WEEK : titleOutOfReach(l, week));
+const done = (l, week, shownWeek) => (isManualLeague(l) || l.playoffStart === 0 ? week >= LAST_WEEK : titleOutOfReach(l, week, shownWeek ?? week));
 const current = () => endedSeason({
     type: State.currentSeasonType,
     week: State.currentNflWeek,
     leagues: State.leagues.map(l => ({
         thisSeason: isManualLeague(l) || !State.currentNflSeason || leagueSeason(l) >= Number(State.currentNflSeason),
-        done: done(l, State.currentNflWeek),
+        done: done(l, State.currentNflWeek, State.recapNflWeek),
     })),
 });
+// ✕ or an export this visit, kept here too: storage can be full (F40), or the season not known yet.
+let answeredNow = false;
 const answered = (season) => { try { return localStorage.getItem(KEYS.mls.seasonBackup) === season; } catch (e) { return true; } };
 
 export async function updateSeasonBackup() {
     const banner = document.getElementById('seasonBackupBanner');
     if (!banner) return;
+    if (answeredNow) return answerSeasonBackup();
     const due = () => { const season = current(); return !!season && !answered(season); };
     // Asked again after the wait: a tap on ✕ or an export may have come first.
     const show = due() && !await keepStorage() && due();
@@ -35,8 +38,9 @@ export async function updateSeasonBackup() {
 
 // ✕, or a backup exported from here or Settings.
 export function answerSeasonBackup() {
+    answeredNow = true;
     const season = current();
-    if (season) saveQuietly(KEYS.mls.seasonBackup, season);
+    if (season && !answered(season)) saveQuietly(KEYS.mls.seasonBackup, season);
     const banner = document.getElementById('seasonBackupBanner');
     if (banner) banner.hidden = true;
 }
