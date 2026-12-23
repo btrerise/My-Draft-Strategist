@@ -9,6 +9,7 @@
 // Read-only (owner's choice: Sleeper's lineup only, no optimizer): no locks, swaps or Optimize, and nothing saved. The
 // rest of the Lineup tab (this week) is hidden while it shows; leaving the tab or "Back to week 14" returns to this week.
 // Data: the matchups the Scoreboard loaded for that week, else fetched for this league (week/thisWeek.js, loadLeagueWeek).
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
@@ -175,7 +176,7 @@ function rowHTML(p, slotType, sub) {
         <div class="mls-player-row-info">
             <span class="mls-row-lead"><span class="slot-badge slot-${escapeHtml(slotType)}">${escapeHtml(slotDisplayName(slotType))}</span>${playerHeadshotHTML(p)}</span>
             <div class="mls-player-row-text">
-                <div class="mls-row-name-line"><div class="player-name-wrap">${escapeHtml(p.name)}</div></div>
+                <div class="mls-row-name-line"><div class="player-name-wrap">${playerNameHTML(p)}</div></div>
                 <div class="mls-player-row-meta"><span class="mls-plain-pos pos-text-${escapeHtml(pos)}">${escapeHtml(p.pos || '')}</span>${p.team ? ` <span class="badge">${escapeHtml(p.team)}</span>` : ''}</div>
                 ${subLine}${forLine}
             </div>

@@ -68,7 +68,7 @@ export function formatStatLine(stats, pos) {
     return order.map(f => f(stats)).filter(Boolean).join(' · ');
 }
 
-// The stat sheet's earlier games, newest first: [{ week, line, points }] (points on `key`, null when Sleeper has none).
+// A player card's earlier games, newest first: [{ week, line, points }] (points on `key`, null when Sleeper has none).
 // The last `count` games he played within `lookback` weeks before `week`: a bye week, or a week with no line, is skipped
 // (and costs a week of lookback); a week that fails to load (load gives null) ends the list with what there is.
 // load(season, week) gives that week's stats; isOpen() turns false once the sheet is gone, which stops the loading.
