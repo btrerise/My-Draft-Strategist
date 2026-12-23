@@ -1,10 +1,10 @@
 // Players' stat lines (improvements S57, js/mls/week/statLine.js): under a player's points, from Sleeper's week stats (the
-// Scoreboard's one fetch, so Refresh updates them): on the Player Scoreboard's rows, and on the Lineup tab on his card, which opens from his name or his points (U3a: this week, then earlier games). Nothing
+// Scoreboard's one fetch, so Refresh updates them): on the Player Scoreboard's rows, and on the Lineup tab on his card, which opens from his name or his points (U3a: this week; U3b: his season). Nothing
 // before his game, nothing for a player with no box score, and no lines at all (no toast, no error) when the stats fail.
 //
 // Fixtures: mls-root-kickoff-find.spec.mjs's Sunday: BUF @ BAL final, the 1:00 games under way, MIN @ CHI at night.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard, playerSeasonFixture } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const SUNDAY = new Date('2026-09-20T18:30:00Z');
@@ -35,7 +35,7 @@ const card = (page) => page.locator('#thisWeekCard');
 const board = (page) => card(page).locator('.mls-week-fold[data-fold="root"]');
 const rowOf = (page, name) => board(page).locator('.mls-root-row').filter({ has: page.locator('.mls-root-name', { hasText: name }) }).first();
 
-// week1: what Sleeper answers for week 1, the earlier game on his card (the app reads it into its cache early on, so the route comes first).
+// week1: { id: stats }, what Sleeper has for a player in week 1, the one finished week on his card; 'fail' for no answer.
 async function setup(page, { stats = BOX, fail = false, week1 = null } = {}) {
     const ref = { box: stats };
     await page.clock.setFixedTime(SUNDAY);
@@ -45,7 +45,11 @@ async function setup(page, { stats = BOX, fail = false, week1 = null } = {}) {
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league-matchups-live.json') }));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), route => route.fulfill({ contentType: 'application/json', body: fixture('league2-matchups.json') }));
     await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/2$/, route => (fail ? route.fulfill({ status: 500, body: '' }) : route.fulfill({ json: statsWith(ref.box) })));
-    await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/1$/, route => (week1 === 'fail' ? route.fulfill({ status: 500, body: '' }) : route.fulfill({ json: week1 ? { ...JSON.parse(fixture('stats-2026-1.json')), ...week1 } : JSON.parse(fixture('stats-2026-1.json')) })));
+    if (week1) await page.route(/sleeper\.com\/stats\/nfl\/player\//, route => {
+        const url = new URL(route.request().url()), id = url.pathname.split('/').pop();
+        return week1 === 'fail' ? route.fulfill({ status: 500, body: '' })
+            : route.fulfill({ json: playerSeasonFixture(id, '2026', url.searchParams.get('grouping'), id in week1 ? { 1: week1[id] } : {}) });
+    });
     await page.evaluate(() => localStorage.setItem('mls_scoreboard_folds', JSON.stringify({ final: false })));
     await seedMls(page);
     await page.fill('#sleeperLeagueId', FIXTURE_LEAGUE2_ID);
@@ -81,7 +85,7 @@ test.describe('Players\' stat lines', () => {
         await expectClean(page, state);
     });
 
-    test('Lineup rows stay as tall as before: the points open his card with this week and the earlier games', async ({ page }) => {
+    test('Lineup rows stay as tall as before: the points open his card with this week and his season', async ({ page }) => {
         const { state } = await setup(page, { week1: { 4866: { rec: 5, rec_tgt: 8, rec_yd: 71, pts_half_ppr: 9.6, pts_ppr: 10.6, pts_std: 8.6 } } });
         await showTab(page, 'lineup');
         const slot = (name) => page.locator('#lineupTab .lineup-slot').filter({ hasText: name }).first();
@@ -94,11 +98,11 @@ test.describe('Players\' stat lines', () => {
         await expect(sheet.locator('.mls-statsheet-now')).toContainText('7 rec, 94 yds, 1 TD (9 tgt)');
         // His points so far this week, on this league's scoring (the fixture's week 2 stats), live so "so far".
         await expect(sheet.locator('.mls-statsheet-pts')).toContainText(/\d+\.\d\s*so far/);
-        // Week 1 is his one earlier game, with its points on this league's scoring.
-        await expect(sheet.locator('.mls-sg')).toHaveCount(1);
-        await expect(sheet.locator('.mls-sg').first()).toContainText('Wk 1');
-        await expect(sheet.locator('.mls-sg').first()).toContainText('5 rec, 71 yds (8 tgt)');
-        await expect(sheet.locator('.mls-sg-pts').first()).toContainText(/\d+\.\d/);
+        // Week 1 is his one finished game, with its points on this league's scoring.
+        await expect(sheet.locator('.pcard-game')).toHaveCount(1);
+        await expect(sheet.locator('.pcard-game').first()).toContainText('Wk 1');
+        await expect(sheet.locator('.pcard-game').first()).toContainText('5 rec, 71 yds (8 tgt)');
+        await expect(sheet.locator('.pcard-game-pts').first()).toContainText(/\d+\.\d/);
         await page.keyboard.press('Escape');
         await expect(sheet).toHaveCount(0);
         await expectClean(page, state);
@@ -151,20 +155,20 @@ test.describe('Players\' stat lines', () => {
         await expectClean(page, state);
     });
 
-    test('no earlier games: the section is left out', async ({ page }) => {
-        const { state } = await setup(page, { week1: { 4866: { gp: 0 } } });
+    test('no games yet: the season is left out', async ({ page }) => {
+        const { state } = await setup(page, { week1: { 4866: null } });
         await showTab(page, 'lineup');
         await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Chase' }).first().locator('.mls-pts-btn').click();
         await expect(page.locator('.pcard .mls-statsheet-now')).toContainText('7 rec');
         await expect(page.locator('.pcard [data-section="games"]')).toBeHidden();
-        await expect(page.locator('.pcard .mls-sg')).toHaveCount(0);
-        await expect(page.locator('.pcard')).not.toContainText('Earlier games');
+        await expect(page.locator('.pcard .pcard-game')).toHaveCount(0);
+        await expect(page.locator('.pcard')).not.toContainText('Last games');
         await expect(page.locator('.toast, .mls-toast')).toHaveCount(0);
         await expectClean(page, state);
     });
 
     // Improvements F47 (the owner, 2026-12-20: "Not every player's Projection is tappable to see previous weeks").
-    test('before his game, his projection opens the sheet: when he kicks off, his projection and his earlier games', async ({ page }) => {
+    test('before his game, his projection opens the sheet: when he kicks off, his projection and his season', async ({ page }) => {
         const { state } = await setup(page, { week1: { 6794: { rec: 8, rec_tgt: 11, rec_yd: 102 }, 4866: { rec: 5, rec_tgt: 8, rec_yd: 71 } } });
         await showTab(page, 'lineup');
         await page.waitForLoadState('networkidle');
@@ -178,17 +182,17 @@ test.describe('Players\' stat lines', () => {
         await expect(sheet.locator('.mls-statsheet-pts')).toHaveText(`${projected}proj`);
         // Nothing to refresh yet, and nothing to date.
         await expect(sheet.locator('[data-refresh], .mls-statsheet-asof')).toHaveCount(0);
-        await expect(sheet.locator('.mls-sg')).toContainText(['8 rec, 102 yds (11 tgt)']);
+        await expect(sheet.locator('.pcard-game')).toContainText(['8 rec, 102 yds (11 tgt)']);
         await page.keyboard.press('Escape');
         await expect(sheet).toHaveCount(0);
-        // The next player's sheet reads his points from the same matchups.
         await row('Chase').locator('.mls-pts-btn').click();
-        await expect(sheet.locator('.mls-sg')).toHaveCount(1);
-        expect(asked.length).toBeLessThanOrEqual(1);
+        await expect(sheet.locator('.pcard-game')).toHaveCount(1);
+        // One small request each, and none for the league's old matchups.
+        expect(asked).toEqual([]);
         await expectClean(page, state);
     });
 
-    test('his name and his points open the same card: this week, what to do with him, earlier games, badges', async ({ page }) => {
+    test('his name and his points open the same card: this week, what to do with him, his season, badges', async ({ page }) => {
         const { state } = await setup(page, { week1: { 6794: { rec: 8, rec_tgt: 11, rec_yd: 102 } } });
         await showTab(page, 'lineup');
         await page.waitForLoadState('networkidle');
@@ -197,9 +201,9 @@ test.describe('Players\' stat lines', () => {
         for (const opener of ['.player-name-btn', '.mls-pts-btn']) {
             await row.locator(opener).click();
             await expect(sheet.locator('.mls-statsheet-top')).toHaveText(/^@ CHI · /);
-            await expect(sheet.locator('.mls-sg')).toContainText(['8 rec, 102 yds (11 tgt)']);
+            await expect(sheet.locator('.pcard-game')).toContainText(['8 rec, 102 yds (11 tgt)']);
             // All in one go: the sheet may still be sliding up, so separate reads can be from different moments.
-            const ys = await sheet.evaluate(el => ['.mls-statsheet-now', '.pcard-acts', '.mls-statsheet-games', '[data-fold="badges"]', '.pcard-leagues'].map(s => el.querySelector(s).getBoundingClientRect().y));
+            const ys = await sheet.evaluate(el => ['.mls-statsheet-now', '.pcard-acts', '.pcard-bars', '[data-fold="badges"]', '.pcard-leagues'].map(s => el.querySelector(s).getBoundingClientRect().y));
             expect(ys).toEqual([...ys].sort((x, y) => x - y));
             await page.keyboard.press('Escape');
             await expect(sheet).toHaveCount(0);
@@ -231,7 +235,7 @@ test.describe('Players\' stat lines', () => {
         const opens = async (text) => {
             await btn.click();
             await expect(sheet.locator('.mls-statsheet-lines')).toHaveText(text);
-            await expect(sheet.locator('.mls-sg')).toHaveCount(1);
+            await expect(sheet.locator('.pcard-game')).toHaveCount(1);
         };
         const close = async () => { await page.keyboard.press('Escape'); await expect(sheet).toHaveCount(0); };
 
@@ -271,11 +275,11 @@ test.describe('Players\' stat lines', () => {
         expect(state.errors.filter(e => !e.includes('weekly projections'))).toEqual([]);
     });
 
-    test('an earlier week that does not load says so, not that he has no games', async ({ page }) => {
+    test('a season that does not load says so, not that he has no games', async ({ page }) => {
         await setup(page, { week1: 'fail' });
         await showTab(page, 'lineup');
         await page.locator('#lineupTab .mls-pts-btn[data-id="6794"]').click();
-        await expect(page.locator('.pcard [data-section="games"]')).toContainText("Earlier games didn't load.");
+        await expect(page.locator('.pcard [data-section="games"]')).toContainText("His games didn't load.");
         await expect(page.locator('.toast, .mls-toast')).toHaveCount(0);
     });
 

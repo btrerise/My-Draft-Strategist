@@ -61,7 +61,7 @@ const snapShare = (games) => {
 const whole = (v) => Math.round(v).toLocaleString('en-US');
 const TILES = {
     QB: (g) => [['Pass yds', whole(sum(g, 'pass_yd'))], ['Pass TDs', sum(g, 'pass_td')], ['INT', sum(g, 'pass_int')], ['Rush yds', whole(sum(g, 'rush_yd'))], ['Rush TDs', sum(g, 'rush_td')]],
-    RB: (g) => [['Carries', sum(g, 'rush_att')], ['Catches', sum(g, 'rec')], ['Yards', whole(sum(g, 'rush_yd', 'rec_yd'))], ['TDs', sum(g, 'rush_td', 'rec_td')], ['Snaps', snap(g)]],
+    RB: (g) => [['Carries', sum(g, 'rush_att')], ['Targets', sum(g, 'rec_tgt')], ['Catches', sum(g, 'rec')], ['Yards', whole(sum(g, 'rush_yd', 'rec_yd'))], ['TDs', sum(g, 'rush_td', 'rec_td')]],
     WR: (g) => [['Targets', sum(g, 'rec_tgt')], ['Catches', sum(g, 'rec')], ['Yards', whole(sum(g, 'rush_yd', 'rec_yd'))], ['TDs', sum(g, 'rush_td', 'rec_td')], ['Snaps', snap(g)]],
     K: (g) => [['Field goals', `${sum(g, 'fgm')}/${sum(g, 'fga')}`], ['From 50+', sum(g, 'fgm_50p')], ['Longest', Math.max(0, ...g.map(x => x.stats.fgm_lng || 0))], ['Extra pts', `${sum(g, 'xpm')}/${sum(g, 'xpa')}`]],
     DEF: (g) => [['Sacks', sum(g, 'sack')], ['INT', sum(g, 'int')], ['Fum rec', sum(g, 'fum_rec')], ['TDs', sum(g, 'def_td', 'def_st_td')], ['Allowed', (sum(g, 'pts_allow') / g.length).toFixed(1)]],
