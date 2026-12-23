@@ -125,6 +125,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/viewTransition.js', // S16: tab and league transitions, both apps
     '/js/shared/ui/navMenu.js', // S26: Back closes the menu, arrow keys between tab-bar and menu items, both apps
     '/js/shared/ui/playerCard.js', // the player card's shell, and names as buttons (improvements U3a)
+    '/js/shared/ui/seasonStats.js', // the player card's shell, and names as buttons (improvements U3a)
     '/js/shared/ui/sheet.js',   // M11: the shared side / bottom sheet (the badge legend opens in it), both apps
     '/js/shared/ui/notify.js',  // N2: notifications through the service worker, toast and title-flash fallbacks
     '/js/shared/support/askRules.js', // K4: when the sites may ask for a tip (pure rules)

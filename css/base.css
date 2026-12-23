@@ -3131,6 +3131,27 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 .pcard-fold[open] > summary .pcard-chev { transform: rotate(180deg); }
 .pcard-fold-body { padding-bottom: 0.6rem; }
 .pcard [data-section="row"] { margin-top: 0.6rem; border-top: 1px solid var(--border); }
+/* His season (improvements U3b, js/shared/ui/seasonStats.js): the last weeks as bars, his totals, every game's line. */
+.pcard-bars { padding: 0.5rem 0.6rem 0.6rem; border-radius: 12px; background: rgba(148, 163, 184, 0.08); }
+.pcard-bars svg { display: block; width: 100%; max-width: 440px; margin: 0 auto; font-variant-numeric: tabular-nums; }
+.pcard-bars text { text-anchor: middle; fill: var(--text-muted); font-size: 10.5px; stroke: #1c2433; stroke-width: 3px; paint-order: stroke; }
+.pcard-bars .pcard-bar-pts { fill: var(--text-main); font-weight: 600; font-size: 11.5px; }
+.pcard-bar { fill: #3b82f6; }
+.pcard-bar-avg { stroke: #cbd5e1; stroke-width: 1; stroke-dasharray: 4 3; }
+.pcard .pcard-bars-note { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.3rem; font-size: 0.85rem; color: var(--text-muted); }
+.pcard-bars-note strong { color: var(--text-main); }
+.pcard-bars-dash { width: 18px; border-top: 1px dashed #cbd5e1; }
+.pcard [data-section="season"] .pcard-tiles { gap: 0.35rem; }
+.pcard-games { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.pcard-game { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.5rem 0; border-top: 1px solid var(--border); font-size: 0.9rem; line-height: 1.35; }
+.pcard-game:first-child { border-top: 0; }
+.pcard-game small { display: block; font-size: 0.75rem; color: var(--text-muted); }
+.pcard-game-wk { flex: none; width: 3.6em; }
+.pcard-game-wk b { font-weight: 500; }
+.pcard-game-line { flex: 1; min-width: 0; }
+.pcard-game-part { display: block; }
+.pcard-game-none { color: var(--text-muted); }
+.pcard-game-pts { flex: none; font-weight: 600; text-align: right; }
 .pcard-credit { padding-top: 0.9rem; font-size: 0.75rem; color: var(--text-muted); }
 
 /* --- FOCUS, TOUCH TARGETS AND STATE LAYERS (improvements M2, Material 3) ---

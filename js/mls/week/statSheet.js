@@ -7,15 +7,15 @@
 // good (getPastWeekStats), loaded newest first as the card opens and stopping at three. A week that doesn't load leaves its
 // games out: no toast, no error. A bye week or one he didn't play is skipped.
 import { escapeHtml } from '../../shared/html.js';
-import { getSleeperMatchups } from '../../shared/api/sleeper.js';
-import { getPastWeekStats } from '../../shared/api/sleeperStats.js';
+import { getPlayerSeason } from '../../shared/api/sleeperStats.js';
 import { getByeWeek } from '../../shared/data/byes.js';
-import { cardFoldHTML, cardHeadingHTML, updateCard } from '../../shared/ui/playerCard.js';
+import { cardFoldHTML, cardHeadingHTML, cardTilesHTML, updateCard } from '../../shared/ui/playerCard.js';
+import { seasonAverage, seasonBarsHTML, seasonGamesHTML, seasonLog, seasonTiles } from '../../shared/ui/seasonStats.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
-import { leaguePoints } from '../scoring.js';
+import { leaguePoints, presetKey } from '../scoring.js';
 import { ensureLineupProjections, getLineupProjection, hasKickedOff } from '../lineup/gameInfo.js';
-import { earlierGames, hasBoxScore } from './statLine.js';
+import { formatStatLine, hasBoxScore } from './statLine.js';
 import { REFRESH_ICON, autoSubOffer, lineupStatLine, refreshCurrentWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
 import { setAutoSub } from './autoSubs.js';
 import { schedulePlayoffOdds } from '../sim/playoffOdds.js';
@@ -24,8 +24,6 @@ import { renderLineupUI } from '../main.js';
 const parts = (line) => line.split(' · ');
 const segs = (line, sep) => parts(line).map(t => `<span class="mls-stat-seg">${escapeHtml(t)}</span>`).join(sep);
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-
-const gameRow = (g) => `<li class="mls-sg"><span class="mls-sg-wk">Wk ${g.week}</span><span class="mls-sg-line">${segs(g.line, '<br>')}</span>${g.points == null ? '' : `<span class="mls-sg-pts">${g.points.toFixed(1)}<small>pts</small></span>`}</li>`;
 
 // "Kicks off Sunday at 1:00 PM, against CHI." (against: ", at CHI", ", against CHI" or ''); '' without a kickoff time.
 // The kickoff's line under "What the badges on his row mean" (render/lineupDetails.js).
@@ -38,17 +36,6 @@ export function kicksOffText(team, against) {
 function kickoffWhen(team) {
     const when = new Date(State.gameTimesByTeam[team] || NaN);
     return isNaN(when.getTime()) ? '' : escapeHtml(when.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }));
-}
-// A league's matchups in a finished week, asked for once a visit: every player's sheet reads his points from the same ones.
-const pastMatchups = new Map();
-function pastMatchupsOf(leagueId, week) {
-    const k = `${leagueId}|${week}`;
-    if (!pastMatchups.has(k)) {
-        const asked = getSleeperMatchups(leagueId, week);
-        pastMatchups.set(k, asked);
-        asked.catch(() => pastMatchups.delete(k));
-    }
-    return pastMatchups.get(k);
 }
 
 // His points this week on this league's scoring: the league's own when this week's matchup is loaded, else worked
@@ -137,6 +124,14 @@ function redrawAutoSub(body, p) {
     if (offer) body.querySelector('[data-autosub-note]').innerHTML = autoSubNote(offer);
 }
 
+const BAR_WEEKS = 8;
+const PRESET_NAMES = { pts_ppr: 'PPR', pts_half_ppr: 'half PPR', pts_std: 'standard' };
+// The last finished week of the season: none in the preseason (Sleeper counts its weeks too), all of them once it's over.
+function finishedWeeks() {
+    if (State.currentNflWeek == null || State.currentSeasonType === 'pre') return 0;
+    return State.currentSeasonType === 'post' ? 18 : Math.min(18, State.currentNflWeek - 1);
+}
+
 // The stats on a player's card: this week, the earlier games and the Auto-sub part, as three pieces of HTML, and start(),
 // which loads the earlier games and wires Refresh and the auto-sub once the card is open. start returns wireAutoSub's
 // function for when it has closed. league: the one whose points count. matchup: HTML for the line under his opponent before
@@ -144,8 +139,7 @@ function redrawAutoSub(body, p) {
 export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
     const week = State.currentNflWeek, season = State.currentNflSeason;
     const hasGames = hasBoxScore(p.pos) && /^(\d+|[A-Z]{2,3})$/.test(String(p.id || ''));
-    let earlier = null; // the earlier games once loaded (null until then), kept across a Refresh's redraw
-    let missed = false; // an earlier week didn't load
+    let seasonHTML = null; // his season once loaded (null until then), kept across a Refresh's redraw
 
     // Started: kicked off by the clock, though the scores don't say it's on (from before the kickoff, not loaded, or
     // the game was postponed). Not called Live, since it may be over.
@@ -186,12 +180,25 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
         return `${cardHeadingHTML('This week', right)}
     <div class="mls-statsheet-now"><div class="mls-statsheet-text">${top ? `<div class="mls-statsheet-top">${top}</div>` : ''}${lines ? `<div class="mls-statsheet-lines">${lines}</div>` : ''}${before}</div>${pts == null ? '' : `<span class="mls-statsheet-pts">${pts.toFixed(1)}<small>${unit}</small></span>`}</div>`;
     };
-    // Left out when there are none; a week that didn't load says so, or he'd look like he hadn't played.
-    const earlierHTML = () => {
-        if (!hasGames || week == null || (earlier && !earlier.length && !missed)) return '';
-        return `${cardHeadingHTML('Earlier games')}${earlier && earlier.length
-            ? `<ul class="mls-statsheet-games">${earlier.map(gameRow).join('')}</ul>`
-            : `<p class="mls-statsheet-none mls-statsheet-note">${earlier ? "Earlier games didn't load." : 'Loading…'}</p>`}`;
+    // His last weeks as bars, his totals and every game, up to the last finished week. Left out when he has no games yet;
+    // a season that didn't load says so, or he'd look like he hadn't played.
+    const through = finishedWeeks();
+    const loadsSeason = hasGames && through >= 1;
+    const gamesHTML = () => (!loadsSeason ? '' : seasonHTML != null ? seasonHTML : `${cardHeadingHTML('Last games')}<p class="mls-statsheet-none mls-statsheet-note">Loading…</p>`);
+    const loadSeason = async () => {
+        const got = await getPlayerSeason(p.id, season, { through });
+        if (!got) seasonHTML = `${cardHeadingHTML('Last games')}<p class="mls-statsheet-none mls-statsheet-note">His games didn't load.</p>`;
+        else {
+            const log = seasonLog(got.weeks, { through, season, team: p.team, score: (row) => leaguePoints(row, league || HALF_PPR) });
+            const played = log.filter(w => w.kind === 'played').length;
+            const bars = seasonBarsHTML(log, { count: BAR_WEEKS, average: seasonAverage(log) });
+            const rank = got.total && got.total[`pos_${presetKey(league || HALF_PPR).replace('pts', 'rank')}`];
+            const place = rank > 0 && rank < 999 ? ` · ${p.pos === 'DEF' ? 'D/ST' : escapeHtml(p.pos)}${rank}${p.pos === 'DEF' || p.pos === 'K' ? '' : ` in ${PRESET_NAMES[presetKey(league || HALF_PPR)]}`}` : '';
+            seasonHTML = !played ? '' : (bars && cardHeadingHTML('Last games', "Points in this league's scoring") + bars)
+                + cardHeadingHTML('Season', `${played} game${played === 1 ? '' : 's'}${place}`) + cardTilesHTML(seasonTiles(log, p.pos))
+                + cardFoldHTML('allgames', 'All games', `${played} played`, seasonGamesHTML(log, (row) => parts(formatStatLine(row, p.pos)).filter(Boolean)));
+        }
+        updateCard(root(), 'games', seasonHTML);
     };
     let card = null; // the card's element, once open
     const root = () => (card && card.isConnected ? card : null);
@@ -210,24 +217,6 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
         if (again) again.focus({ preventScroll: true });
     };
 
-    // An earlier week's points in this league's own scoring: its matchups that week (small), whichever roster had him.
-    const pointsFor = async (w) => {
-        if (!league || !league.leagueId || league.rosterId == null) return null;
-        try {
-            const has = (m) => !!m && !!m.players_points && typeof m.players_points[p.id] === 'number';
-            const list = await pastMatchupsOf(league.leagueId, w);
-            const his = list.find(m => m.roster_id === league.rosterId && has(m)) || list.find(has);
-            return his ? his.players_points[p.id] : null;
-        } catch (e) { return null; }
-    };
-    const load = async (s, w) => {
-        const stats = await getPastWeekStats(s, w);
-        if (!stats) missed = true;
-        return stats;
-    };
-    const loadEarlier = () => earlierGames(p, { season, week, score: (row) => leaguePoints(row, league || HALF_PPR), pointsFor, load, byeWeek: getByeWeek(p.team, season), isOpen: () => !!root() })
-        .catch(() => { missed = true; return []; })
-        .then(games => { earlier = games; updateCard(root(), 'games', earlierHTML()); });
     // Opened from a tab that hasn't loaded them: the week's projections, or his stats once his game is on.
     const loadNow = async () => {
         const { on, final } = gameNow();
@@ -242,8 +231,8 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
         card = cardEl;
         card.addEventListener('click', onRefresh);
         if (week != null) loadNow();
-        if (hasGames && week != null) loadEarlier();
+        if (loadsSeason) loadSeason();
         return wireAutoSub(card, p);
     };
-    return { now: nowHTML(), games: earlierHTML(), autoSub: autoSubPartHTML(p), start, redrawNow };
+    return { now: nowHTML(), games: gamesHTML(), autoSub: autoSubPartHTML(p), start, redrawNow };
 }

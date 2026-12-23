@@ -1,0 +1,90 @@
+// A player's season on his card (improvements U3b): his weeks as a log, the last ones as bars, his season totals and every
+// game's line. Shared by both apps' cards. Pure: the weeks come from getPlayerSeason (js/shared/api/sleeperStats.js), the
+// points from the caller's scorer. Styles: css/base.css, PLAYER CARD.
+import { getByeWeek } from '../data/byes.js';
+import { escapeHtml } from '../html.js';
+
+/**
+ * Every week from 1 to `through`: [{ week, kind, points, game }]. kind: 'played', 'out' (on a team that week, but he
+ * didn't play), 'bye', or 'none' (nothing for him: not on a team). points: score(stats), null unless he played.
+ * team: his team now, for a bye before his first row.
+ */
+export function seasonLog(weeks, { through, season, score, team = '' }) {
+    const byWeek = new Map(weeks.map(w => [w.week, w]));
+    const log = [];
+    for (let week = 1; week <= through; week++) {
+        const game = byWeek.get(week) || null;
+        if (game) { log.push({ week, kind: game.played ? 'played' : 'out', points: game.played ? score(game.stats) : null, game }); continue; }
+        // The team he was on then: a traded player's bye is his old team's.
+        const near = weeks.filter(w => w.week < week).pop() || weeks.find(w => w.week > week);
+        log.push({ week, kind: getByeWeek((near && near.team) || team, season) === week ? 'bye' : 'none', points: null, game: null });
+    }
+    return log;
+}
+
+export function seasonAverage(log) {
+    const pts = log.filter(w => w.kind === 'played' && typeof w.points === 'number').map(w => w.points);
+    return pts.length ? pts.reduce((a, b) => a + b, 0) / pts.length : null;
+}
+
+const NO_BAR = { bye: 'BYE', out: 'DNP', none: '–' };
+const SPOKEN = { bye: 'bye', out: 'did not play', none: 'no game' };
+
+/** The last `count` weeks as bars, with a dashed line at `average`. '' when he played in none of them. */
+export function seasonBarsHTML(log, { count = 8, average = null } = {}) {
+    const shown = log.slice(-count);
+    if (!shown.some(w => w.kind === 'played')) return '';
+    const W = 320, TOP = 16, H = 72, BASE = TOP + H, step = W / shown.length, bar = Math.min(24, step - 4);
+    const max = Math.max(1, average || 0, ...shown.map(w => w.points || 0));
+    const y = (v) => BASE - Math.max(0, v) / max * H;
+    const n = (v) => Math.round(v * 10) / 10;
+    const cols = shown.map((w, i) => {
+        const mid = n(step * (i + 0.5));
+        const label = `<text class="pcard-bar-wk" x="${mid}" y="${BASE + 14}">${w.week}</text>`;
+        if (w.kind !== 'played') return `<text class="pcard-bar-none" x="${mid}" y="${BASE - 5}">${NO_BAR[w.kind]}</text>${label}`;
+        const v = w.points || 0, h = Math.max(2, BASE - y(v)), r = Math.min(4, h), x = n(mid - bar / 2), top = n(BASE - h);
+        // Square on the baseline, rounded at the top.
+        return `<path class="pcard-bar" d="M${x} ${BASE}V${n(top + r)}q0 ${-r} ${r} ${-r}h${n(bar - 2 * r)}q${r} 0 ${r} ${r}V${BASE}z"></path>`
+            + `<text class="pcard-bar-pts" x="${mid}" y="${n(top - 4)}">${w.points == null ? '–' : Math.round(v)}</text>${label}`;
+    }).join('');
+    const line = average == null ? '' : `<line class="pcard-bar-avg" x1="0" x2="${W}" y1="${n(y(average))}" y2="${n(y(average))}"></line>`;
+    const said = shown.map(w => `week ${w.week} ${w.kind === 'played' ? (w.points == null ? 'played' : w.points.toFixed(1)) : SPOKEN[w.kind]}`).join(', ');
+    return `<div class="pcard-bars"><svg role="img" aria-label="Points by week: ${said}." viewBox="0 0 ${W} ${BASE + 18}">${line}${cols}</svg>`
+        + `${average == null ? '' : `<p class="pcard-bars-note"><span class="pcard-bars-dash" aria-hidden="true"></span><span>Season average: <strong>${average.toFixed(1)}</strong> a game</span></p>`}</div>`;
+}
+
+const sum = (games, ...keys) => games.reduce((t, g) => t + keys.reduce((a, k) => a + (Number(g.stats[k]) || 0), 0), 0);
+const snapShare = (games) => {
+    const with_ = games.filter(g => g.stats.tm_off_snp > 0);
+    return with_.length ? Math.round(sum(with_, 'off_snp') / sum(with_, 'tm_off_snp') * 100) : null;
+};
+const whole = (v) => Math.round(v).toLocaleString('en-US');
+const TILES = {
+    QB: (g) => [['Pass yds', whole(sum(g, 'pass_yd'))], ['Pass TDs', sum(g, 'pass_td')], ['INT', sum(g, 'pass_int')], ['Rush yds', whole(sum(g, 'rush_yd'))], ['Rush TDs', sum(g, 'rush_td')]],
+    RB: (g) => [['Carries', sum(g, 'rush_att')], ['Catches', sum(g, 'rec')], ['Yards', whole(sum(g, 'rush_yd', 'rec_yd'))], ['TDs', sum(g, 'rush_td', 'rec_td')], ['Snaps', snap(g)]],
+    WR: (g) => [['Targets', sum(g, 'rec_tgt')], ['Catches', sum(g, 'rec')], ['Yards', whole(sum(g, 'rush_yd', 'rec_yd'))], ['TDs', sum(g, 'rush_td', 'rec_td')], ['Snaps', snap(g)]],
+    K: (g) => [['Field goals', `${sum(g, 'fgm')}/${sum(g, 'fga')}`], ['From 50+', sum(g, 'fgm_50p')], ['Longest', Math.max(0, ...g.map(x => x.stats.fgm_lng || 0))], ['Extra pts', `${sum(g, 'xpm')}/${sum(g, 'xpa')}`]],
+    DEF: (g) => [['Sacks', sum(g, 'sack')], ['INT', sum(g, 'int')], ['Fum rec', sum(g, 'fum_rec')], ['TDs', sum(g, 'def_td', 'def_st_td')], ['Allowed', (sum(g, 'pts_allow') / g.length).toFixed(1)]],
+};
+TILES.TE = TILES.WR;
+const snap = (g) => { const s = snapShare(g); return s == null ? '–' : `${s}%`; };
+
+/** His season totals by position, for cardTilesHTML: [{ label, value }]; [] before his first game or for another position. */
+export function seasonTiles(log, pos) {
+    const games = log.filter(w => w.kind === 'played').map(w => w.game);
+    return games.length && Object.hasOwn(TILES, pos) ? TILES[pos](games).map(([label, value]) => ({ label, value: String(value) })) : [];
+}
+
+/** Every week, newest first: opponent, his line (lineOf(stats): text parts), snaps and points. */
+export function seasonGamesHTML(log, lineOf) {
+    const row = (w) => {
+        const g = w.game;
+        const opp = g ? `${g.away ? '@' : 'vs'} ${g.opponent}` : '';
+        const share = w.kind === 'played' ? snapShare([g]) : null;
+        const parts = w.kind === 'played' ? lineOf(g.stats) : [];
+        const text = w.kind === 'bye' ? 'Bye' : w.kind === 'out' ? 'Did not play' : w.kind === 'none' ? 'No game' : parts.length ? '' : 'No stats';
+        const line = parts.map(p => `<span class="pcard-game-part">${escapeHtml(p)}</span>`).join(' ') || `<span class="pcard-game-none">${text}</span>`;
+        return `<li class="pcard-game"><span class="pcard-game-wk"><b>Wk ${w.week}</b>${opp ? `<small>${escapeHtml(opp)}</small>` : ''}</span><span class="pcard-game-line">${line}${share == null ? '' : `<small>${share}% of snaps</small>`}</span>${w.points == null ? '' : `<span class="pcard-game-pts">${w.points.toFixed(1)}</span>`}</li>`;
+    };
+    return `<ul class="pcard-games">${[...log].reverse().map(row).join('')}</ul>`;
+}
