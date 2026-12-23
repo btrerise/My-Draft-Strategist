@@ -3419,7 +3419,7 @@ the wrong slot; the open Lineup tab could miss the redo; a defense was matched o
 league.
 
 **Screenshots.** Compared with main, only the Guide's change, for its new scoring line: desktop `mls-league-guide-part1` to
-`part3`, phone `part2` to `part5`. CI re-takes them when the pull request is asked for.
+`part3`, phone `part2` to `part5`. Re-taken by CI.
 
 **Left over**
 - Sleeper's projections hold no yardage bonuses, so those count only once they happen.
