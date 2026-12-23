@@ -70,6 +70,9 @@ export const octopusLine = (titles) => (titles > 0
     ? `Eight taps, eight arms, ${NUMBERS[titles - 1] || titles} ${titles === 1 ? 'trophy' : 'trophies'}.`
     : 'Eight taps, eight arms.');
 
+// More trophies than arms.
+export const moreArmsLine = (titles) => (titles > 8 ? 'We’re going to need more arms.' : '');
+
 // Under the champion's line, so the count isn't a riddle: the season of each title, or the first when there are too many to list.
 export function titlesTag(seasons) {
     if (!seasons.length) return '';
@@ -137,7 +140,8 @@ function showOctopus(octopus, says, seasons) {
     const won = seasons.length;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const found = says.innerHTML;
-    const championSays = `${found} <span>${octopusLine(won)}</span> <span class="egg-titles">${titlesTag(seasons)}</span>`;
+    const joke = moreArmsLine(won);
+    const championSays = `${found} <span>${octopusLine(won)}</span>${joke && ` <span class="egg-joke">${joke}</span>`} <span class="egg-titles">${titlesTag(seasons)}</span>`;
     const coachSays = `${found} <span>${octopusLine(0)}</span>`;
     octopus.innerHTML = octopusSVG(won && still ? 'champion' : 'coach');
     octopus.classList.add(won && still ? 'is-champion' : 'is-coach', 'is-ready');

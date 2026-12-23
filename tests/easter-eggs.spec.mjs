@@ -77,6 +77,19 @@ for (const app of APPS) {
             await expectClean(page, state);
         });
 
+        test('with more trophies than arms he says so, and all of it fits', async ({ page }) => {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await openApp(page, app.path);
+            const seasons = [2021, 2022, 2022, 2023, 2023, 2024, 2024, 2025, 2025];
+            await page.evaluate(list => localStorage.setItem('mls_titles', JSON.stringify({ leagues: Object.fromEntries(list.map((s, i) => [`l${i}`, s])) })), seasons);
+            await showTab(page, 'guide');
+            await tap(page.locator('#aboutProjectTitle'), 8);
+            const says = coach(page).locator('.egg-coach-says');
+            await expect(says).toHaveText('You found the octopus. Eight taps, eight arms, nine trophies. We’re going to need more arms. League titles: 2021, 2022\u00a0×2, 2023\u00a0×2, 2024\u00a0×2, 2025\u00a0×2');
+            await expect(says).toBeInViewport({ ratio: 1 });
+            expect(await says.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().bottom < el.closest('.about-project').getBoundingClientRect().bottom)).toBe(true);
+        });
+
         test('the version line: a message at 8 taps, purple and gold at 18', async ({ page }) => {
             const state = await openApp(page, app.path);
             const version = page.locator('#setupTab [data-action="tapVersion"]');

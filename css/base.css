@@ -3333,6 +3333,7 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
     font-size: 0.85rem;
     line-height: 1.4;
 }
+.egg-coach-says .egg-joke { display: block; }
 .egg-coach-says .egg-titles { display: block; margin-top: 0.25rem; color: #fbbf24; font-size: 0.75rem; }
 /* Phones: a sentence a line, or it breaks mid-sentence. */
 @media (max-width: 599.98px) { .egg-coach-says span { display: block; } }

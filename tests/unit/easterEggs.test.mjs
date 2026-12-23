@@ -1,7 +1,7 @@
 // The easter eggs' rules (improvements E1; js/shared/ui/easterEggs.js). On the page: tests/easter-eggs.spec.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boldPickLine, closeCallLine, octopusLine, phraseDetector, tapCounter, titlesTag } from '../../js/shared/ui/easterEggs.js';
+import { boldPickLine, closeCallLine, moreArmsLine, octopusLine, phraseDetector, tapCounter, titlesTag } from '../../js/shared/ui/easterEggs.js';
 import { lastStanding, seasonIsOver, wonTitle } from '../../js/shared/titles.js';
 
 test('taps in a row count up; a long pause starts over', () => {
@@ -97,4 +97,9 @@ test('the tag under the count: each title\'s season, or since when', () => {
     assert.equal(titlesTag([2025]), 'League title: 2025');
     assert.equal(titlesTag([2022, 2023, 2023, 2024, 2024, 2025]), 'League titles: 2022, 2023\u00a0×2, 2024\u00a0×2, 2025');
     assert.equal(titlesTag([2019, 2020, 2021, 2022, 2023, 2023, 2024]), 'League titles since 2019');
+});
+
+test('more trophies than arms: a joke from the ninth', () => {
+    assert.equal(moreArmsLine(8), '');
+    assert.equal(moreArmsLine(9), 'We’re going to need more arms.');
 });
