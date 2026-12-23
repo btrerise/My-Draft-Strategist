@@ -173,6 +173,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 - P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
 - X1 | LOG.md | X1 — Research: a Chrome extension
+- L1 | LOG.md | L1 — Research: sign-in and device sync
 
 ## F23 — The flash when tapping things on phones
 
@@ -3333,3 +3334,28 @@ again in June, only for live draft sync.
 
 **/code-review:** nothing in these files. It flagged `js/shared/ui/easterEggs.js` (E1, already on main): `onKey` reads
 `e.key.length` without checking `e.key`, which can be missing when Chrome autofills. Not run or fixed here; reported to Benton.
+
+## L1 — Research: sign-in and device sync
+
+From the owner, 2026-11-08. Research only; no app code, no `CACHE_NAME` bump.
+
+**Where.** [`sign-in.md`](sign-in.md): the options (send with a code, linked devices, passkey or email, Google or Apple, the
+Sleeper username, your own Google Drive), what each costs and holds, sizes, security, sources.
+
+**Findings (2026-12-23)**
+- No planned card needs accounts: web push (N5 to N7) signs up per browser, K7 is an honor switch, Yahoo has its own sign-in.
+- 20 synced 12-team leagues and a 400-player ranking list: 855 KB in localStorage, 116 KB compressed and encrypted, so one KV
+  entry holds it. Measured with made-up teams, not a real backup.
+- Safari deletes a site's saved data after seven days of Safari use without a tap on the site (MDN). The app never calls
+  `navigator.storage.persist()`.
+- Sending email to users from Cloudflare needs the $5 plan. Sleeper has no sign-in, so its username can't protect data.
+
+**Recommended:** no accounts. Proposed S69 (Send to another device: a one-time, one-hour, 12-character code, encrypted in the
+browser; after F40, by mid-July) and F55 (ask the browser to keep saved data, and suggest a backup at season's end; January).
+
+**Owner's decision.** 2026-12-23: send with a code, no accounts (as recommended). S69 and F55 go into the runbook.
+
+**Not checked.** Anything on a real iPhone; WebKit's and Google's own pages (blocked here).
+
+**/code-review:** two findings, both fixed in the write-up: S69's Replace must clear only the keys it was sent (F39's restore
+clears the whole app's), and it needs a list of per-device keys, which Export Backup includes today.
