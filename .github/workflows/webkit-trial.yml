@@ -1,0 +1,40 @@
+# TEMPORARY (improvements W7): measures which specs pass in WebKit. Removed before any pull request.
+name: WebKit trial
+on:
+  push:
+    branches: [claude/project-thread-mxpqp0]
+permissions:
+  contents: read
+jobs:
+  trial:
+    if: contains(github.event.head_commit.message, '[webkit trial]')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test -c webkit-trial.config.mjs --shard=${{ matrix.shard }}/4 || true
+      - name: Summary
+        if: always()
+        run: |
+          node -e '
+          const r=require("./webkit-results.json"),by={};
+          const walk=(s,f)=>{for(const x of s.specs||[])for(const t of x.tests){const k=f,b=by[k]??={ok:0,skip:0,flaky:0,bad:0,ms:0};
+            for(const a of t.results)b.ms+=a.duration;
+            if(t.status==="expected")b.ok++;else if(t.status==="skipped")b.skip++;else{b[t.status==="flaky"?"flaky":"bad"]++;
+              const e=t.results[0].error||t.results[0].errors?.[0]||{};console.log("ZZ"+(t.status==="flaky"?"FLAKY":"FAIL")+"|"+f+":"+x.line+"|"+x.title+"|"+(e.message||"").replace(/\x1b\[[0-9;]*m/g,"").replace(/\s+/g," ").slice(0,420))}}
+            for(const c of s.suites||[])walk(c,f)};
+          for(const s of r.suites)walk(s,s.file);
+          for(const[f,b]of Object.entries(by))console.log(["ZZFILE",f,b.ok,b.skip,b.flaky,b.bad,Math.round(b.ms/1000)].join("|"));
+          console.log("ZZTOTAL|"+Math.round(r.stats.duration/1000)+"s|"+JSON.stringify(r.stats))'
