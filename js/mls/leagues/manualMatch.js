@@ -36,6 +36,10 @@ function resolveManualPlayer(p, candidateIndex) {
     if (!candidates || candidates.length === 0) return null;
     if (candidates.length === 1) return candidates[0];
 
+    // Matched before and still on an NFL team: the same man, so a trade can't turn him into a namesake (S49).
+    const known = p.sid && candidates.find(c => c.id === p.sid && c.team);
+    if (known) return known;
+
     // Ordered tiebreakers, most trustworthy first. The manual "team" field defaults to FA and
     // the position dropdown defaults to FLEX, so neither is worth matching on when it is still
     // sitting at that default -- hence the guards.
@@ -69,11 +73,22 @@ export function sleeperIdOf(id, league) {
     return (p && p.sid) || id;
 }
 
-export const needsSleeperMatch = (l) => isManualLeague(l) && (l.roster || []).some(p => p.sid === undefined);
+export const hasManualPlayers = (l) => isManualLeague(l) && (l.roster || []).length > 0;
 
-/** Looks up every manual league's players by name. Returns the leagues where a match changed. */
+// His team and position as Sleeper has them, so a trade or a wrong pick on the Add Player form doesn't cost him his
+// kickoff, points or slot. A typed position Sleeper also lists him at stays (a QB who can play TE). True when one changed.
+function fillFromSleeper(rp, match) {
+    const team = match.team || 'FA';
+    const listed = Array.isArray(match.fantasy_positions) ? match.fantasy_positions : [];
+    const pos = listed.includes(rp.pos) ? rp.pos : fantasyPosition(match) || rp.pos;
+    if (rp.team === team && rp.pos === pos) return false;
+    Object.assign(rp, { team, pos });
+    return true;
+}
+
+/** Looks up every manual league's players by name and fills in their team and position. Returns the leagues that changed. */
 export function matchManualPlayers(leagues, playerMap) {
-    const manual = (leagues || []).filter(l => isManualLeague(l) && (l.roster || []).length > 0);
+    const manual = (leagues || []).filter(hasManualPlayers);
     if (!manual.length || !playerMap) return [];
     const candidateIndex = buildCleanNameCandidateIndex(playerMap);
     return manual.filter(l => {
@@ -83,6 +98,7 @@ export function matchManualPlayers(leagues, playerMap) {
             const sid = match ? match.id : null;
             if ((rp.sid || null) !== sid) changed = true;
             rp.sid = sid;
+            if (match && fillFromSleeper(rp, match)) changed = true;
         });
         return changed;
     });

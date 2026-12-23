@@ -3343,7 +3343,10 @@ again in June, only for live draft sync.
   odds, waivers, stat sheet and Scoreboard now take where they took a `pts_ppr`-style key.
 - `js/mls/leagues/manualMatch.js` (new, pure; the matching moved out of `manualInjuries.js`): a manual player's Sleeper id is
   kept beside his own as `sid` (`null` = no match, missing = not looked up yet). His own id stays, for locks and saved lineups.
-  Looked up after the first paint, when he's added, and on Sync All.
+  His team and position are filled in from Sleeper (a typed position Sleeper also lists stays). Looked up after the first
+  paint on each visit, when he's added, and on Sync All.
+- Once a manual player's game is final his row shows his points, from the week's stats (`lineup/gameInfo.js`). Before, the
+  Lineup tab asked Sleeper for a matchup in a league that doesn't exist.
 - League Setup has the three drop-downs for manual leagues; they write the `pprVal` and `scoring` a synced league has. Market
   comparison follows them too.
 - A manual player's id now ends in his place on the roster: two added in the same millisecond got the same id.
@@ -3352,7 +3355,7 @@ again in June, only for live draft sync.
 Sleeper's own; the old way was off for 1,369, 43 and 11.
 
 **Owner's decisions (2026-12-23).** Match by name; three drop-downs only, starting on PPR; Sleeper leagues use their full scoring
-everywhere projections appear. The Future column for manual dynasty leagues waits for the paste import (S67): it lives in Power
+everywhere projections appear. After the user pass he took both fixes (team and position; real points). The Future column for manual dynasty leagues waits for the paste import (S67): it lives in Power
 Rankings, which needs every team's roster.
 
 **For S67.** `manualMatch.js` can match a pasted league. The Future column needs the paste to fill `globalPosMap` for the whole
@@ -3363,6 +3366,4 @@ league.
 
 **Left over**
 - Sleeper's projections hold no yardage bonuses, so those count only once they happen.
-- A manual player keeps the team and position he was typed with. "Kenneth Walker" saved as WR, FA is matched to the right
-  player but still shows no points, because a row with no team shows none.
-- Once a game is final, a manual player's row still shows his projection, not his points.
+- Manual players have no stat sheet or stat line yet; `sid` is what they'd need.

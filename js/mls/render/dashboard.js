@@ -21,7 +21,7 @@ import { updateWaiverScanSetting } from '../scout/waivers.js';
 import { setTopAvailableWeek } from '../scout/topAvailable.js';
 import { setLineupWeek } from '../week/pastLineup.js';
 import { isManualLeague, refreshManualInjuries } from '../leagues/manualInjuries.js';
-import { matchManualPlayers, needsSleeperMatch } from '../leagues/manualMatch.js';
+import { hasManualPlayers, matchManualPlayers } from '../leagues/manualMatch.js';
 import { INFO_ICON, WARNING_ICON } from '../badges.js';
 import { showTab, updateDrawerActiveState } from '../nav.js';
 import { lastSyncedSummary } from '../leagues/lastSynced.js';
@@ -459,18 +459,29 @@ export function reoptimizeKickedOffLeagues() {
     }
 }
 
-// Manual players not yet matched to Sleeper (improvements S49): looked up by name once, so their projections show, then
-// those leagues' lineups are redone with them (locks kept), as for a lineup made before projections loaded. At start-up
+// Manual players looked up in Sleeper by name (improvements S49), so their projections show and their team and position
+// are current, then changed leagues' lineups are redone with them (locks kept), as for a lineup made before projections loaded. At start-up
 // (init.js), after a player is added and after a Draft Strategist hand-off. Quiet if Sleeper's players don't load: the
 // next visit or Sync All tries again.
 export async function matchNewManualPlayers() {
-    if (!State.leagues.some(needsSleeperMatch)) return;
+    if (!State.leagues.some(hasManualPlayers)) return;
     let playerMap;
     try { playerMap = await getSleeperPlayerMap(); } catch (e) { console.warn("Manual players weren't matched to Sleeper.", e); return; }
     const changed = matchManualPlayers(State.leagues, playerMap);
     localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
     if (!changed.length) return;
-    changed.forEach(l => { if (State.manualStartersMap[l.leagueId]) State.projectionlessLineups.add(l.leagueId); });
+    changed.forEach(l => {
+        if (!State.manualStartersMap[l.leagueId]) return;
+        // The saved lineup keeps copies of its players; they're right even if projections don't load and it isn't redone.
+        const now = new Map(l.roster.map(p => [p.id, p]));
+        [...State.manualStartersMap[l.leagueId].map(s => s.player), ...(State.manualBenchMap[l.leagueId] || [])].forEach(p => {
+            const r = p && now.get(p.id);
+            if (r) Object.assign(p, { team: r.team, pos: r.pos });
+        });
+        State.projectionlessLineups.add(l.leagueId);
+    });
+    localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
+    localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
     if (await ensureLineupProjections()) reoptimizeProjectionlessLeagues();
     if (changed.some(l => l.leagueId === State.activeLeagueId)) refreshLineupStats();
 }

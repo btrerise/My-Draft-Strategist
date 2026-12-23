@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_SCORING, leaguePoints, leagueScorer, manualScoring, manualScoringFields, presetKey } from '../../js/mls/scoring.js';
-import { matchManualPlayers, needsSleeperMatch, sleeperIdOf } from '../../js/mls/leagues/manualMatch.js';
+import { matchManualPlayers, sleeperIdOf } from '../../js/mls/leagues/manualMatch.js';
 import { normalizeName } from '../../js/shared/names.js';
 
 // Real projections (Sleeper, 2026 week 16), trimmed.
@@ -63,6 +63,19 @@ test('a teamless namesake of the typed position loses to the one on an NFL team'
     const l = { leagueId: 'manual_1', roster: [{ id: 'p_1', cleanName: normalizeName('Kenneth Walker'), pos: 'WR', team: 'FA' }] };
     matchManualPlayers([l], map);
     assert.equal(l.roster[0].sid, '2');
+    assert.deepEqual([l.roster[0].pos, l.roster[0].team], ['RB', 'KC']);
+});
+
+test('a matched player follows his trades, and keeps a position Sleeper also lists him at', () => {
+    const him = { first_name: 'Taysom', last_name: 'Hill', position: 'QB', fantasy_positions: ['QB', 'TE'], team: 'NO' };
+    const other = { first_name: 'Taysom', last_name: 'Hill', position: 'TE', fantasy_positions: ['TE'], team: 'NO' };
+    const l = { leagueId: 'manual_1', roster: [{ id: 'p_1', sid: '1', cleanName: 'taysomhill', pos: 'TE', team: 'NO' }] };
+    const read = () => [l.roster[0].sid, l.roster[0].pos, l.roster[0].team];
+    assert.deepEqual(matchManualPlayers([l], { 1: him, 2: other }), []);
+    assert.deepEqual(matchManualPlayers([l], { 1: { ...him, team: 'KC' }, 2: other }), [l]);
+    assert.deepEqual(read(), ['1', 'TE', 'KC']);
+    matchManualPlayers([l], { 1: { ...him, team: null } }); // cut
+    assert.deepEqual(read(), ['1', 'TE', 'FA']);
 });
 
 test('manual players are matched to Sleeper by name, team and position; an unknown name stays unmatched', () => {
@@ -76,10 +89,8 @@ test('manual players are matched to Sleeper by name, team and position; an unkno
     const p = (id, name, pos, team) => ({ id, name, cleanName: name.toLowerCase().replace(/[^a-z]/g, ''), pos, team });
     const l = { leagueId: 'manual_1', roster: [p('p_1', 'Josh Allen', 'QB', 'BUF'), p('p_2', 'Mike Williams', 'WR', 'LAC'), p('p_3', 'Bills', 'DEF', 'BUF'), p('p_4', 'Jsoh Alen', 'QB', 'FA')] };
     const synced = { leagueId: '99', roster: [p('20', 'Josh Allen', 'QB', 'BUF')] };
-    assert.equal(needsSleeperMatch(l), true);
     assert.deepEqual(matchManualPlayers([l, synced], map), [l]);
     assert.deepEqual(l.roster.map(x => x.sid), ['20', '31', 'BUF', null]);
-    assert.equal(needsSleeperMatch(l), false);
     assert.deepEqual(matchManualPlayers([l], map), []); // nothing new
     assert.equal('sid' in synced.roster[0], false);
     assert.equal(sleeperIdOf('p_1', l), '20');

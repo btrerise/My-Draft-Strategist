@@ -3,7 +3,7 @@
 // Sleeper's 4-point total.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, callApp } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, callApp, routeScoreboard } from './helpers.mjs';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8'));
 const ALLEN = '4984', KITTLE = '4217';
@@ -115,3 +115,51 @@ test("a Sleeper league's projections use its full scoring, and it has no scoring
     await expect(points(page, 'George Kittle')).toHaveText('15.5');
     await expectClean(page, state);
 });
+
+test("a manual player's team and position are filled in from Sleeper, in his lineup too", async ({ page }) => {
+    const state = await openApp(page, '/lineup/', { beforeGoto: projections });
+    await makeManual(page);
+    await addPlayer(page, 'George Kittle', 'WR', 'FA');
+    await expect.poll(async () => (await saved(page)).roster.map(p => [p.pos, p.team])).toEqual([['TE', 'SF']]);
+    await showTab(page, 'lineup');
+    await expect(points(page, 'George Kittle')).toHaveText('13.0');
+    await expect(page.locator('#lineupTab .lineup-slot').filter({ hasText: 'George Kittle' })).toContainText('SF');
+
+    // Saved with an old team, as after a trade: put right on the next visit.
+    await page.evaluate(() => {
+        for (const key of ['mls_leagues', 'mls_manual_starters', 'mls_manual_bench']) {
+            const raw = localStorage.getItem(key);
+            if (raw) localStorage.setItem(key, raw.replaceAll('"team":"SF"', '"team":"KC"'));
+        }
+    });
+    await page.reload();
+    await expect.poll(async () => (await saved(page)).roster[0].team).toBe('SF');
+    await showTab(page, 'lineup');
+    await expect(page.locator('#lineupTab .lineup-slot').filter({ hasText: 'George Kittle' })).toContainText('SF');
+    await expectClean(page, state);
+});
+
+for (const failing of [false, true]) {
+    test(`once his game is final a manual player shows ${failing ? 'his projection when the stats fail' : 'his real points, in the league\'s scoring'}`, async ({ page }) => {
+        const asked = { matchups: 0 };
+        const state = await openApp(page, '/lineup/', { beforeGoto: async (p) => {
+            await projections(p);
+            await routeScoreboard(p, r => r.fulfill({ json: { events: [
+                { date: '2026-09-17T17:00Z', competitions: [{ competitors: [{ homeAway: 'home', team: { abbreviation: 'BUF' } }, { homeAway: 'away', team: { abbreviation: 'SF' } }], status: { type: { state: 'post' } } }] },
+            ] } }));
+            await p.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/2$/, r => (failing ? r.fulfill({ status: 503, body: '' })
+                : r.fulfill({ json: { [ALLEN]: { pass_td: 3, pts_ppr: 25.5, pts_half_ppr: 25.5, pts_std: 25.5 } } })));
+            p.on('request', r => { if (/league\/manual_/.test(r.url())) asked.matchups++; });
+        } });
+        await makeManual(page);
+        await addPlayer(page, 'Josh Allen', 'QB', 'BUF');
+        await addPlayer(page, 'George Kittle', 'TE', 'SF');
+        await showTab(page, 'setup');
+        await page.locator('#manualPassTd').selectOption('6');
+        await showTab(page, 'lineup');
+        await expect(points(page, 'Josh Allen')).toHaveText(failing ? '24.0' : '31.5');
+        await expect(points(page, 'George Kittle')).toHaveText(failing ? '13.0' : '0.0'); // didn't play
+        expect(asked.matchups).toBe(0); // Sleeper has no such league
+        if (!failing) await expectClean(page, state);
+    });
+}

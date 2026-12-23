@@ -5,7 +5,7 @@
 // sat among the ranking-set code) at the end.
 import { getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { allowsAutoSubs, autoSubsFor } from '../week/autoSubs.js';
-import { PROJECTION_TTL_MS, getWeeklyProjections, hasProjections, projectionsFetchedAt } from '../../shared/api/sleeperStats.js';
+import { PROJECTION_TTL_MS, getLiveWeekStats, getWeeklyProjections, hasProjections, projectionsFetchedAt } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { turnChevronAcrossRedraw } from '../../shared/ui/chevron.js';
@@ -13,6 +13,7 @@ import { LINEUP_STATS_TTL_MS } from '../constants.js';
 import { shareLeftOf } from '../sim/stats.js';
 import { leaguePoints } from '../scoring.js';
 import { sleeperIdOf } from '../leagues/manualMatch.js';
+import { isManualLeague } from '../leagues/manualRecord.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -274,6 +275,13 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return `<span class="mls-game-info">${badge}${opp}</span>`;
     }
 
+    // A manual league has no Sleeper matchup, so a player's final points are his week's stats in the league's scoring
+    // (S49). 0 when he didn't play, as in a Sleeper league; undefined for a player Sleeper doesn't know.
+    function manualPoints(playerId, league, stats) {
+        const sid = sleeperIdOf(playerId, league);
+        return sid === playerId ? undefined : (leaguePoints(stats[sid], league) ?? 0);
+    }
+
     // The single points figure shown at the right of a Lineup row: Sleeper's projection until the
     // player's game is final, then the real score with the projection kept alongside for
     // comparison. Deliberately no in-progress score -- see refreshLineupStats. Returns "" when
@@ -294,7 +302,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         // score as if it were the final one, until the next refetch.
         const actualEntry = State.lineupActualPoints[State.activeLeagueId];
         const actualRaw = isGameFinal(p.team) && actualEntry && actualEntry.week === week && actualEntry.finalTeams.includes(p.team)
-            ? actualEntry.points[p.id] : undefined;
+            ? (actualEntry.stats ? manualPoints(p.id, league, actualEntry.stats) : actualEntry.points[p.id]) : undefined;
 
         if (typeof actualRaw === 'number') {
             const sub = projVal !== null ? `proj ${fmt(projVal)}` : 'final';
@@ -382,9 +390,17 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
                 ];
                 const finalTeams = [...new Set(lineupPlayers.map(p => p.team).filter(isGameFinal))];
                 const cached = State.lineupActualPoints[league.leagueId];
+                const manual = isManualLeague(league);
                 const actualsStale = !cached || cached.week !== week || finalTeams.some(t => !cached.finalTeams.includes(t))
-                    || Date.now() - cached.fetchedAt > LINEUP_STATS_TTL_MS;
-                if (finalTeams.length && actualsStale) {
+                    || Date.now() - cached.fetchedAt > (manual ? PROJECTION_TTL_MS : LINEUP_STATS_TTL_MS);
+                if (finalTeams.length && actualsStale && manual) {
+                    const finals = finalTeamsNow(); // before asking: a game that ends meanwhile is asked for again
+                    const stats = State.currentNflSeason ? await getLiveWeekStats(State.currentNflSeason, week) : null;
+                    if (stats && Object.keys(stats).length) {
+                        State.lineupActualPoints[league.leagueId] = { week, matchups: [], points: {}, stats, fetchedAt: Date.now(), finalTeams: finals };
+                        changed = true;
+                    }
+                } else if (finalTeams.length && actualsStale) {
                     try {
                         const matchups = await getSleeperMatchups(league.leagueId, week);
                         const mine = matchups.find(m => m.roster_id === league.rosterId);
