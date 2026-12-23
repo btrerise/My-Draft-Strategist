@@ -3180,8 +3180,8 @@ From the owner, 2026-11-12. Research only; no app code, no `CACHE_NAME` bump.
 **Where.** [`extension.md`](extension.md): what an extension, a bookmarklet and a paste could each do, sizes, stores, terms, sources.
 
 **Findings**
-- Sleeper leagues gain nothing. For Yahoo and ESPN rosters it saves seconds over P1's paste import. Only a live Yahoo or
-  ESPN draft truly needs one. Chrome on phones doesn't run extensions.
+- Sleeper leagues gain nothing. For Yahoo and ESPN rosters it saves seconds over P1's paste import. Only a live draft
+  needs one: ESPN's, and Yahoo's if its API (by application, P1) doesn't work out. Chrome on phones doesn't run extensions.
 - Yahoo's and Disney's terms both bar reading pages by script, for a bookmarklet too.
 - Tested with a throwaway extension in Chromium, content rules enforced: it can write to an open `/lineup/` tab; a page can
   open `/lineup/#<data>` with up to 1.5 MB (the app replaces an unknown hash with `#setup`, so an importer must read it

@@ -11,8 +11,8 @@ beside P1 (`platforms.md`), which covers Yahoo's and ESPN's own APIs.
 - **For Sleeper leagues it adds almost nothing.** Sleeper's API already gives the site everything it reads.
 - **For Yahoo and ESPN rosters it saves a few seconds over pasting.** Copy the rosters page, paste it into Lineup
   Strategist: that needs no install and no store, and it can work on phones, where Chrome extensions don't run.
-- **Its one real advantage is a live Yahoo or ESPN draft**: picks marked as they happen, which pasting can't do. That is
-  also the costliest version, and FantasyPros already offers it to about 500,000 users.
+- **Its one real advantage is a live Yahoo or ESPN draft**: picks marked as they happen, which pasting can't do. Yahoo's
+  own API may cover Yahoo drafts if they approve the site, which leaves ESPN. It is also the costliest version, and FantasyPros already offers it to about 500,000 users.
 - **The terms are the biggest risk.** Yahoo and Disney (ESPN) both bar collecting data by script. You dropped ESPN's
   scoreboard on Dec 14 over Disney's terms, and an extension reading ESPN's pages meets the same ones.
 
@@ -112,8 +112,9 @@ result. It needs no store, no review and no install.
 In **June**, so a store review and mock-draft testing fit before August. Build one only if all three are true:
 
 1. Yahoo or ESPN users are really using the paste import, or asking for live drafts. The site had under 100 users on Dec 14.
-2. Yahoo's API still can't do it. P1 found it's now by application, with waits of 3 to 8 weeks reported, so it's the
-   permitted route to try first.
+2. Yahoo's own API is ruled out, or it's ESPN drafts people want. P1 found Yahoo's API lists a league's draft picks, and one
+   project that polls it reports running a few seconds behind the draft room (not tested by us). It needs Yahoo's approval
+   (3 to 8 weeks reported) and a Pages Function for sign-in, but no extension, so for Yahoo it's the route to try first.
 3. You accept the terms risk above.
 
 ## P1 and X1 together
