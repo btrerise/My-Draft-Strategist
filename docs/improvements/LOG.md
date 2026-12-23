@@ -3194,7 +3194,8 @@ as SVG line art, drawn over Benton's mock-up); styles at the end of `css/base.cs
   until his game ends (`startersPlaying`, the Ko-fi ask's window).
 - The phrase's keys are caught before the apps' shortcuts, or the T in "hut" would filter tight ends in Draft Strategist.
 - After the 8th version tap, 8 seconds to read before going on to 18 (elsewhere 2 seconds starts over).
-- The champion's line counts your trophies ("Eight taps, eight arms, six trophies."), every season Sleeper has, leagues
+- The champion's line counts your trophies ("Eight taps, eight arms, six trophies."), with a gold tag of their seasons under
+  it (`titlesTag`; "League titles since 2019" past five seasons): every season Sleeper has, leagues
   you've left too (`js/shared/titles.js`; new key `mls_titles`). The 4th tap starts the count: about 90 requests and a
   second for Benton's account the first time, 4 after that (a season that's over is asked about once). A wait of over 6
   seconds goes by the titles found so far. This season's come from the brackets the Scoreboard loads.

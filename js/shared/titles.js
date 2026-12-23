@@ -21,12 +21,16 @@ export function lastStanding(rosters) {
 // A season is over for good from March: every league's final has been played and entered.
 export const seasonIsOver = (season, now = new Date()) => now >= new Date(season + 1, 2, 1);
 
-// What's saved: { leagues: [the league ids you won], checked: { userId: [seasons asked about in full] } }.
+// The season being played: January and February belong to last year's.
+const seasonNow = (now = new Date()) => now.getFullYear() - (now.getMonth() < 2 ? 1 : 0);
+
+// What's saved: { leagues: { the id of each league you won: its season }, checked: { userId: [seasons asked about in full] } }.
+const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 function readTitles() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(KEYS.mls.titles)); } catch (e) { /* unreadable: start over */ }
     const { leagues, checked } = saved || {};
-    return { leagues: Array.isArray(leagues) ? leagues : [], checked: checked && typeof checked === 'object' ? checked : {} };
+    return { leagues: isMap(leagues) ? leagues : {}, checked: isMap(checked) ? checked : {} };
 }
 function saveTitles(change) {
     const titles = readTitles();
@@ -34,9 +38,10 @@ function saveTitles(change) {
     try { localStorage.setItem(KEYS.mls.titles, JSON.stringify(titles)); } catch (e) { /* storage full or blocked: asked again next time */ }
 }
 
-export const titleCount = () => readTitles().leagues.length;
-export function rememberTitle(leagueId) {
-    if (!readTitles().leagues.includes(leagueId)) saveTitles(t => t.leagues.push(leagueId));
+// The season of each title you've won, oldest first: [2022, 2023, 2023].
+export const titleSeasons = () => Object.values(readTitles().leagues).map(Number).sort((a, b) => a - b);
+export function rememberTitle(leagueId, season = seasonNow()) {
+    if (readTitles().leagues[leagueId] !== season) saveTitles(t => { t.leagues[leagueId] = season; });
 }
 
 // The Sleeper usernames this browser's leagues and drafts came from.
@@ -87,7 +92,7 @@ async function checkUser(username, now) {
     for (const [league, season] of found) {
         queue.push(async () => {
             try {
-                if (await wonLeague(league, userId)) rememberTitle(league.league_id);
+                if (await wonLeague(league, userId)) rememberTitle(league.league_id, season);
                 settle(season);
             } catch (e) { /* asked again next time */ }
         });
@@ -95,12 +100,11 @@ async function checkUser(username, now) {
     await lanes();
 }
 
-// Your titles in every season Sleeper has, as a number. Never throws: what can't be reached isn't counted this time.
+// Looks for your titles in every season Sleeper has (titleSeasons has them after). Never throws: what can't be reached isn't counted this time.
 let counting = null;
 export function countTitles(now = new Date()) {
     counting ||= (async () => {
         for (const name of usernames()) await checkUser(name, now).catch(() => {});
-        return titleCount();
     })().finally(() => { counting = null; });
     return counting;
 }

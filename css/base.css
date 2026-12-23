@@ -3324,7 +3324,7 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
     scroll-margin-bottom: 6rem;
 }
 .about-project .egg-coach-says {
-    margin: 0;
+    margin: 0 0 0.75rem;
     padding: 0.5rem 0.75rem;
     background: var(--surface-inset);
     border: 1px solid var(--border);
@@ -3333,9 +3333,10 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
     font-size: 0.85rem;
     line-height: 1.4;
 }
+.egg-coach-says .egg-titles { display: block; margin-top: 0.25rem; color: #fbbf24; font-size: 0.75rem; }
 /* Phones: a sentence a line, or it breaks mid-sentence. */
 @media (max-width: 599.98px) { .egg-coach-says span { display: block; } }
-.egg-octopus { flex: none; width: 156px; visibility: hidden; }
+.egg-octopus { flex: none; align-self: flex-end; width: 156px; visibility: hidden; }
 .egg-octopus.is-ready { visibility: visible; }
 .egg-octopus svg { display: block; width: 100%; height: auto; stroke: var(--primary-green); stroke-width: 9; }
 .egg-gold { stroke: #fbbf24; }

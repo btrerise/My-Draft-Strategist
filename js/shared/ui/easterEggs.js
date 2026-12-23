@@ -8,7 +8,7 @@
 // (Live Sync, the hours around your starters' games) or an open dialog keeps them quiet.
 import { showToast } from './toast.js';
 import { octopusSVG } from './easterEggArt.js';
-import { countTitles, titleCount } from '../titles.js';
+import { countTitles, titleSeasons } from '../titles.js';
 
 // --- The rules (pure: tests/unit/easterEggs.test.mjs) ---
 
@@ -70,6 +70,15 @@ export const octopusLine = (titles) => (titles > 0
     ? `Eight taps, eight arms, ${NUMBERS[titles - 1] || titles} ${titles === 1 ? 'trophy' : 'trophies'}.`
     : 'Eight taps, eight arms.');
 
+// Under the champion's line, so the count isn't a riddle: the season of each title, or the first when there are too many to list.
+export function titlesTag(seasons) {
+    if (!seasons.length) return '';
+    const label = seasons.length === 1 ? 'League title' : 'League titles';
+    const years = [...new Set(seasons)];
+    if (years.length > 5) return `${label} since ${years[0]}`;
+    return `${label}: ${years.map(y => { const n = seasons.filter(s => s === y).length; return n > 1 ? `${y}\u00a0×${n}` : y; }).join(', ')}`;
+}
+
 // --- On the page ---
 // The ball flies nose first; its laces cross it top to bottom, over and over, so it looks like a spiral.
 const FOOTBALL = `<svg aria-hidden="true" viewBox="-32 -22 64 44" fill="none" stroke-linecap="round">
@@ -104,7 +113,7 @@ function tapAbout(heading) {
     const says = coach.firstElementChild;
     says.innerHTML = '<span>You found the octopus.</span>';
     Promise.race([titles, new Promise(r => setTimeout(r, COUNT_WAIT_MS))]).then(() => {
-        if (coach.isConnected) showOctopus(coach.lastElementChild, says, titleCount());
+        if (coach.isConnected) showOctopus(coach.lastElementChild, says, titleSeasons());
     });
     bringIntoView(coach);
     const tab = heading.closest('.tab-content');
@@ -124,17 +133,25 @@ function bringIntoView(coach) {
 
 // The coach rises and waves. If you've won a league, the neon then flickers on and he's the champion, with your trophies.
 // With Reduce Motion the champion is just there.
-function showOctopus(octopus, says, won) {
+function showOctopus(octopus, says, seasons) {
+    const won = seasons.length;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    says.insertAdjacentHTML('beforeend', ` <span>${octopusLine(still ? won : 0)}</span>`);
+    const found = says.innerHTML;
+    const championSays = `${found} <span>${octopusLine(won)}</span> <span class="egg-titles">${titlesTag(seasons)}</span>`;
+    const coachSays = `${found} <span>${octopusLine(0)}</span>`;
     octopus.innerHTML = octopusSVG(won && still ? 'champion' : 'coach');
     octopus.classList.add(won && still ? 'is-champion' : 'is-coach', 'is-ready');
+    says.innerHTML = won ? championSays : coachSays;
     if (won && !still) {
+        // Room for the champion's words from the start, so nothing moves when he arrives.
+        const coach = says.parentElement;
+        coach.style.minHeight = `${coach.offsetHeight}px`;
+        says.innerHTML = coachSays;
         octopus.classList.add('is-winner');
         octopus.querySelector('.egg-arm').addEventListener('animationend', () => {
             octopus.classList.replace('is-coach', 'is-champion');
             octopus.insertAdjacentHTML('beforeend', octopusSVG('champion'));
-            says.lastElementChild.textContent = octopusLine(won);
+            says.innerHTML = championSays;
         }, { once: true });
     }
     bringIntoView(says.parentElement); // again, now that he has his height

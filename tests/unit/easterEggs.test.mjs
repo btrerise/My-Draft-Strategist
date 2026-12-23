@@ -1,7 +1,7 @@
 // The easter eggs' rules (improvements E1; js/shared/ui/easterEggs.js). On the page: tests/easter-eggs.spec.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boldPickLine, closeCallLine, octopusLine, phraseDetector, tapCounter } from '../../js/shared/ui/easterEggs.js';
+import { boldPickLine, closeCallLine, octopusLine, phraseDetector, tapCounter, titlesTag } from '../../js/shared/ui/easterEggs.js';
 import { lastStanding, seasonIsOver, wonTitle } from '../../js/shared/titles.js';
 
 test('taps in a row count up; a long pause starts over', () => {
@@ -90,4 +90,11 @@ test('the octopus counts your trophies', () => {
     assert.equal(octopusLine(1), 'Eight taps, eight arms, one trophy.');
     assert.equal(octopusLine(6), 'Eight taps, eight arms, six trophies.');
     assert.equal(octopusLine(11), 'Eight taps, eight arms, 11 trophies.');
+});
+
+test('the tag under the count: each title\'s season, or since when', () => {
+    assert.equal(titlesTag([]), '');
+    assert.equal(titlesTag([2025]), 'League title: 2025');
+    assert.equal(titlesTag([2022, 2023, 2023, 2024, 2024, 2025]), 'League titles: 2022, 2023\u00a0×2, 2024\u00a0×2, 2025');
+    assert.equal(titlesTag([2019, 2020, 2021, 2022, 2023, 2023, 2024]), 'League titles since 2019');
 });

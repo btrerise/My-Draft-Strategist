@@ -5,6 +5,8 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openApp, expectClean, showTab, seedMls, confirmMdsPreview, routeScoreboard, RANKINGS_CSV, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
 
+// The season being played, by the real clock: January and February belong to last year's.
+const NOW_SEASON = new Date().getFullYear() - (new Date().getMonth() < 2 ? 1 : 0);
 const APPS = [{ name: 'Draft Strategist', path: '/' }, { name: 'Lineup Strategist', path: '/lineup/' }];
 const SAYS = 'You found the octopus. Eight taps, eight arms.';
 const toast = (page) => page.locator('.mds-toast.show');
@@ -53,13 +55,13 @@ for (const app of APPS) {
         test('once you have won a league, the coach turns into the champion, with your trophies', async ({ page }) => {
             const state = await openApp(page, app.path);
             const find = async () => { await showTab(page, 'guide'); await tap(page.locator('#aboutProjectTitle'), 8); };
-            await page.evaluate(() => localStorage.setItem('mls_titles', '{"leagues":["123"]}'));
+            await page.evaluate(() => localStorage.setItem('mls_titles', '{"leagues":{"123":2025}}'));
             await find();
             // The coach first, with his own words.
             await expect(octopus(page)).toHaveClass(/is-coach is-ready/);
             await expect(coach(page)).toHaveText(SAYS);
             await expect(octopus(page)).toHaveClass(/is-champion/);
-            await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, one trophy.');
+            await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, one trophy. League title: 2025');
             // Lit while he waves, a plain line icon after; the coach is gone.
             await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '1');
             await expect(octopus(page).locator('.egg-art-coach')).toHaveCSS('opacity', '0');
@@ -133,12 +135,12 @@ for (const app of APPS) {
 
             // A winner sees the champion right away.
             await showTab(page, 'setup');
-            await page.evaluate(() => localStorage.setItem('mls_titles', '{"leagues":["1","2"]}'));
+            await page.evaluate(() => localStorage.setItem('mls_titles', '{"leagues":{"1":2024,"2":2025}}'));
             await page.waitForTimeout(2100);
             await showTab(page, 'guide');
             await tap(page.locator('#aboutProjectTitle'), 8);
             await expect(octopus(page)).toHaveClass(/is-champion is-ready/);
-            await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, two trophies.');
+            await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, two trophies. League titles: 2024, 2025');
         });
 
         test('not in a text field, and not under a dialog', async ({ page }) => {
@@ -262,7 +264,7 @@ test('winning a league\'s final is saved for the octopus; reaching it is not', a
     expect(await titles()).toBeNull();
     winner = 1;
     await Promise.all([bracket(), page.reload()]);
-    await expect.poll(titles).toBe(JSON.stringify({ leagues: [FIXTURE_LEAGUE_ID], checked: {} }));
+    await expect.poll(titles).toBe(JSON.stringify({ leagues: { [FIXTURE_LEAGUE_ID]: NOW_SEASON }, checked: {} }));
 });
 
 // Titles from earlier seasons: user 900001's leagues in 2024 and 2025 (roster 1 is theirs), one still being played.
@@ -299,7 +301,7 @@ for (const app of APPS) {
         const find = async () => { await showTab(page, 'guide'); await tap(page.locator('#aboutProjectTitle'), 8); };
         await find();
         // 2025's bracket league and its guillotine league; 2024's answer failed.
-        await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, two trophies.');
+        await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, two trophies. League titles: 2025\u00a0×2');
         await expect(octopus(page)).toHaveClass(/is-champion/);
         expect(asked).not.toContain('winners_bracket live');
         down = false;
@@ -307,7 +309,7 @@ for (const app of APPS) {
         await showTab(page, 'setup');
         await page.waitForTimeout(2100);
         await find();
-        await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, three trophies.');
+        await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, three trophies. League titles: 2024, 2025\u00a0×2');
         // The seasons answered in full aren't asked about again; 2024 was open, and this year always is.
         expect(asked.filter(a => a.startsWith('leagues')).sort()).toEqual(['leagues 2024', `leagues ${new Date().getFullYear()}`]);
         expect(asked).not.toContain('winners_bracket won25');
