@@ -78,9 +78,10 @@ list) and a 400-player ranking list.
 Locking and unlocking it gave back exactly the same data. More ranking sets add roughly 28 KB each at most. Your real backup
 will differ, and I didn't measure Draft Strategist's drafts.
 
-- **Goes:** what Export Backup saves today, from the same key lists in `keys.js`.
+- **Goes:** what Export Backup saves today, minus the per-device things below.
 - **Stays:** the "don't count this device" choice, the T-Score cache, saved Sleeper responses (IndexedDB), and small per-device
-  things such as folded sections, dismissed tips, sync logs and alerts already sent.
+  things such as folded sections, dismissed tips, sync logs and alerts already sent. Export Backup includes those last ones, so
+  S69 needs its own list of per-device keys in `keys.js`, left out of what's sent and kept as they are on the receiving device.
 - **Worth knowing:** a backup holds your Sleeper username, league mates' team names and rankings you may have paid an analyst for.
   That's the reason for a one-time code instead of a link that stays up: it's for your own devices, not for passing rankings around.
 
@@ -91,7 +92,7 @@ will differ, and I didn't measure Draft Strategist's drafts.
    The code itself never leaves your device.
 3. The Function stores it in Cloudflare KV, set to delete itself after an hour. The site already uses KV for the ADP lists.
 4. The other device derives the same two things from the code, fetches the data, unlocks it and shows what's in it: "20 leagues,
-   3 ranking sets, from Dec 23". Replace uses F39's restore, which puts the old data back if anything fails.
+   3 ranking sets, from Dec 23". Replace builds on F39's restore, which puts the old data back if anything fails.
 
 **Security, sized for a one-person project**
 
@@ -105,6 +106,10 @@ will differ, and I didn't measure Draft Strategist's drafts.
 | Tampered code on our own site | Not solved by this, or by any sign-in: whoever can change the site can read what it shows. W13's content rules help |
 
 **Things the card has to handle**
+- **Replace must clear only what was sent.** F39's `replaceOwnedKeys` deletes every key the app owns first, so a rankings-only send
+  through it as it is would wipe the phone's leagues and settings. It needs a narrower key filter: the ranking keys for
+  rankings only, and everything except the per-device keys for a full send. Which leagues use which ranking set is saved on
+  each league, so rankings only also has to match those up. Test both on a device that already has data.
 - **An iPhone's Home Screen app has its own storage, apart from Safari** (found in A1). A link opens in Safari, so the installed app
   needs the typed code. For the same reason I'd leave out a QR code at first.
 - KV can take up to a minute to show a new entry elsewhere in the world [9], so a miss should say "try again in a moment".

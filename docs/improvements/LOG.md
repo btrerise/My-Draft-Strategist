@@ -3356,3 +3356,6 @@ browser; after F40, by mid-July) and F55 (ask the browser to keep saved data, an
 **Owner's decision.** 2026-12-23: send with a code, no accounts (as recommended). S69 and F55 go into the runbook.
 
 **Not checked.** Anything on a real iPhone; WebKit's and Google's own pages (blocked here).
+
+**/code-review:** two findings, both fixed in the write-up: S69's Replace must clear only the keys it was sent (F39's restore
+clears the whole app's), and it needs a list of per-device keys, which Export Backup includes today.
