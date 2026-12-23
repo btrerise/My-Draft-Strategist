@@ -174,14 +174,22 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
     // Coming back to where you were, parts above it can still fill in and push it down the screen. Chrome holds it still
     // by itself (scroll anchoring), so this moves nothing there; Safari lost the place, though newer versions say they
     // support it. So it's put back whenever the tab changes height (improvements W7), until you touch the page, leave
-    // the tab, or five seconds pass.
+    // the tab, or five seconds pass, or something else scrolls the page (a link to a part of the Dashboard, the top of an
+    // iPhone's screen).
     let stopHolding = null;
     function holdSpot(tab, find, top) {
         if (typeof ResizeObserver !== 'function') return;
+        let y = window.scrollY;
         const ro = new ResizeObserver(() => {
             const el = find();
             const by = el && el.offsetHeight > 0 ? pageTop(el) - window.scrollY - top : 0;
-            if (Math.abs(by) >= 1) window.scrollBy(0, by);
+            if (Math.abs(by) >= 1) {
+                // Moved from where this left it: by someone, unless the page got shorter than that.
+                const atEnd = window.scrollY < y && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+                if (Math.abs(window.scrollY - y) >= 1 && !atEnd) return stop();
+                window.scrollBy(0, by);
+            }
+            y = window.scrollY;
         });
         const ends = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
         const stop = () => {

@@ -188,6 +188,29 @@ test.describe('A league switch changes only what belongs to the league', () => {
         await expectClean(page, state);
     });
 
+    // The place you left is held while the Dashboard fills in (W7), but not against a scroll that means to go elsewhere.
+    test('back on the Dashboard, a scroll to somewhere else stays there while parts above fill in', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await tallDashboard(page);
+        await page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID);
+        await scrollSettled(page);
+        await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`).scrollIntoView(), SECOND_LEAGUE_ID);
+        const before = await nameTop(page, SECOND_LEAGUE_ID);
+        const fillIn = () => page.evaluate(async () => {
+            document.getElementById('setupTab').insertAdjacentHTML('afterbegin', '<div style="height: 120px"></div>');
+            for (let i = 0; i < 5; i++) await new Promise(r => requestAnimationFrame(r));
+        });
+        await showTab(page, 'lineup');
+        await showTab(page, 'setup');
+        await fillIn();
+        expect(await nameTop(page, SECOND_LEAGUE_ID)).toBe(before);
+        // To the top, as a link to the top of the Dashboard or a tap on an iPhone's status bar does.
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await fillIn();
+        expect(await scrollY(page)).toBeLessThanOrEqual(120); // Chrome's own anchoring may keep what's at the top still
+        await expectClean(page, state);
+    });
+
     test('back on the Dashboard after switching league elsewhere: the new league\'s card comes into view', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await tallDashboard(page);

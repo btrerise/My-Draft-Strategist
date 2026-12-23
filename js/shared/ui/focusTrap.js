@@ -64,8 +64,9 @@ export const createFocusTrap = function(container, options = {}) {
             container.addEventListener('keydown', handleKeydown);
 
             const focusable = getFocusableElements(container);
-            // Without scrolling to it: an overlay opens at its top, even when its first control is further down (a long
+            // At the top (a closed menu keeps the place it was scrolled to), and without scrolling to it: an overlay opens at its top, even when its first control is further down (a long
             // rankings preview on a phone, where Safari scrolled down to "Select all"; improvements W7).
+            container.scrollTop = 0;
             if (focusable.length > 0) focusable[0].focus({ preventScroll: true });
         },
         deactivate() {

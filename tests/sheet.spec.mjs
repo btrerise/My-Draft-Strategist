@@ -3,7 +3,7 @@
 // Escape, Back and the scrim; on phones also by a swipe down on the handle. Reduce Motion: nothing slides. The
 // legend's content is tests/badge-legend.spec.mjs.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab } from './helpers.mjs';
+import { openApp, expectClean, showTab, stubInSeasonSheets } from './helpers.mjs';
 
 const host = (page) => page.locator('.sheet-host');
 const sheet = (page) => page.locator('.sheet');
@@ -141,3 +141,23 @@ test.describe('Shared sheet', () => {
         await expectClean(page, state);
     });
 });
+
+// Improvements W7: a closed menu keeps the place it was scrolled to, so opening it goes back to the top.
+for (const path of ['/', '/lineup/', '/t-score/']) {
+    test(`${path}: the menu opens at its top, however far down it was left`, async ({ page }) => {
+        await page.setViewportSize({ width: 700, height: 320 });
+        const state = await openApp(page, path, { beforeGoto: (p) => stubInSeasonSheets(p) });
+        const menu = page.locator('.hamburger-menu');
+        const open = page.locator('.header .hamburger-btn');
+        await open.click();
+        await expect(menu).toHaveClass(/\bopen\b/);
+        await menu.evaluate((m) => { m.scrollTop = 200; });
+        expect(await menu.evaluate((m) => m.scrollTop)).toBeGreaterThan(0);
+        await page.locator('.menu-overlay').click({ position: { x: 600, y: 200 } });
+        await expect(menu).not.toHaveClass(/\bopen\b/);
+        await open.click();
+        await expect(menu).toHaveClass(/\bopen\b/);
+        expect(await menu.evaluate((m) => m.scrollTop)).toBe(0);
+        await expectClean(page, state);
+    });
+}
