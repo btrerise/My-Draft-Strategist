@@ -96,6 +96,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/names.js',
     '/js/shared/headshotGuard.js',    // improvements H1a: no more photo requests after a block
     '/js/shared/net.js',
+    '/js/shared/titles.js',          // E1: the league titles you've won, for the Guide's octopus
     '/js/shared/html.js',
     '/js/shared/exportName.js',
     '/js/shared/freshness.js',        // 8B: "Updated 3 days ago" labels, all three pages
@@ -126,6 +127,8 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/sheet.js',   // M11: the shared side / bottom sheet (the badge legend opens in it), both apps
     '/js/shared/ui/notify.js',  // N2: notifications through the service worker, toast and title-flash fallbacks
     '/js/shared/support/askRules.js', // K4: when the sites may ask for a tip (pure rules)
+    '/js/shared/ui/easterEggArt.js', // E1: the octopuses
+    '/js/shared/ui/easterEggs.js',   // E1: the hidden surprises, both apps
     '/js/shared/ui/share.js',   // K2: "Share this site" (Web Share, else copy the link), all three pages
     '/js/shared/storage/keys.js',
     '/js/shared/storage/keyMigration.js', // 6B: old -> new key names, on load and in Restore

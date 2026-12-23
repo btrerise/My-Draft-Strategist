@@ -6,8 +6,9 @@
 // them from Sleeper once per visit, kept on the league in memory, as its auto-subs setting is.
 import { getSleeperLeague, getSleeperLosersBracket, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { playoffStatus } from './playoffStatus.js';
-import { undecidedGame } from './playoffPicture.js';
+import { settledStep, undecidedGame } from './playoffPicture.js';
 import { roundWeeks } from './seasonRecap.js';
+import { forgetTitle, leagueSeason, rememberTitle, seasonIsOver, wonTitle } from '../../shared/titles.js';
 
 export const BRACKET_FRESH_MS = 10 * 60 * 1000;
 // Sent on document when a league's brackets change, so the Dashboard's cards (render/leagueCards.js) redraw.
@@ -41,15 +42,20 @@ export async function loadPlayoffBrackets(l, week, { force = false } = {}) {
         const had = brackets.get(l.leagueId);
         if (!force && had && Date.now() - had.fetchedAt < BRACKET_FRESH_MS) return;
         // Asked for already and not answered yet: wait for that answer (F51).
-        if (!loading.has(l.leagueId)) loading.set(l.leagueId, fetchBrackets(l.leagueId).finally(() => loading.delete(l.leagueId)));
+        if (!loading.has(l.leagueId)) loading.set(l.leagueId, fetchBrackets(l).finally(() => loading.delete(l.leagueId)));
         await loading.get(l.leagueId);
     } catch (e) { /* no status for this league */ }
 }
 
-async function fetchBrackets(leagueId) {
+async function fetchBrackets(l) {
+    const leagueId = l.leagueId;
     const had = brackets.get(leagueId);
     const [winners, losers] = await Promise.all([getSleeperWinnersBracket(leagueId), getSleeperLosersBracket(leagueId).catch(() => [])]);
     brackets.set(leagueId, { winners, losers, fetchedAt: Date.now() });
+    // For the Guide's champion octopus (E1). A title goes again if the season's final is changed to someone else's.
+    const season = leagueSeason(l);
+    if (wonTitle(winners, l.rosterId)) rememberTitle(leagueId, season);
+    else if (!seasonIsOver(season) && winners.some(g => g && Number(g.p) === 1 && g.w != null)) forgetTitle(leagueId);
     if (!had || JSON.stringify([had.winners, had.losers]) !== JSON.stringify([winners, losers])) changed();
 }
 
@@ -108,4 +114,32 @@ export function playoffStatusFor(l, week) {
     const b = brackets.get(l.leagueId);
     if (!b || !(l.playoffStart > 0) || l.rosterId == null) return null;
     return playoffStatus({ start: l.playoffStart, roundType: l.playoffRoundType, winners: b.winners, losers: b.losers, rosterId: l.rosterId, week, results: scoresFor(l, undecidedWeeks(l, week)) });
+}
+
+// Whether `week` is half of a two-week playoff round in league l, so its score alone decides nothing. A round that can't be
+// told yet (a two-week final, brackets not loaded) counts as one.
+export function inTwoWeekRound(l, week) {
+    if (!(l.playoffStart > 0) || !(week >= l.playoffStart) || !l.playoffRoundType) return false;
+    if (l.playoffRoundType === 2) return true;
+    const b = brackets.get(l.leagueId);
+    const rounds = Math.max(0, ...((b && b.winners) || []).map(g => (g && Number(g.r)) || 0));
+    return !rounds || roundWeeks({ playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, rounds, rounds).includes(week);
+}
+
+// Whether league l's title is yours, seen from `week`, for the Scoreboard's champion banner (E1): { won, week: the final's
+// last week, weeks: how many it takes }. won: true or false once Sleeper's bracket or your final scores say, else null (the
+// game is on, or just over). null before the final's last week and in a league without a bracket (guillotine).
+export function titleOf(l, week) {
+    const b = brackets.get(l.leagueId);
+    if (!b || !Array.isArray(b.winners) || !(l.playoffStart > 0) || l.rosterId == null) return null;
+    const final = b.winners.find(g => g && Number(g.p) === 1);
+    if (!final) return null;
+    const settings = { playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType };
+    const weeks = roundWeeks(settings, Number(final.r), Number(final.r));
+    const last = Math.max(...weeks);
+    if (!(week >= last)) return null;
+    const about = { week: last, weeks: weeks.length };
+    if (final.w != null) return { ...about, won: wonTitle(b.winners, l.rosterId) };
+    const step = settledStep({ settings, winners: b.winners, rosterId: l.rosterId, results: scoresFor(l, undecidedWeeks(l, week + 1)) });
+    return { ...about, won: step && step.end ? step.end === 'champion' : null };
 }

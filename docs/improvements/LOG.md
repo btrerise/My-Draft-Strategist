@@ -168,6 +168,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
 - F53 | LOG.md | F53 — The player-photo test that failed now and then
 - W12 | LOG.md | W12 — Content rules for the site (a CSP), trial mode
+- E1 | LOG.md | E1 — Easter eggs: the octopus, the version taps, "hut hut hike", and two football moments
 - Q2c | LOG.md | Q2c — One shared copy of the week's projections
 
 ## F23 — The flash when tapping things on phones
@@ -3172,6 +3173,41 @@ requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one w
 then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
 changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers. `medium-windows.spec.mjs`
 runs a string in the page (`new Function`), which enforcing blocks: pass it to `page.evaluate`, as `mls-stat-lines.spec.mjs` now does.
+
+---
+
+## E1 — Easter eggs: the octopus, the version taps, "hut hut hike", and two football moments
+
+**What changed.** `js/shared/ui/easterEggs.js` (rules as pure functions, then the page's side); `easterEggArt.js` (the two octopuses
+as SVG line art, drawn over Benton's mock-up); styles at the end of `css/base.css`; `CACHE_NAME` v2.10.104. The CHANGELOG says only "A few hidden surprises."
+
+| Egg | How | Benton's pick |
+|---|---|---|
+| Octopus, both Guides | 8 taps on "About this project"; leaves with the tab | D (coach) for everyone; once you've won a league he waves, then flickers into G (champion) with your trophy count, so a winner sees both (his fallback: the coach alone, with the count). His first drawings were cartoons, which felt out of place; now line icons. Only the champion lights up like a neon sign as he waves, so the glow is earned; he has the coach's eyes and no mouth |
+| Version line, both Dashboards | 8 taps, then 18 | words as drafted |
+| Football | typing "hut hut hike", or 3 quick taps on the Dashboard logo | that code only (no "jjettas", no arrows) |
+| Kicker or defense in rounds 1–3 | a line in the Draft Recap (so also in its exported image) | the recap, not a toast; "We respect it, but don't recommend it." |
+| Champion banner, Scoreboard (in the open) | your title game is final and you won it; stays the season's later weeks. Tapping its trophy brings out the champion | first the octopus in the open, then, after a user pass (it felt random and took 141px on a phone), a gold trophy in the site's style with the octopus on tap |
+| Won or lost by a point or less | a line on the Scoreboard's tile, once the week is Final (past weeks too) | words as drafted |
+
+**Choices**
+- Quiet during Live Sync, under a dialog, in a text field, and in Lineup Strategist from 3 hours before a starter's kickoff
+  until his game ends (`startersPlaying`, the Ko-fi ask's window).
+- The phrase's keys are caught before the apps' shortcuts, or the T in "hut" would filter tight ends in Draft Strategist.
+- After the 8th version tap, 8 seconds to read before going on to 18 (elsewhere 2 seconds starts over).
+- The champion's line counts your trophies ("Eight taps, eight arms, six trophies."), with a gold tag of their seasons under
+  it (`titlesTag`; "League titles since 2019" past five seasons), and from nine titles on, "We’re going to need more arms."
+  It asks about every season Sleeper has, leagues you've left too (`js/shared/titles.js`; new key `mls_titles`), from the
+  4th tap: about 90 requests and a second for Benton's account the first time, 4 after that (a season that's over is asked
+  about once). Past 6 seconds he goes by the titles found so far. This season's come from the Scoreboard's brackets.
+- The banner (`championHTML` in `thisWeek.js`, `titleOf` in `playoffBrackets.js`) goes by Sleeper's bracket, or your final
+  scores until it has a winner. A two-week final waits for the NFL week to move on; a guillotine league gets no banner.
+- Not counted: manual leagues, and a guillotine league that Sleeper has no eliminations for (one of Benton's, 2024).
+- From `/code-review`, all fixed: a league kept from last season saved its title under this year and showed the banner (sync
+  now keeps the league's `season`); a title stayed counted after a corrected final; the close-call line showed for half of
+  a two-week round; the tests' year came from the machine's clock.
+
+**Tests.** `tests/unit/easterEggs.test.mjs`, `tests/easter-eggs.spec.mjs`. No screenshot changes expected.
 
 ## Q2c — One shared copy of the week's projections
 
