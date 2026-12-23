@@ -71,3 +71,15 @@ export const cacheData = async (key, data) => {
         request.onerror = () => reject(request.error);
     });
 };
+
+// Deletes every entry whose key is from `lower` to `upper` (improvements Q2b).
+export const deleteCachedRange = async (lower, upper) => {
+    const db = await initDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, 'readwrite');
+        const request = transaction.objectStore(STORE_NAME).delete(IDBKeyRange.bound(lower, upper));
+
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+    });
+};

@@ -13,7 +13,7 @@
 // Dashboard's and the Roster tab's redraws. When numbers arrive, 'mls-playoff-odds' fires on document and those views
 // redraw. "Clinched" and "Eliminated" only when the records prove it (playoffCertainty); otherwise a percent, never
 // 0% or 100% (they read "<1%" and ">99%").
-import { getSleeperMatchups, getSleeperPlayerMap } from '../../shared/api/sleeper.js';
+import { getSleeperPlayerMap } from '../../shared/api/sleeper.js';
 import { getPlayerWeeklyScoreHistory, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { State } from '../state.js';
@@ -25,6 +25,7 @@ import { CLINCH_WEEKS, cardLineText, clinchScenario, weekEndText } from './clinc
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { pairsFrom } from '../leagues/playoffData.js';
+import { leagueMatchups } from '../leagues/finishedWeeks.js';
 import { LASTING_SD, liveDraws, pointsForStrength, projectedStrength } from './playoffStrength.js';
 import { MIN_RELIABLE_GAMES, playChance, shareLeftOf } from './stats.js';
 import { starterIdsOf } from '../week/playerRecap.js';
@@ -207,7 +208,7 @@ async function withFinals(l) {
     for (let w = po.firstWeek; now != null && w < now && w < po.start; w++) {
         const k = `${l.leagueId}:${w}`;
         if (!finalsCache.has(k)) {
-            const p = getSleeperMatchups(l.leagueId, w).catch(() => null);
+            const p = leagueMatchups(l, w).catch(() => null);
             finalsCache.set(k, p);
             p.then(m => { if (!Array.isArray(m) || !m.length) finalsCache.delete(k); });
         }

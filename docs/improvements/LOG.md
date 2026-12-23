@@ -170,6 +170,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W12 | LOG.md | W12 — Content rules for the site (a CSP), trial mode
 - E1 | LOG.md | E1 — Easter eggs: the octopus, the version taps, "hut hut hike", and two football moments
 - Q2c | LOG.md | Q2c — One shared copy of the week's projections
+- Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 
 ## F23 — The flash when tapping things on phones
 
@@ -3245,3 +3246,38 @@ the download it holds.
 starters and the bench; with Sleeper down it ran on season averages without saying so; it ignored a sync newer than the copy.
 
 **Left as is:** `sim/playoffOdds.js` still keeps later weeks' projections for the whole visit; asking every 5 minutes would download more, not less.
+
+## Q2b — Finished weeks' transactions and matchups kept in IndexedDB
+
+From Q2's research (network.md, card 2). No visible change, so no CHANGELOG line and no screenshots.
+**Benton (2026-12-23):** a week is finished two NFL weeks later; Sync All forgets only the most recent finished week; fine to
+merge without him.
+
+**What changed**
+- `js/mls/leagues/finishedWeeks.js`: `leagueTransactions` and `leagueMatchups` read a finished week from IndexedDB, else ask
+  Sleeper and keep the answer (`finished_<season>_<week>_<kind>_<league id>`). Without IndexedDB they ask, as before.
+- Used by the Roster tab's past trade, the playoff chances (finished weeks the records lack) and the Scoreboard's Regular
+  season, Playoffs and Full season views. As before, a Refresh there re-reads only open weeks and rounds
+  Sleeper hasn't settled, so a correction to an older finished week isn't picked up (what Benton's terms accept).
+- Kept only for a league of the season being played (`league.season`, set at sync since E1) while Sleeper's `season_type`
+  (new `State.currentSeasonType`) is regular or post. Otherwise a preseason week 3, or a league renewed in January, would have
+  kept an unplayed week 1 for good. A league last synced before E1 starts keeping weeks at its next sync.
+- A Sync All you tap forgets the week; the starter alert's quiet one doesn't.
+
+**Requests** (`npm run network`, one league at week 14): the Roster tab on a later visit, 14 → 2. The Regular season view on a
+later visit, 14 matchups a league → 0 at week 16 (the spec).
+
+**Recent drops is unchanged** (Q2 counted it as a saving): it reads this week and last week, and last week isn't finished under
+the two-week rule. Its drops decide who is on waivers, so it should stay fresh.
+
+**Tests.** `tests/mls-finished-weeks.spec.mjs` (its trade, Sync All and season tests fail on main).
+
+**/code-review:** three findings. Fixed: a Sync All tapped while the quiet one ran, or before Sleeper's week was known, forgot
+nothing. The third was this entry overstating what Refresh re-reads.
+
+**Left over**
+- The Scoreboard's week arrows and the Lineup tab's past weeks (`week/thisWeek.js`) still ask for a finished week once a visit;
+  `leagueMatchups` would fit there.
+- `scout/faabHistory.js` keeps its bids by the week number alone, so it has the preseason and renewed-league gap guarded here.
+  FAAB suggestions are off by default. Not changed: a separate bug, to ask Benton about.
+- Old seasons' entries are never deleted (S63 may read them).
