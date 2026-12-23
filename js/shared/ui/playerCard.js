@@ -12,7 +12,8 @@ import { openSheet } from './sheet.js';
 const CHEVRON = '<svg class="pcard-chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
 
 /**
- * A player's name as the button that opens his card. p: { id?, name, pos?, team? }; what isn't known is looked up by
+ * A player's name as the button that opens his card. p: { id?, name, pos?, team?, leagueId? } (leagueId: a line about one
+ * league that isn't the active one); what isn't known is looked up by
  * name. label: the HTML to show, when it's more than his name. A span, not a <button>: a button is always its own box,
  * so a long name couldn't wrap or be cut with "…" along with the text around it. Enter and Space work as on a button
  * (wirePlayerNames).
@@ -20,7 +21,7 @@ const CHEVRON = '<svg class="pcard-chev" aria-hidden="true" width="16" height="1
 export function playerNameHTML(p, label = null) {
     if (!p || !p.name) return label || '';
     const attr = (key, v) => (v ? ` data-${key}="${escapeHtml(String(v))}"` : '');
-    return `<span class="player-name-btn" role="button" tabindex="0" aria-haspopup="dialog" data-action="openPlayerCard"${attr('id', p.id)}${attr('name', p.name)}${attr('pos', p.pos)}${attr('team', p.team)}>${label || escapeHtml(p.name)}</span>`;
+    return `<span class="player-name-btn" role="button" tabindex="0" aria-haspopup="dialog" data-action="openPlayerCard"${attr('id', p.id)}${attr('name', p.name)}${attr('pos', p.pos)}${attr('team', p.team)}${attr('league-id', p.leagueId)}>${label || escapeHtml(p.name)}</span>`;
 }
 
 // The names of `players` found in a sentence that's already escaped, each as its button. Names there use no-break spaces.
@@ -92,4 +93,16 @@ export function updateCard(root, key, html) {
     if (!el) return;
     el.innerHTML = html || '';
     el.hidden = !html;
+}
+
+/** Draws the whole card again in a new element, and returns it: what still updates the old one then does nothing. */
+export function redrawCard(root, sections) {
+    const next = root.cloneNode(false);
+    next.innerHTML = sections.map(slot).join('');
+    const credit = root.querySelector('.pcard-credit');
+    if (credit) next.append(credit);
+    const focused = root.contains(document.activeElement);
+    root.replaceWith(next);
+    if (focused) next.closest('.pcard-sheet')?.querySelector('.sheet-title')?.focus({ preventScroll: true });
+    return next;
 }

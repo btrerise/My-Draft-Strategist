@@ -89,6 +89,7 @@ test('old ranks say so: the Weekly tile its week, the market its date', async ({
         const league = getActiveLeague(), at = getLeagueRankings(league, 'weekly').updatedAt;
         State.rankingSets.weekly.forEach(s => { s.updatedAt = ago; });
         for (const k of Object.keys(league)) if (league[k] === at) league[k] = ago;
+        State.marketFormat = { type: 'redraft' };
         State.marketRankings = [{ cleanName: 'joshallen', name: 'Josh Allen', pos: 'QB', marketVal: 9 }];
         State.marketUpdatedAt = new Date(new Date().getFullYear(), 6, 4, 12).getTime();
         State.gameTimesByTeam = { BUF: new Date(Date.now() + 86400e3).toISOString() };
@@ -166,6 +167,81 @@ test('with nothing loaded for them, sections are left out: no toast, no error', 
     await expect(page.locator('.mds-toast.show').filter({ hasText: /error|fail/i })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await closed(page);
+    await expectClean(page, state);
+});
+
+test('from a line about another league, the card is about that league', async ({ page }) => {
+    const state = await setUp(page, { second: true });
+    await showTab(page, 'scoreboard');
+    const active = await page.locator('#headerLeagueSelect').inputValue();
+    expect(active).not.toBe(FIXTURE_LEAGUE2_ID);
+    await page.evaluate(async (id) => {
+        const { playerNameHTML } = await import('/js/shared/ui/playerCard.js');
+        document.getElementById('scoreboardTab').insertAdjacentHTML('afterbegin', playerNameHTML({ name: 'CeeDee Lamb', leagueId: id }));
+    }, FIXTURE_LEAGUE2_ID);
+    await page.locator('#scoreboardTab > .player-name-btn').click();
+    await expect(section(page, 'leagues').locator('.pcard-league').first()).toHaveAttribute('data-league', FIXTURE_LEAGUE2_ID);
+    // The Scoreboard's own lists about one league say which.
+    await page.keyboard.press('Escape');
+    await closed(page);
+    const rows = page.locator('.mls-week-swing, .mls-fw-match');
+    expect(await rows.evaluateAll(els => els.filter(e => !e.dataset.leagueId).length)).toBe(0);
+    await expectClean(page, state);
+});
+
+test('Sleeper\'s player list still downloading: the whole card fills in once it lands', async ({ page }) => {
+    let release;
+    const held = new Promise(r => { release = r; });
+    const state = await openApp(page, '/lineup/');
+    await page.route(/sleeper\.app\/v1\/players\/nfl$/, async route => { await held; await route.fallback(); });
+    await page.evaluate(async () => {
+        const { playerNameHTML } = await import('/js/shared/ui/playerCard.js');
+        document.getElementById('mainApp').insertAdjacentHTML('afterbegin', playerNameHTML({ name: "Ja'Marr Chase" }));
+    });
+    await page.locator('.player-name-btn').first().click();
+    await expect(section(page, 'week')).toContainText("he isn't on a team");
+    release();
+    await expect(section(page, 'head')).toContainText('WR CIN');
+    await expect(section(page, 'week')).not.toContainText("he isn't on a team");
+    await expect(page.locator('.pcard')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await expectClean(page, state);
+});
+
+test('market values from your own file: its positions read as ours, and not called FantasyCalc', async ({ page }) => {
+    const state = await setUp(page);
+    await showTab(page, 'lineup');
+    await page.evaluate(async () => {
+        const { State } = await import('/js/mls/state.js');
+        const { playerNameHTML } = await import('/js/shared/ui/playerCard.js');
+        State.marketFormat = null;
+        State.marketUpdatedAt = new Date(new Date().getFullYear(), 9, 25, 12).getTime();
+        State.marketRankings = [['Justin Jefferson', 'WR1', 1], ["Ja'Marr Chase", 'WR2', 2]].map(([name, pos, marketVal]) => ({ name, cleanName: name.toLowerCase().replace(/[^a-z]/g, ''), pos, marketVal }));
+        document.getElementById('lineupTab').insertAdjacentHTML('afterbegin', playerNameHTML({ name: "Ja'Marr Chase", pos: 'WR2' }));
+    });
+    await page.locator('#lineupTab > .player-name-btn').click();
+    await expect(section(page, 'head')).toContainText('WR CIN');
+    await expect(section(page, 'ranks').locator('.pcard-tile').last()).toHaveText('WR2Market#2 overall');
+    await expect(page.locator('.pcard-credit')).toHaveText('Stats and projections: Sleeper. Market rank as of Oct 25.');
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await expectClean(page, state);
+});
+
+test('a name in a tooltip opens the card, and focus goes back to what shows the tooltip', async ({ page }, info) => {
+    const state = await setUp(page);
+    await showTab(page, 'roster');
+    const cell = page.locator('#rosterTab .tooltip-container[data-tt-self]').filter({ has: page.locator('.player-name-btn') }).first();
+    const name = cell.locator('.player-name-btn').first();
+    const who = await name.getAttribute('data-name');
+    if (info.project.name === 'phone') await cell.tap(); else await cell.hover();
+    await expect(name).toBeVisible();
+    if (info.project.name === 'phone') await name.tap(); else await name.click();
+    await expect(card(page, who)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await expect(cell).toBeFocused();
     await expectClean(page, state);
 });
 

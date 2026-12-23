@@ -11,10 +11,10 @@ import { getSleeperPlayerMap, getSleeperTrendingAdds } from '../shared/api/sleep
 import { getByeWeek } from '../shared/data/byes.js';
 import { escapeHtml } from '../shared/html.js';
 import { normalizeName } from '../shared/names.js';
-import { cardFoldHTML, cardHeadHTML, cardHeadingHTML, cardInjuryHTML, cardTilesHTML, openCard, updateCard } from '../shared/ui/playerCard.js';
+import { cardFoldHTML, cardHeadHTML, cardHeadingHTML, cardInjuryHTML, cardTilesHTML, openCard, redrawCard, updateCard } from '../shared/ui/playerCard.js';
 import { closeSheet, isSheetOpen, sheetOpener } from '../shared/ui/sheet.js';
 import { injuryBadgeMarkup } from './badges.js';
-import { fantasyPosition, slotDisplayName } from './constants.js';
+import { FANTASY_POSITIONS, fantasyPosition, slotDisplayName } from './constants.js';
 import { getActiveLeague, getShortInjuryStatus, rankingIndex } from './helpers.js';
 import { hasSeasonSlot } from './rankings/season.js';
 import { earlierUploadWeek } from './rankings/uploadWeek.js';
@@ -53,7 +53,8 @@ const ICONS = {
 // The player behind a name: { id, name, cleanName, pos, team, inj, meta }. id is Sleeper's (null when Sleeper doesn't know
 // him), meta his entry in Sleeper's player file (null until it's loaded, or when he isn't in it). rowId is the id his
 // Lineup row uses (a manual league's players have made-up ones).
-async function resolvePlayer({ id, name, pos, team }) {
+async function resolvePlayer({ id, name, pos: said, team }) {
+    const pos = plainPos(said);
     // In memory once anything has used it. On a first visit the card opens without waiting for the whole download.
     const map = (await soon(getSleeperPlayerMap())) || {};
     const clean = normalizeName(name || '');
@@ -61,13 +62,18 @@ async function resolvePlayer({ id, name, pos, team }) {
     if (!sid && Object.keys(map).length) {
         const found = ((await getCleanNameToIdIndex().catch(() => null)) || {})[clean];
         // A namesake at another position isn't him (a rankings row says which he is).
-        if (found && (!pos || pos === 'UNK' || fantasyPosition(map[found]) === pos)) sid = found;
+        if (found && (!pos || fantasyPosition(map[found]) === pos)) sid = found;
     }
     const meta = sid ? map[sid] : null;
     return {
         id: sid || (/^\d+$/.test(String(id || '')) ? String(id) : null), name, cleanName: clean, meta, mapLoaded: Object.keys(map).length > 0,
-        pos: pos && pos !== 'UNK' ? pos : (meta && fantasyPosition(meta)) || '', team: (meta && meta.team) || team || '',
+        pos: pos || (meta && fantasyPosition(meta)) || '', team: (meta && meta.team) || team || '',
     };
+}
+// An uploaded file's position as the app's: "WR12" is WR, "D/ST" DEF; '' for one it doesn't know.
+function plainPos(pos) {
+    const p = String(pos || '').toUpperCase().replace(/[^A-Z]/g, '');
+    return p === 'DST' ? 'DEF' : FANTASY_POSITIONS.includes(p) ? p : '';
 }
 const soon = (promise, ms = 400) => Promise.race([promise.catch(() => null), new Promise(r => setTimeout(r, ms))]);
 
@@ -122,18 +128,25 @@ function ranksHTML(p, league) {
     add(ros, hasSeasonSlot(league) ? 'Dynasty' : 'ROS');
     const market = rankingIndex(State.marketRankings).get(p.cleanName);
     if (market && Number.isFinite(market.marketVal)) {
-        const place = State.marketRankings.filter(r => r.pos === market.pos && r.marketVal <= market.marketVal).length;
-        tiles.push({ value: `${market.pos}${place}`, label: 'FantasyCalc', note: `#${market.marketVal} overall` });
+        const pos = plainPos(market.pos); // none when an uploaded file has no position column
+        const place = State.marketRankings.filter(r => plainPos(r.pos) === pos && r.marketVal <= market.marketVal).length;
+        const label = State.marketFormat ? 'FantasyCalc' : 'Market';
+        tiles.push(pos ? { value: `${pos}${place}`, label, note: `#${market.marketVal} overall` } : { value: `#${market.marketVal}`, label, note: 'Overall' });
     }
     return tiles.length ? cardHeadingHTML('Your ranks and the market') + cardTilesHTML(tiles) : '';
 }
 
-// ", as of Oct 25": the day the market values were loaded, since they stay until you fetch new ones.
-function marketDate() {
+// " Market rank: FantasyCalc, as of Oct 25.": where the market values are from and the day they were loaded, since they stay
+// until you fetch new ones. Values with no format kept (an uploaded file, or fetched before formats were) may not be
+// FantasyCalc's, so they get the date alone.
+function marketCredit() {
+    if (!State.marketRankings.length) return '';
     const at = new Date(Number(State.marketUpdatedAt));
-    if (!State.marketUpdatedAt || Number.isNaN(at.getTime())) return '';
     const year = at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
-    return `, as of\u00a0${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...year }).replace(' ', '\u00a0')}`;
+    const date = State.marketUpdatedAt && !Number.isNaN(at.getTime())
+        ? `as of\u00a0${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...year }).replace(' ', '\u00a0')}` : '';
+    if (State.marketFormat) return ` Market rank: FantasyCalc${date && `, ${date}`}.`;
+    return date && ` Market rank ${date}.`;
 }
 
 // --- Your leagues ---
@@ -236,6 +249,9 @@ export async function openPlayerCard(el, { show = null } = {}) {
         const p = await resolvePlayer({ id: rowId, name: el.dataset.name, pos: el.dataset.pos, team: el.dataset.team });
         // From a name inside another sheet: that one closes, and focus goes back to what opened it.
         let opener = el;
+        // From a name in a tooltip, which has closed: focus goes back to what shows it.
+        const tip = el.closest('.tooltip-text');
+        if (tip) opener = tip.previousElementSibling?.matches('.tooltip-icon') ? tip.previousElementSibling : tip.parentElement;
         if (isSheetOpen()) {
             opener = sheetOpener();
             await closeSheet({ restoreFocus: false });
@@ -245,42 +261,33 @@ export async function openPlayerCard(el, { show = null } = {}) {
 }
 
 function showCard(p, { opener, row, rowId, league, show }) {
-    ensureHeadshotNameIndex([p]);
-    const matchup = rankedOpponentBadgeHTML(weeklyOpponentInfo(p), p.pos);
-    const stats = statPart(p, { league, matchup });
-    let drops = {};
-    const { root, closed } = openCard({
-        name: p.name, opener,
-        sections: [
-            { key: 'head', html: headHTML(p, league) },
-            { key: 'trend', html: '' },
-            { key: 'week', html: stats.now },
-            { key: 'actions', html: actionsHTML(p, league, row) },
-            { key: 'ranks', html: ranksHTML(p, league) },
-            { key: 'games', html: stats.games },
-            { key: 'row', html: row ? stats.autoSub + rowBadgesHTML(row, p) : '' },
-            { key: 'leagues', html: leaguesHTML(p, league, drops) },
-        ],
-        credit: `Stats and projections: Sleeper.${State.marketRankings.length ? ` Market rank: FantasyCalc${marketDate()}.` : ''}`,
-        scrollTo: show ? (body) => { const fold = body.querySelector(`[data-fold="${show}"]`); if (fold) fold.open = true; return fold; } : null,
-    });
-    const afterSub = stats.start(root);
-    closed.then(() => afterSub(opener));
+    let drops = {}, afterSub = null;
+    const sectionsOf = (stats) => [
+        { key: 'head', html: headHTML(p, league) },
+        { key: 'trend', html: '' },
+        { key: 'week', html: stats.now },
+        { key: 'actions', html: actionsHTML(p, league, row) },
+        { key: 'ranks', html: ranksHTML(p, league) },
+        { key: 'games', html: stats.games },
+        { key: 'row', html: row ? stats.autoSub + rowBadgesHTML(row, p) : '' },
+        { key: 'leagues', html: leaguesHTML(p, league, drops) },
+    ];
+    const statsOf = () => statPart(p, { league, matchup: rankedOpponentBadgeHTML(weeklyOpponentInfo(p), p.pos) });
 
-    // Sleeper's player file was still downloading: who he is, once it's in.
-    if (!p.mapLoaded) getSleeperPlayerMap().then(async () => {
-        const known = await resolvePlayer(p);
-        updateCard(root, 'head', headHTML({ ...known, id: p.id || known.id }, league));
-    }).catch(() => {});
-    trendHTML(p).then(html => { if (html) updateCard(root, 'trend', html); });
-    // Who was dropped lately (loaded with the page, for the waiver chips): "Waivers until Wed 1 AM".
-    const free = (State.leagues || []).filter(l => l.waivers && standingIn(l, p.cleanName) === 'free');
-    if (free.length) recentDropsFor(free, State.currentNflWeek).then(found => {
-        drops = found;
-        updateCard(root, 'leagues', leaguesHTML(p, league, drops, !!root.querySelector('[data-fold="others"][open]')));
-    }).catch(() => {});
-
-    root.addEventListener('click', async (e) => {
+    // What loads or answers taps once the card is on the page. Everything it updates is in `root`.
+    const start = (root, stats) => {
+        ensureHeadshotNameIndex([p]);
+        afterSub = stats.start(root);
+        trendHTML(p).then(html => { if (html) updateCard(root, 'trend', html); });
+        // Who was dropped lately (loaded with the page, for the waiver chips): "Waivers until Wed 1 AM".
+        const free = (State.leagues || []).filter(l => l.waivers && standingIn(l, p.cleanName) === 'free');
+        if (free.length) recentDropsFor(free, State.currentNflWeek).then(found => {
+            drops = found;
+            updateCard(root, 'leagues', leaguesHTML(p, league, drops, !!root.querySelector('[data-fold="others"][open]')));
+        }).catch(() => {});
+        root.addEventListener('click', onTap);
+    };
+    const onTap = async (e) => {
         const act = e.target.closest('[data-mark], [data-go], [data-league]');
         if (!act) return;
         await closeSheet({ restoreFocus: false });
@@ -291,6 +298,25 @@ function showCard(p, { opener, row, rowId, league, show }) {
         // The rows were drawn again: focus goes back to his name.
         const again = [...document.querySelectorAll('#lineupTab .lineup-slot .player-name-btn')].find(b => b.dataset.id === rowId);
         if (again) again.focus({ preventScroll: true });
+    };
+
+    const stats = statsOf();
+    const { root, closed } = openCard({
+        name: p.name, opener, sections: sectionsOf(stats),
+        credit: `Stats and projections: Sleeper.${marketCredit()}`,
+        scrollTo: show ? (body) => { const fold = body.querySelector(`[data-fold="${show}"]`); if (fold) fold.open = true; return fold; } : null,
     });
+    start(root, stats);
+    closed.then(() => afterSub(opener));
+
+    // Sleeper's player file was still downloading: the whole card again once it's in, since his stats, team and injury
+    // all come from who he is there.
+    if (!p.mapLoaded) getSleeperPlayerMap().then(async () => {
+        const known = await resolvePlayer(p);
+        if (!root.isConnected || !known.mapLoaded) return;
+        p = { ...known, id: known.id || p.id };
+        const again = statsOf();
+        start(redrawCard(root, sectionsOf(again)), again);
+    }).catch(() => {});
     return closed;
 }

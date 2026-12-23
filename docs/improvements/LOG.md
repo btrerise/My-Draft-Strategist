@@ -3364,4 +3364,11 @@ start from a Lineup row; another team's: Trade for him; available: Check him on 
 desktop and `part3`, `4`, `5` on phone; `mls-league-lineup` and `mls-league-roster` on both, where the bye after a name moves by
 less than a pixel (his name is its own element now).
 
+**/code-review:** six findings, all fixed: a name in another league's matchup or recap line opened the card on the active league;
+a card opened while Sleeper's player file downloaded kept missing stats; market values not known to be FantasyCalc's (no format kept with
+them: an uploaded file, or an old fetch) were called that, now just "Market", and an uploaded file's
+positions ("WR12", "D/ST") weren't understood in two places; names in tooltips (Power Rankings, trades) didn't answer a tap (by
+pointer only: in the Tab order they'd add hundreds of stops); Refresh on a card over an earlier week's Scoreboard refreshed that
+week.
+
 **Left over.** U3b (game log, season totals), U3c (Draft Strategist).

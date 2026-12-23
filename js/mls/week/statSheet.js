@@ -15,7 +15,7 @@ import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
 import { ensureLineupProjections, getLeagueScoringKey, getLineupProjection, hasKickedOff } from '../lineup/gameInfo.js';
 import { earlierGames, hasBoxScore } from './statLine.js';
-import { REFRESH_ICON, autoSubOffer, lineupStatLine, refreshThisWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
+import { REFRESH_ICON, autoSubOffer, lineupStatLine, refreshCurrentWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
 import { setAutoSub } from './autoSubs.js';
 import { schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { renderLineupUI } from '../main.js';
@@ -196,14 +196,14 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
     let card = null; // the card's element, once open
     const root = () => (card && card.isConnected ? card : null);
     const redrawNow = () => { updateCard(root(), 'week', nowHTML()); redrawAutoSub(root(), p); };
-    // Refresh: the Scoreboard's own, forced (matchups and week stats together), then this week's part is drawn again.
+    // Refresh: this week's matchups and stats, forced (the Scoreboard's own when it shows this week), then this week's part is drawn again.
     const onRefresh = async (e) => {
         const btn = e.target.closest('[data-refresh]');
         if (!btn || btn.disabled) return;
         btn.disabled = true;
         btn.setAttribute('aria-busy', 'true');
         btn.querySelector('svg')?.replaceWith(document.createRange().createContextualFragment(REFRESH_ICON(true)));
-        try { await refreshThisWeek({ force: true }); } catch (err) { /* the stats stay as they were */ }
+        try { await refreshCurrentWeek(league, { force: true }); } catch (err) { /* the stats stay as they were */ }
         redrawNow();
         // The block was drawn again, so the button is a new one: focus goes back to it (none once his game is final).
         const again = root() && root().querySelector('[data-refresh]');
@@ -232,7 +232,7 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
     const loadNow = async () => {
         const { on, final } = gameNow();
         try {
-            if (on || final) { if (!weekStatsFor(week)) await refreshThisWeek(); else return; }
+            if (on || final) { if (!weekStatsFor(week)) await refreshCurrentWeek(league); else return; }
             else if (getLineupProjection(p.id, league) == null) await ensureLineupProjections();
             else return;
         } catch (e) { return; /* what's there stays */ }

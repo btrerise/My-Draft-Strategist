@@ -449,13 +449,13 @@ export function createSeasonView(host) {
             }
             const ex = [];
             if (r.costly.length) ex.push(extra(kind === 'playoffs' ? 'Benchings that cost you a playoff game' : 'Benchings that cost you a game', 'a loss by less than the benching gave up',
-                r.costly.map(c => `${playerNameHTML(c.bench)} <span class="mls-week-pos">${escapeHtml(c.bench.pos)}</span> ${fmt(c.bench.points)} over ${playerNameHTML(c.starter)} ${fmt(c.starter.points)}, lost by ${fmt(-c.margin)} <span class="mls-recap-league">· week ${c.week}, ${escapeHtml(c.league.name)}</span>`), 'costly'));
+                r.costly.map(c => `${playerNameHTML({ ...c.bench, leagueId: c.league.id })} <span class="mls-week-pos">${escapeHtml(c.bench.pos)}</span> ${fmt(c.bench.points)} over ${playerNameHTML({ ...c.starter, leagueId: c.league.id })} ${fmt(c.starter.points)}, lost by ${fmt(-c.margin)} <span class="mls-recap-league">· week ${c.week}, ${escapeHtml(c.league.name)}</span>`), 'costly'));
             if (r.decisive.length) {
                 // One line per player: his biggest win, and how many he decided.
                 const by = new Map();
                 r.decisive.forEach(d => { const g = by.get(d.player.id) || { best: d, n: 0 }; g.n++; by.set(d.player.id, g); });
                 ex.push(extra(kind === 'playoffs' ? 'Decisive starts in your playoff wins' : 'Decisive starts in your wins', 'the starter whose points above a typical start beat the winning margin',
-                    [...by.values()].map(({ best: d, n }) => `${playerNameHTML(d.player)} <span class="mls-week-pos">${escapeHtml(d.player.pos)}</span> ${n > 1 ? `${n} wins, best ` : ''}${fmt(d.points)}, won by ${fmt(d.margin)} <span class="mls-recap-league">· week ${d.week}, ${escapeHtml(d.league.name)}</span>`), 'decisive'));
+                    [...by.values()].map(({ best: d, n }) => `${playerNameHTML({ ...d.player, leagueId: d.league.id })} <span class="mls-week-pos">${escapeHtml(d.player.pos)}</span> ${n > 1 ? `${n} wins, best ` : ''}${fmt(d.points)}, won by ${fmt(d.margin)} <span class="mls-recap-league">· week ${d.week}, ${escapeHtml(d.league.name)}</span>`), 'decisive'));
             }
             if (dv && dv.missed.length) ex.push(extra('Early picks who missed time', `under ${dv.minGames} games, so not ranked`,
                 dv.missed.map(x => `${playerNameHTML(x)} <span class="mls-week-pos">${escapeHtml(x.pos)}</span> ${plural(x.games, 'game')} <span class="mls-recap-league">· ${plural(x.picks.length, 'league')}</span>`), 'missed'));

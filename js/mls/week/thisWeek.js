@@ -132,7 +132,8 @@ export function statLineOf(week, id, pos, state) {
 const statLineHTML = (text) => (text ? `<span class="mls-stat-line">${text.split(' · ').map(t => `<span class="mls-stat-seg">${escapeHtml(t)}</span>`).join(' · ')}</span>` : '');
 export const weekStatsFor = (week) => weekStats.get(week) || null;
 // When the week's scores and stats were last loaded (ms), or null.
-export const weekLoadedAt = (week) => (view.loads.get(week) || {}).loadedAt || null;
+export const weekLoadedAt = (week) => Math.max((view.loads.get(week) || {}).loadedAt || 0, currentStatsAt.week === week ? currentStatsAt.at : 0) || null;
+let currentStatsAt = { week: null, at: 0 }; // a player card's own Refresh (refreshCurrentWeek)
 // The Lineup tab's rows (lineup/render): p = { id, pos, team }, for the app's current week. '' without a line.
 export function lineupStatLine(p) {
     const week = State.currentNflWeek;
@@ -456,6 +457,20 @@ const hasWeek = (l, week) => !!cachedFor(l, week);
 
 // Called when the Dashboard is shown (render/leagueCards.js) and by Refresh (force). Draws at once from what's
 // loaded, fetches what's older than FRESH_MS (everything, with force), draws again, then adds the win chances.
+// A player card's (week/statSheet.js): always the app's own week, though the Scoreboard behind it may show another week or
+// a season view. league: the one whose points the card shows.
+export async function refreshCurrentWeek(league, { force = false } = {}) {
+    if (!weekCtx().other && !(seasonView.active() && onScoreboard())) return refreshThisWeek({ force });
+    const week = State.currentNflWeek, season = State.currentNflSeason;
+    if (week == null) return;
+    if (force) State.gameTimesFetchedAt = 0;
+    await Promise.all([
+        refreshGameTimes(), ensureLineupProjections(),
+        getLiveWeekStats(season, week).then(data => { if (data) { setWeekStats(week, data); currentStatsAt = { week, at: Date.now() }; } }),
+        league && isSleeperLeague(league) ? getSleeperMatchups(league.leagueId, week).then(got => storeLeagueMatchups(league, week, got)).catch(() => {}) : null,
+    ]);
+}
+
 export function refreshThisWeek({ force = false } = {}) {
     if (seasonView.active() && onScoreboard()) return seasonView.refresh(force);
     const leagues = (State.leagues || []).filter(isSleeperLeague);
@@ -1070,7 +1085,7 @@ function extremesHTML(callable, final, ctx) {
 function swingHTML(r, ctx) {
     const l = r.league, res = r.res;
     const chance = chanceOf(ctx, l.leagueId);
-    return `<li class="mls-week-swing">
+    return `<li class="mls-week-swing" data-league-id="${escapeHtml(l.leagueId)}">
         <div class="mls-week-swing-head">
             <span class="mls-week-line-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}<span class="mls-week-name">${leagueName(l)}</span></span>
             <span class="mls-week-margin${res.margin < 0 ? ' is-behind' : ''}">${signed(res.margin)}</span>
@@ -1628,7 +1643,7 @@ function finalHTML(fm, ctx) {
             table = `<button type="button" class="btn-bare mls-fw-whatif-toggle" data-action="toggleFinalWhatIf" data-league-id="${escapeHtml(l.leagueId)}" aria-expanded="${shown}" aria-controls="${id}">${CHEVRON}What if…</button><div id="${id}" class="mls-fw-whatif"${shown ? '' : ' hidden'}><table class="mls-fw-table"><thead><tr><th scope="col">If ${escapeHtml(shortName(two.first.name))} ${playing(two.first) ? 'adds' : 'scores'}</th><th scope="col">${escapeHtml(shortName(two.second.name))} ${verb(two.second, 'must score')}</th></tr></thead><tbody>${
                 two.rows.map(row => `<tr><td>${label(row)}: ${fmt(row.value)}</td><td>${row.text}</td></tr>`).join('')}</tbody></table></div>`;
         }
-        return `<li class="mls-fw-match${edge}">
+        return `<li class="mls-fw-match${edge}" data-league-id="${escapeHtml(l.leagueId)}">
             <button type="button" class="btn-bare mls-fw-match-open" data-action="openLeagueLineup" data-league-id="${escapeHtml(l.leagueId)}" aria-label="${leagueName(l)}: open its lineup">
                 <span class="mls-fw-match-head"><span class="mls-week-line-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}<span class="mls-week-name">${leagueName(l)}</span></span>${cl ? cl.chip : ''}<span class="mls-week-margin${x.margin < 0 ? ' is-behind' : ''}">${signed(x.margin)}</span>${TILE_ARROW}</span>
                 <span class="mls-fw-score">You ${fmt(x.me.points)} &middot; ${escapeHtml(x.oppName)} ${fmt(x.them.points)}</span>
@@ -2082,8 +2097,8 @@ function recapHTML(m) {
     // Benched booms (round 10): one list. A benching that cost you, with the starter he could have replaced (round 7's
     // short form: the league last, muted); then a boom on your bench with no such cost.
     // One line per player (round 12): each league's benching after his name, "; " between them.
-    const costPart = (c) => `${fmt(c.points)} over ${playerNameHTML(c.starter)} <span class="mls-week-pos">${escapeHtml(c.starter.pos)}</span>${c.starter.slot && c.starter.slot !== c.starter.pos ? ` in ${escapeHtml(slotLabel(c.starter.slot))}` : ''} ${fmt(c.starter.points)} (${signed(-c.gap)}) <span class="mls-recap-league">· ${escapeHtml(c.league.name)}</span>`;
-    const costItem = (b) => `${playerNameHTML(b.bench)} <span class="mls-week-pos">${escapeHtml(b.bench.pos)}</span> ${b.costs.map(costPart).join('; ')}`;
+    const costPart = (c) => `${fmt(c.points)} over ${playerNameHTML({ ...c.starter, leagueId: c.league.id })} <span class="mls-week-pos">${escapeHtml(c.starter.pos)}</span>${c.starter.slot && c.starter.slot !== c.starter.pos ? ` in ${escapeHtml(slotLabel(c.starter.slot))}` : ''} ${fmt(c.starter.points)} (${signed(-c.gap)}) <span class="mls-recap-league">· ${escapeHtml(c.league.name)}</span>`;
+    const costItem = (b) => `${playerNameHTML({ ...b.bench, leagueId: b.costs[0].league.id })} <span class="mls-week-pos">${escapeHtml(b.bench.pos)}</span> ${b.costs.map(costPart).join('; ')}`;
     const boomItem = (r) => playerItem(r, rc.scale ? `${fmt(r.ref)} ${RECAP_SCALES[rc.scale].label} · benched in ${leaguesText(r.own)}` : `${pointsRange(r)} in ${leaguesText(r.boomed)}`);
     if (rc.benchedBooms.length) extra.push(extraItem('Benched booms', 'Booms you left on the bench; where a starter he could have replaced scored far less, by how much.', rc.benchedBooms.map(b => b.kind === 'cost' ? costItem(b) : boomItem(b.row))));
     if (rc.startedZeros.length) extra.push(extraItem('Started zeros', '0.0 usually means he didn\'t play; the app can\'t check that.', rc.startedZeros.map(r => playerItem(r, leaguesText(r.zeroIn)))));

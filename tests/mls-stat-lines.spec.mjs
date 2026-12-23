@@ -120,6 +120,26 @@ test.describe('Players\' stat lines', () => {
         await expectClean(page, state);
     });
 
+    test('Refresh on a card brings this week in, though the Scoreboard behind it shows an earlier week', async ({ page }) => {
+        const { state, ref } = await setup(page);
+        await showTab(page, 'scoreboard');
+        await card(page).locator('.mls-week-step[data-step="-1"]').click();
+        await expect(card(page).locator('.mls-week-title')).toContainText('Week 1');
+        await page.waitForLoadState('networkidle');
+        await page.evaluate(async () => {
+            const { playerNameHTML } = await import('/js/shared/ui/playerCard.js');
+            document.getElementById('scoreboardTab').insertAdjacentHTML('afterbegin', playerNameHTML({ name: "Ja'Marr Chase" }));
+        });
+        await page.locator('#scoreboardTab > .player-name-btn').click();
+        const lines = page.locator('.pcard .mls-statsheet-lines');
+        await expect(lines).toContainText('7 rec, 94 yds, 1 TD (9 tgt)');
+        ref.box = { ...BOX, 4866: { rec: 9, rec_tgt: 11, rec_yd: 131, rec_td: 2 } };
+        await page.locator('.pcard [data-refresh]').click();
+        await expect(lines).toContainText('9 rec, 131 yds, 2 TD (11 tgt)');
+        await expect(card(page).locator('.mls-week-title')).toContainText('Week 1');
+        await expectClean(page, state);
+    });
+
     test('the card of a player whose game is final: when it loaded, no Refresh', async ({ page }) => {
         const { state } = await setup(page);
         await showTab(page, 'lineup');

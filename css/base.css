@@ -3086,6 +3086,7 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 /* A player's name, the button that opens his card. It looks like the text it was (owner's choice): inline, so a long name
    wraps or is cut with "…" as before, and underlined on hover on computers. */
 .player-name-btn { cursor: pointer; border-radius: 4px; }
+.tooltip-text .player-name-btn { pointer-events: auto; } /* the tooltip around it ignores the pointer */
 @media (hover: hover) { .player-name-btn:hover { text-decoration: underline; text-underline-offset: 2px; } }
 /* The card's sections, in the shared sheet. */
 .pcard p { margin: 0; }
