@@ -29,6 +29,7 @@ import './handoff.js';
 import './recap.js';
 import './export.js';
 import './affinity.js';
+import { keepStorage } from '../shared/storage/keepStorage.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { placeTabMarker } from '../shared/ui/viewTransition.js';
 import { updateSetupGuidance } from './setupGuide.js';
@@ -36,6 +37,7 @@ import { updateSetupGuidance } from './setupGuide.js';
     // --- INITIALIZATION ---
     document.addEventListener('DOMContentLoaded', () => {
         ensureDefaultDraft();
+        if (State.players.length) keepStorage(); // rankings from an earlier visit (F55)
         refreshDraftDropdown();
         initSettingsUI();
         updateMetaDisplay();

@@ -2,6 +2,7 @@
 // the action is done, so its own "Saved" toast doesn't cover it. The change stays on screen for this visit, and the next
 // save that fits writes it.
 import { KEYS } from '../shared/storage/keys.js';
+import { keepStorage } from '../shared/storage/keepStorage.js';
 import { isStorageFull, writeAll } from '../shared/storage/writeAll.js';
 import { showToast } from '../shared/ui/toast.js';
 import { RANKING_TYPE_CONFIG } from './constants.js';
@@ -52,7 +53,11 @@ let leaguesStored = true;
 export const leaguesAreStored = () => leaguesStored;
 
 const entry = (n) => [KEYS.mls[n], JSON.stringify(PARTS[n]())];
-const note = (names, ok) => { if (names.includes('leagues')) leaguesStored = ok; return ok; };
+const note = (names, ok) => {
+    if (names.includes('leagues')) leaguesStored = ok;
+    if (ok && State.leagues.length) keepStorage();
+    return ok;
+};
 export const saveParts = (names, opts) => note(names, write(names.map(entry), opts));
 export const saveLeagues = (opts) => saveParts(['leagues'], opts);
 export const saveLineups = (opts) => saveParts(LINEUPS, opts);

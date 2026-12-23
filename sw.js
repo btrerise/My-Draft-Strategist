@@ -34,7 +34,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md and the apps' footer versions.
-const CACHE_NAME = 'draft-strategist-v2.10.114';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v2.10.116';  // Update this version on EVERY deploy - see note above
 // While you're here: if this deploy includes a change users will notice, also bump the
 // visible version label for whichever app it touched - "Draft Strategist vX.X" in /index.html
 // and/or "My Lineup Strategist vX.X" in /lineup/index.html (look for the APP VERSION comment
@@ -133,6 +133,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/share.js',   // K2: "Share this site" (Web Share, else copy the link), all three pages
     '/js/shared/storage/keys.js',
     '/js/shared/storage/keyMigration.js', // 6B: old -> new key names, on load and in Restore
+    '/js/shared/storage/keepStorage.js', // F55: asks the browser to keep the saved data
     '/js/shared/storage/writeAll.js', // F40: saves that go together
     '/js/shared/storage/restoreBackup.js', // F39: Restore finishes or changes nothing
     '/js/shared/data/tscore.js',      // classic <script> on the root page; js/mds/ falls back to {} without it

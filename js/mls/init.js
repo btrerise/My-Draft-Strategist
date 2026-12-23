@@ -22,6 +22,7 @@ import { applyRecapLinesToUI } from './week/recapLines.js';
 import { checkForDraftStrategistHandoff, matchNewManualPlayers, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts } from './main.js';
 import { initWeekWatch } from './week/weekWatch.js';
 import { KEYS, RETIRED_KEYS } from '../shared/storage/keys.js';
+import { keepStorage } from '../shared/storage/keepStorage.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { guideSectionFromHash } from '../shared/ui/guideToc.js';
 import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/ui/setupChecklist.js';
@@ -225,6 +226,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         // only once the page has painted (owner's choice, improvements S17): on a first visit their ~22 KB and two new
         // connections were competing with the stylesheets and the logo on a slow phone.
         afterFirstPaint(refreshCurrentNflWeek);
+        // Leagues saved on an earlier visit: ask the browser to keep them (F55); a new one asks when it's saved (save.js).
+        if (State.leagues.length) keepStorage();
         // Manual players from before S49, and any whose lookup failed last time.
         afterFirstPaint(matchNewManualPlayers);
         // A page left open across the week change picks up the new week when you come back (improvements F24).
