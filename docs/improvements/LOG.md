@@ -3482,9 +3482,9 @@ vanished.
 Sleeper's own; the old way was off for 1,369, 43 and 11.
 
 **Owner's decisions (2026-12-23).** Match by name; three drop-downs only, starting on PPR; Sleeper leagues use their full scoring
-everywhere projections appear. After the user pass he took both fixes (team and position; real
-points). The Future column for manual dynasty leagues waits for the paste import (S67): it lives in Power Rankings, which needs
-every team's roster.
+everywhere projections appear. After the user pass he took both fixes (team and position; real points).
+The Future column for manual dynasty leagues waits for the paste import (S67): it lives in Power Rankings, which needs every
+team's roster.
 
 **/code-review:** four findings, fixed: a cut player became his namesake; without projections a corrected position left him in
 the wrong slot; the open Lineup tab could miss the redo; a defense was matched only by Sleeper's own team code.
@@ -3493,7 +3493,8 @@ the wrong slot; the open Lineup tab could miss the redo; a defense was matched o
 league.
 
 **Screenshots.** Only the Guide's change, for its new scoring line: desktop `mls-league-guide-part1` to `part3`, phone `part2`
-to `part5`. Re-taken by CI.
+to `part5`. Re-taken by CI, again after U3a and F21 merged. U3a's card scores with
+`leaguePoints` too.
 
 **Left over**
 - Sleeper's projections hold no yardage bonuses, so those count only once they happen.
