@@ -3404,5 +3404,7 @@ Two bugs found in U2's walk through a first visit. Benton, 2026-12-23: fix both,
 
 **Tests.** `tests/mls-first-league.spec.mjs`: the three ways to add a first league and the wording fail on main.
 
-**Screenshots to re-take** (before the pull request; found by rendering main and the branch side by side): `mls-empty-setup`,
-`mls-league-setup`, `mls-league-lineup` (the wording) and every `mls-league-guide-part*` (one longer line moves the rest), desktop and phone.
+**Screenshots re-taken** (desktop and phone): `mls-empty-setup`, `mls-league-setup`, `mls-league-lineup` and `mls-league-roster` (the
+checklist's wording and count), and every `mls-league-guide-part*` (one longer line moves the rest).
+
+**/code-review:** no findings.
