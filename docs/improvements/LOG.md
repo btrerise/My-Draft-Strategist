@@ -183,6 +183,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F40 | LOG.md | F40 — Say so when the browser's storage is full
 - U3b | LOG.md | U3b — Player card: his game log, last weeks' bars and season totals
 - F57 | LOG.md | F57 — A reload keeps your place in Draft Strategist on iPhones
+- F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
 
 ## F23 — The flash when tapping things on phones
@@ -3652,6 +3653,40 @@ filtered list. A restored backup and Hard Reset start on All.
 - Not tried on a real iPhone.
 - Lineup Strategist saves its place on `pagehide` only, not when the page is hidden.
 
+## F55 — Keep saved data from being cleared (Safari's seven-day rule)
+
+**What.** From L1. Safari can delete a site's data after seven days of use with no tap on the site, and the app never asked it
+not to.
+- `js/shared/storage/keepStorage.js` (new) asks the browser to keep the data, once a visit, only when something is saved
+  (leagues in Lineup Strategist, rankings in Draft Strategist). A no is asked again next visit: Safari and Chrome weigh how often
+  you come, and show nothing. Firefox is never asked, because it puts up a permission window (MDN).
+- `js/mls/seasonBackup.js` and `seasonBackupRule.js` (new): the Dashboard's "Done for the season? Save a backup." banner, from the
+  week no league's title is yours to win any more, through March. A 3rd-place or consolation game doesn't hold it back.
+  `titleOutOfReach` (`js/mls/week/playoffBrackets.js`) reads the brackets the Dashboard already loads; a league it can't tell
+  yet holds the banner back, and one without playoffs (manual, guillotine) counts until week 18.
+- ✕ or any Export Backup answers it for that season (new key `mls_season_backup`, the season's year). It stays away while the
+  browser has agreed to keep the data. It names Safari in Safari, "Your browser" anywhere else.
+
+**Benton's decisions** (2026-12-23): a banner on the Dashboard, not a pop-up; Lineup Strategist only, nothing after a draft; shown as
+soon as your own season is over, not on a fixed date, since people knocked out early may not come back.
+
+**Screenshots.** The banner changes none: the fixtures' clock is in September. `desktop/` and `phone/mds-draft-tracker.png` are
+re-taken for an unsteady test, not an app change: the Tracker skips off-screen cards (`content-visibility`), and a skipped card
+kept its real height or the placeholder's by timing, so the cards below moved a pixel in some runs, on main too (4,545 px).
+`tests/hide-transient.css` now draws every card, so the shots also show the last players instead of empty boxes.
+F57's filter test read the same cards by `innerText`, empty until one is drawn, and failed once on CI: it reads `textContent` now.
+
+**Tests.** `tests/keep-storage.spec.mjs`, `tests/mls-season-backup.spec.mjs`, `tests/unit/keepStorage.test.mjs`,
+`tests/unit/seasonBackup.test.mjs`.
+
+**/code-review.** Six findings, all fixed: a win, or a bracket Sleeper hadn't filled in yet, could read as out (I also added: missing the
+playoffs counts from Wednesday, when Sleeper's bracket has the last regular week); ✕ didn't hold with
+storage full; restoring the backup asked again; an export before the week loaded didn't count; a league you left held the
+banner back.
+
+**Not checked.** Nothing was tried on a real iPhone, including whether Safari says yes. MDN says data a browser agreed to keep is
+skipped when it clears sites, but doesn't say so for the seven-day rule itself.
+
 ## S66 — Share any team's roster from Power Rankings
 
 **User-visible.** Each Power Rankings row has a share icon on its label's line (beside the name, long names on a phone leave no
@@ -3677,6 +3712,9 @@ a team with no players, your own row.
 
 **/code-review.** One finding, fixed: a league saved without `teamNames` (before S21, or an old backup) said every rival had no
 players; there the team is found by its players.
+
+**Screenshots re-taken** (the Guide's new sentence moves what's below it): desktop `mls-league-guide-part2`, `part3`; phone
+`mls-league-guide-part4`, `part5`.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
 same way: F60.

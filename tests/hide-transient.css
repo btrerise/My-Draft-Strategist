@@ -1,3 +1,8 @@
 /* Injected into every screenshot (playwright.config.mjs stylePath). Hides things whose
    presence depends on timing rather than on the code under test. */
 #mds-toast { visibility: hidden !important; }
+
+/* Draw every card in the Draft Tracker. The app skips the off-screen ones (content-visibility in css/mds.css), which left
+   empty boxes in the shot, and whether a skipped card kept its real height or the placeholder's (0.375px less) depended on
+   timing: the cards below it moved by a pixel in some runs (F55). */
+#playerPool .player-card { content-visibility: visible !important; }
