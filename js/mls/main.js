@@ -61,7 +61,7 @@ import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestSta
 import { nextResult } from './leagues/manualRecord.js';
 import { renderManualResults, resultNow, setManualPlayoffStart, setManualResult } from './leagues/manualResults.js';
 import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, markActiveLeagueCard, renderLeagueCards, revealActiveLeagueCard, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
-import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisWeek, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
+import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisWeek, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, tapTrophy, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
 import { leaveLineupWeek, lineupThisWeek, retryLineupWeek, stepLineupWeek } from './week/pastLineup.js';
 import { resetRecapLines, saveRecapLines } from './week/recapLines.js';
 import './shortcuts.js';
@@ -245,6 +245,7 @@ const clickActions = {
     showAllSeason() { showAllSeason(this.dataset.list); },
     toggleSeasonPlayer() { toggleSeasonPlayer(this.dataset.key); },
     dismissPaidHint() { dismissPaidHint(); },
+    tapTrophy() { tapTrophy(); },
     showAllSwings() { showAllSwings(); },
     showAllFinal() { showAllFinal(); },
     toggleFinalWhatIf() { toggleFinalWhatIf(this.dataset.leagueId); },

@@ -359,13 +359,12 @@ test.describe('the champion banner', () => {
     test('names the league you won, once every game is final and before Sleeper\'s bracket says so', async ({ page }) => {
         const state = await titleDay(page);
         await settled(page);
-        await expect(banner(page)).toHaveText('Champion! You won the title in Fixture League.');
-        await expect.poll(() => banner(page).locator('img').evaluateAll(els => els.map(i => i.naturalWidth))).toEqual([480, 480]);
+        await expect(banner(page)).toHaveText('Champion You won the title in Fixture League.');
         await expectClean(page, state);
     });
     test('names both when you won two', async ({ page }) => {
         await titleDay(page, { gap2: 9 });
-        await expect(banner(page)).toHaveText('Champion! You won 2 titles: Fixture League and Second Fixture League.');
+        await expect(banner(page)).toHaveText('Champion You won 2 titles: Fixture League and Second Fixture League.');
         await expect(banner(page)).toHaveCount(1);
     });
     test('not while a game is still on', async ({ page }) => {
@@ -391,6 +390,34 @@ test.describe('the champion banner', () => {
     test('still there the week after', async ({ page }) => {
         await titleDay(page, { week: 3 });
         await expect(page.locator('#thisWeekCard .mls-week-title')).toContainText('Week 3');
-        await expect(banner(page)).toHaveText('Champion! You won the title in Fixture League.');
+        await expect(banner(page)).toHaveText('Champion You won the title in Fixture League.');
+    });
+    test('a tap on its trophy brings out the octopus; another tap, or leaving the tab, sends him off', async ({ page }) => {
+        const state = await titleDay(page);
+        const trophy = banner(page).getByRole('button', { name: 'Trophy' });
+        const champion = banner(page).locator('.egg-octopus.is-champion');
+        await expect(trophy).toHaveAttribute('aria-expanded', 'false');
+        await expect(champion).toHaveCount(0);
+        await trophy.click();
+        await expect(champion).toBeVisible();
+        await expect(trophy).toHaveAttribute('aria-expanded', 'true');
+        await expect(trophy).toBeFocused();
+        await trophy.click();
+        await expect(champion).toHaveCount(0);
+        await trophy.press('Enter');
+        await expect(champion).toBeVisible();
+        await showTab(page, 'setup');
+        await showTab(page, 'scoreboard');
+        await expect(trophy).toBeVisible();
+        await expect(champion).toHaveCount(0);
+        await expectClean(page, state);
+    });
+    test('offline, a tap on the trophy does nothing', async ({ page }) => {
+        await titleDay(page);
+        await page.route(/images\/eggs\//, r => r.fulfill({ status: 404, body: '' }));
+        await banner(page).getByRole('button', { name: 'Trophy' }).click();
+        await page.waitForTimeout(300);
+        await expect(banner(page).locator('.egg-octopus')).toHaveCount(0);
+        await expect(banner(page)).toBeVisible();
     });
 });

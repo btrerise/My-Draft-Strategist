@@ -3186,7 +3186,7 @@ drawings as WebP, each cut into body and arm so the arm waves; downloaded only w
 | Version line, both Dashboards | 8 taps, then 18 | words as drafted |
 | Football | typing "hut hut hike", or 3 quick taps on the Dashboard logo | that code only (no "jjettas", no arrows) |
 | Kicker or defense in rounds 1–3 | a line in the Draft Recap (so also in its exported image) | the recap, not a toast; "We respect it, but don't recommend it." |
-| Champion banner, Scoreboard (in the open) | your title game is final and you won it; stays the season's later weeks | banner at the top, not a mark on the league's tile |
+| Champion banner, Scoreboard (in the open) | your title game is final and you won it; stays the season's later weeks. Tapping its trophy brings out the champion | first the octopus in the open, then, after a user pass (it felt random and took 141px on a phone), a gold trophy in the site's style with the octopus on tap |
 | Won or lost by a point or less | a line on the Scoreboard's tile, once the week is Final (past weeks too) | words as drafted |
 
 **Choices**

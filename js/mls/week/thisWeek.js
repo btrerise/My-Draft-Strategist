@@ -93,7 +93,7 @@ const view = { loads: new Map(), loading: null, chances: new Map(), chancesWeek:
     // S27: the win chances of the open matchups that aren't in Still in play (before kickoff, too early to call), for the
     // root-for board's weights only; and a row to focus after the next draw (Show all).
     boardChances: new Map(), boardChancesWeek: null, boardKey: '', focusNext: null,
-    championSince: null }; // when the champion banner first showed (E1)
+    octopusAt: null }; // when a tap on the champion banner's trophy brought out the octopus, or null (E1)
 const failedFor = (week) => (view.loads.get(week) || {}).failed || new Map();
 // While the Final Window has its numbers (S36 round 7), its chance stands for those leagues everywhere: the tiles, Still in
 // play and the Lineup tab's strip read the same matchup the same way. Its own runs and S21's are the same model, but
@@ -136,6 +136,7 @@ export function lineupStatLine(p) {
     const g = State.gamesByTeam[p.team];
     return statLineOf(week, p.id, p.pos, g && g.state);
 }
+const TROPHY_ICON = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/></svg>';
 const MORE_ICON = '<svg class="mls-pts-more" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
 // Whether a Lineup player has a stat sheet to open (improvements F47): one rule for the button on his row and the sheet
 // (week/statSheet.js). Everyone Sleeper knows does, before his game, on a bye and with no team too, for his earlier
@@ -1145,6 +1146,7 @@ export function scoreboardThisWeek() {
 }
 // Another tab was shown (nav.js). keepWeek: the Lineup tab, so coming back finds the same week (F36).
 export function leaveScoreboardWeek({ keepWeek = false } = {}) {
+    if (view.octopusAt != null) { view.octopusAt = null; renderThisWeek(); }
     if (seasonView.mode !== 'week') { seasonView.leave(); if (keepWeek || view.chosen == null) renderThisWeek(); }
     if (keepWeek || view.chosen == null) return;
     view.chosen = null;
@@ -1156,9 +1158,10 @@ function announceWeek() {
     if (el && m.ctx.week != null) el.textContent = `${titleText(m)}${m.ctx.past ? ', final' : ''}`;
 }
 
-// --- The champion banner (improvements E1; Benton's octopus) ---
+// --- The champion banner (improvements E1) ---
 // Over the recap once a league's title game is final and you won it, and on the season's later weeks. By Sleeper's bracket
 // or your final scores; before the NFL week moves on, by the matchup itself once the week is Final (a one-week final).
+// A tap on its trophy brings out the champion octopus (an easter egg); another tap, or leaving the tab, sends him off.
 function titlesWon({ ctx, rows, final }) {
     return rows.filter(({ league, res }) => {
         const t = titleOf(league, ctx.week);
@@ -1170,11 +1173,22 @@ function championHTML(m) {
     const won = titlesWon(m).map(l => `<strong>${leagueName(l)}</strong>`);
     if (!won.length) return '';
     const names = won.length < 3 ? won.join(' and ') : `${won.slice(0, -1).join(', ')} and ${won.at(-1)}`;
-    // He rises and waves the first time; a redraw a few seconds on finds him already there.
-    if (onScoreboard()) view.championSince ??= Date.now();
-    const fresh = view.championSince == null || Date.now() - view.championSince < 3000;
-    return `<section class="mls-champion" aria-label="League champion"><div class="egg-octopus is-champion${fresh ? ' is-ready' : ''}">${octopusImages('champion').map(i => i.outerHTML).join('')}</div>
-        <p class="mls-champion-says"><span class="mls-champion-title">Champion!</span> You won ${won.length === 1 ? 'the title' : `${won.length} titles:`}${won.length === 1 ? ' in' : ''} ${names}.</p></section>`;
+    const out = view.octopusAt != null;
+    // He rises and waves once; a redraw a few seconds on finds him already there.
+    const fresh = out && Date.now() - view.octopusAt < 3000;
+    return `<section class="mls-champion" aria-label="League champion"><div class="mls-champion-row">
+            <button type="button" class="btn-bare mls-champion-trophy" data-action="tapTrophy" data-focus-key="champion" aria-label="Trophy" aria-expanded="${out}">${TROPHY_ICON}</button>
+            <p class="mls-champion-says"><span class="mls-champion-title">Champion</span> You won ${won.length === 1 ? 'the title in' : `${won.length} titles:`} ${names}.</p></div>
+        ${out ? `<div class="egg-octopus is-champion${fresh ? ' is-ready' : ''}">${octopusImages('champion').map(img => img.outerHTML).join('')}</div>` : ''}</section>`;
+}
+export async function tapTrophy() {
+    if (view.octopusAt == null) {
+        // Out once his pictures are in; without them (offline) nothing happens.
+        try { await Promise.all(octopusImages('champion').map(img => img.decode())); } catch (e) { return; }
+        if (!onScoreboard()) return;
+        view.octopusAt = Date.now();
+    } else view.octopusAt = null;
+    renderThisWeek();
 }
 
 // The Scoreboard tab.

@@ -2277,12 +2277,13 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-result.is-win { color: #10b981; background: rgba(16, 185, 129, 0.15); }
 .mls-week-result.is-loss { color: #ef4444; background: rgba(239, 68, 68, 0.15); }
 .mls-week-result.is-tie { color: var(--text-muted); background: rgba(255, 255, 255, 0.06); }
-/* The champion banner (improvements E1): the octopus (base.css, EASTER EGGS) stands on its bottom edge. */
-.mls-champion { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 1rem; max-width: 560px; margin: 0.75rem 0 1rem; padding: 0.75rem 1rem 0; overflow: hidden; background: var(--surface-inset); border: 1px solid var(--border); border-radius: 12px; }
-.mls-champion .egg-octopus { visibility: visible; width: 128px; }
-.mls-champion-says { min-width: 0; margin: 0 0 0.75rem; line-height: 1.45; overflow-wrap: anywhere; }
-.mls-champion-title { display: block; margin-bottom: 0.2rem; font-size: 1.15rem; font-weight: 700; }
-@media (min-width: 600px) { .mls-champion { flex-direction: row; justify-content: flex-start; gap: 1.5rem; padding: 0.75rem 1.5rem 0; } .mls-champion .egg-octopus { width: 150px; } }
+/* The champion banner (improvements E1): its trophy brings out the octopus (base.css, EASTER EGGS), who stands on its bottom edge. */
+.mls-champion { max-width: 760px; margin: 0.75rem 0 1rem; overflow: hidden; background: rgba(251, 191, 36, 0.07); border: 1px solid var(--border); border-left: 3px solid #fbbf24; border-radius: 8px; }
+.mls-champion-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; }
+.mls-champion-trophy { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 50%; background: rgba(251, 191, 36, 0.12); color: #fbbf24; }
+.mls-champion-says { min-width: 0; margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.mls-champion-title { display: block; color: #fbbf24; font-weight: 700; }
+.mls-champion .egg-octopus { width: 150px; margin: 0 auto; visibility: visible; }
 .mls-week-override { margin: 0 0 0.5rem; padding: 0.35rem 0.55rem; border: 1px dashed rgba(96, 165, 250, 0.6); border-radius: 6px; color: #93c5fd; font-size: 0.78rem; }
 .mls-week-notes { display: flex; flex-direction: column; margin-top: 0.75rem; gap: 0.25rem; font-size: 0.8rem; color: var(--text-muted); }
 .mls-week-failed { color: #f87171; }
