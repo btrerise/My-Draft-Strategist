@@ -40,9 +40,9 @@ for (const app of APPS) {
             })).toBe(true);
             await tap(heading, 8);
             await expect(coach(page)).toHaveCount(1);
-            // Lit while he waves, a plain line icon after.
-            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '1');
-            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '0', { timeout: 8000 });
+            // The coach waves without lighting up.
+            await expect(octopus(page).locator('.egg-lit')).toHaveCount(0);
+            await expect(octopus(page).locator('.egg-arm')).toHaveCSS('animation-name', 'egg-wave');
             // It covers nothing: Share is still the thing under the pointer.
             await page.locator('.about-project .share-btn').click({ trial: true });
             await showTab(page, 'setup');
@@ -60,6 +60,9 @@ for (const app of APPS) {
             await page.waitForTimeout(2100); // a new run of taps
             const crowned = await shown();
             expect(crowned).toContain('is-champion');
+            // Lit while he waves, a plain line icon after.
+            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '1');
+            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '0', { timeout: 8000 });
             await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, one trophy.');
             // Saved data that can't be read: the coach, no error.
             await showTab(page, 'setup');
@@ -123,7 +126,7 @@ for (const app of APPS) {
             await showTab(page, 'guide');
             await tap(page.locator('#aboutProjectTitle'), 8);
             expect(await coach(page).locator('.egg-octopus, .egg-arm').evaluateAll(els => [...new Set(els.map(el => getComputedStyle(el).animationName))])).toEqual(['none']);
-            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '0');
+
         });
 
         test('not in a text field, and not under a dialog', async ({ page }) => {

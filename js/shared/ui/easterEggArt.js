@@ -1,7 +1,7 @@
 // --- THE OCTOPUSES (improvements E1) ---
 // The Guide's coach and the league champion (js/shared/ui/easterEggs.js), one line each like the site's icons, drawn over
 // Benton's mock-up. Emerald and gold; `arm` is the free arm that waves. css/base.css (EASTER EGGS) colors the lines, waves
-// the arm and lights them: the same drawing three times, a wide and a narrow glow under a bright line, over the resting one.
+// the arm and lights the champion's: the same drawing three times, a wide and a narrow glow under a bright line, over the resting one.
 const ART = {
     coach: {
         height: 704,
@@ -20,6 +20,7 @@ const ART = {
 export function octopusSVG(name) {
     const { height, green, gold, arm } = ART[name];
     const drawing = `<path d="${green}"/><path class="egg-arm" d="${arm}"/><path class="egg-gold" d="${gold}"/>`;
-    return `<svg aria-hidden="true" viewBox="0 0 876 ${height}" fill="none" stroke-linecap="round" stroke-linejoin="round"><g>${drawing}</g>
-        <g class="egg-lit"><g class="egg-glow is-wide">${drawing}</g><g class="egg-glow">${drawing}</g><g class="egg-tube">${drawing}</g></g></svg>`;
+    // Only the champion lights up: neon is for winners.
+    const lit = name === 'champion' ? `<g class="egg-lit"><g class="egg-glow is-wide">${drawing}</g><g class="egg-glow">${drawing}</g><g class="egg-tube">${drawing}</g></g>` : '';
+    return `<svg aria-hidden="true" viewBox="0 0 876 ${height}" fill="none" stroke-linecap="round" stroke-linejoin="round"><g>${drawing}</g>${lit}</svg>`;
 }

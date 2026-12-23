@@ -3182,7 +3182,7 @@ as SVG line art, drawn over Benton's mock-up); styles at the end of `css/base.cs
 
 | Egg | How | Benton's pick |
 |---|---|---|
-| Octopus, both Guides | 8 taps on "About this project"; leaves with the tab | D (coach) for everyone, G (champion) once you've won a league. His first drawings were cartoons, which felt out of place; now a line icon that lights up like a neon sign while it waves, the champion with the coach's friendlier eyes |
+| Octopus, both Guides | 8 taps on "About this project"; leaves with the tab | D (coach) for everyone, G (champion) once you've won a league. His first drawings were cartoons, which felt out of place; now line icons. Only the champion lights up like a neon sign as he waves, so the glow is earned; he has the coach's eyes and no mouth |
 | Version line, both Dashboards | 8 taps, then 18 | words as drafted |
 | Football | typing "hut hut hike", or 3 quick taps on the Dashboard logo | that code only (no "jjettas", no arrows) |
 | Kicker or defense in rounds 1–3 | a line in the Draft Recap (so also in its exported image) | the recap, not a toast; "We respect it, but don't recommend it." |

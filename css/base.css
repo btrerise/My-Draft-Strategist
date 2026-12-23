@@ -3341,12 +3341,12 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 .egg-gold { stroke: #fbbf24; }
 .egg-arm { transform-origin: 600px 395px; }
 .is-champion .egg-arm { transform-origin: 606px 416px; }
-/* Lit like a neon sign while he waves. */
+/* The champion lights up like a neon sign while he waves. */
 .egg-lit { opacity: 0; }
-.egg-glow { stroke-width: 24; opacity: 0.3; }
-.egg-glow.is-wide { stroke-width: 44; opacity: 0.13; }
-.egg-tube { stroke: #a7f3d0; }
-.egg-tube .egg-gold { stroke: #fef3c7; }
+.egg-glow { stroke-width: 24; opacity: 0.22; }
+.egg-glow.is-wide { stroke-width: 44; opacity: 0.08; }
+.egg-tube { stroke: #6ee7b7; }
+.egg-tube .egg-gold { stroke: #fde68a; }
 @media (min-width: 600px) { .egg-octopus { width: 200px; } }
 
 /* The ball: across the screen in an arc, nose along its path, laces turning. */
