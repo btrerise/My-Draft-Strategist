@@ -13,7 +13,7 @@ import { normalizeName } from '../shared/names.js';
 import { tScoreData } from '../shared/data/tscore.js';
 import { updateSetupGuidance } from './setupGuide.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
-import { refreshOpenCard } from './playerCard.js';
+import { nameTip, refreshOpenCard } from './playerCard.js';
 import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
     // Reads and parses the three call-out lists ONCE, for a caller that is about to style many
@@ -429,7 +429,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         // Class alone isn't enough: .btn-mine / .btn-draft are also the inline editor's Save /
         // Cancel, and both queue arrows share .queue-arrow-btn.
         const queueEl = document.getElementById('queueContainer');
-        const FOCUSABLE_SEL = 'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
+        const FOCUSABLE_SEL = 'button:not(.one-tip), input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
         const KEY_CLASSES = ['btn-mine', 'btn-draft', 'edit-link', 'btn-expand', 'queue-arrow-btn'];
         let focusSnap = null;
         const activeEl = document.activeElement;
@@ -601,6 +601,8 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         renderDraftMatrix();
         renderDraftRecap();
         refreshOpenCard();
+        // Under the first name, but not while Live Sync moves the list.
+        nameTip.place(State.autoSyncTimer ? null : poolEl && poolEl.querySelector('.card-top-row'));
     }
 export const toggleHeadshots = function(show) {
     localStorage.setItem(KEYS.mds.showHeadshots, show);

@@ -16,8 +16,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **Tap a player's name for his card.** On the Tracker, Team tab and Board, a name opens his age, depth chart and injury, your
-  rank beside ADP and his T-Score, and his last season: points a game, finish, a bar for each week and his totals. Pick, Taken
-  and Queue work from the card, during a live draft too. A rookie shows a tag and his college.
+  rank beside ADP and his T-Score, whether he's a value or a reach at this pick, and his last season: points a game, finish, a
+  bar for each week and his totals. Pick, Taken and Queue work from the card, during a live draft too. A rookie shows a tag and
+  his college. The first time the Tracker has players, a small tip says so.
 - **Send to Lineup Strategist brings your Sleeper league, not a manual copy.** A draft synced from a Sleeper league arrives
   there as that league. Mock and manual drafts go over as before.
 - **The rankings preview opens at the top on iPhones.** It could open scrolled down to its first button.
@@ -279,6 +280,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A tip shows that names open.** The first time the Lineup tab has players, a small tip under the first name says you can tap
+  it. It's gone for good after one tap.
 - **A player's card shows his season.** His points in the last eight weeks as bars with his average, his season totals
   and position rank, his share of his team's targets, and All games with every game's line. Points are in your league's scoring every week, even from
   before he was on your team. The list of his last three games is gone, since All games has them.

@@ -26,7 +26,7 @@ import { rankedOpponentBadgeHTML, weeklyOpponentInfo } from './opponent.js';
 import { getCleanNameToIdIndex } from './players.js';
 import { displayRanksFor, leagueRankDisplayIndex } from './rankings/displayRanks.js';
 import { openLeagueLineup } from './render/dashboard.js';
-import { overrideAutoLock, setPlayerMark } from './render/lineup.js';
+import { nameTip, overrideAutoLock, setPlayerMark } from './render/lineup.js';
 import { rowBadgesHTML, rowMarks } from './render/lineupDetails.js';
 import { isFullyMappedLeague } from './scout/allLeaguesSearch.js';
 import { runScout } from './scout/engine.js';
@@ -237,6 +237,7 @@ function leagueOf(el) {
  */
 let opening = false;
 export async function openPlayerCard(el, { show = null } = {}) {
+    nameTip.done();
     if (!el || opening) return;
     opening = true;
     try {

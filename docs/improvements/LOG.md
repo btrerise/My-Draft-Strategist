@@ -3642,11 +3642,16 @@ rank and tier beside ADP and the T-Score, Pick, Taken and Queue (or Undo), then 
   swipes wait while a sheet is open.
 - A value from your own file is labelled Market, not ADP, and isn't compared with your rank: it can be an auction price.
 - The slimmed player map keeps `college` (`PLAYER_FIELDS_VERSION` 3, so each browser downloads the map once more).
+- `js/shared/ui/tips.js`: a one-time tip, "Tap a name for his stats", under the first name on the Tracker and on Lineup
+  Strategist's Lineup tab. One tap on it, or any card opened, puts it away for good (`mds_tips_seen`, `mls_tips_seen`: lists of
+  ids, so U2c's tips can reuse them). It's a line in the page, covers no button, and stays off during Live Sync and out of the
+  lineup's PNG. Specs have it hidden unless they ask (`openApp(..., { tips: true })`), so no screenshot shows it.
 - `ordinal`, `INJURY_STATUS` and `injuryWords` moved from `js/mls/playerCard.js` to the shared card.
 
 **Benton's decisions (2026-12-23), from mock-ups.** Draft info first, last season below it. Names open the card during a live draft
-too. A rookie shows the tag and his college (the tag alone was suggested).
+too. A rookie shows the tag and his college (the tag alone was suggested). After the user pass, both fixes offered: 2025's byes in
+`byes.js`, so last season says BYE, and the Tracker's Value or Reach badge on the card (at the pick he went with, once drafted).
+He also took the one-time tip, over a dotted underline or an icon on every name, and wanted it in Lineup Strategist too. Everyone
+sees it once, people with leagues included (onboarding.md's rule to skip them is for tips about screens they know).
 
-**Tests.** `tests/mds-player-card.spec.mjs`, `tests/unit/cardFacts.test.mjs`.
-
-**Left over.** The bye table starts at 2026, so a 2025 bye shows a dash instead of BYE. It matters until drafts look back at 2026.
+**Tests.** `tests/mds-player-card.spec.mjs`, `tests/one-time-tips.spec.mjs`, `tests/unit/cardFacts.test.mjs`.

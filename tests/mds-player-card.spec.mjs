@@ -61,11 +61,12 @@ test('from the Tracker: the draft first, then last season; Escape, close and Bac
     await expect(section(page, 'head')).toContainText('WR LAR #1 · Bye 8');
     await expect(section(page, 'head')).toContainText('Age 24, 4th year');
     await expect(section(page, 'ranks')).toContainText('#7Your rankWR4 · Tier 2');
+    await expect(section(page, 'ranks')).toContainText('Now 1.06-1 Reach'); // the Tracker's badge
     await expect(section(page, 'season')).toContainText('2025 · PPR');
     await expect(section(page, 'season')).toContainText('22.0Points a game');
     await expect(section(page, 'season')).toContainText('WR4Finish');
     await expect(section(page, 'season')).toContainText('15Games');
-    await expect(section(page, 'season').getByRole('img')).toHaveAccessibleName(/week 5 did not play, week 6 22\.0, week 7 22\.0, week 8 no game/);
+    await expect(section(page, 'season').getByRole('img')).toHaveAccessibleName(/week 5 did not play, week 6 22\.0, week 7 22\.0, week 8 bye/);
     await expect(section(page, 'season')).toContainText('135Targets25% share');
     // Eighteen narrow columns: the word for a week he missed stands on end, so neighbours don't overlap.
     const missed = await section(page, 'season').locator('.pcard-bar-none').first().boundingBox();
@@ -131,6 +132,7 @@ test('a pick that comes in while his card is open shows on it', async ({ page })
         draftPlayer(State.players.find(p => p.name === 'Puka Nacua').id, false); // as Live Sync does
     });
     await expect(section(page, 'draft')).toContainText('Taken, pick 1.06');
+    await expect(section(page, 'ranks')).toContainText('Went 1.06-1 Reach');
     await expect(act(page, 'pick')).toHaveCount(0);
     // The page's shortcuts wait while a card is open.
     const before = (await drafted(page)).taken.length;

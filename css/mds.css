@@ -543,6 +543,7 @@
 .draft-cell-name { display: flex; flex-direction: column; align-items: center; }
 
 /* The player card's own parts (js/mds/playerCard.js); the rest is css/base.css, PLAYER CARD. */
+.pcard-hnote .badge { margin: 0; }
 .pcard-line .badge-rookie { margin-left: 0.3rem; }
 .pcard-photo .mds-headshot-initials { font-size: 1rem; }
 .pcard-drafted { align-items: center; }

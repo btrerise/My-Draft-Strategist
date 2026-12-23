@@ -15,6 +15,9 @@ import { delegate } from '../shared/ui/delegate.js';
 import { INJURY_STATUS, cardHeadHTML, cardHeadingHTML, cardInjuryHTML, cardTilesHTML, injuryWords, openCard, ordinal, updateCard } from '../shared/ui/playerCard.js';
 import { seasonAverage, seasonBarsHTML, seasonLog, seasonTiles, withTeamTargets } from '../shared/ui/seasonStats.js';
 import { closeSheet, isSheetOpen } from '../shared/ui/sheet.js';
+import { NAME_TIP, oneTimeTip } from '../shared/ui/tips.js';
+import { KEYS } from '../shared/storage/keys.js';
+import { valueBadgeMarkup } from './badges.js';
 import { adpInfo, lastSeason, pickText, scoringOf } from './cardFacts.js';
 import { headshotHTML } from './headshots.js';
 import { toggleQueue } from './queue.js';
@@ -49,6 +52,20 @@ function headHTML(p, meta) {
         + (p.injury ? cardInjuryHTML({ badge: `<span class="badge inj-badge">${escapeHtml(p.injury)}</span>`, status: INJURY_STATUS[String(p.injury).toUpperCase()] || p.injury, part, note: part ? injuryWords(meta.injury_notes) : '' }) : '');
 }
 
+// His overall pick, once he's drafted.
+function pickOf(p, draft) {
+    const { bySleeperId, byPlayerId } = buildPickNumberIndex(draft);
+    return bySleeperId.get(p.sleeperId) ?? byPlayerId.get(p.id);
+}
+const pickLabel = (pick, draft) => pickText(pick, draft.settings?.teams || 12);
+
+// The Tracker's Value or Reach badge: at the pick on the clock, or once he's drafted at the pick he went with.
+function valueHTML(p, draft) {
+    const drafted = draft.draftedPlayers.includes(p.id);
+    const pick = drafted ? pickOf(p, draft) : draft.draftedPlayers.length + 1;
+    return pick ? `<span>${drafted ? 'Went' : 'Now'} ${pickLabel(pick, draft)}</span>${valueBadgeMarkup(pick - p.rank)}` : '';
+}
+
 // --- Your rank, the market and the T-Score ---
 function ranksHTML(p) {
     const ranked = Number(p.rank) !== 999; // a pick Sleeper made that your rankings don't have
@@ -59,7 +76,7 @@ function ranksHTML(p) {
     if (adp) tiles.push(adp.tile);
     const t = ['WR', 'RB'].includes(p.posGroup) && getEffectiveTScoreData()[normalizeName(p.name)];
     if (t) tiles.push({ value: String(Math.round(t.s)), label: 'T-Score', note: t.l });
-    return cardHeadingHTML(tiles.length > 1 ? 'Your rank and the market' : 'Your rank') + cardTilesHTML(tiles);
+    return cardHeadingHTML(tiles.length > 1 ? 'Your rank and the market' : 'Your rank', ranked ? valueHTML(p, getActiveDraft()) : '') + cardTilesHTML(tiles);
 }
 
 // --- The draft's buttons, or how he went ---
@@ -71,8 +88,7 @@ function draftHTML(p) {
         return `<div class="pcard-acts">${btn('pick', 'Pick', CHECK, 'btn-primary', ' data-umami-event="Tool" data-umami-event-tool="pick"')}${btn('taken', 'Taken')}${btn('queue', queued ? 'Queued' : 'Queue', svg(STAR, queued ? 'currentColor' : 'none'), 'btn-secondary', ` aria-pressed="${queued}"`)}</div>`;
     }
     const mine = draft.myTeam.includes(p.id);
-    const { bySleeperId, byPlayerId } = buildPickNumberIndex(draft);
-    const at = pickText(bySleeperId.get(p.sleeperId) ?? byPlayerId.get(p.id), draft.settings?.teams || 12);
+    const at = pickLabel(pickOf(p, draft), draft);
     return `<div class="pcard-acts pcard-drafted"><p class="${mine ? 'is-mine' : ''}">${CHECK}<span>${mine ? 'On your team' : 'Taken'}, pick ${at}</span></p>${btn('undo', 'Undo')}</div>`;
 }
 
@@ -102,6 +118,8 @@ async function teamSeasons(weeks, season) {
     const teams = [...new Set(weeks.filter(w => w.played).map(w => w.team))].filter(Boolean);
     return Object.fromEntries(await Promise.all(teams.map(async t => [t, ((await getPlayerSeason(`TEAM_${t}`, season, { totals: false })) || {}).weeks || []])));
 }
+
+export const nameTip = oneTimeTip({ id: NAME_TIP, key: KEYS.mds.tipsSeen, text: 'Tap a name for his stats' });
 
 let open = null; // the open card: { root, id, opener }
 
@@ -140,6 +158,7 @@ export function openPlayerCard(el) {
     const id = Number(el.dataset.id);
     const p = playerOf(id);
     if (!p || isSheetOpen()) return;
+    nameTip.done();
     const sid = sleeperId(p), season = lastSeason(), scoring = scoringOf(State.adpMeta);
     const adp = adpInfo(p, State.adpMeta, State.rankingsMeta);
     const { root, closed } = openCard({
