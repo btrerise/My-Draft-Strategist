@@ -3840,3 +3840,16 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 }
 .mls-roster-share-brand strong { color: var(--text-main); font-weight: 700; }
 .mls-roster-share-brand span { margin-left: auto; }
+
+/* --- DRAFT STRATEGIST HAND-OFF BANNER (improvements F21) --- */
+/* On phones the button goes under the text at full width, with ✕ in the corner: side by side, the text got a 65px column. */
+.mls-handoff { justify-content: space-between; align-items: center; }
+.mls-handoff > .cluster { margin-bottom: 0; }
+.mls-handoff-actions { flex-shrink: 0; }
+@media (max-width: 599.98px) {
+    .mls-handoff { flex-direction: column; align-items: stretch; position: relative; }
+    .mls-handoff > .cluster { flex-wrap: nowrap; align-items: flex-start; margin: 0; }
+    .mls-handoff > .cluster:first-child { padding-right: 2.25rem; }
+    .mls-handoff-actions .btn { flex: 1; min-height: 44px; font-size: 0.9rem; }
+    .mls-handoff-actions .close-banner-btn { position: absolute; top: 0.25rem; right: 0.25rem; }
+}

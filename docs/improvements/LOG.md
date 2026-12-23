@@ -176,6 +176,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - L1 | LOG.md | L1 — Research: sign-in and device sync
 - U2 | LOG.md | U2 — Research: onboarding for new users
 - U3a | LOG.md | U3a — Player card: tap a name for his card (Lineup Strategist)
+- F21 | LOG.md | F21 — A Sleeper draft hands off as its synced league
 
 ## F23 — The flash when tapping things on phones
 
@@ -3426,3 +3427,36 @@ pointer only: in the Tab order they'd add hundreds of stops); Refresh on a card 
 week.
 
 **Left over.** U3b (game log, season totals), U3c (Draft Strategist).
+
+## F21 — A Sleeper draft hands off as its synced league
+
+**What.** Send to Lineup Strategist always made a manual `handoff_` league, even for a draft synced from Sleeper. In a dynasty
+league that was only the rookies: 3 players, where the real roster has 33.
+
+**Where.** `js/mds/handoff.js` sends `leagueId`, `username` and `stillDrafting` (Sleeper's draft status; the pick count if it
+doesn't answer) when the draft has a league. `js/mls/leagues/handoff.js` words the banner from them and runs `processSleeperData`, as Add League does.
+Without a `leagueId`, the old import is unchanged. No new storage key. The banner's layout is in `css/mls.css` (`.mls-handoff`).
+
+**Behavior worth knowing**
+- A league that moved to its renewed season is found by `renewedFrom`. One still saved under last season's id gets F35's
+  question about moving it; the banner stays until the league has moved and is opened.
+- The hand-off stays in storage until a sync works, so a failed one can be tried again from the banner.
+- An empty roster has two messages: before the draft ends, and otherwise (chopped from a guillotine league; found with a real one).
+- The banner put the league's name in as HTML; it's escaped now.
+
+**Benton's decisions** (2026-12-23, all as suggested): open and sync a league that's already here; leave older `handoff_`
+leagues alone (his backups have none); add the real league even when the draft isn't finished.
+From the user pass, both fixes: the league's card scrolls to the top of the screen afterwards (`revealActiveLeagueCard`'s `toTop`,
+clear of the toast), and the phone button is 44px tall.
+
+**Tests.** `tests/mls-sleeper-handoff.spec.mjs`. Also run against the live API with two of his 2026 drafts.
+
+**Not checked.** A draft in progress on the live API: all his were complete, so that Sleeper fills redraft rosters only when
+the draft ends is an assumption. The toast reads the roster it got, so it's right either way.
+
+**/code-review.** Four findings, all fixed with a test: switching leagues during the sync pulled you back; "Not now" on a
+renewal used up the hand-off; a draft that ended with spots unfilled read as still going; a hand-off with no named players
+vanished.
+
+**Re-taken screenshots** (the Guide's line about the hand-off): `desktop/mls-league-guide-part1` to `part3`,
+`phone/mls-league-guide-part1` to `part5`. Taken again after U3a merged, which changed the same Guide pages.

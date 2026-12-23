@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Send to Lineup Strategist brings your Sleeper league, not a manual copy.** A draft synced from a Sleeper league arrives
+  there as that league. Mock and manual drafts go over as before.
 - **A few hidden surprises.**
 - **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
   everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
@@ -273,6 +275,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A Sleeper draft sent from Draft Strategist arrives as its real league.** Add League in the banner syncs it from Sleeper:
+  your whole roster, everyone else's, matchups and waivers. If the league is already here, it opens and syncs instead of
+  adding a copy, and you can add one whose draft is still going. Mock and manual drafts still become manual leagues. The
+  banner also fits phones now.
 - **Tap a player's name for his card.** Anywhere in the app: his game this week with his projection or box score, his injury
   and depth chart spot, your ranks and FantasyCalc's, his last three games, and where he stands in each of your leagues.
   From it you can lock him, shop him, trade for him or check him on waivers. It replaces the two sheets a Lineup row

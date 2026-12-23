@@ -9,6 +9,7 @@ import { KEYS } from '../../shared/storage/keys.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { State } from '../state.js';
+import { checkForDraftStrategistHandoff } from './handoff.js';
 import { moveLeagueId, pendingRenewals } from './renewal.js';
 import { formatNameList, processSleeperData, refreshLeagueDropdown, switchActiveLeague } from './sync.js';
 
@@ -100,6 +101,7 @@ async function moveLeagues(leagues) {
     localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
     localStorage.setItem(KEYS.mls.autolockOverridesMap, JSON.stringify(State.autoLockOverridesMap));
     refreshLeagueDropdown();
+    checkForDraftStrategistHandoff(); // a waiting hand-off of a moved league now opens it (F21)
     const back = State.leagues.find(x => x.leagueId === activeBefore || x.renewedFrom === activeBefore);
     if (back) switchActiveLeague(back.leagueId);
     const total = moved.length + failed.length;
