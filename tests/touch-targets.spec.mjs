@@ -39,9 +39,13 @@ const ALLOW = [
     { sel: '.player-card [data-action="toggleQueue"], .player-card [data-action="cycleAffinity"]', why: "the Tracker card's star and colour dot, 2px apart: each grows away from the other (to 47px with rounding)" },
 ];
 
+// How far from the centre of its 48px square a control is tried: half a pixel in. WebKit rounds boxes to whole pixels for
+// taps, which can move an edge by one (improvements W7).
+const REACH = { webkit: 22.5 };
+
 // Runs in the page: { short, covered } for every visible control. A control is "short" when a point of the 48x48px
 // square centred on it lands on something else; "covered" when a point just inside its own box lands on another control.
-function measure([discover, scope]) {
+function measure([discover, scope, reach]) {
     const SEL = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch], [tabindex]:not([tabindex="-1"])';
     const vw = innerWidth, vh = innerHeight;
     const describe = (el) => {
@@ -95,9 +99,9 @@ function measure([discover, scope]) {
         for (const dx of [0, ax, -ax]) for (const dy of [0, ay, -ay]) {
             if (miss && !miss.length) break;
             const sx = cx + dx, sy = cy + dy, m = [];
-            for (const [where, x, y] of [['left', sx - 23.5, sy], ['right', sx + 23.5, sy], ['top', sx, sy - 23.5],
-                ['bottom', sx, sy + 23.5], ['top-left', sx - 23.5, sy - 23.5], ['bottom-right', sx + 23.5, sy + 23.5],
-                ['top-right', sx + 23.5, sy - 23.5], ['bottom-left', sx - 23.5, sy + 23.5]]) {
+            for (const [where, x, y] of [['left', sx - reach, sy], ['right', sx + reach, sy], ['top', sx, sy - reach],
+                ['bottom', sx, sy + reach], ['top-left', sx - reach, sy - reach], ['bottom-right', sx + reach, sy + reach],
+                ['top-right', sx + reach, sy - reach], ['bottom-left', sx - reach, sy + reach]]) {
                 const [ok, hit] = reaches(el, x, y);
                 if (!ok) m.push(where + name(hit));
             }
@@ -131,7 +135,7 @@ async function check(page, where, scope = null) {
         .map(a => a.finished.catch(() => {}))));
     // Toasts come and go with timing; their close button is measured on its own (scope '#mds-toast').
     const hide = await page.addStyleTag({ content: scope ? '/* measuring the toast */' : '#mds-toast { display: none !important; }' });
-    const { short, covered } = await page.evaluate(measure, [!!process.env.DISCOVER, scope]);
+    const { short, covered } = await page.evaluate(measure, [!!process.env.DISCOVER, scope, REACH[page.context().browser().browserType().name()] ?? 23.5]);
     const allowed = await page.evaluate((sel) => {
         const marked = [...document.querySelectorAll('[data-target-short]')];
         marked.forEach(e => e.removeAttribute('data-target-short'));

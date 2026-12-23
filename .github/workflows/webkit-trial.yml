@@ -28,4 +28,6 @@ jobs:
       - run: npx playwright install --with-deps webkit
       - run: |
           specs=$(printf '%s' "$MSG" | sed -n 's/.*\[webkit trial:\{0,1\} \{0,1\}\([^]]*\)\].*/\1/p' | head -1)
-          npx playwright test -c webkit.config.mjs --shard=${{ matrix.shard }}/4 $specs
+          npx playwright test -c webkit.config.mjs --shard=${{ matrix.shard }}/4 --repeat-each=${{ contains(github.event.head_commit.message, '[x4]') && 4 || 1 }} $specs
+      - if: failure()
+        run: for f in $(ls test-results/*/error-context.md | head -4); do echo "CTX $f"; sed -n '1,400p' "$f" | grep -vE '^ *$' | cut -c1-200; done
