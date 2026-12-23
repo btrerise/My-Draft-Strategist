@@ -178,6 +178,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U3a | LOG.md | U3a — Player card: tap a name for his card (Lineup Strategist)
 - F21 | LOG.md | F21 — A Sleeper draft hands off as its synced league
 - S49 | LOG.md | S49 — Manual leagues: scoring settings, and projections by each league's scoring
+- F56 | LOG.md | F56 — A first league leaves the page at the bottom; weekly rankings called needed
 - W7 | LOG.md | W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
 
 ## F23 — The flash when tapping things on phones
@@ -3500,6 +3501,27 @@ to `part5`. Re-taken by CI, again after U3a and F21 merged. U3a's card scores wi
 **Left over**
 - Sleeper's projections hold no yardage bonuses, so those count only once they happen.
 - A manual player's Lineup row has no stat line, and its points aren't a button; his name opens his card (U3a), which uses `sid`.
+
+## F56 — A first league leaves the page at the bottom; weekly rankings called needed
+
+Two bugs found in U2's walk through a first visit. Benton, 2026-12-23: fix both, as their own change.
+
+**What changed**
+- `js/mls/leagues/setupFolds.js`: when the first league folds Add/Sync League on the Dashboard, the page goes to the top, where
+  Setup Progress shows the next step. It used to end at the bottom, on the Ko-fi buttons. The same happened with Sync Sleeper and
+  Create Manual, so the fix is in the fold, not in Import All. Later leagues and page loads don't move the page.
+- `js/mls/init.js`: the checklist's third step reads "Weekly rankings (optional)" and says the Lineup tab uses your ROS rankings
+  without them, as `optimizeLineup` does. The Lineup tab's welcome list and the Guide say the same.
+- Benton, 2026-12-23, after the user pass: Setup Progress counts only the league and ROS steps ("1 of 2 done") and goes away once
+  both are done. The Weekly card's outline goes with it. With no rankings at all, the Lineup tab lists both kinds.
+
+**Tests.** `tests/mls-first-league.spec.mjs`: the three ways to add a first league and the wording fail on main.
+
+**Screenshots re-taken** (desktop and phone): `mls-empty-setup`, `mls-league-setup`, `mls-league-lineup` and `mls-league-roster` (the
+checklist's wording and count), and every `mls-league-guide-part*` (one longer line moves the rest).
+The Guide's, and the phone's lineup and roster, were taken again after U3a, F21 and S49 merged, which changed them too.
+
+**/code-review:** no findings.
 
 ## W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
 

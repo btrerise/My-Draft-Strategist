@@ -276,6 +276,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Your first league leaves you on the next step.** After adding it, the Dashboard jumped to the bottom of the page. Now it goes
+  to the top, where Setup Progress shows what to do next.
+- **Setup Progress no longer says the Lineup tab needs Weekly rankings.** They're optional: without them, it uses your ROS
+  rankings. The list now counts only the two steps you need, and goes away once they're done.
 - **Manual leagues show projections.** The players you type in are matched to Sleeper by name, so each one now has his
   projected points on the Lineup tab instead of a dash, and his real points once his game is final. His team and position
   come from Sleeper too, so a trade doesn't leave him on his old team.
