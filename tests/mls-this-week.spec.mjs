@@ -528,9 +528,11 @@ test.describe('This week: every league\'s matchup', () => {
         // A swipe across the header still switches tabs (the arrows only take taps), and leaving the tab ends the choice.
         await page.evaluate(() => {
             const el = document.querySelector('#thisWeekCard .mls-week-step[data-step="1"]');
-            const touch = (x) => new Touch({ identifier: 1, target: el, screenX: x, clientX: x, screenY: 200, clientY: 200 });
-            el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, changedTouches: [touch(320)] }));
-            el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [touch(40)] }));
+            // Plain events with the touch points added: WebKit has no Touch constructor (improvements W7).
+            const send = (type, x) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true }),
+                { changedTouches: [{ identifier: 1, target: el, screenX: x, clientX: x, screenY: 200, clientY: 200 }] }));
+            send('touchstart', 320);
+            send('touchend', 40);
         });
         await expect(page.locator('#scoreboardTab')).not.toHaveClass(/\bactive\b/);
         await showTab(page, 'scoreboard');

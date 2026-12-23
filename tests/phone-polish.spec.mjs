@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { openApp, expectClean, loadMlsRankings, seedMls, showTab, stubInSeasonSheets } from './helpers.mjs';
 import { chromiumLaunchOptions } from './browser.mjs';
 
-test.use({ launchOptions: { ...chromiumLaunchOptions(), ignoreDefaultArgs: ['--hide-scrollbars'] } });
+test.use({ launchOptions: { ...chromiumLaunchOptions(), ignoreDefaultArgs: ['--hide-scrollbars'] } }); // no effect in WebKit
 
 const createManual = async (page, name) => {
     await showTab(page, 'setup');
@@ -152,7 +152,8 @@ test('T-Score: a link to a later tab, and Back, bring its button into view', asy
     await expectClean(page, state);
 });
 
-test('T-Score: a mouse wheel over the tabs scrolls them sideways, then the page', async ({ page }) => {
+test('T-Score: a mouse wheel over the tabs scrolls them sideways, then the page', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'a phone has no wheel, and Playwright\'s mobile WebKit can\'t send one');
     await page.setViewportSize({ width: 600, height: 800 });
     const state = await openApp(page, '/t-score/', { scrollbars: true, beforeGoto: (p) => stubInSeasonSheets(p) });
     const strip = page.locator('.tscore-nav-wrapper');

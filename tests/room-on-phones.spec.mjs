@@ -11,7 +11,7 @@ import { openApp, expectClean, showTab, callApp, seedMls, loadMlsRankings, seedM
 // Every visible block inside a card that draws a border on its sides, other than controls and small marks. A box is a
 // block at least 40% as wide as its card whose left and right borders both show.
 const BOXES_IN_CARDS = () => {
-    const CONTROL = '.tooltip-text, .mls-segmented, button, input, select, textarea, a, summary, [role=button], .badge, [class*="badge"], [class*="chip"], [class*="pill"], table, th, td, tr, label';
+    const CONTROL = '.tooltip-text, .mls-trade-token, .mls-segmented, button, input, select, textarea, a, summary, [role=button], .badge, [class*="badge"], [class*="chip"], [class*="pill"], table, th, td, tr, label';
     const out = [];
     for (const card of document.querySelectorAll('.settings-card')) {
         if (!card.checkVisibility()) continue;

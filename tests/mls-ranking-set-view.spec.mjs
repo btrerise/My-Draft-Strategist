@@ -84,7 +84,8 @@ test('View opens the set read-only: name, when saved, ranks, positions, teams, t
     await expect(henry.getByRole('rowheader')).toHaveAccessibleName(/Derrick Henry BAL\s*, yours/);
     const bijan = rowFor(sheet, 'Bijan Robinson');
     await expect(bijan.locator('.rset-rank-chip')).toHaveCount(0);
-    await expect(bijan.locator('.rset-owner-name')).not.toBeInViewport({ ratio: 0.5 });
+    // Hidden from sight, not from a screen reader (WebKit's toBeInViewport doesn't count the clip, so by its size).
+    expect((await bijan.locator('.rset-owner-name').boundingBox()).width).toBeLessThanOrEqual(1);
     await expect(bijan.getByRole('rowheader')).toHaveAccessibleName(/Bijan Robinson ATL\s*, on Rival/);
     const oneLine = async (row) => (await row.locator('.rset-player').boundingBox()).height;
     expect(await oneLine(bijan)).toBeLessThan(40);

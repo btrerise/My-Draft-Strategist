@@ -19,7 +19,7 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
             document.head.append(inline, outside, img);
             fetch('https://example.com/x').catch(() => {});
         });
-        for (const what of [/inline script/, /other-library/, /example\.com\/x\.png/, /example\.com\/x'/]) {
+        for (const what of [/inline script|execute a script/, /other-library/, /example\.com\/x\.png/, /example\.com\/x['\s]/]) {
             await expect.poll(() => breaks(errors).some((e) => what.test(e)), String(what)).toBe(true);
         }
     });
@@ -51,7 +51,8 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
 
 // A worker's reports don't reach page.on('console'), so preparePage can't see them. playerMapWorker.js is the only worker that
 // calls an outside service.
-test('the worker that downloads the player file may reach Sleeper, and nothing unlisted', async ({ page }) => {
+test('the worker that downloads the player file may reach Sleeper, and nothing unlisted', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'WebKit fires no securitypolicyviolation event inside a worker');
     await openApp(page, '/lineup/');
     const started = page.waitForEvent('worker');
     await page.evaluate(() => { window.__w = new Worker('/js/shared/api/playerMapWorker.js', { type: 'module' }); });

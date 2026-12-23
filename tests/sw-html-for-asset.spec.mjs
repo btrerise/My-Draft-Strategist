@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { preparePage, expectClean } from './helpers.mjs';
 
 test.use({ serviceWorkers: 'allow' });
+test.skip(({ browserName }) => browserName === 'webkit', "Playwright can stub a service worker's own requests only in Chromium");
 
 const INDEX = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
