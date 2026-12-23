@@ -3,6 +3,7 @@ import { isMlsOwnedKey, isMlsOwnedOrLegacyKey } from '../shared/storage/keys.js'
 import { ownBackupData, replaceOwnedKeys } from '../shared/storage/restoreBackup.js';
 import { showToast } from '../shared/ui/toast.js';
 import { backupFileName } from '../shared/exportName.js';
+import { answerSeasonBackup } from './seasonBackup.js';
 import { showConfirm } from '../shared/ui/confirm.js';
 
     // --- BACKUP & RESTORE ---
@@ -21,6 +22,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
     }
 
     export const exportMlsSettings = function() {
+        answerSeasonBackup(); // first, so the file says so too and restoring it doesn't ask again (F55)
         const keys = getMlsOwnedKeys();
         const data = {};
         keys.forEach(k => data[k] = localStorage.getItem(k));

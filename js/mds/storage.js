@@ -5,6 +5,7 @@
 // imports this file, so this one is evaluated first. Keep it that way (see docs/refactor/LOG.md, 2A).
 import { State } from './state.js';
 import { KEYS, mdsDraftPoolKey } from '../shared/storage/keys.js';
+import { keepStorage } from '../shared/storage/keepStorage.js';
 import { showToast } from '../shared/ui/toast.js';
 
     // --- DRAFT PLAYER-POOL STORAGE (v2) ---
@@ -56,6 +57,7 @@ import { showToast } from '../shared/ui/toast.js';
             const serialized = JSON.stringify(State.players);
             localStorage.setItem(KEYS.mds.players, serialized);
             if (State.activeDraftId) localStorage.setItem(draftPoolKey(State.activeDraftId), serialized);
+            if (State.players.length) keepStorage();
         } catch (e) {
             console.error('Could not save player pool (storage may be full):', e);
             showToast("Couldn't save your rankings - browser storage may be full.", { isError: true });
