@@ -40,6 +40,36 @@ test('the place is kept when the page goes to the background, too', async ({ pag
         Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
         document.dispatchEvent(new Event('visibilitychange'));
     });
-    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('mds_reload_spot')))).toEqual({ tab: 'tracker', y: 400 });
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('mds_reload_spot')))).toMatchObject({ tab: 'tracker', y: 400 });
+    await expectClean(page, state);
+});
+
+const picked = (page) => page.locator('#trackerTab .pos-filter[aria-pressed="true"]').evaluateAll(els => els.map(e => e.dataset.pos));
+
+test("the Tracker's position filter comes back on a reload, not on a fresh visit or after a Hard Reset", async ({ page }) => {
+    const state = await openApp(page, '/');
+    await seedMds(page);
+    for (const pos of ['RB', 'WR']) await page.locator(`#trackerTab .pos-filter[data-pos="${pos}"]`).click();
+    const names = () => page.locator('#trackerTab .player-card').evaluateAll(els => els.map(e => e.id || e.innerText));
+    const before = await names();
+    await page.reload();
+    await expect.poll(() => picked(page)).toEqual(['RB', 'WR']);
+    expect(await names()).toEqual(before);
+    // From another tab, too
+    await showTab(page, 'board');
+    await page.reload();
+    await showTab(page, 'tracker');
+    expect(await picked(page)).toEqual(['RB', 'WR']);
+    await page.goto('/t-score/');
+    await page.goto('/#tracker');
+    await expect.poll(() => picked(page)).toEqual(['ALL']);
+
+    await page.locator('#trackerTab .pos-filter[data-pos="TE"]').click();
+    await showTab(page, 'settings');
+    await page.locator('[data-action="hardReset"]').click();
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Delete Everything' }).click()]);
+    await showTab(page, 'setup');
+    await seedMds(page);
+    expect(await picked(page)).toEqual(['ALL']);
     await expectClean(page, state);
 });

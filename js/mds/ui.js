@@ -94,9 +94,12 @@ closeMenuOnBack(() => {
         if (history.state?.tab) reloadedAt = JSON.parse(sessionStorage.getItem(KEYS.mds.reloadSpot));
         sessionStorage.removeItem(KEYS.mds.reloadSpot);
     } catch { /* storage blocked: a reload starts at the top */ }
+    // The Tracker's position filter comes back too (the owner's choice): the place is one in the list it was showing.
+    if (Array.isArray(reloadedAt?.pos)) State.activePosFilter = reloadedAt.pos;
     const saveSpot = () => {
         const tab = document.querySelector('.tab-content.active')?.id.replace(/Tab$/, '');
-        try { sessionStorage.setItem(KEYS.mds.reloadSpot, JSON.stringify({ tab, y: Math.round(window.scrollY) })); } catch { /* as above */ }
+        const spot = { tab, y: Math.round(window.scrollY), pos: State.activePosFilter };
+        try { sessionStorage.setItem(KEYS.mds.reloadSpot, JSON.stringify(spot)); } catch { /* as above */ }
     };
     window.addEventListener('pagehide', saveSpot);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSpot(); });
