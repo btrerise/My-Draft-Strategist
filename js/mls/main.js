@@ -61,7 +61,7 @@ import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestSta
 import { nextResult } from './leagues/manualRecord.js';
 import { renderManualResults, resultNow, setManualPlayoffStart, setManualResult } from './leagues/manualResults.js';
 import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, markActiveLeagueCard, renderLeagueCards, revealActiveLeagueCard, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
-import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisWeek, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
+import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisWeek, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, tapTrophy, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
 import { leaveLineupWeek, lineupThisWeek, retryLineupWeek, stepLineupWeek } from './week/pastLineup.js';
 import { resetRecapLines, saveRecapLines } from './week/recapLines.js';
 import './shortcuts.js';
@@ -80,8 +80,9 @@ import { delegate } from '../shared/ui/delegate.js';
 import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGuard.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
+import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { openRosterShare } from './render/rosterShare.js';
-import { countSupportRun, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
+import { countSupportRun, startersPlaying, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 
 // Re-exported for the modules that evaluate before the ones these live in (refactor 3E, moved here
@@ -127,6 +128,7 @@ window.onload = start;
 const clickActions = {
     // Drawer, header, bottom nav
     toggleDrawer() { toggleDrawer(); },
+    ...easterEggActions, // improvements E1
     // "Share this site" (drawer), "Share with your league" (Guide note, Dashboard foot): improvements K2
     shareSite() { shareSite(this.dataset.share); },
     shareRoster() { openRosterShare(this); },
@@ -243,6 +245,7 @@ const clickActions = {
     showAllSeason() { showAllSeason(this.dataset.list); },
     toggleSeasonPlayer() { toggleSeasonPlayer(this.dataset.key); },
     dismissPaidHint() { dismissPaidHint(); },
+    tapTrophy() { tapTrophy(); },
     showAllSwings() { showAllSwings(); },
     showAllFinal() { showAllFinal(); },
     toggleFinalWhatIf() { toggleFinalWhatIf(this.dataset.leagueId); },
@@ -468,6 +471,7 @@ const mainApp = document.getElementById('mainApp');
 const navBar = document.querySelector('body > nav.nav-bar');
 const rankingsPreviewOverlay = document.getElementById('rankingsPreviewOverlay');
 
+initEasterEggs({ isBusy: startersPlaying }); // improvements E1: quiet around your starters' games
 for (const container of [drawerOverlay, drawer, header, mainApp, navBar, rankingsPreviewOverlay]) delegate(container, 'click', clickActions);
 delegate(header, 'change', changeActions);
 delegate(mainApp, 'change', changeActions);

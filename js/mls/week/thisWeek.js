@@ -25,6 +25,9 @@
 // They go into State.lineupActualPoints, the Lineup tab's per-league, per-week cache (lineup/gameInfo.js), widened to
 // hold the whole response, so each fetch serves both. Team names, the league-median flag and guillotine come from
 // the league (saved at sync since S21); a league synced before then reads them from Sleeper once per visit.
+import { closeCallLine } from '../../shared/ui/easterEggs.js';
+import { leagueSeason } from '../../shared/titles.js';
+import { octopusSVG } from '../../shared/ui/easterEggArt.js';
 import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -39,7 +42,7 @@ import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFrom
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
 import { ensureLineupProjections, formatKickoffLabel, getLeagueScoringKey, storeLeagueMatchups } from '../lineup/gameInfo.js';
-import { announceStatuses, loadPlayoffBrackets, playoffStatusFor, setRoundScores, undecidedWeeks } from './playoffBrackets.js';
+import { announceStatuses, inTwoWeekRound, loadPlayoffBrackets, playoffStatusFor, setRoundScores, titleOf, undecidedWeeks } from './playoffBrackets.js';
 import { isConsolationGame, isTitleGame, playoffLabel } from './playoffStatus.js';
 import { ROOT_ICONS, autoSubBadgeMarkup, playoffChipMarkup, finalChanceMarkup, paidBadgeMarkup, swingWinsMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
@@ -91,7 +94,8 @@ const TOOLTIP = `<span class="tt-lead">Your matchup in every Sleeper league this
 const view = { loads: new Map(), loading: null, chances: new Map(), chancesWeek: null, chancesKey: '', allSwingsWeek: null, chosen: null, chosenDuring: null, lastBody: null,
     // S27: the win chances of the open matchups that aren't in Still in play (before kickoff, too early to call), for the
     // root-for board's weights only; and a row to focus after the next draw (Show all).
-    boardChances: new Map(), boardChancesWeek: null, boardKey: '', focusNext: null };
+    boardChances: new Map(), boardChancesWeek: null, boardKey: '', focusNext: null,
+    octopusAt: null }; // when a tap on the champion banner's trophy brought out the octopus, or null (E1)
 const failedFor = (week) => (view.loads.get(week) || {}).failed || new Map();
 // While the Final Window has its numbers (S36 round 7), its chance stands for those leagues everywhere: the tiles, Still in
 // play and the Lineup tab's strip read the same matchup the same way. Its own runs and S21's are the same model, but
@@ -134,6 +138,7 @@ export function lineupStatLine(p) {
     const g = State.gamesByTeam[p.team];
     return statLineOf(week, p.id, p.pos, g && g.state);
 }
+const TROPHY_ICON = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/></svg>';
 const MORE_ICON = '<svg class="mls-pts-more" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
 // Whether a Lineup player has a stat sheet to open (improvements F47): one rule for the button on his row and the sheet
 // (week/statSheet.js). Everyone Sleeper knows does, before his game, on a bye and with no team too, for his earlier
@@ -942,13 +947,13 @@ function summaryText(m) {
 //     [W] +18.1 · Median: W (4th of 12)                 >
 // The name always starts at the tile's edge: the W/L sits with the margin at the foot (the edge's color says it too)
 // and the "$" after the name (owner, round 9: badges in front of the names made the tiles look uneven).
-function tileHTML(r, started, ctx) {
+function tileHTML(r, started, ctx, final) {
     const l = r.league, res = r.res;
     // The foot's two lines (round 12: one wrapping line left a "·" dangling at the end of it): the result and how it
     // stands now (chip, margin, then the win chance or who's left), and under it the league's context (the median,
     // a guillotine place).
     const status = [], context = [];
-    let tone = 'pre', chip = '', youPts = '', oppLabel, oppPts = '', margin = null;
+    let closeCall = '', tone = 'pre', chip = '', youPts = '', oppLabel, oppPts = '', margin = null;
     if (res.kind === 'guillotine') {
         const g = res.place;
         tone = 'guillotine';
@@ -971,6 +976,8 @@ function tileHTML(r, started, ctx) {
             tone = res.result === 'W' ? 'win' : (res.result === 'L' ? 'loss' : 'tie');
             chip = weekResultMarkup(res.result);
             youPts = fmt(res.me.points); oppPts = fmt(res.them.points); margin = res.margin;
+            // Final and within a point: a line of its own (an easter egg, improvements E1). Half of a two-week round isn't won or lost.
+            if (final && !inTwoWeekRound(l, ctx.week)) closeCall = closeCallLine(margin);
             // A matchup still in play: its win chance beside the margin (owner, round 12, with the shorter list).
             const chance = res.status === 'swing' ? chanceOf(ctx, l.leagueId) : null;
             if (chance != null) status.push(`<span class="mls-week-tile-chance ${chanceTone(chance)}">${pctText(chance)} to win</span>`);
@@ -980,7 +987,8 @@ function tileHTML(r, started, ctx) {
     const lead = [chip, marginHTML].filter(Boolean).join(' ');
     const sep = '<span class="mls-week-tile-sep"> · </span>';
     const line = (items) => items.length ? `<span class="mls-week-tile-line">${items.join(sep)}</span>` : '';
-    const foot = line([lead, ...status].filter(Boolean)) + line(context);
+    const foot = line([lead, ...status].filter(Boolean)) + line(context)
+        + (closeCall ? `<span class="mls-week-tile-line egg-line">${closeCall}</span>` : '');
     const inner = `<span class="mls-week-tile-top"><span class="mls-week-name">${leagueName(l)}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}${autoSubChip(res)}</span>
             <span class="mls-week-tile-pts is-you">${youPts}</span>
             <span class="mls-week-tile-who">${oppLabel}${res.po ? ' ' + playoffChipMarkup(res.po.kind, playoffLabel(res.po)) : ''}</span><span class="mls-week-tile-pts">${oppPts}</span>
@@ -1140,6 +1148,7 @@ export function scoreboardThisWeek() {
 }
 // Another tab was shown (nav.js). keepWeek: the Lineup tab, so coming back finds the same week (F36).
 export function leaveScoreboardWeek({ keepWeek = false } = {}) {
+    if (view.octopusAt != null) { view.octopusAt = null; renderThisWeek(); }
     if (seasonView.mode !== 'week') { seasonView.leave(); if (keepWeek || view.chosen == null) renderThisWeek(); }
     if (keepWeek || view.chosen == null) return;
     view.chosen = null;
@@ -1149,6 +1158,36 @@ function announceWeek() {
     const el = document.getElementById('scoreboardWeekAnnouncer');
     const m = buildModel();
     if (el && m.ctx.week != null) el.textContent = `${titleText(m)}${m.ctx.past ? ', final' : ''}`;
+}
+
+// --- The champion banner (improvements E1) ---
+// Over the recap once a league's title game is final and you won it, and on the season's later weeks. By Sleeper's bracket
+// or your final scores; before the NFL week moves on, by the matchup itself once the week is Final (a one-week final).
+// A tap on its trophy brings out the champion octopus (an easter egg); another tap, or leaving the tab, sends him off.
+function titlesWon({ ctx, rows, final }) {
+    return rows.filter(({ league, res }) => {
+        // Last season's league, still saved: its title is old news.
+        if (State.currentNflSeason && leagueSeason(league) !== Number(State.currentNflSeason)) return false;
+        const t = titleOf(league, ctx.week);
+        if (!t || t.won != null) return !!t && t.won;
+        return final && t.week === ctx.week && t.weeks === 1 && isTitleGame(res.po) && res.po.round === res.po.rounds && res.result === 'W';
+    }).map(r => r.league);
+}
+function championHTML(m) {
+    const won = titlesWon(m).map(l => `<strong>${leagueName(l)}</strong>`);
+    if (!won.length) return '';
+    const names = won.length < 3 ? won.join(' and ') : `${won.slice(0, -1).join(', ')} and ${won.at(-1)}`;
+    const out = view.octopusAt != null;
+    // He rises, lights up and waves once; a redraw a few seconds on finds him already there.
+    const fresh = out && Date.now() - view.octopusAt < 4000;
+    return `<section class="mls-champion" aria-label="League champion"><div class="mls-champion-row">
+            <button type="button" class="btn-bare mls-champion-trophy" data-action="tapTrophy" data-focus-key="champion" aria-label="Trophy" aria-expanded="${out}">${TROPHY_ICON}</button>
+            <p class="mls-champion-says"><span class="mls-champion-title">Champion</span> You won ${won.length === 1 ? 'the title in' : `${won.length} titles:`} ${names}.</p></div>
+        ${out ? `<div class="egg-octopus is-champion${fresh ? ' is-ready' : ''}">${octopusSVG('champion')}</div>` : ''}</section>`;
+}
+export function tapTrophy() {
+    view.octopusAt = view.octopusAt == null ? Date.now() : null;
+    renderThisWeek();
 }
 
 // The Scoreboard tab.
@@ -1257,7 +1296,7 @@ function renderScoreboard(m) {
     // A playoff week (S62): the consolation and place games in a group of their own under the rest.
     const cons = new Set(m.consolation || []), places = new Set(m.place || []);
     const main = listed.filter(r => !cons.has(r) && !places.has(r)), below = listed.filter(r => cons.has(r)), placeRows = listed.filter(r => places.has(r));
-    const tilesHTML = (list) => tileOrder(list, started, final, ctx).map(r => tileHTML(r, started, ctx)).join('');
+    const tilesHTML = (list) => tileOrder(list, started, final, ctx).map(r => tileHTML(r, started, ctx, final)).join('');
     if (main.length || manualTiles) {
         const anyTitle = main.some(r => isTitleGame(r.res.po));
         const heading = anyTitle && main.every(r => isTitleGame(r.res.po)) && !manualTiles ? (!started || final ? 'Playoffs' : 'Playoffs, closest first')
@@ -1321,7 +1360,7 @@ function renderScoreboard(m) {
         setFocus(fm);
         // Clinch Watch (S59): this week only, under the Final Window.
         const cw = clinchModel(m);
-        body = top.join('')
+        body = top.join('') + championHTML(m)
             + (fm ? foldSection('final', sectionHead(`${FINAL_ICON}Final Window`, finalSummary(fm)), finalHTML(fm, m.ctx), 'Final Window', 'mls-week-section mls-fw') : '')
             + (cw ? foldSection('clinch', sectionHead(`${CLINCH_ICON}Clinch Watch`, cw.summary), cw.body, 'Clinch Watch', 'mls-week-section mls-cw') : '')
             + foldSection('league', sectionHead('League Scoreboard', leagueText), parts.join(''), 'League Scoreboard', 'mls-week-section')

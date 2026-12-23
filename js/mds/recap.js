@@ -3,6 +3,7 @@
 // RECAP MATH TOGGLE HELPER.
 import { escapeHtml } from '../shared/html.js';
 import { State, getActiveDraft } from './state.js';
+import { boldPickLine } from '../shared/ui/easterEggs.js';
 
     // Resolves the overall pick number a player was actually drafted at. Sleeper syncs have
     // precise data via rawDraftPicks; manual drafts don't, but draft.draftedPlayers is pushed to
@@ -186,6 +187,9 @@ import { State, getActiveDraft } from './state.js';
         html += `<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 0.25rem;">`;
         html += gradesHTML;
         html += `</div>`;
+        // A kicker or defense in rounds 1 to 3 (an easter egg, improvements E1).
+        const bold = boldPickLine(myPlayers.map(p => ({ pos: p.posGroup, pick: getPickNumberForPlayer(draft, p, pickIndex) })), teams);
+        if (bold) html += `<p class="egg-line recap-bold-pick">${bold}</p>`;
 
         recapContent.innerHTML = html;
 

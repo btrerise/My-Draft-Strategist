@@ -269,7 +269,7 @@
     <h2 class="sr-only">Dashboard</h2>
     
     <!-- LARGE HERO LOGO -->
-    <div class="setup-hero">
+    <div class="setup-hero" data-action="tapLogo">
         <img src="images/logo.svg" alt="My Draft Strategist" class="hero-logo" fetchpriority="high" width="1200" height="400" data-action="hideImage">
     </div>
 
@@ -580,7 +580,7 @@
          Bug-fix-only or behind-the-scenes deploys leave it alone.
          Also bump CACHE_NAME in /sw.js on EVERY deploy - that's a separate number (cache
          busting, not a user-facing version), and it's required even when this one stays put. -->
-    <div class="app-version">My Draft Strategist v2.7</div>
+    <div class="app-version" data-action="tapVersion">My Draft Strategist v2.7</div>
 </div>
    <!-- TRACKER TAB -->
 <div id="trackerTab" class="tab-content">
@@ -891,7 +891,7 @@
         <div class="guide-content">
             <!-- About this project (improvements K2; text from docs/improvements/support.md, section 1) -->
             <section class="about-project" aria-labelledby="aboutProjectTitle">
-                <h4 id="aboutProjectTitle">About this project</h4>
+                <h4 id="aboutProjectTitle" data-action="tapAbout">About this project</h4>
                 <p>I build My Draft Strategist and Lineup Strategist on my own, for fun, in my spare time.<br>
                 There are no ads, nothing is locked, and your leagues and rankings stay in this browser.<br>
                 Tips pay for the domain and the odd late night, and sharing the site with your league helps just as much.<br>
