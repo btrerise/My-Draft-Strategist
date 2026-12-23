@@ -119,8 +119,7 @@ function tapAbout(heading) {
     Promise.race([titles, new Promise(r => setTimeout(r, COUNT_WAIT_MS))]).then(() => {
         if (coach.isConnected) showOctopus(coach.lastElementChild, says, titleCount());
     });
-    // On a phone the note's foot can be below the screen, behind the tab bar.
-    coach.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    bringIntoView(coach);
     const tab = heading.closest('.tab-content');
     if (!tab) return;
     const leave = new MutationObserver(() => {
@@ -131,6 +130,11 @@ function tapAbout(heading) {
     leave.observe(tab, { attributes: true, attributeFilter: ['class'] });
 }
 
+// On a phone the note's foot can be below the screen, behind the tab bar.
+function bringIntoView(coach) {
+    coach.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
 function showOctopus(octopus, says, won) {
     const name = won ? 'champion' : 'coach';
     octopus.classList.add(`is-${name}`);
@@ -139,6 +143,7 @@ function showOctopus(octopus, says, won) {
     // It rises once both pictures are in; offline, without them, the words stand alone.
     Promise.all(images.map(img => img.decode())).then(() => octopus.classList.add('is-ready'), () => octopus.remove());
     says.insertAdjacentHTML('beforeend', ` <span>${octopusLine(won)}</span>`);
+    bringIntoView(says.parentElement); // again, now that he has his height
 }
 
 function tapVersion() {

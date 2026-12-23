@@ -32,6 +32,12 @@ for (const app of APPS) {
             await expect(coach(page).locator('[role="status"]')).toHaveText(SAYS);
             await expect(octopus(page)).toHaveClass(/is-ready/);
             await expect(octopus(page)).toBeInViewport({ ratio: 0.9 });
+            // All of him, clear of a phone's tab bar.
+            await expect.poll(() => octopus(page).evaluate(el => {
+                const r = el.getBoundingClientRect();
+                const at = document.elementFromPoint(r.x + r.width / 2, r.bottom - 4);
+                return !!at && !!at.closest('.about-project');
+            })).toBe(true);
             await tap(heading, 8);
             await expect(coach(page)).toHaveCount(1);
             // It covers nothing: Share is still the thing under the pointer.
