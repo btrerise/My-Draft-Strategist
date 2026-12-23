@@ -3675,5 +3675,8 @@ Teams are matched by roster id with S29's `makeOwnerOf`; two teams with one name
 **Tests.** `tests/mls-share-roster.spec.mjs`: a rival's text, image and ranks, taxi and IR read live, no connection then Try again,
 a team with no players, your own row.
 
+**/code-review.** One finding, fixed: a league saved without `teamNames` (before S21, or an old backup) said every rival had no
+players; there the team is found by its players.
+
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
 same way: F60.

@@ -219,6 +219,27 @@ test.describe("Share another team's roster", () => {
         await expectClean(page, state);
     });
 
+    // Saved before the sync kept teams' names (S21), or restored from an old backup; an ownerless team is "Unknown Team".
+    for (const name of [RIVAL, 'Unknown Team']) test(`a league saved without its teams' names still finds the team (${name})`, async ({ page }) => {
+        const state = await open(page, WITH_SHARE);
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await page.evaluate(async ([from, to]) => {
+            const { State } = await import('/js/mls/state.js');
+            const league = State.leagues[0];
+            delete league.teamNames;
+            for (const [clean, owner] of Object.entries(league.globalRosterMap)) if (owner === from) league.globalRosterMap[clean] = to;
+            (await import('/js/mls/power/rosterCard.js')).refreshPowerRankings();
+        }, [RIVAL, name]);
+        await showTab(page, 'roster');
+        await teamBtn(page, name).click();
+        await expect(textBtn(page)).toBeEnabled();
+        await textBtn(page).click();
+        await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(1);
+        expect((await page.evaluate(() => window.__shared))[0].text).toContain(`${name}'s roster (14)`);
+        await expectClean(page, state);
+    });
+
     test("Sleeper can't be reached: says so, and Try again gets it; closing meanwhile leaves nothing behind", async ({ page }) => {
         await open(page, WITH_SHARE);
         await serveHtml2Canvas(page);
