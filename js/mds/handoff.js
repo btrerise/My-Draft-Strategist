@@ -2,6 +2,7 @@
 // SEND ROSTER TO LINEUP STRATEGIST.
 import { State, getActiveDraft } from './state.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { getSleeperDraft } from '../shared/api/sleeper.js';
 import { showToast } from '../shared/ui/toast.js';
 
     // --- SEND ROSTER TO LINEUP STRATEGIST ---
@@ -12,7 +13,7 @@ import { showToast } from '../shared/ui/toast.js';
     //
     // A draft synced from a Sleeper league also sends that league's id and your username, so MLS adds the real, synced
     // league (improvements F21). A mock or manual draft has no league and sends neither.
-    export const sendRosterToLineupStrategist = function() {
+    export const sendRosterToLineupStrategist = async function() {
         const draft = getActiveDraft();
         if (!draft || !draft.myTeam || draft.myTeam.length === 0) {
             showToast("Draft a roster first before sending it to Lineup Strategist.");
@@ -48,12 +49,22 @@ import { showToast } from '../shared/ui/toast.js';
             const { teams, rounds } = draft.settings || {};
             payload.leagueId = String(draft.leagueId);
             payload.username = draft.username || '';
-            // As of this draft's last sync: Sleeper adds the picks to its rosters once the draft is over.
+            // Going by this draft's last sync; Sleeper is asked below. It adds the picks to its rosters once the draft is over.
             payload.stillDrafting = (draft.totalPicks || 0) < (teams || 0) * (rounds || 0);
         }
 
         localStorage.setItem(KEYS.shared.handoffRoster, JSON.stringify(payload));
 
         showToast(payload.leagueId ? `Taking "${payload.sourceLeagueName}" to Lineup Strategist…` : `Sending ${players.length} players to Lineup Strategist…`);
-        setTimeout(() => { window.location.href = './lineup/'; }, 700);
+        const wait = (ms) => new Promise(done => setTimeout(done, ms));
+        // An auction can end with spots unfilled, and the last sync may be older than the last pick, so the draft's own
+        // status decides whether it's over. No answer in 2.5 seconds: the pick count above stands.
+        const status = !payload.leagueId ? null : Promise.race([getSleeperDraft(draft.draftId).then(d => d && d.status, () => null), wait(2500)]);
+        await wait(700);
+        const known = await status;
+        if (known) {
+            payload.stillDrafting = known !== 'complete';
+            localStorage.setItem(KEYS.shared.handoffRoster, JSON.stringify(payload));
+        }
+        window.location.href = './lineup/';
     };

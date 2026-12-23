@@ -1,8 +1,10 @@
 // Draft Strategist's hand-off of a Sleeper draft (improvements F21): it arrives as its synced Sleeper league, not as a
 // manual copy. Mock and manual drafts still become manual leagues (mls-leagues.spec.mjs).
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID } from './helpers.mjs';
 
+const LEAGUE = JSON.parse(readFileSync(new URL('./fixtures/sleeper/league.json', import.meta.url), 'utf8'));
 const DRAFT_ID = '2000000000000000001';
 const HANDOFF_KEY = 'shared_handoff_roster';
 const toast = (page, text) => page.locator('.toast-message').filter({ hasText: text });
@@ -11,11 +13,11 @@ const leagues = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('m
 const pending = (page) => page.evaluate((k) => localStorage.getItem(k), HANDOFF_KEY);
 
 // Syncs a Sleeper draft in Draft Strategist and sends it over. `leagueId: null` is a mock draft.
-async function draftAndSend(page, { leagueId = FIXTURE_LEAGUE_ID, rounds = 1 } = {}) {
+async function draftAndSend(page, { leagueId = FIXTURE_LEAGUE_ID, rounds = 1, status = 'complete' } = {}) {
     const pick = (pick_no, player_id, first_name, last_name, position, picked_by) => ({ pick_no, round: 1, draft_slot: pick_no, roster_id: pick_no, player_id, picked_by,
         metadata: { first_name, last_name, position, team: 'ATL' } });
     const answers = {
-        [`/v1/draft/${DRAFT_ID}`]: { draft_id: DRAFT_ID, league_id: leagueId, status: 'complete', settings: { teams: 2, rounds },
+        [`/v1/draft/${DRAFT_ID}`]: { draft_id: DRAFT_ID, league_id: leagueId, status, settings: { teams: 2, rounds },
             draft_order: { 900001: 1, 900002: 2 }, slot_to_roster_id: { 1: 1, 2: 2 }, metadata: { name: 'Mock' } },
         [`/v1/draft/${DRAFT_ID}/picks`]: [pick(1, '9509', 'Bijan', 'Robinson', 'RB', '900001'), pick(2, '4866', 'Saquon', 'Barkley', 'RB', '900002')],
     };
@@ -56,6 +58,63 @@ test.describe('Sleeper draft hand-off', () => {
         expect(saved[0].lastSyncedAt).toBeTruthy();
         expect(new Set(Object.values(saved[0].globalRosterMap)).size, 'both teams\' rosters').toBe(2);
         await expect(page.locator('#headerLeagueSelect')).toContainText('Fixture League');
+        await expectClean(page, state);
+    });
+
+    test('a draft that ended with spots unfilled counts as finished', async ({ page }) => {
+        const state = await openApp(page, '/');
+        await draftAndSend(page, { rounds: 15 });
+        await expect(banner(page)).toContainText('"Fixture League" is drafted.');
+        await expectClean(page, state);
+    });
+
+    test('a hand-off whose players could not be named still offers its league', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await arriveWith(page, { players: [] });
+        await expect(banner(page).getByRole('button', { name: 'Add League' })).toBeVisible();
+        await expectClean(page, state);
+    });
+
+    test('switching leagues while it syncs leaves you on the one you picked', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await seedMls(page);
+        await page.evaluate(() => {
+            const all = JSON.parse(localStorage.getItem('mls_leagues'));
+            localStorage.setItem('mls_leagues', JSON.stringify([...all, { ...all[0], leagueId: 'manual_1', name: 'Other' }]));
+        });
+        await arriveWith(page);
+        let answer;
+        const held = new Promise(done => { answer = done; });
+        await page.route(new RegExp(`/v1/league/${FIXTURE_LEAGUE_ID}/rosters$`), async (route) => { await held; await route.fallback(); });
+        await banner(page).getByRole('button', { name: 'Open and Sync' }).click();
+        await page.locator('#headerLeagueSelect').selectOption('manual_1');
+        answer();
+        await expect(toast(page, 'Synced "Fixture League" from Sleeper.')).toBeVisible();
+        await expect(page.locator('#headerLeagueSelect')).toHaveValue('manual_1');
+        await expect(banner(page)).toBeHidden();
+        await expectClean(page, state);
+    });
+
+    test('a renewed league saved as last season\'s: Not now keeps the hand-off, moving it offers to open it', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await seedMls(page);
+        await page.evaluate(() => {
+            const all = JSON.parse(localStorage.getItem('mls_leagues'));
+            all[0].leagueId = '999';
+            localStorage.setItem('mls_leagues', JSON.stringify(all));
+            localStorage.setItem('mls_active_league', '999');
+        });
+        await page.route(new RegExp(`/v1/league/${FIXTURE_LEAGUE_ID}$`), (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...LEAGUE, previous_league_id: '999' }) }));
+        await arriveWith(page);
+        const add = banner(page).getByRole('button', { name: 'Add League' });
+        await add.click();
+        await page.getByRole('button', { name: 'Not now' }).click();
+        await expect(add).toBeVisible();
+        expect(await pending(page)).not.toBeNull();
+        await add.click();
+        await page.getByRole('button', { name: 'Move league' }).click();
+        await expect(banner(page).getByRole('button', { name: 'Open and Sync' })).toBeVisible();
+        expect((await leagues(page)).map(l => l.leagueId)).toEqual([FIXTURE_LEAGUE_ID]);
         await expectClean(page, state);
     });
 
@@ -126,7 +185,7 @@ test.describe('Sleeper draft hand-off', () => {
         const state = await openApp(page, '/');
         await page.route(new RegExp(`/v1/league/${FIXTURE_LEAGUE_ID}/rosters$`), (route) => route.fulfill({ status: 200, contentType: 'application/json',
             body: JSON.stringify([{ roster_id: 1, owner_id: '900001', players: null, starters: null, settings: {} }, { roster_id: 2, owner_id: '900002', players: null, starters: null, settings: {} }]) }));
-        await draftAndSend(page, { rounds: 15 });
+        await draftAndSend(page, { rounds: 15, status: 'drafting' });
         await expect(banner(page)).toContainText('"Fixture League" is still drafting. Add it now, and your picks show up when you sync after the draft.');
         await banner(page).getByRole('button', { name: 'Add League' }).click();
         await expect(toast(page, 'Your roster is empty on Sleeper until the draft is over')).toBeVisible();

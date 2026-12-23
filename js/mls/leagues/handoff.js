@@ -1,6 +1,6 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3B: DRAFT STRATEGIST
 // ROSTER HANDOFF.
-import { addLeagueAndOpen, processSleeperData, switchActiveLeague } from './sync.js';
+import { addLeagueAndOpen, loadActiveLeagueData, processSleeperData, refreshLeagueDropdown, switchActiveLeague } from './sync.js';
 import { State } from '../state.js';
 import { refreshThisWeek, revealActiveLeagueCard } from '../main.js';
 import { escapeHtml } from '../../shared/html.js';
@@ -41,7 +41,7 @@ import { showToast } from '../../shared/ui/toast.js';
 
         let payload;
         try { payload = JSON.parse(raw); } catch (e) { localStorage.removeItem(KEYS.shared.handoffRoster); return; }
-        if (!payload || !Array.isArray(payload.players) || payload.players.length === 0) {
+        if (!payload || !Array.isArray(payload.players) || (payload.players.length === 0 && !payload.leagueId)) {
             localStorage.removeItem(KEYS.shared.handoffRoster);
             return;
         }
@@ -79,14 +79,20 @@ import { showToast } from '../../shared/ui/toast.js';
 
         const btn = document.getElementById('handoffBannerBtn');
         if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
-        const ok = await processSleeperData((saved && saved.username) || username, leagueId, null, false);
+        const ok = await processSleeperData((saved && saved.username) || username, leagueId, null, !!saved); // a refresh leaves you on a league you switch to meanwhile
         if (btn) { btn.disabled = false; btn.textContent = bannerContent(payload).button; }
         if (!ok) return;
-        dismissDraftStrategistHandoff();
 
         const league = State.leagues.find(l => l.leagueId === leagueId);
-        // Last season's league is here under its old id: the sync noted the renewal and is asking about it instead.
+        // Last season's league is here under its old id: the sync noted the renewal and is asking about it instead. The
+        // banner stays for a "Not now", and offers Open and Sync once the league has moved (renewalPrompt.js).
         if (!league) return;
+        dismissDraftStrategistHandoff();
+        if (saved) {
+            refreshLeagueDropdown();
+            if (State.activeLeagueId !== leagueId) { showToast(`Synced "${league.name.trim()}" from Sleeper.`); return; }
+            loadActiveLeagueData();
+        }
         showLeagueCard();
         const added = league.roster.filter(p => !before.has(p.id)).length;
         const name = league.name.trim();
