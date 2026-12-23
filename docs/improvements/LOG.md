@@ -3518,7 +3518,6 @@ Two bugs found in U2's walk through a first visit. Benton, 2026-12-23: fix both,
 
 **Screenshots re-taken** (desktop and phone): `mls-empty-setup`, `mls-league-setup`, `mls-league-lineup` and `mls-league-roster` (the
 checklist's wording and count), and every `mls-league-guide-part*` (one longer line moves the rest).
-
-Ten of them (the Guide, and the phone's lineup and roster) were taken again after U3a, F21 and S49 merged, which changed them too.
+The Guide's, and the phone's lineup and roster, were taken again after U3a, F21 and S49 merged, which changed them too.
 
 **/code-review:** no findings.
