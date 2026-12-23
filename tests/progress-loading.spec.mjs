@@ -166,7 +166,7 @@ test.describe('Progress and loading indicators', () => {
         await expectClean(page, state);
     });
 
-    test('the loading shape: nothing for the first 200 ms, then a morphing shape in Material\'s sizes', async ({ page }) => {
+    test('the loading shape: nothing for the first 200 ms, then a morphing shape in Material\'s sizes', async ({ page, browserName }) => {
         const state = await openApp(page, '/lineup/');
         await page.evaluate(async () => {
             const { loadingShape } = await import('/js/shared/ui/statusFeedback.js');
@@ -194,6 +194,7 @@ test.describe('Progress and loading indicators', () => {
         // (Optimize All); the clip-path morph can't.
         await page.evaluate(() => { for (const a of document.querySelector('#t48 .m3-loading').getAnimations({ subtree: true })) a.play(); });
         expect(await shape.evaluate((el) => getComputedStyle(el).animationName)).toBe('m3-loading-in, m3-loading-turn');
+        if (browserName === 'webkit') return expectClean(page, state); // no DevTools to ask about layers
         const cdp = await page.context().newCDPSession(page);
         let layers = [];
         cdp.on('LayerTree.layerTreeDidChange', (e) => { if (e.layers) layers = e.layers; });

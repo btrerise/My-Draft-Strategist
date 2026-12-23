@@ -71,6 +71,7 @@ async function setup(page, opts = {}) {
     await seedMls(page);
     await callApp(page, 'switchActiveLeague', FIXTURE_LEAGUE_ID);
     await page.setInputFiles('#weeklyFileInput', { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(UPGRADE_CSV) });
+    await expect(page.locator('#rankingsPreviewOverlay')).toBeVisible(); // parsed and shown before it's confirmed
     await callApp(page, 'confirmRankingsPreview');
     await page.evaluate(async (k) => {
         const { State } = await import('/js/mls/state.js');

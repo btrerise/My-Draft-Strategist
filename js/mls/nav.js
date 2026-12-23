@@ -9,6 +9,7 @@ import { renderBadgeLegend } from './legend.js';
 import { renderGuideToc, revealGuideHash } from '../shared/ui/guideToc.js';
 import { placeTabMarker, tabDirection, withViewTransition } from '../shared/ui/viewTransition.js';
 import { syncTradePicker } from './trade/picker.js';
+import { KEYS } from '../shared/storage/keys.js';
 import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/ui/navMenu.js';
 
     // --- DRAWER & SWIPE LOGIC ---
@@ -161,15 +162,83 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         scoreboardSpot = btn.closest('#thisWeekCard') && kind
             ? { kind, leagueId: btn.dataset.leagueId, week: btn.dataset.week, top: pageTop(btn) - window.scrollY } : null;
     }
-    function scoreboardSpotY() {
-        if (!scoreboardSpot) return 0;
-        const { kind, leagueId, week, top } = scoreboardSpot;
-        const el = [...document.querySelectorAll(`#thisWeekCard .${kind}[data-league-id="${CSS.escape(leagueId)}"]`)]
+    const scoreboardItemNow = ({ kind, leagueId, week }) =>
+        [...document.querySelectorAll(`#thisWeekCard .${kind}[data-league-id="${CSS.escape(leagueId)}"]`)]
             .find(b => b.dataset.week === week && b.offsetHeight > 0);
-        return el ? pageTop(el) - top : 0;
+    function returnToScoreboardSpot(tab) {
+        const spot = scoreboardSpot;
+        const el = spot && scoreboardItemNow(spot);
+        window.scrollTo(0, el ? pageTop(el) - spot.top : 0);
+        if (el) holdSpot(tab, () => offBy(scoreboardItemNow(spot), spot.top));
+    }
+
+    // Coming back to where you were, parts above it can still fill in and push it down the screen. Chrome holds it still
+    // by itself (scroll anchoring), so this moves nothing there; Safari lost the place, though newer versions say they
+    // support it. So it's put back whenever the tab changes height (improvements W7), until you touch the page, leave
+    // the tab, or five seconds pass, or something else scrolls the page (a link to a part of the Dashboard, the top of an
+    // iPhone's screen).
+    let stopHolding = null;
+    const offBy = (el, top) => (el && el.offsetHeight > 0 ? pageTop(el) - window.scrollY - top : 0);
+    function holdSpot(tab, howFarOff) {
+        if (typeof ResizeObserver !== 'function') return;
+        let y = window.scrollY, height = tab.offsetHeight;
+        const ro = new ResizeObserver(() => {
+            const by = howFarOff();
+            if (Math.abs(by) >= 1) {
+                // Scrolled further than the height changed: by someone, not by the browser's own anchoring or a page that
+                // got shorter.
+                if (Math.abs(window.scrollY - y) > Math.abs(tab.offsetHeight - height) + 1) return stop();
+                window.scrollBy(0, by);
+            }
+            y = window.scrollY;
+            height = tab.offsetHeight;
+        });
+        const ends = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+        const stop = () => {
+            ro.disconnect();
+            clearTimeout(timer);
+            ends.forEach(t => window.removeEventListener(t, stop, true));
+            stopHolding = null;
+        };
+        const timer = setTimeout(stop, 5000);
+        ends.forEach(t => window.addEventListener(t, stop, { capture: true, passive: true }));
+        ro.observe(tab);
+        stopHolding = stop;
+    }
+
+    // Reloading the page keeps your place in it. Chrome puts it back by itself once the page has loaded; Safari does so
+    // before the app draws anything, and then lost it to the first tab's scroll to the top (improvements W7). So the app
+    // keeps the place itself, in this browser tab's own storage, and uses it only when the page's history entry
+    // is one it has shown before (history.state is empty on a fresh visit).
+    // On the Dashboard it's kept as dashboardSpot is, by what was just under the header.
+    let reloadedAt = null;
+    try {
+        if (history.state?.tab) reloadedAt = JSON.parse(sessionStorage.getItem(KEYS.mls.reloadSpot));
+        sessionStorage.removeItem(KEYS.mls.reloadSpot);
+    } catch { /* storage blocked: a reload starts at the top */ }
+    window.addEventListener('pagehide', () => {
+        const y = Math.round(window.scrollY);
+        const item = y > 0 && document.body.dataset.tab === 'setup' ? dashboardTopItem() : null;
+        const spot = { y, cardId: item?.cardId, id: item?.el?.id, top: item?.top };
+        try { sessionStorage.setItem(KEYS.mls.reloadSpot, JSON.stringify(spot)); } catch { /* as above */ }
+    });
+    function returnAfterReload(tab, tabId) {
+        const spot = reloadedAt;
+        reloadedAt = null;
+        window.scrollTo(0, spot?.y || 0);
+        if (!spot?.y) return;
+        const item = tabId === 'setup' && (spot.cardId || spot.id) ? { ...spot, el: document.getElementById(spot.id) } : null;
+        let reached = false; // a tab still filling in (the Scoreboard's games) can be too short at first: tried again as it grows
+        holdSpot(tab, () => {
+            if (item) return offBy(dashboardItemNow(item), spot.top);
+            if (!reached) window.scrollTo(0, spot.y);
+            reached ||= Math.abs(window.scrollY - spot.y) <= 1;
+            return 0;
+        });
     }
 
     function applyTab(tabId, skipHistory) {
+        if (stopHolding) stopHolding();
         const fromTab = document.querySelector('.tab-content.active')?.id;
         if (fromTab === 'setupTab' && tabId !== 'setup') dashboardSpot = { y: window.scrollY, item: window.scrollY > 0 ? dashboardTopItem() : null, leagueId: State.activeLeagueId };
         document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -215,7 +284,9 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
             const item = dashboardSpot.item && dashboardItemNow(dashboardSpot.item);
             window.scrollTo(0, item ? pageTop(item) - dashboardSpot.item.top : dashboardSpot.y);
             if (dashboardSpot.leagueId !== State.activeLeagueId) revealActiveLeagueCard();
-        } else window.scrollTo(0, tabId === 'scoreboard' ? scoreboardSpotY() : 0);
+            else if (item) { const spot = dashboardSpot.item; holdSpot(targetTab, () => offBy(dashboardItemNow(spot), spot.top)); }
+        } else if (tabId === 'scoreboard' && scoreboardSpot) returnToScoreboardSpot(targetTab);
+        else returnAfterReload(targetTab, tabId);
         if (tabId !== 'lineup') scoreboardSpot = null; // used, or another tab was opened
         // An address that names a Guide section (#guide-trade-analyzer, improvements G1) lands on it.
         if (tabId === 'guide') revealGuideHash();

@@ -167,6 +167,46 @@ jobs:
             tests/test-results/
           retention-days: 14
 
+  # The phone specs in WebKit, Safari's engine (improvements W7, owner's choice 2026-12-23): every spec but the screenshots,
+  # on every pull request. Not in `check`'s `needs`, so a failure here shows but doesn't block a merge. To make it
+  # required once it has been steady: add `webkit` to `check`'s `needs` and test its result there as SHARDS is.
+  webkit:
+    name: Safari's engine (shard ${{ matrix.shard }} of 4)
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps webkit
+
+      - run: npx playwright test -c webkit.config.mjs --shard=${{ matrix.shard }}/4
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: webkit-results-shard-${{ matrix.shard }}
+          path: |
+            tests/playwright-report/
+            tests/test-results/
+          retention-days: 14
+
   # The required status. It passes when every shard passed, or when `changes` found a docs-only pull request and the
   # shards were skipped; anything else (a failed or cancelled shard, `changes` failing) fails it. `if: always()` so it
   # reports even when a job it needs failed: a required status that never reports leaves the pull request waiting.

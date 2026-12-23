@@ -149,7 +149,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
             expect(after.data[owner].rb, `${owner} RB`).toBe(before.data[owner].rb);
             expect(after.data[owner].future, `${owner} Future`).toBe(before.data[owner].future);
         }
-        expect(after.key).toBe('Start and labels by In-Season (Redraft ROS) · Ovr, position rooms and Future by dynasty (Dynasty SF)');
+        expect(after.key.replace(/·\s*/g, '· ')).toBe('Start and labels by In-Season (Redraft ROS) · Ovr, position rooms and Future by dynasty (Dynasty SF)');
         expect(after.notes).toContain('its value from your dynasty rankings, adjusted for player age');
         await expect(page.locator('#rosterPowerStrip')).toContainText('out of 2 teams · Start by In-Season');
         // The player rows say whose ranks they show.

@@ -108,6 +108,7 @@ test.describe('Lineup Strategist Free agent or Waivers', () => {
         await seedMls(page);
         await callApp(page, 'switchActiveLeague', FIXTURE_LEAGUE_ID);
         await page.setInputFiles('#weeklyFileInput', { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(UPGRADE_CSV) });
+        await expect(page.locator('#rankingsPreviewOverlay')).toBeVisible(); // parsed and shown before it's confirmed
         await callApp(page, 'confirmRankingsPreview');
         await setKickoffs(page);
         await showTab(page, 'lineup');
@@ -255,6 +256,7 @@ test.describe('Lineup Strategist Free agent or Waivers', () => {
     test('the same drop on ROS: shown as on waivers, still counted (ROS is about the rest of the season)', async ({ page }) => {
         const state = await setup(page, { transactions: 'drop' });
         await page.setInputFiles('#rosFileInput', { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(UPGRADE_CSV) });
+        await expect(page.locator('#rankingsPreviewOverlay')).toBeVisible(); // parsed and shown before it's confirmed
         await callApp(page, 'confirmRankingsPreview');
         await page.clock.setFixedTime(SUNDAY);
         await setKickoffs(page);

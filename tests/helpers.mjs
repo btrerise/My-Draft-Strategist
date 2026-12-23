@@ -120,12 +120,18 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
     // says the values couldn't load.
     await page.context().route(/^http:\/\/localhost(:\d+)?\/api\/fantasycalc\?/, (route) => route.abort());
 
-    page.on('pageerror', (err) => errors.push(`uncaught: ${err.message}`));
+    // WebKit reports the requests a reload or a link cut off (Chromium drops them silently), in these two wordings; the
+    // Chromium run still fails on a request that really goes wrong (improvements W7).
+    const webkit = page.context().browser()?.browserType().name() === 'webkit';
+    const cutOff = (text) => webkit && /due to access control checks\.$|TypeError: Load failed$/.test(text);
+    page.on('pageerror', (err) => { if (!cutOff(err.message)) errors.push(`uncaught: ${err.message}`); });
     page.on('console', (msg) => {
+        if (cutOff(msg.text())) return;
         // Blocked external requests log "Failed to load resource"; local failures are caught
         // by the response listener below instead, with the URL attached.
         // A broken content rule (_headers, improvements W12) is only an info message while the rules are on trial.
-        if (/violates the following Content Security Policy directive/.test(msg.text())) {
+        // The second wording is WebKit's (improvements W7).
+        if (/violates the following Content Security Policy directive|does not appear in the \S+ directive of the Content Security Policy/.test(msg.text())) {
             errors.push(`content rules (_headers): ${msg.text()}`);
         } else if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
             errors.push(`console.error: ${msg.text()}`);

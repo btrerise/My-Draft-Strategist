@@ -2457,7 +2457,14 @@ function rootFindUi() {
     };
     let justFocused = false;
     input.addEventListener('focus', () => { if (holdsPick()) { input.select(); justFocused = true; } });
-    input.addEventListener('click', () => { if (justFocused && holdsPick()) input.select(); justFocused = false; });
+    input.addEventListener('click', () => {
+        if (justFocused && holdsPick()) {
+            input.select();
+            // Safari places the caret after the click too, which drops the selection (improvements W7).
+            setTimeout(() => { if (document.activeElement === input && holdsPick()) input.select(); }, 0);
+        }
+        justFocused = false;
+    });
     input.addEventListener('blur', () => { justFocused = false; });
     // Escape on the found row clears too, and goes back to the field.
     document.getElementById('thisWeekCard')?.addEventListener('keydown', (e) => {

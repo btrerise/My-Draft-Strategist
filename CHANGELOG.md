@@ -17,6 +17,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **Send to Lineup Strategist brings your Sleeper league, not a manual copy.** A draft synced from a Sleeper league arrives
   there as that league. Mock and manual drafts go over as before.
+- **The rankings preview opens at the top on iPhones.** It could open scrolled down to its first button.
 - **A few hidden surprises.**
 - **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
   everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
@@ -295,6 +296,8 @@ What changed for users in each version of the two apps, in plain language. Newes
   and depth chart spot, your ranks and FantasyCalc's, his last three games, and where he stands in each of your leagues.
   From it you can lock him, shop him, trade for him or check him on waivers. It replaces the two sheets a Lineup row
   opened; his points there open the card too.
+- **Fixes for iPhones.** Coming back to the Dashboard, or from a lineup to the Scoreboard, keeps your place on the page, and so does reloading it.
+  Tapping the Scoreboard's player search selects the last name, so typing replaces it. The rankings preview opens at the top.
 - **Win your league and the Scoreboard celebrates.** Once your title game is final, a banner at the top names every league
   you won.
 - **A few hidden surprises.**
