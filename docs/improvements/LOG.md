@@ -3303,3 +3303,6 @@ again in June, only for live draft sync.
 **Owner's decision.** 2026-12-23: not now, look again in June (as recommended). No cards from X1.
 
 **Not checked.** Yahoo's and ESPN's pages, which this session couldn't open.
+
+**/code-review:** nothing in these files. It flagged `js/shared/ui/easterEggs.js` (E1, already on main): `onKey` reads
+`e.key.length` without checking `e.key`, which can be missing when Chrome autofills. Not run or fixed here; reported to Benton.
