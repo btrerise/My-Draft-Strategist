@@ -2,7 +2,7 @@
 // ROSTER HANDOFF.
 import { addLeagueAndOpen, loadActiveLeagueData, processSleeperData, refreshLeagueDropdown, switchActiveLeague } from './sync.js';
 import { State } from '../state.js';
-import { refreshThisWeek, revealActiveLeagueCard } from '../main.js';
+import { matchNewManualPlayers, refreshThisWeek, revealActiveLeagueCard } from '../main.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { normalizeName } from '../../shared/names.js';
@@ -136,6 +136,7 @@ import { showToast } from '../../shared/ui/toast.js';
         // Opens it like a league switch, which loads its own rankings (none yet) instead of
         // leaving the previous league's in State (improvements F4).
         addLeagueAndOpen(leagueObj);
+        matchNewManualPlayers();
 
         showToast(`Imported "${leagueObj.name}" with ${roster.length} players.`);
     };

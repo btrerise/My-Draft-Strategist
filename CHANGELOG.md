@@ -275,6 +275,14 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Manual leagues show projections.** The players you type in are matched to Sleeper by name, so each one now has his
+  projected points on the Lineup tab instead of a dash, and his real points once his game is final. His team and position
+  come from Sleeper too, so a trade doesn't leave him on his old team.
+- **Set a manual league's scoring.** Three drop-downs in League Setup: receptions (Standard, Half PPR or PPR), TE premium and
+  points for a passing touchdown. A manual league counts as PPR until you change it.
+- **Projections follow each Sleeper league's own scoring.** Six-point passing touchdowns, TE premium and defense or kicker
+  rules now count on the Lineup tab, waivers, the Scoreboard, the Simulator and playoff chances. Before, only the league's
+  points per reception did.
 - **A Sleeper draft sent from Draft Strategist arrives as its real league.** Add League in the banner syncs it from Sleeper:
   your whole roster, everyone else's, matchups and waivers. If the league is already here, it opens and syncs instead of
   adding a copy, and you can add one whose draft is still going. Mock and manual drafts still become manual leagues. The

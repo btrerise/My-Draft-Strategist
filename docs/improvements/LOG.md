@@ -177,6 +177,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U2 | LOG.md | U2 — Research: onboarding for new users
 - U3a | LOG.md | U3a — Player card: tap a name for his card (Lineup Strategist)
 - F21 | LOG.md | F21 — A Sleeper draft hands off as its synced league
+- S49 | LOG.md | S49 — Manual leagues: scoring settings, and projections by each league's scoring
 
 ## F23 — The flash when tapping things on phones
 
@@ -3460,3 +3461,41 @@ vanished.
 
 **Re-taken screenshots** (the Guide's line about the hand-off): `desktop/mls-league-guide-part1` to `part3`,
 `phone/mls-league-guide-part1` to `part5`. Taken again after U3a merged, which changed the same Guide pages.
+
+## S49 — Manual leagues: scoring settings, and projections by each league's scoring
+
+**What changed**
+- `js/mls/scoring.js` (new, pure): `leaguePoints(row, league)` takes Sleeper's preset total and adds, for each rule the league
+  sets differently, the difference times the stat. `leagueScorer(league)` is the function the Simulator, win chances, playoff
+  odds, waivers, stat sheet and Scoreboard now take where they took a `pts_ppr`-style key.
+- `js/mls/leagues/manualMatch.js` (new, pure; the matching moved out of `manualInjuries.js`): a manual player's Sleeper id is
+  kept beside his own as `sid` (`null` = no match, missing = not looked up yet). His own id stays, for locks and saved lineups.
+  His team and position are filled in from Sleeper (a typed position Sleeper also lists stays). Looked up after the first
+  paint on each visit, when he's added, and on Sync All.
+- Once a manual player's game is final his row shows his points, from the week's stats (`lineup/gameInfo.js`). Before, the
+  Lineup tab asked Sleeper for a matchup in a league that doesn't exist.
+- League Setup has the three drop-downs for manual leagues; they write the `pprVal` and `scoring` a synced league has. Market
+  comparison follows them too.
+- A manual player's id now ends in his place on the roster: two added in the same millisecond got the same id.
+
+**Checked.** Week 15 of 2026 in the owner's 18 Sleeper leagues: every offense (3,768), defense (64) and kicker (11) score matches
+Sleeper's own; the old way was off for 1,369, 43 and 11.
+
+**Owner's decisions (2026-12-23).** Match by name; three drop-downs only, starting on PPR; Sleeper leagues use their full scoring
+everywhere projections appear. After the user pass he took both fixes (team and position; real points).
+The Future column for manual dynasty leagues waits for the paste import (S67): it lives in Power Rankings, which needs every
+team's roster.
+
+**/code-review:** four findings, fixed: a cut player became his namesake; without projections a corrected position left him in
+the wrong slot; the open Lineup tab could miss the redo; a defense was matched only by Sleeper's own team code.
+
+**For S67.** `manualMatch.js` can match a pasted league. The Future column needs the paste to fill `globalPosMap` for the whole
+league.
+
+**Screenshots.** Only the Guide's change, for its new scoring line: desktop `mls-league-guide-part1` to `part3`, phone `part2`
+to `part5`. Re-taken by CI, again after U3a and F21 merged. U3a's card scores with
+`leaguePoints` too.
+
+**Left over**
+- Sleeper's projections hold no yardage bonuses, so those count only once they happen.
+- A manual player's Lineup row has no stat line, and its points aren't a button; his name opens his card (U3a), which uses `sid`.
