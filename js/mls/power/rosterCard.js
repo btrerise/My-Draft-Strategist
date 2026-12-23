@@ -352,6 +352,11 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
     const labelChip = (t) => t.label
         ? `<span class="${labelCls(t)}">${escapeHtml(t.label)}${t.labelNote ? ` <span class="mls-power-label-note">&middot; ${escapeHtml(t.labelNote)}</span>` : ''}</span>` : '';
 
+    // Shares that team's roster (improvements S66, js/mls/render/rosterShare.js). On the label's line: beside the name, a
+    // long one leaves no room for it on a phone.
+    const shareButton = (t) => `<button type="button" class="mls-power-share" data-action="shareTeamRoster" data-owner="${escapeHtml(t.owner)}" aria-label="${t.owner === 'You' ? 'Share your roster' : `Share roster: ${escapeHtml(t.owner)}`}" data-umami-event="Share" data-umami-event-where="power-rankings">`
+        + '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg></button>';
+
     // Start tooltip: each position's starters vs the league average (what the rank is actually
     // built from -- see computePositionalPower step 3a), then the lineup itself.
     const startTooltip = (t) => {
@@ -425,7 +430,7 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
     rows.forEach(t => {
         html += `
             <tr class="${t.owner === 'You' ? 'mls-power-you' : ''}">
-                <td class="mls-power-manager"><span class="mls-power-owner">${escapeHtml(t.owner)}</span>${labelChip(t)}</td>
+                <td class="mls-power-manager"><span class="mls-power-owner">${escapeHtml(t.owner)}</span><span class="mls-power-team-line">${labelChip(t)}${shareButton(t)}</span></td>
                 ${cell(t.starterRank, startTooltip(t), 'mls-power-strong-col')}
                 ${cell(t.overallRank, buildTooltip((t.startSeparate ? POWER_POSITIONS.flatMap(pos => t.players[pos]) : [...t.starters, ...t.bench]).sort((a, b) => a.rank - b.rank), 'Top of the Roster', { limit: 8 }))}
                 ${cell(t.qbRank, buildTooltip(t.players.QB, 'QB Room'))}

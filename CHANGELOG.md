@@ -279,6 +279,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Share any team's roster.** Each team in Power Rankings (Roster tab) has a share icon that sends that team's roster as
+  the same image or text as your own, fresh from Sleeper. Your ranks stay out unless you switch on Show my ranks.
 - **A player's card shows his season.** His points in the last eight weeks as bars with his average, his season totals
   and position rank, his share of his team's targets, and All games with every game's line. Points are in your league's scoring every week, even from
   before he was on your team. The list of his last three games is gone, since All games has them.

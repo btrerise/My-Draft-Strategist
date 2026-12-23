@@ -4,6 +4,8 @@
 // js/shared/ui/statusFeedback.js.
 import { getByeWeek } from '../shared/data/byes.js';
 import { State } from './state.js';
+import { fantasyPosition } from './constants.js';
+import { normalizeName } from '../shared/names.js';
 
     // Statuses from Sleeper's player sync (see rosterDetails in processSleeperData) that mean
     // a player has ~zero chance of playing this week. Deliberately excludes "Q" (Questionable)
@@ -74,6 +76,27 @@ import { State } from './state.js';
     export function isExcludedFromSimulation(p) {
         const shortInj = getShortInjuryStatus(p);
         return shortInj !== null && SIM_EXCLUDE_STATUSES.includes(shortInj);
+    }
+
+    // One Sleeper team's players as the app keeps a roster: yours in the sync (processSleeperData), a league mate's when
+    // you share it (render/rosterShare.js). team: an entry of Sleeper's /rosters. Its taxi and IR-slot (reserve)
+    // players are also left in `players`, so they're marked here.
+    export function rosterPlayersFrom(team, playerMap) {
+        const taxiIds = new Set((team && team.taxi) || []);
+        const reserveIds = new Set((team && team.reserve) || []);
+        return ((team && team.players) || []).filter(id => playerMap[id]).map(id => {
+            const p = playerMap[id];
+            const name = `${p.first_name} ${p.last_name}`;
+            return {
+                id, name,
+                cleanName: normalizeName(name),
+                pos: fantasyPosition(p) || "FLEX",
+                team: p.team || "FA",
+                inj: getShortInjuryStatus(p),
+                isTaxi: taxiIds.has(id),
+                isReserve: reserveIds.has(id),
+            };
+        });
     }
 
     // Best Ball leagues have no weekly lineup to set and (almost always) no IR slot, so every

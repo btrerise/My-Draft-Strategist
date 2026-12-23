@@ -167,3 +167,100 @@ test.describe('Share roster', () => {
         await expectClean(page, state);
     });
 });
+
+// Another team's roster, from its Power Rankings row (improvements S66). The sync keeps only who has each player, so the
+// team comes from Sleeper on the tap.
+const ROSTERS_RE = /api\.sleeper\.app\/v1\/league\/\d+\/rosters$/;
+const RIVAL = 'Rival Team';
+const teamBtn = (page, owner) => page.locator(`.mls-power-share[data-owner="${owner}"]`);
+
+test.describe("Share another team's roster", () => {
+    test('a row shares that team: its players, injury, taxi and IR, ranks only when switched on', async ({ page }) => {
+        const state = await open(page, WITH_SHARE);
+        await serveHtml2Canvas(page);
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await showTab(page, 'roster');
+        await expect(page.locator('.mls-power-share')).toHaveCount(2);
+        // Since the sync, this team put one player on its taxi squad and one on IR.
+        await page.route(ROSTERS_RE, async (route) => {
+            const rosters = JSON.parse(readFileSync(here('./fixtures/sleeper/league-rosters.json'), 'utf8'));
+            Object.assign(rosters[1], { taxi: [rosters[1].players[0]], reserve: [rosters[1].players[1]] });
+            await route.fulfill({ json: rosters });
+        });
+
+        const btn = teamBtn(page, RIVAL);
+        await expect(btn).toHaveAccessibleName(`Share roster: ${RIVAL}`);
+        await expect(btn).toHaveAttribute('data-umami-event-where', 'power-rankings');
+        await btn.click();
+        await expect(sheet(page).locator('.sheet-title')).toHaveText(`Share ${RIVAL}'s roster`);
+        await expect(sheet(page).locator('.mls-roster-share-img')).toHaveAttribute('alt', `${RIVAL}'s roster as an image`);
+
+        await imageBtn(page).click();
+        await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(1);
+        expect((await page.evaluate(() => window.__shared))[0].files[0].name).toBe('Rival_Team_Week_2_Roster_MLS.png');
+        await textBtn(page).click();
+        await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(2);
+        const text = (await page.evaluate(() => window.__shared))[1].text;
+        expect(text).toMatch(new RegExp(`^Fixture League \\(Redraft 1QB PPR\\): ${RIVAL}'s roster \\(14\\)\n`));
+        expect(text).toMatch(/Bijan|McCaffrey/);
+        expect(text).not.toContain('Justin Jefferson'); // yours
+        expect(text.match(/, taxi$/gm)).toHaveLength(1);
+        expect(text.match(/, IR$/gm)).toHaveLength(1);
+        expect(text).not.toMatch(/^\w+: /m);
+
+        await sheet(page).locator('#rosterShareRanks').check();
+        await expect(imageBtn(page)).toBeEnabled();
+        await textBtn(page).click();
+        await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(3);
+        expect((await page.evaluate(() => window.__shared))[2].text).toMatch(/^(RB\d+( T\d+)?|UR): /m);
+        // Nothing more is saved with the league.
+        expect(await page.evaluate(() => JSON.stringify(localStorage).includes('sharedTeam'))).toBe(false);
+        await expectClean(page, state);
+    });
+
+    test("Sleeper can't be reached: says so, and Try again gets it; closing meanwhile leaves nothing behind", async ({ page }) => {
+        await open(page, WITH_SHARE);
+        await serveHtml2Canvas(page);
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await showTab(page, 'roster');
+        await page.route(ROSTERS_RE, (route) => route.abort());
+        await teamBtn(page, RIVAL).click();
+        await expect(sheet(page)).toContainText("Couldn't get this roster from Sleeper");
+        await expect(imageBtn(page)).toBeDisabled();
+        await expect(textBtn(page)).toBeDisabled();
+        // The ranks switch has nothing to draw yet.
+        await sheet(page).locator('#rosterShareRanks').check();
+        await expect(sheet(page)).toContainText("Couldn't get this roster from Sleeper");
+
+        await page.unroute(ROSTERS_RE);
+        await sheet(page).getByRole('button', { name: 'Try again' }).click();
+        await expect(sheet(page).locator('.mls-roster-share-img')).toBeVisible();
+        await expect(textBtn(page)).toBeEnabled();
+        await page.keyboard.press('Escape');
+        await expect(sheet(page)).toHaveCount(0);
+        await expect(teamBtn(page, RIVAL)).toBeFocused();
+    });
+
+    test('a team with no players says so; your own row is Share roster', async ({ page }) => {
+        const state = await open(page, WITH_SHARE);
+        await serveHtml2Canvas(page);
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await showTab(page, 'roster');
+        await page.route(ROSTERS_RE, (route) => route.fulfill({ json: [{ roster_id: 2, owner_id: '900002', players: null }] }));
+        await teamBtn(page, RIVAL).click();
+        await expect(sheet(page)).toContainText('This team has no players right now.');
+        await expect(textBtn(page)).toBeDisabled();
+        await page.keyboard.press('Escape');
+        await expect(sheet(page)).toHaveCount(0);
+
+        await teamBtn(page, 'You').click();
+        await expect(sheet(page).locator('.sheet-title')).toHaveText('Share your roster');
+        await textBtn(page).click();
+        await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(1);
+        expect((await page.evaluate(() => window.__shared))[0].text).toContain('my roster (14)');
+        await expectClean(page, state);
+    });
+});

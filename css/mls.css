@@ -2587,6 +2587,12 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
 .mls-power-table tbody tr:last-child td { border-bottom: none; }
 .mls-power-table .mls-power-manager { text-align: left; padding-left: 10px; }
 .mls-power-owner { color: var(--text-main); font-weight: 500; display: block; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mls-power-team-line { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+.mls-power-team-line .mls-power-label { margin-top: 0; }
+/* The row's Share icon (improvements S66). Its 48px tap area grows up over its own row: centred,
+   it would cover part of the next row's. */
+.mls-power-share { display: inline-flex; flex: none; padding: 2px; margin-block: -3px; /* no taller than the label, so rows keep their height */ border: 0; border-radius: 4px; background: none; color: #93c5fd; cursor: pointer; }
+.mls-power-share::after { width: 48px; height: 48px; top: auto; bottom: 0; left: 50%; right: auto; transform: translateX(-50%); }
 .mls-power-you td { background: rgba(147, 197, 253, 0.08); }
 .mls-power-you .mls-power-owner { font-weight: 700; }
 .mls-power-strong-col { font-weight: 800; }
@@ -3818,6 +3824,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-roster-share-preview { margin-top: 1rem; display: flex; justify-content: center; min-height: 6rem; align-items: center; }
 .mls-roster-share-img { display: block; width: 100%; max-width: 480px; height: auto; border-radius: 8px; border: 1px solid var(--border); }
 .mls-roster-share-wait { color: var(--text-muted); font-size: 0.9rem; text-align: center; margin: 0; }
+.mls-roster-share-failed { display: grid; gap: 0.75rem; justify-items: center; }
 .mls-roster-share-ranks { margin-top: 0.75rem; }
 .mls-roster-share-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
 .mls-roster-share-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }

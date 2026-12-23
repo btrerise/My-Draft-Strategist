@@ -183,6 +183,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F40 | LOG.md | F40 — Say so when the browser's storage is full
 - U3b | LOG.md | U3b — Player card: his game log, last weeks' bars and season totals
 - F57 | LOG.md | F57 — A reload keeps your place in Draft Strategist on iPhones
+- S66 | LOG.md | S66 — Share any team's roster from Power Rankings
 
 ## F23 — The flash when tapping things on phones
 
@@ -3650,3 +3651,27 @@ filtered list. A restored backup and Hard Reset start on All.
 **Left over**
 - Not tried on a real iPhone.
 - Lineup Strategist saves its place on `pagehide` only, not when the page is hidden.
+
+## S66 — Share any team's roster from Power Rankings
+
+**User-visible.** Each Power Rankings row has a share icon on its label's line (beside the name, long names on a phone leave no
+room). It opens S39's sheet for that team: the image leads with the team, then the league and format. Your own row opens Share
+roster. No connection: the sheet says so, with Try again. The image now draws at once (below).
+
+**Benton's choices (2026-12-23), from sketches.** An icon on every row, not one button with a team list. As proposed: his ranks
+off by default with the same switch, and nothing more kept by the sync.
+
+**What the sync would have cost.** Keeping team, injury, taxi and IR for every league mate: 5,017 players in his 19 leagues, about
+189,000 characters on 490,000 (+39%), against storage with a 5 MB cap (F40). So `openTeamRosterShare` (`js/mls/render/rosterShare.js`)
+asks Sleeper for the league's rosters on the tap (one request, 11 KB, 0.05 to 0.3 s) and reads players from the saved player map.
+Teams are matched by roster id with S29's `makeOwnerOf`; two teams with one name are one row, so they share as one.
+`rosterPlayersFrom` (`js/mls/helpers.js`) is the sync's own code for your roster, moved out so both use it.
+
+**Drawing was slow.** html2canvas copies the whole page before drawing one element: 6.7 s with his 19 leagues, on Share roster too.
+`ignoreElements` now leaves out everything but the card: 0.23 s, and the image is byte for byte the same.
+
+**Tests.** `tests/mls-share-roster.spec.mjs`: a rival's text, image and ranks, taxi and IR read live, no connection then Try again,
+a team with no players, your own row.
+
+**Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
+same way and could take the same one-line fix.

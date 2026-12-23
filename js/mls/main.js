@@ -83,7 +83,7 @@ import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGua
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
 import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
-import { openRosterShare } from './render/rosterShare.js';
+import { openRosterShare, openTeamRosterShare } from './render/rosterShare.js';
 import { countSupportRun, startersPlaying, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 
@@ -134,6 +134,7 @@ const clickActions = {
     // "Share this site" (drawer), "Share with your league" (Guide note, Dashboard foot): improvements K2
     shareSite() { shareSite(this.dataset.share); },
     shareRoster() { openRosterShare(this); },
+    shareTeamRoster() { openTeamRosterShare(this.dataset.owner, this); },
     // The Final-week ask's buttons (improvements K4)
     supportAskLater() { supportAskLater(); },
     supportAskChipped() { supportAskChipped(); },

@@ -17,7 +17,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG, fantasyPosition } from '../constants.js';
 import { State } from '../state.js';
 import { saveLeagues, saveQuietly } from '../save.js';
-import { getActiveLeague, getShortInjuryStatus, HARD_OUT_STATUSES } from '../helpers.js';
+import { getActiveLeague, HARD_OUT_STATUSES, rosterPlayersFrom } from '../helpers.js';
 import { updatePulsePrompts } from '../init.js';
 import { renderSetupFolds } from './setupFolds.js';
 import { clearLeagueScopedResults } from './scoutResults.js';
@@ -765,34 +765,9 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 }
             });
 
-            let rosterDetails = [];
-            // Sleeper lists taxi-squad players in their own array but ALSO leaves them in
-            // `players`, so without this they'd be indistinguishable from real bench depth --
-            // eligible to be slotted as starters by the optimizer and counted as active bench
-            // by the "lineups need you" box's IR moves, neither of which is true of a taxi player. Empty
-            // on leagues with no taxi squad configured, hence the fallback.
-            const taxiIds = new Set((myTeam && myTeam.taxi) || []);
-            // Sleeper's IR slot (the roster's `reserve` array), kept like taxi so the Roster tab can
-            // count and badge IR-slot players (improvements S9). Also left in `players`; empty on
-            // leagues with no IR slots.
-            const reserveIds = new Set((myTeam && myTeam.reserve) || []);
-            if (myTeam && myTeam.players) {
-                myTeam.players.forEach(id => {
-                    let p = playerMap[id];
-                    if (p) {
-                        rosterDetails.push({
-                            id: id,
-                            name: `${p.first_name} ${p.last_name}`,
-                            cleanName: normalizeName(`${p.first_name} ${p.last_name}`),
-                            pos: fantasyPosition(p) || "FLEX",
-                            team: p.team || "FA",
-                            inj: getShortInjuryStatus(p),
-                            isTaxi: taxiIds.has(id),
-                            isReserve: reserveIds.has(id)
-                        });
-                    }
-                });
-            }
+            // Taxi and IR-slot players are marked (rosterPlayersFrom), or they'd look like real bench depth: started by the
+            // optimizer, counted as active bench by the "lineups need you" box, and not badged on the Roster tab (S9).
+            const rosterDetails = rosterPlayersFrom(myTeam, playerMap);
 
             let existingIdx = State.leagues.findIndex(l => l.leagueId === leagueId);
             let existingLeague = existingIdx !== -1 ? State.leagues[existingIdx] : null;
