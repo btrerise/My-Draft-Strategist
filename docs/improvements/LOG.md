@@ -3660,6 +3660,8 @@ roster. No connection: the sheet says so, with Try again. The image now draws at
 
 **Benton's choices (2026-12-23), from sketches.** An icon on every row, not one button with a team list. As proposed: his ranks
 off by default with the same switch, and nothing more kept by the sync.
+After the user pass: the icons gray, not blue (they competed with the green and red ranks); his own row keeps its icon; the other
+exports' slow drawing is its own card, F60.
 
 **What the sync would have cost.** Keeping team, injury, taxi and IR for every league mate: 5,017 players in his 19 leagues, about
 189,000 characters on 490,000 (+39%), against storage with a 5 MB cap (F40). So `openTeamRosterShare` (`js/mls/render/rosterShare.js`)
@@ -3674,4 +3676,4 @@ Teams are matched by roster id with S29's `makeOwnerOf`; two teams with one name
 a team with no players, your own row.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
-same way and could take the same one-line fix.
+same way: F60.
