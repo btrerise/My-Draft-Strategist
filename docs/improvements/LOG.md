@@ -168,6 +168,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
 - F53 | LOG.md | F53 — The player-photo test that failed now and then
 - W12 | LOG.md | W12 — Content rules for the site (a CSP), trial mode
+- P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
 
 ## F23 — The flash when tapping things on phones
 
@@ -3171,3 +3172,26 @@ requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one w
 then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
 changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers. `medium-windows.spec.mjs`
 runs a string in the page (`new Function`), which enforcing blocks: pass it to `page.evaluate`, as `mls-stat-lines.spec.mjs` now does.
+
+## P1 — Research: Yahoo and ESPN leagues
+
+Research only; no app code. [`platforms.md`](platforms.md) has the table (platform, public or private, app), the no-API ways in,
+player matching, sources, and what couldn't be checked.
+
+**Findings (2026-12-22).**
+- Yahoo's Fantasy API has been by application since 2026-07-22 (approval, a signed agreement, about 3 to 8 weeks reported, one
+  refusal found). It needs a Pages Function for the sign-in. Its general API terms touch the tip jar, competing tools and keeping
+  data past 24 hours; the Fantasy agreement itself wasn't readable.
+- ESPN's API is undocumented; private leagues (the default) need the user's login cookies; Disney's terms bar script access.
+- NFL.com's fantasy game moved to ESPN this year.
+- Pasting a copied rosters page works in two open-source tools. A whole-league paste could fill `globalRosterMap` and
+  `globalPosMap`, so waivers, trades and Power Rankings would work for manual leagues.
+- Matching by `normalizeName` is enough: no two active fantasy players share a name, and 2 of the top 300 need an alias.
+
+**Recommended:** paste import first (proposed S67, then S68 for Draft Strategist); no ESPN API; decide on applying to Yahoo in
+mid-May. X1 agrees: P1 owns the paste import, which takes plain text from any source.
+
+**Benton's decision:** waiting.
+
+**Left over.** S67 needs real copies of an ESPN and a Yahoo rosters page (computer and phone); no one has confirmed Yahoo's
+whole-league page or copying on a phone.
