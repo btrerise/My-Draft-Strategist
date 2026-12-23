@@ -8,6 +8,7 @@ import { refreshGameTimes, State } from '../state.js';
 import { isBestBallLeague } from '../helpers.js';
 import { restingIn } from '../week/playoffBrackets.js';
 import { askAboutRenewals } from '../leagues/renewalPrompt.js';
+import { forgetLatestFinishedWeek } from '../leagues/finishedWeeks.js';
 import { formatNameList, hydrateRankingsForLeague, processSleeperData, refreshLeagueDropdown, renderLeagueManager, switchActiveLeague } from '../leagues/sync.js';
 import { loadRosterTab } from './roster.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -545,6 +546,8 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // Each Sleeper user once, not once per league (F26); a failed lookup leaves it to that league's sync.
                 const userIds = new Map();
                 const [playerMap] = await Promise.all([getSleeperPlayerMap({ forceRefresh: true, keepFor: quiet ? undefined : 0 }), ensureLineupProjections(), refreshGameTimes(),
+                    // One you tap also re-reads the latest finished week when it's next needed (Q2b).
+                    quiet ? null : forgetLatestFinishedWeek(),
                     ...usernames.map(u => getSleeperUser(u).then(user => { if (user && user.user_id) userIds.set(u, user.user_id); }).catch(() => {}))]);
                 const preloaded = { playerMap }; 
 
