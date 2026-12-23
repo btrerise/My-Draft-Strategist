@@ -173,7 +173,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 - P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
 - X1 | LOG.md | X1 — Research: a Chrome extension
-- F55 | LOG.md | F55 — A first league leaves the page at the bottom; weekly rankings called needed
+- F56 | LOG.md | F56 — A first league leaves the page at the bottom; weekly rankings called needed
 
 ## F23 — The flash when tapping things on phones
 
@@ -3335,9 +3335,9 @@ again in June, only for live draft sync.
 **/code-review:** nothing in these files. It flagged `js/shared/ui/easterEggs.js` (E1, already on main): `onKey` reads
 `e.key.length` without checking `e.key`, which can be missing when Chrome autofills. Not run or fixed here; reported to Benton.
 
-## F55 — A first league leaves the page at the bottom; weekly rankings called needed
+## F56 — A first league leaves the page at the bottom; weekly rankings called needed
 
-Two bugs found in U2's walk through a first visit. Benton, 2026-12-23: fix both, as their own change. (F55 is a provisional ID.)
+Two bugs found in U2's walk through a first visit. Benton, 2026-12-23: fix both, as their own change.
 
 **What changed**
 - `js/mls/leagues/setupFolds.js`: when the first league folds Add/Sync League on the Dashboard, the page goes to the top, where

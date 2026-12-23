@@ -1,4 +1,4 @@
-// A new user's first league (improvements F55, from U2's walk through a first visit). Adding it folds Add/Sync League, and
+// A new user's first league (improvements F56, from U2's walk through a first visit). Adding it folds Add/Sync League, and
 // the shorter page used to end up at its bottom, on the Ko-fi buttons, with the leagues and the next step out of sight. And
 // the checklist said Weekly rankings were "needed for the Lineup tab", which uses the ROS rankings without them.
 import { test, expect } from '@playwright/test';
