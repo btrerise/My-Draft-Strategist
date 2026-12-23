@@ -3395,7 +3395,8 @@ of June, U2a by early July (not beside S67), then U2c in mid-July.
 pull requests, 4 shards of about 8 minutes beside the others, not required yet. How it works, and the checklist for Benton to run
 with VoiceOver: "Safari's engine (WebKit)" in `docs/TESTING.md`.
 
-**Benton's decision.** 2026-12-23: all of them, on every pull request; optional at first, required after two steady weeks; no screenshots.
+**Benton's decision.** 2026-12-23: all of them, on every pull request; optional at first, required after two steady weeks; no screenshots. The
+three app fixes below stay in this card.
 
 **What failed in WebKit** (27 of about 900 before any change)
 - Real, in the apps:
