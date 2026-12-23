@@ -73,27 +73,28 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         const activeLeague = getActiveLeague();
         const { leagues: hasLeagues, ros: hasRos, weekly: hasWeekly, weeklyNotNeeded } = setupState();
 
-        // Setup Checklist. Dashboard shows all three steps until everything is in place;
-        // Roster and Lineup show only their own step (ROS / Weekly) while it's unfinished --
-        // or the league step in its place, since rankings are per-league and can't be added
-        // before one exists. Hidden on every other tab.
+        // Setup Checklist. A league and ROS rankings are the two steps it counts; Weekly rankings are
+        // optional (the lineup uses ROS without them), so they're listed but not counted (improvements F56).
+        // Dashboard shows it until both are in place; Roster shows its own step (ROS), and Lineup the
+        // rankings steps while the league has none at all -- or the league step in their place, since
+        // rankings are per-league and can't be added before one exists. Hidden on every other tab.
         const checklist = document.getElementById('setupChecklist');
         if (checklist) {
             const activeTab = document.querySelector('.tab-content.active');
             const activeTabId = activeTab ? activeTab.id : '';
-            const doneState = { leagues: hasLeagues, ros: hasRos, weekly: hasWeekly };
-            const allDone = hasLeagues && hasRos && hasWeekly;
+            const needed = [hasLeagues, hasRos];
+            const allDone = needed.every(Boolean);
             let visibleSteps = [];
             if (activeTabId === 'setupTab') visibleSteps = allDone ? [] : ['leagues', 'ros', 'weekly'];
             else if (activeTabId === 'rosterTab') visibleSteps = !hasLeagues ? ['leagues'] : (!hasRos ? ['ros'] : []);
-            else if (activeTabId === 'lineupTab') visibleSteps = !hasLeagues ? ['leagues'] : (!hasWeekly ? ['weekly'] : []);
+            else if (activeTabId === 'lineupTab') visibleSteps = !hasLeagues ? ['leagues'] : (!hasRos && !hasWeekly ? ['ros', 'weekly'] : []);
             checklist.style.display = visibleSteps.length > 0 ? '' : 'none';
             [['setupStepLeagues', 'leagues'], ['setupStepRos', 'ros'], ['setupStepWeekly', 'weekly']].forEach(([id, step]) => {
                 const li = document.getElementById(id);
                 if (li) li.style.display = visibleSteps.includes(step) ? '' : 'none';
             });
             const title = document.getElementById('setupChecklistTitle');
-            if (title) title.textContent = `Setup Progress · ${Object.values(doneState).filter(Boolean).length} of 3 done`;
+            if (title) title.textContent = `Setup Progress · ${needed.filter(Boolean).length} of ${needed.length} done`;
             renderSetupStep('setupStepLeagues', 'leagues', hasLeagues,
                 hasLeagues ? `${leagueCount} league${leagueCount === 1 ? '' : 's'} synced` : 'Sync or create a league',
                 "In Add/Sync League, enter your Sleeper username and tap Import All My Leagues. Not on Sleeper? Tap Create Manual instead.",
@@ -106,8 +107,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
                 hasLeagues ? "Upload a .csv or .xlsx of rest-of-season rankings, or tap Auto-Fetch ROS Rankings to pull market values." : null,
                 activeTabId);
             renderSetupStep('setupStepWeekly', 'weekly', hasWeekly,
-                weeklyNotNeeded ? `Weekly rankings${forLeague}: not needed for Best Ball` : `Weekly rankings${forLeague} (needed for the Lineup tab)`,
-                hasLeagues ? "Upload this week's rankings as a .csv or .xlsx. Re-upload each week." : null,
+                weeklyNotNeeded ? `Weekly rankings${forLeague}: not needed for Best Ball` : `Weekly rankings${forLeague} (optional)`,
+                hasLeagues ? "Upload this week's as a .csv or .xlsx, each week. Without them, the Lineup tab uses your ROS rankings." : null,
                 activeTabId);
         }
 
@@ -140,7 +141,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
 
         // Weekly Rankings Pulse
         const weeklyCard = document.getElementById('weeklyRankingsCard');
-        if (weeklyCard) weeklyCard.classList.toggle('pulse-border', hasLeagues && !hasWeekly);
+        if (weeklyCard) weeklyCard.classList.toggle('pulse-border', hasLeagues && !hasRos && !hasWeekly);
 
         // Navigation Element Pulses (Only Logo, and only when NOT on Dashboard tab)
         const setupNav = document.querySelector('.logo-container');

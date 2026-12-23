@@ -278,6 +278,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **You're told when your browser's storage is full.** If a change to your leagues, lineups or rankings doesn't fit, a
   message says it wasn't saved and what to delete to make room. A rankings upload that doesn't fit leaves your old
   rankings as they were. Before, only Sync All said anything.
+- **Your first league leaves you on the next step.** After adding it, the Dashboard jumped to the bottom of the page. Now it goes
+  to the top, where Setup Progress shows what to do next.
+- **Setup Progress no longer says the Lineup tab needs Weekly rankings.** They're optional: without them, it uses your ROS
+  rankings. The list now counts only the two steps you need, and goes away once they're done.
 - **Manual leagues show projections.** The players you type in are matched to Sleeper by name, so each one now has his
   projected points on the Lineup tab instead of a dash, and his real points once his game is final. His team and position
   come from Sleeper too, so a trade doesn't leave him on his old team.
