@@ -122,6 +122,8 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
 
     page.on('pageerror', (err) => errors.push(`uncaught: ${err.message}`));
     page.on('console', (msg) => {
+        // WebKit's note that a Report-Only policy has nowhere to report to; it's about the header, not the page (W7).
+        if (/was delivered in report-only mode, but does not specify a 'report-to'/.test(msg.text())) return;
         // Blocked external requests log "Failed to load resource"; local failures are caught
         // by the response listener below instead, with the URL attached.
         // A broken content rule (_headers, improvements W12) is only an info message while the rules are on trial.
