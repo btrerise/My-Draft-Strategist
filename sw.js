@@ -34,7 +34,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md and the apps' footer versions.
-const CACHE_NAME = 'draft-strategist-v2.10.103';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v2.10.104';  // Update this version on EVERY deploy - see note above
 // While you're here: if this deploy includes a change users will notice, also bump the
 // visible version label for whichever app it touched - "Draft Strategist vX.X" in /index.html
 // and/or "My Lineup Strategist vX.X" in /lineup/index.html (look for the APP VERSION comment
@@ -126,6 +126,8 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/sheet.js',   // M11: the shared side / bottom sheet (the badge legend opens in it), both apps
     '/js/shared/ui/notify.js',  // N2: notifications through the service worker, toast and title-flash fallbacks
     '/js/shared/support/askRules.js', // K4: when the sites may ask for a tip (pure rules)
+    '/js/shared/ui/easterEggs.js',   // E1: the hidden surprises, both apps
+    '/js/shared/ui/easterEggArt.js', // E1: their drawings
     '/js/shared/ui/share.js',   // K2: "Share this site" (Web Share, else copy the link), all three pages
     '/js/shared/storage/keys.js',
     '/js/shared/storage/keyMigration.js', // 6B: old -> new key names, on load and in Restore

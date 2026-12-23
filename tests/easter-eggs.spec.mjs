@@ -1,0 +1,237 @@
+// The easter eggs (improvements E1, js/shared/ui/easterEggs.js): each trigger shows its surprise once, a near miss doesn't,
+// and none shows during Live Sync, around your starters' games, over a dialog or while you type. Their rules (counting,
+// the phrase, the wording) are unit-tested in tests/unit/easterEggs.test.mjs.
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { openApp, expectClean, showTab, seedMls, confirmMdsPreview, routeScoreboard, RANKINGS_CSV, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+
+const APPS = [{ name: 'Draft Strategist', path: '/' }, { name: 'Lineup Strategist', path: '/lineup/' }];
+const SAYS = 'You found the octopus. Eight taps, eight arms.';
+const toast = (page) => page.locator('.mds-toast.show');
+const ball = (page) => page.locator('.egg-throw');
+const coach = (page) => page.locator('.egg-coach');
+const tap = async (loc, n) => { for (let i = 0; i < n; i++) await loc.click(); };
+// Counts every ball ever thrown: one flies for two seconds, which a slow machine could miss.
+const countThrows = (page) => page.evaluate(() => {
+    window.__throws = 0;
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList?.contains('egg-throw')) window.__throws++; })))
+        .observe(document.body, { childList: true });
+});
+const throws = (page) => page.evaluate(() => window.__throws);
+
+for (const app of APPS) {
+    test.describe(app.name, () => {
+        test('8 taps on "About this project": the octopus, once, until you leave the Guide', async ({ page }) => {
+            const state = await openApp(page, app.path);
+            await showTab(page, 'guide');
+            const heading = page.locator('#aboutProjectTitle');
+            await tap(heading, 7);
+            await expect(coach(page)).toHaveCount(0);
+            await tap(heading, 1);
+            await expect(coach(page).locator('[role="status"]')).toHaveText(SAYS);
+            await expect(coach(page).locator('svg')).toBeInViewport();
+            await tap(heading, 8);
+            await expect(coach(page)).toHaveCount(1);
+            // It covers nothing: Share is still the thing under the pointer.
+            await page.locator('.about-project .share-btn').click({ trial: true });
+            await showTab(page, 'setup');
+            await expect(coach(page)).toHaveCount(0);
+            await expectClean(page, state);
+        });
+
+        test('once you have won a league, the octopus wears a crown', async ({ page }) => {
+            await openApp(page, app.path);
+            const shown = async () => { await showTab(page, 'guide'); await tap(page.locator('#aboutProjectTitle'), 8); return coach(page).locator('svg').innerHTML(); };
+            const plain = await shown();
+            await showTab(page, 'setup');
+            await page.evaluate(() => localStorage.setItem('mls_titles', '["123"]'));
+            await page.waitForTimeout(2100); // a new run of taps
+            const crowned = await shown();
+            expect(crowned).not.toBe(plain);
+            // Saved data that can't be read: the coach, no error.
+            await showTab(page, 'setup');
+            await page.evaluate(() => localStorage.setItem('mls_titles', '{oops'));
+            await page.waitForTimeout(2100);
+            expect(await shown()).toBe(plain);
+        });
+
+        test('the version line: a message at 8 taps, purple and gold at 18', async ({ page }) => {
+            const state = await openApp(page, app.path);
+            const version = page.locator('#setupTab [data-action="tapVersion"]');
+            await tap(version, 7);
+            await expect(toast(page)).toHaveCount(0);
+            await tap(version, 1);
+            await expect(toast(page)).toContainText('You’ve unlocked… nothing. Everything was already unlocked.');
+            await expect(toast(page)).not.toHaveClass(/toast-eighteen/);
+            await tap(version, 10);
+            await expect(toast(page)).toContainText('18. Best route-runner in football.');
+            await expect(toast(page)).toHaveClass(/toast-eighteen/);
+            // The next toast looks as usual.
+            await page.evaluate(() => window.showToast('Saved'));
+            await expect(toast(page)).toContainText('Saved');
+            await expect(toast(page)).not.toHaveClass(/toast-eighteen/);
+            await expectClean(page, state);
+        });
+
+        test('"hut hut hike" throws one football, and typing it does nothing else', async ({ page }) => {
+            const state = await openApp(page, app.path);
+            await countThrows(page);
+            await page.evaluate(() => scrollTo(0, 0));
+            await page.keyboard.type('hut hike');
+            expect(await throws(page)).toBe(0);
+            await page.keyboard.type('hut hut hike');
+            await expect(ball(page)).toHaveCount(1);
+            expect(await throws(page)).toBe(1);
+            expect(await page.evaluate(() => [scrollY, getComputedStyle(document.querySelector('.egg-throw')).pointerEvents])).toEqual([0, 'none']);
+            await expect(ball(page)).toHaveCount(0, { timeout: 6000 });
+            await expectClean(page, state);
+        });
+
+        test('three quick taps on the logo throw it too; two, or slow ones, do not', async ({ page }) => {
+            await openApp(page, app.path);
+            await countThrows(page);
+            const logo = page.locator('.hero-logo');
+            await tap(logo, 2);
+            await page.waitForTimeout(800);
+            await tap(logo, 2);
+            expect(await throws(page)).toBe(0);
+            await page.waitForTimeout(800);
+            // In one go, so a slow machine can't space them out.
+            await logo.evaluate(el => { for (let i = 0; i < 3; i++) el.click(); });
+            await expect.poll(() => throws(page)).toBe(1);
+        });
+
+        test('with Reduce Motion the octopus is just there and the ball fades in place', async ({ page }) => {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await openApp(page, app.path);
+            await page.keyboard.type('hut hut hike');
+            expect(await ball(page).locator('.egg-ball').evaluate(el => getComputedStyle(el).animationName)).toBe('egg-fade');
+            await expect(ball(page)).toHaveCount(0, { timeout: 6000 });
+            await showTab(page, 'guide');
+            await tap(page.locator('#aboutProjectTitle'), 8);
+            expect(await coach(page).locator('svg, .egg-wave').evaluateAll(els => els.map(el => getComputedStyle(el).animationName))).toEqual(['none', 'none']);
+        });
+
+        test('not in a text field, and not under a dialog', async ({ page }) => {
+            await openApp(page, app.path);
+            await countThrows(page);
+            const field = page.locator(app.path === '/' ? '#csvPasteArea' : '#sleeperUsername');
+            await field.click();
+            await page.keyboard.type('hut hut hike');
+            await expect(field).toHaveValue('hut hut hike');
+            await field.blur();
+            await page.evaluate(() => {
+                const d = document.createElement('div');
+                d.id = 'fakeDialog'; d.setAttribute('aria-modal', 'true'); d.textContent = 'A dialog';
+                document.body.append(d);
+            });
+            await page.keyboard.type('hut hut hike');
+            expect(await throws(page)).toBe(0);
+            await page.evaluate(() => document.getElementById('fakeDialog').remove());
+            await page.keyboard.type('hut hut hike');
+            expect(await throws(page)).toBe(1);
+        });
+    });
+}
+
+test('Draft Strategist: the T in "hut" does not filter tight ends, a T on its own still does; quiet during Live Sync', async ({ page }) => {
+    await openApp(page, '/');
+    await countThrows(page);
+    await page.fill('#csvPasteArea', RANKINGS_CSV);
+    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await confirmMdsPreview(page);
+    await showTab(page, 'tracker');
+    const te = page.locator('[data-action="setPosFilter"][data-pos="TE"]');
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.type('hut hut hike');
+    expect(await throws(page)).toBe(1);
+    await expect(te).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('t');
+    await expect(te).toHaveAttribute('aria-pressed', 'true');
+    await expect(ball(page)).toHaveCount(0, { timeout: 6000 });
+    await page.evaluate(async () => { (await import('/js/mds/state.js')).State.autoSyncTimer = 1; });
+    await page.keyboard.type('hut hut hike');
+    expect(await throws(page)).toBe(1);
+});
+
+test('the Draft Recap names a kicker taken in round 1; without one it has no such line', async ({ page }) => {
+    const [head, ...rows] = RANKINGS_CSV.trim().split('\n');
+    const draft = async (csv, count) => {
+        await page.fill('#csvPasteArea', csv);
+        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await confirmMdsPreview(page);
+        await showTab(page, 'tracker');
+        for (let i = 0; i < count; i++) await page.locator('#trackerTab .btn-mine').first().click();
+        await showTab(page, 'team');
+        await expect(page.locator('#draftRecapCard')).toBeVisible();
+    };
+    const state = await openApp(page, '/');
+    const kicker = rows.find(r => /,"?WR/.test(r)).replace(/,"?WR\d*"?/, ',K').replace(/^([^,]*),[^,]*/, '$1,Brandon Aubrey');
+    await draft([head, kicker, ...rows].join('\n'), 15);
+    await expect(page.locator('.recap-bold-pick')).toHaveText('A kicker in round 1. Bold strategy. We respect it, but don’t recommend it.');
+    await expectClean(page, state);
+});
+
+// Week 2's Sunday with every game over. gap: Fixture League's margin (you score 118).
+const SUNDAY = new Date('2026-09-20T23:30:00Z');
+const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
+const GAMES = [['BUF', 'BAL'], ['CIN', 'DAL'], ['LV', 'ATL'], ['DET', 'NYG'], ['HOU', 'PHI'], ['KC', 'DEN'], ['MIN', 'CHI']];
+async function scoreboardDay(page, { gap, minnesota = 'post' }) {
+    await page.clock.setFixedTime(SUNDAY);
+    const state = await openApp(page, '/lineup/');
+    await page.clock.setFixedTime(SUNDAY);
+    await routeScoreboard(page, r => r.fulfill({ json: { events: GAMES.map(([a, b]) => ({
+        date: a === 'MIN' && minnesota !== 'post' ? '2026-09-21T00:20:00Z' : '2026-09-20T17:00:00Z', status: { type: { state: a === 'MIN' ? minnesota : 'post' } },
+        competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }],
+    })) } }));
+    await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), r => {
+        const m = JSON.parse(fixture('league-matchups-final.json'));
+        m[1].points = m[0].points - gap;
+        return r.fulfill({ json: m });
+    });
+    await seedMls(page);
+    await showTab(page, 'scoreboard');
+    return state;
+}
+const tile = (page) => page.locator('#thisWeekCard .mls-week-tile').first();
+for (const [gap, line] of [[0.3, 'Won by 0.3. Whew.'], [-0.4, 'Lost by 0.4. That one stings.'], [8, null]]) {
+    test(`the Scoreboard, a final matchup with a margin of ${gap}: ${line || 'no line'}`, async ({ page }) => {
+        const state = await scoreboardDay(page, { gap });
+        await expect(page.locator('#thisWeekCard .mls-week-status').first()).toHaveText('Final');
+        await expect(tile(page)).toContainText('Rival Team');
+        if (line) await expect(tile(page).locator('.egg-line')).toHaveText(line);
+        else await expect(tile(page).locator('.egg-line')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+}
+test('while a starter still has to play: no close-call line, and no surprises', async ({ page }) => {
+    await scoreboardDay(page, { gap: 0.3, minnesota: 'pre' });
+    await expect(page.locator('#thisWeekCard .mls-week-status').first()).toHaveText('Provisional');
+    await expect(tile(page)).toContainText('Rival Team');
+    await expect(page.locator('.egg-line')).toHaveCount(0);
+    await countThrows(page);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.type('hut hut hike');
+    expect(await throws(page)).toBe(0);
+});
+
+test('winning a league\'s final is saved for the octopus; reaching it is not', async ({ page }) => {
+    let winner = null;
+    const beforeGoto = async (p) => {
+        await p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), r => {
+            const l = JSON.parse(fixture('league.json'));
+            l.settings = { ...l.settings, playoff_week_start: 2, playoff_round_type: 0 };
+            return r.fulfill({ json: l });
+        });
+        await p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/winners_bracket$`), r => r.fulfill({ json: [{ r: 1, m: 1, p: 1, t1: 1, t2: 2, w: winner, l: winner ? 3 - winner : null }] }));
+        await p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/losers_bracket$`), r => r.fulfill({ json: [] }));
+    };
+    await openApp(page, '/lineup/', { beforeGoto });
+    const titles = () => page.evaluate(() => localStorage.getItem('mls_titles'));
+    const bracket = () => page.waitForResponse(/winners_bracket$/);
+    await Promise.all([bracket(), seedMls(page)]);
+    expect(await titles()).toBeNull();
+    winner = 1;
+    await Promise.all([bracket(), page.reload()]);
+    await expect.poll(titles).toBe(JSON.stringify([FIXTURE_LEAGUE_ID]));
+});

@@ -37,6 +37,10 @@ export const showToast = function(message, options = {}) {
   const messageEl = toast.querySelector('.toast-message');
 
   toast.classList.toggle('toast-error', isError);
+  // options.className: a look for this toast only (improvements E1); the next toast drops it.
+  if (toast.toastClass) toast.classList.remove(toast.toastClass);
+  toast.toastClass = options.className || '';
+  if (toast.toastClass) toast.classList.add(toast.toastClass);
   messageEl.setAttribute('aria-live', isError ? 'assertive' : 'polite');
 
   // The message is plain text, never HTML. Toasts regularly carry names from outside the app:

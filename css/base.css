@@ -3302,3 +3302,69 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 @media (max-width: 599.98px) and (prefers-reduced-motion: reduce) {
     .has-nav-bar .settings-card.pulse-border { box-shadow: 0 0 8px rgba(16, 185, 129, 0.5); }
 }
+
+/* --- EASTER EGGS (improvements E1; js/shared/ui/easterEggs.js) ---
+   Decoration only: nothing here takes a tap, and nothing shows until someone finds it. The three places tapped many
+   times in a row don't select their text or zoom the page. */
+[data-action="tapVersion"], [data-action="tapAbout"], .setup-hero .hero-logo { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.egg-line { color: var(--text-muted); font-style: italic; }
+
+.mds-toast.toast-eighteen { background-color: #4f2683; border-color: #ffc62f; color: #ffc62f; }
+.mds-toast.toast-eighteen .toast-dismiss-btn { color: #ffc62f; }
+
+/* The coach, at the foot of "About this project": cut off by the note's bottom edge, which it rises from. */
+.egg-coach {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.75rem 0 -1rem;
+    overflow: hidden;
+    pointer-events: none;
+    scroll-margin-bottom: 6rem;
+}
+.about-project .egg-coach-says {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    background: var(--surface-inset);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text-main);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+/* Phones: a sentence a line, or it breaks mid-sentence. */
+@media (max-width: 599.98px) { .egg-coach-says span { display: block; } }
+.egg-octopus { flex: none; width: 150px; height: auto; display: block; }
+.egg-wave { transform-origin: 128px 116px; }
+
+/* The ball: across the screen in an arc, nose along its path, laces turning. */
+.egg-throw { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 3000; }
+.egg-ball { position: absolute; left: 0; top: 0; width: 96px; opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .egg-octopus { animation: egg-rise var(--motion-spatial-slow-ms) var(--motion-spatial-slow) both; }
+    .egg-wave { animation: egg-wave calc(var(--motion-spatial-slow-ms) * 3) linear var(--motion-spatial-slow-ms) 2; }
+    .egg-ball { animation: egg-arc calc(var(--motion-spatial-slow-ms) * 3) linear; }
+    .egg-laces { animation: egg-spiral var(--motion-effects-slow-ms) linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .egg-ball { left: calc(50% - 48px); top: 45%; animation: egg-fade calc(var(--motion-spatial-slow-ms) * 3) linear; }
+}
+@keyframes egg-rise { from { transform: translateY(100%); } }
+@keyframes egg-wave { 0%, 100% { transform: rotate(0); } 12%, 45%, 78% { transform: rotate(-11deg); } 28%, 62%, 92% { transform: rotate(5deg); } }
+@keyframes egg-spiral { from { transform: translateY(-20px); } to { transform: translateY(20px); } }
+@keyframes egg-arc {
+    0% { opacity: 1; transform: translate(-110px, 70vh) rotate(-32deg); }
+    10% { transform: translate(6vw, 56vh) rotate(-28deg); }
+    20% { transform: translate(17vw, 45vh) rotate(-22deg); }
+    30% { transform: translate(28vw, 37vh) rotate(-15deg); }
+    40% { transform: translate(39vw, 32vh) rotate(-8deg); }
+    50% { transform: translate(50vw, 30vh) rotate(0); }
+    60% { transform: translate(61vw, 32vh) rotate(8deg); }
+    70% { transform: translate(72vw, 37vh) rotate(15deg); }
+    80% { transform: translate(83vw, 45vh) rotate(22deg); }
+    90% { transform: translate(94vw, 56vh) rotate(28deg); }
+    100% { opacity: 1; transform: translate(105vw, 70vh) rotate(32deg); }
+}
+@keyframes egg-fade { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } }

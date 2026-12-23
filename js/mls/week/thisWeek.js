@@ -25,6 +25,7 @@
 // They go into State.lineupActualPoints, the Lineup tab's per-league, per-week cache (lineup/gameInfo.js), widened to
 // hold the whole response, so each fetch serves both. Team names, the league-median flag and guillotine come from
 // the league (saved at sync since S21); a league synced before then reads them from Sleeper once per visit.
+import { closeCallLine } from '../../shared/ui/easterEggs.js';
 import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -942,13 +943,13 @@ function summaryText(m) {
 //     [W] +18.1 · Median: W (4th of 12)                 >
 // The name always starts at the tile's edge: the W/L sits with the margin at the foot (the edge's color says it too)
 // and the "$" after the name (owner, round 9: badges in front of the names made the tiles look uneven).
-function tileHTML(r, started, ctx) {
+function tileHTML(r, started, ctx, final) {
     const l = r.league, res = r.res;
     // The foot's two lines (round 12: one wrapping line left a "·" dangling at the end of it): the result and how it
     // stands now (chip, margin, then the win chance or who's left), and under it the league's context (the median,
     // a guillotine place).
     const status = [], context = [];
-    let tone = 'pre', chip = '', youPts = '', oppLabel, oppPts = '', margin = null;
+    let closeCall = '', tone = 'pre', chip = '', youPts = '', oppLabel, oppPts = '', margin = null;
     if (res.kind === 'guillotine') {
         const g = res.place;
         tone = 'guillotine';
@@ -971,6 +972,8 @@ function tileHTML(r, started, ctx) {
             tone = res.result === 'W' ? 'win' : (res.result === 'L' ? 'loss' : 'tie');
             chip = weekResultMarkup(res.result);
             youPts = fmt(res.me.points); oppPts = fmt(res.them.points); margin = res.margin;
+            // Final and within a point: a line of its own (an easter egg, improvements E1).
+            if (final) closeCall = closeCallLine(margin);
             // A matchup still in play: its win chance beside the margin (owner, round 12, with the shorter list).
             const chance = res.status === 'swing' ? chanceOf(ctx, l.leagueId) : null;
             if (chance != null) status.push(`<span class="mls-week-tile-chance ${chanceTone(chance)}">${pctText(chance)} to win</span>`);
@@ -980,7 +983,8 @@ function tileHTML(r, started, ctx) {
     const lead = [chip, marginHTML].filter(Boolean).join(' ');
     const sep = '<span class="mls-week-tile-sep"> · </span>';
     const line = (items) => items.length ? `<span class="mls-week-tile-line">${items.join(sep)}</span>` : '';
-    const foot = line([lead, ...status].filter(Boolean)) + line(context);
+    const foot = line([lead, ...status].filter(Boolean)) + line(context)
+        + (closeCall ? `<span class="mls-week-tile-line egg-line">${closeCall}</span>` : '');
     const inner = `<span class="mls-week-tile-top"><span class="mls-week-name">${leagueName(l)}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}${autoSubChip(res)}</span>
             <span class="mls-week-tile-pts is-you">${youPts}</span>
             <span class="mls-week-tile-who">${oppLabel}${res.po ? ' ' + playoffChipMarkup(res.po.kind, playoffLabel(res.po)) : ''}</span><span class="mls-week-tile-pts">${oppPts}</span>
@@ -1257,7 +1261,7 @@ function renderScoreboard(m) {
     // A playoff week (S62): the consolation and place games in a group of their own under the rest.
     const cons = new Set(m.consolation || []), places = new Set(m.place || []);
     const main = listed.filter(r => !cons.has(r) && !places.has(r)), below = listed.filter(r => cons.has(r)), placeRows = listed.filter(r => places.has(r));
-    const tilesHTML = (list) => tileOrder(list, started, final, ctx).map(r => tileHTML(r, started, ctx)).join('');
+    const tilesHTML = (list) => tileOrder(list, started, final, ctx).map(r => tileHTML(r, started, ctx, final)).join('');
     if (main.length || manualTiles) {
         const anyTitle = main.some(r => isTitleGame(r.res.po));
         const heading = anyTitle && main.every(r => isTitleGame(r.res.po)) && !manualTiles ? (!started || final ? 'Playoffs' : 'Playoffs, closest first')

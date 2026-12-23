@@ -168,6 +168,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
 - F53 | LOG.md | F53 — The player-photo test that failed now and then
 - W12 | LOG.md | W12 — Content rules for the site (a CSP), trial mode
+- E1 | LOG.md | E1 — Easter eggs: the octopus, the version taps, "hut hut hike", and two football moments
 
 ## F23 — The flash when tapping things on phones
 
@@ -3171,3 +3172,28 @@ requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one w
 then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
 changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers. `medium-windows.spec.mjs`
 runs a string in the page (`new Function`), which enforcing blocks: pass it to `page.evaluate`, as `mls-stat-lines.spec.mjs` now does.
+
+---
+
+## E1 — Easter eggs: the octopus, the version taps, "hut hut hike", and two football moments
+
+**What changed.** `js/shared/ui/easterEggs.js` (rules as pure functions, then the page's side) and `easterEggArt.js` (our own
+inline SVG); styles at the end of `css/base.css`; `CACHE_NAME` v2.10.104. The CHANGELOG says only "A few hidden surprises."
+
+| Egg | How | Benton's pick |
+|---|---|---|
+| Octopus, both Guides | 8 taps on "About this project"; leaves with the tab | from another tool's mock-ups: D (coach) for everyone, G (champion) once you've won a league |
+| Version line, both Dashboards | 8 taps, then 18 | words as drafted |
+| Football | typing "hut hut hike", or 3 quick taps on the Dashboard logo | that code only (no "jjettas", no arrows) |
+| Kicker or defense in rounds 1–3 | a line in the Draft Recap (so also in its exported image) | the recap, not a toast; "We respect it, but don't recommend it." |
+| Won or lost by a point or less | a line on the Scoreboard's tile, once the week is Final (past weeks too) | words as drafted |
+
+**Choices**
+- Quiet during Live Sync, under a dialog, in a text field, and in Lineup Strategist from 3 hours before a starter's kickoff
+  until his game ends (`startersPlaying`, the Ko-fi ask's window).
+- The phrase's keys are caught before the apps' shortcuts, or the T in "hut" would filter tight ends in Draft Strategist.
+- After the 8th version tap, 8 seconds to read before going on to 18 (elsewhere 2 seconds starts over).
+- New key `mls_titles` ([leagueId]), written when Sleeper's winners' bracket names you the final's winner
+  (`playoffBrackets.js`), read by both Guides. Sleeper does that hours after the game. Titles from before this card don't count.
+
+**Tests.** `tests/unit/easterEggs.test.mjs`, `tests/easter-eggs.spec.mjs`. No screenshot changes expected.

@@ -15,6 +15,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A few hidden surprises.**
 - **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
   everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
 - **Drafting a team you co-manage works with Sleeper sync.** Its picks now show as yours, whichever manager made them.
@@ -272,6 +273,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A few hidden surprises.**
 - **The Dashboard names your next playoff round without waiting for Sleeper's bracket.** Once the app moves to the new
   week, a league you just won shows Semifinal or Final, and one you lost shows its place game or Season over. Before, there
   was no tag until Sleeper updated its bracket, hours later. Leagues you can still win come first; the ones where you missed
