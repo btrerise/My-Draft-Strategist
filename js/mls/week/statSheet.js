@@ -1,11 +1,10 @@
 // A player's stats on his card (improvements S57, moved into the card by U3a; js/mls/playerCard.js): his points this week with
-// the box score by part, then his last three games played, each with its line and points. Points are the league's own:
-// this week's from the matchup the Scoreboard and the Lineup tab load, an earlier week's from that week's matchups (small),
-// else worked out from the stats in the league's scoring (../scoring.js). This week's stats come from the Scoreboard's week stats
-// (week/thisWeek.js), so the card says when they were loaded and has its own Refresh (the Scoreboard's, never a timer; not
-// once his game is final). The earlier weeks are Sleeper's same per-week endpoint, a finished week kept in IndexedDB for
-// good (getPastWeekStats), loaded newest first as the card opens and stopping at three. A week that doesn't load leaves its
-// games out: no toast, no error. A bye week or one he didn't play is skipped.
+// the box score by part, then his season (U3b): the last weeks as bars, his totals and every game's line. This week's points
+// are the league's own, from the matchup the Scoreboard and the Lineup tab load, else worked out from the stats in the
+// league's scoring (../scoring.js), as every earlier week's are, whoever's roster he was on. This week's stats come from the
+// Scoreboard's week stats (week/thisWeek.js), so the card says when they were loaded and has its own Refresh (the
+// Scoreboard's, never a timer; not once his game is final). His season is one small request for him alone
+// (getPlayerSeason), kept until a newer week has finished. One that doesn't load says so in its place: no toast, no error.
 import { escapeHtml } from '../../shared/html.js';
 import { getPlayerSeason } from '../../shared/api/sleeperStats.js';
 import { getByeWeek } from '../../shared/data/byes.js';
@@ -126,14 +125,21 @@ function redrawAutoSub(body, p) {
 
 const BAR_WEEKS = 8;
 const PRESET_NAMES = { pts_ppr: 'PPR', pts_half_ppr: 'half PPR', pts_std: 'standard' };
+// " · WR3 in half PPR": Sleeper's own season rank in the preset nearest the league's scoring, since a rank in the league's
+// own would need every player's season. Catches don't change a kicker's or a defense's.
+function seasonRank(total, pos, preset) {
+    const rank = total && total[preset.replace('pts', 'pos_rank')];
+    if (!(rank > 0 && rank < 999)) return '';
+    return pos === 'DEF' || pos === 'K' ? ` · ${pos === 'DEF' ? 'D/ST' : 'K'}${rank}` : ` · ${escapeHtml(pos)}${rank} in ${PRESET_NAMES[preset]}`;
+}
 // The last finished week of the season: none in the preseason (Sleeper counts its weeks too), all of them once it's over.
 function finishedWeeks() {
     if (State.currentNflWeek == null || State.currentSeasonType === 'pre') return 0;
     return State.currentSeasonType === 'post' ? 18 : Math.min(18, State.currentNflWeek - 1);
 }
 
-// The stats on a player's card: this week, the earlier games and the Auto-sub part, as three pieces of HTML, and start(),
-// which loads the earlier games and wires Refresh and the auto-sub once the card is open. start returns wireAutoSub's
+// The stats on a player's card: this week, his season and the Auto-sub part, as three pieces of HTML, and start(),
+// which loads his season and wires Refresh and the auto-sub once the card is open. start returns wireAutoSub's
 // function for when it has closed. league: the one whose points count. matchup: HTML for the line under his opponent before
 // his game, or ''.
 export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
@@ -192,8 +198,7 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
             const log = seasonLog(got.weeks, { through, season, team: p.team, score: (row) => leaguePoints(row, league || HALF_PPR) });
             const played = log.filter(w => w.kind === 'played').length;
             const bars = seasonBarsHTML(log, { count: BAR_WEEKS, average: seasonAverage(log) });
-            const rank = got.total && got.total[`pos_${presetKey(league || HALF_PPR).replace('pts', 'rank')}`];
-            const place = rank > 0 && rank < 999 ? ` · ${p.pos === 'DEF' ? 'D/ST' : escapeHtml(p.pos)}${rank}${p.pos === 'DEF' || p.pos === 'K' ? '' : ` in ${PRESET_NAMES[presetKey(league || HALF_PPR)]}`}` : '';
+            const place = seasonRank(got.total, p.pos, presetKey(league || HALF_PPR));
             seasonHTML = !played ? '' : (bars && cardHeadingHTML('Last games', "Points in this league's scoring") + bars)
                 + cardHeadingHTML('Season', `${played} game${played === 1 ? '' : 's'}${place}`) + cardTilesHTML(seasonTiles(log, p.pos))
                 + cardFoldHTML('allgames', 'All games', `${played} played`, seasonGamesHTML(log, (row) => parts(formatStatLine(row, p.pos)).filter(Boolean)));

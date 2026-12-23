@@ -276,6 +276,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A player's card shows his season.** His points in the last eight weeks as bars with his average, his season totals
+  and position rank, and All games with every game's line. Points are in your league's scoring every week, even from
+  before he was on your team. The list of his last three games is gone, since All games has them.
 - **You're told when your browser's storage is full.** If a change to your leagues, lineups or rankings doesn't fit, a
   message says it wasn't saved and what to delete to make room. A rankings upload that doesn't fit leaves your old
   rankings as they were. Before, only Sync All said anything.
