@@ -104,8 +104,8 @@ export const showConfirm = function(message, options = {}) {
         function settle(result) {
             if (!confirmDialogOpen) return;
             confirmDialogOpen = false;
-            stopLayout();
             overlay.style.display = 'none';
+            stopLayout();
             cancelBtn.removeEventListener('click', onCancel);
             okBtn.removeEventListener('click', onOk);
             overlay.removeEventListener('mousedown', onBackdrop);

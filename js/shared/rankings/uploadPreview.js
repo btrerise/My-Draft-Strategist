@@ -44,8 +44,8 @@ export function createPreviewShell(getOverlay, { onEscape } = {}) {
         },
         close() {
             const overlay = getOverlay();
-            if (stopLayout) { stopLayout(); stopLayout = null; }
             if (overlay) overlay.style.display = 'none';
+            if (stopLayout) { stopLayout(); stopLayout = null; }
             if (focusTrap) { focusTrap.deactivate(); focusTrap = null; }
         }
     };

@@ -100,8 +100,8 @@ export const showPrompt = function(label, options = {}) {
         function settle(result) {
             if (!promptDialogOpen) return;
             promptDialogOpen = false;
-            stopLayout();
             overlay.style.display = 'none';
+            stopLayout();
             form.removeEventListener('submit', onSubmit);
             inputEl.removeEventListener('input', onInput);
             cancelBtn.removeEventListener('click', onCancel);

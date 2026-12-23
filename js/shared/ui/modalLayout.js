@@ -12,8 +12,7 @@
 //     what an on-screen keyboard does on phones (iOS Safari and Chrome on Android shrink only the "visual viewport").
 //     The card then sizes to that band (max-height: 100% of the overlay), so the field and the buttons stay above
 //     the keyboard. With nothing covering the window, the overlay keeps its CSS size.
-// It returns a function that stops all of it; call it when the dialog closes, before hiding it: it also takes the middle
-// back to the top, since Safari puts a hidden one's place back when it's shown again (improvements W7).
+// It returns a function that stops all of it; call it when the dialog closes.
 const BODY = '.preview-body, .mds-modal-body';
 const ACTIONS = '.preview-actions, .mds-modal-actions';
 
@@ -46,7 +45,6 @@ export function watchModal(overlay) {
         stops.push(() => {
             actions.classList.remove('is-scrolled-under');
             body.parentElement.classList.remove('is-scrolled-down');
-            body.scrollTop = 0;
         });
     }
 
