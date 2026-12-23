@@ -3414,9 +3414,9 @@ start from a Lineup row; another team's: Trade for him; available: Check him on 
 
 **Tests.** `tests/player-card.spec.mjs`; the stat sheet's and details' specs moved to the card.
 
-**Re-taken screenshots** (main against this branch in one container): the Guide (new wording) `mls-league-guide-part1`, `2`, `3` on
-desktop and `part2` to `5` on phone; `mls-league-lineup` and `mls-league-roster` on both, where the bye after a name moves by
-less than a pixel (his name is its own element now).
+**Re-taken screenshots** (8, by CI): the Guide (new wording) `mls-league-guide-part2`, `3` on desktop and `part2` to `5` on
+phone; `mls-league-lineup` and `mls-league-roster` on phone, where the bye after a name moves by less than a pixel (his name is
+its own element now).
 
 **/code-review:** six findings, all fixed: a name in another league's matchup or recap line opened the card on the active league;
 a card opened while Sleeper's player file downloaded kept missing stats; market values not known to be FantasyCalc's (no format kept with
