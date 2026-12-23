@@ -93,6 +93,20 @@ test.describe('Sleeper draft hand-off', () => {
         await expectClean(page, state);
     });
 
+    test('the added league\'s card scrolls to just under the header, below a long list', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await page.evaluate(() => localStorage.setItem('mls_leagues', JSON.stringify(Array.from({ length: 15 }, (_, i) => (
+            { leagueId: `manual_${i}`, name: `Other ${i}`, username: 'Manual', reqs: { QB: 1 }, roster: [], globalRosterMap: {}, rosRankings: [], weeklyRankings: [] })))));
+        await arriveWith(page);
+        const button = await page.locator('#handoffBannerBtn').boundingBox();
+        if (page.viewportSize().width < 600) expect(button.height).toBeGreaterThanOrEqual(44);
+        await banner(page).getByRole('button', { name: 'Add League' }).click();
+        await expect(toast(page, 'Added "Fixture League" from Sleeper')).toBeVisible();
+        const card = page.locator(`.mls-lc-card[data-league-id="${FIXTURE_LEAGUE_ID}"]`);
+        await expect.poll(() => card.evaluate(el => Math.abs(el.getBoundingClientRect().top - document.querySelector('.header').getBoundingClientRect().bottom - 8))).toBeLessThan(3);
+        await expectClean(page, state);
+    });
+
     test('a league that moved to its renewed season is the one opened', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);

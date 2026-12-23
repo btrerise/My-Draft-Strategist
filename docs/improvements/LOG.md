@@ -3353,6 +3353,8 @@ Without a `leagueId`, the old import is unchanged. No new storage key. The banne
 
 **Benton's decisions** (2026-12-23, all as suggested): open and sync a league that's already here; leave older `handoff_`
 leagues alone (his backups have none); add the real league even when the draft isn't finished.
+From the user pass, both fixes: the league's card scrolls to the top of the screen afterwards (`revealActiveLeagueCard`'s `toTop`,
+clear of the toast), and the phone button is 44px tall.
 
 **Tests.** `tests/mls-sleeper-handoff.spec.mjs`. Also run against the live API with two of his 2026 drafts.
 

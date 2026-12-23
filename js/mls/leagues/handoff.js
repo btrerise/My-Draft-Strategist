@@ -2,6 +2,7 @@
 // ROSTER HANDOFF.
 import { addLeagueAndOpen, processSleeperData, switchActiveLeague } from './sync.js';
 import { State } from '../state.js';
+import { refreshThisWeek, revealActiveLeagueCard } from '../main.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { normalizeName } from '../../shared/names.js';
@@ -54,6 +55,18 @@ import { showToast } from '../../shared/ui/toast.js';
         if (banner) banner.style.display = 'flex';
     }
 
+    // Scrolls to the new league's card once the week's line above the cards has loaded (it moves them), or after 1.5
+    // seconds on a slow connection. Not if you've scrolled somewhere yourself by then.
+    async function showLeagueCard() {
+        const nextFrame = () => new Promise(requestAnimationFrame);
+        await nextFrame();
+        const from = window.scrollY;
+        await Promise.race([refreshThisWeek(), new Promise(done => setTimeout(done, 1500))]);
+        await nextFrame();
+        await nextFrame();
+        if (Math.abs(window.scrollY - from) < 100) revealActiveLeagueCard({ smooth: true, toTop: true });
+    }
+
     // Adds the hand-off's Sleeper league, or opens the one already here, and syncs it. The hand-off stays until that
     // works, so a failed sync (which shows its own message) can be tried again from the banner.
     async function addHandoffFromSleeper(payload) {
@@ -74,6 +87,7 @@ import { showToast } from '../../shared/ui/toast.js';
         const league = State.leagues.find(l => l.leagueId === leagueId);
         // Last season's league is here under its old id: the sync noted the renewal and is asking about it instead.
         if (!league) return;
+        showLeagueCard();
         const added = league.roster.filter(p => !before.has(p.id)).length;
         const name = league.name.trim();
         if (!league.roster.length) {
