@@ -2,7 +2,7 @@
 // the shorter page used to end up at its bottom, on the Ko-fi buttons, with the leagues and the next step out of sight. And
 // the checklist said Weekly rankings were "needed for the Lineup tab", which uses the ROS rankings without them.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, callApp, RANKINGS_CSV, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
 
 const WAYS = {
     'Import All My Leagues': async (page) => {
@@ -62,5 +62,48 @@ test('Weekly rankings are optional: the checklist says so, and the lineup uses t
     await WAYS['Sync Sleeper'](page);
     await expect(page.locator('#setupStepWeekly .setup-step-how')).toContainText('the Lineup tab uses your ROS rankings');
     await expect(page.locator('#setupChecklist')).not.toContainText('needed');
+    await expectClean(page, state);
+});
+
+async function upload(page, inputId) {
+    await page.setInputFiles(inputId, { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(RANKINGS_CSV) });
+    await expect(page.locator('#rankingsPreviewOverlay')).toContainText('24 players parsed');
+    await callApp(page, 'confirmRankingsPreview');
+    await expect(page.locator('#rankingsPreviewOverlay')).toBeHidden();
+}
+
+test('Setup Progress counts a league and ROS rankings, and goes away with both', async ({ page }) => {
+    const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+    const title = page.locator('#setupChecklistTitle');
+    await expect(title).toHaveText('Setup Progress · 0 of 2 done');
+    await WAYS['Sync Sleeper'](page);
+    await expect(title).toHaveText('Setup Progress · 1 of 2 done');
+
+    // No rankings at all: the Lineup tab offers both, and outlines its own card.
+    await showTab(page, 'lineup');
+    await expect(page.locator('#setupStepRos')).toBeVisible();
+    await expect(page.locator('#setupStepWeekly')).toBeVisible();
+    await expect(page.locator('#weeklyRankingsCard')).toHaveClass(/pulse-border/);
+
+    await showTab(page, 'roster');
+    await upload(page, '#rosFileInput');
+    for (const tab of ['roster', 'lineup', 'setup']) {
+        await showTab(page, tab);
+        await expect(page.locator('#setupChecklist')).toBeHidden();
+    }
+    await expect(page.locator('#weeklyRankingsCard')).not.toHaveClass(/pulse-border/);
+    await expectClean(page, state);
+});
+
+test('Weekly rankings alone leave the ROS step', async ({ page }) => {
+    const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+    await WAYS['Sync Sleeper'](page);
+    await expect(page.locator('#setupChecklistTitle')).toHaveText('Setup Progress · 1 of 2 done');
+    await showTab(page, 'lineup');
+    await upload(page, '#weeklyFileInput');
+    await expect(page.locator('#setupChecklist')).toBeHidden();
+    await showTab(page, 'setup');
+    await expect(page.locator('#setupChecklistTitle')).toHaveText('Setup Progress · 1 of 2 done');
+    await expect(page.locator('#setupStepRos .setup-step-go')).toBeVisible();
     await expectClean(page, state);
 });

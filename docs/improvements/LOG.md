@@ -3371,10 +3371,10 @@ Two bugs found in U2's walk through a first visit. Benton, 2026-12-23: fix both,
   Create Manual, so the fix is in the fold, not in Import All. Later leagues and page loads don't move the page.
 - `js/mls/init.js`: the checklist's third step reads "Weekly rankings (optional)" and says the Lineup tab uses your ROS rankings
   without them, as `optimizeLineup` does. The Lineup tab's welcome list and the Guide say the same.
+- Benton, 2026-12-23, after the user pass: Setup Progress counts only the league and ROS steps ("1 of 2 done") and goes away once
+  both are done. The Weekly card's outline goes with it. With no rankings at all, the Lineup tab lists both kinds.
 
 **Tests.** `tests/mls-first-league.spec.mjs`: the three ways to add a first league and the wording fail on main.
 
 **Screenshots to re-take** (before the pull request; found by rendering main and the branch side by side): `mls-empty-setup`,
 `mls-league-setup`, `mls-league-lineup` (the wording) and every `mls-league-guide-part*` (one longer line moves the rest), desktop and phone.
-
-**Left over.** Setup Progress still counts the optional step ("2 of 3 done"); asked Benton.
