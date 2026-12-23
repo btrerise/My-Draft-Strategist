@@ -174,6 +174,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
 - X1 | LOG.md | X1 — Research: a Chrome extension
 - L1 | LOG.md | L1 — Research: sign-in and device sync
+- U2 | LOG.md | U2 — Research: onboarding for new users
 - F56 | LOG.md | F56 — A first league leaves the page at the bottom; weekly rankings called needed
 
 ## F23 — The flash when tapping things on phones
@@ -3360,6 +3361,33 @@ browser; after F40, by mid-July) and F55 (ask the browser to keep saved data, an
 
 **/code-review:** two findings, both fixed in the write-up: S69's Replace must clear only the keys it was sent (F39's restore
 clears the whole app's), and it needs a list of per-device keys, which Export Backup includes today.
+
+## U2 — Research: onboarding for new users
+
+From the owner, 2026-11-08. Research only; no app code, no `CACHE_NAME` bump.
+
+**Where.** [`onboarding.md`](onboarding.md): the first visit walked through in both apps, Material 3's answer, three options
+with mock-ups (`onboarding/`, drawn on the real pages with the tests' leagues), libraries, proposed cards.
+
+**Findings**
+- To a first useful result on a phone: Lineup Strategist 5 taps and a username, Draft Strategist 3 taps. In both, the button
+  that matters is over 1,000px down, and Import All My Leagues is the quietest button on its form.
+- Material 3 has no tour, but its persistent rich tooltip may appear on page load to explain something new.
+- Driver.js is MIT, 17 KB; Shepherd.js and Intro.js are AGPL-3.0. A module of our own for single tips is about 2 to 3 KB.
+
+**Recommendation.** A start card that holds the first step itself (U2a Lineup Strategist, U2b Draft Strategist), then a few
+one-time tips (U2c). No tour.
+
+**Bugs seen on main** (Benton, 2026-12-23: fix both now, as their own change, F56)
+- After a first Import All, Add/Sync League folds and the page is left at the bottom, on the Ko-fi buttons.
+- The checklist says "Weekly rankings (needed for the Lineup tab)", but the Lineup tab uses the ROS rankings without them.
+
+**Owner's decision.** 2026-12-23: the start card, then a few tips, as recommended. Cards to add to the runbook: U2b by the end
+of June, U2a by early July (not beside S67), then U2c in mid-July.
+
+**/code-review:** one finding, fixed: U2a was set for late August, after the tips that build on its screens.
+
+**Not checked.** The usability and tour-completion figures are from search summaries; their pages couldn't be opened here.
 
 ## F56 — A first league leaves the page at the bottom; weekly rankings called needed
 
