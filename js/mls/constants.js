@@ -64,7 +64,7 @@ import { KEYS } from '../shared/storage/keys.js';
     // live: this is a companion view refreshed when the person opens or interacts with the tab,
     // not a scoreboard that updates itself through Sunday.
     export const LINEUP_STATS_TTL_MS = 2 * 60 * 1000;
-    export const LINEUP_PROJECTION_TTL_MS = 5 * 60 * 1000;
+    // Projections: PROJECTION_TTL_MS, beside their shared copy (js/shared/api/sleeperStats.js, improvements Q2c).
 
     // Per-type field/key mapping shared by the Named Ranking Sets feature (see the full
     // explanation further down, near saveRankingsAsSet) -- keeping ROS and Weekly's parallel

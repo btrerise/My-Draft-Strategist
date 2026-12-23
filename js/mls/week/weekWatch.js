@@ -11,13 +11,12 @@ import { getNflState } from '../../shared/api/sleeper.js';
 import { tradeNames } from '../trade/picker.js';
 import { isSimulationRunning } from '../sim/ui.js';
 import { LINEUP_STATS_TTL_MS } from '../constants.js';
-import { gameStatusMayBeStale } from '../lineup/gameInfo.js';
+import { gameStatusMayBeStale, lastGameOverFromMs } from '../lineup/gameInfo.js';
 import { showToast, toastsAreSuppressed } from '../../shared/ui/toast.js';
 
 export const AWAY_MS = 60 * 60 * 1000;
 const SIM_RETRY_MS = 1000;
 const TAP_SETTLE_MS = 400;
-const MIN_GAME_MS = 2.5 * 60 * 60 * 1000; // no game is over sooner after its kickoff
 const OVER_RETRY_MS = 3 * 60 * 1000;      // between looks while Sleeper hasn't moved on; doubles, up to:
 const OVER_RETRY_MAX_MS = 30 * 60 * 1000;
 
@@ -67,8 +66,7 @@ let overLook = { week: null, at: 0, wait: OVER_RETRY_MS };
 async function checkAfterLastGame() {
     const week = State.currentNflWeek;
     if (!(week >= 1) || pending || checking) return;
-    const kickoffs = Object.values(State.gameTimesByTeam || {}).map(iso => new Date(iso).getTime()).filter(Number.isFinite);
-    if (!kickoffs.length || Date.now() < Math.max(...kickoffs) + MIN_GAME_MS) return;
+    if (!(Date.now() >= lastGameOverFromMs())) return; // NaN (no kickoffs known) stops here too
     // The scores on hand may be from before the final whistle (read again at most every 2 minutes).
     const missing = State.gameTimesFetchedForWeek !== week && Date.now() - State.gameTimesFetchedAt > LINEUP_STATS_TTL_MS;
     if (missing || gameStatusMayBeStale()) await refreshGameTimes();

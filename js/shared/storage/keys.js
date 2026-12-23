@@ -132,6 +132,9 @@ export const KEYS = {
         // The polite ask (improvements K4, js/shared/support/askRules.js): { season, moments: { weeks, waiver, trade }, lastAskAt,
         // asksThisSeason, snoozeUntil, chippedIn, thanked, shown }. Carried by Backup and cleared by Factory Reset like the rest.
         supportAsk: 'mls_support_ask',
+        // { leagues: { the id of each league you've won: its season }, checked: { userId: [seasons asked about] } } (improvements E1;
+        // js/shared/titles.js): both Guides' hidden octopus wears a crown after that.
+        titles: 'mls_titles',
         simSettings: 'mls_sim_settings',
         syncLogs: 'mls_sync_logs',
         tradeSettings: 'mls_trade_settings',

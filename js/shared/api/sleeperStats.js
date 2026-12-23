@@ -153,13 +153,50 @@ export async function getPlayerWeeklyScoreHistory(playerIds, season, throughWeek
 }
 
 /**
- * Fetches current week projections to serve as the baseline for the Monte Carlo simulations.
- * Deliberately NOT cached like getWeekStats -- a completed week's stats are immutable once
+ * One week's projections for every NFL player, or null when Sleeper doesn't answer. Everything that needs them asks here
+ * (improvements Q2c): a request on its way is shared, and an answer is reused for PROJECTION_TTL_MS, in memory only.
+ * Deliberately NOT cached for good like getWeekStats -- a completed week's stats are immutable once
  * posted, but a projection is live data that Sleeper updates through the week as inactives,
  * injury designations, and depth-chart news come in. Caching it the same way would mean a
  * projection fetched Tuesday morning never refreshing by kickoff.
+ * A failure, or an answer with no numbers (a week Sleeper hasn't projected yet), isn't kept: the next ask tries again.
  */
-export async function getWeeklyProjections(season = '2026', week) {
+export const PROJECTION_TTL_MS = 5 * 60 * 1000;
+const weekProjections = new Map();     // "season_week" -> { data, at }
+const projectionRequests = new Map();  // "season_week" -> the request under way
+const projectionTimes = new WeakMap(); // an answer -> when it arrived
+
+export function getWeeklyProjections(season = '2026', week) {
+    const key = `${season}_${week}`;
+    const kept = weekProjections.get(key);
+    if (kept && Date.now() - kept.at <= PROJECTION_TTL_MS) return Promise.resolve(kept.data);
+    if (projectionRequests.has(key)) return projectionRequests.get(key);
+    const request = fetchWeeklyProjections(season, week).then(data => {
+        projectionRequests.delete(key);
+        const at = Date.now();
+        // Half a megabyte a week: the ones too old to use are let go.
+        weekProjections.forEach((v, k) => { if (at - v.at > PROJECTION_TTL_MS) weekProjections.delete(k); });
+        if (data) projectionTimes.set(data, at);
+        if (hasProjections(data)) weekProjections.set(key, { data, at });
+        return data;
+    });
+    projectionRequests.set(key, request);
+    return request;
+}
+
+// When an answer of getWeeklyProjections arrived, so a caller that keeps it counts its age from then, not from when it asked.
+export const projectionsFetchedAt = (data) => projectionTimes.get(data) ?? Date.now();
+
+// Sleeper's answer has numbers in it: a week it hasn't projected yet comes back empty, not as an error (improvements
+// F50). Worked out once per answer, since the Lineup tab asks for every player.
+const numbersIn = new WeakMap();
+export function hasProjections(data) {
+    if (!data) return false;
+    if (!numbersIn.has(data)) numbersIn.set(data, Object.values(data).some(r => r && ['pts_ppr', 'pts_half_ppr', 'pts_std'].some(k => typeof r[k] === 'number')));
+    return numbersIn.get(data);
+}
+
+async function fetchWeeklyProjections(season, week) {
     try {
         const response = await mdsFetch(`${SLEEPER_BASE_URL}/projections/nfl/regular/${season}/${week}`);
         if (!response.ok) throw new Error('Failed to fetch weekly projections');

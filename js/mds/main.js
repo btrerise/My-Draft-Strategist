@@ -7,7 +7,7 @@
 // before it: it renames old storage keys, so it has to run before anything reads storage.
 import './migrateKeys.js';
 import './init.js';
-import { draftPlayer, switchDraftProfile, undoDraft } from './state.js';
+import { State, draftPlayer, switchDraftProfile, undoDraft } from './state.js';
 import { saveInlineEdit, setPosFilter, showTab, toggleCardDetails, toggleEditBar, toggleMenu } from './ui.js';
 import { focusBadgeLegend, openBadgeLegendSheet } from './legend.js';
 import { resetPicksOnly, saveSettings } from './settings.js';
@@ -26,6 +26,7 @@ import { delegate } from '../shared/ui/delegate.js';
 import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGuard.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
+import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { dismissBanner } from '../shared/ui/banners.js';
 import { goToSetupStep } from './setupGuide.js';
 
@@ -90,6 +91,7 @@ const clickActions = {
     setPosFilter() { setPosFilter(this.dataset.pos); },
     toggleQueueCollapse() { toggleQueueCollapse(); },
     undoDraft() { undoDraft(Number(this.dataset.id)); },
+    ...easterEggActions,
 };
 
 const changeActions = {
@@ -127,6 +129,9 @@ const dragActions = {
     dragover: { queueDrag(event) { handleQueueDragOver(event); } },
     drop: { queueDrag(event) { handleQueueDrop(event, Number(this.dataset.index)); } },
 };
+
+// Never during a draft: Live Sync keeps the easter eggs quiet (improvements E1).
+initEasterEggs({ isBusy: () => !!State.autoSyncTimer });
 
 // The page's five top-level regions, each with one listener per event type it needs, plus the
 // rankings upload preview (8C), which sits outside them. They're in the static HTML and never

@@ -261,7 +261,7 @@
         <!-- LARGE HERO LOGO: sits above the setup checklist (which lives outside the tabs), and is
              shown on the Dashboard only - hidden on other tabs by the .mls-hero rule in
              css/mls.css, which checks whether #setupTab is the active tab. -->
-        <div class="setup-hero mls-hero">
+        <div class="setup-hero mls-hero" data-action="tapLogo">
             <img src="../images/mls-logo.svg" alt="My Lineup Strategist" class="hero-logo" fetchpriority="high" width="1133" height="177" data-action="hideImage">
         </div>
 
@@ -556,7 +556,7 @@
          Bug-fix-only or behind-the-scenes deploys leave it alone.
          Also bump CACHE_NAME in /sw.js on EVERY deploy - that's a separate number (cache
          busting, not a user-facing version), and it's required even when this one stays put. -->
-    <div class="app-version">My Lineup Strategist v2.15.0</div>
+    <div class="app-version" data-action="tapVersion">My Lineup Strategist v2.15.0</div>
 </div>
 
         <!-- ROSTER TAB -->
@@ -1780,7 +1780,7 @@
             </p>
             <!-- About this project (improvements K2; text from docs/improvements/support.md, section 1) -->
             <section class="about-project" aria-labelledby="aboutProjectTitle">
-                <h4 id="aboutProjectTitle">About this project</h4>
+                <h4 id="aboutProjectTitle" data-action="tapAbout">About this project</h4>
                 <p>I build My Draft Strategist and Lineup Strategist on my own, for fun, in my spare time.<br>
                 There are no ads, nothing is locked, and your leagues and rankings stay in this browser.<br>
                 Tips pay for the domain and the odd late night, and sharing the site with your league helps just as much.<br>

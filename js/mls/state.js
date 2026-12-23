@@ -148,6 +148,7 @@ import { noteEarlyKickoffs, noteEarlyWeek } from './lineup/earlyGames.js';
         // Not persisted -- the season Sleeper's state endpoint reported alongside currentNflWeek.
         // Needed to build the projections URL; null until refreshCurrentNflWeek resolves.
         currentNflSeason: null,
+        currentSeasonType: null, // Sleeper's season_type: 'pre' | 'regular' | 'post' | 'off'
         // Not persisted -- Sleeper's weekly projections for the Lineup tab's per-player display.
         // data is { playerId: { pts_ppr, ... } } or null if never fetched; week guards against a
         // stale week's numbers being shown after currentNflWeek moves on.
@@ -290,6 +291,7 @@ export function applyLineupSettingsToUI() {
                     State.currentNflWeek = data.week;
                     State.recapNflWeek = recapWeekOf(data);
                     State.currentNflSeason = data.league_season || data.season || null;
+                    State.currentSeasonType = data.season_type || null;
                     // Last week's kickoffs and results would hold everyone in place when lineups are rebuilt for the new
                     // week (F50); this week's come from refreshGameTimes below.
                     // (Saved ones from the last visit too, F29.)

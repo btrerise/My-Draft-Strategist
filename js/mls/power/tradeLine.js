@@ -8,15 +8,16 @@
 // other team too; each trade on its own (later moves undone), not "before → today".
 //
 // Sleeper is asked only for the active Sleeper league, when the Roster tab is showing, once per visit (weeks 1 to the
-// current one, in parallel). Nothing is stored. A manual league, no trades, or an error: no box, and no toast.
+// current one, in parallel; finished weeks are kept in the browser, leagues/finishedWeeks.js). A manual league, no trades, or an error: no box, and no toast.
 import { escapeHtml } from '../../shared/html.js';
 import { normalizeName } from '../../shared/names.js';
-import { getSleeperPlayerMap, getSleeperTransactions } from '../../shared/api/sleeper.js';
+import { getSleeperPlayerMap } from '../../shared/api/sleeper.js';
 import { fantasyPosition } from '../constants.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
 import { computePositionalPower } from './shared.js';
 import { syncLeagueForTrade } from '../leagues/sync.js';
+import { leagueTransactions } from '../leagues/finishedWeeks.js';
 import { completedMoves, defaultTradeId, leaguesAroundMove, makeOwnerOf, moveTime, rankChanges, tradeEntries, tradeVerdictText, yourTrades } from './pastTrades.js';
 
 const loads = new Map();   // leagueId -> { status: 'loading' | 'done' | 'error', moves, rosterMap: the rosters it was read for }
@@ -51,7 +52,7 @@ const rosterTabShowing = () => {
 function load(league, weeks) {
     const entry = { status: 'loading', moves: [], rosterMap: league.globalRosterMap };
     loads.set(league.leagueId, entry);
-    const lists = Array.from({ length: weeks }, (_, i) => getSleeperTransactions(league.leagueId, i + 1));
+    const lists = Array.from({ length: weeks }, (_, i) => leagueTransactions(league, i + 1));
     Promise.all([Promise.all(lists), getSleeperPlayerMap()]).then(([weekly, map]) => {
         playerMap = map;
         entry.moves = completedMoves(weekly);
