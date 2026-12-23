@@ -3530,13 +3530,15 @@ pull requests, 4 shards of about 8 minutes beside the others, not required yet. 
 with VoiceOver: "Safari's engine (WebKit)" in `docs/TESTING.md`.
 
 **Benton's decision.** 2026-12-23: all of them, on every pull request; optional at first, required after two steady weeks; no screenshots. The
-three app fixes below stay in this card.
+app fixes below stay in this card, the reload one included (his OK, 11:30 AM).
 
 **What failed in WebKit** (27 of about 900 before any change)
 - Real, in the apps:
   - Back on the Dashboard, or on the Scoreboard from a lineup, your place moved as the parts above filled in (`holdSpot`, `js/mls/nav.js`).
   - The Scoreboard's player search kept the old name when tapped (`js/mls/week/thisWeek.js`).
   - The rankings preview opened scrolled down to its first button, not at the top (`js/shared/ui/focusTrap.js`).
+  - A reload went to the top (found by F56's spec): WebKit puts the place back before the app draws, and the first tab's scroll to
+    the top undid it. Now kept in sessionStorage, `mls_reload_spot` (`returnAfterReload`, `nav.js`). Also fixes the Scoreboard in Chrome.
 - The tests': WebKit's wording for content rules and for requests a reload cuts off (`helpers.mjs`), no `Touch` constructor, boxes
   rounded to whole pixels, a clipped name counted as on screen, and three specs that confirmed a preview before it showed.
 - Skipped there, each with its reason: DevTools (`tap-feedback`, one step of `progress-loading`), a service worker's own requests
@@ -3553,4 +3555,5 @@ scrolled down (`focusTrap.js` puts an overlay back at its top). Tests in `league
 
 **Left over**
 - Make `webkit` required once it has been steady for two weeks.
-- The VoiceOver checklist hasn't been run yet, and the three fixes haven't been tried on a real iPhone.
+- Draft Strategist has the same jump to the top on a reload (`js/mds/ui.js`, `scrollTo(0, 0)`), not tried or fixed.
+- The VoiceOver checklist hasn't been run yet, and the four fixes haven't been tried on a real iPhone.
