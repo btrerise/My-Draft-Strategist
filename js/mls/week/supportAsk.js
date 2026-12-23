@@ -49,6 +49,12 @@ function starterTeams() {
     });
     return teams;
 }
+// The easter eggs' quiet time (improvements E1): the ask's window, but only when it's known: without a Sleeper league or
+// kickoff times there's nothing to stay out of the way of.
+export function startersPlaying() {
+    const times = State.gameTimesByTeam;
+    return (State.leagues || []).some(l => sleeperLineup(l)) && !!times && Object.keys(times).length > 0 && inQuietWindow(starterTeams(), times, State.gamesByTeam, Date.now());
+}
 function seasonLastWeek() {
     const ends = (State.leagues || []).map(l => Number(l.lastWeek)).filter(n => n > 0);
     return ends.length ? Math.max(...ends) : 17;

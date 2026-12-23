@@ -168,6 +168,9 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
 - F53 | LOG.md | F53 — The player-photo test that failed now and then
 - W12 | LOG.md | W12 — Content rules for the site (a CSP), trial mode
+- E1 | LOG.md | E1 — Easter eggs: the octopus, the version taps, "hut hut hike", and two football moments
+- Q2c | LOG.md | Q2c — One shared copy of the week's projections
+- Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 - X1 | LOG.md | X1 — Research: a Chrome extension
 
 ## F23 — The flash when tapping things on phones
@@ -3172,6 +3175,113 @@ requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one w
 then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
 changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers. `medium-windows.spec.mjs`
 runs a string in the page (`new Function`), which enforcing blocks: pass it to `page.evaluate`, as `mls-stat-lines.spec.mjs` now does.
+
+---
+
+## E1 — Easter eggs: the octopus, the version taps, "hut hut hike", and two football moments
+
+**What changed.** `js/shared/ui/easterEggs.js` (rules as pure functions, then the page's side); `easterEggArt.js` (the two octopuses
+as SVG line art, drawn over Benton's mock-up); styles at the end of `css/base.css`; `CACHE_NAME` v2.10.104. The CHANGELOG says only "A few hidden surprises."
+
+| Egg | How | Benton's pick |
+|---|---|---|
+| Octopus, both Guides | 8 taps on "About this project"; leaves with the tab | D (coach) for everyone; once you've won a league he waves, then flickers into G (champion) with your trophy count, so a winner sees both (his fallback: the coach alone, with the count). His first drawings were cartoons, which felt out of place; now line icons. Only the champion lights up like a neon sign as he waves, so the glow is earned; he has the coach's eyes and no mouth |
+| Version line, both Dashboards | 8 taps, then 18 | words as drafted |
+| Football | typing "hut hut hike", or 3 quick taps on the Dashboard logo | that code only (no "jjettas", no arrows) |
+| Kicker or defense in rounds 1–3 | a line in the Draft Recap (so also in its exported image) | the recap, not a toast; "We respect it, but don't recommend it." |
+| Champion banner, Scoreboard (in the open) | your title game is final and you won it; stays the season's later weeks. Tapping its trophy brings out the champion | first the octopus in the open, then, after a user pass (it felt random and took 141px on a phone), a gold trophy in the site's style with the octopus on tap |
+| Won or lost by a point or less | a line on the Scoreboard's tile, once the week is Final (past weeks too) | words as drafted |
+
+**Choices**
+- Quiet during Live Sync, under a dialog, in a text field, and in Lineup Strategist from 3 hours before a starter's kickoff
+  until his game ends (`startersPlaying`, the Ko-fi ask's window).
+- The phrase's keys are caught before the apps' shortcuts, or the T in "hut" would filter tight ends in Draft Strategist.
+- After the 8th version tap, 8 seconds to read before going on to 18 (elsewhere 2 seconds starts over).
+- The champion's line counts your trophies ("Eight taps, eight arms, six trophies."), with a gold tag of their seasons under
+  it (`titlesTag`; "League titles since 2019" past five seasons), and from nine titles on, "We’re going to need more arms."
+  It asks about every season Sleeper has, leagues you've left too (`js/shared/titles.js`; new key `mls_titles`), from the
+  4th tap: about 90 requests and a second for Benton's account the first time, 4 after that (a season that's over is asked
+  about once). Past 6 seconds he goes by the titles found so far. This season's come from the Scoreboard's brackets.
+- The banner (`championHTML` in `thisWeek.js`, `titleOf` in `playoffBrackets.js`) goes by Sleeper's bracket, or your final
+  scores until it has a winner. A two-week final waits for the NFL week to move on; a guillotine league gets no banner.
+- Not counted: manual leagues, and a guillotine league that Sleeper has no eliminations for (one of Benton's, 2024).
+- From `/code-review`, all fixed: a league kept from last season saved its title under this year and showed the banner (sync
+  now keeps the league's `season`); a title stayed counted after a corrected final; the close-call line showed for half of
+  a two-week round; the tests' year came from the machine's clock.
+
+**Tests.** `tests/unit/easterEggs.test.mjs`, `tests/easter-eggs.spec.mjs`. No screenshot changes expected.
+
+## Q2c — One shared copy of the week's projections
+
+From Q2's research (network.md, card 3 and finding 5). No visible change, so no CHANGELOG line and no screenshots.
+**Benton (2026-12-23):** fine to merge without him.
+
+**What changed**
+- `getWeeklyProjections` (`js/shared/api/sleeperStats.js`): a request on its way is shared, and an answer is reused for
+  `PROJECTION_TTL_MS` (5 min, was `LINEUP_PROJECTION_TTL_MS` in `mls/constants.js`), per season and week, in memory. A failure or
+  an answer with no numbers (F50) isn't kept. Every caller goes through it.
+- `projectionsFetchedAt(data)`: when an answer arrived. The Lineup tab stamps its copy (`State.lineupProjections`) with that, not
+  with when it asked; otherwise a 4-minute-old shared copy would have counted as new and lasted 9 minutes.
+- The Simulator and its player lookup take the NFL week from State until 2.5 h after the week's last kickoff
+  (`lastGameOverFromMs`, `lineup/gameInfo.js`, shared with `weekWatch.js`), when Sleeper's week can move; then, or with no
+  kickoffs known, they ask as before (F50).
+- The Simulator takes matchups from the copy the Lineup tab and Scoreboard share while it's under 2 minutes old. It still asks
+  when a game has ended or the league was synced since that copy, or when your lineup in it isn't the one in the app: right
+  after you set it on Sleeper, the old copy would still call it a proposed lineup.
+- When Sleeper doesn't send projections, the Simulator uses the page's last copy for the week, not each player's average.
+
+**Requests** (`npm run network`, one league; the tool now answers week 14's projections)
+
+| Run | Projections before → after | NFL week | Matchups |
+|---|---|---|---|
+| Adding a league | 2 → 1 | same | same |
+| A Simulator run | 1 → 0 | 1 → 0 | 1 → 0 (while under 2 min old) |
+| Each page load, week 2 or 14 | 1 → 1 | same | same |
+
+Q2 counted 6 in its week-14 visit, but week 14 had no projections fixture: each 404 was asked for again.
+
+**Tests.** `tests/mls-shared-projections.spec.mjs` (its first three tests fail on main). `progress-loading.spec.mjs` moves its clock 6 minutes on to force
+the download it holds.
+
+**/code-review:** three findings, all in the Simulator, all fixed: a swap made while it waited could put a player on both the
+starters and the bench; with Sleeper down it ran on season averages without saying so; it ignored a sync newer than the copy.
+
+**Left as is:** `sim/playoffOdds.js` still keeps later weeks' projections for the whole visit; asking every 5 minutes would download more, not less.
+
+## Q2b — Finished weeks' transactions and matchups kept in IndexedDB
+
+From Q2's research (network.md, card 2). No visible change, so no CHANGELOG line and no screenshots.
+**Benton (2026-12-23):** a week is finished two NFL weeks later; Sync All forgets only the most recent finished week; fine to
+merge without him.
+
+**What changed**
+- `js/mls/leagues/finishedWeeks.js`: `leagueTransactions` and `leagueMatchups` read a finished week from IndexedDB, else ask
+  Sleeper and keep the answer (`finished_<season>_<week>_<kind>_<league id>`). Without IndexedDB they ask, as before.
+- Used by the Roster tab's past trade, the playoff chances (finished weeks the records lack) and the Scoreboard's Regular
+  season, Playoffs and Full season views. As before, a Refresh there re-reads only open weeks and rounds
+  Sleeper hasn't settled, so a correction to an older finished week isn't picked up (what Benton's terms accept).
+- Kept only for a league of the season being played (`league.season`, set at sync since E1) while Sleeper's `season_type`
+  (new `State.currentSeasonType`) is regular or post. Otherwise a preseason week 3, or a league renewed in January, would have
+  kept an unplayed week 1 for good. A league last synced before E1 starts keeping weeks at its next sync.
+- A Sync All you tap forgets the week; the starter alert's quiet one doesn't.
+
+**Requests** (`npm run network`, one league at week 14): the Roster tab on a later visit, 14 → 2. The Regular season view on a
+later visit, 14 matchups a league → 0 at week 16 (the spec).
+
+**Recent drops is unchanged** (Q2 counted it as a saving): it reads this week and last week, and last week isn't finished under
+the two-week rule. Its drops decide who is on waivers, so it should stay fresh.
+
+**Tests.** `tests/mls-finished-weeks.spec.mjs` (its trade, Sync All and season tests fail on main).
+
+**/code-review:** three findings. Fixed: a Sync All tapped while the quiet one ran, or before Sleeper's week was known, forgot
+nothing. The third was this entry overstating what Refresh re-reads.
+
+**Left over**
+- The Scoreboard's week arrows and the Lineup tab's past weeks (`week/thisWeek.js`) still ask for a finished week once a visit;
+  `leagueMatchups` would fit there.
+- `scout/faabHistory.js` keeps its bids by the week number alone, so it has the preseason and renewed-league gap guarded here.
+  FAAB suggestions are off by default. Not changed: a separate bug, to ask Benton about.
+- Old seasons' entries are never deleted (S63 may read them).
 
 ## X1 — Research: a Chrome extension
 

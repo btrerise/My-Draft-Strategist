@@ -5,11 +5,12 @@
 // (owner, 2026-12-14: Sleeper's recap week stays on 14 until Wednesday, so they waited two days); the Playoffs fill in week by week
 // and read Provisional until your last bracket match is decided.
 // This module fetches (each league's settings and bracket, each league's matchups for each week, each week's stats: a few at
-// a time, kept in memory for the visit; finished weeks' stats also sit in IndexedDB, as the stat sheet's do) and draws; the
+// a time, kept in memory for the visit; finished weeks' stats and matchups also sit in IndexedDB) and draws; the
 // week/thisWeek.js `host` gives it the app's state (leagues, player map, auto-subs, games), so nothing here reaches into it.
-import { getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperMatchups, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
+import { getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getPastWeekStats } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
+import { leagueMatchups } from '../leagues/finishedWeeks.js';
 import { RECAP_SCALES } from './playerRecap.js';
 import { buildDraftValue } from './draftValue.js';
 import { buildSeasonRecap, playoffWeeks, regularWeeks } from './seasonRecap.js';
@@ -119,7 +120,7 @@ export function createSeasonView(host) {
                 const rs = regularSeasonOf(info.settings, p.rosters);
                 for (const w of (rs ? rs.missing : [])) {
                     if (!weekOver(w)) break;
-                    if (!p.finals[w] || force) p.finals[w] = await getSleeperMatchups(l.leagueId, w);
+                    if (!p.finals[w] || force) p.finals[w] = await leagueMatchups(l, w, { fresh: force });
                 }
                 p.failed = false;
             } catch (e) { p.failed = true; }
@@ -163,7 +164,7 @@ export function createSeasonView(host) {
             eachLimited(tasks, PARALLEL, async ({ l, week }) => {
                 try {
                     const over = weekOver(week);
-                    const got = await getSleeperMatchups(l.leagueId, week);
+                    const got = await leagueMatchups(l, week, { fresh: force });
                     const list = Array.isArray(got) ? got : [];
                     const me = list.find(e => e.roster_id === l.rosterId);
                     const opp = me && me.matchup_id != null ? list.find(e => e.matchup_id === me.matchup_id && e.roster_id !== me.roster_id) : null;

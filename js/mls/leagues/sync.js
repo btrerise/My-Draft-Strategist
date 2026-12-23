@@ -846,6 +846,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 // knows when to read the brackets (week/playoffBrackets.js). 0: no playoffs.
                 playoffStart: Number(ls.playoff_week_start) || 0,
                 playoffRoundType: Number(ls.playoff_round_type) || 0,
+                season: Number(leagueData.season) || null, // the one its title belongs to (E1): it may not be this year's
                 guillotine: isGuillotine(ls),
                 // Auto-subs per team per week (improvements F32): 0 = off. The Lineup tab's player sheet lets you name yours.
                 maxSubs: Number(ls.max_subs) || 0,
