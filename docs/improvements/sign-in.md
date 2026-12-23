@@ -5,6 +5,7 @@ From the owner, 2026-11-08: consider a login, and look into its pros and cons. W
 ## The short version
 
 **Recommendation: no accounts. Build one small feature instead: send your setup from one device to another with a code.**
+You chose this on 2026-12-23.
 
 - **What it is.** On your computer you tap **Send to another device** and get a 12-character code. On your phone you type it
   (or open the link), check what's coming, and tap Replace. The code works once and stops after an hour.

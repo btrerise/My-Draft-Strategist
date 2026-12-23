@@ -3353,6 +3353,6 @@ Sleeper username, your own Google Drive), what each costs and holds, sizes, secu
 **Recommended:** no accounts. Proposed S69 (Send to another device: a one-time, one-hour, 12-character code, encrypted in the
 browser; after F40, by mid-July) and F55 (ask the browser to keep saved data, and suggest a backup at season's end; January).
 
-**Owner's decision.** Waiting.
+**Owner's decision.** 2026-12-23: send with a code, no accounts (as recommended). S69 and F55 go into the runbook.
 
 **Not checked.** Anything on a real iPhone; WebKit's and Google's own pages (blocked here).
