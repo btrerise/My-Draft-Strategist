@@ -9,6 +9,7 @@ import { KEYS } from '../../shared/storage/keys.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { State } from '../state.js';
+import { saveLeagues, saveLineupsAnd, saveQuietly } from '../save.js';
 import { checkForDraftStrategistHandoff } from './handoff.js';
 import { moveLeagueId, pendingRenewals } from './renewal.js';
 import { formatNameList, processSleeperData, refreshLeagueDropdown, switchActiveLeague } from './sync.js';
@@ -88,18 +89,16 @@ async function moveLeagues(leagues) {
     if (!leagues.length) return 0;
     const activeBefore = State.activeLeagueId;
     const moved = [], failed = [];
+    // A full browser doesn't stop the move: the save after the loop says so (improvements F40).
+    const storage = { getItem: (k) => localStorage.getItem(k), setItem: saveQuietly };
     for (const l of leagues) {
         const oldId = l.leagueId, newId = l.renewal.id, name = l.name;
-        if (!moveLeagueId(State, oldId, newId, { storage: localStorage, keys: KEYS.mls })) continue;
+        if (!moveLeagueId(State, oldId, newId, { storage, keys: KEYS.mls })) continue;
         const ok = await processSleeperData(l.username, newId, null, true, {}, true, false, true);
         (ok ? moved : failed).push(name || newId);
     }
-    localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
-    localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-    localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
-    localStorage.setItem(KEYS.mls.locksMap, JSON.stringify(State.lockedPlayersMap));
-    localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
-    localStorage.setItem(KEYS.mls.autolockOverridesMap, JSON.stringify(State.autoLockOverridesMap));
+    saveLeagues();
+    saveLineupsAnd(['locksMap', 'dontStartMap', 'autolockOverridesMap']);
     refreshLeagueDropdown();
     checkForDraftStrategistHandoff(); // a waiting hand-off of a moved league now opens it (F21)
     const back = State.leagues.find(x => x.leagueId === activeBefore || x.renewedFrom === activeBefore);

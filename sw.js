@@ -133,6 +133,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/share.js',   // K2: "Share this site" (Web Share, else copy the link), all three pages
     '/js/shared/storage/keys.js',
     '/js/shared/storage/keyMigration.js', // 6B: old -> new key names, on load and in Restore
+    '/js/shared/storage/writeAll.js', // F40: saves that go together
     '/js/shared/storage/restoreBackup.js', // F39: Restore finishes or changes nothing
     '/js/shared/data/tscore.js',      // classic <script> on the root page; js/mds/ falls back to {} without it
     '/js/shared/data/byes.js',        // 7C: bye weeks by season, both apps (scripts/update-byes.mjs writes it)
@@ -146,6 +147,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/main.js',                // the Lineup page's entry point (refactor 3A; was lineup/mls.js)
     '/js/mls/migrateKeys.js',         // first import: the 6B storage-key rename
     '/js/mls/constants.js',
+    '/js/mls/save.js', // F40: leagues, lineups and rankings, and the full-storage message
     '/js/mls/state.js',
     '/js/mls/helpers.js',
     '/js/mls/nav.js',

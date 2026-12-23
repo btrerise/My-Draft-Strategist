@@ -82,6 +82,7 @@ import { showToast } from '../../shared/ui/toast.js';
 
             const savedSetId = saveRankingsAsSet('ros', rosRankings,
                 intoSeason ? { name: `FantasyCalc Redraft – ${new Date().toLocaleDateString()}` } : {});
+            if (!savedSetId) return; // no room (improvements F40): said by the save, and your old rankings stay
             setRankingsCardExpanded('rosRankingsCard', false);
 
             showToast(`ROS Rankings pulled: ${rosRankings.length} players (${formatText})`);

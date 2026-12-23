@@ -1,6 +1,7 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3B: IMPORT ALL LEAGUES.
 import { endFetchAhead, fetchAhead, getNflState, getSleeperPlayerMap, getSleeperUser, getSleeperUserLeagues, sleeperLeagueSyncUrls } from '../../shared/api/sleeper.js';
 import { State } from '../state.js';
+import { saveLeagues, saveLineups, saveQuietly } from '../save.js';
 import { updatePulsePrompts } from '../init.js';
 import { formatNameList, hydrateRankingsForLeague, loadActiveLeagueData, processSleeperData, refreshLeagueDropdown } from './sync.js';
 import { getActiveLeague } from '../helpers.js';
@@ -72,16 +73,15 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             setProgress(progressBar, leagues.length, leagues.length);
 
             // Single write after the loop instead of one localStorage.setItem per league.
-            localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
-            localStorage.setItem(KEYS.mls.activeLeague, State.activeLeagueId);
+            saveLeagues();
+            saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
             // Each league's lineup, computed by its sync without saving (improvements F25), saved once.
-            localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-            localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+            saveLineups();
 
             refreshLeagueDropdown();
             if (State.leagues.length > 0 && !State.activeLeagueId) {
                 State.activeLeagueId = State.leagues[0].leagueId;
-                localStorage.setItem(KEYS.mls.activeLeague, State.activeLeagueId);
+                saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
             }
             // processSleeperData loaded each league's own rankings as it made it active, but
             // leaves the rankings cards to bulk callers: refresh them once for the league the

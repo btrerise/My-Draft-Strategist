@@ -35,6 +35,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { State } from '../state.js';
+import { saveLeagues } from '../save.js';
 import { isBestBallLeague } from '../helpers.js';
 import { earlySwapCardLine, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { getValidSleeperStarterIds, hasKickedOff } from '../lineup/gameInfo.js';
@@ -394,7 +395,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         const l = (State.leagues || []).find(x => x.leagueId === leagueId);
         if (!l) return;
         l.paid = !l.paid;
-        try { localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues)); } catch (e) { /* storage full: it holds for this visit */ }
+        saveLeagues();
         renderLeagueCards();
     }
 

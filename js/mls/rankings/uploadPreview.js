@@ -6,6 +6,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG, tierTag } from '../constants.js';
 import { State } from '../state.js';
 import { importSoSUpdates, saveImportedSoS } from '../sos.js';
+import { saveQuietly } from '../save.js';
 import { SOS_SCALE_TEXT } from '../sosScale.js';
 import { analyzeRankingsFile, derivedRanksWording } from '../scout/waivers.js';
 import { createPreviewShell, formatUnmatchedNames } from '../../shared/rankings/uploadPreview.js';
@@ -278,6 +279,11 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
 
         const slot = leaguesEl && leaguesEl.dataset.slot === 'season' ? 'season' : null;
         const savedSetId = saveRankingsAsSet(type, parsedData);
+        if (!savedSetId) { // no room (improvements F40): said by the save, and your old rankings stay
+            pendingRankingsUpload = null;
+            previewShell.close();
+            return;
+        }
         assignSetToLeagues(type, savedSetId, { add: leagueChoice.add }, { slot });
         setRankingsCardExpanded(RANKING_TYPE_CONFIG[type].cardId, false);
 
@@ -309,7 +315,7 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
 
         if (isFirstTime) {
             showToast(`${rankType} Rankings loaded!${alsoText}${newWeekText} \n\nTip: We saved this as a reusable set. Use "Choose leagues…" under the set dropdown to share it with more of your leagues any time.`, { duration: 6000 });
-            localStorage.setItem(KEYS.mls.hasSeenRankingsToast, 'true');
+            saveQuietly(KEYS.mls.hasSeenRankingsToast, 'true');
         } else {
             showToast(`${rankType} Rankings loaded successfully!${alsoText}${newWeekText}`);
         }

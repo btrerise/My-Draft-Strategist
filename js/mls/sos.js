@@ -2,6 +2,7 @@
 import { getSleeperPlayerMap } from '../shared/api/sleeper.js';
 import { NFL_TEAMS, fantasyPosition } from './constants.js';
 import { State } from './state.js';
+import { saveEntries } from './save.js';
 import { showStatusFeedback } from '../shared/ui/statusFeedback.js';
 import { loadRosterTab, renderLineupUI } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
@@ -53,13 +54,13 @@ import { sosBadgeMarkup } from './badges.js';
     // name } for an SoS file, { kind: 'rankings', type: 'ros' | 'weekly', name } for a rankings upload's
     // SoS column, { kind: 'grid' } for Save Manual SoS.
     function saveSoS(source = null) {
-        localStorage.setItem(KEYS.mls.sos, JSON.stringify(State.sosMap));
+        const entries = [[KEYS.mls.sos, JSON.stringify(State.sosMap)]];
         if (source) {
             State.sosUpdatedAt = String(Date.now());
-            localStorage.setItem(KEYS.mls.sosUpdated, State.sosUpdatedAt);
             State.sosSource = source;
-            localStorage.setItem(KEYS.mls.sosSource, JSON.stringify(source));
+            entries.push([KEYS.mls.sosUpdated, State.sosUpdatedAt], [KEYS.mls.sosSource, JSON.stringify(source)]);
         }
+        saveEntries(entries);
         generateSoSGrid();
     }
 

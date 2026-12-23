@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { openApp, seedMls, loadMlsRankings, showTab, RANKINGS_CSV } from './helpers.mjs';
 
-const fullToast = (page) => page.locator('.toast-message').filter({ hasText: 'browser storage' });
+const fullToast = (page) => page.locator('.toast-message').filter({ hasText: "browser's storage is full" });
 
 // Takes every character that's left, so the next save that grows fails as it does in a full browser.
 const fillStorage = (page) => page.evaluate(() => {
@@ -38,6 +38,7 @@ test.describe('storage is full', () => {
 
     test('a rankings upload says it was not saved, and its window closes', async ({ page }) => {
         await showTab(page, 'roster');
+        const before = await page.evaluate(() => [localStorage.getItem('mls_ranking_sets_ros'), JSON.parse(localStorage.getItem('mls_leagues'))[0].rosRankingSetId]);
         await fillStorage(page);
         if (!await page.locator('#rosRankingSetSelect').isVisible()) await page.locator('#rosRankingsCard .rankings-card-toggle').click();
         await page.selectOption('#rosRankingSetSelect', '__new__');
@@ -45,13 +46,36 @@ test.describe('storage is full', () => {
         await expect(page.locator('#rankingsPreviewOverlay')).toContainText('24 players parsed');
         await page.locator('#rankingsPreviewConfirmBtn').click();
         await expect(page.locator('#rankingsPreviewOverlay')).toBeHidden();
-        await expect(fullToast(page)).toBeVisible();
+        await expect(fullToast(page)).toContainText("these rankings weren't saved and nothing was changed");
+        await page.reload();
+        await showTab(page, 'roster');
+        await expect(page.locator('#rosHeaderSetName')).not.toHaveText('');
+        expect(await page.evaluate(() => [localStorage.getItem('mls_ranking_sets_ros'), JSON.parse(localStorage.getItem('mls_leagues'))[0].rosRankingSetId])).toEqual(before);
     });
 
     test('a lineup change says it was not saved', async ({ page }) => {
         await showTab(page, 'lineup');
         await fillStorage(page);
-        await page.locator('#lineupTab [data-action="toggleLock"]:visible').first().click();
+        const lock = page.locator('#lineupTab [data-action="toggleLock"]:visible').first();
+        await lock.click();
         await expect(fullToast(page)).toBeVisible();
+        await expect(page.locator('#lineupTab [data-action="toggleLock"][aria-pressed="true"]:visible').first()).toBeVisible(); // it holds for this visit
+        // The old lineup, its lock list and its stamp are still the saved ones, together.
+        expect(await page.evaluate(() => localStorage.getItem('mls_locks_map') || '{}')).not.toContain('"4984"');
+    });
+
+    test('with room again, the next save keeps what the full one could not', async ({ page }) => {
+        await showTab(page, 'lineup');
+        await fillStorage(page);
+        const locks = page.locator('#lineupTab [data-action="toggleLock"][aria-pressed="false"]:visible');
+        await locks.first().click();
+        await expect(fullToast(page)).toBeVisible();
+        await page.evaluate(() => localStorage.removeItem('zz_filler'));
+        await locks.first().click();
+        const marked = page.locator('#lineupTab [data-action="toggleLock"][aria-pressed="true"]:visible');
+        await expect(marked).toHaveCount(2);
+        await page.reload();
+        await showTab(page, 'lineup');
+        await expect(marked).toHaveCount(2);
     });
 });

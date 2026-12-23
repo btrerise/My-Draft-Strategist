@@ -1,20 +1,16 @@
 // A manual league's results (improvements S60): saving them, and the Setup tab's Results grid (18 weeks, six a row; a
 // tap cycles blank, W, L, T, blank; playoff weeks dashed and not counted). The rules are in manualRecord.js.
-import { KEYS } from '../../shared/storage/keys.js';
 import { State } from '../state.js';
+import { saveLeagues } from '../save.js';
 import { applyResult, GRID_WEEKS, isManualLeague, playoffStartOf, refreshManualRecord, resultFor, RESULTS, seasonKey, seasonResults, DEFAULT_PLAYOFF_START } from './manualRecord.js';
 
 export const currentSeason = () => seasonKey(State.currentNflSeason);
 export const refreshRecord = (league) => refreshManualRecord(league, currentSeason());
 export const resultNow = (league, week) => resultFor(league, week, currentSeason());
 
-function save() {
-    try { localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues)); } catch (e) { /* storage full: it holds for this visit */ }
-}
-
 export function setManualResult(league, week, result) {
     if (!applyResult(league, week, result, currentSeason())) return false;
-    save();
+    saveLeagues();
     return true;
 }
 
@@ -24,7 +20,7 @@ export function setManualPlayoffStart(league, week) {
     if (!isManualLeague(league) || !(wk >= 2 && wk <= GRID_WEEKS + 1)) return false;
     if (wk === DEFAULT_PLAYOFF_START) delete league.playoffWeekStart; else league.playoffWeekStart = wk;
     refreshRecord(league);
-    save();
+    saveLeagues();
     return true;
 }
 
