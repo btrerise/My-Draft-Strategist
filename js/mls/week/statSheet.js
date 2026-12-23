@@ -132,10 +132,11 @@ function seasonRank(total, pos, preset) {
     if (!(rank > 0 && rank < 999)) return '';
     return pos === 'DEF' || pos === 'K' ? ` · ${pos === 'DEF' ? 'D/ST' : 'K'}${rank}` : ` · ${escapeHtml(pos)}${rank} in ${PRESET_NAMES[preset]}`;
 }
-// The last finished week of the season: none in the preseason (Sleeper counts its weeks too), all of them once it's over.
+// The last finished week of the season: none in the preseason (Sleeper counts its weeks too), all of them once it's over
+// ('off' has its own week numbers; once Sleeper is on the new season he has no games in it, so nothing shows).
 function finishedWeeks() {
     if (State.currentNflWeek == null || State.currentSeasonType === 'pre') return 0;
-    return State.currentSeasonType === 'post' ? 18 : Math.min(18, State.currentNflWeek - 1);
+    return State.currentSeasonType === 'post' || State.currentSeasonType === 'off' ? 18 : Math.min(18, State.currentNflWeek - 1);
 }
 
 // The stats on a player's card: this week, his season and the Auto-sub part, as three pieces of HTML, and start(),
@@ -195,11 +196,15 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
         const played = log.filter(w => w.kind === 'played').length;
         const bars = seasonBarsHTML(log, { count: BAR_WEEKS, average: seasonAverage(log) });
         const place = seasonRank(got.total, p.pos, presetKey(league || HALF_PPR));
-        const open = !!root()?.querySelector('[data-fold="allgames"][open]');
-        seasonHTML = !played ? '' : (bars && cardHeadingHTML('Last games', "Points in this league's scoring") + bars)
+        const fold = root()?.querySelector('[data-fold="allgames"]');
+        const open = !!fold?.open, focused = !!fold?.contains(document.activeElement);
+        // Sleeper didn't answer, and the copy kept from an earlier visit ends before the newest weeks.
+        const missing = got.through >= through ? '' : `<p class="mls-statsheet-none mls-statsheet-note">${through - got.through === 1 ? `Week ${through}` : `Weeks ${got.through + 1} to ${through}`} didn't load.</p>`;
+        seasonHTML = !played ? missing && cardHeadingHTML('Last games') + missing : (bars && cardHeadingHTML('Last games', "Points in this league's scoring") + bars) + missing
             + cardHeadingHTML('Season', `${played} game${played === 1 ? '' : 's'}${place}`) + cardTilesHTML(seasonTiles(log, p.pos))
             + cardFoldHTML('allgames', 'All games', `${played} played`, seasonGamesHTML(log, (row) => parts(formatStatLine(row, p.pos)).filter(Boolean)), open);
         updateCard(root(), 'games', seasonHTML);
+        if (focused) root()?.querySelector('[data-fold="allgames"] > summary')?.focus({ preventScroll: true });
     };
     // His team's targets, for his share of them: { CIN: weeks } for each team he played for. One that doesn't load is left out.
     const teamSeason = (team) => getPlayerSeason(`TEAM_${team}`, season, { through, totals: false });
@@ -216,7 +221,7 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
             updateCard(root(), 'games', seasonHTML);
             return;
         }
-        const log = seasonLog(got.weeks, { through, season, team: p.team, score: (row) => leaguePoints(row, league || HALF_PPR) });
+        const log = seasonLog(got.weeks, { through: got.through, season, team: p.team, score: (row) => leaguePoints(row, league || HALF_PPR) });
         const wait = shares ? teamTargets(log) : Promise.resolve({});
         // A slow answer for the team doesn't hold his games up: they show, then again with his share.
         const soon = await Promise.race([wait, new Promise(r => setTimeout(r, 1000))]);

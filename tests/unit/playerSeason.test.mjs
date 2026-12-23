@@ -11,15 +11,16 @@ const RAW = {
     2: row('2026-09-20', { gms_active: 1 }), 3: null,
 };
 const DAY = 86400e3;
-let asked, fail, realWarn;
+let asked, fail, slow, realWarn;
 
 // The kept copies live in IndexedDB, which node doesn't have: every call here asks, as in a browser that blocks it.
 beforeEach(() => {
-    asked = []; fail = () => false;
+    asked = []; fail = () => false; slow = null;
     realWarn ??= console.warn; console.warn = () => {};
     globalThis.fetch = async (url) => {
         asked.push(String(url));
         if (fail(String(url))) return new Response('', { status: 503 });
+        if (slow && String(url).includes('grouping=season')) await slow;
         return Response.json(String(url).includes('grouping=season') ? { stats: { pos_rank_ppr: 3 } } : RAW);
     };
 });
@@ -38,7 +39,9 @@ test('a kept copy does until a newer week has finished', () => {
     assert.equal(playerSeasonFresh(kept, 9, at + 30 * DAY), true);
     assert.equal(playerSeasonFresh(kept, 11, at), false);
     assert.equal(playerSeasonFresh(null, 1), false);
-    assert.equal(playerSeasonFresh({ through: 18, at, weeks: [] }, 18, at + 400 * DAY), true); // a rookie's last season
+    assert.equal(playerSeasonFresh({ through: 18, at, weeks: [] }, 18, at + DAY / 2), true); // a rookie's last season
+    // A season that hasn't started yet isn't kept as empty all year.
+    assert.equal(playerSeasonFresh({ through: 18, at, weeks: [] }, 1, at + 200 * DAY), false);
 });
 
 test('a copy stored just after his game is asked for again a day later, for stat corrections', () => {
@@ -54,7 +57,7 @@ test('the week being played is never in it, and two cards at once share one requ
     assert.equal(a, b);
     assert.equal(a.total.pos_rank_ppr, 3);
     assert.equal(asked.length, 2); // the weeks and the totals
-    assert.match(asked[0], /api\.sleeper\.com\/stats\/nfl\/player\/7564\?season_type=regular&season=2026&grouping=week/);
+    assert.match(asked.find(u => u.includes('week')), /api\.sleeper\.com\/stats\/nfl\/player\/7564\?season_type=regular&season=2026&grouping=week/);
 });
 
 test('a failure gives null; without the totals the weeks still show', async () => {
@@ -67,4 +70,13 @@ test('a failure gives null; without the totals the weeks still show', async () =
     const s = await getPlayerSeason('1', '2026');
     assert.equal(s.weeks.length, 3);
     assert.equal(s.total, null);
+});
+
+test('slow season totals don\'t hold his weeks up', { timeout: 5000 }, async () => {
+    let answer;
+    slow = new Promise(r => { answer = r; });
+    const s = await getPlayerSeason('1', '2026');
+    assert.equal(s.weeks.length, 3);
+    assert.equal(s.total, null);
+    answer();
 });

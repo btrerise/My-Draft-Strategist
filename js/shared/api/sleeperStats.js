@@ -213,6 +213,7 @@ async function fetchWeeklyProjections(season, week) {
 const PLAYER_STATS_URL = 'https://api.sleeper.com/stats/nfl/player';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SETTLING_MS = 4 * DAY_MS; // stat corrections come in the first days after a game
+const TOTALS_WAIT_MS = 1000; // how long his weeks wait for his season totals (only the position rank comes from them)
 
 // IndexedDB entries (not localStorage keys): player_season_<season>_<player id>, beside stats_ above, finished_
 // (js/mls/leagues/finishedWeeks.js) and faab_bids2_ (js/mls/scout/faabHistory.js).
@@ -220,12 +221,12 @@ const playerSeasonKey = (id, season) => `player_season_${season}_${id}`;
 
 /**
  * Whether a kept copy still does: it has every finished week, and wasn't stored while its newest game's stats could
- * still be corrected (that one is asked for again after a day). kept: { through, at, weeks }; through: the last finished week.
+ * still be corrected (that one is asked for again after a day, and so is one with no weeks: the season may start later). kept: { through, at, weeks }; through: the last finished week.
  */
 export function playerSeasonFresh(kept, through, now = Date.now()) {
     if (!kept || !Array.isArray(kept.weeks) || !(kept.through >= through)) return false;
     const newest = Math.max(0, ...kept.weeks.map(w => Date.parse(w.date) || 0));
-    return kept.at - newest >= SETTLING_MS || now - kept.at < DAY_MS;
+    return (newest > 0 && kept.at - newest >= SETTLING_MS) || now - kept.at < DAY_MS;
 }
 
 /** Sleeper's answer as [{ week, opponent, away, team, date, played, stats }], in order; a week with nothing for him is left out. */
@@ -240,9 +241,10 @@ export function playerSeasonWeeks(raw) {
 
 const playerSeasonRequests = new Map(); // cache key + week -> the request under way
 /**
- * A player's season: { weeks, total } or null when Sleeper doesn't answer (a warning, no error). weeks: playerSeasonWeeks,
- * only those up to `through`, so a game still being played is never in it. total: his season totals with Sleeper's own
- * position ranks (pos_rank_ppr, pos_rank_half_ppr, pos_rank_std), or null.
+ * A player's season: { weeks, total, through } or null when Sleeper doesn't answer (a warning, no error). weeks: playerSeasonWeeks,
+ * only those up to `through`, so a game still being played is never in it. The answer's `through` is lower than the one asked
+ * for when Sleeper didn't answer and the kept copy is from before the newest weeks. total: his season totals with Sleeper's own
+ * position ranks (pos_rank_ppr, pos_rank_half_ppr, pos_rank_std), or null (also when they're slow: they're kept for next time).
  * id: Sleeper's, a team code for a defense, or TEAM_CIN for a whole offense (its rec_tgt: the team's targets, for his share).
  * totals: false skips the season totals (total is null), one request less. through: the last finished week; leave it out for a season that's over.
  * One copy per player and season is kept in IndexedDB, and asked for again once a newer week has finished.
@@ -257,7 +259,10 @@ export function getPlayerSeason(id, season, { through = REGULAR_SEASON_WEEKS, to
 }
 
 async function loadPlayerSeason(key, id, season, through, totals) {
-    const shown = (copy) => ({ weeks: copy.weeks.filter(w => w.week <= through), total: copy.total });
+    const shown = (copy) => {
+        const upTo = Math.min(through, copy.through);
+        return { weeks: copy.weeks.filter(w => w.week <= upTo), total: copy.total, through: upTo };
+    };
     let kept = null;
     try { kept = await getCachedData(key); } catch (e) { /* no IndexedDB (private window): ask Sleeper */ }
     if (playerSeasonFresh(kept, through)) return shown(kept);
@@ -267,14 +272,16 @@ async function loadPlayerSeason(key, id, season, through, totals) {
         return response.json();
     };
     try {
-        const [raw, sum] = await Promise.all([ask('week'), totals ? ask('season').catch(() => undefined) : null]);
+        const summing = totals ? ask('season').catch(() => undefined) : Promise.resolve(null);
+        const raw = await ask('week');
         if (!raw || typeof raw !== 'object') throw new Error('No season in the answer');
-        const copy = { through, at: Date.now(), weeks: playerSeasonWeeks(raw), total: (sum && sum.stats) || null };
-        // Without the totals (that request failed) it's shown but not kept, so the next card asks again.
-        if (sum !== undefined) cacheData(key, copy).catch(() => {});
-        return shown(copy);
+        const copyWith = (sum) => ({ through, at, weeks, total: (sum && sum.stats) || null });
+        const at = Date.now(), weeks = playerSeasonWeeks(raw);
+        // Kept once the totals are in, however late. When they failed it's shown but not kept, so the next card asks again.
+        summing.then(sum => sum !== undefined && cacheData(key, copyWith(sum))).catch(() => {});
+        return shown(copyWith(await Promise.race([summing, new Promise(r => setTimeout(r, TOTALS_WAIT_MS))])));
     } catch (e) {
         console.warn("A player's season stats didn't load.", e);
-        return kept && kept.through >= through && Array.isArray(kept.weeks) ? shown(kept) : null; // only its corrections are missing
+        return kept && Array.isArray(kept.weeks) ? shown(kept) : null; // its corrections are missing, or its newest weeks
     }
 }

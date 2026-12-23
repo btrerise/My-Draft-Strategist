@@ -3617,3 +3617,8 @@ specs moved to the new parts. `playerSeasonFixture` (helpers) answers the endpoi
 TE, and on each game). Sleeper answers the same endpoint for a whole offense (`TEAM_CIN`, `rec_tgt` by week), so it's one more
 small request per team and season, kept the same way; a traded player's games each count against that week's team
 (`withTeamTargets`). Missed games in a row fold into one line (he had no strong view).
+
+**From `/code-review`** (all seven fixed): a game without a point counts as 0 (Sleeper leaves its totals out, so the average was
+too high); weeks without a row, as on injured reserve, read "Did not play" and fold too; no "0% of snaps" for kickers; slow season
+totals or a failed request no longer hide weeks the browser has (it names the week that didn't load); every week counts in Sleeper's
+"off" season; an empty season is kept only a day; a late redraw keeps the focus on All games.

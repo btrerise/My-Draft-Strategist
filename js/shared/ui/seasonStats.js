@@ -4,9 +4,11 @@
 import { getByeWeek } from '../data/byes.js';
 import { escapeHtml } from '../html.js';
 
+const NO_POINTS = { pts_ppr: 0, pts_half_ppr: 0, pts_std: 0 };
 /**
- * Every week from 1 to `through`: [{ week, kind, points, game }]. kind: 'played', 'out' (on a team that week, but he
- * didn't play), 'bye', or 'none' (nothing for him: not on a team). points: score(stats), null unless he played.
+ * Every week from 1 to `through`: [{ week, kind, points, game }]. kind: 'played', 'out' (he didn't play; game is null when
+ * Sleeper has no row for it, as for many weeks on injured reserve), 'bye', or 'none' (no row, and that season's byes aren't
+ * known). points: score(stats), null unless he played; Sleeper leaves out a total of 0, so the totals start from 0.
  * team: his team now, for a bye before his first row.
  */
 export function seasonLog(weeks, { through, season, score, team = '' }) {
@@ -14,10 +16,11 @@ export function seasonLog(weeks, { through, season, score, team = '' }) {
     const log = [];
     for (let week = 1; week <= through; week++) {
         const game = byWeek.get(week) || null;
-        if (game) { log.push({ week, kind: game.played ? 'played' : 'out', points: game.played ? score(game.stats) : null, game }); continue; }
+        if (game) { log.push({ week, kind: game.played ? 'played' : 'out', points: game.played ? score({ ...NO_POINTS, ...game.stats }) : null, game }); continue; }
         // The team he was on then: a traded player's bye is his old team's.
         const near = weeks.filter(w => w.week < week).pop() || weeks.find(w => w.week > week);
-        log.push({ week, kind: getByeWeek((near && near.team) || team, season) === week ? 'bye' : 'none', points: null, game: null });
+        const bye = getByeWeek((near && near.team) || team, season);
+        log.push({ week, kind: bye === week ? 'bye' : bye ? 'out' : 'none', points: null, game: null });
     }
     return log;
 }
@@ -91,6 +94,7 @@ export function seasonTiles(log, pos) {
     return games.length && Object.hasOwn(TILES, pos) ? TILES[pos](games).map(([label, value, note]) => ({ label, value: String(value), ...(note ? { note } : {}) })) : [];
 }
 
+const MISSED = { bye: 'Bye', out: 'Did not play', none: 'No game' };
 /** Every week, newest first: opponent, his line (lineOf(stats): text parts), snaps, targets and points. Missed games in a row are one line. */
 export function seasonGamesHTML(log, lineOf) {
     const item = (weeks, opp, body, points = null) => `<li class="pcard-game"><span class="pcard-game-wk"><b>Wk ${weeks}</b>${opp ? `<small>${escapeHtml(opp)}</small>` : ''}</span><span class="pcard-game-line">${body}</span>${points == null ? '' : `<span class="pcard-game-pts">${points.toFixed(1)}</span>`}</li>`;
@@ -99,13 +103,13 @@ export function seasonGamesHTML(log, lineOf) {
     const rows = [];
     for (let i = log.length - 1; i >= 0; i--) {
         const w = log[i], g = w.game;
-        if (w.kind === 'out') {
+        if (w.kind !== 'played') {
             const last = i;
-            while (i > 0 && log[i - 1].kind === 'out') i--;
-            rows.push(i === last ? item(w.week, oppOf(g), none('Did not play')) : item(`${log[i].week}–${w.week}`, '', none('Did not play')));
-        } else if (w.kind !== 'played') rows.push(item(w.week, '', none(w.kind === 'bye' ? 'Bye' : 'No game')));
-        else {
-            const parts = lineOf(g.stats), snaps = snapShare([g]), share = targetShare([g]);
+            while (i > 0 && log[i - 1].kind === w.kind) i--;
+            rows.push(item(i === last ? w.week : `${log[i].week}–${w.week}`, i === last && g ? oppOf(g) : '', none(MISSED[w.kind])));
+        } else {
+            // No snaps on offense says nothing about a kicker, or a player used on special teams.
+            const parts = lineOf(g.stats), snaps = g.stats.off_snp > 0 ? snapShare([g]) : null, share = targetShare([g]);
             const note = [snaps == null ? '' : `${snaps}% of snaps`, share == null ? '' : `${share}% of targets`].filter(Boolean).join(' · ');
             rows.push(item(w.week, oppOf(g), (parts.map(t => `<span class="pcard-game-part">${escapeHtml(t)}</span>`).join(' ') || none('No stats')) + (note ? `<small>${note}</small>` : ''), w.points));
         }

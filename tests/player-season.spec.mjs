@@ -89,3 +89,46 @@ test('a newer finished week asks Sleeper again; out for the last eight weeks, hi
     await close(page);
     await expectClean(page, state);
 });
+
+test('Sleeper doesn\'t answer after a newer week: the kept weeks show, and the missing one is named', async ({ page }) => {
+    const { state } = await setUp(page);
+    await open(page);
+    await expect(games(page).locator('.pcard-bar')).toHaveCount(6);
+    await close(page);
+    await page.route(/sleeper\.com\/stats\/nfl\/player\//, route => route.fulfill({ status: 503, body: '' }));
+    await page.evaluate(async () => { (await import('/js/mls/state.js')).State.currentNflWeek = 13; });
+    await open(page);
+    await expect(games(page)).toContainText("Week 12 didn't load.");
+    await expect(games(page).locator('.pcard-bar-wk').last()).toHaveText('11');
+    await expect(games(page)).toContainText('9 games');
+    await close(page);
+    await expectClean(page, state);
+});
+
+test('after the season (Sleeper\'s "off") every week counts', async ({ page }) => {
+    const { state } = await setUp(page);
+    await page.evaluate(async () => { Object.assign((await import('/js/mls/state.js')).State, { currentNflWeek: 1, currentSeasonType: 'off' }); });
+    await page.route(/sleeper\.app\/v1\/projections\//, route => route.fulfill({ json: {} }));
+    await open(page);
+    await expect(games(page)).toContainText('Season10 games');
+    await close(page);
+    await expectClean(page, state);
+});
+
+test('the team\'s targets arriving late keep All games open and focused', async ({ page }) => {
+    const { state } = await setUp(page);
+    let answer;
+    const late = new Promise(r => { answer = r; });
+    await page.route(/player\/TEAM_CIN/, async route => { await late; return route.fallback(); });
+    await open(page);
+    const summary = games(page).locator('[data-fold="allgames"] > summary');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(games(page)).not.toContainText('% share');
+    answer();
+    await expect(games(page)).toContainText('31% share');
+    await expect(games(page).locator('[data-fold="allgames"]')).toHaveAttribute('open', '');
+    await expect(summary).toBeFocused();
+    await close(page);
+    await expectClean(page, state);
+});
