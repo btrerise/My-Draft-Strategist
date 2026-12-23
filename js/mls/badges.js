@@ -164,16 +164,12 @@ export function leadLockMarkup(state, id, label) {
     const pressed = state === 'auto' || state === 'dont' ? '' : ` aria-pressed="${state === 'on'}"`;
     return `<button type="button" class="mls-lead-lock" data-state="${state}" data-action="${action}" data-id="${escapeHtml(String(id))}" aria-label="${label}"${pressed}>${lockDotMarkup(state)}</button>`;
 }
-// After a phone row's name: "+2" when two of its badges moved behind the tap (LOCKED, EARLY, TAXI, a rank-change chip),
-// otherwise three dots. It opens the row's details (render/lineupDetails.js); on a phone the whole name and badge column
-// is its target. name: already escaped.
+// After a phone row's name: "+2" when two of its badges moved behind the tap (LOCKED, TAXI, a rank-change chip), otherwise
+// three dots. Not a control: on a phone his name's button (js/shared/ui/playerCard.js) covers the whole name and badge
+// column, and his card says what the badges mean.
 const MORE_ICON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>';
-export function rowMoreMarkup(n, { id = '', name = '', sample = false } = {}) {
-    const inner = n > 0 ? `+${n}` : MORE_ICON;
-    const cls = `mls-row-more${n > 0 ? '' : ' is-dots'}`;
-    if (sample) return `<span class="${cls}">${inner}</span>`;
-    const label = `Details for ${name}${n > 0 ? `, ${n} more badge${n === 1 ? '' : 's'}` : ''}`;
-    return `<button type="button" class="${cls}" data-action="openLineupDetails" data-id="${escapeHtml(String(id))}" aria-label="${label}" aria-haspopup="dialog">${inner}</button>`;
+export function rowMoreMarkup(n) {
+    return `<span class="mls-row-more${n > 0 ? '' : ' is-dots'}">${n > 0 ? `+${n}<span class="sr-only"> more badge${n === 1 ? '' : 's'}</span>` : MORE_ICON}</span>`;
 }
 
 // --- WAIVER WIRE ASSISTANT (scout/waivers.js) ---

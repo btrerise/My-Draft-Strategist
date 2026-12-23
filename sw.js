@@ -124,6 +124,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/tooltips.js',
     '/js/shared/ui/viewTransition.js', // S16: tab and league transitions, both apps
     '/js/shared/ui/navMenu.js', // S26: Back closes the menu, arrow keys between tab-bar and menu items, both apps
+    '/js/shared/ui/playerCard.js', // the player card's shell, and names as buttons (improvements U3a)
     '/js/shared/ui/sheet.js',   // M11: the shared side / bottom sheet (the badge legend opens in it), both apps
     '/js/shared/ui/notify.js',  // N2: notifications through the service worker, toast and title-flash fallbacks
     '/js/shared/support/askRules.js', // K4: when the sites may ask for a tip (pure rules)
@@ -152,6 +153,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/init.js',
     '/js/mls/setupState.js',
     '/js/mls/lineup/headshots.js',
+    '/js/mls/playerCard.js',          // a player's card: tap his name (improvements U3a)
     '/js/mls/players.js',
     '/js/mls/lineup/earlyGames.js',
     '/js/mls/lineup/earlyRule.js',
@@ -208,6 +210,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/rankings/moveChips.js',
     '/js/mls/rankings/displayRanks.js', // improvements F6: Lineup/Roster position ranks as the Waiver Wire shows them
     '/js/mls/rankings/uploadPreview.js',
+    '/js/mls/rankings/uploadWeek.js',
     '/js/mls/scout/marketDisconnect.js',
     '/js/mls/rankings/rosFetch.js',
     '/js/mls/settings.js',
@@ -218,7 +221,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/render/roster.js',
     '/js/mls/render/rosterShare.js',
     '/js/mls/render/lineup.js',
-    '/js/mls/render/lineupDetails.js', // a phone Lineup row's details sheet (improvements S32)
+    '/js/mls/render/lineupDetails.js', // what a Lineup row adds to his card: its badges' meanings, Lock (improvements S32)
     '/js/mls/render/dashboard.js',
     '/js/mls/render/leagueCards.js',
     '/js/mls/week/supportAsk.js',     // the Final-week ask and the season thank-you (improvements K4)
@@ -234,7 +237,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/week/draftValue.js',        // steals of your drafts: pick cost against finish
     '/js/mls/week/seasonView.js',     // their fetching and drawing
     '/js/mls/week/playoffPicture.js', // Your playoff picture at the top of the Playoffs view (improvements S47b)
-    '/js/mls/week/statSheet.js',      // the stat sheet on a Lineup row's points (improvements S57)
+    '/js/mls/week/statSheet.js',      // his stats on the player card (improvements S57)
     '/js/mls/week/autoSubs.js',       // auto-subs you name in the stat sheet, counted on the Scoreboard (improvements F32)
     '/js/mls/week/statLine.js',       // players' stat lines under their points (improvements S57)
     '/js/mls/week/rootFor.js',        // the Scoreboard's Who to root for (improvements S27)

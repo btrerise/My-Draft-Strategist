@@ -1,6 +1,7 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3F: MATCHUP SIMULATOR
 // (MONTE CARLO), plus lookupSimPlayer, the simulator card's player lookup. Its WAIVER INSIGHTS block
 // became getWaiverInsights in scout/waiverInsights.js in 3G.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getNflState, getSleeperPlayerMap, getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { runMatchupSimulation, clearSimResults, showSimNotice } from './ui.js';
 import { getPlayerWeeklyScoreHistory, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
@@ -475,7 +476,7 @@ export const lookupSimPlayer = async function(p) {
             <div class="sim-lookup-card">
                 <div class="sim-lookup-header">
                     ${fantasyPosition(rawPlayer) ? `<span class="pos-badge ${escapeHtml(fantasyPosition(rawPlayer))}">${escapeHtml(fantasyPosition(rawPlayer))}</span>` : ''}
-                    <strong>${escapeHtml(p.name)}</strong>
+                    <strong>${playerNameHTML({ id, name: p.name, team: rawPlayer.team })}</strong>
                     <span class="text-helper">${escapeHtml(rawPlayer.team || 'FA')}</span>
                 </div>
                 ${injuryHTML}

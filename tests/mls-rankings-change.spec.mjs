@@ -171,8 +171,9 @@ async function expectChips(page, t, since = TUE) {
     // S32), which give the same explanation beside it.
     if (t.tab === 'lineup' && test.info().project.name === 'phone') {
         await expect(chip(page, t, 'Garrett Wilson')).toBeHidden();
-        await page.locator(t.rows).filter({ hasText: 'Garrett Wilson' }).locator('.mls-row-more').click();
+        await page.locator(t.rows).filter({ hasText: 'Garrett Wilson' }).locator('.player-name-btn').click();
         const sheet = page.getByRole('dialog', { name: 'Garrett Wilson' });
+        await sheet.locator('[data-fold="badges"] > summary').click();
         await expect(sheet.locator('.badge-legend-row').filter({ has: page.locator('.mls-move-chip') }).locator('.badge-legend-text')).toHaveText(text);
         await page.keyboard.press('Escape');
         await expect(sheet).toHaveCount(0);

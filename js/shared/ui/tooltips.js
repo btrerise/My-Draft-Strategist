@@ -180,6 +180,13 @@
     if (!e.target.closest) return;
     // A tap inside a tooltip that's open is someone reading it, not closing it.
     const insideText = e.target.closest('.tooltip-text');
+    // A player's name in it opens his card (js/shared/ui/playerCard.js), so the tooltip gets out of the way. With a pointer
+    // only: a table of these tooltips would put hundreds of names in the Tab order.
+    if (insideText && e.target.closest('.player-name-btn')) {
+      closeAll(null);
+      insideText.classList.add('tt-dismissed');
+      return;
+    }
     if (insideText && insideText.classList.contains('mobile-visible')) return;
     const trigger = e.target.closest(TRIGGER);
     if (trigger) {

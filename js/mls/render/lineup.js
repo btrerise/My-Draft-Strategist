@@ -1,5 +1,6 @@
 // Moved from js/mls/legacy.js in refactor chunk 3E: the Lineup tab part of RENDERERS. Locks, swaps, the
 // optimizer (optimizeLineup) and the lineup renderer (renderLineupUI).
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { seasonSetFor } from '../rankings/season.js';
 import { SLOT_POSITIONS, slotDisplayName, tierTag } from '../constants.js';
@@ -230,7 +231,7 @@ import { refreshThisWeek } from '../main.js';
 
     // The lead icon's tap: lock or unlock him, as it always was; on a Don't start player, let him start (improvements
     // S56). Don't start itself is a press and hold (touch) or a right-click / menu key (dontStartGesture, below), or a
-    // button in the details sheet: a tap that moves a player out of the lineup was too easy to do by accident (owner).
+    // button in his card: a tap that moves a player out of the lineup was too easy to do by accident (owner).
     export const toggleLock = function(playerId) {
         if (!State.activeLeagueId) return;
         if (Date.now() < longPressedAt + 700) return; // the click that ends a press and hold
@@ -683,7 +684,7 @@ import { refreshThisWeek } from '../main.js';
     function phoneRowParts(p, phoneHidden, phoneShown) {
         const n = phoneHidden.filter(Boolean).length;
         return {
-            more: rowMoreMarkup(n, { id: p.id, name: escapeHtml(p.name) }),
+            more: rowMoreMarkup(n),
             badgesClass: phoneShown.some(Boolean) ? '' : ' is-phone-empty',
         };
     }
@@ -780,7 +781,7 @@ import { refreshThisWeek } from '../main.js';
         initiateSwap: '.swap-btn',
         toggleLock: '[data-action="toggleLock"], [data-action="overrideAutoLock"]',
         overrideAutoLock: '[data-action="toggleLock"], [data-action="overrideAutoLock"]',
-        openLineupDetails: '.mls-row-more',
+        openPlayerCard: '.player-name-btn',
     };
     function lineupFocusSpot(roots) {
         const el = document.activeElement;
@@ -959,7 +960,7 @@ import { refreshThisWeek } from '../main.js';
                         <span class="mls-row-lead"><span class="slot-badge slot-${slotType}">${slotDisplayName(slotType)}</span>
                         ${playerHeadshotHTML(p)}${leadLock}</span>
                         <div class="mls-player-row-text">
-                            <div class="mls-row-name-line"><div class="player-name-wrap">${escapeHtml(p.name)}${byeStr}</div>${phone.more}</div>
+                            <div class="mls-row-name-line"><div class="player-name-wrap">${playerNameHTML(p)}${byeStr}</div>${phone.more}</div>
                             ${badgesRow ? `<div class="mls-player-badges-row${phone.badgesClass}">${badgesRow}</div>` : ''}
                             <div class="mls-player-row-meta">
                                 ${plainPos}
@@ -1064,7 +1065,7 @@ import { refreshThisWeek } from '../main.js';
                         <span class="mls-row-lead"><span class="slot-badge slot-${slotCode}">${slotCode}</span>
                         ${playerHeadshotHTML(p)}${benchLead}</span>
                         <div class="mls-player-row-text">
-                            <div class="mls-row-name-line"><div class="player-name-wrap">${escapeHtml(p.name)}${byeStr}</div>${phone.more}</div>
+                            <div class="mls-row-name-line"><div class="player-name-wrap">${playerNameHTML(p)}${byeStr}</div>${phone.more}</div>
                             ${badgesRow ? `<div class="mls-player-badges-row${phone.badgesClass}">${badgesRow}</div>` : ''}
                             <div class="mls-player-row-meta">
                                 ${plainPos}
