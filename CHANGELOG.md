@@ -273,6 +273,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Win your league and the Scoreboard celebrates.** Once your title game is final, a banner at the top names every league
+  you won.
 - **A few hidden surprises.**
 - **The Dashboard names your next playoff round without waiting for Sleeper's bracket.** Once the app moves to the new
   week, a league you just won shows Semifinal or Final, and one you lost shows its place game or Season over. Before, there

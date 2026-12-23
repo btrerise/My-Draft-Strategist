@@ -3,7 +3,7 @@
 // the phrase, the wording) are unit-tested in tests/unit/easterEggs.test.mjs.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { openApp, expectClean, showTab, seedMls, confirmMdsPreview, routeScoreboard, RANKINGS_CSV, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, confirmMdsPreview, routeScoreboard, RANKINGS_CSV, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
 
 const APPS = [{ name: 'Draft Strategist', path: '/' }, { name: 'Lineup Strategist', path: '/lineup/' }];
 const SAYS = 'You found the octopus. Eight taps, eight arms.';
@@ -310,4 +310,87 @@ test('a slow count does not hold the octopus up for long', async ({ page }) => {
     await expect(coach(page)).toHaveText('You found the octopus.');
     await expect(coach(page)).toHaveText(SAYS, { timeout: 8000 });
     await expect(octopus(page)).toHaveClass(/is-coach is-ready/);
+});
+
+// The champion banner on the Scoreboard. Both leagues' playoffs are one game, the final, in week 2: you score 118 in
+// Fixture League and 130.4 in Second Fixture League. bracketW: the winner in Sleeper's brackets, null until it says.
+async function titleDay(page, { gap = 12, gap2 = -9, bracketW = null, minnesota = 'post', week = 2, roundType = 0 } = {}) {
+    await page.clock.setFixedTime(SUNDAY);
+    const beforeGoto = async (p) => {
+        if (week !== 2) await p.route(/sleeper\.app\/v1\/state\/nfl$/, r => r.fulfill({ json: { ...JSON.parse(fixture('state-nfl.json')), week, leg: week, display_week: week } }));
+        for (const [id, file] of [[FIXTURE_LEAGUE_ID, 'league.json'], [FIXTURE_LEAGUE2_ID, 'league2.json']]) {
+            await p.route(new RegExp(`sleeper\\.app/v1/league/${id}$`), r => {
+                const l = JSON.parse(fixture(file));
+                l.settings = { ...l.settings, playoff_week_start: 2, playoff_round_type: roundType };
+                return r.fulfill({ json: l });
+            });
+            await p.route(new RegExp(`sleeper\\.app/v1/league/${id}/winners_bracket$`), r => r.fulfill({ json: [{ r: 1, m: 1, p: 1, t1: 1, t2: 2, w: bracketW, l: bracketW && 3 - bracketW }] }));
+            await p.route(new RegExp(`sleeper\\.app/v1/league/${id}/losers_bracket$`), r => r.fulfill({ json: [] }));
+        }
+    };
+    const state = await openApp(page, '/lineup/', { beforeGoto });
+    await page.clock.setFixedTime(SUNDAY);
+    await routeScoreboard(page, r => r.fulfill({ json: { events: GAMES.map(([a, b]) => ({
+        date: '2026-09-20T17:00:00Z', status: { type: { state: a === 'MIN' ? minnesota : 'post' } },
+        competitions: [{ competitors: [{ team: { abbreviation: a }, homeAway: 'away' }, { team: { abbreviation: b }, homeAway: 'home' }] }],
+    })) } }));
+    for (const [id, file, by] of [[FIXTURE_LEAGUE_ID, 'league-matchups-final.json', gap], [FIXTURE_LEAGUE2_ID, 'league2-matchups.json', gap2]]) {
+        await page.route(new RegExp(`sleeper\\.app/v1/league/${id}/matchups/\\d+$`), r => {
+            const m = JSON.parse(fixture(file));
+            m.find(e => e.roster_id === 2).points = m.find(e => e.roster_id === 1).points - by;
+            if (r.request().url().endsWith('/3')) m.forEach(e => { e.matchup_id = null; });
+            return r.fulfill({ json: m });
+        });
+    }
+    await seedMls(page);
+    await page.fill('#sleeperLeagueId', FIXTURE_LEAGUE2_ID);
+    await page.click('#mainSyncBtn');
+    await expect(page.locator('#headerLeagueSelect option')).toHaveCount(2);
+    await page.waitForLoadState('networkidle');
+    await showTab(page, 'scoreboard');
+    return state;
+}
+const banner = (page) => page.locator('#thisWeekCard .mls-champion');
+const settled = async (page, status = 'Final') => {
+    await expect(page.locator('#thisWeekCard .mls-week-status').first()).toHaveText(status);
+    await expect(page.locator('#thisWeekCard .mls-week-tile').first()).toContainText('Rival Team');
+};
+test.describe('the champion banner', () => {
+    test('names the league you won, once every game is final and before Sleeper\'s bracket says so', async ({ page }) => {
+        const state = await titleDay(page);
+        await settled(page);
+        await expect(banner(page)).toHaveText('Champion! You won the title in Fixture League.');
+        await expect.poll(() => banner(page).locator('img').evaluateAll(els => els.map(i => i.naturalWidth))).toEqual([480, 480]);
+        await expectClean(page, state);
+    });
+    test('names both when you won two', async ({ page }) => {
+        await titleDay(page, { gap2: 9 });
+        await expect(banner(page)).toHaveText('Champion! You won 2 titles: Fixture League and Second Fixture League.');
+        await expect(banner(page)).toHaveCount(1);
+    });
+    test('not while a game is still on', async ({ page }) => {
+        await titleDay(page, { minnesota: 'in' });
+        await settled(page, 'Provisional');
+        await expect(banner(page)).toHaveCount(0);
+    });
+    test('not when you lost', async ({ page }) => {
+        await titleDay(page, { gap: -3 });
+        await settled(page);
+        await expect(banner(page)).toHaveCount(0);
+    });
+    test('Sleeper\'s bracket has the last word', async ({ page }) => {
+        await titleDay(page, { bracketW: 2 });
+        await settled(page);
+        await expect(banner(page)).toHaveCount(0);
+    });
+    test('not halfway through a two-week final', async ({ page }) => {
+        await titleDay(page, { roundType: 1 });
+        await settled(page);
+        await expect(banner(page)).toHaveCount(0);
+    });
+    test('still there the week after', async ({ page }) => {
+        await titleDay(page, { week: 3 });
+        await expect(page.locator('#thisWeekCard .mls-week-title')).toContainText('Week 3');
+        await expect(banner(page)).toHaveText('Champion! You won the title in Fixture League.');
+    });
 });

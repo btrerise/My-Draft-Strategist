@@ -6,7 +6,7 @@
 // them from Sleeper once per visit, kept on the league in memory, as its auto-subs setting is.
 import { getSleeperLeague, getSleeperLosersBracket, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { playoffStatus } from './playoffStatus.js';
-import { undecidedGame } from './playoffPicture.js';
+import { settledStep, undecidedGame } from './playoffPicture.js';
 import { roundWeeks } from './seasonRecap.js';
 import { rememberTitle, wonTitle } from '../../shared/titles.js';
 
@@ -111,4 +111,22 @@ export function playoffStatusFor(l, week) {
     const b = brackets.get(l.leagueId);
     if (!b || !(l.playoffStart > 0) || l.rosterId == null) return null;
     return playoffStatus({ start: l.playoffStart, roundType: l.playoffRoundType, winners: b.winners, losers: b.losers, rosterId: l.rosterId, week, results: scoresFor(l, undecidedWeeks(l, week)) });
+}
+
+// Whether league l's title is yours, seen from `week`, for the Scoreboard's champion banner (E1): { won, week: the final's
+// last week, weeks: how many it takes }. won: true or false once Sleeper's bracket or your final scores say, else null (the
+// game is on, or just over). null before the final's last week and in a league without a bracket (guillotine).
+export function titleOf(l, week) {
+    const b = brackets.get(l.leagueId);
+    if (!b || !Array.isArray(b.winners) || !(l.playoffStart > 0) || l.rosterId == null) return null;
+    const final = b.winners.find(g => g && Number(g.p) === 1);
+    if (!final) return null;
+    const settings = { playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType };
+    const weeks = roundWeeks(settings, Number(final.r), Number(final.r));
+    const last = Math.max(...weeks);
+    if (!(week >= last)) return null;
+    const about = { week: last, weeks: weeks.length };
+    if (final.w != null) return { ...about, won: wonTitle(b.winners, l.rosterId) };
+    const step = settledStep({ settings, winners: b.winners, rosterId: l.rosterId, results: scoresFor(l, undecidedWeeks(l, week + 1)) });
+    return { ...about, won: step && step.end ? step.end === 'champion' : null };
 }

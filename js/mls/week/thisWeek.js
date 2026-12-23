@@ -25,7 +25,7 @@
 // They go into State.lineupActualPoints, the Lineup tab's per-league, per-week cache (lineup/gameInfo.js), widened to
 // hold the whole response, so each fetch serves both. Team names, the league-median flag and guillotine come from
 // the league (saved at sync since S21); a league synced before then reads them from Sleeper once per visit.
-import { closeCallLine } from '../../shared/ui/easterEggs.js';
+import { closeCallLine, octopusImages } from '../../shared/ui/easterEggs.js';
 import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -40,7 +40,7 @@ import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFrom
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
 import { ensureLineupProjections, formatKickoffLabel, getLeagueScoringKey, storeLeagueMatchups } from '../lineup/gameInfo.js';
-import { announceStatuses, loadPlayoffBrackets, playoffStatusFor, setRoundScores, undecidedWeeks } from './playoffBrackets.js';
+import { announceStatuses, loadPlayoffBrackets, playoffStatusFor, setRoundScores, titleOf, undecidedWeeks } from './playoffBrackets.js';
 import { isConsolationGame, isTitleGame, playoffLabel } from './playoffStatus.js';
 import { ROOT_ICONS, autoSubBadgeMarkup, playoffChipMarkup, finalChanceMarkup, paidBadgeMarkup, swingWinsMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
@@ -92,7 +92,8 @@ const TOOLTIP = `<span class="tt-lead">Your matchup in every Sleeper league this
 const view = { loads: new Map(), loading: null, chances: new Map(), chancesWeek: null, chancesKey: '', allSwingsWeek: null, chosen: null, chosenDuring: null, lastBody: null,
     // S27: the win chances of the open matchups that aren't in Still in play (before kickoff, too early to call), for the
     // root-for board's weights only; and a row to focus after the next draw (Show all).
-    boardChances: new Map(), boardChancesWeek: null, boardKey: '', focusNext: null };
+    boardChances: new Map(), boardChancesWeek: null, boardKey: '', focusNext: null,
+    championSince: null }; // when the champion banner first showed (E1)
 const failedFor = (week) => (view.loads.get(week) || {}).failed || new Map();
 // While the Final Window has its numbers (S36 round 7), its chance stands for those leagues everywhere: the tiles, Still in
 // play and the Lineup tab's strip read the same matchup the same way. Its own runs and S21's are the same model, but
@@ -1155,6 +1156,27 @@ function announceWeek() {
     if (el && m.ctx.week != null) el.textContent = `${titleText(m)}${m.ctx.past ? ', final' : ''}`;
 }
 
+// --- The champion banner (improvements E1; Benton's octopus) ---
+// Over the recap once a league's title game is final and you won it, and on the season's later weeks. By Sleeper's bracket
+// or your final scores; before the NFL week moves on, by the matchup itself once the week is Final (a one-week final).
+function titlesWon({ ctx, rows, final }) {
+    return rows.filter(({ league, res }) => {
+        const t = titleOf(league, ctx.week);
+        if (!t || t.won != null) return !!t && t.won;
+        return final && t.week === ctx.week && t.weeks === 1 && isTitleGame(res.po) && res.po.round === res.po.rounds && res.result === 'W';
+    }).map(r => r.league);
+}
+function championHTML(m) {
+    const won = titlesWon(m).map(l => `<strong>${leagueName(l)}</strong>`);
+    if (!won.length) return '';
+    const names = won.length < 3 ? won.join(' and ') : `${won.slice(0, -1).join(', ')} and ${won.at(-1)}`;
+    // He rises and waves the first time; a redraw a few seconds on finds him already there.
+    if (onScoreboard()) view.championSince ??= Date.now();
+    const fresh = view.championSince == null || Date.now() - view.championSince < 3000;
+    return `<section class="mls-champion" aria-label="League champion"><div class="egg-octopus is-champion${fresh ? ' is-ready' : ''}">${octopusImages('champion').map(i => i.outerHTML).join('')}</div>
+        <p class="mls-champion-says"><span class="mls-champion-title">Champion!</span> You won ${won.length === 1 ? 'the title' : `${won.length} titles:`}${won.length === 1 ? ' in' : ''} ${names}.</p></section>`;
+}
+
 // The Scoreboard tab.
 function renderScoreboard(m) {
     const el = document.getElementById('thisWeekCard');
@@ -1325,7 +1347,7 @@ function renderScoreboard(m) {
         setFocus(fm);
         // Clinch Watch (S59): this week only, under the Final Window.
         const cw = clinchModel(m);
-        body = top.join('')
+        body = top.join('') + championHTML(m)
             + (fm ? foldSection('final', sectionHead(`${FINAL_ICON}Final Window`, finalSummary(fm)), finalHTML(fm, m.ctx), 'Final Window', 'mls-week-section mls-fw') : '')
             + (cw ? foldSection('clinch', sectionHead(`${CLINCH_ICON}Clinch Watch`, cw.summary), cw.body, 'Clinch Watch', 'mls-week-section mls-cw') : '')
             + foldSection('league', sectionHead('League Scoreboard', leagueText), parts.join(''), 'League Scoreboard', 'mls-week-section')

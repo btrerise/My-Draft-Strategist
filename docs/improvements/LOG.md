@@ -3186,6 +3186,7 @@ drawings as WebP, each cut into body and arm so the arm waves; downloaded only w
 | Version line, both Dashboards | 8 taps, then 18 | words as drafted |
 | Football | typing "hut hut hike", or 3 quick taps on the Dashboard logo | that code only (no "jjettas", no arrows) |
 | Kicker or defense in rounds 1–3 | a line in the Draft Recap (so also in its exported image) | the recap, not a toast; "We respect it, but don't recommend it." |
+| Champion banner, Scoreboard (in the open) | your title game is final and you won it; stays the season's later weeks | banner at the top, not a mark on the league's tile |
 | Won or lost by a point or less | a line on the Scoreboard's tile, once the week is Final (past weeks too) | words as drafted |
 
 **Choices**
@@ -3197,6 +3198,8 @@ drawings as WebP, each cut into body and arm so the arm waves; downloaded only w
   you've left too (`js/shared/titles.js`; new key `mls_titles`). The 4th tap starts the count: about 90 requests and a
   second for Benton's account the first time, 4 after that (a season that's over is asked about once). A wait of over 6
   seconds goes by the titles found so far. This season's come from the brackets the Scoreboard loads.
+- The banner (`championHTML` in `thisWeek.js`, `titleOf` in `playoffBrackets.js`) goes by Sleeper's bracket, or your final
+  scores until it has a winner. A two-week final waits for the NFL week to move on; a guillotine league gets no banner.
 - Not counted: manual leagues, and a guillotine league that Sleeper has no eliminations for (one of Benton's, 2024).
 
 **Tests.** `tests/unit/easterEggs.test.mjs`, `tests/easter-eggs.spec.mjs`. No screenshot changes expected.

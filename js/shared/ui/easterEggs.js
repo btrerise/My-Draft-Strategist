@@ -89,7 +89,7 @@ const hike = phraseDetector('hut hut hike');
 // size, one over the other. Not in sw.js's PRECACHE_ASSETS: only whoever finds the egg downloads them (about 45 KB).
 const EGG_SIZE = { coach: [480, 439], champion: [480, 478] };
 const eggUrl = (name, part) => new URL(`../../../images/eggs/${name}-${part}.webp`, import.meta.url).href;
-function octopusImages(name) {
+export function octopusImages(name) {
     return ['body', 'arm'].map(part => {
         const img = new Image(...EGG_SIZE[name]);
         img.alt = '';
