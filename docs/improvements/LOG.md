@@ -3351,7 +3351,7 @@ with mock-ups (`onboarding/`, drawn on the real pages with the tests' leagues), 
 **Recommendation.** A start card that holds the first step itself (U2a Lineup Strategist, U2b Draft Strategist), then a few
 one-time tips (U2c). No tour.
 
-**Bugs seen on main** (Benton, 2026-12-23: fix both now, as their own change, F55)
+**Bugs seen on main** (Benton, 2026-12-23: fix both now, as their own change, F56)
 - After a first Import All, Add/Sync League folds and the page is left at the bottom, on the Ko-fi buttons.
 - The checklist says "Weekly rankings (needed for the Lineup tab)", but the Lineup tab uses the ROS rankings without them.
 
