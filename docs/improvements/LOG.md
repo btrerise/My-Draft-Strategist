@@ -3606,7 +3606,10 @@ not to.
 **Benton's decisions** (2026-12-23): a banner on the Dashboard, not a pop-up; Lineup Strategist only, nothing after a draft; shown as
 soon as your own season is over, not on a fixed date, since people knocked out early may not come back.
 
-**Screenshots.** None change: the fixtures' clock is in September.
+**Screenshots.** The banner changes none: the fixtures' clock is in September. `desktop/` and `phone/mds-draft-tracker.png` are
+re-taken for an unsteady test, not an app change: the Tracker skips off-screen cards (`content-visibility`), and a skipped card
+kept its real height or the placeholder's by timing, so the cards below moved a pixel in some runs, on main too (4,545 px).
+`tests/hide-transient.css` now draws every card, so the shots also show the last players instead of empty boxes.
 
 **Tests.** `tests/keep-storage.spec.mjs`, `tests/mls-season-backup.spec.mjs`, `tests/unit/keepStorage.test.mjs`,
 `tests/unit/seasonBackup.test.mjs`.
