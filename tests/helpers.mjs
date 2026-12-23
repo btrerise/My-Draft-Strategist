@@ -60,6 +60,24 @@ function sleeperFixture(pathname) {
 }
 
 /**
+ * What api.sleeper.com/stats/nfl/player/<id> answers (improvements U3b), made from the weekly fixtures: a week he has stats
+ * in is a game he played. weeks: { week: stats } laid over them; null empties one.
+ */
+export function playerSeasonFixture(id, season, grouping = 'week', weeks = {}) {
+    if (grouping === 'season') return { stats: { pos_rank_ppr: 4, pos_rank_half_ppr: 5, pos_rank_std: 6 } };
+    return Object.fromEntries(Array.from({ length: 18 }, (_, i) => {
+        const week = i + 1;
+        let stats = weeks[week];
+        if (stats === undefined) {
+            const all = sleeperFixture(`/v1/stats/nfl/regular/${season}/${week}`);
+            stats = all && JSON.parse(all)[id];
+        }
+        const date = new Date(Date.UTC(Number(season), 8, 13 + i * 7)).toISOString().slice(0, 10);
+        return [week, stats ? { week, season, date, opponent: 'NYJ', team: 'CIN', is_away_team: week % 2 === 0, stats: { gp: 1, ...stats } } : null];
+    }));
+}
+
+/**
  * Installs routing, a fixed clock and error collection on a page. Call before page.goto().
  * Returns { errors, unmocked } -- arrays filled in as the page runs. Use expectClean() to
  * assert on them.
@@ -102,6 +120,8 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
             return route.fulfill({ status: 200, contentType: 'text/javascript', body: PAPA });
         }
         if (/(^|\.)sleeper\.(app|com)$/.test(url.hostname)) {
+            const player = url.pathname.match(/^\/stats\/nfl\/player\/(\w+)$/);
+            if (player) return route.fulfill({ json: playerSeasonFixture(player[1], url.searchParams.get('season'), url.searchParams.get('grouping')) });
             const body = sleeperFixture(url.pathname);
             if (body !== null) return route.fulfill({ status: 200, contentType: 'application/json', body });
             // Sleeper's scores (kickoffs and game states, improvements Q1) are offline here unless a spec serves them: refused, so the
