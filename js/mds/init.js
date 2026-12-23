@@ -85,7 +85,8 @@ import { updateSetupGuidance } from './setupGuide.js';
                 return; // Stop processing other hotkeys if typing
             }
 
-            // Global Hotkeys
+            // Global Hotkeys (Chrome filling in a field sends a keydown with no key)
+            if (!e.key) return;
             switch(e.key.toLowerCase()) {
                 case '/': // Focus search bar
                     e.preventDefault(); 

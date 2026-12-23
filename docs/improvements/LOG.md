@@ -3208,6 +3208,8 @@ as SVG line art, drawn over Benton's mock-up); styles at the end of `css/base.cs
 - From `/code-review`, all fixed: a league kept from last season saved its title under this year and showed the banner (sync
   now keeps the league's `season`); a title stayed counted after a corrected final; the close-call line showed for half of
   a two-week round; the tests' year came from the machine's clock.
+- After the merge (v2.10.107): Chrome filling in a field sends a keydown with no `key`, which logged an error in both apps.
+  `onKey` and Draft Strategist's shortcuts (`js/mds/init.js`) now skip it.
 
 **Tests.** `tests/unit/easterEggs.test.mjs`, `tests/easter-eggs.spec.mjs`. No screenshot changes expected.
 

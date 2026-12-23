@@ -175,6 +175,20 @@ for (const app of APPS) {
             await page.keyboard.type('hut hut hike');
             expect(await throws(page)).toBe(1);
         });
+
+        test('Chrome filling in a field, a keydown with no key, logs no error', async ({ page }) => {
+            const state = await openApp(page, app.path);
+            await showTab(page, 'settings');
+            await page.evaluate(() => {
+                const field = document.createElement('input');
+                document.getElementById('settingsTab').append(field);
+                field.focus();
+                field.dispatchEvent(new Event('keydown', { bubbles: true }));
+                field.blur();
+                document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
+            });
+            await expectClean(page, state);
+        });
     });
 }
 
