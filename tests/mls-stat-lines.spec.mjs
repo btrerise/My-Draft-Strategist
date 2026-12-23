@@ -1,5 +1,5 @@
 // Players' stat lines (improvements S57, js/mls/week/statLine.js): under a player's points, from Sleeper's week stats (the
-// Scoreboard's one fetch, so Refresh updates them): on the Player Scoreboard's rows, and on the Lineup tab as a sheet that opens from the points (this week, then earlier games). Nothing
+// Scoreboard's one fetch, so Refresh updates them): on the Player Scoreboard's rows, and on the Lineup tab on his card, which opens from his name or his points (U3a: this week, then earlier games). Nothing
 // before his game, nothing for a player with no box score, and no lines at all (no toast, no error) when the stats fail.
 //
 // Fixtures: mls-root-kickoff-find.spec.mjs's Sunday: BUF @ BAL final, the 1:00 games under way, MIN @ CHI at night.
@@ -35,7 +35,7 @@ const card = (page) => page.locator('#thisWeekCard');
 const board = (page) => card(page).locator('.mls-week-fold[data-fold="root"]');
 const rowOf = (page, name) => board(page).locator('.mls-root-row').filter({ has: page.locator('.mls-root-name', { hasText: name }) }).first();
 
-// week1: what Sleeper answers for week 1, the earlier game on the stat sheet (the app reads it into its cache early on, so the route comes first).
+// week1: what Sleeper answers for week 1, the earlier game on his card (the app reads it into its cache early on, so the route comes first).
 async function setup(page, { stats = BOX, fail = false, week1 = null } = {}) {
     const ref = { box: stats };
     await page.clock.setFixedTime(SUNDAY);
@@ -81,15 +81,15 @@ test.describe('Players\' stat lines', () => {
         await expectClean(page, state);
     });
 
-    test('Lineup rows stay as tall as before: the points open a stat sheet with this week and the earlier games', async ({ page }) => {
+    test('Lineup rows stay as tall as before: the points open his card with this week and the earlier games', async ({ page }) => {
         const { state } = await setup(page, { week1: { 4866: { rec: 5, rec_tgt: 8, rec_yd: 71, pts_half_ppr: 9.6, pts_ppr: 10.6, pts_std: 8.6 } } });
         await showTab(page, 'lineup');
         const slot = (name) => page.locator('#lineupTab .lineup-slot').filter({ hasText: name }).first();
         // No line on the row itself; the points are a button.
-        await expect(slot('Chase').locator('[data-action="openStatSheet"]')).toBeVisible();
+        await expect(slot('Chase').locator('.mls-pts-btn')).toBeVisible();
         await expect(page.locator('#lineupTab .mls-stat-line')).toHaveCount(0);
-        await slot('Chase').locator('[data-action="openStatSheet"]').click();
-        const sheet = page.locator('.mls-statsheet');
+        await slot('Chase').locator('.mls-pts-btn').click();
+        const sheet = page.locator('.pcard');
         await expect(sheet).toBeVisible();
         await expect(sheet.locator('.mls-statsheet-now')).toContainText('7 rec, 94 yds, 1 TD (9 tgt)');
         // His points so far this week, on this league's scoring (the fixture's week 2 stats), live so "so far".
@@ -104,11 +104,11 @@ test.describe('Players\' stat lines', () => {
         await expectClean(page, state);
     });
 
-    test('the stat sheet says when its stats were loaded, and its Refresh brings the new ones in', async ({ page }) => {
+    test('his card says when its stats were loaded, and its Refresh brings the new ones in', async ({ page }) => {
         const { state, ref } = await setup(page);
         await showTab(page, 'lineup');
-        await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Chase' }).first().locator('[data-action="openStatSheet"]').click();
-        const sheet = page.locator('.mls-statsheet');
+        await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Chase' }).first().locator('.mls-pts-btn').click();
+        const sheet = page.locator('.pcard');
         await expect(sheet.locator('.mls-statsheet-asof')).toContainText(/as of \d+:\d\d/);
         await expect(sheet.locator('.mls-statsheet-lines')).toContainText('7 rec, 94 yds, 1 TD (9 tgt)');
         ref.box = { ...BOX, 4866: { rec: 9, rec_tgt: 11, rec_yd: 131, rec_td: 2 } };
@@ -120,25 +120,25 @@ test.describe('Players\' stat lines', () => {
         await expectClean(page, state);
     });
 
-    test('the stat sheet of a player whose game is final: when it loaded, no Refresh', async ({ page }) => {
+    test('the card of a player whose game is final: when it loaded, no Refresh', async ({ page }) => {
         const { state } = await setup(page);
         await showTab(page, 'lineup');
-        await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Allen' }).first().locator('[data-action="openStatSheet"]').click();
-        const sheet = page.locator('.mls-statsheet');
+        await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Allen' }).first().locator('.mls-pts-btn').click();
+        const sheet = page.locator('.pcard');
         await expect(sheet.locator('.mls-statsheet-lines')).toContainText('22/31, 268 yds, 2 TD, 1 INT');
         await expect(sheet.locator('.mls-statsheet-asof')).toContainText(/as of \d+:\d\d/);
         await expect(sheet.locator('[data-refresh]')).toHaveCount(0);
         await expectClean(page, state);
     });
 
-    test('the stat sheet when he did not play the earlier week: a short line says so', async ({ page }) => {
+    test('no earlier games: the section is left out', async ({ page }) => {
         const { state } = await setup(page, { week1: { 4866: { gp: 0 } } });
         await showTab(page, 'lineup');
-        await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Chase' }).first().locator('[data-action="openStatSheet"]').click();
-        await expect(page.locator('.mls-statsheet .mls-statsheet-now')).toContainText('7 rec');
-        await expect(page.locator('.mls-statsheet [data-earlier]')).toContainText('No earlier games this season.');
-        await expect(page.locator('.mls-statsheet .mls-sg')).toHaveCount(0);
-        await expect(page.locator('.mls-statsheet-games')).toBeHidden();
+        await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Chase' }).first().locator('.mls-pts-btn').click();
+        await expect(page.locator('.pcard .mls-statsheet-now')).toContainText('7 rec');
+        await expect(page.locator('.pcard [data-section="games"]')).toBeHidden();
+        await expect(page.locator('.pcard .mls-sg')).toHaveCount(0);
+        await expect(page.locator('.pcard')).not.toContainText('Earlier games');
         await expect(page.locator('.toast, .mls-toast')).toHaveCount(0);
         await expectClean(page, state);
     });
@@ -152,9 +152,9 @@ test.describe('Players\' stat lines', () => {
         page.on('request', r => { if (/\/matchups\/1$/.test(r.url())) asked.push(r.url()); });
         const row = (name) => page.locator('#lineupTab .lineup-slot').filter({ hasText: name }).first();
         const projected = await row('Jefferson').locator('.mls-pts-main').textContent();
-        await row('Jefferson').locator('[data-action="openStatSheet"]').click();
-        const sheet = page.locator('.mls-statsheet');
-        await expect(sheet.locator('.mls-statsheet-lines')).toHaveText(/^Kicks off \w+ at \d+:\d\d [AP]M, at CHI\.$/);
+        await row('Jefferson').locator('.mls-pts-btn').click();
+        const sheet = page.locator('.pcard');
+        await expect(sheet.locator('.mls-statsheet-top')).toHaveText(/^@ CHI · \w+ \d+:\d\d [AP]M$/);
         await expect(sheet.locator('.mls-statsheet-pts')).toHaveText(`${projected}proj`);
         // Nothing to refresh yet, and nothing to date.
         await expect(sheet.locator('[data-refresh], .mls-statsheet-asof')).toHaveCount(0);
@@ -162,30 +162,28 @@ test.describe('Players\' stat lines', () => {
         await page.keyboard.press('Escape');
         await expect(sheet).toHaveCount(0);
         // The next player's sheet reads his points from the same matchups.
-        await row('Chase').locator('[data-action="openStatSheet"]').click();
+        await row('Chase').locator('.mls-pts-btn').click();
         await expect(sheet.locator('.mls-sg')).toHaveCount(1);
         expect(asked.length).toBeLessThanOrEqual(1);
         await expectClean(page, state);
     });
 
-    test('on a phone his name opens one sheet: his stats, then the lock and his badges; his points open the same one', async ({ page }) => {
-        test.skip(test.info().project.name !== 'phone', 'the name is a button on phone rows only');
+    test('his name and his points open the same card: this week, what to do with him, earlier games, badges', async ({ page }) => {
         const { state } = await setup(page, { week1: { 6794: { rec: 8, rec_tgt: 11, rec_yd: 102 } } });
         await showTab(page, 'lineup');
         await page.waitForLoadState('networkidle');
         const row = page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Jefferson' }).first();
-        const sheet = page.locator('.mls-details-sheet');
-        for (const open of [() => row.locator('.player-name-wrap').click({ force: true }), () => row.locator('.mls-pts-btn').click()]) {
-            await open();
-            await expect(sheet.locator('.mls-statsheet-lines')).toHaveText(/^Kicks off /);
+        const sheet = page.locator('.pcard');
+        for (const opener of ['.player-name-btn', '.mls-pts-btn']) {
+            await row.locator(opener).click();
+            await expect(sheet.locator('.mls-statsheet-top')).toHaveText(/^@ CHI · /);
             await expect(sheet.locator('.mls-sg')).toContainText(['8 rec, 102 yds (11 tgt)']);
-            await expect(sheet.locator('.mls-details-head')).toHaveCount(1);
-            // All three in one go: the sheet may still be sliding up, so separate reads can be from different moments.
-            const [games, lock, badges] = await sheet.evaluate(el => ['.mls-statsheet-games', '.mls-details-lock', '.mls-details-list'].map(s => ({ y: el.querySelector(s).getBoundingClientRect().y })));
-            expect(games.y).toBeLessThan(lock.y); // stats, lock, badges
-            expect(lock.y).toBeLessThan(badges.y);
+            // All in one go: the sheet may still be sliding up, so separate reads can be from different moments.
+            const ys = await sheet.evaluate(el => ['.mls-statsheet-now', '.pcard-acts', '.mls-statsheet-games', '[data-fold="badges"]', '.pcard-leagues'].map(s => el.querySelector(s).getBoundingClientRect().y));
+            expect(ys).toEqual([...ys].sort((x, y) => x - y));
             await page.keyboard.press('Escape');
             await expect(sheet).toHaveCount(0);
+            await expect(row.locator(opener)).toBeFocused();
         }
         await expectClean(page, state);
     });
@@ -195,16 +193,19 @@ test.describe('Players\' stat lines', () => {
         await showTab(page, 'lineup');
         await page.waitForLoadState('networkidle');
         const rows = page.locator('#lineupTab .lineup-slot:not(.empty)');
-        await expect(rows.locator('[data-action="openStatSheet"]')).toHaveCount(await rows.count());
-        const btn = page.locator('#lineupTab [data-action="openStatSheet"][data-id="6794"]');
-        const sheet = page.locator('.mls-statsheet');
+        await expect(rows.locator('.mls-pts-btn')).toHaveCount(await rows.count());
+        const btn = page.locator('#lineupTab .mls-pts-btn[data-id="6794"]');
+        const sheet = page.locator('.pcard');
         // change(fn body) runs on Jefferson's player object and the State, then the tab is drawn again.
         // The code goes in as a string for Playwright to run: the site's content rules don't let the page itself run one.
         const change = (body) => page.evaluate(`(async () => {
             const { State } = await import('/js/mls/state.js');
             const id = State.activeLeagueId;
             const p = [...State.manualStartersMap[id].map(s => s.player), ...State.manualBenchMap[id]].find(x => x && x.name.includes('Jefferson'));
+            // The card reads his team from Sleeper's player list, newer than the synced roster.
+            const map = await (await import('/js/shared/api/sleeper.js')).getSleeperPlayerMap();
             ${body};
+            map['6794'].team = p.team === 'FA' ? null : p.team;
             (await import('/js/mls/main.js')).renderLineupUI();
         })()`);
         const opens = async (text) => {
@@ -224,13 +225,13 @@ test.describe('Players\' stat lines', () => {
         await change("p.team = 'MIN'; State.gamesByTeam.MIN.state = 'in'; State.gameTimesByTeam.MIN = '2026-09-20T17:00:00Z'");
         await opens('No stats yet.');
         await expect(sheet.locator('[data-refresh]')).toBeVisible();
-        await expect(sheet.locator('.mls-details-bye').first()).toContainText('Live');
+        await expect(sheet.locator('.mls-statsheet-top')).toContainText('Live');
         await close();
 
         // The scores didn't load, or still say it hasn't started: started, but not called Live (it may be over).
         await change("State.gamesByTeam.MIN.state = null");
         await opens('No stats yet.');
-        await expect(sheet.locator('.mls-details-bye').first()).toContainText('Started');
+        await expect(sheet.locator('.mls-statsheet-top')).toContainText('Started');
         await expect(sheet).not.toContainText('so far');
         await expect(sheet.locator('[data-refresh]')).toBeVisible();
         await close();
@@ -245,7 +246,7 @@ test.describe('Players\' stat lines', () => {
 
         // A player typed into a manual league has no Sleeper id to look up.
         await change("p.id = 'p_1'; State.currentNflWeek = 2");
-        await expect(page.locator('#lineupTab [data-action="openStatSheet"][data-id="p_1"]')).toHaveCount(0);
+        await expect(page.locator('#lineupTab .mls-pts-btn[data-id="p_1"]')).toHaveCount(0);
         // The bye week has no projections fixture; nothing else may fail.
         expect(state.errors.filter(e => !e.includes('weekly projections'))).toEqual([]);
     });
@@ -253,8 +254,8 @@ test.describe('Players\' stat lines', () => {
     test('an earlier week that does not load says so, not that he has no games', async ({ page }) => {
         await setup(page, { week1: 'fail' });
         await showTab(page, 'lineup');
-        await page.locator('#lineupTab [data-action="openStatSheet"][data-id="6794"]').click();
-        await expect(page.locator('.mls-statsheet [data-earlier]')).toContainText("Earlier games didn't load.");
+        await page.locator('#lineupTab .mls-pts-btn[data-id="6794"]').click();
+        await expect(page.locator('.pcard [data-section="games"]')).toContainText("Earlier games didn't load.");
         await expect(page.locator('.toast, .mls-toast')).toHaveCount(0);
     });
 

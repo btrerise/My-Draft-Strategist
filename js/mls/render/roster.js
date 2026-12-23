@@ -1,5 +1,6 @@
 // Moved from js/mls/legacy.js in refactor chunk 3E: the Roster tab renderer (loadRosterTab), the first
 // function under RENDERERS.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { tierTag, SLOT_POSITIONS } from '../constants.js';
 import { getByeWeek } from '../../shared/data/byes.js';
@@ -334,7 +335,7 @@ import { dropBadgeMarkup } from '../badges.js';
                     <span class="mls-row-lead"><span class="badge pos-badge ${escapeHtml(p.pos)} mls-pos-badge-sizing">${escapeHtml(p.pos)}</span>
                     ${playerHeadshotHTML(p)}</span>
                     <div class="mls-player-row-text">
-                        <div class="player-name-wrap">${escapeHtml(p.name)}${byeStr}${statusBadges ? ` <span class="mls-name-badges">${statusBadges}</span>` : ''}</div>
+                        <div class="player-name-wrap">${playerNameHTML(p)}${byeStr}${statusBadges ? ` <span class="mls-name-badges">${statusBadges}</span>` : ''}</div>
                         <div class="mls-player-row-meta">
                             <span class="badge">${escapeHtml(p.team)}</span>${ranksHTML}
                             ${sosBadge}${dualHTML}

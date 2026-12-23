@@ -57,6 +57,7 @@ globalThis.fetch = async () => {
     };
 };
 
+const { PLAYER_FIELDS_VERSION } = await import('../../js/shared/api/playerMapSlim.js');
 const { getSleeperPlayerMap } = await import('../../js/shared/api/sleeper.js');
 
 const KEY = 'nfl_player_map';
@@ -138,5 +139,5 @@ test('an unchanged file (the same etag) is kept without unpacking it; a new one 
     const slim = { 4866: { player_id: '4866', first_name: "Ja'Marr", last_name: 'Chase', injury_status: 'Out' } };
     assert.deepEqual(await getSleeperPlayerMap({ forceRefresh: true }), slim, 'a new version: the new statuses, only the kept fields');
     await settle();
-    assert.deepEqual(idbStore.get(KEY), { ...idbStore.get(KEY), data: slim, etag: 'W/"v2"', fields: 1 });
+    assert.deepEqual(idbStore.get(KEY), { ...idbStore.get(KEY), data: slim, etag: 'W/"v2"', fields: PLAYER_FIELDS_VERSION });
 });

@@ -1,6 +1,7 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3C: SCOUT TAB ENGINE
 // (runScout, incl. dynamic waiver adjustment and the position resolver). The trade fairness verdicts
 // and renderTradeVerdict (with its waiver adjustment) moved to trade/verdict.js in 3G.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { injuryBadgeMarkup, PICK_BADGE_HTML } from '../badges.js';
 import { posRankTag, tierTag } from '../constants.js';
@@ -335,7 +336,7 @@ import { normalizeName } from '../../shared/names.js';
                 <div class="mls-trade-row">
                     ${isPick ? PICK_BADGE_HTML : `<span class="badge pos-badge ${badgeClass} mls-pos-badge-sizing">${displayPos}</span>`}
                     <div class="mls-trade-row-main">
-                        <div class="mls-trade-row-name">${escapeHtml(displayName)}${tradeMeta && tradeMeta[clean] && tradeMeta[clean].inj ? injuryBadgeMarkup(tradeMeta[clean].inj) : ''}${sosBadge}</div>
+                        <div class="mls-trade-row-name">${isPick ? escapeHtml(displayName) : playerNameHTML({ name: displayName, pos })}${tradeMeta && tradeMeta[clean] && tradeMeta[clean].inj ? injuryBadgeMarkup(tradeMeta[clean].inj) : ''}${sosBadge}</div>
                         <div class="mls-trade-row-meta">${rankBits.map(b => `<span>${b}</span>`).join('')}<span class="${owns.cls}">${escapeHtml(owns.text)}</span></div>
                         ${suggestHTML}
                     </div>

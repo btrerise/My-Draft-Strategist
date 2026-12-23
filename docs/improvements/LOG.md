@@ -173,6 +173,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 - P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
 - X1 | LOG.md | X1 — Research: a Chrome extension
+- U3a | LOG.md | U3a — Player card: tap a name for his card (Lineup Strategist)
 
 ## F23 — The flash when tapping things on phones
 
@@ -3333,3 +3334,31 @@ again in June, only for live draft sync.
 
 **/code-review:** nothing in these files. It flagged `js/shared/ui/easterEggs.js` (E1, already on main): `onKey` reads
 `e.key.length` without checking `e.key`, which can be missing when Chrome autofills. Not run or fixed here; reported to Benton.
+
+## U3a — Player card: tap a name for his card (Lineup Strategist)
+
+Phase 1 of player-card.md. A player's name anywhere in Lineup Strategist opens his card in the shared sheet: injury and depth
+chart, this week, buttons, ranks and market, last three games, every league he's in.
+**Benton (2026-12-23), from mock-ups on his leagues, "A for all four":** names look as they did (underlined on hover on
+computers); a Lineup row's points open the card too; one row of buttons under This week (yours: Shop him, plus Lock and Don't
+start from a Lineup row; another team's: Trade for him; available: Check him on waivers); auto-sub and badge meanings folded.
+
+**What changed**
+- `js/shared/ui/playerCard.js` (new): the shell (U3c will reuse it), `playerNameHTML`, `linkPlayerNames` for names in sentences,
+  `wirePlayerNames` (one listener on the body). A name is a span with a button role, so long names still wrap and cut off.
+- `js/mls/playerCard.js` (new): the sections and buttons. The league is the one whose card or list the name is in, else the
+  active one. A section with nothing to show is left out.
+- S57's stat sheet and S32's details are gone as sheets: `week/statSheet.js` and `render/lineupDetails.js` now give the card its
+  parts. "No earlier games this season" is gone (the section is left out); "didn't load" stays.
+- A phone row's "+N" is no longer a control: his name's target covers the column. A who-to-root-for row still opens his leagues,
+  from anywhere but his name.
+- `playerMapSlim.js` keeps the two depth chart fields (version 2: each browser downloads the player file again once).
+- Share images and exports keep plain names.
+
+**Tests.** `tests/player-card.spec.mjs`; the stat sheet's and details' specs moved to the card.
+
+**Re-taken screenshots** (main against this branch in one container): the Guide (new wording) `mls-league-guide-part1`, `2`, `3` on
+desktop and `part3`, `4`, `5` on phone; `mls-league-lineup` and `mls-league-roster` on both, where the bye after a name moves by
+less than a pixel (his name is its own element now).
+
+**Left over.** U3b (game log, season totals), U3c (Draft Strategist).

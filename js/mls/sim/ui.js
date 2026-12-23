@@ -1,4 +1,5 @@
 // js/mls/sim/ui.js (lineup/monteCarloUi.js until refactor chunk 3F)
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getPlayerVarianceProfile, getBoomBustRates } from './stats.js';
 import { createProgressBar, setProgress } from '../../shared/ui/statusFeedback.js';
 import { escapeHtml } from '../../shared/html.js';
@@ -416,7 +417,7 @@ function renderResults(data) {
         // A side whose points so far don't match Sleeper's (sim/stats.js scoreGap): a starter is missing or not seen as
         // played, so the chance above is off. Names who, with his points on Sleeper.
         const checkNote = lastScoreChecks.map(c => {
-            const who = c.missing.length ? ` Not counted as played: ${c.missing.map(m => `${escapeHtml(m.name)} (${m.points})`).join(', ')}.` : '';
+            const who = c.missing.length ? ` Not counted as played: ${c.missing.map(m => `${playerNameHTML(m)} (${m.points})`).join(', ')}.` : '';
             return `<small class="sim-check-note">${c.side}: points so far here are ${c.sim}, Sleeper has ${c.sleeper}, so this chance may be off.${who}</small>`;
         }).join('');
 

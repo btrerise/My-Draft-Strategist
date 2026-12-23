@@ -1,7 +1,7 @@
 // Don't start (improvements S56): keep a player on the bench this NFL week without locking everyone who'd start in his
 // place. A tap on the lock still locks or unlocks; Don't start is a right-click / menu key or a press and hold (owner's
 // choice, round 2: a tap that benches a player was too easy to do by accident), with an Undo toast, or a button in the
-// details sheet. Marks clear with the locks when a new NFL week starts (clearLocksForNewWeek, js/mls/render/lineup.js).
+// his card. Marks clear with the locks when a new NFL week starts (clearLocksForNewWeek, js/mls/render/lineup.js).
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, showTab, seedMls, loadMlsRankings } from './helpers.mjs';
 
@@ -190,20 +190,18 @@ test('a player who leaves the roster loses the mark', async ({ page }) => {
     await expectClean(page, state);
 });
 
-test('the details sheet offers Lock and Don\'t start, and Let him start', async ({ page }, info) => {
-    test.skip(info.project.name !== 'phone', 'the details sheet is the phone row\'s');
+test('his card offers Lock and Don\'t start, and Let him start', async ({ page }) => {
     const state = await openLineup(page);
     const row = starters(page).locator('.lineup-slot').filter({ hasText: 'Josh Allen' });
-    await row.locator('[data-action="openLineupDetails"]').click();
-    const sheet = page.locator('.mls-details-sheet');
-    await expect(sheet.locator('.mls-details-lock')).toHaveText(['Lock in this spot', 'Don\'t start']);
-    await expect(sheet.locator('.mls-details-note')).toContainText('press and hold his photo to mark him');
-    await sheet.getByRole('button', { name: 'Don\'t start' }).click();
+    await row.locator('.player-name-btn').click();
+    const marks = page.locator('.pcard [data-mark]');
+    await expect(marks).toHaveText(['Lock', 'Don\'t start']);
+    await page.locator('.pcard').getByRole('button', { name: 'Don\'t start' }).click();
     await expect(starters(page).getByText('Josh Allen')).toHaveCount(0);
     const benched = bench(page).locator('.lineup-slot').filter({ hasText: 'Josh Allen' });
-    await benched.locator('[data-action="openLineupDetails"]').click();
-    await expect(sheet.locator('.mls-details-lock')).toHaveText(['Let him start', 'Lock him in a spot']);
-    await sheet.getByRole('button', { name: 'Let him start' }).click();
+    await benched.locator('.player-name-btn').click();
+    await expect(marks).toHaveText(['Let him start', 'Lock him in a spot']);
+    await page.locator('.pcard').getByRole('button', { name: 'Let him start' }).click();
     await expect(starters(page).getByText('Josh Allen')).toBeVisible();
     await expectClean(page, state);
 });

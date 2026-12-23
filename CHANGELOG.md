@@ -273,6 +273,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Tap a player's name for his card.** Anywhere in the app: his game this week with his projection or box score, his injury
+  and depth chart spot, your ranks and FantasyCalc's, his last three games, and where he stands in each of your leagues.
+  From it you can lock him, shop him, trade for him or check him on waivers. It replaces the two sheets a Lineup row
+  opened; his points there open the card too.
 - **Win your league and the Scoreboard celebrates.** Once your title game is final, a banner at the top names every league
   you won.
 - **A few hidden surprises.**

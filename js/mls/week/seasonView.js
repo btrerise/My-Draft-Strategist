@@ -7,6 +7,7 @@
 // This module fetches (each league's settings and bracket, each league's matchups for each week, each week's stats: a few at
 // a time, kept in memory for the visit; finished weeks' stats and matchups also sit in IndexedDB) and draws; the
 // week/thisWeek.js `host` gives it the app's state (leagues, player map, auto-subs, games), so nothing here reaches into it.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getPastWeekStats } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
@@ -301,7 +302,7 @@ export function createSeasonView(host) {
         const shown = list.slice(0, st.shown[which]);
         const row = (r) => {
             const open = st.open.has(`${which}|${r.id}`);
-            const player = `<button type="button" class="btn-bare mls-season-open" data-action="toggleSeasonPlayer" data-key="${which}|${escapeHtml(r.id)}" data-focus-key="season|${which}|${escapeHtml(r.id)}" aria-expanded="${open}" aria-label="${escapeHtml(r.name)}: which leagues and weeks">${CHEVRON}<span class="mls-recap-name">${escapeHtml(r.name)} <span class="mls-week-pos">${escapeHtml(r.pos)}</span></span></button><span class="mls-season-sub">${saying(r, which)}</span>`;
+            const player = `<span class="mls-season-name"><button type="button" class="btn-bare mls-season-open" data-action="toggleSeasonPlayer" data-key="${which}|${escapeHtml(r.id)}" data-focus-key="season|${which}|${escapeHtml(r.id)}" aria-expanded="${open}" aria-label="${escapeHtml(r.name)}: which leagues and weeks">${CHEVRON}</button><span class="mls-recap-name">${playerNameHTML(r)} <span class="mls-week-pos">${escapeHtml(r.pos)}</span></span></span><span class="mls-season-sub">${saying(r, which)}</span>`;
             return `<li class="mls-recap-row${open ? ' is-open' : ''}" role="row">${cell('player', player)}${both ? cell('verdict', String(r.booms)) + cell('pts', String(r.busts)) : dv ? cell('verdict', signed(r.gap)) + cell('pts', fmt(r.ppg)) : cell('verdict', signed(r.added)) + cell('pts', r.avgPts != null ? fmt(r.avgPts) : '–')}</li>${open ? detail(r, which) : ''}`;
         };
         const head = `<li class="mls-recap-row mls-recap-headrow" role="row"><span class="mls-recap-cell mls-recap-player" role="columnheader">Player</span><span class="mls-recap-cell mls-recap-verdict" role="columnheader">${both ? 'Booms' : dv ? 'Spots' : 'Pts added'}</span><span class="mls-recap-cell mls-recap-pts" role="columnheader">${both ? 'Busts' : dv ? 'Pts/g' : 'Avg pts'}</span></li>`;
@@ -311,7 +312,7 @@ export function createSeasonView(host) {
     }
     // The top of the view: the MVP, the LVP and the most started, one line each.
     function strip(r, kind) {
-        const pick = (cls, label, p, line) => `<div class="mls-season-pick ${cls}"><span class="mls-season-pick-label">${label}</span><span class="mls-season-pick-name">${escapeHtml(p.name)} <span class="mls-week-pos">${escapeHtml(p.pos)}</span></span><span class="mls-season-pick-line">${line}</span></div>`;
+        const pick = (cls, label, p, line) => `<div class="mls-season-pick ${cls}"><span class="mls-season-pick-label">${label}</span><span class="mls-season-pick-name">${playerNameHTML(p)} <span class="mls-week-pos">${escapeHtml(p.pos)}</span></span><span class="mls-season-pick-line">${line}</span></div>`;
         const picks = [];
         if (r.mvps[0]) picks.push(pick('is-mvp', `${TITLES[kind]} MVP`, r.mvps[0], `${signed(r.mvps[0].added)} points added. ${saying(r.mvps[0], 'mvp')}`));
         if (r.lvps[0]) picks.push(pick('is-lvp', `${TITLES[kind]} LVP`, r.lvps[0], `${signed(r.lvps[0].added)} points added. ${saying(r.lvps[0], 'lvp')}`));
@@ -448,16 +449,16 @@ export function createSeasonView(host) {
             }
             const ex = [];
             if (r.costly.length) ex.push(extra(kind === 'playoffs' ? 'Benchings that cost you a playoff game' : 'Benchings that cost you a game', 'a loss by less than the benching gave up',
-                r.costly.map(c => `${escapeHtml(c.bench.name)} <span class="mls-week-pos">${escapeHtml(c.bench.pos)}</span> ${fmt(c.bench.points)} over ${escapeHtml(c.starter.name)} ${fmt(c.starter.points)}, lost by ${fmt(-c.margin)} <span class="mls-recap-league">· week ${c.week}, ${escapeHtml(c.league.name)}</span>`), 'costly'));
+                r.costly.map(c => `${playerNameHTML(c.bench)} <span class="mls-week-pos">${escapeHtml(c.bench.pos)}</span> ${fmt(c.bench.points)} over ${playerNameHTML(c.starter)} ${fmt(c.starter.points)}, lost by ${fmt(-c.margin)} <span class="mls-recap-league">· week ${c.week}, ${escapeHtml(c.league.name)}</span>`), 'costly'));
             if (r.decisive.length) {
                 // One line per player: his biggest win, and how many he decided.
                 const by = new Map();
                 r.decisive.forEach(d => { const g = by.get(d.player.id) || { best: d, n: 0 }; g.n++; by.set(d.player.id, g); });
                 ex.push(extra(kind === 'playoffs' ? 'Decisive starts in your playoff wins' : 'Decisive starts in your wins', 'the starter whose points above a typical start beat the winning margin',
-                    [...by.values()].map(({ best: d, n }) => `${escapeHtml(d.player.name)} <span class="mls-week-pos">${escapeHtml(d.player.pos)}</span> ${n > 1 ? `${n} wins, best ` : ''}${fmt(d.points)}, won by ${fmt(d.margin)} <span class="mls-recap-league">· week ${d.week}, ${escapeHtml(d.league.name)}</span>`), 'decisive'));
+                    [...by.values()].map(({ best: d, n }) => `${playerNameHTML(d.player)} <span class="mls-week-pos">${escapeHtml(d.player.pos)}</span> ${n > 1 ? `${n} wins, best ` : ''}${fmt(d.points)}, won by ${fmt(d.margin)} <span class="mls-recap-league">· week ${d.week}, ${escapeHtml(d.league.name)}</span>`), 'decisive'));
             }
             if (dv && dv.missed.length) ex.push(extra('Early picks who missed time', `under ${dv.minGames} games, so not ranked`,
-                dv.missed.map(x => `${escapeHtml(x.name)} <span class="mls-week-pos">${escapeHtml(x.pos)}</span> ${plural(x.games, 'game')} <span class="mls-recap-league">· ${plural(x.picks.length, 'league')}</span>`), 'missed'));
+                dv.missed.map(x => `${playerNameHTML(x)} <span class="mls-week-pos">${escapeHtml(x.pos)}</span> ${plural(x.games, 'game')} <span class="mls-recap-league">· ${plural(x.picks.length, 'league')}</span>`), 'missed'));
             if (!r.scale) ex.push(`<li><strong>Week stats didn't load</strong> <span class="mls-recap-extra-note">so Boom and Bust use each league's own points until the next Refresh.</span></li>`);
             if (ex.length) out.push(`<ul class="mls-recap-extra">${ex.join('')}</ul>`);
         }

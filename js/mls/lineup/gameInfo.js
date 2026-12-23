@@ -3,6 +3,7 @@
 // the lineup stats refresh, the next-lock countdown, the starter injury warning, and Sleeper's
 // own starter list. Refactor 3D added toggleLockCountdown (the countdown card's expand toggle, which
 // sat among the ranking-set code) at the end.
+import { linkPlayerNames, playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { allowsAutoSubs, autoSubsFor } from '../week/autoSubs.js';
 import { PROJECTION_TTL_MS, getWeeklyProjections, hasProjections, projectionsFetchedAt } from '../../shared/api/sleeperStats.js';
@@ -470,11 +471,11 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
             const p = lockingPlayers[0];
             return `<div class="lineup-lock-countdown">
                 ${clockSvg}
-                <span>Next lock: <strong>${escapeHtml(p.name)}</strong> &middot; ${label} <span class="lineup-lock-countdown-time">(in ${countdownStr})</span></span>
+                <span>Next lock: <strong>${playerNameHTML(p)}</strong> &middot; ${label} <span class="lineup-lock-countdown-time">(in ${countdownStr})</span></span>
             </div>`;
         }
 
-        const namesHTML = lockingPlayers.map(p => escapeHtml(p.name)).join(', ');
+        const namesHTML = lockingPlayers.map(p => playerNameHTML(p)).join(', ');
         const chevronSvg = `<svg aria-hidden="true" class="chevron chevron-flip" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
         return `<div id="lockCountdownCard" class="lineup-lock-countdown-collapsible">
             <button type="button" class="lock-countdown-header btn-bare" data-action="toggleLockCountdown" aria-expanded="false" aria-controls="lockCountdownDetail">
@@ -530,7 +531,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
                 return `<li class="lineup-needs-item is-${i.kind}">${crunchFoldHTML(i, { key, open: openCrunch.has(key), chevron: FOLD_CHEVRON, button: findBtn,
                     dismiss: crunchDismissHTML(league ? league.leagueId : '', i.week, league ? league.name : undefined) })}</li>`;
             }
-            return `<li class="lineup-needs-item is-${i.kind}">${escapeHtml(i.text)}${button}</li>`;
+            return `<li class="lineup-needs-item is-${i.kind}">${linkPlayerNames(escapeHtml(i.text), league && league.roster)}${button}</li>`;
         }).join('');
 
         // The strip's and the cards' rule (leagueNeeds, lineup/issues.js; improvements F12): a change to set on Sleeper
@@ -637,7 +638,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         const whys = changes.benchWhy || [];
         const noteHTML = (i) => notes[i] ? `&nbsp;<span class="mls-needs-hurt">(${nb(notes[i])})</span>`
             : whys[i] ? `&nbsp;<span class="mls-needs-why">(${nb(whys[i])})</span>` : '';
-        const names = (list, withNotes) => list.map((n, i) => nb(n) + (withNotes ? noteHTML(i) : '')).join(', ');
+        const names = (list, withNotes) => list.map((n, i) => playerNameHTML({ name: n }, nb(n)) + (withNotes ? noteHTML(i) : '')).join(', ');
         const parts = [];
         if (changes.start.length) parts.push(`Start ${names(changes.start, false)}`);
         if (changes.bench.length) parts.push(`Bench ${names(changes.bench, true)}`);

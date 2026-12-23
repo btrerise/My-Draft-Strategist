@@ -1,6 +1,7 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3C: WAIVER WIRE ASSISTANT:
 // AUTO-FIND, incl. the Scan Pasted List controls, and autoFindWaiverUpgrades (which sat after
 // ALL-LEAGUES PLAYER SEARCH).
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getSleeperPlayerMap } from '../../shared/api/sleeper.js';
 import { buildRankDisplayIndex, checkAgainstLineup, compareForScan, findFreeAgents, FLEX_POSITIONS, matchesPosFilter, upgradeGap } from './waiverScanner.js';
 import { escapeHtml } from '../../shared/html.js';
@@ -302,7 +303,7 @@ import { protectedText } from './droppable.js';
 
     // "A.J. Brown (taxi), Garrett Wilson (OUT)" for rosterBenchmark's skipped list.
     export function skippedPlayersText(skipped) {
-        return (skipped || []).map(s => `${escapeHtml(s.name)} (${escapeHtml(s.why)})`).join(', ');
+        return (skipped || []).map(s => `${playerNameHTML(s)} (${escapeHtml(s.why)})`).join(', ');
     }
 
     // A league's position lookup for the waiver tools: the league's own synced positions, then the
@@ -641,7 +642,7 @@ import { protectedText } from './droppable.js';
         const { bench, skipped } = rosterBenchmark(ctx.league, ctx.getPos, ctx.scan.byName, filter, weeklyFallback(ctx));
         if (!bench) {
             const line = skipped.length
-                ? `You have no active ${groupLabel} on your roster to compare against (not counted: ${skipped.map(x => `${escapeHtml(x.name)}, ${escapeHtml(x.why)}`).join('; ')}).`
+                ? `You have no active ${groupLabel} on your roster to compare against (not counted: ${skipped.map(x => `${playerNameHTML(x)}, ${escapeHtml(x.why)}`).join('; ')}).`
                 : `You have no ${groupLabel} on your roster to compare against.`;
             return { line, upgrade: false };
         }
@@ -754,7 +755,7 @@ import { protectedText } from './droppable.js';
             + `<span class="mls-nowrap">${shortPlayerName(other.name)} ${fmt(oVal, other.pos, oTier, oD)}</span>`;
         // His SoS badge beside his name (improvements S7), so both schedules sit side by side.
         const matchup = withMatchup ? rankedOpponentBadgeHTML(weeklyOpponentInfo(other), other.pos) : '';
-        return `${verb} <strong>${escapeHtml(other.name)}</strong>${matchup ? ` ${matchup}` : ''}${getSoSBadgeHTML(other.team, other.pos, WAIVER_SOS_OPTS)}${slotText}${tierGapHTML(faTier, oTier)}<span class="mls-verdict-nums">${nums}</span>`;
+        return `${verb} <strong>${playerNameHTML(other)}</strong>${matchup ? ` ${matchup}` : ''}${getSoSBadgeHTML(other.team, other.pos, WAIVER_SOS_OPTS)}${slotText}${tierGapHTML(faTier, oTier)}<span class="mls-verdict-nums">${nums}</span>`;
     }
 
     // Pill + one-line explanation for a lineup verdict. Returns a neutral pill when there's no
@@ -817,7 +818,7 @@ import { protectedText } from './droppable.js';
             <div class="mls-scan-main">
                 <div class="mls-item-name" style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
                     <span class="badge pos-badge ${escapeHtml(player.pos)} mls-pos-badge-sizing">${escapeHtml(player.pos)}</span>
-                    <span>${escapeHtml(fa.name)}</span>
+                    <span>${playerNameHTML({ name: fa.name, pos: player.pos, team: player.team })}</span>
                     ${teamText}
                 </div>
                 <div class="mls-player-badges-row">${waiverChipHTML(ctx.waiverStatusOf(fa.cleanName))}${injBadge}${getByeBadgeHTML(player.team)}${getGameInfoHTML(player.team, waiverOpponentPlayer(ctx, fa.cleanName, player))}${getSoSBadgeHTML(player.team, player.pos, WAIVER_SOS_OPTS)}</div>
@@ -1062,11 +1063,11 @@ import { protectedText } from './droppable.js';
                 // name at the end of one line and his rank on the next. The comma rides with its piece.
                 const nextUpNames = mine.slice(Math.max(0, mine.length - 3), mine.length - 1).reverse();
                 const nextUp = nextUpNames.map((p, i) =>
-                    `<span class="mls-scan-next-item">${escapeHtml(p.name)} (${rankText(p)})${i < nextUpNames.length - 1 ? ',' : ''}</span>`);
+                    `<span class="mls-scan-next-item">${playerNameHTML(p)} (${rankText(p)})${i < nextUpNames.length - 1 ? ',' : ''}</span>`);
                 const header = `
                 <div class="mls-scan-benchmark">
                     <div class="mls-scan-benchmark-title">${!why ? `Drop candidate (by ${basisName}):` : dropKeep.has(String(bench.id)) ? `If you need a spot at ${groupName(g)}:` : `Drop first at ${groupName(g)}:`}</div>
-                    ${why ? '' : `Your weakest ${groupName(g)} is `}<strong>${escapeHtml(bench.name)}</strong>${getSoSBadgeHTML(bench.team, bench.pos, WAIVER_SOS_OPTS)} (${rankText(bench)}).
+                    ${why ? '' : `Your weakest ${groupName(g)} is `}<strong>${playerNameHTML(bench)}</strong>${getSoSBadgeHTML(bench.team, bench.pos, WAIVER_SOS_OPTS)} (${rankText(bench)}).
                     ${why ? `<div class="mls-scan-benchmark-why">${escapeHtml(why)}</div>` : ''}
                     ${nextUp.length ? `<div class="mls-scan-benchmark-next">${why ? 'Next drops' : 'Next weakest'}: ${nextUp.join(' ')}</div>` : ''}
                     ${notCounted}${why ? notSuggested : ''}

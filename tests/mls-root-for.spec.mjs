@@ -69,6 +69,9 @@ async function setup(page, { leagues = 3, empty = false } = {}) {
     return state;
 }
 
+// A tap on the row beside his name, which is a button of its own (his card, U3a).
+const tapRow = async (btn) => { const { width } = await btn.boundingBox(); await btn.click({ position: { x: width - 12, y: 12 } }); };
+
 test.describe('Scoreboard: who to root for', () => {
     test('mid-Sunday: two halves, the groups hold only players still to play, the leagues on tap, the windows', async ({ page }) => {
         const state = await setup(page);
@@ -94,7 +97,7 @@ test.describe('Scoreboard: who to root for', () => {
         const jj = group(page, 'root').locator('.mls-root-row').first();
         const btn = jj.locator('.mls-root-player');
         await expect(btn).toHaveAttribute('aria-expanded', 'false');
-        await btn.click();
+        await tapRow(btn);
         await expect(btn).toHaveAttribute('aria-expanded', 'true');
         const detail = jj.locator('.mls-root-detail');
         await expect(detail).toBeVisible();
@@ -170,7 +173,7 @@ test.describe('Scoreboard: who to root for', () => {
         await expect(tip.locator(':scope > .tt-lead')).toHaveCount(1);
         await expect(tip.locator(':scope > ul > li')).toHaveCount(3);
         await expect(allen.locator('.mls-root-meta')).toHaveText('BUF @ BAL · Final');
-        await allen.locator('.mls-root-player').click();
+        await tapRow(allen.locator('.mls-root-player'));
         const detail = allen.locator('.mls-root-detail');
         await expect(detail.locator('.mls-root-detail-side').first()).toContainText('Fixture League');
         await expect(detail.locator('.mls-root-detail-side').first()).toContainText('Second Fixture League');
@@ -304,7 +307,7 @@ test.describe('Scoreboard: who to root for', () => {
         // Week 1 (every game final), so Both sides has its two players; one opened.
         await card(page).locator('.mls-week-step[data-step="-1"]').click();
         await expect(card(page).locator('.mls-week-head .mls-week-status')).toHaveText('Final');
-        await group(page, 'both').locator('.mls-root-player').first().click();
+        await tapRow(group(page, 'both').locator('.mls-root-player').first());
         const over = await page.evaluate(() => {
             const box = document.getElementById('thisWeekCard').getBoundingClientRect();
             return [...document.querySelectorAll('#thisWeekCard .mls-root-player, #thisWeekCard .mls-root-detail:not([hidden])')]
