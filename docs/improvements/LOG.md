@@ -175,6 +175,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - X1 | LOG.md | X1 — Research: a Chrome extension
 - L1 | LOG.md | L1 — Research: sign-in and device sync
 - U2 | LOG.md | U2 — Research: onboarding for new users
+- U3a | LOG.md | U3a — Player card: tap a name for his card (Lineup Strategist)
 
 ## F23 — The flash when tapping things on phones
 
@@ -3387,3 +3388,41 @@ of June, U2a by early July (not beside S67), then U2c in mid-July.
 **/code-review:** one finding, fixed: U2a was set for late August, after the tips that build on its screens.
 
 **Not checked.** The usability and tour-completion figures are from search summaries; their pages couldn't be opened here.
+
+## U3a — Player card: tap a name for his card (Lineup Strategist)
+
+Phase 1 of player-card.md. A player's name anywhere in Lineup Strategist opens his card in the shared sheet: injury and depth
+chart, this week, buttons, ranks and market, last three games, every league he's in.
+**Benton (2026-12-23), from mock-ups on his leagues, "A for all four":** names look as they did (underlined on hover on
+computers); a Lineup row's points open the card too; one row of buttons under This week (yours: Shop him, plus Lock and Don't
+start from a Lineup row; another team's: Trade for him; available: Check him on waivers); auto-sub and badge meanings folded.
+
+**What changed**
+- `js/shared/ui/playerCard.js` (new): the shell (U3c will reuse it), `playerNameHTML`, `linkPlayerNames` for names in sentences,
+  `wirePlayerNames` (one listener on the body). A name is a span with a button role, so long names still wrap and cut off.
+- `js/mls/playerCard.js` (new): the sections and buttons. The league is the one whose card or list the name is in, else the
+  active one. A section with nothing to show is left out.
+- S57's stat sheet and S32's details are gone as sheets: `week/statSheet.js` and `render/lineupDetails.js` now give the card its
+  parts. "No earlier games this season" is gone (the section is left out); "didn't load" stays.
+- A phone row's "+N" is no longer a control: his name's target covers the column. A who-to-root-for row still opens his leagues,
+  from anywhere but his name.
+- `playerMapSlim.js` keeps the two depth chart fields (version 2: each browser downloads the player file again once).
+- Share images and exports keep plain names.
+- **After the user pass, Benton picked:** the market rank's date in the credit line, and "Week 15" in place of "Weekly" on its tile when the
+  upload is an older week's (`rankings/uploadWeek.js`: by date, or the set's name). Kept: the "···" after names on phone Lineup rows,
+  though the arrow by the points opens the same card (he worries a name alone won't look tappable).
+
+**Tests.** `tests/player-card.spec.mjs`; the stat sheet's and details' specs moved to the card.
+
+**Re-taken screenshots** (8, by CI): the Guide (new wording) `mls-league-guide-part2`, `3` on desktop and `part2` to `5` on
+phone; `mls-league-lineup` and `mls-league-roster` on phone, where the bye after a name moves by less than a pixel (his name is
+its own element now).
+
+**/code-review:** six findings, all fixed: a name in another league's matchup or recap line opened the card on the active league;
+a card opened while Sleeper's player file downloaded kept missing stats; market values not known to be FantasyCalc's (no format kept with
+them: an uploaded file, or an old fetch) were called that, now just "Market", and an uploaded file's
+positions ("WR12", "D/ST") weren't understood in two places; names in tooltips (Power Rankings, trades) didn't answer a tap (by
+pointer only: in the Tab order they'd add hundreds of stops); Refresh on a card over an earlier week's Scoreboard refreshed that
+week.
+
+**Left over.** U3b (game log, season totals), U3c (Draft Strategist).

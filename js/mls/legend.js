@@ -31,7 +31,7 @@ const slotBadge = (slot) => `<span class="slot-badge slot-${slot}">${slotDisplay
 const pill = scoutPillMarkup;
 const moveSince = 'since Tue 9/15, 4:10 PM';
 
-// The sentences that more than one place shows: the legend below and a phone Lineup row's details (improvements S32,
+// The sentences that more than one place shows: the legend below and a Lineup player's card (improvements S32,
 // js/mls/render/lineupDetails.js), so nothing is worded twice.
 export const MEANING = {
     rankBadge: 'On the Lineup and Roster tabs: his rank at his position, then his FLEX rank (Overall on the Roster tab), each with its tier in parentheses.',
@@ -130,8 +130,8 @@ const GROUPS = [
         [`<span class="badge mls-dontstart-badge">DON'T START</span>`, MEANING.dontStart],
         [lockDotMarkup('off') + lockDotMarkup('on') + lockDotMarkup('auto') + lockDotMarkup('dont'),
             'On a phone, on a player\'s photo: open when he\'s unlocked, green when you locked him, blue when his game has started, a crossed circle when you marked him Don\'t start. Tap his photo or slot badge to lock or unlock him; press and hold it for Don\'t start (on a computer, right-click his lock), and tap it again to let him start.'],
-        [rowMoreMarkup(2, SAMPLE) + rowMoreMarkup(0, SAMPLE),
-            'On a phone, after a Lineup player\'s name: how many of his badges wait in his details (LOCKED, TAXI, a rank change). Tap his name to see every badge on his row and what it means.'],
+        [rowMoreMarkup(2) + rowMoreMarkup(0),
+            'On a phone, after a Lineup player\'s name: how many of his badges wait on his card (LOCKED, TAXI, a rank change). Tap his name, then "What the badges on his row mean", to see them all.'],
         [`<span class="badge early-badge">EARLY</span>`,
             MEANING.early],
         [`<span class="badge taxi-badge">TAXI</span>`, MEANING.taxi],

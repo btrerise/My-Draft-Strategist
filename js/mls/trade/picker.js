@@ -18,6 +18,7 @@
 // leagues) fires an 'input' event on the textarea, and the tokens redraw from it. Typing a name that isn't
 // in the search and pressing Enter still adds it as typed, and pasting a list ("A, B" or one per line)
 // adds each name, so nothing that worked with the textareas is lost.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { normalizeName } from '../../shared/names.js';
 import { State } from '../state.js';
@@ -104,7 +105,7 @@ function renderTokens(side) {
         const m = _meta.get(name.toLowerCase());
         const sub = isPickEntry(name) ? 'Pick' : (m ? `${m.pos}${m.team ? ` &middot; ${escapeHtml(m.team)}` : ''}` : '');
         return `<li class="mls-trade-token">
-            <span class="mls-trade-token-name">${escapeHtml(name)}</span>${sub ? `<span class="mls-trade-token-meta">${sub}</span>` : ''}
+            <span class="mls-trade-token-name">${isPickEntry(name) ? escapeHtml(name) : playerNameHTML({ name, pos: m && m.pos, team: m && m.team })}</span>${sub ? `<span class="mls-trade-token-meta">${sub}</span>` : ''}
             <button type="button" class="mls-trade-token-remove btn-bare" data-action="removeTradeToken" data-side="${side}" data-idx="${i}" aria-label="Remove ${escapeHtml(name)}">&#x2715;</button>
         </li>`;
     }).join('');

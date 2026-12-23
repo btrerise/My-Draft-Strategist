@@ -3,6 +3,7 @@
 // fetchMarketValue (the Trade Finder's market fetch; fetchLeagueLogsADP until refactor 5D), parseMarketData, and the
 // unmarked Trade Finder code after the value curve: getMarketPositionalRanks,
 // updateMarketMetaDisplay, runMarketDisconnectAnalysis.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { fetchMarketConsensusData } from '../../shared/api/market.js';
 import { escapeHtml } from '../../shared/html.js';
 import { posRankTag, tierTag } from '../constants.js';
@@ -549,7 +550,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
                 html += `
                 <div class="scout-result-card">
                     <div>
-                        <div class="mls-item-name">${escapeHtml(item.name)}</div>
+                        <div class="mls-item-name">${playerNameHTML(item)}</div>
                         <div class="mls-meta-row">
                             <span>Your Board: <strong class="mls-stat-green">${formatDisconnectRank(item.userRank, item.pos, item.isPositional)}</strong>${tierTag(item.userTier)}${item.userAltHTML}</span>
                             <span>Market: <strong class="mls-stat-blue">${formatDisconnectRank(item.marketVal, item.pos, item.isPositional)}</strong></span>
@@ -572,7 +573,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
                 html += `
                 <div class="scout-result-card">
                     <div>
-                        <div class="mls-item-name">${escapeHtml(item.name)}</div>
+                        <div class="mls-item-name">${playerNameHTML(item)}</div>
                         <div class="mls-meta-row">
                             <span>Your Board: <strong class="mls-stat-red">${formatDisconnectRank(item.userRank, item.pos, item.isPositional)}</strong>${tierTag(item.userTier)}${item.userAltHTML}</span>
                             <span>Market: <strong class="mls-stat-blue">${formatDisconnectRank(item.marketVal, item.pos, item.isPositional)}</strong></span>

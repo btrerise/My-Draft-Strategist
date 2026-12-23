@@ -46,6 +46,8 @@
 // - The card says what it's measured from ("Compared with this week's first upload, Tue 9/15, 4:10 PM").
 // - Chips explain themselves on a tap (phones have no hover), and go away on their own: Weekly ones when
 //   the rankings week ends, ROS ones after 7 days (moveChips.js).
+import { isPickEntry } from '../trade/entries.js';
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { compareRankings, changesByName, findPlayerChange, rankLabel, isSameRankingsWeek, RELEVANT_RANKS } from '../../shared/rankings/compare.js';
 import { RANKING_TYPE_CONFIG, slotDisplayName } from '../constants.js';
@@ -302,12 +304,15 @@ function signed(n) {
     return n > 0 ? `+${n}` : `−${Math.abs(n)}`;
 }
 
+// A draft pick in a dynasty set isn't a player, so it has no card.
+const changeName = (c) => (isPickEntry(c.name) ? escapeHtml(c.name) : playerNameHTML({ name: c.name, pos: (c.new || c.old || {}).pos }));
+
 function moveRow(c, extra = '') {
     const rose = c.delta > 0;
     const tier = c.tierChanged ? `<span class="mls-change-tier">T${c.old.tier} → T${c.new.tier}</span>` : '';
     return `<li class="mls-change-row ${rose ? 'is-up' : 'is-down'}">
         <span class="mls-change-icon">${rose ? UP_ICON : DOWN_ICON}</span>
-        <span class="mls-change-name">${escapeHtml(c.name)}</span>
+        <span class="mls-change-name">${changeName(c)}</span>
         <span class="mls-change-ranks">${escapeHtml(rankLabel(c.old, c.basis))} → ${escapeHtml(rankLabel(c.new, c.basis))}</span>
         <span class="mls-change-delta">${signed(c.delta)}</span>${tier}${extra}
     </li>`;
@@ -318,7 +323,7 @@ function addDropRow(c, extra = '') {
     const side = added ? c.new : c.old;
     return `<li class="mls-change-row ${added ? 'is-added' : 'is-dropped'}">
         <span class="mls-change-icon">${added ? PLUS_ICON : MINUS_ICON}</span>
-        <span class="mls-change-name">${escapeHtml(c.name)}</span>
+        <span class="mls-change-name">${changeName(c)}</span>
         <span class="mls-change-ranks">${added ? 'new, ' : 'was '}${escapeHtml(rankLabel(side))}</span>${extra}
     </li>`;
 }
@@ -326,7 +331,7 @@ function addDropRow(c, extra = '') {
 function posChangeRow(c, extra = '') {
     return `<li class="mls-change-row is-pos">
         <span class="mls-change-icon">${SWAP_ICON}</span>
-        <span class="mls-change-name">${escapeHtml(c.name)}</span>
+        <span class="mls-change-name">${changeName(c)}</span>
         <span class="mls-change-ranks">${escapeHtml(rankLabel(c.old))} → ${escapeHtml(rankLabel(c.new))}</span>${extra}
     </li>`;
 }
@@ -371,7 +376,7 @@ function compactItem(c) {
         : c.type === 'dropped' ? `<span class="mls-change-ranks">dropped</span>`
         : `<span class="mls-change-ranks">now ${escapeHtml(rankLabel(c.new))}</span>`;
     const title = c.type === 'moved' ? `${rankLabel(c.old, c.basis)} → ${rankLabel(c.new, c.basis)}` : '';
-    return `<li class="mls-change-item ${cls}"${title ? ` title="${escapeHtml(title)}"` : ''}><span class="mls-change-icon">${icon}</span><span class="mls-change-name">${escapeHtml(c.name)}</span>${what}</li>`;
+    return `<li class="mls-change-item ${cls}"${title ? ` title="${escapeHtml(title)}"` : ''}><span class="mls-change-icon">${icon}</span><span class="mls-change-name">${changeName(c)}</span>${what}</li>`;
 }
 
 function renderCard(type, { result, setName, since, sinceKind, yourPlayers, starters }) {
@@ -467,7 +472,7 @@ function renderStarters({ leagueName, hadLineup, cameIn, wentOut, otherLeagues }
     } else if (cameIn.length === 0 && wentOut.length === 0) {
         inner = `<p class="mls-change-none">Same starters.</p>`;
     } else {
-        const item = (s, isIn) => `<li class="mls-change-item ${isIn ? 'is-added' : 'is-dropped'}"><span class="mls-change-icon">${isIn ? PLUS_ICON : MINUS_ICON}</span><span class="sr-only">${isIn ? 'In: ' : 'Out: '}</span><span class="mls-change-name">${escapeHtml(s.name)}</span><span class="mls-change-ranks">${escapeHtml(slotLabel(s.slot))}</span></li>`;
+        const item = (s, isIn) => `<li class="mls-change-item ${isIn ? 'is-added' : 'is-dropped'}"><span class="mls-change-icon">${isIn ? PLUS_ICON : MINUS_ICON}</span><span class="sr-only">${isIn ? 'In: ' : 'Out: '}</span><span class="mls-change-name">${playerNameHTML(s)}</span><span class="mls-change-ranks">${escapeHtml(slotLabel(s.slot))}</span></li>`;
         inner = list([...cameIn.map(s => item(s, true)), ...wentOut.map(s => item(s, false))], 'Starters in and out', 'mls-change-inline');
     }
     // "this update": the lineup is compared with the one just before this upload, while Your players
