@@ -22,6 +22,7 @@
 // most adds first, each with your position rank or UR. Rank order never changes. The fetch runs in the
 // background after the list draws, so a slow Sleeper never holds the list up; when it fails (offline,
 // an outage) the icon and the toggle simply don't show. The view choice is in memory only.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { getSleeperPlayerMap, getSleeperTrendingAdds } from '../../shared/api/sleeper.js';
 import { normalizeName } from '../../shared/names.js';
@@ -208,7 +209,7 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
         return `<li class="mls-ta-row">
             <span class="mls-ta-idx">${i + 1}.</span>
             <span class="mls-ta-player">
-                <span class="mls-ta-name">${escapeHtml(fa.name)}</span>
+                <span class="mls-ta-name">${playerNameHTML({ name: fa.name, pos: player.pos, team: player.team })}</span>
                 ${player.team ? `<span class="mls-ta-team">${escapeHtml(player.team)}</span>` : ''}
                 <span class="badge pos-badge ${escapeHtml(player.pos)} mls-ta-pos">${posRank}${tier}</span>${rankMoveChip(ctx.scan.season ? 'season' : ctx.scan.basis, fa.cleanName)}${adds ? trendBadgeHTML(adds) : ''}${injBadge}${getByeBadgeHTML(player.team)}
             </span>
@@ -248,7 +249,7 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
         return `<li class="mls-ta-row">
             <span class="mls-ta-idx">${i + 1}.</span>
             <span class="mls-ta-player">
-                <span class="mls-ta-name">${escapeHtml(t.name)}</span>
+                <span class="mls-ta-name">${playerNameHTML({ name: t.name, pos: t.pos, team })}</span>
                 ${team ? `<span class="mls-ta-team">${escapeHtml(team)}</span>` : ''}
                 <span class="badge pos-badge ${escapeHtml(t.pos)} mls-ta-pos">${chip}</span>${ranked ? rankMoveChip(ctx.scan.season ? 'season' : ctx.scan.basis, t.cleanName) : ''}${injBadge}${getByeBadgeHTML(team)}
             </span>

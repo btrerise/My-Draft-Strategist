@@ -175,6 +175,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - X1 | LOG.md | X1 — Research: a Chrome extension
 - L1 | LOG.md | L1 — Research: sign-in and device sync
 - U2 | LOG.md | U2 — Research: onboarding for new users
+- U3a | LOG.md | U3a — Player card: tap a name for his card (Lineup Strategist)
 - S49 | LOG.md | S49 — Manual leagues: scoring settings, and projections by each league's scoring
 
 ## F23 — The flash when tapping things on phones
@@ -3389,6 +3390,44 @@ of June, U2a by early July (not beside S67), then U2c in mid-July.
 
 **Not checked.** The usability and tour-completion figures are from search summaries; their pages couldn't be opened here.
 
+## U3a — Player card: tap a name for his card (Lineup Strategist)
+
+Phase 1 of player-card.md. A player's name anywhere in Lineup Strategist opens his card in the shared sheet: injury and depth
+chart, this week, buttons, ranks and market, last three games, every league he's in.
+**Benton (2026-12-23), from mock-ups on his leagues, "A for all four":** names look as they did (underlined on hover on
+computers); a Lineup row's points open the card too; one row of buttons under This week (yours: Shop him, plus Lock and Don't
+start from a Lineup row; another team's: Trade for him; available: Check him on waivers); auto-sub and badge meanings folded.
+
+**What changed**
+- `js/shared/ui/playerCard.js` (new): the shell (U3c will reuse it), `playerNameHTML`, `linkPlayerNames` for names in sentences,
+  `wirePlayerNames` (one listener on the body). A name is a span with a button role, so long names still wrap and cut off.
+- `js/mls/playerCard.js` (new): the sections and buttons. The league is the one whose card or list the name is in, else the
+  active one. A section with nothing to show is left out.
+- S57's stat sheet and S32's details are gone as sheets: `week/statSheet.js` and `render/lineupDetails.js` now give the card its
+  parts. "No earlier games this season" is gone (the section is left out); "didn't load" stays.
+- A phone row's "+N" is no longer a control: his name's target covers the column. A who-to-root-for row still opens his leagues,
+  from anywhere but his name.
+- `playerMapSlim.js` keeps the two depth chart fields (version 2: each browser downloads the player file again once).
+- Share images and exports keep plain names.
+- **After the user pass, Benton picked:** the market rank's date in the credit line, and "Week 15" in place of "Weekly" on its tile when the
+  upload is an older week's (`rankings/uploadWeek.js`: by date, or the set's name). Kept: the "···" after names on phone Lineup rows,
+  though the arrow by the points opens the same card (he worries a name alone won't look tappable).
+
+**Tests.** `tests/player-card.spec.mjs`; the stat sheet's and details' specs moved to the card.
+
+**Re-taken screenshots** (8, by CI): the Guide (new wording) `mls-league-guide-part2`, `3` on desktop and `part2` to `5` on
+phone; `mls-league-lineup` and `mls-league-roster` on phone, where the bye after a name moves by less than a pixel (his name is
+its own element now).
+
+**/code-review:** six findings, all fixed: a name in another league's matchup or recap line opened the card on the active league;
+a card opened while Sleeper's player file downloaded kept missing stats; market values not known to be FantasyCalc's (no format kept with
+them: an uploaded file, or an old fetch) were called that, now just "Market", and an uploaded file's
+positions ("WR12", "D/ST") weren't understood in two places; names in tooltips (Power Rankings, trades) didn't answer a tap (by
+pointer only: in the Tab order they'd add hundreds of stops); Refresh on a card over an earlier week's Scoreboard refreshed that
+week.
+
+**Left over.** U3b (game log, season totals), U3c (Draft Strategist).
+
 ## S49 — Manual leagues: scoring settings, and projections by each league's scoring
 
 **What changed**
@@ -3409,8 +3448,9 @@ of June, U2a by early July (not beside S67), then U2c in mid-July.
 Sleeper's own; the old way was off for 1,369, 43 and 11.
 
 **Owner's decisions (2026-12-23).** Match by name; three drop-downs only, starting on PPR; Sleeper leagues use their full scoring
-everywhere projections appear. After the user pass he took both fixes (team and position; real points). The Future column for manual dynasty leagues waits for the paste import (S67): it lives in Power
-Rankings, which needs every team's roster.
+everywhere projections appear. After the user pass he took both fixes (team and position; real
+points). The Future column for manual dynasty leagues waits for the paste import (S67): it lives in Power Rankings, which needs
+every team's roster.
 
 **/code-review:** four findings, fixed: a cut player became his namesake; without projections a corrected position left him in
 the wrong slot; the open Lineup tab could miss the redo; a defense was matched only by Sleeper's own team code.
@@ -3418,9 +3458,9 @@ the wrong slot; the open Lineup tab could miss the redo; a defense was matched o
 **For S67.** `manualMatch.js` can match a pasted league. The Future column needs the paste to fill `globalPosMap` for the whole
 league.
 
-**Screenshots.** Compared with main, only the Guide's change, for its new scoring line: desktop `mls-league-guide-part1` to
-`part3`, phone `part2` to `part5`. Re-taken by CI.
+**Screenshots.** Only the Guide's change, for its new scoring line: desktop `mls-league-guide-part1` to `part3`, phone `part2`
+to `part5`. Re-taken by CI.
 
 **Left over**
 - Sleeper's projections hold no yardage bonuses, so those count only once they happen.
-- Manual players have no stat sheet or stat line yet; `sid` is what they'd need.
+- A manual player's Lineup row has no stat line, and its points aren't a button; his name opens his card (U3a), which uses `sid`.

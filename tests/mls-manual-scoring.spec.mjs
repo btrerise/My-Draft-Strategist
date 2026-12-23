@@ -159,6 +159,10 @@ for (const failing of [false, true]) {
         await showTab(page, 'lineup');
         await expect(points(page, 'Josh Allen')).toHaveText(failing ? '24.0' : '31.5');
         await expect(points(page, 'George Kittle')).toHaveText(failing ? '13.0' : '0.0'); // didn't play
+        if (!failing) { // his card says the same
+            await page.locator('#lineupTab .lineup-slot').filter({ hasText: 'Josh Allen' }).locator('.player-name-btn').first().click();
+            await expect(page.locator('.mls-statsheet-pts')).toHaveText(/^31\.5/);
+        }
         expect(asked.matchups).toBe(0); // Sleeper has no such league
         if (!failing) await expectClean(page, state);
     });

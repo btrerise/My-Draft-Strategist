@@ -79,6 +79,7 @@
 // while the Dashboard is the active tab. That covers the Dashboard being shown (nav.js → refreshLeagueDropdown),
 // Sync All (its finally re-renders the Command Center) and adding, importing or deleting a league.
 // Rankings change on the Lineup and Roster tabs, so coming back to the Dashboard picks them up.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -335,7 +336,7 @@ import { applyFaabSettingsToUI, faabBidsOn, updateFaabStatus } from './faabSetti
     }
 
     const overText = (u) => (u.emptySlot ? 'fills an empty lineup spot'
-        : `over ${escapeHtml(u.bench.name)} ${u.benchRank ? rankText(u.benchPos, u.benchRank) : '(unranked)'}`);
+        : `over ${playerNameHTML(u.bench)} ${u.benchRank ? rankText(u.benchPos, u.benchRank) : '(unranked)'}`);
     // An upgrade on waivers says until when on his own line (round 3): it's the one time the timing changes what you do
     // (put in a claim, or wait and add him). "· waivers until about Thu 10 PM".
     // Alone (lead: false) when the "over …" is said once above the list for upgrades sharing a target.
@@ -354,7 +355,7 @@ import { applyFaabSettingsToUI, faabBidsOn, updateFaabStatus } from './faabSetti
             : upgrade && waiverWhen(status) ? `<span class="mls-ba-over">${waiverWhen(status, false)}</span>` : '';
         const muted = late ? ' is-late' : '';
         const dismiss = `<button type="button" class="btn-bare mls-ba-dismiss" data-action="dismissBestAvailable" data-league-id="${escapeHtml(a.league.leagueId)}" data-player="${escapeHtml(fa.cleanName)}" aria-label="Not interested in ${escapeHtml(fa.name)} (hide him here this week)" title="Not interested (hide this week)">${DISMISS_ICON}</button>`;
-        return `<li class="mls-ba-player${upgrade ? ' is-upgrade' : ''}${late ? ' is-late-upgrade' : ''}${muted}">${upgrade ? UPGRADE_ICON : ''}<span class="mls-ba-name">${escapeHtml(fa.name)}</span> ${chip(fa.pos, a.posRankOf(fa.cleanName))}${playedAfterWeek(a, status) ? '' : waiverChipHTML(status)}${inj ? `<span class="badge inj-badge">${escapeHtml(inj)}</span>` : ''}${late ? `${over}${dismiss}` : `${dismiss}${over}${bid && !bid.noHistory ? `<span class="mls-ba-bid-sep" aria-hidden="true">&middot;</span>${faabBidHTML(bid, { long: true, name: fa.name, league: a.league.name })}`
+        return `<li class="mls-ba-player${upgrade ? ' is-upgrade' : ''}${late ? ' is-late-upgrade' : ''}${muted}">${upgrade ? UPGRADE_ICON : ''}<span class="mls-ba-name">${playerNameHTML(fa)}</span> ${chip(fa.pos, a.posRankOf(fa.cleanName))}${playedAfterWeek(a, status) ? '' : waiverChipHTML(status)}${inj ? `<span class="badge inj-badge">${escapeHtml(inj)}</span>` : ''}${late ? `${over}${dismiss}` : `${dismiss}${over}${bid && !bid.noHistory ? `<span class="mls-ba-bid-sep" aria-hidden="true">&middot;</span>${faabBidHTML(bid, { long: true, name: fa.name, league: a.league.name })}`
             : bidPending ? `<span class="mls-ba-bid-sep" aria-hidden="true">&middot;</span><span class="mls-faab-bid is-pending" aria-hidden="true">Bid …</span>` : ''}`}</li>`;
     }
 

@@ -224,7 +224,7 @@
     background-color: var(--card-bg);
 }
 .mls-headshot-def .mls-headshot-initials { font-size: 0.56rem; }
-body.mls-hide-headshots .mls-headshot { display: none; }
+body.mls-hide-headshots :is(.mls-headshot, .pcard-photo) { display: none; }
 @media (max-width: 480px) {
     .mls-headshot { width: 28px; height: 28px; }
     .mls-headshot-initials { font-size: 0.56rem; }
@@ -3089,38 +3089,39 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-root-group-title { display: flex; align-items: center; gap: 0.35rem; margin: 0 0 0.3rem; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--root-c); }
 .mls-root-group-n { font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
 .mls-root-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-.mls-root-player { display: grid; grid-template-columns: 32px auto minmax(0, 1fr) auto; align-items: center; gap: 0.45rem; width: 100%; min-height: 44px; padding: 0.3rem 0.35rem; border-radius: 8px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
-.mls-root-player:hover { background: rgba(255, 255, 255, 0.04); }
-body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* The row draws itself; its button, over all of it but his name, opens his leagues (U3a: his name opens his card). */
+.mls-root-line { isolation: isolate; position: relative; display: grid; grid-template-columns: 32px auto minmax(0, 1fr) auto; align-items: center; gap: 0.45rem; width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.3rem 0.35rem; border-radius: 8px; text-align: left; }
+.mls-root-player { position: absolute; inset: 0; z-index: 1; border-radius: 8px; cursor: pointer; }
+.mls-root-line .player-name-btn { z-index: 2; }
+.mls-root-line:hover { background: rgba(255, 255, 255, 0.04); }
+body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1fr) auto; }
 .mls-root-pos { width: 34px; padding: 1px 0; text-align: center; font-size: 0.62rem; }
 .mls-root-who { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .mls-root-name { color: var(--text-main); font-weight: 600; font-size: 0.85rem; overflow-wrap: anywhere; }
 .mls-root-meta { font-size: 0.72rem; color: var(--text-muted); }
 /* Players' stat lines (improvements S57): under the meta line on a Scoreboard row and a Lineup row, muted, wrapping. */
 .mls-stat-seg { white-space: nowrap; }
-/* The Lineup row's points as the button that opens the stat sheet (improvements S57): same look, with a small chevron. */
+/* The Lineup row's points as the button that opens his card (improvements S57, U3a): same look, with a small chevron. */
 .mls-pts-btn { display: inline-flex; align-items: center; gap: 2px; color: inherit; font: inherit; cursor: pointer; }
 .mls-pts-more { flex: none; color: var(--text-muted); }
-.mls-statsheet-h { margin: 0.9rem 0 0.35rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-muted); }
-.mls-statsheet-hrow { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.9rem 0 0.35rem; }
-.mls-statsheet-hrow .mls-statsheet-h { margin: 0; }
-.mls-statsheet-fresh { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
-.mls-statsheet-refresh { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0 0.2rem; color: var(--primary-green); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.mls-statsheet-refresh { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 24px; padding: 0 0.2rem; color: var(--primary-green); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .mls-statsheet-refresh:disabled { opacity: 0.6; cursor: default; }
-/* This week: the box score with his points beside it, the points' baseline on the first line (as an earlier game's row). */
-.mls-statsheet-now { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; font-variant-numeric: tabular-nums; }
-.mls-statsheet-lines { flex: 1; min-width: 0; font-size: 1rem; line-height: 1.5; }
+/* This week on his card: the opponent and kickoff (or Live / Final and the box score), his points beside it. */
+.mls-statsheet-now { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 0.85rem; border-radius: 12px; background: rgba(148, 163, 184, 0.08); font-variant-numeric: tabular-nums; }
+.mls-statsheet-text { flex: 1; min-width: 0; font-size: 1rem; line-height: 1.5; }
+.mls-statsheet-matchup { font-size: 0.85rem; color: var(--text-muted); }
 .mls-statsheet-none { color: var(--text-muted); }
 .mls-statsheet-note { margin: 0; font-size: 0.9rem; }
 .mls-statsheet-pts { flex: none; font-size: 1.6rem; font-weight: 700; line-height: 1; text-align: right; }
 .mls-statsheet-pts small { display: block; margin-top: 2px; font-size: 0.65rem; font-weight: 400; color: var(--text-muted); }
 .mls-statsheet-games { list-style: none; margin: 0; padding: 0; }
 .mls-sg { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.mls-sg:first-child { border-top: 0; padding-top: 0.2rem; }
 .mls-sg-wk { flex: none; min-width: 3.2em; color: var(--text-muted); }
 .mls-sg-line { flex: 1; min-width: 0; line-height: 1.35; }
 .mls-sg-pts { flex: none; font-weight: 600; text-align: right; }
 .mls-sg-pts small { margin-left: 2px; font-weight: 400; font-size: 0.65rem; color: var(--text-muted); }
-/* The sheet's Auto-sub part (F32): a status line, None and the bench players who fit the slot, and a note. */
+/* His card's Auto-sub part (F32): a status line, None and the bench players who fit the slot, and a note. */
 .mls-autosub-status, .mls-autosub-note { margin: 0 0 0.45rem; font-size: 0.85rem; line-height: 1.45; }
 .mls-autosub-note { margin-top: 0.45rem; font-size: 0.75rem; color: var(--text-muted); }
 .mls-autosub-list { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -3166,14 +3167,14 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 .mls-root-side { min-width: 0; }
 .mls-root-side-title { margin: 0 0 0.15rem; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }
 .mls-root-side-n { font-weight: 400; }
-.mls-root-row.is-compact .mls-root-player { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 40px; padding: 0.2rem 0.3rem; }
+.mls-root-row.is-compact .mls-root-line { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 40px; padding: 0.2rem 0.3rem; }
 .mls-root-row.is-compact .mls-headshot { display: none; }
 .mls-root-row.is-compact .mls-root-detail { margin-left: 2.4rem; }
 @media (min-width: 600px) {
-    .mls-root-row.is-compact .mls-root-player { grid-template-columns: 28px auto minmax(0, 1fr) auto; }
+    .mls-root-row.is-compact .mls-root-line { grid-template-columns: 28px auto minmax(0, 1fr) auto; }
     .mls-root-row.is-compact .mls-headshot { display: inline-flex; width: 28px; height: 28px; }
     body.mls-hide-headshots .mls-root-row.is-compact .mls-headshot { display: none; }
-    body.mls-hide-headshots .mls-root-row.is-compact .mls-root-player { grid-template-columns: auto minmax(0, 1fr) auto; }
+    body.mls-hide-headshots .mls-root-row.is-compact .mls-root-line { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
 /* The credit line under the Scoreboard card, like the Dashboard's version line. */
 .mls-scoreboard-credit a { color: inherit; }
@@ -3185,14 +3186,14 @@ body.mls-hide-headshots .mls-root-player { grid-template-columns: auto minmax(0,
 /* A league in a row's detail that no longer counts: its matchup is decided or over (round 5). */
 .mls-root-detail li.mls-root-part-off { opacity: 0.6; }
 /* A player whose every matchup is decided or over (round 6): listed, dimmed, last. */
-.mls-root-row.is-settled .mls-root-player { opacity: 0.55; }
+.mls-root-row.is-settled .mls-root-line { opacity: 0.55; }
 /* S33: kickoff dividers inside a box, its "N finished" line, and the find field with its result. */
 .mls-root-kick { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0.25rem 0.05rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); }
 .mls-root-kick:first-child { margin-top: 0; }
 .mls-root-kick::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .mls-root-finished { margin-top: 0.35rem; border-top: 1px dashed var(--border); }
 .mls-root-fin-toggle { display: flex; align-items: center; gap: 0.3rem; width: 100%; min-height: 36px; padding: 0.2rem 0.25rem; text-align: left; font: inherit; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
-.mls-root-fin-body .mls-root-player { opacity: 0.55; }
+.mls-root-fin-body .mls-root-line { opacity: 0.55; }
 .mls-root-find { margin: 0.2rem 0 0.6rem; max-width: 420px; }
 .mls-root-find-field { position: relative; }
 .mls-root-find-input { width: 100%; padding-left: 2.2rem; padding-right: 2.6rem; }
@@ -3511,8 +3512,8 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
    so they lay out exactly as before (and Export Lineup, drawn at a computer's width since M17, is unchanged).
    On a phone a Lineup row shows the slot, photo, name and bye week, position, team, rank badge, the kickoff with its
    opponent, the warnings that need you (injury, BYE, the IR slot, Bench / Starting in Sleeper, and EARLY since round 3),
-   points and swap. LOCKED / AUTO-LOCKED, TAXI and the rank-change chip wait behind the "+N" after the name, which opens the row's details
-   in the shared sheet (js/mls/render/lineupDetails.js). The photo and slot badge are the lock button (the padlock dot
+   points and swap. LOCKED / AUTO-LOCKED, TAXI and the rank-change chip are counted by the "+N" after the name, and his card
+   (js/mls/playerCard.js, U3a) shows them. The photo and slot badge are the lock button (the padlock dot
    says which state), so swap and lock each have a 48px target with room between them. */
 .mls-row-lead, .mls-row-name-line { display: contents; }
 .mls-lead-lock, .mls-row-more { display: none; }
@@ -3594,7 +3595,7 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
     .lineup-slot .mls-row-lock,
     .lineup-slot .mls-player-badges-row.is-phone-empty { display: none; }
 
-    /* The name and badge column is the details button's target: its "+N" stays small, and its area covers the column.
+    /* The name and badge column is his name's target (it opens his card): the name's area covers the column.
        The badges in it that explain themselves on a tap (the IR slot, the opponent's strength) sit above that area. */
     /* 3px wider on the left with the content where it was, so the photo's lock keeps its whole 48px area inside this box,
        which clips (round 8; overflow-clip-margin did this before, and Safari doesn't support it). */
@@ -3605,18 +3606,19 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
        negative margins keep its 18px from growing the line. */
     .lineup-slot .mls-row-name-line { display: block; min-width: 0; font-size: 0.95rem; line-height: 1.3; }
     .lineup-slot .mls-row-name-line .player-name-wrap { display: inline; }
-    .lineup-slot .mls-row-more { display: inline-flex; position: static; margin: -4px 0 -4px 6px; vertical-align: middle; cursor: pointer; }
-    /* The column spans the row's height; the area reaches the row's edges (the divider) and 2px past, so the "+N" near
+    .lineup-slot .mls-row-more { display: inline-flex; position: static; margin: -4px 0 -4px 6px; vertical-align: middle; }
+    /* The column spans the row's height; the area reaches the row's edges (the divider) and 2px past, so a name near
        the top of a short row still has 48px above and below it. */
-    .lineup-slot .mls-row-more::after { content: ''; position: absolute; top: -10px; bottom: -10px; left: 0; right: 0; z-index: 1; }
-    .lineup-slot .mls-player-row-text :is(button, a[href]):not(.mls-row-more) { position: relative; z-index: 2; }
+    .lineup-slot .player-name-btn { position: static; }
+    .lineup-slot .player-name-btn::after { top: -10px; bottom: -10px; left: 0; right: 0; z-index: 1; }
+    .lineup-slot .mls-player-row-text :is(button, a[href]) { position: relative; z-index: 2; }
     /* The rank badge's split parts (F6) paint in a layer of their own (clip-path), above that area; they aren't a control
        here, so a tap on them goes to the details. */
     .lineup-slot .mls-rank-badge { pointer-events: none; }
 
     /* Points over the swap button, one centre line. The swap is 44x30px, 48px tall with its hit area, which grows down
        (past the divider, up to the next row's points) and not up, so a tap on the points never swaps. The points keep
-       their own size: his name opens the same sheet (F47). */
+       their own size: his name opens the same card (F47). */
     .lineup-slot .mls-row-actions { flex-direction: column; align-items: center; gap: 2px; padding-bottom: 2px; }
     .lineup-slot .mls-pts { margin-right: 0; align-items: center; min-width: 0; }
     .lineup-slot .swap-btn { position: relative; width: 44px; min-width: 44px; height: 30px; padding: 0; font-size: 0.95rem; }
@@ -3629,17 +3631,10 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
     .lineup-slot .swap-btn::after { content: ''; position: absolute; top: 0; bottom: -18px; z-index: 1; left: min(0px, (100% - 48px) / 2); right: min(0px, (100% - 48px) / 2); }
 }
 
-/* A phone Lineup row's details, in the shared sheet (js/mls/render/lineupDetails.js; improvements S32). */
-.mls-details-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.25rem 0 0.75rem; }
-.mls-details-head .slot-badge { min-width: 30px; text-align: center; font-size: 0.68rem; }
-.mls-details-bye { color: var(--text-muted); font-size: 0.85rem; }
+/* What the badges on his row mean, on his card (js/mls/render/lineupDetails.js; improvements S32). */
 /* What the badge says about him (round 5), on its own line in the main text colour, above the Guide's sentence. */
 .mls-details-this { display: block; margin-bottom: 2px; color: var(--text-main); font-weight: 600; }
 .mls-details-list { margin: 0; }
-.mls-details-actions { margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
-.mls-details-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.mls-details-lock { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0 1rem; font-size: 0.9rem; }
-.mls-details-note, .mls-details-empty { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--text-muted); }
 
 /* Round 3 (improvements S32, owner's go-ahead). Wider screens show the word "Cancel" in a swapping row's button; phones
    the ✕ (PHONE ROWS above). */
@@ -3757,7 +3752,8 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
     .mls-season-pick { padding: 0.45rem 0.6rem; }
     .mls-season-pick:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
-.mls-season-open { display: inline-flex; align-items: center; gap: 0.3rem; text-align: left; color: inherit; cursor: pointer; padding: 0.1rem 0; }
+.mls-season-name { display: inline-flex; align-items: center; gap: 0.3rem; text-align: left; padding: 0.1rem 0; }
+.mls-season-open { display: inline-flex; flex: none; color: inherit; cursor: pointer; }
 .mls-season-chev { flex-shrink: 0; color: var(--text-muted); transition: transform var(--motion-effects-fast-ms) var(--motion-effects-fast); }
 .mls-season-open[aria-expanded="true"] .mls-season-chev { transform: rotate(90deg); }
 .mls-season-sub { display: block; margin-left: 1.15rem; font-size: 0.75rem; color: var(--text-muted); white-space: normal; }

@@ -55,7 +55,9 @@ import { rememberFairChange, setFairBasis, takeFairUndo } from './trade/fairSect
 import './render/rookies.js';
 import { loadRosterTab, setRosterPosFilter, setRosterSort } from './render/roster.js';
 import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, ensureLineupForThisWeek, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
-import { openLineupDetails, openPointsSheet } from './render/lineupDetails.js';
+import './render/lineupDetails.js';
+import { openPlayerCard } from './playerCard.js';
+import { wirePlayerNames } from '../shared/ui/playerCard.js';
 import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, matchNewManualPlayers, openLeagueLineup, optimizeAllLineups, redrawForNewWeek, renderSyncLogs, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
 import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert, setStarterAlertLead, toggleStaleRankingsAlert, toggleStarterAlerts } from './lineup/starterAlert.js';
 import { nextResult } from './leagues/manualRecord.js';
@@ -340,8 +342,6 @@ const clickActions = {
     unlockAllPlayers() { unlockAllPlayers(); },
     overrideAutoLock() { overrideAutoLock(this.dataset.id); },
     toggleLock() { toggleLock(this.dataset.id); },
-    openLineupDetails() { openLineupDetails(this); },
-    openStatSheet() { openPointsSheet(this); },
     cancelSwap() { cancelSwap(); },
     initiateSwap() { initiateSwap(this.dataset.id); },
     swapInSuggested() { swapInSuggested(this.dataset.out, this.dataset.in); },
@@ -474,6 +474,7 @@ const rankingsPreviewOverlay = document.getElementById('rankingsPreviewOverlay')
 
 initEasterEggs({ isBusy: startersPlaying }); // improvements E1: quiet around your starters' games
 for (const container of [drawerOverlay, drawer, header, mainApp, navBar, rankingsPreviewOverlay]) delegate(container, 'click', clickActions);
+wirePlayerNames(openPlayerCard); // a player's name, anywhere on the page or in a sheet, opens his card (U3a)
 delegate(header, 'change', changeActions);
 delegate(mainApp, 'change', changeActions);
 delegate(mainApp, 'error', errorActions);

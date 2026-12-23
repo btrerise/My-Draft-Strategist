@@ -61,10 +61,9 @@ test('a phone row shows the chosen set, with the rest in its details; wider scre
     // Shown: the injury, and EARLY (round 3: it says to set him first). Nothing behind the tap yet: three dots. No lock at
     // the right.
     await expect(henry.locator('.inj-badge')).toBeVisible();
-    await expect(henry.locator('.mls-row-more')).toHaveAttribute('aria-label', 'Details for Derrick Henry');
+    await expect(henry.getByRole('button', { name: 'Derrick Henry', exact: true })).toHaveAttribute('aria-haspopup', 'dialog');
     await expect(allen.locator('.early-badge')).toBeVisible();
     await expect(allen.locator('.mls-row-more')).toHaveClass(/\bis-dots\b/);
-    await expect(allen.locator('.mls-row-more')).toHaveAttribute('aria-label', 'Details for Josh Allen');
     await expect(allen.locator('.mls-row-lock')).toBeHidden();
 
     // The photo and slot badge lock him: the padlock dot turns green, LOCKED joins what's behind the tap.
@@ -76,14 +75,14 @@ test('a phone row shows the chosen set, with the rest in its details; wider scre
     await expect(allen.getByRole('button', { name: 'Lock Josh Allen' })).toHaveAttribute('aria-pressed', 'true');
     await expect(allen.locator('.mls-lock-dot')).toHaveClass(/\bis-on\b/);
     await expect(allen.locator('.mls-lock-badge')).toBeHidden();
-    await expect(allen.locator('.mls-row-more')).toHaveText('+1');
-    await expect(allen.locator('.mls-row-more')).toHaveAttribute('aria-label', 'Details for Josh Allen, 1 more badge');
+    await expect(allen.locator('.mls-row-more')).toHaveText('+1 more badge');
 
-    // A tap on his name opens the details: every badge on his row with the legend's sentence, and the lock.
-    // force: the click lands on the name's spot, where the details button's area lies over the name (the point of it).
-    await allen.locator('.player-name-wrap').click({ force: true });
+    // A tap on his name opens his card: the lock, and folded, every badge on his row with the legend's sentence. His name's
+    // target is the whole column: a tap on the dots or beside his team opens it too.
+    await allen.locator('.mls-row-more').click({ force: true });
     const sheet = page.getByRole('dialog', { name: 'Josh Allen' });
-    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('[data-fold="badges"] > summary')).toHaveText('What the badges on his row mean3');
+    await sheet.locator('[data-fold="badges"] > summary').click();
     const lines = sheet.locator('.badge-legend-row');
     await expect(lines).toHaveCount(3);
     await expect(lines.nth(0).locator('.mls-lock-badge')).toHaveText('LOCKED');
@@ -98,17 +97,17 @@ test('a phone row shows the chosen set, with the rest in its details; wider scre
     await sheet.getByRole('button', { name: 'Unlock' }).click();
     await expect(page.locator('.sheet-host')).toHaveCount(0);
     await expect(allen).not.toHaveClass(/\blocked\b/);
-    await expect(allen.locator('.mls-row-more')).toBeFocused();
+    await expect(allen.locator('.player-name-btn')).toBeFocused();
     await expect(allen.locator('.mls-row-more')).toHaveClass(/\bis-dots\b/);
 
-    // A row with nothing hidden: three quiet dots, and its details still list its badges.
-    await henry.locator('.mls-row-more').click();
+    // A row with nothing hidden: three quiet dots, and his card still lists its badges.
+    await henry.locator('.player-name-btn').click();
     const henrySheet = page.getByRole('dialog', { name: 'Derrick Henry' });
-    await expect(henrySheet.locator('.inj-badge')).toHaveText('Q');
-    await expect(henrySheet.getByRole('button', { name: 'Lock in this spot' })).toBeVisible();
+    await expect(henrySheet.locator('.pcard-note-line .inj-badge')).toHaveText('Q');
+    await expect(henrySheet.getByRole('button', { name: 'Lock', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.sheet-host')).toHaveCount(0);
-    await expect(henry.locator('.mls-row-more')).toBeFocused();
+    await expect(henry.locator('.player-name-btn')).toBeFocused();
 
     await expectClean(page, state);
 });
@@ -117,7 +116,7 @@ test('the details open and close from the keyboard', async ({ page }, info) => {
     test.skip(info.project.name !== 'phone', 'a phone row\'s details; wider screens show every badge on the row');
     await page.setViewportSize({ width: 375, height: 812 });
     const state = await setUp(page);
-    const more = row(page, 'Josh Allen').locator('.mls-row-more');
+    const more = row(page, 'Josh Allen').locator('.player-name-btn');
     await more.focus();
     await page.keyboard.press('Enter');
     const sheet = page.getByRole('dialog', { name: 'Josh Allen' });
@@ -333,7 +332,7 @@ test('on a phone the page can scroll clear of the swap snackbar', async ({ page 
     await expectClean(page, state);
 });
 
-// Round 5 (owner, 2026-11-15): the details sheet says what each badge means for this player first, then the Guide's
+// Round 5 (owner, 2026-11-15): his card says what each badge means for this player first, then the Guide's
 // general sentence (which stays, word for word, under it).
 test.describe('the details say what each badge means for him', () => {
     test.use({ timezoneId: 'America/New_York' });
@@ -361,25 +360,29 @@ test.describe('the details say what each badge means for him', () => {
         });
         await showTab(page, 'lineup');
         await callApp(page, 'optimizeLineup', true);
+        const openBadges = (sheet) => sheet.locator('[data-fold="badges"] > summary').click();
         const lineFor = (sheet, badge) => sheet.locator('.badge-legend-row').filter({ has: page.locator(badge) }).locator('.badge-legend-text');
 
-        await row(page, 'Derrick Henry').locator('.mls-row-more').click();
+        await row(page, 'Derrick Henry').locator('.player-name-btn').click();
         let sheet = page.getByRole('dialog', { name: 'Derrick Henry' });
+        await openBadges(sheet);
         await expect(lineFor(sheet, '.inj-badge').locator('.mls-details-this')).toHaveText('Questionable on Sleeper.');
         await expect(lineFor(sheet, '.inj-badge')).toContainText('His injury status from Sleeper: questionable, doubtful, out');
         await expect(lineFor(sheet, '.kickoff-badge').locator('.mls-details-this')).toHaveText('Kicks off Thursday at 8:15 PM.');
         await page.keyboard.press('Escape');
 
-        await row(page, 'Josh Allen').locator('.mls-row-more').click();
+        await row(page, 'Josh Allen').locator('.player-name-btn').click();
         sheet = page.getByRole('dialog', { name: 'Josh Allen' });
+        await openBadges(sheet);
         await expect(lineFor(sheet, '.mls-autolock-badge').locator('.mls-details-this')).toHaveText('His game has started, so he stays in this spot.');
         await expect(lineFor(sheet, '.kickoff-badge').locator('.mls-details-this')).toHaveText('His game has started.');
         await page.keyboard.press('Escape');
 
         const chase = row(page, "Ja'Marr Chase");
         await chase.getByRole('button', { name: "Lock Ja'Marr Chase" }).click();
-        await chase.locator('.mls-row-more').click();
+        await chase.locator('.player-name-btn').click();
         sheet = page.getByRole('dialog', { name: "Ja'Marr Chase" });
+        await openBadges(sheet);
         await expect(lineFor(sheet, '.mls-lock-badge').locator('.mls-details-this')).toHaveText('You locked him in this spot.');
         await expect(lineFor(sheet, '.mls-sleeper-lineup-badge').locator('.mls-details-this')).toHaveText('He\'s on your bench on Sleeper, and this lineup starts him.');
         await expect(lineFor(sheet, '.mls-sleeper-lineup-badge')).toContainText('Change it on Sleeper to match.');

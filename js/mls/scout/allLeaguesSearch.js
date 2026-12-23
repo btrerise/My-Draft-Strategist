@@ -1,5 +1,6 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3C: ALL-LEAGUES PLAYER
 // SEARCH.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { posRankTag, tierTag } from '../constants.js';
 import { State } from '../state.js';
@@ -304,7 +305,7 @@ import { switchActiveLeague } from '../main.js';
                     <div class="mls-scan-main">
                         <div class="mls-league-search-name">
                             <span class="badge pos-badge ${badgeClass} mls-pos-badge-sizing">${displayPos}</span>
-                            ${escapeHtml(res.displayName)}${teamTag}${injTag}
+                            ${playerNameHTML({ name: res.displayName, pos: res.pos })}${teamTag}${injTag}
                         </div>
                         <div class="mls-meta-row mls-scan-ranks">
                             <span>Wk Rank: <strong class="mls-stat-blue">${wRank}</strong>${tierTag(res.weekObj?.tier)}${posRankTag(res.weekObj, 'mls-stat-blue')}</span>

@@ -10,6 +10,7 @@
 //   State.earlyWeek    { week: '2026-11', schedule: [team], removed: [team] } (KEYS.mls.earlyWeek). schedule is saved
 //                      so the badges show before this visit's kickoffs load; until they load, what was saved stays.
 // An install from before S50 has no week saved: its picks count as the current week's, and clear when the next starts.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { NFL_TEAMS, SLOT_POSITIONS, slotDisplayName } from '../constants.js';
 import { State } from '../state.js';
 import { renderLineupUI } from '../main.js';
@@ -284,7 +285,7 @@ import { sleeperLineup } from './starterAlertRules.js';
     export function earlySwapCardLine(league) {
         const { swaps, onSleeper } = openSwaps(league);
         if (!swaps.length) return '';
-        const who = (p, slot) => `${escapeHtml(p.name)} (${escapeHtml(slotDisplayName(slot))})`;
+        const who = (p, slot) => `${playerNameHTML(p)} (${escapeHtml(slotDisplayName(slot))})`;
         return `Early games: swap ${swaps.map(w => `${who(w.early, w.earlySlot)} with ${who(w.later, w.laterSlot)}`).join('; ')}${onSleeper ? ' on Sleeper' : ''}`;
     }
 
@@ -292,7 +293,7 @@ import { sleeperLineup } from './starterAlertRules.js';
         const { swaps, onSleeper } = openSwaps(league);
         if (!swaps.length) return null;
         const n = swaps.length, s = n === 1 ? '' : 's';
-        const who = (p, slot) => `<strong class="text-main">${escapeHtml(p.name)}</strong> (${escapeHtml(slotDisplayName(slot))}, ${escapeHtml(kickoffOf(p.team).label)})`;
+        const who = (p, slot) => `<strong class="text-main">${playerNameHTML(p)}</strong> (${escapeHtml(slotDisplayName(slot))}, ${escapeHtml(kickoffOf(p.team).label)})`;
         const items = swaps.map(w => `${who(w.early, w.earlySlot)} with ${who(w.later, w.laterSlot)}`);
         // One swap is one sentence; several lead with why, then the list (round 6): "Swap these, so your FLEX slots hold
         // the later games:" (a slot named twice is plural).

@@ -2,6 +2,7 @@
 // RANKINGS: ROSTER TAB CARD, plus the card's table renderer
 // (runPositionalStrength, renderPowerRankingsTable), which sat after ACTIVE
 // ROSTER: POWER RANKINGS SNAPSHOT.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG, slotDisplayName, tierTag } from '../constants.js';
 import { State } from '../state.js';
@@ -325,7 +326,7 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
         } else {
             html += players.slice(0, limit).map(p => `
                 <div class="mls-power-tooltip-row">
-                    <span class="mls-power-tooltip-name">${slot ? `<span class="mls-power-tooltip-slot">${p.slot === 'SFLEX' ? 'SF' : slotDisplayName(p.slot)}</span>` : ''}${escapeHtml(p.name)}</span>
+                    <span class="mls-power-tooltip-name">${slot ? `<span class="mls-power-tooltip-slot">${p.slot === 'SFLEX' ? 'SF' : slotDisplayName(p.slot)}</span>` : ''}${playerNameHTML(p)}</span>
                     <span class="mls-power-tooltip-rank">#${p.rank}${tierTag(p.tier)}</span>
                 </div>`).join('');
             if (players.length > limit) {
@@ -369,7 +370,7 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
         }
         html += t.starters.map(p => `
             <div class="mls-power-tooltip-row">
-                <span class="mls-power-tooltip-name"><span class="mls-power-tooltip-slot">${p.slot === 'SFLEX' ? 'SF' : slotDisplayName(p.slot)}</span>${escapeHtml(p.name)}</span>
+                <span class="mls-power-tooltip-name"><span class="mls-power-tooltip-slot">${p.slot === 'SFLEX' ? 'SF' : slotDisplayName(p.slot)}</span>${playerNameHTML(p)}</span>
                 <span class="mls-power-tooltip-rank">#${p.rank}${tierTag(p.tier)}</span>
             </div>`).join('');
         return html + `</div>`;
@@ -382,7 +383,7 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
         html += `<div class="mls-power-tooltip-title">Future Value (age-adjusted)</div>`;
         html += players.map(p => `
             <div class="mls-power-tooltip-row">
-                <span class="mls-power-tooltip-name">${escapeHtml(p.name)}</span>
+                <span class="mls-power-tooltip-name">${p.pos === 'Pick' || p.isPick ? escapeHtml(p.name) : playerNameHTML(p)}</span>
                 <span class="mls-power-tooltip-rank">${futureRankText(p)}</span>
             </div>`).join('');
         html += futureMoreHTML(t.futurePlayers, players.length, escapeHtml);

@@ -2,6 +2,7 @@
 // sync-log accordion (renderSyncLogs) and the Optimize All / Sync All buttons.
 // Improvements S11 added the "lineups need you" box under the buttons (renderLineupNeeds); since S12 its to-dos
 // are in the league cards (render/leagueCards.js) and the box is a one-line strip.
+import { linkPlayerNames } from '../../shared/ui/playerCard.js';
 import { endFetchAhead, fetchAhead, getSleeperPlayerMap, getSleeperUser, sleeperLeagueSyncUrls, sleeperUserUrl } from '../../shared/api/sleeper.js';
 import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -183,7 +184,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
         const items = (n ? n.items : []).map(i => i.rows
             ? `<div class="mls-needs-item is-${i.kind}">${crunchFoldHTML(i, { key: crunchKey(i), open: openCrunch.has(crunchKey(i)), chevron: FOLD_CHEVRON, button: r => findButton(r.find, i.week),
                 dismiss: crunchDismissHTML(league.leagueId, i.week, league.name || 'Unnamed league') })}</div>`
-            : `<span class="mls-needs-item is-${i.kind}">${escapeHtml(i.text)}</span>`);
+            : `<span class="mls-needs-item is-${i.kind}">${linkPlayerNames(escapeHtml(i.text), league.roster)}</span>`);
         // "Set on Sleeper:" says what kind of job it is, under the one "Needs you" label (improvements F12). An injured or
         // bye player starting there is urgent (S12 round 6): the item takes the injury color.
         if (sl) items.push(`<span class="mls-needs-item is-sleeper${urgentSleeper ? ' is-urgent' : ''}" title="As of your last sync: set it on Sleeper, then Sync All to clear this.">Set on Sleeper: ${sleeperChangesHTML(sl.changes)}</span>`);

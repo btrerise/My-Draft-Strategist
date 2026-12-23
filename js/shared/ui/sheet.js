@@ -40,6 +40,9 @@ export function isSheetOpen() {
     return !!current;
 }
 
+/** What opened the sheet that's open now, or null: a sheet opened from inside another gives focus back there. */
+export const sheetOpener = () => (current ? current.opener : null);
+
 /**
  * Opens the sheet. `body` is HTML (from the caller's own builder, so nothing is worded twice). `scrollTo`, an element
  * or a function given the body that returns one, is scrolled to the top of the sheet's body. `footer`, if given, is

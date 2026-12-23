@@ -2,6 +2,7 @@
 // Drawn under the trade verdict by runScout (js/mls/scout/engine.js). The math is in
 // trade/lineupImpact.js; this file resolves the typed names to players, picks the rankings, and draws.
 // Display only: nothing is saved, and the Lineup tab's lineup and locks don't change.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { normalizeName } from '../../shared/names.js';
 import { slotDisplayName, tierTag } from '../constants.js';
@@ -260,6 +261,9 @@ function powerTable(sides, teams, incoming, leaving, columns) {
         </div>`;
 }
 
+// A name in a tooltip: a player's opens his card, a pick's is only text.
+const tipName = (p) => (p.isPick || p.pos === 'Pick' ? escapeHtml(p.name) : playerNameHTML(p));
+
 function roomTooltip(team, label, room, incoming, leaving, opensRight) {
     if (room === 'future') return futureTooltip(team, incoming, leaving);
     const slotted = room === null && label === 'Start';
@@ -271,11 +275,11 @@ function roomTooltip(team, label, room, incoming, leaving, opensRight) {
     html += `<div class="mls-power-tooltip-title">${title}</div>`;
     html += players.length === 0 ? `<div class="mls-power-tooltip-empty">No players rostered.</div>` : players.map(p => `
         <div class="mls-power-tooltip-row${incoming.has(p.cleanName) ? ' mls-trade-in' : ''}">
-            <span class="mls-power-tooltip-name">${slotted ? `<span class="mls-power-tooltip-slot">${p.slot === 'SFLEX' ? 'SF' : slotDisplayName(p.slot)}</span>` : ''}${incoming.has(p.cleanName) ? '+ ' : ''}${escapeHtml(p.name)}</span>
+            <span class="mls-power-tooltip-name">${slotted ? `<span class="mls-power-tooltip-slot">${p.slot === 'SFLEX' ? 'SF' : slotDisplayName(p.slot)}</span>` : ''}${incoming.has(p.cleanName) ? '+ ' : ''}${tipName(p)}</span>
             <span class="mls-power-tooltip-rank">#${p.rank}${tierTag(p.tier)}</span>
         </div>`).join('');
     const out = room ? leaving.filter(p => p.pos === room) : leaving.filter(p => p.pos !== 'Pick');
-    if (out.length) html += `<div class="mls-power-tooltip-more mls-trade-out">Leaving: ${out.map(p => escapeHtml(p.name)).join(', ')}</div>`;
+    if (out.length) html += `<div class="mls-power-tooltip-more mls-trade-out">Leaving: ${out.map(p => tipName(p)).join(', ')}</div>`;
     return html + `</div>`;
 }
 
@@ -287,11 +291,11 @@ function futureTooltip(team, incoming, leaving) {
     html += `<div class="mls-power-tooltip-title">Future value after</div>`;
     html += players.map(p => `
         <div class="mls-power-tooltip-row${incoming.has(p.cleanName) || p.moved ? ' mls-trade-in' : ''}">
-            <span class="mls-power-tooltip-name">${incoming.has(p.cleanName) || p.moved ? '+ ' : ''}${escapeHtml(p.name)}</span>
+            <span class="mls-power-tooltip-name">${incoming.has(p.cleanName) || p.moved ? '+ ' : ''}${tipName(p)}</span>
             <span class="mls-power-tooltip-rank">${futureRankText(p)}</span>
         </div>`).join('');
     html += futureMoreHTML(team.futurePlayers, players.length, escapeHtml);
-    if (leaving.length) html += `<div class="mls-power-tooltip-more mls-trade-out">Leaving: ${leaving.map(p => escapeHtml(p.name)).join(', ')}</div>`;
+    if (leaving.length) html += `<div class="mls-power-tooltip-more mls-trade-out">Leaving: ${leaving.map(p => tipName(p)).join(', ')}</div>`;
     return html + `</div>`;
 }
 
@@ -322,7 +326,7 @@ function manualSection(league, title, give, get, notes, getPos) {
     const line = (sign, p, cls) => `
             <div class="mls-trade-lineup-line ${cls}">
                 <span class="mls-trade-lineup-sign" aria-hidden="true">${sign}</span>
-                <span class="mls-trade-lineup-name">${p ? escapeHtml(nameOf(p)) : '<em>empty</em>'}</span>
+                <span class="mls-trade-lineup-name">${p ? playerNameHTML({ id: p.id, name: nameOf(p), pos: p.pos, team: p.team }) : '<em>empty</em>'}</span>
                 <span class="mls-trade-lineup-rank">${p ? rankText(p) : ''}</span>
             </div>`;
     const rowsHTML = rows.map(r => `

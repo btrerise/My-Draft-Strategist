@@ -44,7 +44,7 @@ async function getWeekStats(season, week, { quiet = false } = {}) {
 }
 
 /**
- * A finished week's stats for the stat sheet's earlier games (improvements S57): getWeekStats (the IndexedDB copy a
+ * A finished week's stats for a player card's earlier games (improvements S57): getWeekStats (the IndexedDB copy a
  * finished week keeps for good), with a warning, not an error, when it fails. null then.
  */
 export const getPastWeekStats = (season, week) => getWeekStats(season, week, { quiet: true });
