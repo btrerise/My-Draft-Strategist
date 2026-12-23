@@ -34,6 +34,7 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 | `npm run unit` | unit tests only | via `check` |
 | `npm run precache` | check-precache only | via `check` |
 | `npm run test:update` | Playwright, rewriting screenshots that fail | no |
+| `npx playwright test -c webkit.config.mjs` | the phone specs in Safari's engine (see "Safari's engine") | yes, not required yet |
 | `npm run compare-css` | computed-style comparison against `origin/main` (~7 min) | no, opt-in |
 | `npm run pxdiff` | pixel comparison of PNG folders, or of repeated screenshot runs | no, opt-in |
 | `npm run perf` | Lighthouse load numbers for the three pages, PageSpeed's mobile setup (~15 s a run) | no, opt-in |
@@ -164,6 +165,33 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   earlier weeks, each with its own scoreboard and matchups (the rest of the app stays on Sleeper's week). Opening
   `/lineup/?week=6` starts it on week 6, with a notice saying so; the tests use it. `mls-this-week.spec.mjs` covers both.
 - **Widths:** every Playwright test runs twice, as `desktop` (1280×900) and `phone` (390×844, touch).
+
+### Safari's engine (WebKit)
+
+- **What runs** (improvements W7, owner's choice 2026-12-23): every spec but the screenshots, at phone width with an iPhone's
+  settings, in Playwright's WebKit, the engine of every browser on an iPhone or iPad. On each pull request `check.yml`'s
+  `webkit` job runs it in 4 shards ("Safari's engine (shard N of 4)"). It isn't in `check`'s `needs`, so a failure shows
+  but doesn't block a merge. **After two steady weeks, make it required:** add it to `check`'s `needs` and its result test.
+- **Config:** `tests/webkit.config.mjs`. Its project is called `phone` too, so a spec's phone branches apply. For what
+  WebKit really can't do, `test.skip(browserName === 'webkit', 'the reason')` (DevTools, a mouse wheel, a service worker's own
+  requests). One retry: a test that passes the second time is listed as flaky.
+- **Cloud sessions have no WebKit**, and `playwright install` isn't for them: `npx playwright test -c webkit.config.mjs` says
+  so and stops. A WebKit failure is worked on through CI (its `webkit-results-shard-N` artifact).
+- **It isn't an iPhone.** Outside services are stubbed, the site's fonts are blocked as in the other specs (Linux's stand-in is
+  wider), and the on-screen keyboard and VoiceOver aren't there. So, by hand, now and then:
+
+**By hand, with VoiceOver** (improvements W7; write what you find in the W7 entry of `docs/improvements/LOG.md`). On an iPhone:
+Settings > Accessibility > VoiceOver. On a Mac: Cmd+F5. On a Windows PC, NVDA is the free one. Swipe right (or press the down
+arrow) to move, double-tap (or Enter) to open.
+
+1. **Snackbar.** Lineup Strategist, load rankings: "Rankings loaded" is read out without moving you, and its ✕ can be reached.
+2. **Sync All's progress bar.** Dashboard, Sync All Leagues: it says it's syncing and how far now and then, not at every step.
+3. **A tooltip with bullets.** Any "i" with a list: the text is read as a list, and you can leave it.
+4. **A sheet.** Lineup tab, tap a player's name: the title is read first, you can't swipe out to the page behind, and closing puts
+   you back on the name.
+5. **The Guide's contents.** Tap a section: you land on its heading. "Back to contents" takes you back.
+6. **Page to page, VoiceOver off** (Safari 18.2 or later). Menu, from Draft Strategist to Lineup Strategist to T-Score and Back: each
+   page fades into the next, with no white flash.
 
 ### Screenshots
 
@@ -509,10 +537,6 @@ The card named does the item in its own session; remove the line when it's done.
   (S32 left tablets and computers unchanged), so a phone turned sideways (about 844x390) gets the ~30px swap and lock
   buttons; `tests/touch-targets.spec.mjs` only measures at 375px. Measure at 844x390 too, and give those buttons 48px
   areas (they're left out of the shared hit-area rule, css/base.css TOUCH TARGETS).
-
-**No Safari (WebKit) checks yet (S32, owner, 2026-11-15)**
-- Every spec runs in Chromium only, so nothing checks what iPhone and iPad users get. Proposed card **W2** (in
-  docs/improvements/LOG.md, after S32) adds a CI job running a chosen set of phone specs in Playwright's WebKit.
 
 **From the starter alert (improvements N2)**
 - **M10 (nav badges): one count for the badge and the title.** N2's alerts flash the tab title while it's hidden

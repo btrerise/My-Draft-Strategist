@@ -441,8 +441,8 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
             function settle(result) {
                 if (!leaguePickerOpen) return;
                 leaguePickerOpen = false;
-                overlay.style.display = 'none';
                 stopLayout();
+                overlay.style.display = 'none';
                 okBtn.removeEventListener('click', onOk);
                 cancelBtn.removeEventListener('click', onCancel);
                 overlay.removeEventListener('mousedown', onBackdrop);

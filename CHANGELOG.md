@@ -15,6 +15,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The rankings preview opens at the top on iPhones.** It could open partway down, where you left it the last time.
 - **A few hidden surprises.**
 - **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
   everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
@@ -273,6 +274,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Fixes for iPhones.** Coming back to the Dashboard, or from a lineup to the Scoreboard, keeps your place on the page.
+  Tapping the Scoreboard's player search selects the last name, so typing replaces it. The rankings preview opens at the top.
 - **Win your league and the Scoreboard celebrates.** Once your title game is final, a banner at the top names every league
   you won.
 - **A few hidden surprises.**

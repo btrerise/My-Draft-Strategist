@@ -173,6 +173,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 - P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
 - X1 | LOG.md | X1 — Research: a Chrome extension
+- W7 | LOG.md | W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
 
 ## F23 — The flash when tapping things on phones
 
@@ -3333,3 +3334,30 @@ again in June, only for live draft sync.
 
 **/code-review:** nothing in these files. It flagged `js/shared/ui/easterEggs.js` (E1, already on main): `onKey` reads
 `e.key.length` without checking `e.key`, which can be missing when Chrome autofills. Not run or fixed here; reported to Benton.
+
+## W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
+
+**What.** `tests/webkit.config.mjs` runs every spec but the screenshots in WebKit at phone width; `check.yml`'s `webkit` job runs it on
+pull requests, 4 shards of about 8 minutes beside the others, not required yet. How it works, and the checklist for Benton to run
+with VoiceOver: "Safari's engine (WebKit)" in `docs/TESTING.md`.
+
+**Benton's decision.** 2026-12-23: all of them, on every pull request; optional at first, required after two steady weeks; no screenshots.
+
+**What failed in WebKit** (27 of about 900 before any change)
+- Real, in the apps:
+  - Back on the Dashboard, or on the Scoreboard from a lineup, your place moved as the parts above filled in (`holdSpot`, `js/mls/nav.js`).
+  - The Scoreboard's player search kept the old name when tapped (`js/mls/week/thisWeek.js`).
+  - The rankings preview reopened partway down (`js/shared/ui/modalLayout.js`).
+- The tests': WebKit's wording for content rules and for requests a reload cuts off (`helpers.mjs`), no `Touch` constructor, boxes
+  rounded to whole pixels, a clipped name counted as on screen, and three specs that confirmed a preview before it showed.
+- Skipped there, each with its reason: DevTools (`tap-feedback`, one step of `progress-loading`), a service worker's own requests
+  (`sw-html-for-asset`), a mouse wheel, violation events inside a worker.
+- Not a problem after all: the Tracker 9px too wide at 320px (it fits in the site's own font), and the ROS button's tap area
+  (one pixel of rounding).
+
+**For W13.** WebKit ignores the content rules while they're Report-Only with nowhere to report to, so W12's trial week says nothing
+about Safari. The WebKit run enforces them (`CSP=enforce`) and nothing of ours is blocked, with outside services stubbed.
+
+**Left over**
+- Make `webkit` required once it has been steady for two weeks.
+- The VoiceOver checklist hasn't been run yet, and the three fixes haven't been tried on a real iPhone.
