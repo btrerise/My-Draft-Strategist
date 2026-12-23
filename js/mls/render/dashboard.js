@@ -6,6 +6,7 @@ import { linkPlayerNames } from '../../shared/ui/playerCard.js';
 import { endFetchAhead, fetchAhead, getSleeperPlayerMap, getSleeperUser, sleeperLeagueSyncUrls, sleeperUserUrl } from '../../shared/api/sleeper.js';
 import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
+import { SYNC_LOST, saveLeagues, saveLineups, saveLineupsAnd, saveQuietly } from '../save.js';
 import { isBestBallLeague } from '../helpers.js';
 import { restingIn } from '../week/playoffBrackets.js';
 import { askAboutRenewals } from '../leagues/renewalPrompt.js';
@@ -22,6 +23,7 @@ import { updateWaiverScanSetting } from '../scout/waivers.js';
 import { setTopAvailableWeek } from '../scout/topAvailable.js';
 import { setLineupWeek } from '../week/pastLineup.js';
 import { isManualLeague, refreshManualInjuries } from '../leagues/manualInjuries.js';
+import { hasManualPlayers, matchManualPlayers } from '../leagues/manualMatch.js';
 import { INFO_ICON, WARNING_ICON } from '../badges.js';
 import { showTab, updateDrawerActiveState } from '../nav.js';
 import { lastSyncedSummary } from '../leagues/lastSynced.js';
@@ -335,7 +337,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
             // Optimize All before the scores feed answered benched Thursday's players your updated rankings no longer list.
             await Promise.all([ensureLineupProjections(), refreshGameTimes()]);
             const originalActiveId = State.activeLeagueId;
-            let failed = false;
+            let failed = false, saved = true;
             // The league the loop is working on. The loop stops at the first league that throws,
             // so if it's still set when the catch runs, the failure toast can name it -- every
             // league after it in the list was never reached. Cleared once the loop completes, so
@@ -361,13 +363,12 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
                 workingOn = null;
 
                 // Single flush for the whole run. Each optimizeLineup call above deliberately
-                // skipped these two writes (see its `batch` option): they serialize the entire
+                // skipped this write (see its `batch` option): it serializes the entire
                 // per-league map every time, so leaving them in the loop meant N leagues paid for
                 // N serializations of all N leagues' lineups rather than one.
-                localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-                localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+                saved = saveLineups({ lost: "your new lineups weren't saved and will be gone when you reload." });
             } catch (err) {
-                // A bad ranking set, or a quota-exceeded write on the flush above, used to throw
+                // A bad ranking set used to throw
                 // straight out of this timeout: toasts stayed stubbed for the rest of the session
                 // and the button sat disabled reading "Optimizing All..." with no way back.
                 console.error("Optimize All Error:", err);
@@ -400,6 +401,8 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
                     ? `Stopped at "${workingOn.name || 'Unnamed league'}", so leagues after it weren't re-optimized. Try Optimize All again.`
                     : "Lineups were optimized, but saving them or restoring your league didn't finish. Try Optimize All again.";
                 showToast(msg, { isError: true });
+            } else if (!saved) {
+                showLineupNeedsAfterRun(); // the save says why (improvements F40)
             } else {
                 let managedLeaguesCount = State.leagues.filter(l => !isBestBallLeague(l)).length;
                 showLineupNeedsAfterRun();
@@ -448,8 +451,7 @@ export function reoptimizeKickedOffLeagues() {
             hydrateRankingsForLeague(l);
             optimizeLineup(true, false, { batch: true });
         });
-        localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-        localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+        saveLineups({ auto: true });
     } catch (err) {
         console.warn('Re-optimizing after a kickoff did not finish; the cards still leave out locked players.', err);
     } finally {
@@ -457,6 +459,34 @@ export function reoptimizeKickedOffLeagues() {
         State.activeLeagueId = originalActiveId;
         hydrateRankingsForLeague((State.leagues || []).find(x => x.leagueId === originalActiveId));
     }
+}
+
+// Manual players looked up in Sleeper by name (improvements S49), so their projections show and their team and position
+// are current; then the changed leagues' lineups are redone (locks kept). At start-up (init.js), after a player is added
+// and after a Draft Strategist hand-off. Quiet if Sleeper's players don't load: the next visit or Sync All tries again.
+export async function matchNewManualPlayers() {
+    if (!State.leagues.some(hasManualPlayers)) return;
+    let playerMap;
+    try { playerMap = await getSleeperPlayerMap(); } catch (e) { console.warn("Manual players weren't matched to Sleeper.", e); return; }
+    const changed = matchManualPlayers(State.leagues, playerMap);
+    saveLeagues({ auto: true });
+    if (!changed.length) return;
+    changed.forEach(l => {
+        if (!State.manualStartersMap[l.leagueId]) return;
+        // The saved lineup keeps copies of its players, and a Best Ball one isn't redone below.
+        const now = new Map(l.roster.map(p => [p.id, p]));
+        [...State.manualStartersMap[l.leagueId].map(s => s.player), ...(State.manualBenchMap[l.leagueId] || [])].forEach(p => {
+            const r = p && now.get(p.id);
+            if (r) Object.assign(p, { team: r.team, pos: r.pos });
+        });
+        State.projectionlessLineups.add(l.leagueId);
+    });
+    saveLineups({ auto: true });
+    // Redone even without projections: a corrected position can leave him in a slot he can't fill. The open league directly,
+    // since refreshLineupStats skips its turn while another refresh runs.
+    await ensureLineupProjections();
+    reoptimizeProjectionlessLeagues();
+    if (changed.some(l => l.leagueId === State.activeLeagueId) && State.manualStartersMap[State.activeLeagueId]) optimizeLineup(true);
 }
 
 // Leagues whose lineup was optimized before this week's projections loaded (State.projectionlessLineups), other than the
@@ -477,8 +507,7 @@ export function reoptimizeProjectionlessLeagues() {
             hydrateRankingsForLeague(l);
             optimizeLineup(true, false, { batch: true });
         });
-        localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-        localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+        saveLineups({ auto: true });
     } catch (err) {
         console.warn('Re-optimizing with projections did not finish; Optimize All redoes every league.', err);
     } finally {
@@ -564,10 +593,9 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 let newLogs = [];
 
                 // Suppress the per-league toasts processSleeperData fires during the loop; one
-                // summary goes out below. Turned back off in the finally, not here: the writes
-                // after the loop can throw (QuotaExceededError is realistic once someone has
-                // eight or more leagues), and restoring only on the happy path used to mean the
-                // catch's error toast went to a no-op stub and every toast in the app stayed
+                // summary goes out below. Turned back off in the finally, not here: the loop
+                // can throw, and restoring only on the happy path used to mean the catch's
+                // error toast went to a no-op stub and every toast in the app stayed
                 // dead for the rest of the session.
                 setToastsSuppressed(true);
 
@@ -606,27 +634,26 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // Manual and hand-off leagues: today's injury statuses by name, then a fresh lineup (locks kept),
                 // the way Optimize All builds one, so an Out player there is benched where someone can replace
                 // him and the "lineups need you" boxes name the rest. Their lineups are written below.
+                matchManualPlayers(State.leagues, playerMap); // a name Sleeper has learned since, or a new team (S49)
                 const manualChecked = refreshManualInjuries(manualLeagues, playerMap);
                 manualChecked.forEach(l => {
                     State.activeLeagueId = l.leagueId;
                     hydrateRankingsForLeague(l);
                     optimizeLineup(true, false, { batch: true });
                 });
-                // Every league's new lineup, once (each league's sync computes it without saving: improvements F25).
-                localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-                localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
-
-                // Single write after the loop instead of one localStorage.setItem per league. The
-                // active league is put back first so the one saved is yours, not the last synced.
+                // Every league and its new lineup, once (each league's sync computes it without saving: improvements F25),
+                // and together, so a full browser can't keep the lineups without the rosters (F40). One write after the
+                // loop instead of one per league. The active league is put back first so the one saved is yours, not the
+                // last synced.
                 if (originalActiveId && State.leagues.some(x => x.leagueId === originalActiveId)) State.activeLeagueId = originalActiveId;
-                localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
-                localStorage.setItem(KEYS.mls.activeLeague, State.activeLeagueId);
+                saveLineupsAnd(['leagues'], { lost: SYNC_LOST, auto: quiet });
+                saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
 
                 // Save logs to state and local storage
                 State.syncLogs = newLogs;
                 // And on each league's card for the rest of the visit (S12 round 8): the logs sit under every card.
                 syncChangesThisVisit = new Map(newLogs.map(log => [log.leagueId, log]));
-                localStorage.setItem(KEYS.mls.syncLogs, JSON.stringify(State.syncLogs));
+                saveQuietly(KEYS.mls.syncLogs, JSON.stringify(State.syncLogs));
                 
                 // Toast a summary that accounts for every league we tried, not just the ones
                 // that worked: a miss here is a roster you'd go on to set a lineup off, so it
@@ -673,13 +700,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 if (accordion && !quiet) accordion.open = newLogs.length > 0;
             } catch (err) {
                 console.error("Sync All Error:", err);
-                // A storage-quota failure on the writes above is the common case and has a
-                // specific fix, so name it rather than hiding it behind the generic message.
-                const isQuota = err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED');
-                const msg = isQuota
-                    ? "Synced your leagues, but there wasn't enough browser storage to save them. Remove a league you no longer use, then try again."
-                    : "An error occurred while syncing leagues.";
-                if (!quiet) showToast(msg, { isError: true, force: true });
+                if (!quiet) showToast("An error occurred while syncing leagues.", { isError: true, force: true });
             } finally {
                 endFetchAhead();
                 setToastsSuppressed(false);

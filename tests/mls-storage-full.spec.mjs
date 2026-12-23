@@ -64,6 +64,15 @@ test.describe('storage is full', () => {
         expect(await page.evaluate(() => localStorage.getItem('mls_locks_map') || '{}')).not.toContain('"4984"');
     });
 
+    test('Sync All says the leagues it synced were not saved', async ({ page }) => {
+        const before = await page.evaluate(() => localStorage.getItem('mls_leagues'));
+        await blockLeagues(page); // a sync that changes nothing would still fit
+        await page.click('#syncAllBtn');
+        await expect(fullToast(page)).toContainText("the leagues you just synced weren't saved");
+        await expect(page.locator('#syncAllBtn')).toBeEnabled();
+        expect(await page.evaluate(() => localStorage.getItem('mls_leagues'))).toBe(before);
+    });
+
     test('with room again, the next save keeps what the full one could not', async ({ page }) => {
         await showTab(page, 'lineup');
         await fillStorage(page);

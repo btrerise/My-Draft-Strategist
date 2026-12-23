@@ -19,6 +19,7 @@ import { getActiveLeague, getShortInjuryStatus, rankingIndex } from './helpers.j
 import { hasSeasonSlot } from './rankings/season.js';
 import { earlierUploadWeek } from './rankings/uploadWeek.js';
 import { getLeagueRankings, getLeagueSeasonRankings, switchActiveLeague } from './leagues/sync.js';
+import { sleeperIdOf } from './leagues/manualMatch.js';
 import { ensureHeadshotNameIndex, playerHeadshotHTML } from './lineup/headshots.js';
 import { showTab, updateDrawerActiveState } from './nav.js';
 import { rankedOpponentBadgeHTML, weeklyOpponentInfo } from './opponent.js';
@@ -246,7 +247,8 @@ export async function openPlayerCard(el, { show = null } = {}) {
         const row = el.closest('#optimalLineupContainer .lineup-slot, #benchContainer .lineup-slot');
         const league = leagueOf(el);
         const rowId = el.dataset.id || null;
-        const p = await resolvePlayer({ id: rowId, name: el.dataset.name, pos: el.dataset.pos, team: el.dataset.team });
+        // A manual player goes by his Sleeper match (S49).
+        const p = await resolvePlayer({ id: sleeperIdOf(rowId, league), name: el.dataset.name, pos: el.dataset.pos, team: el.dataset.team });
         // From a name inside another sheet: that one closes, and focus goes back to what opened it.
         let opener = el;
         // From a name in a tooltip, which has closed: focus goes back to what shows it.

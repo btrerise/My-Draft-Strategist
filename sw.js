@@ -34,7 +34,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md and the apps' footer versions.
-const CACHE_NAME = 'draft-strategist-v2.10.109';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v2.10.114';  // Update this version on EVERY deploy - see note above
 // While you're here: if this deploy includes a change users will notice, also bump the
 // visible version label for whichever app it touched - "Draft Strategist vX.X" in /index.html
 // and/or "My Lineup Strategist vX.X" in /lineup/index.html (look for the APP VERSION comment
@@ -148,6 +148,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/migrateKeys.js',         // first import: the 6B storage-key rename
     '/js/mls/constants.js',
     '/js/mls/save.js', // F40: leagues, lineups and rankings, and the full-storage message
+    '/js/mls/scoring.js',
     '/js/mls/state.js',
     '/js/mls/helpers.js',
     '/js/mls/nav.js',
@@ -170,6 +171,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/leagues/handoff.js',
     '/js/mls/leagues/addPlayer.js',
     '/js/mls/leagues/manualInjuries.js',
+    '/js/mls/leagues/manualMatch.js',
     '/js/mls/leagues/manualRecord.js',
     '/js/mls/leagues/manualResults.js',
     '/js/mls/leagues/importAll.js',

@@ -1,7 +1,7 @@
 // A player's stats on his card (improvements S57, moved into the card by U3a; js/mls/playerCard.js): his points this week with
 // the box score by part, then his last three games played, each with its line and points. Points are the league's own:
 // this week's from the matchup the Scoreboard and the Lineup tab load, an earlier week's from that week's matchups (small),
-// else Sleeper's total for the league's format from the stats. This week's stats come from the Scoreboard's week stats
+// else worked out from the stats in the league's scoring (../scoring.js). This week's stats come from the Scoreboard's week stats
 // (week/thisWeek.js), so the card says when they were loaded and has its own Refresh (the Scoreboard's, never a timer; not
 // once his game is final). The earlier weeks are Sleeper's same per-week endpoint, a finished week kept in IndexedDB for
 // good (getPastWeekStats), loaded newest first as the card opens and stopping at three. A week that doesn't load leaves its
@@ -13,7 +13,8 @@ import { getByeWeek } from '../../shared/data/byes.js';
 import { cardFoldHTML, cardHeadingHTML, updateCard } from '../../shared/ui/playerCard.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
-import { ensureLineupProjections, getLeagueScoringKey, getLineupProjection, hasKickedOff } from '../lineup/gameInfo.js';
+import { leaguePoints } from '../scoring.js';
+import { ensureLineupProjections, getLineupProjection, hasKickedOff } from '../lineup/gameInfo.js';
 import { earlierGames, hasBoxScore } from './statLine.js';
 import { REFRESH_ICON, autoSubOffer, lineupStatLine, refreshCurrentWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
 import { setAutoSub } from './autoSubs.js';
@@ -50,17 +51,17 @@ function pastMatchupsOf(leagueId, week) {
     return pastMatchups.get(k);
 }
 
-// His points this week on this league's scoring: the league's own when this week's matchup is loaded, else Sleeper's total
-// for its format from the stats; null without either.
+// His points this week on this league's scoring: the league's own when this week's matchup is loaded, else worked
+// out from the stats; null without either.
+const HALF_PPR = { pprVal: 0.5 }; // with no league open
 function pointsNow(p, league, week) {
-    const key = league ? getLeagueScoringKey(league) : 'pts_half_ppr';
     const actual = league && State.lineupActualPoints[league.leagueId];
     const held = actual && actual.week === week ? actual : null;
     const his = held && (held.matchups || []).find(m => m.players_points && typeof m.players_points[p.id] === 'number'); // another team's player
     const own = held && held.points && typeof held.points[p.id] === 'number' ? held.points[p.id] : his ? his.players_points[p.id] : undefined;
     if (typeof own === 'number') return own;
     const mine = (weekStatsFor(week) || {})[p.id];
-    return mine && typeof mine[key] === 'number' ? mine[key] : null;
+    return leaguePoints(mine, league || HALF_PPR);
 }
 
 // --- Auto-sub (improvements F32) ---
@@ -142,7 +143,6 @@ function redrawAutoSub(body, p) {
 // his game, or ''.
 export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
     const week = State.currentNflWeek, season = State.currentNflSeason;
-    const key = league ? getLeagueScoringKey(league) : 'pts_half_ppr';
     const hasGames = hasBoxScore(p.pos) && /^(\d+|[A-Z]{2,3})$/.test(String(p.id || ''));
     let earlier = null; // the earlier games once loaded (null until then), kept across a Refresh's redraw
     let missed = false; // an earlier week didn't load
@@ -225,7 +225,7 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
         if (!stats) missed = true;
         return stats;
     };
-    const loadEarlier = () => earlierGames(p, { season, week, key, pointsFor, load, byeWeek: getByeWeek(p.team, season), isOpen: () => !!root() })
+    const loadEarlier = () => earlierGames(p, { season, week, score: (row) => leaguePoints(row, league || HALF_PPR), pointsFor, load, byeWeek: getByeWeek(p.team, season), isOpen: () => !!root() })
         .catch(() => { missed = true; return []; })
         .then(games => { earlier = games; updateCard(root(), 'games', earlierHTML()); });
     // Opened from a tab that hasn't loaded them: the week's projections, or his stats once his game is on.

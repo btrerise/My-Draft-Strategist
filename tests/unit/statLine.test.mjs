@@ -56,7 +56,7 @@ const WEEKS = {
     5: { 7: { rec: 9, rec_tgt: 12, rec_yd: 130, rec_td: 1, pts_half_ppr: 24 } },
     6: { 7: { rec: 6, rec_yd: 77 } },
 };
-const base = { season: '2026', key: 'pts_half_ppr', load: async (_s, w) => WEEKS[w] || null };
+const base = { season: '2026', score: (row) => row.pts_half_ppr ?? null, load: async (_s, w) => WEEKS[w] || null };
 test('earlier games: the last three he played, newest first, skipping a bye and an empty week', async () => {
     const games = await earlierGames({ id: '7', pos: 'WR' }, { ...base, week: 7, byeWeek: 5 });
     assert.deepEqual(games.map(g => g.week), [6, 4, 2]);

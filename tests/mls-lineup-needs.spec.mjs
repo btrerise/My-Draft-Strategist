@@ -558,7 +558,7 @@ test.describe('Lineups that need you', () => {
             };
         });
         await page.click('#optimizeAllBtn');
-        await expect(page.locator('.toast-message').filter({ hasText: "Lineups were optimized, but saving them or restoring your league didn't finish." })).toBeVisible();
+        await expect(page.locator('.toast-message').filter({ hasText: "Your browser's storage is full, so your new lineups weren't saved" })).toBeVisible();
         await expect(page.locator('.toast-message').filter({ hasText: 'need you' })).toHaveCount(0);
         await expect(page.locator('#optimizeAllBtn')).toBeEnabled();
         state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Optimize All') && !e.includes('QuotaExceededError') && !e.includes('full')));

@@ -9,12 +9,14 @@ import { askAboutRenewals } from './renewalPrompt.js';
 import { pickOwnership } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
 import { isGuillotine, playsMedian, seasonRecord, sleeperTeamName, teamNamesFrom } from '../week/scoreboard.js';
+import { PASS_TD_CHOICES, REC_CHOICES, TEP_CHOICES, manualScoring, manualScoringFields } from '../scoring.js';
 import { compactScoring } from '../week/optimalLines.js';
 import { sleeperDraftYears, nextDraftYears } from '../trade/makeFair.js';
 import { clearSimResults } from '../sim/ui.js';
 import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG, fantasyPosition } from '../constants.js';
 import { State } from '../state.js';
+import { saveLeagues, saveQuietly } from '../save.js';
 import { getActiveLeague, getShortInjuryStatus, HARD_OUT_STATUSES } from '../helpers.js';
 import { updatePulsePrompts } from '../init.js';
 import { renderSetupFolds } from './setupFolds.js';
@@ -89,7 +91,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         let temp = State.leagues[index];
         State.leagues[index] = State.leagues[index + direction];
         State.leagues[index + direction] = temp;
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         refreshLeagueDropdown();
     };
 
@@ -111,9 +113,9 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         State.leagues = State.leagues.filter(l => l.leagueId !== leagueId);
         if (State.activeLeagueId === leagueId) {
             State.activeLeagueId = State.leagues.length > 0 ? State.leagues[0].leagueId : null;
-            localStorage.setItem(KEYS.mls.activeLeague, State.activeLeagueId || "");
+            saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId || "");
         }
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         refreshLeagueDropdown();
         loadActiveLeagueData();
         updatePulsePrompts();
@@ -220,7 +222,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         const league = getActiveLeague();
         if (!league) return;
         league.qbMarketPrices = !!checked;
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         // Both places redraw, so the switch you used is replaced: focus goes to its new copy (round 10), as the Roster
         // tab's Sort and "To make it fair" do, rather than back to the top of the page.
         const from = document.activeElement && document.activeElement.closest && document.activeElement.closest('#tradeOutput, #powerRankingsOutput');
@@ -270,7 +272,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
 
     function applyActiveLeague(leagueId, { ownSwitch = false } = {}) {
         State.activeLeagueId = leagueId;
-        localStorage.setItem(KEYS.mls.activeLeague, State.activeLeagueId);
+        saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
         
         // Keep UI elements in sync with the active state
         const headerSelect = document.getElementById('headerLeagueSelect');
@@ -352,7 +354,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
     // per-league slots (improvements F4).
     export function addLeagueAndOpen(leagueObj) {
         State.leagues.push(leagueObj);
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         renderHeaderLeagueSelect();
         switchActiveLeague(leagueObj.leagueId);
     }
@@ -404,7 +406,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 league.weeklyRankingsUpdatedAt = State.weeklyRankingsUpdatedAt;
             }
         }
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
     }
 
     // Points the Market Consensus controls (Scout tab, plus the Roster tab's copy -- they share
@@ -412,13 +414,13 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
     // league you're looking at without re-picking four dropdowns every time you switch. Runs on
     // every active-league change and after a sync (both go through loadActiveLeagueData), so
     // it's a default, not a lock: changing a dropdown still works and holds until the next
-    // switch. Only what the league actually knows is set -- a manual league has no scoring or
-    // league type from Sleeper, so those keep whatever was last chosen. Source is a
+    // switch. Only what the league actually knows is set -- a manual league whose type was
+    // never chosen keeps whatever type was last picked. Source is a
     // preference, not a league setting, and is left alone (only FantasyCalc since refactor 7A).
     function applyLeagueDefaultsToMarketSettings(league) {
         if (!league) return;
         Object.assign(State.marketSettings, leagueMarketFormat(league)); // scout/marketDisconnect.js
-        localStorage.setItem(KEYS.mls.marketSettings, JSON.stringify(State.marketSettings));
+        saveQuietly(KEYS.mls.marketSettings, JSON.stringify(State.marketSettings));
         applyMarketSettingsToUI();
         // This league's own market values, if they've been fetched before (improvements S38).
         useLeagueMarketSet();
@@ -448,6 +450,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         if (titleEl) titleEl.innerText = `(${league.name})`;
         renderLeagueType(league);
         renderLeagueStyle(league);
+        renderManualScoring(league);
         renderManualResults(league);
         setVal('sleeperUsername', league.username !== "Manual" ? league.username : "");
         renderManualAddLog(); // show only this league's session adds
@@ -520,7 +523,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         const moved = before === after ? null : after === 'redraft' ? leaveSeasonSlot(league) : null;
         Object.entries(change).forEach(([k, v]) => { if (v === undefined) delete league[k]; else league[k] = v; });
         const back = before !== after && after === 'dynasty' ? returnSeasonSlot(league) : null;
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         hydrateRankingsForLeague(league);
         // The market type, the ROS card's two pickers and Power Rankings all read the league's kind.
         applyLeagueDefaultsToMarketSettings(league);
@@ -539,6 +542,35 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             `is now a ${value} league.`);
     };
 
+    // Scoring (improvements S49): manual and hand-off leagues only, three drop-downs. A Sleeper league's comes at sync.
+    function renderManualScoring(league) {
+        const wrap = document.getElementById('manualScoringWrap');
+        if (!wrap) return;
+        wrap.hidden = !isManualLeague(league);
+        if (wrap.hidden) return;
+        const now = manualScoring(league);
+        [['manualRec', now.rec], ['manualTep', now.tep], ['manualPassTd', now.passTd]].forEach(([id, v]) => {
+            const sel = document.getElementById(id);
+            if (sel) sel.value = String(v);
+        });
+    }
+
+    // Applied on pick, like League type: every projection in the league is worked out again, so its lineup is too
+    // (locks kept), and the market values follow the format.
+    export const setManualScoring = function() {
+        const league = getActiveLeague();
+        if (!isManualLeague(league)) return;
+        const read = (id, allowed, or) => { const v = Number(document.getElementById(id)?.value); return allowed.includes(v) ? v : or; };
+        const now = manualScoring(league);
+        const next = { rec: read('manualRec', REC_CHOICES, now.rec), tep: read('manualTep', TEP_CHOICES, now.tep), passTd: read('manualPassTd', PASS_TD_CHOICES, now.passTd) };
+        Object.assign(league, manualScoringFields(next));
+        saveLeagues();
+        applyLeagueDefaultsToMarketSettings(league);
+        optimizeLineup(true);
+        const name = { 0: 'Standard', 0.5: 'Half PPR', 1: 'PPR' }[next.rec];
+        showToast(`${league.name || 'This league'} now scores ${name}${next.tep ? `, +${next.tep} per TE catch` : ''}, ${next.passTd}-point passing TDs.`);
+    };
+
     export const setLeagueStyle = function(value) {
         const league = getActiveLeague();
         if (!league || league.leagueType !== 'keeper') return;
@@ -555,7 +587,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             TE: getInt('reqTE'), FLEX: getInt('reqFLEX'), WRTE: getInt('reqWRTE'), WRRB: getInt('reqWRRB'), SFLEX: getInt('reqSFLEX'),
             K: getInt('reqK'), DEF: getInt('reqDEF')
         };
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         if (btn) flashButton(btn, "Requirements Saved");
         optimizeLineup(true);
         // The Roster tab's position counts show a position you have none of only when a slot takes it
@@ -648,7 +680,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             if (renewedFromSaved) {
                 noteRenewal(renewedFromSaved, leagueId, leagueData);
                 if (!skipSave) {
-                    localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+                    saveLeagues();
                     askAboutRenewals();
                 }
                 return true;
@@ -857,12 +889,11 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 startersAt, // when Sleeper sent that lineup: the auto-sub list takes it or a newer matchup's (F48)
                 // Needed by the Matchup Simulator: rosterId identifies "us" within this
                 // league's matchups endpoint response, and pprVal (already computed above for
-                // the format badge) says which of Sleeper's pts_ppr/pts_half_ppr/pts_std
-                // fields is the right one to read out of historical weekly stats.
+                // the format badge) which of Sleeper's three totals its points start from (scoring.js).
                 rosterId: myTeam ? myTeam.roster_id : null,
                 pprVal: leagueData.scoring_settings?.rec || 0,
-                // The league's own scoring (improvements S37): Sleeper's scoring_settings without its zeros, for the Final
-                // Window's stat lines (week/optimalLines.js scores a box score with it). Missing on a league synced before.
+                // The league's own scoring (improvements S37): Sleeper's scoring_settings without its zeros. Every
+                // projection and past score is worked out with it (scoring.js, S49). Missing on a league synced before.
                 scoring: compactScoring(leagueData.scoring_settings),
                 // Preserve this league's existing rankings assignment across a re-sync rather
                 // than rebuilding it from whatever happens to be currently active in State --
@@ -924,7 +955,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             // through the leagues on purpose and aren't affected.
             const background = isRefresh && !skipSave && !!existingLeague && !!State.activeLeagueId && State.activeLeagueId !== leagueId;
             if (background) {
-                localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+                saveLeagues();
                 if (btn) { btn.innerText = 'Sync Sleeper Waivers & Trades'; btn.disabled = false; }
                 if (rosterDiff && (rosterDiff.added.length || rosterDiff.dropped.length || rosterDiff.newlyOut.length)) {
                     showToast(`${leagueName}: ${toastPrefix}${rosterChangeText(rosterDiff)}`);
@@ -946,8 +977,8 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             // write to localStorage once after their loop finishes, instead of every iteration
             // serializing the entire State.leagues array to disk.
             if (!skipSave) {
-                localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
-                localStorage.setItem(KEYS.mls.activeLeague, State.activeLeagueId);
+                saveLeagues();
+                saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
             }
 
             if (!isRefresh) {
@@ -998,7 +1029,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                     // and write State.leagues once after their loop, which picks this up along
                     // with that run's successes.
                     if (!skipSave) {
-                        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+                        saveLeagues();
                         // Single-league syncs don't otherwise re-render the dashboard, so the row
                         // would keep showing the old age label until something else redrew it.
                         // Sync All does its own render in the finally, after the whole loop.

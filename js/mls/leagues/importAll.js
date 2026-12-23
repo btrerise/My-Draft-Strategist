@@ -1,7 +1,7 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3B: IMPORT ALL LEAGUES.
 import { endFetchAhead, fetchAhead, getNflState, getSleeperPlayerMap, getSleeperUser, getSleeperUserLeagues, sleeperLeagueSyncUrls } from '../../shared/api/sleeper.js';
 import { State } from '../state.js';
-import { saveLeagues, saveLineups, saveQuietly } from '../save.js';
+import { SYNC_LOST, saveLineupsAnd, saveQuietly } from '../save.js';
 import { updatePulsePrompts } from '../init.js';
 import { formatNameList, hydrateRankingsForLeague, loadActiveLeagueData, processSleeperData, refreshLeagueDropdown } from './sync.js';
 import { getActiveLeague } from '../helpers.js';
@@ -72,11 +72,10 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             }
             setProgress(progressBar, leagues.length, leagues.length);
 
-            // Single write after the loop instead of one localStorage.setItem per league.
-            saveLeagues();
+            // One write after the loop instead of one per league, with each league's lineup, which its sync computed
+            // without saving (improvements F25).
+            saveLineupsAnd(['leagues'], { lost: SYNC_LOST });
             saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
-            // Each league's lineup, computed by its sync without saving (improvements F25), saved once.
-            saveLineups();
 
             refreshLeagueDropdown();
             if (State.leagues.length > 0 && !State.activeLeagueId) {

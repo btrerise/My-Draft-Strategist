@@ -21,7 +21,8 @@ const LINEUPS = ['manualStarters', 'manualBench', 'lineupRankingsStamps'];
 
 const MAKE_ROOM = "Delete a ranking set or a league you no longer use, then try again.";
 const FULL = "Your browser's storage is full, so ";
-export const LOST_ON_RELOAD = "that change wasn't saved and will be gone when you reload.";
+const LOST_ON_RELOAD = "that change wasn't saved and will be gone when you reload.";
+export const SYNC_LOST = "the leagues you just synced weren't saved and will be back to the last sync when you reload.";
 
 let waiting = null;
 let toldAuto = false;

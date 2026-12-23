@@ -68,15 +68,15 @@ export function formatStatLine(stats, pos) {
     return order.map(f => f(stats)).filter(Boolean).join(' · ');
 }
 
-// A player card's earlier games, newest first: [{ week, line, points }] (points on `key`, null when Sleeper has none).
+// A player card's earlier games, newest first: [{ week, line, points }] (points by `score`, null when Sleeper has none).
 // The last `count` games he played within `lookback` weeks before `week`: a bye week, or a week with no line, is skipped
 // (and costs a week of lookback); a week that fails to load (load gives null) ends the list with what there is.
 // load(season, week) gives that week's stats; isOpen() turns false once the sheet is gone, which stops the loading.
 export const EARLIER_GAMES = 3;
 export const LOOKBACK_WEEKS = 6;
 // pointsFor(week) (optional) gives his points in that week in this league's own scoring, or null; without it, or null,
-// Sleeper's `key` total from the stats (Sleeper's standard scoring for that format).
-export async function earlierGames(p, { season, week, key, load, byeWeek = null, isOpen = () => true, count = EARLIER_GAMES, lookback = LOOKBACK_WEEKS, pointsFor = null }) {
+// score(his stat row), the league's scorer (../scoring.js).
+export async function earlierGames(p, { season, week, score, load, byeWeek = null, isOpen = () => true, count = EARLIER_GAMES, lookback = LOOKBACK_WEEKS, pointsFor = null }) {
     const out = [];
     for (let w = week - 1; w >= 1 && w >= week - lookback && out.length < count; w--) {
         if (byeWeek === w) continue;
@@ -88,7 +88,7 @@ export async function earlierGames(p, { season, week, key, load, byeWeek = null,
         if (!line) continue;
         const own = pointsFor ? await pointsFor(w) : null;
         if (!isOpen()) return out;
-        out.push({ week: w, line, points: typeof own === 'number' ? own : (typeof mine[key] === 'number' ? mine[key] : null) });
+        out.push({ week: w, line, points: typeof own === 'number' ? own : score(mine) });
     }
     return out;
 }

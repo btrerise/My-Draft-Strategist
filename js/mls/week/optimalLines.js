@@ -20,17 +20,15 @@
 // against his own projection is added to the QB's passing (yards, completions, first downs, TDs) and scored at the
 // league's passing rates (a Lamb TD is a Dak TD).
 
+import { DEFAULT_SCORING } from '../scoring.js';
+
 // Twice the rest of his projection at most (round 4: three times let a QB "need 43/65 475 yds"); past it, out of reach.
 export const MAX_T = 2;
 const STEPS = 300;
 export const TD_ROWS = [0, 1, 2];
 
-// Sleeper's default scoring, for a league synced before S37 stored its own (rec from the league's stored pprVal).
-export const DEFAULT_SCORING = Object.freeze({
-    pass_yd: 0.04, pass_td: 4, pass_int: -1, pass_2pt: 2,
-    rush_yd: 0.1, rush_td: 6, rush_2pt: 2,
-    rec_yd: 0.1, rec_td: 6, rec_2pt: 2, fum_lost: -2,
-});
+// Sleeper's default scoring (../scoring.js), for a league synced before S37 stored its own (rec from its stored pprVal).
+export { DEFAULT_SCORING };
 
 // Stats scored at a flat rate per unit, by the key Sleeper uses in both scoring_settings and its stats rows.
 const LINEAR = ['pass_yd', 'pass_td', 'pass_cmp', 'pass_att', 'pass_inc', 'pass_int', 'pass_2pt', 'pass_fd',

@@ -24,12 +24,12 @@ function getPlayerSearchIndex() {
     _playerSearchIndexPromise = getSleeperPlayerMap().then(map => {
         _playerSearchIndexErrorShown = false;
         const index = [];
-        Object.values(map).forEach(p => {
+        Object.entries(map).forEach(([id, p]) => {
             // fantasyPosition (constants.js): Travis Hunter is listed DB but scored at WR (9C).
             const pos = fantasyPosition(p);
             if (!p.first_name || !FANTASY_POSITIONS.includes(pos)) return;
             const name = `${p.first_name} ${p.last_name}`.trim();
-            index.push({ name, pos, team: p.team || 'FA', searchKey: name.toLowerCase() });
+            index.push({ id, name, pos, team: p.team || 'FA', searchKey: name.toLowerCase() });
         });
         return index;
     }).catch(err => {
