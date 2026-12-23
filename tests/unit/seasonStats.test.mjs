@@ -13,9 +13,11 @@ const texts = (html, cls) => [...html.matchAll(new RegExp(`class="${cls}"[^>]*>(
 test('every week has its kind: played, sat out, bye, or nothing for him', () => {
     const weeks = [game(1, { pts: 10 }), game(2, {}, { played: false }), game(bye + 1, { pts: 20 })];
     const log = seasonLog(weeks, { through: bye + 1, season: 2026, score });
-    assert.deepEqual([log[0].kind, log[1].kind, log[2].kind, log[bye - 1].kind, log[bye].kind], ['played', 'out', 'none', 'bye', 'played']);
+    assert.deepEqual([log[0].kind, log[1].kind, log[2].kind, log[bye - 1].kind, log[bye].kind], ['played', 'out', 'out', 'bye', 'played']);
     assert.equal(log.length, bye + 1);
     assert.equal(seasonAverage(log), 15); // only the games he played
+    // A season whose byes aren't known: a week without a row could be one.
+    assert.equal(seasonLog(weeks, { through: 3, season: 1999, score })[2].kind, 'none');
 });
 
 test('a traded player\'s bye is the team\'s he was on then', () => {
@@ -31,13 +33,27 @@ test('points are the league\'s own scoring', () => {
     assert.equal(log[0].points, 11);
 });
 
+test('a game without a point counts as 0: Sleeper leaves its totals out', () => {
+    const half = { scoring: { rec: 0.5, bonus_rec_te: 0.5 }, pprVal: 0.5 };
+    const log = seasonLog([game(1, { pts_half_ppr: 10 }), game(2, { off_snp: 30 }), game(3, { pts_half_ppr: 8 }), game(4, { bonus_rec_te: 1 })],
+        { through: 4, season: 2026, score: (row) => leaguePoints(row, half) });
+    assert.deepEqual(log.map(w => w.points), [10, 0, 8, 0.5]);
+    assert.equal(seasonAverage(log), 4.625);
+    assert.deepEqual(texts(seasonBarsHTML(log), 'pcard-bar-pts'), ['10', '0', '8', '1']);
+});
+
+test('all games: no snap share for a kicker, whose row has only the team\'s snaps', () => {
+    const html = seasonGamesHTML(seasonLog([game(1, { fgm: 1, st_snp: 9, tm_off_snp: 58 })], { through: 1, season: 2026, score }), () => ['1/1 FG']);
+    assert.doesNotMatch(html, /snaps/);
+});
+
 test('bars: the last weeks only, whole points, a bye named, and every value read out', () => {
     const weeks = [1, 2, 3, 4, 5, 7, 8, 9, 10].map(w => game(w, { pts: w + 0.4 }));
     const log = seasonLog(weeks, { through: 10, season: 2026, score });
     const html = seasonBarsHTML(log, { count: 8, average: 5.6 });
     assert.deepEqual(texts(html, 'pcard-bar-wk'), ['3', '4', '5', '6', '7', '8', '9', '10']);
     assert.deepEqual(texts(html, 'pcard-bar-pts'), ['3', '4', '5', '7', '8', '9', '10']);
-    assert.match(html, /week 3 3\.4, .*week 6 (bye|no game), .*week 10 10\.4\./);
+    assert.match(html, /week 3 3\.4, .*week 6 bye, .*week 10 10\.4\./);
     assert.match(html, /<strong>5\.6<\/strong>/);
 });
 
@@ -82,7 +98,8 @@ test('his share of the targets: the games he played, each against his team that 
 
 test('all games: missed games in a row are one line, a bye breaks it', () => {
     const out = (w) => game(w, {}, { played: false });
-    const log = seasonLog([game(1, { pts: 1 }), ...[2, 3, 4, 5, 7, 8].map(out), game(9, { pts: 2 }), out(10)], { through: 10, season: 2026, score });
+    // Weeks 4 and 7 have no row at all, as on injured reserve.
+    const log = seasonLog([game(1, { pts: 1 }), ...[2, 3, 5, 8].map(out), game(9, { pts: 2 }), out(10)], { through: 10, season: 2026, score });
     assert.equal(bye, 6);
     assert.deepEqual([...seasonGamesHTML(log, () => ['x']).matchAll(/<b>Wk ([^<]*)<\/b>/g)].map(m => m[1]), ['10', '9', '7–8', '6', '2–5', '1']);
 });

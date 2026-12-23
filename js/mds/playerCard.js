@@ -79,17 +79,19 @@ function draftHTML(p) {
 // --- His last season ---
 // teams: { CIN: weeks }, the season of each team he played for (teamSeasons), for his share of its targets.
 function seasonHTML(p, got, season, scoring, teams = {}) {
-    const heading = (note = '') => cardHeadingHTML('Last season', [season, note].filter(Boolean).join(' · '));
+    // Sleeper didn't answer, and the copy kept from during the season stops early: the heading says where.
+    const partial = !!got && got.through < 18;
+    const heading = (note = '') => cardHeadingHTML('Last season', [partial ? `${season} to week ${got.through}` : season, note].filter(Boolean).join(' · '));
     const note = (text) => `${heading()}<p class="pcard-season-note">${text}</p>`;
     if (!got) return note("Last season didn't load.");
-    const log = withTeamTargets(seasonLog(got.weeks, { through: 18, season, team: p.team, score: (row) => row[scoring.key] ?? 0 }), teams);
+    const log = withTeamTargets(seasonLog(got.weeks, { through: got.through, season, team: p.team, score: (row) => row[scoring.key] ?? 0 }), teams);
     const played = log.filter(w => w.kind === 'played').length;
     if (!played) return isRookie(p) ? '' : note('No games last season.');
     const average = seasonAverage(log);
     const rank = got.total && got.total[scoring.key.replace('pts', 'pos_rank')];
     const pos = p.posGroup === 'DEF' ? 'D/ST' : p.posGroup;
     const tiles = [{ value: average.toFixed(1), label: 'Points a game' }];
-    if (rank > 0 && rank < 999) tiles.push({ value: `${pos}${rank}`, label: 'Finish' });
+    if (!partial && rank > 0 && rank < 999) tiles.push({ value: `${pos}${rank}`, label: 'Finish' });
     tiles.push({ value: String(played), label: played === 1 ? 'Game' : 'Games' });
     const totals = seasonTiles(log, p.posGroup);
     return heading(['K', 'DEF'].includes(p.posGroup) ? '' : scoring.label) + cardTilesHTML(tiles)
