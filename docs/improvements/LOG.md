@@ -3596,11 +3596,15 @@ not to.
 - `js/shared/storage/keepStorage.js` (new) asks the browser to keep the data, once a visit, only when something is saved
   (leagues in Lineup Strategist, rankings in Draft Strategist). A no is asked again next visit: Safari and Chrome weigh how often
   you come, and show nothing. Firefox is never asked, because it puts up a permission window (MDN).
-- `js/mls/seasonBackup.js` (new): the Dashboard's "Season's over. Save a backup?" banner, from Sleeper's week 18 through March.
-  ✕ or any Export Backup answers it for that season (new key `mls_season_backup`, the season's year). It stays away while the
+- `js/mls/seasonBackup.js` and `seasonBackupRule.js` (new): the Dashboard's "Done for the season? Save a backup." banner, from the
+  week no league's title is yours to win any more, through March. A 3rd-place or consolation game doesn't hold it back.
+  `titleOutOfReach` (`js/mls/week/playoffBrackets.js`) reads the brackets the Dashboard already loads; a league it can't tell
+  yet holds the banner back, and one without playoffs (manual, guillotine) counts until week 18.
+- ✕ or any Export Backup answers it for that season (new key `mls_season_backup`, the season's year). It stays away while the
   browser has agreed to keep the data. It names Safari in Safari, "Your browser" anywhere else.
 
-**Benton's decisions** (2026-12-23): a banner on the Dashboard, not a pop-up; Lineup Strategist only, nothing after a draft.
+**Benton's decisions** (2026-12-23): a banner on the Dashboard, not a pop-up; Lineup Strategist only, nothing after a draft; shown as
+soon as your own season is over, not on a fixed date, since people knocked out early may not come back.
 
 **Screenshots.** None change: the fixtures' clock is in September.
 

@@ -100,6 +100,20 @@ export function missedPlayoffs(l, week) {
     if (week > Math.max(...roundWeeks({ playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, rounds, rounds))) return false;
     return !b.winners.some(g => g && (g.t1 === l.rosterId || g.t2 === l.rosterId));
 }
+// Whether league l's title is out of your reach in `week` (F55): true once you missed the playoffs, lost your title run (a
+// place or consolation game may be left) or the final is behind you; false while you're in it, or before the playoffs;
+// null when it can't say (brackets not loaded, or your last round not settled yet).
+export function titleOutOfReach(l, week) {
+    if (l.playoffStart === undefined) return null;
+    if (!(week >= l.playoffStart)) return false;
+    const b = brackets.get(l.leagueId);
+    const rounds = Math.max(0, ...((b && b.winners) || []).map(g => (g && Number(g.r)) || 0));
+    if (!rounds) return b && week >= 18 ? true : null;   // no bracket was ever drawn
+    if (week > Math.max(...roundWeeks({ playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, rounds, rounds))) return true;
+    if (missedPlayoffs(l, week)) return true;
+    const s = playoffStatusFor(l, week);
+    return s ? s.kind !== 'title' && s.kind !== 'bye' : null;
+}
 // Redraws the Dashboard's cards when a league's status in `week` changed since the last call (the scores came in).
 let statusKey = '';
 export function announceStatuses(leagues, week) {

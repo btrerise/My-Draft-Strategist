@@ -3,15 +3,32 @@ import assert from 'node:assert/strict';
 import { endedSeason, isSafari } from '../../js/mls/seasonBackupRule.js';
 
 const at = (y, m, d) => new Date(y, m - 1, d, 12);
+const now = (done) => ({ thisSeason: true, done });
+const old = (done) => ({ thisSeason: false, done });
 
-test('the season is over from week 18 through March', () => {
-    assert.equal(endedSeason({ type: 'regular', week: 17 }, at(2027, 1, 4)), null);
-    assert.equal(endedSeason({ type: 'regular', week: 18 }, at(2027, 1, 5)), '2026');
-    assert.equal(endedSeason({ type: 'post', week: 2 }, at(2027, 1, 20)), '2026');
-    assert.equal(endedSeason({ type: 'off', week: 0 }, at(2027, 3, 31)), '2026');
-    assert.equal(endedSeason({ type: 'off', week: 0 }, at(2027, 4, 1)), null);
-    assert.equal(endedSeason({ type: 'pre', week: 1 }, at(2027, 8, 10)), null);
-    assert.equal(endedSeason({ type: null, week: null }, at(2027, 1, 20)), null);
+test('due once every league is done, whatever the week', () => {
+    const wk = (week, leagues) => endedSeason({ type: 'regular', week, leagues }, at(2026, 12, 22));
+    assert.equal(wk(16, [now(true), now(true)]), '2026');
+    assert.equal(wk(16, [now(true), now(false)]), null, 'one title still to win');
+    assert.equal(wk(16, [now(true), now(null)]), null, 'one not known yet');
+    assert.equal(wk(16, [now(true), old(false)]), '2026', 'a league from an earlier year does not hold it back');
+    assert.equal(wk(16, []), null);
+    assert.equal(wk(null, [now(true)]), null);
+});
+
+test('leagues left over from last year say nothing in September', () => {
+    assert.equal(endedSeason({ type: 'regular', week: 2, leagues: [old(true)] }, at(2027, 9, 15)), null);
+});
+
+test('January to March belong to the season before; after that it stops', () => {
+    const l = [now(false)];
+    assert.equal(endedSeason({ type: 'regular', week: 18, leagues: [now(true)] }, at(2027, 1, 5)), '2026');
+    assert.equal(endedSeason({ type: 'regular', week: 18, leagues: l }, at(2027, 1, 5)), null);
+    assert.equal(endedSeason({ type: 'post', week: 1, leagues: l }, at(2027, 1, 13)), '2026');
+    assert.equal(endedSeason({ type: 'off', week: 0, leagues: l }, at(2027, 3, 31)), '2026');
+    assert.equal(endedSeason({ type: 'off', week: 0, leagues: l }, at(2027, 4, 1)), null);
+    assert.equal(endedSeason({ type: 'pre', week: 1, leagues: l }, at(2027, 9, 1)), null);
+    assert.equal(endedSeason({ type: null, week: null, leagues: l }, at(2027, 1, 20)), null);
 });
 
 test('Safari is told apart from the browsers that name it', () => {
