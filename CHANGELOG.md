@@ -15,7 +15,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
-- **The rankings preview opens at the top on iPhones.** It could open partway down, where you left it the last time.
+- **The rankings preview opens at the top on iPhones.** It could open scrolled down to its first button.
 - **A few hidden surprises.**
 - **A restore can't leave you with half your data.** If a backup doesn't fit in the browser's storage, Restore now puts
   everything back as it was and says so. It also writes only this app's data, and turns away a file with none in it.
