@@ -6,6 +6,7 @@
 // removal alone would make it fair, each with Remove (round 5). After an Add or Remove, a line offers Undo until
 // the trade changes some other way. The choosing is trade/makeFair.js. On screen only: Export Trade copies the
 // banners and the Power Rankings section, not this.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { PICK_BADGE_HTML } from '../badges.js';
 import { normalizeName } from '../../shared/names.js';
@@ -281,7 +282,7 @@ function list(fits, side) {
             ? PICK_BADGE_HTML
             : `<span class="badge pos-badge ${escapeHtml(p.pos || 'FLEX')} mls-pos-badge-sizing">${escapeHtml(p.pos || 'FA')}</span>`).join('');
         // The second name carries the "+", so a pair wraps as "Gibbs" / "+ Barkley", never a "+" on its own line.
-        const label = f.players.map((p, i) => `<span class="mls-trade-fair-player">${i ? '<span class="mls-trade-fair-plus">+</span> ' : ''}${escapeHtml(p.name)}${p.isPick ? '<sup>*</sup>' : ''}${p.from ? ` <span class="mls-trade-fair-from">via ${escapeHtml(p.from === 'You' ? 'you' : p.from)}</span>` : ''}</span>`).join('');
+        const label = f.players.map((p, i) => `<span class="mls-trade-fair-player">${i ? '<span class="mls-trade-fair-plus">+</span> ' : ''}${p.isPick ? escapeHtml(p.name) : playerNameHTML(p)}${p.isPick ? '<sup>*</sup>' : ''}${p.from ? ` <span class="mls-trade-fair-from">via ${escapeHtml(p.from === 'You' ? 'you' : p.from)}</span>` : ''}</span>`).join('');
         return `<li class="mls-trade-fair-item${f.players.length > 1 ? ' is-pair' : ''}">
             <span class="mls-trade-fair-badges">${badges}</span>
             <span class="mls-trade-fair-names">${label}</span>

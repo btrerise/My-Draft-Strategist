@@ -182,7 +182,7 @@ test.describe('Lineups that need you', () => {
         await showTab(page, 'setup');
         await expect(box(page).locator('.mls-needs-title')).toHaveText('Nothing needs you before kickoff · 1 league with notes');
         await expect(line(page, SECOND_LEAGUE_NAME).locator('.mls-needs-item.is-kept')).toHaveCount(1);
-        await expect(line(page, SECOND_LEAGUE_NAME).getByRole('button')).toHaveCount(0);
+        await expect(line(page, SECOND_LEAGUE_NAME).locator('button')).toHaveCount(0); // his name still opens his card (a span)
         await optimizeAll(page, 'Successfully optimized 2 lineups!');
         await expectClean(page, state);
     });

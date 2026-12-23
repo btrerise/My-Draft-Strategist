@@ -76,7 +76,9 @@ const tile = (page, name) => tiles(page).filter({ has: page.locator('.mls-week-n
 const pts = (t) => t.locator('.mls-week-tile-pts');
 const toast = (page) => page.locator('.mds-toast.show').filter({ hasText: 'auto-sub' });
 const slot = (page, name) => page.locator('#lineupTab .lineup-slot').filter({ hasText: name }).first();
-const sheet = (page) => page.locator('.mls-statsheet');
+const sheet = (page) => page.locator('.pcard');
+// Folded to one line on his card (U3a): "Auto-sub · None named".
+const fold = (page) => sheet(page).locator('[data-fold="autosub"] > summary');
 const choice = (page, name) => sheet(page).locator('.mls-autosub-opt').filter({ hasText: name });
 
 async function lineupOf(page, league) {
@@ -94,16 +96,18 @@ test.describe('Auto-subs you name', () => {
         await lineupOf(page, 'Second Fixture League');
         // The one-time tip, naming the first such starter on the page.
         await expect(toast(page)).toBeVisible();
-        await expect(toast(page)).toContainText(/(CeeDee Lamb didn't play|Justin Jefferson is questionable)\. If you set an auto-sub for him in Sleeper, tap (his points|the button after his name)/);
-        await slot(page, 'Lamb').locator('[data-action="openStatSheet"]').click();
+        await expect(toast(page)).toContainText(/(CeeDee Lamb didn't play|Justin Jefferson is questionable)\. If you set an auto-sub for him in Sleeper, tap his name to name it here/);
+        await slot(page, 'Lamb').locator('.mls-pts-btn').click();
         await expect(sheet(page)).toBeVisible();
-        await expect(sheet(page).locator('.mls-statsheet-h', { hasText: 'Auto-sub' })).toBeVisible();
+        await expect(fold(page)).toHaveText('Auto-subNone named');
+        await fold(page).click();
         // None, then the bench players who fit FLEX (no IR or taxi): Nacua, St. Brown, McBride, A.J. Brown, Wilson, Kittle.
         await expect(sheet(page).locator('.mls-autosub-opt')).toHaveCount(7);
         await expect(choice(page, 'None').locator('input')).toBeChecked();
         await expect(sheet(page).locator('.mls-autosub-note')).toHaveText("Your opponent's auto-subs aren't counted: Sleeper doesn't share them.");
         await choice(page, 'St. Brown').locator('input').check();
         await expect(sheet(page).locator('.mls-autosub-status')).toHaveText("Counted: the Scoreboard has Amon-Ra St. Brown's 24.0 in place of CeeDee Lamb.");
+        await expect(fold(page)).toHaveText('Auto-subAmon-Ra St. Brown');
         await expect(choice(page, 'St. Brown').locator('input')).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(sheet(page)).toHaveCount(0);
@@ -122,11 +126,12 @@ test.describe('Auto-subs you name', () => {
         await showTab(page, 'scoreboard');
         await expect(pts(tile(page, 'Second Fixture League'))).toHaveText(['129.4', '95.2']);
         await lineupOf(page, 'Second Fixture League');
-        await expect(slot(page, 'Lamb').locator('[data-action="openStatSheet"]')).toBeVisible();
+        await expect(slot(page, 'Lamb').locator('.mls-pts-btn')).toBeVisible();
         await expect(toast(page)).toHaveCount(0);
 
         // None takes it back off.
-        await slot(page, 'Lamb').locator('[data-action="openStatSheet"]').click();
+        await slot(page, 'Lamb').locator('.mls-pts-btn').click();
+        await fold(page).click();
         await choice(page, 'None').locator('input').check();
         await page.keyboard.press('Escape');
         await showTab(page, 'scoreboard');
@@ -140,10 +145,11 @@ test.describe('Auto-subs you name', () => {
         // The reminder before kickoff: a note (not a job) in This lineup needs you.
         const note = page.locator('#optimalLineupContainer .lineup-needs-box .lineup-needs-item.is-autosub');
         await expect(note).toHaveText(/^Justin.Jefferson is Questionable: set an auto-sub for him in Sleeper in case he sits$/);
-        const btn = slot(page, 'Jefferson').locator('[data-action="openStatSheet"]');
+        const btn = slot(page, 'Jefferson').locator('.mls-pts-btn');
         await expect(btn).toHaveAccessibleName(/^(\d+\.\d proj|No projection), Stats and auto-sub for Justin Jefferson$/);
         await btn.click();
-        await expect(sheet(page).locator('.mls-statsheet-lines')).toHaveText(/^Kicks off \w+ at \d+:\d\d [AP]M, at CHI\.$/);
+        await expect(sheet(page).locator('.mls-statsheet-top')).toHaveText(/^@ CHI · \w+ \d+:\d\d [AP]M$/);
+        await fold(page).click();
         // A WR slot: the bench WRs only.
         await expect(sheet(page).locator('.mls-autosub-name')).toHaveText(['None', 'Puka Nacua', 'Amon-Ra St. Brown', 'A.J. Brown', 'Garrett Wilson']);
         await choice(page, 'Nacua').locator('input').check();
@@ -155,7 +161,7 @@ test.describe('Auto-subs you name', () => {
         await expect(btn).toBeFocused();
 
         // Lamb's sheet: the week's one sub is named for Jefferson.
-        await slot(page, 'Lamb').locator('[data-action="openStatSheet"]').click();
+        await slot(page, 'Lamb').locator('.mls-pts-btn').click();
         await expect(sheet(page).locator('.mls-autosub-status')).toContainText("Your league allows 1 auto-sub a week, and you've named one for another starter.");
         await expect(choice(page, 'St. Brown').locator('input')).toBeDisabled();
         await expect(choice(page, 'None').locator('input')).toBeEnabled();
@@ -167,20 +173,14 @@ test.describe('Auto-subs you name', () => {
         await expectClean(page, state);
     });
 
-    test('on a phone, his details (where Lock and Don\'t start are) have the same Auto-sub part', async ({ page }) => {
-        test.skip(test.info().project.name !== 'phone', 'the details button is on phone rows only');
+    test('the tip\'s Name it opens his card at the Auto-sub list', async ({ page }) => {
         const state = await setup(page);
         await lineupOf(page, 'Second Fixture League');
-        await expect(toast(page)).toContainText('tap the button after his name');
-        await slot(page, 'Lamb').locator('[data-action="openLineupDetails"]').click();
-        const details = page.locator('.mls-details-sheet .mls-details');
-        await expect(details).toBeVisible();
-        await expect(details.locator('.mls-autosub-opt')).toHaveCount(7);
-        await details.locator('.mls-autosub-opt').filter({ hasText: 'St. Brown' }).locator('input').check();
-        await expect(details.locator('.mls-autosub-status')).toHaveText("Counted: the Scoreboard has Amon-Ra St. Brown's 24.0 in place of CeeDee Lamb.");
+        await toast(page).getByRole('button', { name: 'Name it' }).click();
+        await expect(sheet(page).locator('.mls-autosub-opt').first()).toBeInViewport();
+        await sheet(page).locator('.mls-autosub-opt').nth(1).locator('input').check();
         await page.keyboard.press('Escape');
-        await showTab(page, 'scoreboard');
-        await expect(pts(tile(page, 'Second Fixture League'))).toHaveText(['129.4', '95.2']);
+        await expect(sheet(page)).toHaveCount(0);
         await expectClean(page, state);
     });
 
@@ -204,7 +204,7 @@ test.describe('Auto-subs you name', () => {
         await lineupOf(page, 'Fixture League');
         // Their sheets open for the stats alone (F47).
         for (const name of ['Lamb', 'Jefferson']) {
-            await slot(page, name).locator('[data-action="openStatSheet"]').click();
+            await slot(page, name).locator('.mls-pts-btn').click();
             await expect(sheet(page)).toBeVisible();
             await expect(sheet(page).locator('[data-autosub]')).toHaveCount(0);
             await page.keyboard.press('Escape');
@@ -232,7 +232,7 @@ test.describe('Auto-subs you name', () => {
         expect(app).toContain('6786');
         const asked = [];
         page.on('request', r => { if (/\/(matchups|rosters)/.test(r.url())) asked.push(r.url()); });
-        const open = () => slot(page, 'Jefferson').locator('[data-action="openStatSheet"]').click();
+        const open = () => slot(page, 'Jefferson').locator('.mls-pts-btn').click().then(() => fold(page).click());
         await open();
         await expect(sheet(page).locator('.mls-autosub-name')).toHaveText(['None', 'CeeDee Lamb', 'Puka Nacua', 'Amon-Ra St. Brown', 'A.J. Brown', 'Garrett Wilson']);
         // The Scoreboard can't count him while Sleeper starts him, and the sheet says so.
@@ -259,7 +259,7 @@ test.describe('Auto-subs you name', () => {
         await page.clock.setFixedTime(later(60));
         await page.evaluate(async () => { await (await import('/js/mls/leagues/sync.js')).syncActiveLeague(); });
         await expect.poll(() => page.evaluate(async () => (await import('/js/mls/helpers.js')).getActiveLeague().sleeperStarters.includes('7547'))).toBe(true);
-        await slot(page, 'Jefferson').locator('[data-action="openStatSheet"]').click();
+        await slot(page, 'Jefferson').locator('.mls-pts-btn').click();
         await expect(sheet(page).locator('.mls-autosub-name')).toHaveText(['None', 'CeeDee Lamb', 'Puka Nacua', 'A.J. Brown', 'Garrett Wilson']);
     });
 });

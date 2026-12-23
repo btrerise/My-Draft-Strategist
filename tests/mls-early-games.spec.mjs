@@ -187,7 +187,7 @@ test.describe('Early Games from the schedule', () => {
         const text = decode(html.needs.body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
         expect(text).toContain("Swap these, so your FLEX slots hold the later games: Justin Jefferson (FLEX, Sun 1:30 PM) with Ja'Marr Chase (WR, Sun 5:00 PM) Puka Nacua (FLEX, Sat 8:30 PM) with CeeDee Lamb (WR, Sun 5:00 PM)");
         expect(html.needs.body).toContain('aria-label="Got it: hide these early-game swaps for the week"');
-        expect(decode(html.line)).toBe("Early games: swap Justin Jefferson (FLEX) with Ja'Marr Chase (WR); Puka Nacua (FLEX) with CeeDee Lamb (WR) on Sleeper");
+        expect(decode(html.line.replace(/<[^>]+>/g, ''))).toBe("Early games: swap Justin Jefferson (FLEX) with Ja'Marr Chase (WR); Puka Nacua (FLEX) with CeeDee Lamb (WR) on Sleeper");
         await expectClean(page, state);
     });
 

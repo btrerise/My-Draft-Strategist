@@ -1,6 +1,7 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3F: MATCHUP SIMULATOR
 // (MONTE CARLO), plus lookupSimPlayer, the simulator card's player lookup. Its WAIVER INSIGHTS block
 // became getWaiverInsights in scout/waiverInsights.js in 3G.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getNflState, getSleeperPlayerMap, getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { runMatchupSimulation, clearSimResults, showSimNotice } from './ui.js';
 import { getPlayerWeeklyScoreHistory, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
@@ -11,7 +12,8 @@ import { getByeWeek } from '../../shared/data/byes.js';
 import { getShortInjuryStatus, isExcludedFromSimulation, SIM_EXCLUDE_STATUSES, getActiveLeague, isConnectionError } from '../helpers.js';
 import { getCleanNameToIdIndex } from '../players.js';
 import { LINEUP_STATS_TTL_MS, fantasyPosition } from '../constants.js';
-import { gameShareLeftFor, getLeagueScoringKey, hasKickedOff, finalTeamsNow, isDontStart, lastGameOverFromMs } from '../lineup/gameInfo.js';
+import { leagueScorer } from '../scoring.js';
+import { gameShareLeftFor, hasKickedOff, finalTeamsNow, isDontStart, lastGameOverFromMs } from '../lineup/gameInfo.js';
 import { getWaiverInsights } from '../scout/waiverInsights.js';
 import { ensureLineupForThisWeek, slotAcceptsPos } from '../render/lineup.js';
 import { normalizeName } from '../../shared/names.js';
@@ -182,9 +184,9 @@ export const runMatchupSim = async function() {
             : [];
         const benchIds = benchPool.map(p => p.id).filter(id => id && id !== '0');
 
-        const scoringKey = getLeagueScoringKey(league);
+        const score = leagueScorer(league); // the league's own scoring (S49)
         const { blended: history, currentSeasonOnly } = await getPlayerWeeklyScoreHistory(
-            [...myStarters, ...oppStarters, ...benchIds], season, currentWeek, scoringKey,
+            [...myStarters, ...oppStarters, ...benchIds], season, currentWeek, score,
             { minGamesBeforeSupplementing: MIN_RELIABLE_GAMES }
         );
 
@@ -200,9 +202,7 @@ export const runMatchupSim = async function() {
         // back to their historical average, exactly as before.
         const projections = await projectionsNow(season, currentWeek);
         const getProjectedMean = (id) => {
-            const proj = projections && projections[id];
-            const val = proj ? proj[scoringKey] : undefined;
-            return typeof val === 'number' ? val : null;
+            return score(projections && projections[id]);
         };
 
         const toPlayerObj = (id, matchupEntry) => {
@@ -373,7 +373,7 @@ export const runMatchupSim = async function() {
         }
 
         // Waiver Insights: the same comparison against available free agents (scout/waiverInsights.js).
-        const { waiverInsights, waiverInsightsStatus } = await getWaiverInsights({ team1Players, lockedStarterIds, rosterMap, playerMap, season, currentWeek, scoringKey, getProjectedMean, compareAgainstWeakestStarter });
+        const { waiverInsights, waiverInsightsStatus } = await getWaiverInsights({ team1Players, lockedStarterIds, rosterMap, playerMap, season, currentWeek, score, getProjectedMean, compareAgainstWeakestStarter });
 
         runMatchupSimulation(team1Players, team2Players, { lineupDiffersFromSleeper, scoreChecks, benchInsights, waiverInsights, waiverInsightsStatus, currentWeek });
     } catch (err) {
@@ -475,7 +475,7 @@ export const lookupSimPlayer = async function(p) {
             <div class="sim-lookup-card">
                 <div class="sim-lookup-header">
                     ${fantasyPosition(rawPlayer) ? `<span class="pos-badge ${escapeHtml(fantasyPosition(rawPlayer))}">${escapeHtml(fantasyPosition(rawPlayer))}</span>` : ''}
-                    <strong>${escapeHtml(p.name)}</strong>
+                    <strong>${playerNameHTML({ id, name: p.name, team: rawPlayer.team })}</strong>
                     <span class="text-helper">${escapeHtml(rawPlayer.team || 'FA')}</span>
                 </div>
                 ${injuryHTML}

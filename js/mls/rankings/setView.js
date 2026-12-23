@@ -22,6 +22,7 @@
 // Each row: the list's rank, the name with his NFL team and who has him, his position with its position rank (the
 // numbers the Lineup and Roster tabs show, leagueRankDisplayIndex / displayRanksFor, improvements F6) and, when the SoS
 // grid has one, the SoS badge. Built per list as one string; the search and the ownership chips only hide rows.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { normalizeName } from '../../shared/names.js';
 import { delegate } from '../../shared/ui/delegate.js';
@@ -178,7 +179,7 @@ function rowHTML({ r, n, tier, posOnly }, { mapped }) {
     const search = `${r.name} ${r.clean} ${r.team || ''}`.toLowerCase();
     return `<tr class="rset-row" data-i="${r.i}" data-owner="${owner}" data-tier="${tier ?? ''}" data-search="${escapeHtml(search)}">`
         + `<td class="rset-rank">${r.owner === 'You' ? `<span class="rset-rank-chip is-mine" title="${r.pickCount > 1 ? `Yours (you hold ${r.pickCount})` : 'Yours'}">${n ?? '–'}</span>` : (n ?? '–')}</td>`
-        + `<th scope="row" class="rset-player"><span class="rset-name">${escapeHtml(r.name)}</span>${team}${ownerText}`
+        + `<th scope="row" class="rset-player"><span class="rset-name">${r.unmatched || r.pos === 'PICK' ? escapeHtml(r.name) : playerNameHTML(r)}</span>${team}${ownerText}`
         + (marks.length ? `<span class="rset-marks">${marks.join('')}</span>` : '') + `</th>`
         + `<td class="rset-pos">${posCell}</td>`
         + `<td class="rset-sos">${r.sos}</td></tr>`;

@@ -2,6 +2,7 @@
 // sync-log accordion (renderSyncLogs) and the Optimize All / Sync All buttons.
 // Improvements S11 added the "lineups need you" box under the buttons (renderLineupNeeds); since S12 its to-dos
 // are in the league cards (render/leagueCards.js) and the box is a one-line strip.
+import { linkPlayerNames } from '../../shared/ui/playerCard.js';
 import { endFetchAhead, fetchAhead, getSleeperPlayerMap, getSleeperUser, sleeperLeagueSyncUrls, sleeperUserUrl } from '../../shared/api/sleeper.js';
 import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -21,6 +22,7 @@ import { updateWaiverScanSetting } from '../scout/waivers.js';
 import { setTopAvailableWeek } from '../scout/topAvailable.js';
 import { setLineupWeek } from '../week/pastLineup.js';
 import { isManualLeague, refreshManualInjuries } from '../leagues/manualInjuries.js';
+import { hasManualPlayers, matchManualPlayers } from '../leagues/manualMatch.js';
 import { INFO_ICON, WARNING_ICON } from '../badges.js';
 import { showTab, updateDrawerActiveState } from '../nav.js';
 import { lastSyncedSummary } from '../leagues/lastSynced.js';
@@ -182,7 +184,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
         const items = (n ? n.items : []).map(i => i.rows
             ? `<div class="mls-needs-item is-${i.kind}">${crunchFoldHTML(i, { key: crunchKey(i), open: openCrunch.has(crunchKey(i)), chevron: FOLD_CHEVRON, button: r => findButton(r.find, i.week),
                 dismiss: crunchDismissHTML(league.leagueId, i.week, league.name || 'Unnamed league') })}</div>`
-            : `<span class="mls-needs-item is-${i.kind}">${escapeHtml(i.text)}</span>`);
+            : `<span class="mls-needs-item is-${i.kind}">${linkPlayerNames(escapeHtml(i.text), league.roster)}</span>`);
         // "Set on Sleeper:" says what kind of job it is, under the one "Needs you" label (improvements F12). An injured or
         // bye player starting there is urgent (S12 round 6): the item takes the injury color.
         if (sl) items.push(`<span class="mls-needs-item is-sleeper${urgentSleeper ? ' is-urgent' : ''}" title="As of your last sync: set it on Sleeper, then Sync All to clear this.">Set on Sleeper: ${sleeperChangesHTML(sl.changes)}</span>`);
@@ -458,6 +460,35 @@ export function reoptimizeKickedOffLeagues() {
     }
 }
 
+// Manual players looked up in Sleeper by name (improvements S49), so their projections show and their team and position
+// are current; then the changed leagues' lineups are redone (locks kept). At start-up (init.js), after a player is added
+// and after a Draft Strategist hand-off. Quiet if Sleeper's players don't load: the next visit or Sync All tries again.
+export async function matchNewManualPlayers() {
+    if (!State.leagues.some(hasManualPlayers)) return;
+    let playerMap;
+    try { playerMap = await getSleeperPlayerMap(); } catch (e) { console.warn("Manual players weren't matched to Sleeper.", e); return; }
+    const changed = matchManualPlayers(State.leagues, playerMap);
+    localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+    if (!changed.length) return;
+    changed.forEach(l => {
+        if (!State.manualStartersMap[l.leagueId]) return;
+        // The saved lineup keeps copies of its players, and a Best Ball one isn't redone below.
+        const now = new Map(l.roster.map(p => [p.id, p]));
+        [...State.manualStartersMap[l.leagueId].map(s => s.player), ...(State.manualBenchMap[l.leagueId] || [])].forEach(p => {
+            const r = p && now.get(p.id);
+            if (r) Object.assign(p, { team: r.team, pos: r.pos });
+        });
+        State.projectionlessLineups.add(l.leagueId);
+    });
+    localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
+    localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+    // Redone even without projections: a corrected position can leave him in a slot he can't fill. The open league directly,
+    // since refreshLineupStats skips its turn while another refresh runs.
+    await ensureLineupProjections();
+    reoptimizeProjectionlessLeagues();
+    if (changed.some(l => l.leagueId === State.activeLeagueId) && State.manualStartersMap[State.activeLeagueId]) optimizeLineup(true);
+}
+
 // Leagues whose lineup was optimized before this week's projections loaded (State.projectionlessLineups), other than the
 // active one, re-optimized once they're here (S12 round 5; refreshLineupStats calls this when it loads them). Before,
 // only the active league was redone, so the Dashboard's to-dos and Sleeper changes for the rest stayed on position
@@ -605,6 +636,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // Manual and hand-off leagues: today's injury statuses by name, then a fresh lineup (locks kept),
                 // the way Optimize All builds one, so an Out player there is benched where someone can replace
                 // him and the "lineups need you" boxes name the rest. Their lineups are written below.
+                matchManualPlayers(State.leagues, playerMap); // a name Sleeper has learned since, or a new team (S49)
                 const manualChecked = refreshManualInjuries(manualLeagues, playerMap);
                 manualChecked.forEach(l => {
                     State.activeLeagueId = l.leagueId;

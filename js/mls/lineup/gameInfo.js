@@ -3,14 +3,18 @@
 // the lineup stats refresh, the next-lock countdown, the starter injury warning, and Sleeper's
 // own starter list. Refactor 3D added toggleLockCountdown (the countdown card's expand toggle, which
 // sat among the ranking-set code) at the end.
+import { linkPlayerNames, playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { allowsAutoSubs, autoSubsFor } from '../week/autoSubs.js';
-import { PROJECTION_TTL_MS, getWeeklyProjections, hasProjections, projectionsFetchedAt } from '../../shared/api/sleeperStats.js';
+import { PROJECTION_TTL_MS, getLiveWeekStats, getWeeklyProjections, hasProjections, projectionsFetchedAt } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { turnChevronAcrossRedraw } from '../../shared/ui/chevron.js';
 import { LINEUP_STATS_TTL_MS } from '../constants.js';
 import { shareLeftOf } from '../sim/stats.js';
+import { leaguePoints } from '../scoring.js';
+import { sleeperIdOf } from '../leagues/manualMatch.js';
+import { isManualLeague } from '../leagues/manualRecord.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -194,13 +198,6 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return kickoffs.length ? Math.max(...kickoffs) + MIN_GAME_MS : NaN;
     }
 
-    // Sleeper's projection key for a league's scoring format. Only reception scoring is
-    // distinguished (matching how league.pprVal is derived at sync time) -- bonus/premium
-    // scoring such as TE premium isn't reflected in Sleeper's precomputed pts_* fields.
-    export function getLeagueScoringKey(league) {
-        return league.pprVal === 1 ? 'pts_ppr' : (league.pprVal === 0.5 ? 'pts_half_ppr' : 'pts_std');
-    }
-
     // True once Sleeper's weekly projections (State.lineupProjections, loaded by
     // refreshLineupStats) are in hand for the current NFL week.
     export function lineupProjectionsLoaded() {
@@ -247,13 +244,12 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return promise;
     }
 
-    // Sleeper's projected points for this player this week in the league's scoring format, or
-    // null if projections aren't loaded yet or Sleeper doesn't project this player.
+    // Sleeper's projected points for this player this week in the league's own scoring (../scoring.js, S49), or
+    // null if projections aren't loaded yet or Sleeper doesn't project this player. A manual league's player is looked
+    // up by the Sleeper id his name was matched to (leagues/manualMatch.js).
     export function getLineupProjection(playerId, league) {
         if (!lineupProjectionsLoaded() || !league) return null;
-        const row = State.lineupProjections.data[playerId];
-        const val = row ? row[getLeagueScoringKey(league)] : undefined;
-        return typeof val === 'number' ? val : null;
+        return leaguePoints(State.lineupProjections.data[sleeperIdOf(playerId, league)], league);
     }
 
     // "@ PHI" / "vs KC" for a player's team this week, or "" when there's no game data for them
@@ -280,6 +276,13 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return `<span class="mls-game-info">${badge}${opp}</span>`;
     }
 
+    // A manual league has no Sleeper matchup, so a player's final points are his week's stats in the league's scoring
+    // (S49). 0 when he didn't play, as in a Sleeper league; undefined for a player Sleeper doesn't know.
+    function manualPoints(playerId, league, stats) {
+        const sid = sleeperIdOf(playerId, league);
+        return sid === playerId ? undefined : (leaguePoints(stats[sid], league) ?? 0);
+    }
+
     // The single points figure shown at the right of a Lineup row: Sleeper's projection until the
     // player's game is final, then the real score with the projection kept alongside for
     // comparison. Deliberately no in-progress score -- see refreshLineupStats. Returns "" when
@@ -293,15 +296,14 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         const proj = State.lineupProjections;
         const projLoaded = proj.week === week && !!proj.data;
         const league = getActiveLeague();
-        const projRaw = projLoaded && league && proj.data[p.id] ? proj.data[p.id][getLeagueScoringKey(league)] : undefined;
-        const projVal = typeof projRaw === 'number' ? projRaw : null;
+        const projVal = projLoaded && league ? leaguePoints(proj.data[sleeperIdOf(p.id, league)], league) : null;
 
         // Only trust the cached points for a team whose game was already final when they were
         // fetched (finalTeams) -- otherwise a game that finished afterwards would show a partial
         // score as if it were the final one, until the next refetch.
         const actualEntry = State.lineupActualPoints[State.activeLeagueId];
         const actualRaw = isGameFinal(p.team) && actualEntry && actualEntry.week === week && actualEntry.finalTeams.includes(p.team)
-            ? actualEntry.points[p.id] : undefined;
+            ? (actualEntry.stats ? manualPoints(p.id, league, actualEntry.stats) : actualEntry.points[p.id]) : undefined;
 
         if (typeof actualRaw === 'number') {
             const sub = projVal !== null ? `proj ${fmt(projVal)}` : 'final';
@@ -389,9 +391,17 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
                 ];
                 const finalTeams = [...new Set(lineupPlayers.map(p => p.team).filter(isGameFinal))];
                 const cached = State.lineupActualPoints[league.leagueId];
+                const manual = isManualLeague(league);
                 const actualsStale = !cached || cached.week !== week || finalTeams.some(t => !cached.finalTeams.includes(t))
-                    || Date.now() - cached.fetchedAt > LINEUP_STATS_TTL_MS;
-                if (finalTeams.length && actualsStale) {
+                    || Date.now() - cached.fetchedAt > (manual ? PROJECTION_TTL_MS : LINEUP_STATS_TTL_MS);
+                if (finalTeams.length && actualsStale && manual) {
+                    const finals = finalTeamsNow(); // before asking: a game that ends meanwhile is asked for again
+                    const stats = State.currentNflSeason ? await getLiveWeekStats(State.currentNflSeason, week) : null;
+                    if (stats && Object.keys(stats).length) {
+                        State.lineupActualPoints[league.leagueId] = { week, matchups: [], points: {}, stats, fetchedAt: Date.now(), finalTeams: finals };
+                        changed = true;
+                    }
+                } else if (finalTeams.length && actualsStale) {
                     try {
                         const matchups = await getSleeperMatchups(league.leagueId, week);
                         const mine = matchups.find(m => m.roster_id === league.rosterId);
@@ -470,11 +480,11 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
             const p = lockingPlayers[0];
             return `<div class="lineup-lock-countdown">
                 ${clockSvg}
-                <span>Next lock: <strong>${escapeHtml(p.name)}</strong> &middot; ${label} <span class="lineup-lock-countdown-time">(in ${countdownStr})</span></span>
+                <span>Next lock: <strong>${playerNameHTML(p)}</strong> &middot; ${label} <span class="lineup-lock-countdown-time">(in ${countdownStr})</span></span>
             </div>`;
         }
 
-        const namesHTML = lockingPlayers.map(p => escapeHtml(p.name)).join(', ');
+        const namesHTML = lockingPlayers.map(p => playerNameHTML(p)).join(', ');
         const chevronSvg = `<svg aria-hidden="true" class="chevron chevron-flip" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
         return `<div id="lockCountdownCard" class="lineup-lock-countdown-collapsible">
             <button type="button" class="lock-countdown-header btn-bare" data-action="toggleLockCountdown" aria-expanded="false" aria-controls="lockCountdownDetail">
@@ -530,7 +540,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
                 return `<li class="lineup-needs-item is-${i.kind}">${crunchFoldHTML(i, { key, open: openCrunch.has(key), chevron: FOLD_CHEVRON, button: findBtn,
                     dismiss: crunchDismissHTML(league ? league.leagueId : '', i.week, league ? league.name : undefined) })}</li>`;
             }
-            return `<li class="lineup-needs-item is-${i.kind}">${escapeHtml(i.text)}${button}</li>`;
+            return `<li class="lineup-needs-item is-${i.kind}">${linkPlayerNames(escapeHtml(i.text), league && league.roster)}${button}</li>`;
         }).join('');
 
         // The strip's and the cards' rule (leagueNeeds, lineup/issues.js; improvements F12): a change to set on Sleeper
@@ -637,7 +647,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         const whys = changes.benchWhy || [];
         const noteHTML = (i) => notes[i] ? `&nbsp;<span class="mls-needs-hurt">(${nb(notes[i])})</span>`
             : whys[i] ? `&nbsp;<span class="mls-needs-why">(${nb(whys[i])})</span>` : '';
-        const names = (list, withNotes) => list.map((n, i) => nb(n) + (withNotes ? noteHTML(i) : '')).join(', ');
+        const names = (list, withNotes) => list.map((n, i) => playerNameHTML({ name: n }, nb(n)) + (withNotes ? noteHTML(i) : '')).join(', ');
         const parts = [];
         if (changes.start.length) parts.push(`Start ${names(changes.start, false)}`);
         if (changes.bench.length) parts.push(`Bench ${names(changes.bench, true)}`);

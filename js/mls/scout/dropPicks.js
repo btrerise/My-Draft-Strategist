@@ -6,6 +6,7 @@
 //     show them. This week: Weekly when loaded, else in a dynasty or keeper league its In-Season set.
 //   Power Rankings: your place at each position, from the Roster tab's own source (S29's table).
 //   Sleeper's trending adds and ages load in the background; the first one to land redraws (`rerender`), once.
+import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { State } from '../state.js';
 import { escapeHtml } from '../../shared/html.js';
 import { getActiveLeague, isBestBallLeague, isUnavailableThisWeek, lineupWeek, rankingIndex } from '../helpers.js';
@@ -129,11 +130,11 @@ export const openDropReasons = function(btn) {
     const pick = result.picks[at];
     // Round 3 (the owner's review): the verdict first, the facts once under it, and a way on to the claim. The list
     // shows each player's short verdict, no scores (a bare number had no scale), with this player marked.
-    const item = (x, i) => `<li${i === at ? ' class="is-current" aria-current="true"' : ''}><strong>${escapeHtml(x.player.name)}</strong>
+    const item = (x, i) => `<li${i === at ? ' class="is-current" aria-current="true"' : ''}><strong>${playerNameHTML(x.player)}</strong>
         <div class="mls-drop-why">${escapeHtml(x.short)}</div></li>`;
     const canFind = REPLACEABLE.includes(pick.player.pos);
     const body = `
-        <p class="mls-drop-lead"><strong>${escapeHtml(pick.player.name)}</strong> is your number ${at + 1} drop. ${escapeHtml(pick.verdict)}</p>
+        <p class="mls-drop-lead"><strong>${playerNameHTML(pick.player)}</strong> is your number ${at + 1} drop. ${escapeHtml(pick.verdict)}</p>
         <p class="mls-drop-facts">${escapeHtml(pick.reasons.join(' · '))}</p>
         ${canFind ? `<button type="button" class="btn btn-primary mls-drop-find" data-pos="${escapeHtml(pick.player.pos)}">Find his replacement</button>` : ''}
         <h3 class="mls-drop-heading">Your drop order</h3>
@@ -142,7 +143,7 @@ export const openDropReasons = function(btn) {
         ${result.note ? `<p class="mls-drop-note">${escapeHtml(result.note)}</p>` : ''}
         <p class="mls-drop-note">How it's ordered: a player your rankings leave out comes before the ranked ones at his position (a Weekly breakout, trending adds or a dynasty rookie keep him longer). Otherwise his rank against the league's starters at his position counts most (ROS, or your dynasty rankings in a dynasty league, with this season's rank a quarter of it), then your depth there, your Power Rankings place there, and upside: trending adds, tier, a rookie, a big week in this week's rankings and, in dynasty, age. Never suggested: IR, taxi, or a player you locked. The app doesn't make the move on Sleeper.</p>`;
     openSheet({ title: 'Who to drop', body, opener: btn, className: 'mls-drop-sheet' });
-    // The sheet sits outside the containers delegate() watches (as the Lineup details sheet's lock button).
+    // The sheet sits outside the containers delegate() watches (names in it are on the body: js/shared/ui/playerCard.js).
     const find = document.querySelector('.mls-drop-sheet .mls-drop-find');
     if (find) find.addEventListener('click', () => findDropReplacement(find));
 };
