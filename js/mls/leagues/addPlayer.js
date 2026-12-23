@@ -164,6 +164,9 @@ import { showConfirm } from '../../shared/ui/confirm.js';
         }
 
         let newP = { id: `p_${Date.now()}_${league.roster.length}`, name: name, cleanName: cleanName, pos: pos, team: team };
+        // Picked from the list, so it's known which Sleeper player he is (S49). Not for one with no team: the list can offer
+        // a long-gone namesake ("Kenneth Walker, WR, FA"), and the name match prefers the active player.
+        if (_manualSelected && _manualSelected.team !== 'FA' && _manualSelected.name === name) newP.sid = String(_manualSelected.id);
         league.roster.push(newP);
 
         league.globalRosterMap = league.globalRosterMap || {};

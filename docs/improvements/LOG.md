@@ -3412,6 +3412,9 @@ Sleeper's own; the old way was off for 1,369, 43 and 11.
 everywhere projections appear. After the user pass he took both fixes (team and position; real points). The Future column for manual dynasty leagues waits for the paste import (S67): it lives in Power
 Rankings, which needs every team's roster.
 
+**/code-review:** four findings, fixed: a cut player became his namesake; without projections a corrected position left him in
+the wrong slot; the open Lineup tab could miss the redo; a defense was matched only by Sleeper's own team code.
+
 **For S67.** `manualMatch.js` can match a pasted league. The Future column needs the paste to fill `globalPosMap` for the whole
 league.
 

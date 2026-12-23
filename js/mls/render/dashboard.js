@@ -14,7 +14,7 @@ import { loadRosterTab } from './roster.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { setToastsSuppressed, showToast, toastsAreSuppressed } from '../../shared/ui/toast.js';
 import { lineupFromAnotherWeek, optimizeLineup } from './lineup.js';
-import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, refreshLineupStats, projectionsMissing, sleeperChangesHTML } from '../lineup/gameInfo.js';
+import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, projectionsMissing, sleeperChangesHTML } from '../lineup/gameInfo.js';
 import { crunchDismissHTML, crunchFoldHTML } from '../lineup/byeCrunch.js';
 import { findChips, leagueNeedKeys, leagueNeeds, lineupIssueItems, needKindsText, needsLineupButton, needsYou } from '../lineup/issues.js';
 import { updateWaiverScanSetting } from '../scout/waivers.js';
@@ -460,9 +460,8 @@ export function reoptimizeKickedOffLeagues() {
 }
 
 // Manual players looked up in Sleeper by name (improvements S49), so their projections show and their team and position
-// are current, then changed leagues' lineups are redone with them (locks kept), as for a lineup made before projections loaded. At start-up
-// (init.js), after a player is added and after a Draft Strategist hand-off. Quiet if Sleeper's players don't load: the
-// next visit or Sync All tries again.
+// are current; then the changed leagues' lineups are redone (locks kept). At start-up (init.js), after a player is added
+// and after a Draft Strategist hand-off. Quiet if Sleeper's players don't load: the next visit or Sync All tries again.
 export async function matchNewManualPlayers() {
     if (!State.leagues.some(hasManualPlayers)) return;
     let playerMap;
@@ -472,7 +471,7 @@ export async function matchNewManualPlayers() {
     if (!changed.length) return;
     changed.forEach(l => {
         if (!State.manualStartersMap[l.leagueId]) return;
-        // The saved lineup keeps copies of its players; they're right even if projections don't load and it isn't redone.
+        // The saved lineup keeps copies of its players, and a Best Ball one isn't redone below.
         const now = new Map(l.roster.map(p => [p.id, p]));
         [...State.manualStartersMap[l.leagueId].map(s => s.player), ...(State.manualBenchMap[l.leagueId] || [])].forEach(p => {
             const r = p && now.get(p.id);
@@ -482,8 +481,11 @@ export async function matchNewManualPlayers() {
     });
     localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
     localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
-    if (await ensureLineupProjections()) reoptimizeProjectionlessLeagues();
-    if (changed.some(l => l.leagueId === State.activeLeagueId)) refreshLineupStats();
+    // Redone even without projections: a corrected position can leave him in a slot he can't fill. The open league directly,
+    // since refreshLineupStats skips its turn while another refresh runs.
+    await ensureLineupProjections();
+    reoptimizeProjectionlessLeagues();
+    if (changed.some(l => l.leagueId === State.activeLeagueId) && State.manualStartersMap[State.activeLeagueId]) optimizeLineup(true);
 }
 
 // Leagues whose lineup was optimized before this week's projections loaded (State.projectionlessLineups), other than the

@@ -163,3 +163,14 @@ for (const failing of [false, true]) {
         if (!failing) await expectClean(page, state);
     });
 }
+
+test('without projections, a corrected position still moves him to a slot he can fill', async ({ page }) => {
+    await openApp(page, '/lineup/', { beforeGoto: (p) => p.route(/sleeper\.app\/v1\/projections\//, r => r.fulfill({ status: 503, body: '' })) });
+    await makeManual(page);
+    await addPlayer(page, 'George Kittle', 'WR', 'FA');
+    await expect.poll(() => page.evaluate(() => {
+        const all = JSON.parse(localStorage.getItem('mls_manual_starters'));
+        const mine = Object.entries(all).find(([id]) => id.startsWith('manual_'))[1];
+        return mine.filter(s => s.player).map(s => [s.slot, s.player.pos]);
+    })).toEqual([['TE1', 'TE']]);
+});

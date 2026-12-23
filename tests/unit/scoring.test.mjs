@@ -74,7 +74,7 @@ test('a matched player follows his trades, and keeps a position Sleeper also lis
     assert.deepEqual(matchManualPlayers([l], { 1: him, 2: other }), []);
     assert.deepEqual(matchManualPlayers([l], { 1: { ...him, team: 'KC' }, 2: other }), [l]);
     assert.deepEqual(read(), ['1', 'TE', 'KC']);
-    matchManualPlayers([l], { 1: { ...him, team: null } }); // cut
+    matchManualPlayers([l], { 1: { ...him, team: null }, 2: other }); // cut: not his namesake
     assert.deepEqual(read(), ['1', 'TE', 'FA']);
 });
 
@@ -96,4 +96,13 @@ test('manual players are matched to Sleeper by name, team and position; an unkno
     assert.equal(sleeperIdOf('p_1', l), '20');
     assert.equal(sleeperIdOf('p_4', l), 'p_4');
     assert.equal(sleeperIdOf('4984', synced), '4984');
+});
+
+test('a defense is matched by its team code, a rankings file spelling of it, or its name', () => {
+    const def = (first_name, last_name, team) => ({ first_name, last_name, position: 'DEF', fantasy_positions: ['DEF'], team });
+    const map = { JAX: def('Jacksonville', 'Jaguars', 'JAX'), BUF: def('Buffalo', 'Bills', 'BUF') };
+    const d = (name, team) => ({ id: `p_${name}`, name, cleanName: normalizeName(name), pos: 'DEF', team });
+    const l = { leagueId: 'manual_1', roster: [d('Jaguars', 'JAC'), d('Buffalo Bills', 'FA'), d('Nobody', 'FA')] };
+    matchManualPlayers([l], map);
+    assert.deepEqual(l.roster.map(p => [p.sid, p.team]), [['JAX', 'JAX'], ['BUF', 'BUF'], [null, 'FA']]);
 });

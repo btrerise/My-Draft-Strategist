@@ -36,8 +36,9 @@ function resolveManualPlayer(p, candidateIndex) {
     if (!candidates || candidates.length === 0) return null;
     if (candidates.length === 1) return candidates[0];
 
-    // Matched before and still on an NFL team: the same man, so a trade can't turn him into a namesake (S49).
-    const known = p.sid && candidates.find(c => c.id === p.sid && c.team);
+    // Matched before, or picked from Sleeper's list: the same man, so a trade or being cut can't turn him into a
+    // namesake (S49).
+    const known = p.sid && candidates.find(c => c.id === p.sid);
     if (known) return known;
 
     // Ordered tiebreakers, most trustworthy first. The manual "team" field defaults to FA and
@@ -54,11 +55,17 @@ function resolveManualPlayer(p, candidateIndex) {
         || candidates[0];
 }
 
-// The Sleeper player a manual roster entry means, as { id, ...his entry }, or null. A team defense goes by its team code.
+// Team codes some rankings files use for Sleeper's (as in js/shared/rankings/parse.js).
+const TEAM_ALIASES = { JAC: 'JAX', WSH: 'WAS' };
+
+// The Sleeper player a manual roster entry means, as { id, ...his entry }, or null. A team defense goes by its team code
+// (JAC and WSH too), then by its name ("Buffalo Bills" typed with no team).
 export function sleeperEntryFor(rp, candidateIndex, playerMap) {
     if (rp.pos !== 'DEF') return resolveManualPlayer(rp, candidateIndex);
-    const def = rp.team ? playerMap[rp.team] : null;
-    return def && def.position === 'DEF' ? { ...def, id: rp.team } : null;
+    const code = TEAM_ALIASES[rp.team] || rp.team;
+    const def = code ? playerMap[code] : null;
+    if (def && def.position === 'DEF') return { ...def, team: def.team || code, id: code };
+    return (candidateIndex[rp.cleanName] || []).find(c => c.position === 'DEF') || null;
 }
 
 // --- MATCHED TO SLEEPER (improvements S49) ---
