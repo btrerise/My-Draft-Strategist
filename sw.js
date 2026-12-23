@@ -34,7 +34,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md and the apps' footer versions.
-const CACHE_NAME = 'draft-strategist-v2.10.114';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v2.10.117';  // Update this version on EVERY deploy - see note above
 // While you're here: if this deploy includes a change users will notice, also bump the
 // visible version label for whichever app it touched - "Draft Strategist vX.X" in /index.html
 // and/or "My Lineup Strategist vX.X" in /lineup/index.html (look for the APP VERSION comment
@@ -125,6 +125,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/viewTransition.js', // S16: tab and league transitions, both apps
     '/js/shared/ui/navMenu.js', // S26: Back closes the menu, arrow keys between tab-bar and menu items, both apps
     '/js/shared/ui/playerCard.js', // the player card's shell, and names as buttons (improvements U3a)
+    '/js/shared/ui/seasonStats.js', // the player card's shell, and names as buttons (improvements U3a)
     '/js/shared/ui/sheet.js',   // M11: the shared side / bottom sheet (the badge legend opens in it), both apps
     '/js/shared/ui/notify.js',  // N2: notifications through the service worker, toast and title-flash fallbacks
     '/js/shared/support/askRules.js', // K4: when the sites may ask for a tip (pure rules)
