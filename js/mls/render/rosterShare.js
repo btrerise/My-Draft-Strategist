@@ -27,7 +27,7 @@ import { openSheet } from '../../shared/ui/sheet.js';
 import { SHARE_DATA } from '../../shared/ui/share.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, EXPORT_WINDOW, fitClonedPseudoElements } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, fitClonedPseudoElements } from '../../shared/ui/exportImage.js';
 
 const POS_ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 
@@ -135,10 +135,7 @@ export async function drawRosterImage(league, opts = {}) {
         return await html2canvas(host, {
             backgroundColor: '#1c2541',
             scale: 2,
-            ...EXPORT_WINDOW,
-            // html2canvas copies the whole page before it draws one element of it: seconds, with 20 leagues loaded. Only
-            // the image's own card is copied (and the page's styles, which sit in <head>).
-            ignoreElements: (el) => el.parentElement === document.body && el !== host && !/^(STYLE|LINK)$/.test(el.tagName),
+            ...exportOptions(host),
             onclone: (doc) => {
                 const clone = doc.getElementById('rosterShareImage');
                 if (!clone) return;

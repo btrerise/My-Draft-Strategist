@@ -18,11 +18,11 @@ export function useProportionalDigits(root) {
 // --- IMAGE EXPORTS: THE SAME IMAGE ON EVERY DEVICE (improvements M17) ---
 // html2canvas draws from a clone of the page in an iframe as wide as the window, so on a phone the clone took the phone
 // layout (css/base.css's ROOM ON PHONES: sections without frames, no side padding) and the image came out narrower and
-// different from one made on a computer. Spread this into every export's html2canvas options: the clone is laid out at
+// different from one made on a computer. exportOptions() below puts this in every export's html2canvas options: the clone is laid out at
 // a computer's width, so the image always gets the framed card with flat rows, and each export's onclone pins the
 // exported element to a fixed width (480px). An image made at 390px matches one made at 1280px pixel for pixel
 // (tests/export-same-everywhere.spec.mjs).
-export const EXPORT_WINDOW = Object.freeze({ windowWidth: 1280, windowHeight: 900 });
+const EXPORT_WINDOW = Object.freeze({ windowWidth: 1280, windowHeight: 900 });
 
 // html2canvas turns each ::before / ::after into a real element and copies its computed style from the live page,
 // including its used width in px. A pseudo-element stretched between `left` and `right` (the list rows' dividers,
@@ -35,4 +35,23 @@ export function fitClonedPseudoElements(root) {
         const s = el.style;
         if (s.position === 'absolute' && s.left && s.right && s.left !== 'auto' && s.right !== 'auto') s.width = 'auto';
     });
+}
+
+// --- IMAGE EXPORTS: ONLY WHAT'S IN THE IMAGE IS COPIED (improvements S66, F60) ---
+// html2canvas copies the whole page into its iframe before it draws one element of it: every tab and every league, 5 to 7
+// seconds with 19 leagues on a fast computer. It also asks for every player photo on every tab again (its copies aren't
+// lazy) and waits for all of them with no time limit, so one photo that never answered left the export at "Capturing…"
+// for good. Every export spreads this into its html2canvas options: only the exported element, the elements around it
+// (they carry the styles it inherits) and the page's styles are copied, without other sites' pictures (no export draws them).
+// The clone holds nothing else, so an export's onclone reads the live page for anything outside its element.
+// swapped: the export's onclone replaces what's inside the element, so that isn't copied either.
+export function exportOptions(target, { swapped = false } = {}) {
+    return {
+        ...EXPORT_WINDOW,
+        ignoreElements: (el) => {
+            if (el.contains(target)) return false; // the element itself, or one around it
+            if (target.contains(el)) return swapped || (el.tagName === 'IMG' && !!el.src && new URL(el.src, location.href).origin !== location.origin && !/^(data|blob):/.test(el.src));
+            return !document.head.contains(el) && !/^(STYLE|LINK)$/.test(el.tagName);
+        },
+    };
 }

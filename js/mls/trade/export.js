@@ -8,7 +8,7 @@ import { showToast } from '../../shared/ui/toast.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { flashButton } from '../../shared/ui/flashButton.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, EXPORT_WINDOW, fitClonedPseudoElements } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, fitClonedPseudoElements } from '../../shared/ui/exportImage.js';
 
 // The FLEX, SFLEX, W/T and W/R slot badges draw a blended border with two background layers: the dark fill
 // clipped to the padding box over the gradient clipped to the border box (css/mls.css, --*-blend in
@@ -90,6 +90,8 @@ function splitBlendedBorders(root) {
     const container = document.getElementById('optimalLineupContainer');
     const exportBtn = document.getElementById('exportBtn');
     if (!container || !exportBtn) return;
+    // A second tap while one is being made would save "Capturing…" as the label to put back (F60).
+    if (exportBtn.getAttribute('aria-busy') === 'true') return;
 
     // The camera stays and the label (hidden on phones, where the button is an icon: S41 round 5) says what's happening.
     const origHTML = exportBtn.innerHTML;
@@ -107,7 +109,7 @@ function splitBlendedBorders(root) {
         const canvas = await html2canvas(container, { 
             backgroundColor: '#1c2541', 
             scale: 2,
-            ...EXPORT_WINDOW, // the computer layout, so a phone's image matches (improvements M17)
+            ...exportOptions(container),
             onclone: (clonedDoc) => {
                 const clonedContainer = clonedDoc.getElementById('optimalLineupContainer');
                 if (clonedContainer) {
@@ -207,6 +209,8 @@ export const exportTrade = async function() {
     const powerHTML = State.tradeSettings.exportPower ? pick(':scope > [data-trade-impact]') : '';
     const imageHTML = tradeExportHTML(_tradeExport, verdictHTML, powerHTML);
 
+    if (btn.getAttribute('aria-busy') === 'true') return; // a second tap, as in exportLineup
+    btn.setAttribute('aria-busy', 'true');
     const label = btn.lastChild;
     const origText = label.textContent;
     label.textContent = ' Capturing…';
@@ -214,7 +218,7 @@ export const exportTrade = async function() {
         const canvas = await html2canvas(out, {
             backgroundColor: '#1c2541',
             scale: 2,
-            ...EXPORT_WINDOW, // the computer layout, so a phone's image matches (improvements M17)
+            ...exportOptions(out, { swapped: true }),
             onclone: (clonedDoc) => {
                 const clone = clonedDoc.getElementById('tradeOutput');
                 if (!clone) return;
@@ -261,5 +265,6 @@ export const exportTrade = async function() {
         showToast('Export failed. Please try again.', { isError: true });
     } finally {
         label.textContent = origText;
+        btn.removeAttribute('aria-busy');
     }
 };

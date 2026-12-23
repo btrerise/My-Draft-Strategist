@@ -62,7 +62,7 @@ import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { openPlayerCard } from '../playerCard.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, EXPORT_WINDOW } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions } from '../../shared/ui/exportImage.js';
 import { canViewTransition, withViewTransition } from '../../shared/ui/viewTransition.js';
 import { showToast } from '../../shared/ui/toast.js';
 import {
@@ -1839,6 +1839,7 @@ export async function exportScoreboard() {
         showToast("Couldn't load the screenshot library. Check your connection and try again.", { isError: true });
         return;
     }
+    if (btn && btn.disabled) return; // a second tap while the first one's image is being made (F60)
     const imageHTML = scoreboardImageHTML(data);
     const label = btn && btn.querySelector('.mls-week-export-label');
     if (btn) btn.disabled = true;
@@ -1847,7 +1848,7 @@ export async function exportScoreboard() {
         const canvas = await html2canvas(card, {
             backgroundColor: '#1c2541',
             scale: 2,
-            ...EXPORT_WINDOW, // the computer layout, so a phone's image matches (improvements M17)
+            ...exportOptions(card, { swapped: true }),
             onclone: (clonedDoc) => {
                 const clone = clonedDoc.getElementById('thisWeekCard');
                 if (!clone) return;

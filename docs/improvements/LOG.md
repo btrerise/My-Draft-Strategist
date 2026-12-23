@@ -184,6 +184,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U3b | LOG.md | U3b — Player card: his game log, last weeks' bars and season totals
 - F57 | LOG.md | F57 — A reload keeps your place in Draft Strategist on iPhones
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
+- F60 | LOG.md | F60 — Image exports: slow, and stuck when a player photo never loads
 
 ## F23 — The flash when tapping things on phones
 
@@ -3676,4 +3677,36 @@ Teams are matched by roster id with S29's `makeOwnerOf`; two teams with one name
 a team with no players, your own row.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
-same way: F60.
+same way: fixed in F60.
+
+## F60 — Image exports: slow, and stuck when a player photo never loads
+
+From Benton, 2026-12-23: "I've had issues with image export lately." He hasn't said which; these are what turned up.
+
+**Causes** (Export Lineup, Export Trade, Export Recap, Draft Strategist's Export Team)
+- **Slow.** html2canvas copied the whole page first, as S66 found for Share roster.
+- **Stuck for good.** Its copy isn't lazy: it asked Sleeper for every player photo on every tab again (up to 154) and waited for
+  all of them with no time limit. If they never answered, no image and no message, the button left at "Capturing…". No image
+  shows a photo, so they were never needed.
+- **A second tap** while one was being made saved "Capturing…" as the label to put back, and made a second file.
+- Export Team's button lost its camera icon after an export.
+
+**Fix.** `exportOptions(element, { swapped })` in `js/shared/ui/exportImage.js`, used by all five: only the element, what's around
+it and the styles are copied, without other sites' pictures. `swapped` (Trade, Recap) skips the element's old content too.
+Export Team reads Include Draft Recap from the live page, since the copy no longer holds it.
+
+**Measured** with his Dec 22 backup (19 leagues) and photos answering in 120 ms, before and after; a phone here is Chromium at
+390 px with the processor slowed 4 times:
+
+| | computer | phone |
+|---|---|---|
+| Lineup | 7.1 s, 0.6 s | 32 s, 2.8 s |
+| Trade | 7.4 s, 0.2 s | 34 s, 0.6 s |
+| Recap | 5.2 s, 0.2 s | 26 s, 0.7 s |
+| Team | 3.7 s, 0.3 s | 18 s, 1.0 s |
+
+Three images are identical to main's; Export Lineup's differ only at the FLEX badges' borders, by a fraction of a pixel.
+
+**Tests.** `tests/export-hangs.spec.mjs`: photos that never answer, a second tap, the button afterwards. All four fail on main.
+
+**Left over.** Not tried on a real phone. Safari's engine runs the spec once there's a pull request.
