@@ -9,7 +9,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { getPlayerSeason } from '../../shared/api/sleeperStats.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { cardFoldHTML, cardHeadingHTML, cardTilesHTML, updateCard } from '../../shared/ui/playerCard.js';
-import { seasonAverage, seasonBarsHTML, seasonGamesHTML, seasonLog, seasonTiles } from '../../shared/ui/seasonStats.js';
+import { seasonAverage, seasonBarsHTML, seasonGamesHTML, seasonLog, seasonTiles, withTeamTargets } from '../../shared/ui/seasonStats.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
 import { leaguePoints, presetKey } from '../scoring.js';
@@ -191,19 +191,37 @@ export function statPart(p, { league = getActiveLeague(), matchup = '' } = {}) {
     const through = finishedWeeks();
     const loadsSeason = hasGames && through >= 1;
     const gamesHTML = () => (!loadsSeason ? '' : seasonHTML != null ? seasonHTML : `${cardHeadingHTML('Last games')}<p class="mls-statsheet-none mls-statsheet-note">Loading…</p>`);
-    const loadSeason = async () => {
-        const got = await getPlayerSeason(p.id, season, { through });
-        if (!got) seasonHTML = `${cardHeadingHTML('Last games')}<p class="mls-statsheet-none mls-statsheet-note">His games didn't load.</p>`;
-        else {
-            const log = seasonLog(got.weeks, { through, season, team: p.team, score: (row) => leaguePoints(row, league || HALF_PPR) });
-            const played = log.filter(w => w.kind === 'played').length;
-            const bars = seasonBarsHTML(log, { count: BAR_WEEKS, average: seasonAverage(log) });
-            const place = seasonRank(got.total, p.pos, presetKey(league || HALF_PPR));
-            seasonHTML = !played ? '' : (bars && cardHeadingHTML('Last games', "Points in this league's scoring") + bars)
-                + cardHeadingHTML('Season', `${played} game${played === 1 ? '' : 's'}${place}`) + cardTilesHTML(seasonTiles(log, p.pos))
-                + cardFoldHTML('allgames', 'All games', `${played} played`, seasonGamesHTML(log, (row) => parts(formatStatLine(row, p.pos)).filter(Boolean)));
-        }
+    const drawSeason = (got, log) => {
+        const played = log.filter(w => w.kind === 'played').length;
+        const bars = seasonBarsHTML(log, { count: BAR_WEEKS, average: seasonAverage(log) });
+        const place = seasonRank(got.total, p.pos, presetKey(league || HALF_PPR));
+        const open = !!root()?.querySelector('[data-fold="allgames"][open]');
+        seasonHTML = !played ? '' : (bars && cardHeadingHTML('Last games', "Points in this league's scoring") + bars)
+            + cardHeadingHTML('Season', `${played} game${played === 1 ? '' : 's'}${place}`) + cardTilesHTML(seasonTiles(log, p.pos))
+            + cardFoldHTML('allgames', 'All games', `${played} played`, seasonGamesHTML(log, (row) => parts(formatStatLine(row, p.pos)).filter(Boolean)), open);
         updateCard(root(), 'games', seasonHTML);
+    };
+    // His team's targets, for his share of them: { CIN: weeks } for each team he played for. One that doesn't load is left out.
+    const teamSeason = (team) => getPlayerSeason(`TEAM_${team}`, season, { through, totals: false });
+    const teamTargets = async (log) => {
+        const teams = [...new Set(log.filter(w => w.kind === 'played').map(w => w.game.team))].filter(Boolean);
+        return Object.fromEntries(await Promise.all(teams.map(async t => [t, ((await teamSeason(t)) || {}).weeks || []])));
+    };
+    const loadSeason = async () => {
+        const shares = p.pos === 'RB' || p.pos === 'WR' || p.pos === 'TE';
+        if (shares && p.team && p.team !== 'FA') teamSeason(p.team); // asked beside his own, and shared with teamTargets below
+        const got = await getPlayerSeason(p.id, season, { through });
+        if (!got) {
+            seasonHTML = `${cardHeadingHTML('Last games')}<p class="mls-statsheet-none mls-statsheet-note">His games didn't load.</p>`;
+            updateCard(root(), 'games', seasonHTML);
+            return;
+        }
+        const log = seasonLog(got.weeks, { through, season, team: p.team, score: (row) => leaguePoints(row, league || HALF_PPR) });
+        const wait = shares ? teamTargets(log) : Promise.resolve({});
+        // A slow answer for the team doesn't hold his games up: they show, then again with his share.
+        const soon = await Promise.race([wait, new Promise(r => setTimeout(r, 1000))]);
+        drawSeason(got, soon ? withTeamTargets(log, soon) : log);
+        if (!soon) drawSeason(got, withTeamTargets(log, await wait));
     };
     let card = null; // the card's element, once open
     const root = () => (card && card.isConnected ? card : null);

@@ -13,7 +13,7 @@ import { escapeHtml } from '../shared/html.js';
 import { normalizeName } from '../shared/names.js';
 import { delegate } from '../shared/ui/delegate.js';
 import { INJURY_STATUS, cardHeadHTML, cardHeadingHTML, cardInjuryHTML, cardTilesHTML, injuryWords, openCard, ordinal, updateCard } from '../shared/ui/playerCard.js';
-import { seasonAverage, seasonBarsHTML, seasonLog, seasonTiles } from '../shared/ui/seasonStats.js';
+import { seasonAverage, seasonBarsHTML, seasonLog, seasonTiles, withTeamTargets } from '../shared/ui/seasonStats.js';
 import { closeSheet, isSheetOpen } from '../shared/ui/sheet.js';
 import { adpInfo, lastSeason, pickText, scoringOf } from './cardFacts.js';
 import { headshotHTML } from './headshots.js';
@@ -77,11 +77,12 @@ function draftHTML(p) {
 }
 
 // --- His last season ---
-function seasonHTML(p, got, season, scoring) {
+// teams: { CIN: weeks }, the season of each team he played for (teamSeasons), for his share of its targets.
+function seasonHTML(p, got, season, scoring, teams = {}) {
     const heading = (note = '') => cardHeadingHTML('Last season', [season, note].filter(Boolean).join(' · '));
     const note = (text) => `${heading()}<p class="pcard-season-note">${text}</p>`;
     if (!got) return note("Last season didn't load.");
-    const log = seasonLog(got.weeks, { through: 18, season, team: p.team, score: (row) => row[scoring.key] ?? 0 });
+    const log = withTeamTargets(seasonLog(got.weeks, { through: 18, season, team: p.team, score: (row) => row[scoring.key] ?? 0 }), teams);
     const played = log.filter(w => w.kind === 'played').length;
     if (!played) return isRookie(p) ? '' : note('No games last season.');
     const average = seasonAverage(log);
@@ -93,6 +94,11 @@ function seasonHTML(p, got, season, scoring) {
     const totals = seasonTiles(log, p.posGroup);
     return heading(['K', 'DEF'].includes(p.posGroup) ? '' : scoring.label) + cardTilesHTML(tiles)
         + `<div class="pcard-season-bars">${seasonBarsHTML(log, { count: 18, average })}</div>${totals.length ? cardTilesHTML(totals) : ''}`;
+}
+
+async function teamSeasons(weeks, season) {
+    const teams = [...new Set(weeks.filter(w => w.played).map(w => w.team))].filter(Boolean);
+    return Object.fromEntries(await Promise.all(teams.map(async t => [t, ((await getPlayerSeason(`TEAM_${t}`, season, { totals: false })) || {}).weeks || []])));
 }
 
 let open = null; // the open card: { root, id, opener }
@@ -152,7 +158,12 @@ export function openPlayerCard(el) {
     if (sid) {
         // In memory once anything has used it; on a first visit the rest of his top lines come when it has downloaded.
         getSleeperPlayerMap().then(map => { if (map && map[sid]) updateCard(root, 'head', headHTML(p, map[sid])); }).catch(() => {});
-        getPlayerSeason(sid, season).then(got => updateCard(root, 'season', !got && isRookie(p) ? '' : seasonHTML(p, got, season, scoring)));
+        getPlayerSeason(sid, season).then(async got => {
+            if (!got && isRookie(p)) return;
+            updateCard(root, 'season', seasonHTML(p, got, season, scoring));
+            if (!got || !['RB', 'WR', 'TE'].includes(p.posGroup)) return;
+            updateCard(root, 'season', seasonHTML(p, got, season, scoring, await teamSeasons(got.weeks, season)));
+        });
     }
     closed.then(() => {
         if (open !== mine) return;

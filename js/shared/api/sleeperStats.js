@@ -243,19 +243,20 @@ const playerSeasonRequests = new Map(); // cache key + week -> the request under
  * A player's season: { weeks, total } or null when Sleeper doesn't answer (a warning, no error). weeks: playerSeasonWeeks,
  * only those up to `through`, so a game still being played is never in it. total: his season totals with Sleeper's own
  * position ranks (pos_rank_ppr, pos_rank_half_ppr, pos_rank_std), or null.
- * id: Sleeper's, or a team code for a defense. through: the last finished week; leave it out for a season that's over.
+ * id: Sleeper's, a team code for a defense, or TEAM_CIN for a whole offense (its rec_tgt: the team's targets, for his share).
+ * totals: false skips the season totals (total is null), one request less. through: the last finished week; leave it out for a season that's over.
  * One copy per player and season is kept in IndexedDB, and asked for again once a newer week has finished.
  */
-export function getPlayerSeason(id, season, { through = REGULAR_SEASON_WEEKS } = {}) {
+export function getPlayerSeason(id, season, { through = REGULAR_SEASON_WEEKS, totals = true } = {}) {
     const key = playerSeasonKey(id, season);
     const asked = `${key}|${through}`;
     if (!playerSeasonRequests.has(asked)) {
-        playerSeasonRequests.set(asked, loadPlayerSeason(key, id, season, through).finally(() => playerSeasonRequests.delete(asked)));
+        playerSeasonRequests.set(asked, loadPlayerSeason(key, id, season, through, totals).finally(() => playerSeasonRequests.delete(asked)));
     }
     return playerSeasonRequests.get(asked);
 }
 
-async function loadPlayerSeason(key, id, season, through) {
+async function loadPlayerSeason(key, id, season, through, totals) {
     const shown = (copy) => ({ weeks: copy.weeks.filter(w => w.week <= through), total: copy.total });
     let kept = null;
     try { kept = await getCachedData(key); } catch (e) { /* no IndexedDB (private window): ask Sleeper */ }
@@ -266,7 +267,7 @@ async function loadPlayerSeason(key, id, season, through) {
         return response.json();
     };
     try {
-        const [raw, sum] = await Promise.all([ask('week'), ask('season').catch(() => undefined)]);
+        const [raw, sum] = await Promise.all([ask('week'), totals ? ask('season').catch(() => undefined) : null]);
         if (!raw || typeof raw !== 'object') throw new Error('No season in the answer');
         const copy = { through, at: Date.now(), weeks: playerSeasonWeeks(raw), total: (sum && sum.stats) || null };
         // Without the totals (that request failed) it's shown but not kept, so the next card asks again.

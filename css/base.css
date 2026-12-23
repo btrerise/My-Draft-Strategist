@@ -3146,7 +3146,7 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 .pcard-game { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.5rem 0; border-top: 1px solid var(--border); font-size: 0.9rem; line-height: 1.35; }
 .pcard-game:first-child { border-top: 0; }
 .pcard-game small { display: block; font-size: 0.75rem; color: var(--text-muted); }
-.pcard-game-wk { flex: none; width: 3.6em; }
+.pcard-game-wk { flex: none; width: 4.7em; white-space: nowrap; }
 .pcard-game-wk b { font-weight: 500; }
 .pcard-game-line { flex: 1; min-width: 0; }
 .pcard-game-part { display: block; }
