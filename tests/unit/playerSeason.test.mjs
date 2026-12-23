@@ -19,8 +19,8 @@ beforeEach(() => {
     realWarn ??= console.warn; console.warn = () => {};
     globalThis.fetch = async (url) => {
         asked.push(String(url));
-        if (fail(String(url))) return { ok: false, status: 503 };
-        return { ok: true, json: async () => (String(url).includes('grouping=season') ? { stats: { pos_rank_ppr: 3 } } : RAW) };
+        if (fail(String(url))) return new Response('', { status: 503 });
+        return Response.json(String(url).includes('grouping=season') ? { stats: { pos_rank_ppr: 3 } } : RAW);
     };
 });
 
