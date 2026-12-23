@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BYE_WEEKS } from '../../js/shared/data/byes.js';
-import { seasonAverage, seasonBarsHTML, seasonGamesHTML, seasonLog, seasonTiles } from '../../js/shared/ui/seasonStats.js';
+import { seasonAverage, seasonBarsHTML, seasonGamesHTML, seasonLog, seasonTiles, withTeamTargets } from '../../js/shared/ui/seasonStats.js';
 import { leaguePoints } from '../../js/mls/scoring.js';
 
 const game = (week, stats, over = {}) => ({ week, opponent: 'TB', away: false, team: 'CIN', date: '', played: true, stats, ...over });
@@ -65,4 +65,24 @@ test('all games: newest first, with a week he missed named and names escaped', (
     const html = seasonGamesHTML(log, () => ['5 rec', '<b>']);
     assert.ok(html.indexOf('Wk 2') < html.indexOf('Wk 1'));
     assert.match(html, /@ TB.*Did not play.*vs TB.*5 rec.*&lt;b&gt;.*50% of snaps.*10\.3|10\.2/s);
+});
+
+test('his share of the targets: the games he played, each against his team that week', () => {
+    const weeks = [game(1, { rec_tgt: 10 }), game(2, {}, { played: false }), game(3, { rec_tgt: 5 }, { team: 'BUF' })];
+    const team = (n, week) => ({ week, stats: { rec_tgt: n } });
+    const log = withTeamTargets(seasonLog(weeks, { through: 3, season: 2026, score: () => 1 }), { CIN: [team(40, 1), team(40, 2), team(40, 3)], BUF: [team(20, 3)] });
+    assert.deepEqual(seasonTiles(log, 'WR')[0], { label: 'Targets', value: '15', note: '25% share' });
+    const html = seasonGamesHTML(log, () => ['x']);
+    assert.match(html, /Wk 3.*25% of targets.*Wk 1.*25% of targets/s);
+    // The team's didn't load: no share, no "NaN%".
+    const bare = withTeamTargets(seasonLog(weeks, { through: 3, season: 2026, score: () => 1 }), {});
+    assert.deepEqual(seasonTiles(bare, 'WR')[0], { label: 'Targets', value: '15' });
+    assert.doesNotMatch(seasonGamesHTML(bare, () => ['x']), /% of targets|NaN/);
+});
+
+test('all games: missed games in a row are one line, a bye breaks it', () => {
+    const out = (w) => game(w, {}, { played: false });
+    const log = seasonLog([game(1, { pts: 1 }), ...[2, 3, 4, 5, 7, 8].map(out), game(9, { pts: 2 }), out(10)], { through: 10, season: 2026, score });
+    assert.equal(bye, 6);
+    assert.deepEqual([...seasonGamesHTML(log, () => ['x']).matchAll(/<b>Wk ([^<]*)<\/b>/g)].map(m => m[1]), ['10', '9', '7–8', '6', '2–5', '1']);
 });

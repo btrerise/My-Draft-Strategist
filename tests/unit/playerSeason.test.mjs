@@ -58,6 +58,9 @@ test('the week being played is never in it, and two cards at once share one requ
 });
 
 test('a failure gives null; without the totals the weeks still show', async () => {
+    asked = [];
+    assert.equal((await getPlayerSeason('TEAM_CIN', '2026', { totals: false })).total, null);
+    assert.equal(asked.length, 1);
     fail = () => true;
     assert.equal(await getPlayerSeason('1', '2026'), null);
     fail = (url) => url.includes('grouping=season');

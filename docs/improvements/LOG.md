@@ -3613,6 +3613,7 @@ game in All games still has his snap share.
 **Tests.** `tests/player-season.spec.mjs`, `tests/unit/playerSeason.test.mjs`, `tests/unit/seasonStats.test.mjs`; the stat sheet's
 specs moved to the new parts. `playerSeasonFixture` (helpers) answers the endpoint from the weekly fixtures.
 
-**Left over: Target %** (Benton: "maybe eventually"). Sleeper has it: the same endpoint answers for `TEAM_CIN`, with the team's
-`rec_tgt` each week (week 15: 40, and Chase's 16 = 40%). It takes one more small request per card, kept per team and season, and
-for a traded player each week's own team.
+**After the user pass** Benton took Target % (his share of the team's targets in the games he played: under Targets for RB, WR and
+TE, and on each game). Sleeper answers the same endpoint for a whole offense (`TEAM_CIN`, `rec_tgt` by week), so it's one more
+small request per team and season, kept the same way; a traded player's games each count against that week's team
+(`withTeamTargets`). Missed games in a row fold into one line (he had no strong view).

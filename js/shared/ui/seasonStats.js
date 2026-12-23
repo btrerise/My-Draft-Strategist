@@ -58,33 +58,57 @@ const snapShare = (games) => {
     const with_ = games.filter(g => g.stats.tm_off_snp > 0);
     return with_.length ? Math.round(sum(with_, 'off_snp') / sum(with_, 'tm_off_snp') * 100) : null;
 };
+/**
+ * The log with each game's team targets, for his share of them: { ...game, teamTargets }. teams: { CIN: weeks }, the
+ * offenses' own seasons (getPlayerSeason of TEAM_CIN); a traded player's games each count against the team he was on.
+ */
+export function withTeamTargets(log, teams) {
+    return log.map(w => {
+        const team = w.kind === 'played' && (teams[w.game.team] || []).find(t => t.week === w.week);
+        return team && team.stats.rec_tgt > 0 ? { ...w, game: { ...w.game, teamTargets: team.stats.rec_tgt } } : w;
+    });
+}
+// His share of the team's targets in the games he played, or null when they aren't known.
+const targetShare = (games) => {
+    const known = games.filter(g => g.teamTargets > 0);
+    return known.length ? Math.round(sum(known, 'rec_tgt') / known.reduce((t, g) => t + g.teamTargets, 0) * 100) : null;
+};
+const targets = (g) => { const s = targetShare(g); return ['Targets', sum(g, 'rec_tgt'), s == null ? '' : `${s}% share`]; };
 const whole = (v) => Math.round(v).toLocaleString('en-US');
 const TILES = {
     QB: (g) => [['Pass yds', whole(sum(g, 'pass_yd'))], ['Pass TDs', sum(g, 'pass_td')], ['INT', sum(g, 'pass_int')], ['Rush yds', whole(sum(g, 'rush_yd'))], ['Rush TDs', sum(g, 'rush_td')]],
-    RB: (g) => [['Carries', sum(g, 'rush_att')], ['Targets', sum(g, 'rec_tgt')], ['Catches', sum(g, 'rec')], ['Yards', whole(sum(g, 'rush_yd', 'rec_yd'))], ['TDs', sum(g, 'rush_td', 'rec_td')]],
-    WR: (g) => [['Targets', sum(g, 'rec_tgt')], ['Catches', sum(g, 'rec')], ['Yards', whole(sum(g, 'rush_yd', 'rec_yd'))], ['TDs', sum(g, 'rush_td', 'rec_td')], ['Snaps', snap(g)]],
+    RB: (g) => [['Carries', sum(g, 'rush_att')], targets(g), ['Catches', sum(g, 'rec')], ['Yards', whole(sum(g, 'rush_yd', 'rec_yd'))], ['TDs', sum(g, 'rush_td', 'rec_td')]],
+    WR: (g) => [targets(g), ['Catches', sum(g, 'rec')], ['Yards', whole(sum(g, 'rush_yd', 'rec_yd'))], ['TDs', sum(g, 'rush_td', 'rec_td')], ['Snaps', snap(g)]],
     K: (g) => [['Field goals', `${sum(g, 'fgm')}/${sum(g, 'fga')}`], ['From 50+', sum(g, 'fgm_50p')], ['Longest', Math.max(0, ...g.map(x => x.stats.fgm_lng || 0))], ['Extra pts', `${sum(g, 'xpm')}/${sum(g, 'xpa')}`]],
     DEF: (g) => [['Sacks', sum(g, 'sack')], ['INT', sum(g, 'int')], ['Fum rec', sum(g, 'fum_rec')], ['TDs', sum(g, 'def_td', 'def_st_td')], ['Allowed', (sum(g, 'pts_allow') / g.length).toFixed(1)]],
 };
 TILES.TE = TILES.WR;
 const snap = (g) => { const s = snapShare(g); return s == null ? '–' : `${s}%`; };
 
-/** His season totals by position, for cardTilesHTML: [{ label, value }]; [] before his first game or for another position. */
+/** His season totals by position, for cardTilesHTML: [{ label, value, note? }]; [] before his first game or for another position. */
 export function seasonTiles(log, pos) {
     const games = log.filter(w => w.kind === 'played').map(w => w.game);
-    return games.length && Object.hasOwn(TILES, pos) ? TILES[pos](games).map(([label, value]) => ({ label, value: String(value) })) : [];
+    return games.length && Object.hasOwn(TILES, pos) ? TILES[pos](games).map(([label, value, note]) => ({ label, value: String(value), ...(note ? { note } : {}) })) : [];
 }
 
-/** Every week, newest first: opponent, his line (lineOf(stats): text parts), snaps and points. */
+/** Every week, newest first: opponent, his line (lineOf(stats): text parts), snaps, targets and points. Missed games in a row are one line. */
 export function seasonGamesHTML(log, lineOf) {
-    const row = (w) => {
-        const g = w.game;
-        const opp = g ? `${g.away ? '@' : 'vs'} ${g.opponent}` : '';
-        const share = w.kind === 'played' ? snapShare([g]) : null;
-        const parts = w.kind === 'played' ? lineOf(g.stats) : [];
-        const text = w.kind === 'bye' ? 'Bye' : w.kind === 'out' ? 'Did not play' : w.kind === 'none' ? 'No game' : parts.length ? '' : 'No stats';
-        const line = parts.map(p => `<span class="pcard-game-part">${escapeHtml(p)}</span>`).join(' ') || `<span class="pcard-game-none">${text}</span>`;
-        return `<li class="pcard-game"><span class="pcard-game-wk"><b>Wk ${w.week}</b>${opp ? `<small>${escapeHtml(opp)}</small>` : ''}</span><span class="pcard-game-line">${line}${share == null ? '' : `<small>${share}% of snaps</small>`}</span>${w.points == null ? '' : `<span class="pcard-game-pts">${w.points.toFixed(1)}</span>`}</li>`;
-    };
-    return `<ul class="pcard-games">${[...log].reverse().map(row).join('')}</ul>`;
+    const item = (weeks, opp, body, points = null) => `<li class="pcard-game"><span class="pcard-game-wk"><b>Wk ${weeks}</b>${opp ? `<small>${escapeHtml(opp)}</small>` : ''}</span><span class="pcard-game-line">${body}</span>${points == null ? '' : `<span class="pcard-game-pts">${points.toFixed(1)}</span>`}</li>`;
+    const none = (text) => `<span class="pcard-game-none">${text}</span>`;
+    const oppOf = (g) => `${g.away ? '@' : 'vs'} ${g.opponent}`;
+    const rows = [];
+    for (let i = log.length - 1; i >= 0; i--) {
+        const w = log[i], g = w.game;
+        if (w.kind === 'out') {
+            const last = i;
+            while (i > 0 && log[i - 1].kind === 'out') i--;
+            rows.push(i === last ? item(w.week, oppOf(g), none('Did not play')) : item(`${log[i].week}–${w.week}`, '', none('Did not play')));
+        } else if (w.kind !== 'played') rows.push(item(w.week, '', none(w.kind === 'bye' ? 'Bye' : 'No game')));
+        else {
+            const parts = lineOf(g.stats), snaps = snapShare([g]), share = targetShare([g]);
+            const note = [snaps == null ? '' : `${snaps}% of snaps`, share == null ? '' : `${share}% of targets`].filter(Boolean).join(' · ');
+            rows.push(item(w.week, oppOf(g), (parts.map(t => `<span class="pcard-game-part">${escapeHtml(t)}</span>`).join(' ') || none('No stats')) + (note ? `<small>${note}</small>` : ''), w.points));
+        }
+    }
+    return `<ul class="pcard-games">${rows.join('')}</ul>`;
 }

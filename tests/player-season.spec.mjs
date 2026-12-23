@@ -16,6 +16,8 @@ async function setUp(page) {
     const asked = [], weeks = { ...WEEKS };
     await page.route(/sleeper\.com\/stats\/nfl\/player\//, route => {
         const url = new URL(route.request().url());
+        // His team threw 28 a game.
+        if (url.pathname.endsWith('/TEAM_CIN')) return route.fulfill({ json: playerSeasonFixture('TEAM_CIN', '2026', 'week', Object.fromEntries(Object.keys(WEEKS).map(w => [w, { rec_tgt: 28 }]))) });
         asked.push(url.searchParams.get('grouping'));
         return route.fulfill({ json: playerSeasonFixture(CHASE, '2026', url.searchParams.get('grouping'), weeks) });
     });
@@ -42,14 +44,14 @@ test('bars for the last eight finished weeks, totals and rank, and every game in
     await expect(games(page).locator('.pcard-bar')).toHaveCount(6); // week 6 his bye, week 9 sat out
     await expect(games(page).locator('.pcard-bar-none')).toHaveText(['BYE', 'DNP']);
     await expect(games(page)).toContainText(/9 games · WR\d in (half )?PPR|9 games · WR\d in standard/);
-    await expect(games(page).locator('.pcard-tile')).toHaveText(['78Targets', '51Catches', '360Yards', '0TDs', '75%Snaps']);
+    await expect(games(page).locator('.pcard-tile')).toHaveText(['78Targets31% share', '51Catches', '360Yards', '0TDs', '75%Snaps']);
 
     const fold = games(page).locator('[data-fold="allgames"]');
     await expect(fold.locator('.pcard-game').first()).toBeHidden();
     await fold.locator('summary').click();
     // Newest first; this week (12), still being played, isn't there.
     await expect(fold.locator('.pcard-game')).toHaveCount(11);
-    await expect(fold.locator('.pcard-game').first()).toContainText(/Wk 11.*vs NYJ.*11 rec, 40 yds \(14 tgt\).*75% of snaps/s);
+    await expect(fold.locator('.pcard-game').first()).toContainText(/Wk 11.*vs NYJ.*11 rec, 40 yds \(14 tgt\).*75% of snaps · 50% of targets/s);
     await expect(fold.locator('.pcard-game').nth(2)).toContainText('Did not play');
     await expect(fold.locator('.pcard-game').nth(5)).toContainText('Bye');
     // The points are the league's scoring of that week.
