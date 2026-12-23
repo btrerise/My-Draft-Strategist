@@ -15,7 +15,8 @@ import { getByeWeek } from '../../shared/data/byes.js';
 import { openSheet } from '../../shared/ui/sheet.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
-import { getLeagueScoringKey, getLineupProjection, hasKickedOff } from '../lineup/gameInfo.js';
+import { leaguePoints } from '../scoring.js';
+import { getLineupProjection, hasKickedOff } from '../lineup/gameInfo.js';
 import { LOOKBACK_WEEKS, earlierGames } from './statLine.js';
 import { REFRESH_ICON, autoSubOffer, hasStatSheet, lineupStatLine, refreshThisWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
 import { setAutoSub } from './autoSubs.js';
@@ -53,15 +54,15 @@ function pastMatchupsOf(leagueId, week) {
     return pastMatchups.get(k);
 }
 
-// His points this week on this league's scoring: the league's own when this week's matchup is loaded, else Sleeper's total
-// for its format from the stats; null without either.
+// His points this week on this league's scoring: the league's own when this week's matchup is loaded, else worked
+// out from the stats; null without either.
+const HALF_PPR = { pprVal: 0.5 }; // with no league open
 function pointsNow(p, league, week) {
-    const key = league ? getLeagueScoringKey(league) : 'pts_half_ppr';
     const actual = league && State.lineupActualPoints[league.leagueId];
     const own = actual && actual.week === week && actual.points ? actual.points[p.id] : undefined;
     if (typeof own === 'number') return own;
     const mine = (weekStatsFor(week) || {})[p.id];
-    return mine && typeof mine[key] === 'number' ? mine[key] : null;
+    return leaguePoints(mine, league || HALF_PPR);
 }
 
 // --- Auto-sub (improvements F32) ---
@@ -139,7 +140,6 @@ const redrawAutoSub = (body, p) => { const el = body && body.querySelector('[dat
 export function statPart(p, { before = '', after = '' } = {}) {
     const week = State.currentNflWeek, season = State.currentNflSeason;
     const league = getActiveLeague();
-    const key = league ? getLeagueScoringKey(league) : 'pts_half_ppr';
     const listId = `mlsStatGames-${p.id}`;
     let earlier = null; // the earlier games once loaded (null until then), kept across a Refresh's redraw
     let missed = false; // an earlier week didn't load
@@ -223,7 +223,7 @@ export function statPart(p, { before = '', after = '' } = {}) {
         loadEarlier();
         return wireAutoSub(sheetBody, p);
     };
-    const loadEarlier = () => earlierGames(p, { season, week, key, pointsFor, load, byeWeek: getByeWeek(p.team, season), isOpen: () => !!live() })
+    const loadEarlier = () => earlierGames(p, { season, week, score: (row) => leaguePoints(row, league || HALF_PPR), pointsFor, load, byeWeek: getByeWeek(p.team, season), isOpen: () => !!live() })
         .catch(() => { missed = true; return []; })
         .then(games => {
             if (!live()) return;

@@ -14,13 +14,14 @@ import { loadRosterTab } from './roster.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { setToastsSuppressed, showToast, toastsAreSuppressed } from '../../shared/ui/toast.js';
 import { lineupFromAnotherWeek, optimizeLineup } from './lineup.js';
-import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, projectionsMissing, sleeperChangesHTML } from '../lineup/gameInfo.js';
+import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, refreshLineupStats, projectionsMissing, sleeperChangesHTML } from '../lineup/gameInfo.js';
 import { crunchDismissHTML, crunchFoldHTML } from '../lineup/byeCrunch.js';
 import { findChips, leagueNeedKeys, leagueNeeds, lineupIssueItems, needKindsText, needsLineupButton, needsYou } from '../lineup/issues.js';
 import { updateWaiverScanSetting } from '../scout/waivers.js';
 import { setTopAvailableWeek } from '../scout/topAvailable.js';
 import { setLineupWeek } from '../week/pastLineup.js';
 import { isManualLeague, refreshManualInjuries } from '../leagues/manualInjuries.js';
+import { matchManualPlayers, needsSleeperMatch } from '../leagues/manualMatch.js';
 import { INFO_ICON, WARNING_ICON } from '../badges.js';
 import { showTab, updateDrawerActiveState } from '../nav.js';
 import { lastSyncedSummary } from '../leagues/lastSynced.js';
@@ -458,6 +459,22 @@ export function reoptimizeKickedOffLeagues() {
     }
 }
 
+// Manual players not yet matched to Sleeper (improvements S49): looked up by name once, so their projections show, then
+// those leagues' lineups are redone with them (locks kept), as for a lineup made before projections loaded. At start-up
+// (init.js), after a player is added and after a Draft Strategist hand-off. Quiet if Sleeper's players don't load: the
+// next visit or Sync All tries again.
+export async function matchNewManualPlayers() {
+    if (!State.leagues.some(needsSleeperMatch)) return;
+    let playerMap;
+    try { playerMap = await getSleeperPlayerMap(); } catch (e) { console.warn("Manual players weren't matched to Sleeper.", e); return; }
+    const changed = matchManualPlayers(State.leagues, playerMap);
+    localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+    if (!changed.length) return;
+    changed.forEach(l => { if (State.manualStartersMap[l.leagueId]) State.projectionlessLineups.add(l.leagueId); });
+    if (await ensureLineupProjections()) reoptimizeProjectionlessLeagues();
+    if (changed.some(l => l.leagueId === State.activeLeagueId)) refreshLineupStats();
+}
+
 // Leagues whose lineup was optimized before this week's projections loaded (State.projectionlessLineups), other than the
 // active one, re-optimized once they're here (S12 round 5; refreshLineupStats calls this when it loads them). Before,
 // only the active league was redone, so the Dashboard's to-dos and Sleeper changes for the rest stayed on position
@@ -605,6 +622,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // Manual and hand-off leagues: today's injury statuses by name, then a fresh lineup (locks kept),
                 // the way Optimize All builds one, so an Out player there is benched where someone can replace
                 // him and the "lineups need you" boxes name the rest. Their lineups are written below.
+                matchManualPlayers(State.leagues, playerMap); // a name Sleeper has learned since, or a new team (S49)
                 const manualChecked = refreshManualInjuries(manualLeagues, playerMap);
                 manualChecked.forEach(l => {
                     State.activeLeagueId = l.leagueId;

@@ -35,24 +35,24 @@ function simulate(team1, team2) {
     });
 }
 
-// One history request per scoring format: the week files are shared (and cached in IndexedDB), and each league's
-// scoring picks a different points field out of them. Map scoringKey -> { id: [scores] } (null when it failed).
+// One history request per set of scoring rules: the week files are shared (and cached in IndexedDB), and each league's
+// scorer (../scoring.js) reads its own points out of them. Map score -> { id: [scores] } (null when it failed).
 async function historiesFor(matchups, season, week) {
     const histories = new Map();
-    for (const key of new Set(matchups.map(m => m.scoringKey))) {
-        const ids = [...new Set(matchups.filter(m => m.scoringKey === key).flatMap(m => [...m.mine, ...m.theirs]).map(p => p.id))];
+    for (const score of new Set(matchups.map(m => m.score))) {
+        const ids = [...new Set(matchups.filter(m => m.score === score).flatMap(m => [...m.mine, ...m.theirs]).map(p => p.id))];
         try {
-            const { blended } = await getPlayerWeeklyScoreHistory(ids, season, week, key, { minGamesBeforeSupplementing: MIN_RELIABLE_GAMES });
-            histories.set(key, blended || {});
+            const { blended } = await getPlayerWeeklyScoreHistory(ids, season, week, score, { minGamesBeforeSupplementing: MIN_RELIABLE_GAMES });
+            histories.set(score, blended || {});
         } catch (e) {
-            histories.set(key, null);
+            histories.set(score, null);
         }
     }
     return histories;
 }
 
 /**
- * matchups: [{ key, scoringKey, mine: [player], theirs: [player] }], where a player is
+ * matchups: [{ key, score, mine: [player], theirs: [player] }], where a player is
  *   { id, pos, team, actual: number | null (set once his game has kicked off), shareLeft: 0-1 (of his game still to
  *   play, while it's under way), projected: number | null, excluded }.
  * Returns Map key -> your win chance in percent (one decimal), for each matchup the worker answered.
@@ -64,7 +64,7 @@ export async function matchupWinChances(matchups, { season, week }) {
 
     const histories = await historiesFor(matchups, season, week);
     for (const m of matchups) {
-        const history = histories.get(m.scoringKey);
+        const history = histories.get(m.score);
         if (!history) continue;
         const profiles = (players) => players.reduce((arr, p) => {
             const scores = history[p.id] || [];
@@ -104,7 +104,7 @@ export async function remainingProfiles(matchups, { season, week }) {
         return { id: p.id, pos: p.pos, team: p.team, mean: isFinite(mean) ? Math.max(mean, 0) : 0, sd: isFinite(sd) ? Math.max(sd, 0) : 0 };
     };
     for (const m of matchups) {
-        const history = histories.get(m.scoringKey) || null;
+        const history = histories.get(m.score) || null;
         out.set(m.key, { mine: m.mine.map(p => rest(p, history)), theirs: m.theirs.map(p => rest(p, history)) });
     }
     return out;

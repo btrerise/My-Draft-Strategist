@@ -11,7 +11,8 @@ import { getByeWeek } from '../../shared/data/byes.js';
 import { getShortInjuryStatus, isExcludedFromSimulation, SIM_EXCLUDE_STATUSES, getActiveLeague, isConnectionError } from '../helpers.js';
 import { getCleanNameToIdIndex } from '../players.js';
 import { LINEUP_STATS_TTL_MS, fantasyPosition } from '../constants.js';
-import { gameShareLeftFor, getLeagueScoringKey, hasKickedOff, finalTeamsNow, isDontStart, lastGameOverFromMs } from '../lineup/gameInfo.js';
+import { leagueScorer } from '../scoring.js';
+import { gameShareLeftFor, hasKickedOff, finalTeamsNow, isDontStart, lastGameOverFromMs } from '../lineup/gameInfo.js';
 import { getWaiverInsights } from '../scout/waiverInsights.js';
 import { ensureLineupForThisWeek, slotAcceptsPos } from '../render/lineup.js';
 import { normalizeName } from '../../shared/names.js';
@@ -182,9 +183,9 @@ export const runMatchupSim = async function() {
             : [];
         const benchIds = benchPool.map(p => p.id).filter(id => id && id !== '0');
 
-        const scoringKey = getLeagueScoringKey(league);
+        const score = leagueScorer(league); // the league's own scoring (S49)
         const { blended: history, currentSeasonOnly } = await getPlayerWeeklyScoreHistory(
-            [...myStarters, ...oppStarters, ...benchIds], season, currentWeek, scoringKey,
+            [...myStarters, ...oppStarters, ...benchIds], season, currentWeek, score,
             { minGamesBeforeSupplementing: MIN_RELIABLE_GAMES }
         );
 
@@ -200,9 +201,7 @@ export const runMatchupSim = async function() {
         // back to their historical average, exactly as before.
         const projections = await projectionsNow(season, currentWeek);
         const getProjectedMean = (id) => {
-            const proj = projections && projections[id];
-            const val = proj ? proj[scoringKey] : undefined;
-            return typeof val === 'number' ? val : null;
+            return score(projections && projections[id]);
         };
 
         const toPlayerObj = (id, matchupEntry) => {
@@ -373,7 +372,7 @@ export const runMatchupSim = async function() {
         }
 
         // Waiver Insights: the same comparison against available free agents (scout/waiverInsights.js).
-        const { waiverInsights, waiverInsightsStatus } = await getWaiverInsights({ team1Players, lockedStarterIds, rosterMap, playerMap, season, currentWeek, scoringKey, getProjectedMean, compareAgainstWeakestStarter });
+        const { waiverInsights, waiverInsightsStatus } = await getWaiverInsights({ team1Players, lockedStarterIds, rosterMap, playerMap, season, currentWeek, score, getProjectedMean, compareAgainstWeakestStarter });
 
         runMatchupSimulation(team1Players, team2Players, { lineupDiffersFromSleeper, scoreChecks, benchInsights, waiverInsights, waiverInsightsStatus, currentWeek });
     } catch (err) {

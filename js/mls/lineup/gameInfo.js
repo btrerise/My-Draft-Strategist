@@ -11,6 +11,8 @@ import { showToast } from '../../shared/ui/toast.js';
 import { turnChevronAcrossRedraw } from '../../shared/ui/chevron.js';
 import { LINEUP_STATS_TTL_MS } from '../constants.js';
 import { shareLeftOf } from '../sim/stats.js';
+import { leaguePoints } from '../scoring.js';
+import { sleeperIdOf } from '../leagues/manualMatch.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -194,13 +196,6 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return kickoffs.length ? Math.max(...kickoffs) + MIN_GAME_MS : NaN;
     }
 
-    // Sleeper's projection key for a league's scoring format. Only reception scoring is
-    // distinguished (matching how league.pprVal is derived at sync time) -- bonus/premium
-    // scoring such as TE premium isn't reflected in Sleeper's precomputed pts_* fields.
-    export function getLeagueScoringKey(league) {
-        return league.pprVal === 1 ? 'pts_ppr' : (league.pprVal === 0.5 ? 'pts_half_ppr' : 'pts_std');
-    }
-
     // True once Sleeper's weekly projections (State.lineupProjections, loaded by
     // refreshLineupStats) are in hand for the current NFL week.
     export function lineupProjectionsLoaded() {
@@ -247,13 +242,12 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return promise;
     }
 
-    // Sleeper's projected points for this player this week in the league's scoring format, or
-    // null if projections aren't loaded yet or Sleeper doesn't project this player.
+    // Sleeper's projected points for this player this week in the league's own scoring (../scoring.js, S49), or
+    // null if projections aren't loaded yet or Sleeper doesn't project this player. A manual league's player is looked
+    // up by the Sleeper id his name was matched to (leagues/manualMatch.js).
     export function getLineupProjection(playerId, league) {
         if (!lineupProjectionsLoaded() || !league) return null;
-        const row = State.lineupProjections.data[playerId];
-        const val = row ? row[getLeagueScoringKey(league)] : undefined;
-        return typeof val === 'number' ? val : null;
+        return leaguePoints(State.lineupProjections.data[sleeperIdOf(playerId, league)], league);
     }
 
     // "@ PHI" / "vs KC" for a player's team this week, or "" when there's no game data for them
@@ -293,8 +287,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         const proj = State.lineupProjections;
         const projLoaded = proj.week === week && !!proj.data;
         const league = getActiveLeague();
-        const projRaw = projLoaded && league && proj.data[p.id] ? proj.data[p.id][getLeagueScoringKey(league)] : undefined;
-        const projVal = typeof projRaw === 'number' ? projRaw : null;
+        const projVal = projLoaded && league ? leaguePoints(proj.data[sleeperIdOf(p.id, league)], league) : null;
 
         // Only trust the cached points for a team whose game was already final when they were
         // fetched (finalTeams) -- otherwise a game that finished afterwards would show a partial

@@ -9,6 +9,7 @@ import { askAboutRenewals } from './renewalPrompt.js';
 import { pickOwnership } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
 import { isGuillotine, playsMedian, seasonRecord, sleeperTeamName, teamNamesFrom } from '../week/scoreboard.js';
+import { PASS_TD_CHOICES, REC_CHOICES, TEP_CHOICES, manualScoring, manualScoringFields } from '../scoring.js';
 import { compactScoring } from '../week/optimalLines.js';
 import { sleeperDraftYears, nextDraftYears } from '../trade/makeFair.js';
 import { clearSimResults } from '../sim/ui.js';
@@ -412,8 +413,8 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
     // league you're looking at without re-picking four dropdowns every time you switch. Runs on
     // every active-league change and after a sync (both go through loadActiveLeagueData), so
     // it's a default, not a lock: changing a dropdown still works and holds until the next
-    // switch. Only what the league actually knows is set -- a manual league has no scoring or
-    // league type from Sleeper, so those keep whatever was last chosen. Source is a
+    // switch. Only what the league actually knows is set -- a manual league whose type was
+    // never chosen keeps whatever type was last picked. Source is a
     // preference, not a league setting, and is left alone (only FantasyCalc since refactor 7A).
     function applyLeagueDefaultsToMarketSettings(league) {
         if (!league) return;
@@ -448,6 +449,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         if (titleEl) titleEl.innerText = `(${league.name})`;
         renderLeagueType(league);
         renderLeagueStyle(league);
+        renderManualScoring(league);
         renderManualResults(league);
         setVal('sleeperUsername', league.username !== "Manual" ? league.username : "");
         renderManualAddLog(); // show only this league's session adds
@@ -537,6 +539,35 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         if (!isManualLeague(league) || !['redraft', 'keeper', 'dynasty'].includes(value)) return;
         changeLeagueKind(league, { leagueType: value === 'redraft' ? undefined : value },
             `is now a ${value} league.`);
+    };
+
+    // Scoring (improvements S49): manual and hand-off leagues only, three drop-downs. A Sleeper league's comes at sync.
+    function renderManualScoring(league) {
+        const wrap = document.getElementById('manualScoringWrap');
+        if (!wrap) return;
+        wrap.hidden = !isManualLeague(league);
+        if (wrap.hidden) return;
+        const now = manualScoring(league);
+        [['manualRec', now.rec], ['manualTep', now.tep], ['manualPassTd', now.passTd]].forEach(([id, v]) => {
+            const sel = document.getElementById(id);
+            if (sel) sel.value = String(v);
+        });
+    }
+
+    // Applied on pick, like League type: every projection in the league is worked out again, so its lineup is too
+    // (locks kept), and the market values follow the format.
+    export const setManualScoring = function() {
+        const league = getActiveLeague();
+        if (!isManualLeague(league)) return;
+        const read = (id, allowed, or) => { const v = Number(document.getElementById(id)?.value); return allowed.includes(v) ? v : or; };
+        const now = manualScoring(league);
+        const next = { rec: read('manualRec', REC_CHOICES, now.rec), tep: read('manualTep', TEP_CHOICES, now.tep), passTd: read('manualPassTd', PASS_TD_CHOICES, now.passTd) };
+        Object.assign(league, manualScoringFields(next));
+        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        applyLeagueDefaultsToMarketSettings(league);
+        optimizeLineup(true);
+        const name = { 0: 'Standard', 0.5: 'Half PPR', 1: 'PPR' }[next.rec];
+        showToast(`${league.name || 'This league'} now scores ${name}${next.tep ? `, +${next.tep} per TE catch` : ''}, ${next.passTd}-point passing TDs.`);
     };
 
     export const setLeagueStyle = function(value) {
@@ -857,12 +888,11 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 startersAt, // when Sleeper sent that lineup: the auto-sub list takes it or a newer matchup's (F48)
                 // Needed by the Matchup Simulator: rosterId identifies "us" within this
                 // league's matchups endpoint response, and pprVal (already computed above for
-                // the format badge) says which of Sleeper's pts_ppr/pts_half_ppr/pts_std
-                // fields is the right one to read out of historical weekly stats.
+                // the format badge) which of Sleeper's three totals its points start from (scoring.js).
                 rosterId: myTeam ? myTeam.roster_id : null,
                 pprVal: leagueData.scoring_settings?.rec || 0,
-                // The league's own scoring (improvements S37): Sleeper's scoring_settings without its zeros, for the Final
-                // Window's stat lines (week/optimalLines.js scores a box score with it). Missing on a league synced before.
+                // The league's own scoring (improvements S37): Sleeper's scoring_settings without its zeros. Every
+                // projection and past score is worked out with it (scoring.js, S49). Missing on a league synced before.
                 scoring: compactScoring(leagueData.scoring_settings),
                 // Preserve this league's existing rankings assignment across a re-sync rather
                 // than rebuilding it from whatever happens to be currently active in State --

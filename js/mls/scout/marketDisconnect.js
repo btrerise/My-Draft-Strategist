@@ -18,6 +18,8 @@ import { loadSheetJS } from '../../shared/ui/scriptLoader.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
 import { edgeBadgeMarkup } from '../badges.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
+import { isManualLeague } from '../leagues/manualRecord.js';
+import { manualScoring, receptionPoints } from '../scoring.js';
 import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './marketSets.js';
 // --- MARKET DISCONNECT ENGINE ---
     const marketFileEl = document.getElementById('marketFileInput');
@@ -299,8 +301,8 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         return posRankMap;
     }
 
-    // The market format a league plays: only what the league knows (a manual league has no scoring or type from
-    // Sleeper). leagues/sync.js points the Market Consensus controls at it on every league switch.
+    // The market format a league plays: only what the league knows (a manual league's type counts
+    // once it's been chosen). leagues/sync.js points the Market Consensus controls at it on every league switch.
     export function leagueMarketFormat(league) {
         const f = {};
         if (!league) return f;
@@ -308,8 +310,11 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         if (league.leagueType || badge) f.type = getPowerLeagueKind(league); // 'dynasty' (incl. keeper) or 'redraft'
         if (league.reqs) f.qbs = ((league.reqs.SFLEX || 0) > 0 || (league.reqs.QB || 0) >= 2) ? '2' : '1';
         // FantasyCalc only offers 1 / 0.5 / 0, so an unusual value (e.g. 0.25 PPR) rounds to the nearest.
-        if (typeof league.pprVal === 'number') f.ppr = league.pprVal >= 0.75 ? '1' : (league.pprVal >= 0.25 ? '0.5' : '0');
-        if (badge) f.tep = /\bTEP\b/.test(badge);
+        const manual = isManualLeague(league); // its scoring is the one chosen on the Dashboard (S49)
+        const rec = manual ? receptionPoints(league) : league.pprVal;
+        if (typeof rec === 'number') f.ppr = rec >= 0.75 ? '1' : (rec >= 0.25 ? '0.5' : '0');
+        if (manual) f.tep = manualScoring(league).tep > 0;
+        else if (badge) f.tep = /\bTEP\b/.test(badge);
         return f;
     }
 

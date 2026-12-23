@@ -173,6 +173,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 - P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
 - X1 | LOG.md | X1 — Research: a Chrome extension
+- S49 | LOG.md | S49 — Manual leagues: scoring settings, and projections by each league's scoring
 
 ## F23 — The flash when tapping things on phones
 
@@ -3333,3 +3334,35 @@ again in June, only for live draft sync.
 
 **/code-review:** nothing in these files. It flagged `js/shared/ui/easterEggs.js` (E1, already on main): `onKey` reads
 `e.key.length` without checking `e.key`, which can be missing when Chrome autofills. Not run or fixed here; reported to Benton.
+
+## S49 — Manual leagues: scoring settings, and projections by each league's scoring
+
+**What changed**
+- `js/mls/scoring.js` (new, pure): `leaguePoints(row, league)` takes Sleeper's preset total and adds, for each rule the league
+  sets differently, the difference times the stat. `leagueScorer(league)` is the function the Simulator, win chances, playoff
+  odds, waivers, stat sheet and Scoreboard now take where they took a `pts_ppr`-style key.
+- `js/mls/leagues/manualMatch.js` (new, pure; the matching moved out of `manualInjuries.js`): a manual player's Sleeper id is
+  kept beside his own as `sid` (`null` = no match, missing = not looked up yet). His own id stays, for locks and saved lineups.
+  Looked up after the first paint, when he's added, and on Sync All.
+- League Setup has the three drop-downs for manual leagues; they write the `pprVal` and `scoring` a synced league has. Market
+  comparison follows them too.
+- A manual player's id now ends in his place on the roster: two added in the same millisecond got the same id.
+
+**Checked.** Week 15 of 2026 in the owner's 18 Sleeper leagues: every offense (3,768), defense (64) and kicker (11) score matches
+Sleeper's own; the old way was off for 1,369, 43 and 11.
+
+**Owner's decisions (2026-12-23).** Match by name; three drop-downs only, starting on PPR; Sleeper leagues use their full scoring
+everywhere projections appear. The Future column for manual dynasty leagues waits for the paste import (S67): it lives in Power
+Rankings, which needs every team's roster.
+
+**For S67.** `manualMatch.js` can match a pasted league. The Future column needs the paste to fill `globalPosMap` for the whole
+league.
+
+**Screenshots.** Compared with main, only the Guide's change, for its new scoring line: desktop `mls-league-guide-part1` to
+`part3`, phone `part2` to `part5`. CI re-takes them when the pull request is asked for.
+
+**Left over**
+- Sleeper's projections hold no yardage bonuses, so those count only once they happen.
+- A manual player keeps the team and position he was typed with. "Kenneth Walker" saved as WR, FA is matched to the right
+  player but still shows no points, because a row with no team shows none.
+- Once a game is final, a manual player's row still shows his projection, not his points.

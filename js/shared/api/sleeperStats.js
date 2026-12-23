@@ -78,7 +78,8 @@ const REGULAR_SEASON_WEEKS = 18;
  * prior-season lookups below -- the only thing that differs between them is which season and
  * week range gets passed in.
  */
-async function buildScoreHistory(playerIds, season, startWeek, endWeek, scoringKey) {
+async function buildScoreHistory(playerIds, season, startWeek, endWeek, scoring) {
+    const pointsOf = typeof scoring === 'function' ? scoring : (row) => row[scoring];
     const history = {};
     playerIds.forEach(id => { history[id] = []; });
     if (endWeek < startWeek) return history;
@@ -92,7 +93,7 @@ async function buildScoreHistory(playerIds, season, startWeek, endWeek, scoringK
         if (!weekData) return; // that week's fetch failed -- skip it, don't break the rest
         playerIds.forEach(id => {
             const playerWeek = weekData[id];
-            const score = playerWeek ? playerWeek[scoringKey] : undefined;
+            const score = playerWeek ? pointsOf(playerWeek) : undefined;
             if (typeof score === 'number') history[id].push(score);
         });
     });
@@ -117,9 +118,8 @@ async function buildScoreHistory(playerIds, season, startWeek, endWeek, scoringK
  * @param {string|number} season
  * @param {number} throughWeek - the current NFL week; current-season history is built up to
  *   (not including) this
- * @param {'pts_ppr'|'pts_half_ppr'|'pts_std'} scoringKey - which of Sleeper's three scoring
- *   totals to read per player, matched to the league's actual scoring format rather than
- *   assumed to be PPR
+ * @param {'pts_ppr'|'pts_half_ppr'|'pts_std'|Function} scoring - how a week's stat row becomes points:
+ *   one of Sleeper's three totals, or a league's own scorer (js/mls/scoring.js, improvements S49)
  * @param {Object} [options]
  * @param {number} [options.minGamesBeforeSupplementing=3] - a player's current-season sample
  *   must be at least this long before prior-season data is skipped for them; matches
@@ -129,10 +129,10 @@ async function buildScoreHistory(playerIds, season, startWeek, endWeek, scoringK
  *   for a player if they have no entry that week (bye, DNP, not yet in the league, etc.)
  *   rather than counted as a 0 -- a 0 would understate that player's real variance/mean.
  */
-export async function getPlayerWeeklyScoreHistory(playerIds, season, throughWeek, scoringKey = 'pts_ppr', options = {}) {
+export async function getPlayerWeeklyScoreHistory(playerIds, season, throughWeek, scoring = 'pts_ppr', options = {}) {
     const { minGamesBeforeSupplementing = 3 } = options;
 
-    const currentSeasonOnly = await buildScoreHistory(playerIds, season, 1, throughWeek - 1, scoringKey);
+    const currentSeasonOnly = await buildScoreHistory(playerIds, season, 1, throughWeek - 1, scoring);
 
     // blended starts as a copy of currentSeasonOnly's arrays -- supplementation below appends
     // to these copies, never the originals, so currentSeasonOnly stays an untouched record of
@@ -143,7 +143,7 @@ export async function getPlayerWeeklyScoreHistory(playerIds, season, throughWeek
     const needsSupplement = playerIds.filter(id => currentSeasonOnly[id].length < minGamesBeforeSupplementing);
     if (needsSupplement.length > 0) {
         const priorSeason = String(Number(season) - 1);
-        const priorSeasonHistory = await buildScoreHistory(needsSupplement, priorSeason, 1, REGULAR_SEASON_WEEKS, scoringKey);
+        const priorSeasonHistory = await buildScoreHistory(needsSupplement, priorSeason, 1, REGULAR_SEASON_WEEKS, scoring);
         needsSupplement.forEach(id => {
             blended[id] = [...blended[id], ...priorSeasonHistory[id]];
         });
