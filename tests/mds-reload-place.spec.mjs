@@ -2,7 +2,7 @@
 // reloaded page at the top, on every tab. So this mostly matters in the WebKit run (webkit.config.mjs); Chrome puts the
 // page back by itself once it has loaded.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, seedMds, showTab } from './helpers.mjs';
+import { openApp, confirmMdsPreview, expectClean, seedMds, showTab } from './helpers.mjs';
 
 const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
 
@@ -73,3 +73,37 @@ test("the Tracker's position filter comes back on a reload, not on a fresh visit
     expect(await picked(page)).toEqual(['ALL']);
     await expectClean(page, state);
 });
+
+// The Tracker's cards off screen take a stand-in height until they've been seen (css/mds.css, content-visibility), and a reload
+// forgets the real ones: deep in a long list the same scroll offset is another player. `manual`: the browser puts
+// nothing back, as in Safari.
+for (const restoration of ['auto', 'manual']) {
+    test(`deep in a long Tracker a reload comes back to the same player (scroll restoration ${restoration})`, async ({ page }, info) => {
+        const state = await openApp(page, '/');
+        await page.evaluate((r) => { history.scrollRestoration = r; }, restoration);
+        const rows = Array.from({ length: 300 }, (_, i) => `${i + 1},Player ${String.fromCharCode(65 + i % 26)}${String.fromCharCode(97 + Math.floor(i / 26))}son,${['WR', 'RB', 'QB', 'TE'][i % 4]},CIN,${1 + Math.floor(i / 12)},10`);
+        await page.fill('#csvPasteArea', ['Rank,Player,Pos,Team,Tier,Bye', ...rows].join('\n'));
+        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await confirmMdsPreview(page);
+        await showTab(page, 'tracker');
+        // Opened cards are taller, and close on a reload (computers show the details always).
+        if (info.project.name === 'phone') for (let i = 0; i < 6; i++) await page.locator('#playerPool .btn-expand').nth(i).click();
+        // Down the list a screen at a time, so the cards passed get their real heights.
+        await page.evaluate(async () => {
+            for (let y = 0; y < 14000; y += 500) {
+                window.scrollTo({ top: y, behavior: 'instant' });
+                await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            }
+        });
+        const topCard = () => page.evaluate(() => {
+            const line = document.querySelector('.header').getBoundingClientRect().bottom;
+            const card = [...document.querySelectorAll('#playerPool .player-card')].find(c => c.getBoundingClientRect().top >= line);
+            return { rank: Number(card?.innerText.match(/\d+/)[0]), top: Math.round(card?.getBoundingClientRect().top) };
+        });
+        const before = await topCard();
+        expect(before.rank).toBeGreaterThan(80);
+        await page.reload();
+        await expect.poll(async () => { const now = await topCard(); return now.rank === before.rank ? Math.abs(now.top - before.top) : `${now.rank}, was ${before.rank}`; }).toBeLessThanOrEqual(30);
+        await expectClean(page, state);
+    });
+}

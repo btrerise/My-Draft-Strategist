@@ -3595,14 +3595,19 @@ saved" could show when only the change chips didn't fit; a ranking set could be 
 scrolls, so the first tab's `scrollTo(0, 0)` wasn't the only cause). Chrome puts the place back by itself.
 
 **Where.** `returnAfterReload` in `js/mds/ui.js`, called for the first tab shown (`init.js` for the Dashboard). The place is kept in
-sessionStorage, `mds_reload_spot`, as { tab, y, pos }. It's simpler than Lineup Strategist's (`js/mls/nav.js`), so the two aren't
+sessionStorage, `mds_reload_spot`, as { tab, y, pos, playerId?, top? }. It's simpler than Lineup Strategist's (`js/mls/nav.js`), so the two aren't
 shared: every Draft Strategist tab is drawn whole from storage at once, with nothing filling in above your place later.
 It's also saved when the page is hidden, since a phone can drop a background page without a `pagehide`.
+
+In the Tracker the place is a player, not an offset (`topPlayer`, `holdPlayer`): the cards' stand-in heights
+(`content-visibility`) come back on a reload, so deep in a long list the offset is someone else.
 
 **Benton's decision** (2026-12-23): the Tracker's position filter comes back on a reload too, since the place is one in the
 filtered list. A restored backup and Hard Reset start on All.
 
 **Tests.** `tests/mds-reload-place.spec.mjs`: failed on main in WebKit on every tab, passes with the fix. No screenshots changed.
+
+**/code-review.** One finding, fixed: the offset in a long Tracker list (above; a 300-player test landed a player off).
 
 **Left over**
 - Not tried on a real iPhone.
