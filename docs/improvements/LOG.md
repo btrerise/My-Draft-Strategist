@@ -3459,4 +3459,4 @@ renewal used up the hand-off; a draft that ended with spots unfilled read as sti
 vanished.
 
 **Re-taken screenshots** (the Guide's line about the hand-off): `desktop/mls-league-guide-part1` to `part3`,
-`phone/mls-league-guide-part1` to `part5`.
+`phone/mls-league-guide-part1` to `part5`. Taken again after U3a merged, which changed the same Guide pages.
