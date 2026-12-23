@@ -248,3 +248,27 @@ test.describe('A league switch changes only what belongs to the league', () => {
         await expectClean(page, state);
     });
 });
+
+// Safari puts a reloaded page back before the app has drawn anything, and the app then scrolled to the top (improvements
+// W7). By what's on screen, not the offset: parts above can come back a little taller, and the page moves with them.
+for (const [tab, sel] of [['setup', '#leagueCards > .mls-lc-card'], ['lineup', '#optimalLineupContainer'], ['scoreboard', '#thisWeekCard [data-league-id]']]) {
+    test(`reloading keeps your place on the ${tab} tab; a fresh visit starts at the top`, async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await twoLeagues(page);
+        await showTab(page, tab);
+        await page.waitForLoadState('networkidle');
+        const spot = () => page.evaluate((s) => Math.round(document.querySelector(s)?.getBoundingClientRect().top ?? 9999), sel);
+        await page.evaluate(() => window.scrollTo(0, 250));
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100); // the desktop Scoreboard is short
+        const before = await spot();
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        await expect.poll(async () => Math.abs(await spot() - before)).toBeLessThanOrEqual(70);
+        expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+        await page.goto('/t-score/');
+        await page.goto(`/lineup/#${tab}`);
+        await page.waitForLoadState('networkidle');
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        await expectClean(page, state);
+    });
+}
