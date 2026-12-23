@@ -15,6 +15,7 @@ import { State, redoLineupChange, undoLineupChange, updateLineupSetting } from '
 import { getActiveLeague } from './helpers.js';
 import { navigateFromDrawer, rememberScoreboardSpot, showTab, toggleDrawer, updateDrawerActiveState } from './nav.js';
 import { focusBadgeLegend, focusGuideSection, openBadgeLegendSheet } from './legend.js';
+import { answerSeasonBackup } from './seasonBackup.js';
 import { exportMlsSettings, factoryReset, importMlsSettings } from './backup.js';
 import { goToSetupStep, onload } from './init.js';
 import { toggleMlsHeadshots } from './lineup/headshots.js';
@@ -319,6 +320,8 @@ const clickActions = {
     // Setup tab: Advanced Settings card (5C)
     addManualPlayer() { addManualPlayer(); },
     exportMlsSettings() { exportMlsSettings(); },
+    exportSeasonBackup() { exportMlsSettings(); },
+    dismissSeasonBackup() { answerSeasonBackup(); },
     chooseBackupFile() { document.getElementById('mlsImportFileInput').click(); },
     factoryReset() { factoryReset(); },
     // A league card's Competing / Rebuilding badge: its Roster tab switch (improvements S51).

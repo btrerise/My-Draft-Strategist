@@ -136,6 +136,7 @@ export const KEYS = {
         // { leagues: { the id of each league you've won: its season }, checked: { userId: [seasons asked about] } } (improvements E1;
         // js/shared/titles.js): both Guides' hidden octopus wears a crown after that.
         titles: 'mls_titles',
+        seasonBackup: 'mls_season_backup', // the last season ('2026') whose end-of-season backup banner you answered (improvements F55)
         simSettings: 'mls_sim_settings',
         syncLogs: 'mls_sync_logs',
         tradeSettings: 'mls_trade_settings',

@@ -20,6 +20,7 @@ import { syncEarlyFromScheduleToggles } from './lineup/earlyGames.js';
 import { applySimSettingsToUI, applyTradeSettingsToUI, applyMarketSettingsToUI } from './settings.js';
 import { applyRecapLinesToUI } from './week/recapLines.js';
 import { checkForDraftStrategistHandoff, matchNewManualPlayers, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts } from './main.js';
+import { updateSeasonBackup } from './seasonBackup.js';
 import { initWeekWatch } from './week/weekWatch.js';
 import { KEYS, RETIRED_KEYS } from '../shared/storage/keys.js';
 import { keepStorage } from '../shared/storage/keepStorage.js';
@@ -136,6 +137,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         const restoreCard = document.getElementById('restoreCard');
         if (restoreCard) restoreCard.hidden = hasLeagues;
 
+        updateSeasonBackup();
+
         // ROS Rankings Pulse
         const rosCard = document.getElementById('rosRankingsCard');
         if (rosCard) rosCard.classList.toggle('pulse-border', hasLeagues && !hasRos);
@@ -225,7 +228,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         // The NFL week from Sleeper, then the week's kickoff times from the scores feed (refreshCurrentNflWeek chains them),
         // only once the page has painted (owner's choice, improvements S17): on a first visit their ~22 KB and two new
         // connections were competing with the stylesheets and the logo on a slow phone.
-        afterFirstPaint(refreshCurrentNflWeek);
+        afterFirstPaint(() => refreshCurrentNflWeek().then(updateSeasonBackup));
         // Leagues saved on an earlier visit: ask the browser to keep them (F55); a new one asks when it's saved (save.js).
         if (State.leagues.length) keepStorage();
         // Manual players from before S49, and any whose lookup failed last time.

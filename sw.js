@@ -149,6 +149,8 @@ const PRECACHE_ASSETS = [
     '/js/mls/migrateKeys.js',         // first import: the 6B storage-key rename
     '/js/mls/constants.js',
     '/js/mls/save.js', // F40: leagues, lineups and rankings, and the full-storage message
+    '/js/mls/seasonBackup.js', // F55: the end-of-season backup banner
+    '/js/mls/seasonBackupRule.js',
     '/js/mls/scoring.js',
     '/js/mls/state.js',
     '/js/mls/helpers.js',

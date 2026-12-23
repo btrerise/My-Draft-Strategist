@@ -181,6 +181,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F56 | LOG.md | F56 — A first league leaves the page at the bottom; weekly rankings called needed
 - W7 | LOG.md | W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
 - F40 | LOG.md | F40 — Say so when the browser's storage is full
+- F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 
 ## F23 — The flash when tapping things on phones
 
@@ -3587,3 +3588,24 @@ fail without a word; last week's locks could outlive the week; a hand-off was th
 saved" could show when only the change chips didn't fit; a ranking set could be kept without its league pointing at it.
 
 **Not covered.** Settings, market values and Draft Strategist's draft state still save directly. Safari's limit wasn't checked.
+
+## F55 — Keep saved data from being cleared (Safari's seven-day rule)
+
+**What.** From L1. Safari can delete a site's data after seven days of use with no tap on the site, and the app never asked it
+not to.
+- `js/shared/storage/keepStorage.js` (new) asks the browser to keep the data, once a visit, only when something is saved
+  (leagues in Lineup Strategist, rankings in Draft Strategist). A no is asked again next visit: Safari and Chrome weigh how often
+  you come, and show nothing. Firefox is never asked, because it puts up a permission window (MDN).
+- `js/mls/seasonBackup.js` (new): the Dashboard's "Season's over. Save a backup?" banner, from Sleeper's week 18 through March.
+  ✕ or any Export Backup answers it for that season (new key `mls_season_backup`, the season's year). It stays away while the
+  browser has agreed to keep the data. It names Safari in Safari, "Your browser" anywhere else.
+
+**Benton's decisions** (2026-12-23): a banner on the Dashboard, not a pop-up; Lineup Strategist only, nothing after a draft.
+
+**Screenshots.** None change: the fixtures' clock is in September.
+
+**Tests.** `tests/keep-storage.spec.mjs`, `tests/mls-season-backup.spec.mjs`, `tests/unit/keepStorage.test.mjs`,
+`tests/unit/seasonBackup.test.mjs`.
+
+**Not checked.** Nothing was tried on a real iPhone, including whether Safari says yes. MDN says data a browser agreed to keep is
+skipped when it clears sites, but doesn't say so for the seven-day rule itself.

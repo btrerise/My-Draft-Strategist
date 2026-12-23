@@ -314,6 +314,17 @@
             <button class="close-banner-btn close-banner-btn-sm" data-action="dismissDraftStrategistHandoff" aria-label="Dismiss">✕</button>
         </div>
     </div>
+    <!-- END-OF-SEASON BACKUP (js/mls/seasonBackup.js, improvements F55): once a season, January to March -->
+    <div class="info-banner mls-handoff" id="seasonBackupBanner" hidden>
+        <div class="cluster cluster-sm">
+            <div class="info-banner-icon" aria-hidden="true">i</div>
+            <div><strong>Season's over. Save a backup?</strong><br><span id="seasonBackupBrowser">Your browser</span> can delete this site's saved data if you don't open it for a while. A backup file brings your leagues, rankings and settings back next season.</div>
+        </div>
+        <div class="cluster cluster-sm ml-3 mls-handoff-actions">
+            <button class="btn btn-primary mls-btn-sm" data-action="exportSeasonBackup">Export Backup</button>
+            <button class="close-banner-btn close-banner-btn-sm" data-action="dismissSeasonBackup" aria-label="Dismiss">✕</button>
+        </div>
+    </div>
     <!-- COMMAND CENTER DASHBOARD -->
     <section id="dashboardCommandCenter" class="settings-card highlight-card" style="display: none;">
         <header class="card-header">

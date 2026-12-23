@@ -3,6 +3,7 @@ import { isMlsOwnedKey, isMlsOwnedOrLegacyKey } from '../shared/storage/keys.js'
 import { ownBackupData, replaceOwnedKeys } from '../shared/storage/restoreBackup.js';
 import { showToast } from '../shared/ui/toast.js';
 import { backupFileName } from '../shared/exportName.js';
+import { answerSeasonBackup } from './seasonBackup.js';
 import { showConfirm } from '../shared/ui/confirm.js';
 
     // --- BACKUP & RESTORE ---
@@ -42,6 +43,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
+        answerSeasonBackup();
         showToast("Backup downloaded!");
     };
 
