@@ -17,8 +17,8 @@ const answered = (page) => page.evaluate(() => localStorage.getItem('mls_season_
 async function comeBack(page, { date = '2027-01-06T18:00:00Z', week = 18, type = 'regular', kept = false, winners = bracket(1, 1) } = {}) {
     await page.clock.setFixedTime(new Date(date));
     await page.addInitScript((yes) => {
-        navigator.storage.persisted = async () => yes;
-        navigator.storage.persist = async () => yes;
+        StorageManager.prototype.persisted = async () => yes;
+        StorageManager.prototype.persist = async () => yes;
     }, kept);
     await page.route(/\/v1\/state\/nfl/, (r) => r.fulfill({ json: { week, leg: week, display_week: week, season: '2026', league_season: '2026', season_type: type } }));
     await page.route(/\/projections\/nfl\//, (r) => r.fulfill({ json: [] }));

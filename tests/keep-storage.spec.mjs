@@ -6,11 +6,14 @@ import { expectClean, openApp, seedMds, seedMls, showTab } from './helpers.mjs';
 const stub = (answer) => async (page) => {
     await page.addInitScript((yes) => {
         const count = () => Number(sessionStorage.getItem('test_asks') || 0);
-        navigator.storage.persisted = async () => yes && count() > 0;
-        navigator.storage.persist = async () => { sessionStorage.setItem('test_asks', count() + 1); return yes; };
+        // On the prototype: WebKit loses what's set on navigator.storage itself before the page's scripts run.
+        StorageManager.prototype.persisted = async () => yes && count() > 0;
+        StorageManager.prototype.persist = async () => { sessionStorage.setItem('test_asks', count() + 1); return yes; };
     }, answer);
 };
 const asks = (page) => page.evaluate(() => Number(sessionStorage.getItem('test_asks') || 0));
+// What this browser has, for the failure message.
+const browserStorage = (page) => page.evaluate(() => `secure ${isSecureContext}, storage ${typeof navigator.storage}, stub ${/test_asks/.test(String(navigator.storage?.persist))}, ${navigator.userAgent}`);
 
 for (const [name, path, tab, seed] of [['Lineup Strategist', '/lineup/', 'roster', seedMls], ['Draft Strategist', '/', 'board', seedMds]]) {
     test.describe(name, () => {
@@ -25,7 +28,7 @@ for (const [name, path, tab, seed] of [['Lineup Strategist', '/lineup/', 'roster
         test('asks once a visit after a save, and again on the next one if the browser said no', async ({ page }) => {
             const state = await openApp(page, path, { beforeGoto: stub(false) });
             await seed(page);
-            expect(await asks(page)).toBe(1);
+            await expect.poll(() => asks(page), await browserStorage(page)).toBe(1);
             await page.reload();
             await expect.poll(() => asks(page)).toBe(2);
             await expectClean(page, state);
@@ -34,7 +37,7 @@ for (const [name, path, tab, seed] of [['Lineup Strategist', '/lineup/', 'roster
         test('stops asking once the browser said yes', async ({ page }) => {
             await openApp(page, path, { beforeGoto: stub(true) });
             await seed(page);
-            expect(await asks(page)).toBe(1);
+            await expect.poll(() => asks(page), await browserStorage(page)).toBe(1);
             await page.reload();
             await page.waitForLoadState('networkidle');
             expect(await asks(page)).toBe(1);
