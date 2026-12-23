@@ -172,11 +172,12 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
     }
 
     // Coming back to where you were, parts above it can still fill in and push it down the screen. Chrome holds it still
-    // by itself (scroll anchoring); Safari doesn't, so there it's put back whenever the tab changes height (improvements
-    // W7), until you touch the page, leave the tab, or five seconds pass.
+    // by itself (scroll anchoring), so this moves nothing there; Safari lost the place, though newer versions say they
+    // support it. So it's put back whenever the tab changes height (improvements W7), until you touch the page, leave
+    // the tab, or five seconds pass.
     let stopHolding = null;
     function holdSpot(tab, find, top) {
-        if (CSS.supports('overflow-anchor', 'auto') || typeof ResizeObserver !== 'function') return;
+        if (typeof ResizeObserver !== 'function') return;
         const ro = new ResizeObserver(() => {
             const el = find();
             const by = el && el.offsetHeight > 0 ? pageTop(el) - window.scrollY - top : 0;
