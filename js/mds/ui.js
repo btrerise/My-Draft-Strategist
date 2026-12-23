@@ -4,6 +4,7 @@
 // (setPosFilter, toggleEditBar, toggleCardDetails, saveInlineEdit).
 import { savePlayerPool } from './storage.js';
 import { State, refreshDraftDropdown } from './state.js';
+import { KEYS } from '../shared/storage/keys.js';
 import { renderBoard } from './tracker.js';
 import { updateSetupGuidance } from './setupGuide.js';
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
@@ -83,6 +84,31 @@ closeMenuOnBack(() => {
         return withViewTransition(() => applyTab(tabId, skipHistory), { kind: 'tab', direction: tabDirection(TAB_ORDER, fromId, tabId), instant });
     };
 
+    // Reloading the page keeps your place in it (improvements F57). Chrome puts it back by itself once the page has loaded;
+    // Safari left every tab at the top. So the app keeps the place itself, as Lineup Strategist does (js/mls/nav.js): in
+    // this browser tab's own storage, used only when the page's history entry is one it has shown before (history.state
+    // is empty on a fresh visit). Also saved when the page is hidden: a phone can drop a page in the background without
+    // a pagehide, and load it again later.
+    let reloadedAt = null;
+    try {
+        if (history.state?.tab) reloadedAt = JSON.parse(sessionStorage.getItem(KEYS.mds.reloadSpot));
+        sessionStorage.removeItem(KEYS.mds.reloadSpot);
+    } catch { /* storage blocked: a reload starts at the top */ }
+    const saveSpot = () => {
+        const tab = document.querySelector('.tab-content.active')?.id.replace(/Tab$/, '');
+        try { sessionStorage.setItem(KEYS.mds.reloadSpot, JSON.stringify({ tab, y: Math.round(window.scrollY) })); } catch { /* as above */ }
+    };
+    window.addEventListener('pagehide', saveSpot);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSpot(); });
+    // Called for the first tab shown, once its content is in (every later call finds nothing). False: not a reload.
+    export function returnAfterReload(tabId) {
+        const spot = reloadedAt;
+        reloadedAt = null;
+        if (spot?.tab !== tabId || !spot.y) return false;
+        window.scrollTo(0, spot.y);
+        return true;
+    }
+
     function applyTab(tabId, skipHistory) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     const targetTab = document.getElementById(tabId + 'Tab');
@@ -99,7 +125,7 @@ closeMenuOnBack(() => {
     if (tabId === 'setup') refreshDraftDropdown();
     // The Guide's badge legend is built the first time the Guide is shown (improvements S10).
     if (tabId === 'guide') { renderBadgeLegend(); renderGuideToc(); }
-    window.scrollTo(0, 0);
+    if (!returnAfterReload(tabId)) window.scrollTo(0, 0);
     // An address that names a Guide section (#guide-the-tracker, improvements G1) lands on it.
     if (tabId === 'guide') revealGuideHash();
 

@@ -44,6 +44,7 @@ export const KEYS = {
         myTeam: 'mds_myTeam',
         players: 'mds_players',
         rawPicks: 'mds_raw_picks',
+        reloadSpot: 'mds_reload_spot', // sessionStorage, not localStorage: where the page was when it was reloaded, { tab, y } (improvements F57)
         stacks: 'mds_stacks',
         storageVersion: 'mds_storage_version',
         targets: 'mds_targets',

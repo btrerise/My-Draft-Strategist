@@ -1,6 +1,6 @@
-// Reloading Draft Strategist keeps your place in the page (improvements F57, as W7 did for Lineup Strategist). Safari puts a
-// reloaded page back before the app has drawn anything, and the app then scrolled to the top. So this mostly matters in
-// the WebKit run (webkit.config.mjs); Chrome puts the page back once it has loaded.
+// Reloading Draft Strategist keeps your place in the page (improvements F57, as W7 did for Lineup Strategist). Safari left a
+// reloaded page at the top, on every tab. So this mostly matters in the WebKit run (webkit.config.mjs); Chrome puts the
+// page back by itself once it has loaded.
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, seedMds, showTab } from './helpers.mjs';
 
@@ -31,3 +31,15 @@ for (const tab of ['setup', 'tracker', 'team', 'board', 'guide', 'settings']) {
         await expectClean(page, state);
     });
 }
+
+test('the place is kept when the page goes to the background, too', async ({ page }) => {
+    const state = await openApp(page, '/');
+    await seedMds(page);
+    await page.evaluate(() => {
+        window.scrollTo({ top: 400, behavior: 'instant' });
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('mds_reload_spot')))).toEqual({ tab: 'tracker', y: 400 });
+    await expectClean(page, state);
+});
