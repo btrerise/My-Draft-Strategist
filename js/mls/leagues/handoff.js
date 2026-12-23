@@ -2,6 +2,7 @@
 // ROSTER HANDOFF.
 import { addLeagueAndOpen, loadActiveLeagueData, processSleeperData, refreshLeagueDropdown, switchActiveLeague } from './sync.js';
 import { State } from '../state.js';
+import { leaguesAreStored } from '../save.js';
 import { matchNewManualPlayers, refreshThisWeek, revealActiveLeagueCard } from '../main.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -87,7 +88,7 @@ import { showToast } from '../../shared/ui/toast.js';
         // Last season's league is here under its old id: the sync noted the renewal and is asking about it instead. The
         // banner stays for a "Not now", and offers Open and Sync once the league has moved (renewalPrompt.js).
         if (!league) return;
-        dismissDraftStrategistHandoff();
+        finishHandoff();
         if (saved) {
             refreshLeagueDropdown();
             if (State.activeLeagueId !== leagueId) { showToast(`Synced "${league.name.trim()}" from Sleeper.`); return; }
@@ -128,21 +129,26 @@ import { showToast } from '../../shared/ui/toast.js';
             rosRankings: [], weeklyRankings: [], rosRankingsUpdatedAt: null, weeklyRankingsUpdatedAt: null,
             rosRankingSetId: null, weeklyRankingSetId: null
         };
-        localStorage.removeItem(KEYS.shared.handoffRoster);
-
-        const banner = document.getElementById('handoffBanner');
-        if (banner) banner.style.display = 'none';
-
         // Opens it like a league switch, which loads its own rankings (none yet) instead of
         // leaving the previous league's in State (improvements F4).
         addLeagueAndOpen(leagueObj);
+        finishHandoff();
         matchNewManualPlayers();
 
         showToast(`Imported "${leagueObj.name}" with ${roster.length} players.`);
     };
 
+    // Its league is here. When there was no room to store it (improvements F40), the hand-off stays for the next visit.
+    function finishHandoff() {
+        if (leaguesAreStored()) dismissDraftStrategistHandoff(); else hideHandoffBanner();
+    }
+
     export const dismissDraftStrategistHandoff = function() {
         localStorage.removeItem(KEYS.shared.handoffRoster);
+        hideHandoffBanner();
+    };
+
+    function hideHandoffBanner() {
         const banner = document.getElementById('handoffBanner');
         if (banner) banner.style.display = 'none';
-    };
+    }

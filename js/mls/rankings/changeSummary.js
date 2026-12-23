@@ -52,6 +52,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { compareRankings, changesByName, findPlayerChange, rankLabel, isSameRankingsWeek, RELEVANT_RANKS } from '../../shared/rankings/compare.js';
 import { RANKING_TYPE_CONFIG, slotDisplayName } from '../constants.js';
 import { State } from '../state.js';
+import { saveRankingSets } from '../save.js';
 import { getActiveLeague } from '../helpers.js';
 import { getSleeperMetaByName, makeLeagueGetPos } from '../scout/waivers.js';
 import { buildRankDisplayIndex } from '../scout/waiverScanner.js';
@@ -199,7 +200,8 @@ export async function showRankingsChange(type) {
     // they were made and what they're measured from (moveChips.js hides old ones).
     if (set) {
         set.lastChanges = { at: Date.now(), since: p.since, ...chipData(result) };
-        localStorage.setItem(cfg.localStorageSetsKey, JSON.stringify(State.rankingSets[cfg.setsKey]));
+        // No room for the chips: the rankings themselves are saved, so go without (improvements F40).
+        if (!saveRankingSets(type, { silent: true })) delete set.lastChanges;
         redrawPlayerRows();
     }
 

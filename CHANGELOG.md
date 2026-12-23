@@ -276,6 +276,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **You're told when your browser's storage is full.** If a change to your leagues, lineups or rankings doesn't fit, a
+  message says it wasn't saved and what to delete to make room. A rankings upload that doesn't fit leaves your old
+  rankings as they were. Before, only Sync All said anything.
 - **Your first league leaves you on the next step.** After adding it, the Dashboard jumped to the bottom of the page. Now it goes
   to the top, where Setup Progress shows what to do next.
 - **Setup Progress no longer says the Lineup tab needs Weekly rankings.** They're optional: without them, it uses your ROS

@@ -5,16 +5,17 @@ import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG } from '../constants.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
+import { saveEntries, saveLeagues, saveRankingSets } from '../save.js';
+import { writeAll } from '../../shared/storage/writeAll.js';
 import { saveActiveLeagueState } from '../leagues/sync.js';
 import { setRankingsCardExpanded, updateRankingsMetaDisplay } from './engine.js';
 import { loadRosterTab, optimizeLineup } from '../main.js';
-import { KEYS } from '../../shared/storage/keys.js';
 import { createFocusTrap } from '../../shared/ui/focusTrap.js';
 import { watchModal } from '../../shared/ui/modalLayout.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
 import { showPrompt } from '../../shared/ui/prompt.js';
-import { noteNewRankingsSet, noteRankingsReplace } from './changeSummary.js';
+import { clearRankingsChange, noteNewRankingsSet, noteRankingsReplace } from './changeSummary.js';
 import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetUseNote, seasonOffer, seasonSetFor, setUsage } from './season.js';
 
     // --- NAMED RANKING SETS ---
@@ -69,7 +70,15 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         return { mode: 'new', name: (nameInput && nameInput.value.trim()) || defaultName };
     }
 
-    // Called after a successful upload or auto-fetch with the freshly parsed data. Updates the
+    // For an upload that doesn't fit (improvements F40): the set as it was, so no league points at rankings that weren't saved.
+    const RANKINGS_LOST = "these rankings weren't saved and nothing was changed.";
+    function putSetBack(set) {
+        const before = { ...set };
+        return () => { Object.keys(set).forEach(k => delete set[k]); Object.assign(set, before); };
+    }
+
+    // Called after a successful upload or auto-fetch with the freshly parsed data. Returns the set's id, or null when there
+    // was no room to save it. Updates the
     // currently-selected set in place if one's selected in the dropdown; otherwise creates a new
     // named set (using the name field, or a sensible default) and assigns it to the active league.
     // opts.name: a new set's name when nothing was typed (Auto-Fetch's "FantasyCalc Redraft – …").
@@ -82,10 +91,12 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
 
         let league = getActiveLeague();
         let setId = null;
+        let undo = null;
 
         if (currentSelection && currentSelection !== '__new__' && currentSelection !== '__legacy__') {
             let existing = State.rankingSets[cfg.setsKey].find(s => s.id === currentSelection);
             if (existing) {
+                undo = putSetBack(existing);
                 // Keep the old rankings in memory for the "What changed" card (changeSummary.js),
                 // which the caller shows once it has re-optimized. Not stored anywhere.
                 // A Weekly set is compared with this week's first upload, and not at all on a new
@@ -105,22 +116,29 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
             const newSet = { id: 'rset_' + Date.now(), name, createdAt: Date.now(), updatedAt: Date.now(), data: parsedData };
             State.rankingSets[cfg.setsKey].push(newSet);
             setId = newSet.id;
-            if (nameInput) nameInput.value = '';
+            undo = () => { State.rankingSets[cfg.setsKey] = State.rankingSets[cfg.setsKey].filter(s => s !== newSet); };
             noteNewRankingsSet(type, newSet); // a new set replaced nothing; a Weekly one starts its week
         }
 
-        localStorage.setItem(cfg.localStorageSetsKey, JSON.stringify(State.rankingSets[cfg.setsKey]));
+        // The set and the league that uses it, together: one without the other is no use after a reload.
+        const usedBefore = league ? league[cfg.leagueSetIdKey] : null;
+        if (league) league[cfg.leagueSetIdKey] = setId;
+        if (!saveRankingSets(type, { lost: RANKINGS_LOST }, ['leagues'])) {
+            undo();
+            if (league) league[cfg.leagueSetIdKey] = usedBefore;
+            clearRankingsChange(type);
+            return null;
+        }
+        if (nameInput) nameInput.value = '';
 
         State[cfg.stateKey] = [...parsedData];
         State[cfg.updatedAtKey] = Date.now();
         // Keep the flat global fallback keys updated too. Since improvements F4 they're read only at
         // start-up, and only when no league has rankings of this type of its own (a setup from
         // before per-league rankings, where they're the only copy); see js/mls/init.js.
-        localStorage.setItem(cfg.globalDataKey, JSON.stringify(parsedData));
-        localStorage.setItem(cfg.globalUpdatedKey, State[cfg.updatedAtKey]);
+        const fallback = [[cfg.globalDataKey, JSON.stringify(parsedData)], [cfg.globalUpdatedKey, String(State[cfg.updatedAtKey])]];
+        if (league) writeAll(fallback); else saveEntries(fallback); // with a league, the set above is the copy that counts
 
-        if (league) league[cfg.leagueSetIdKey] = setId;
-        saveActiveLeagueState();
         updateRankingsMetaDisplay();
         return setId;
     }
@@ -409,7 +427,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
             if (add.includes(l.leagueId)) l[key] = setId;
             else if (remove.includes(l.leagueId) && l[key] === setId) l[key] = null;
         });
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         updateSetLeaguesRow(type);
         if (isSeason) populateSeasonPicker();
     }
@@ -512,13 +530,13 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         const activeBefore = getActiveLeague();
         const clearsActive = !!activeBefore && activeBefore[cfg.leagueSetIdKey] === setId;
         State.rankingSets[cfg.setsKey] = State.rankingSets[cfg.setsKey].filter(s => s.id !== setId);
-        localStorage.setItem(cfg.localStorageSetsKey, JSON.stringify(State.rankingSets[cfg.setsKey]));
+        saveRankingSets(type);
 
         State.leagues.forEach(l => {
             if (l[cfg.leagueSetIdKey] === setId) l[cfg.leagueSetIdKey] = null;
             if (type === 'ros' && l[SEASON_SET_KEY] === setId) l[SEASON_SET_KEY] = null; // S23
         });
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
 
         if (clearsActive) {
             State[cfg.stateKey] = [];
@@ -595,7 +613,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         }
 
         set.name = name;
-        localStorage.setItem(cfg.localStorageSetsKey, JSON.stringify(State.rankingSets[cfg.setsKey]));
+        saveRankingSets(type);
         populateRankingSetDropdown(type);
         showToast(`Renamed to "${name}".`);
     };
@@ -704,7 +722,9 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         const league = getActiveLeague();
         const target = resolveSeasonTarget(opts.name);
         let set = target.mode === 'replace' ? State.rankingSets.ros.find(s => s.id === target.id) : null;
+        let undo;
         if (set) {
+            undo = putSetBack(set);
             noteRankingsReplace('ros', { set, newData: parsedData });
             delete set.lastChanges;
             set.data = parsedData;
@@ -712,11 +732,17 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         } else {
             set = { id: 'rset_' + Date.now(), name: target.name, createdAt: Date.now(), updatedAt: Date.now(), data: parsedData };
             State.rankingSets.ros.push(set);
+            undo = () => { State.rankingSets.ros = State.rankingSets.ros.filter(s => s !== set); };
             noteNewRankingsSet('ros', set);
         }
-        localStorage.setItem(RANKING_TYPE_CONFIG.ros.localStorageSetsKey, JSON.stringify(State.rankingSets.ros));
+        const usedBefore = league ? league[SEASON_SET_KEY] : null;
         if (league) league[SEASON_SET_KEY] = set.id;
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        if (!saveRankingSets('ros', { lost: RANKINGS_LOST }, ['leagues'])) {
+            undo();
+            if (league) league[SEASON_SET_KEY] = usedBefore;
+            clearRankingsChange('ros');
+            return null;
+        }
         rosUploadSlot = 'dynasty';
         updateRankingsMetaDisplay();
         return set.id;
@@ -755,7 +781,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         const league = getActiveLeague();
         if (!league || !hasSeasonSlot(league)) return false;
         league[SEASON_SET_KEY] = setId || null;
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         return true;
     }
 

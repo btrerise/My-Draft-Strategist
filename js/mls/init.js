@@ -231,7 +231,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         initWeekWatch();
         if (typeof renderSyncLogs === 'function') renderSyncLogs();
 
-        if (State.leagues.length > 0 && !State.activeLeagueId) {
+        // None open, or one that isn't here: a full browser can keep the open league's id without the league (F40).
+        if (State.leagues.length > 0 && !getActiveLeague()) {
             State.activeLeagueId = State.leagues[0].leagueId;
         }
         if (State.activeLeagueId) {

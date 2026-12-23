@@ -2,10 +2,10 @@
 // (and deletePlayer, which sat with it).
 import { escapeHtml } from '../../shared/html.js';
 import { State } from '../state.js';
+import { saveLeagues } from '../save.js';
 import { getActiveLeague } from '../helpers.js';
 import { attachPlayerAutocomplete } from '../players.js';
 import { loadRosterTab, matchNewManualPlayers, optimizeLineup } from '../main.js';
-import { KEYS } from '../../shared/storage/keys.js';
 import { normalizeName } from '../../shared/names.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
@@ -94,7 +94,7 @@ import { showConfirm } from '../../shared/ui/confirm.js';
         if (!pToRemove) return null;
         if (league.globalRosterMap) delete league.globalRosterMap[pToRemove.cleanName];
         league.roster = league.roster.filter(p => p.id !== playerId);
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         return pToRemove;
     }
 
@@ -172,7 +172,7 @@ import { showConfirm } from '../../shared/ui/confirm.js';
         league.globalRosterMap = league.globalRosterMap || {};
         league.globalRosterMap[newP.cleanName] = "You";
 
-        localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues));
+        saveLeagues();
         _manualAddLog.unshift({ leagueId: league.leagueId, playerId: newP.id });
         _manualSelected = null;
         if (nameInput) nameInput.value = "";

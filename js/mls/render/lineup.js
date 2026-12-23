@@ -7,6 +7,7 @@ import { SLOT_POSITIONS, slotDisplayName, tierTag } from '../constants.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { pushLineupUndoSnapshot, refreshGameTimes, State, undoLineupChange } from '../state.js';
 import { isUnavailableThisWeek, rankingIndex, renderHTMLInto, getActiveLeague } from '../helpers.js';
+import { saveEntries, saveLineups, saveLineupsAnd, saveParts, saveQuietly } from '../save.js';
 import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots.js';
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
@@ -41,7 +42,6 @@ import { refreshThisWeek } from '../main.js';
         if (isLocked && idx === -1) locks.push(playerId);
         else if (!isLocked && idx !== -1) locks.splice(idx, 1);
         State.lockedPlayersMap[State.activeLeagueId] = locks;
-        localStorage.setItem(KEYS.mls.locksMap, JSON.stringify(State.lockedPlayersMap));
         // The first lock in a browser records this NFL week, so a new week clears it (clearLocksForNewWeek).
         const stamp = locksWeekStamp(State.currentNflSeason, State.currentNflWeek);
         if (isLocked && stamp) {
@@ -62,8 +62,7 @@ import { refreshThisWeek } from '../main.js';
         // Saved with the lock list, so a reload shows the padlock and LOCKED badge as you left them (it used to
         // save the list only: after a reload the row read unlocked until the next recompute, while the "lineups need
         // you" boxes, which read the list, said "you locked him in"; improvements S11 round 6).
-        localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-        localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+        saveLineupsAnd(['locksMap']);
         return playerName;
     }
 
@@ -76,7 +75,6 @@ import { refreshThisWeek } from '../main.js';
         const list = (State.dontStartMap[leagueId] || []).filter(id => id !== playerId);
         if (on) list.push(playerId);
         State.dontStartMap[leagueId] = list;
-        localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
         // The first mark in a browser records this NFL week, as the first lock does.
         const stamp = locksWeekStamp(State.currentNflSeason, State.currentNflWeek);
         if (on && stamp) {
@@ -84,8 +82,7 @@ import { refreshThisWeek } from '../main.js';
         }
         (State.manualStartersMap[leagueId] || []).forEach(s => { if (s.player && s.player.id === playerId) s.player.dontStart = on; });
         (State.manualBenchMap[leagueId] || []).forEach(p => { if (p.id === playerId) p.dontStart = on; });
-        localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-        localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+        saveLineupsAnd(['dontStartMap']);
     }
 
     // A player on the saved lineup, starter or bench.
@@ -103,7 +100,7 @@ import { refreshThisWeek } from '../main.js';
         const kept = list.filter(id => ids.has(id));
         if (kept.length === list.length) return;
         State.dontStartMap[league.leagueId] = kept;
-        localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
+        saveParts(['dontStartMap'], { auto: true });
     }
 
     // The three states a player can be in, one at a time (improvements S56): 'off', 'on' (locked) or 'dont' (Don't start).
@@ -193,25 +190,23 @@ import { refreshThisWeek } from '../main.js';
         const locks = lockCount(), marks = dontStartCount();
         const cleared = locks + marks;
         if (previous === null) {
-            if (cleared > 0) localStorage.setItem(KEYS.mls.locksWeek, stamp);
+            if (cleared > 0) saveQuietly(KEYS.mls.locksWeek, stamp);
             return 0;
         }
-        localStorage.setItem(KEYS.mls.locksWeek, stamp);
-        if (cleared === 0) return 0;
+        if (cleared === 0) { saveQuietly(KEYS.mls.locksWeek, stamp); return 0; }
         State.lockedPlayersMap = {};
-        localStorage.setItem(KEYS.mls.locksMap, JSON.stringify(State.lockedPlayersMap));
         // Don't start marks last the same week. A league that had one is rebuilt when next shown: his slot may be his again.
         if (marks > 0) {
             Object.keys(State.dontStartMap).filter(id => (State.dontStartMap[id] || []).length > 0).forEach(id => { delete State.lineupRankingsStamps[id]; });
-            localStorage.setItem(KEYS.mls.lineupRankingsStamps, JSON.stringify(State.lineupRankingsStamps));
             State.dontStartMap = {};
-            localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
         }
         const unflag = (p) => { if (p && p.isLocked && !p.autoLocked) p.isLocked = false; if (p && p.dontStart) p.dontStart = false; };
         Object.values(State.manualStartersMap || {}).forEach(starters => (starters || []).forEach(s => unflag(s && s.player)));
         Object.values(State.manualBenchMap || {}).forEach(bench => (bench || []).forEach(unflag));
-        localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-        localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+        // The week is recorded with the cleared lists, never before them: old locks would then stay all week. The lineups
+        // are saved apart, since they're the part that may not fit.
+        saveEntries([[KEYS.mls.locksMap, JSON.stringify(State.lockedPlayersMap)], [KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap)], [KEYS.mls.locksWeek, stamp]], { auto: true });
+        saveLineups({ auto: true });
         const said = [locks > 0 ? `${locks} lock${locks === 1 ? '' : 's'}` : '', marks > 0 ? `${marks} Don't start mark${marks === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
         showToast(`New NFL week: cleared ${said} from last week.`);
         return cleared;
@@ -287,7 +282,7 @@ import { refreshThisWeek } from '../main.js';
         if (!entry || entry.week !== State.currentNflWeek) entry = { week: State.currentNflWeek, ids: [] };
         if (!entry.ids.includes(playerId)) entry.ids.push(playerId);
         State.autoLockOverridesMap[State.activeLeagueId] = entry;
-        localStorage.setItem(KEYS.mls.autolockOverridesMap, JSON.stringify(State.autoLockOverridesMap));
+        saveParts(['autolockOverridesMap']);
 
         showToast("Auto-lock removed - re-optimizing");
         optimizeLineup(true);
@@ -308,7 +303,7 @@ import { refreshThisWeek } from '../main.js';
 
         pushLineupUndoSnapshot(State.activeLeagueId);
         State.lockedPlayersMap[State.activeLeagueId] = [];
-        localStorage.setItem(KEYS.mls.locksMap, JSON.stringify(State.lockedPlayersMap));
+        saveParts(['locksMap']);
 
         showToast("All manual locks cleared - re-optimizing");
         optimizeLineup(true);
@@ -373,8 +368,7 @@ import { refreshThisWeek } from '../main.js';
 
             State.manualStartersMap[State.activeLeagueId] = starters;
             State.manualBenchMap[State.activeLeagueId] = bench;
-            localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-            localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+            saveLineups();
 
             // Keep this swap "sticky" across the next sync. optimizeLineup's full recompute
             // (forced on every Sleeper sync) only protects locked players -- without this, a
@@ -408,6 +402,8 @@ import { refreshThisWeek } from '../main.js';
     // ENTIRE per-league map (every league's starters, every league's bench), so doing them
     // per-iteration meant N leagues cost N full serializations of all N leagues' lineups, and
     // N full renders to display only the last one.
+    // opts.background marks a forced rebuild nobody asked for (projections arrived), so a full browser is mentioned once
+    // a visit rather than each time (js/mls/save.js).
     export const optimizeLineup = function(forceReset = true, isManualAction = false, opts = {}) {
         const batch = !!opts.batch;
         let league = getActiveLeague();
@@ -618,24 +614,20 @@ import { refreshThisWeek } from '../main.js';
         State.manualStartersMap[State.activeLeagueId] = starters;
         State.manualBenchMap[State.activeLeagueId] = pool;
         noteLineupOptimized(league);
-        // Written even in batch mode: it's one short string per league, not the full lineup
-        // maps the batch caller defers.
         State.lineupRankingsStamps[State.activeLeagueId] = withLineupWeek(rankingsStamp);
-        localStorage.setItem(KEYS.mls.lineupRankingsStamps, JSON.stringify(State.lineupRankingsStamps));
 
-        // Batch runs defer both writes to the caller -- see the note on this function's
-        // signature. State above is updated either way, so a batch that somehow failed to
+        // Batch runs defer the write (the lineups and their stamps, together) to the caller --
+        // see the note on this function's signature. State above is updated either way, so a batch that somehow failed to
         // flush would lose the run, not corrupt it.
         if (!batch) {
-            localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-            localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
+            saveLineups({ auto: !forceReset || !!opts.background });
         }
 
         if (isManualAction) {
             let hasOptimizedBefore = localStorage.getItem(KEYS.mls.hasOptimized);
             if (!hasOptimizedBefore) {
                 showToast("Lineup Optimized! You've successfully completed the setup flow.", { duration: 6000 });
-                localStorage.setItem(KEYS.mls.hasOptimized, 'true');
+                saveQuietly(KEYS.mls.hasOptimized, 'true');
             } else {
                 showToast("Optimal lineup set");
             }

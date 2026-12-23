@@ -28,6 +28,7 @@ import { normalizeName } from '../../shared/names.js';
 import { delegate } from '../../shared/ui/delegate.js';
 import { openSheet } from '../../shared/ui/sheet.js';
 import { showToast } from '../../shared/ui/toast.js';
+import { saveRankingSets } from '../save.js';
 import { RANKING_TYPE_CONFIG } from '../constants.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
@@ -479,7 +480,7 @@ function saveEdit() {
     if (name !== before) {
         set.data[i] = { ...set.data[i], name, cleanName: normalizeName(name) };
         const cfg = RANKING_TYPE_CONFIG[view.type];
-        localStorage.setItem(cfg.localStorageSetsKey, JSON.stringify(State.rankingSets[cfg.setsKey]));
+        saveRankingSets(view.type);
         hydrateRankingsForLeague(getActiveLeague());
         const activeTab = document.querySelector('.tab-content.active');
         if (activeTab && activeTab.id === 'rosterTab') loadRosterTab();

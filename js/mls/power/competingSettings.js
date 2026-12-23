@@ -4,7 +4,7 @@
 // whenever its tab opens.
 import { escapeHtml } from '../../shared/html.js';
 import { State } from '../state.js';
-import { KEYS } from '../../shared/storage/keys.js';
+import { saveLeagues } from '../save.js';
 import { getPowerLeagueKind } from './directionLabels.js';
 import { refreshPowerRankings, renderLeagueCards } from '../main.js';
 
@@ -15,7 +15,7 @@ export function setLeagueCompeting(leagueId, on) {
     const league = (State.leagues || []).find(l => l.leagueId === leagueId);
     if (!league || !hasCompetingSwitch(league)) return;
     league.powerCompeting = !!on;
-    try { localStorage.setItem(KEYS.mls.leagues, JSON.stringify(State.leagues)); } catch (e) { /* storage full: it holds for this visit */ }
+    saveLeagues();
     refreshPowerRankings();
     renderLeagueCards();
     renderCompetingSettings();

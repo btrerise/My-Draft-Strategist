@@ -180,6 +180,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S49 | LOG.md | S49 — Manual leagues: scoring settings, and projections by each league's scoring
 - F56 | LOG.md | F56 — A first league leaves the page at the bottom; weekly rankings called needed
 - W7 | LOG.md | W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
+- F40 | LOG.md | F40 — Say so when the browser's storage is full
 
 ## F23 — The flash when tapping things on phones
 
@@ -3557,3 +3558,32 @@ scrolled down (`focusTrap.js` puts an overlay back at its top). Tests in `league
 - Make `webkit` required once it has been steady for two weeks.
 - Draft Strategist has the same jump to the top on a reload (`js/mds/ui.js`, `scrollTo(0, 0)`), not tried or fixed.
 - The VoiceOver checklist hasn't been run yet, and the four fixes haven't been tried on a real iPhone.
+
+## F40 — Say so when the browser's storage is full
+
+**What.** About 60 places in Lineup Strategist wrote leagues, lineups and ranking sets straight to localStorage, and only Sync
+All named a full one. Elsewhere the write threw: a rankings upload left its window open, and a lock looked saved until a reload.
+
+**Where.** `js/mls/save.js` (new) is the one way to save leagues, lineups (with their rankings stamps), locks, Don't start marks
+and ranking sets. `js/shared/storage/writeAll.js` (new) writes keys that belong together, all or none. A few flags the app keeps
+for itself (the open league, "seen" flags) go through `saveQuietly`. No new storage key.
+
+**Behavior worth knowing**
+- The message comes after the action's own toast, so "Rankings loaded" can't cover it. One per action.
+- A save you didn't ask for (a lineup redone when a tab opens) is mentioned once a visit.
+- The change stays on screen until a reload, and the next save that fits keeps it. A rankings upload is undone instead: its set
+  wasn't saved, and a league pointing at it would have no rankings after a reload.
+- A batch (Optimize All, Sync All) no longer writes lineup stamps on its own: a stamp without its lineup would make an old
+  lineup look current.
+
+**Benton's decision** (2026-12-23): leagues, lineups and rankings (suggested), not leagues alone, and no move to IndexedDB. His
+backups hold 1.1 to 1.4 million characters with 19 leagues, 21 to 27% of Chrome's 5.24 million. Draft Strategist shares that
+limit and wasn't measured (about 170 characters a player, per draft).
+
+**Tests.** `tests/mls-storage-full.spec.mjs`, with storage really filled; `tests/unit/writeAll.test.mjs`.
+
+**/code-review.** Six findings, all fixed: a reload could open on a league that wasn't saved; Unlock All and a single sync could
+fail without a word; last week's locks could outlive the week; a hand-off was thrown away when its league didn't fit; "not
+saved" could show when only the change chips didn't fit; a ranking set could be kept without its league pointing at it.
+
+**Not covered.** Settings, market values and Draft Strategist's draft state still save directly. Safari's limit wasn't checked.

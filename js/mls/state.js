@@ -7,6 +7,7 @@ import { getNflState } from '../shared/api/sleeper.js';
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
 import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup, redrawForNewWeek } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { saveLineupsAnd } from './save.js';
 import { showToast } from '../shared/ui/toast.js';
 import { fetchSleeperScores } from './scores.js';
 import { recentDropsFor } from './scout/recentDrops.js';
@@ -225,10 +226,7 @@ export function applyLineupSettingsToUI() {
         State.manualBenchMap[leagueId] = snapshot.bench;
         State.lockedPlayersMap[leagueId] = snapshot.locks;
         State.dontStartMap[leagueId] = snapshot.dontStart || [];
-        localStorage.setItem(KEYS.mls.manualStarters, JSON.stringify(State.manualStartersMap));
-        localStorage.setItem(KEYS.mls.manualBench, JSON.stringify(State.manualBenchMap));
-        localStorage.setItem(KEYS.mls.locksMap, JSON.stringify(State.lockedPlayersMap));
-        localStorage.setItem(KEYS.mls.dontStartMap, JSON.stringify(State.dontStartMap));
+        saveLineupsAnd(['locksMap', 'dontStartMap']);
     }
 
     // Called at the start of every lineup-mutating action (swap, lock toggle, unlock-all,
