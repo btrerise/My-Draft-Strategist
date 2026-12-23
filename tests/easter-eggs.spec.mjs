@@ -40,19 +40,14 @@ for (const app of APPS) {
             })).toBe(true);
             await tap(heading, 8);
             await expect(coach(page)).toHaveCount(1);
+            // Lit while he waves, a plain line icon after.
+            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '1');
+            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '0', { timeout: 8000 });
             // It covers nothing: Share is still the thing under the pointer.
             await page.locator('.about-project .share-btn').click({ trial: true });
             await showTab(page, 'setup');
             await expect(coach(page)).toHaveCount(0);
             await expectClean(page, state);
-        });
-
-        test('without its pictures (offline) the octopus leaves just its words', async ({ page }) => {
-            await openApp(page, app.path, { beforeGoto: (p) => p.route(/images\/eggs\//, r => r.fulfill({ status: 404, body: '' })) });
-            await showTab(page, 'guide');
-            await tap(page.locator('#aboutProjectTitle'), 8);
-            await expect(octopus(page)).toHaveCount(0);
-            await expect(coach(page)).toHaveText(SAYS);
         });
 
         test('once you have won a league, the octopus wears a crown', async ({ page }) => {
@@ -127,7 +122,8 @@ for (const app of APPS) {
             await expect(ball(page)).toHaveCount(0, { timeout: 6000 });
             await showTab(page, 'guide');
             await tap(page.locator('#aboutProjectTitle'), 8);
-            expect(await coach(page).locator('.egg-octopus, .egg-arm').evaluateAll(els => els.map(el => getComputedStyle(el).animationName))).toEqual(['none', 'none']);
+            expect(await coach(page).locator('.egg-octopus, .egg-arm').evaluateAll(els => [...new Set(els.map(el => getComputedStyle(el).animationName))])).toEqual(['none']);
+            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '0');
         });
 
         test('not in a text field, and not under a dialog', async ({ page }) => {
@@ -411,13 +407,5 @@ test.describe('the champion banner', () => {
         await expect(trophy).toBeVisible();
         await expect(champion).toHaveCount(0);
         await expectClean(page, state);
-    });
-    test('offline, a tap on the trophy does nothing', async ({ page }) => {
-        await titleDay(page);
-        await page.route(/images\/eggs\//, r => r.fulfill({ status: 404, body: '' }));
-        await banner(page).getByRole('button', { name: 'Trophy' }).click();
-        await page.waitForTimeout(300);
-        await expect(banner(page).locator('.egg-octopus')).toHaveCount(0);
-        await expect(banner(page)).toBeVisible();
     });
 });

@@ -7,6 +7,7 @@
 // They never get in the way: nothing here covers a control, needs closing or is saved, and initEasterEggs' isBusy()
 // (Live Sync, the hours around your starters' games) or an open dialog keeps them quiet.
 import { showToast } from './toast.js';
+import { octopusSVG } from './easterEggArt.js';
 import { countTitles, titleCount } from '../titles.js';
 
 // --- The rules (pure: tests/unit/easterEggs.test.mjs) ---
@@ -85,20 +86,6 @@ const versionTaps = tapCounter({ pauses: { 8: 8000 } });
 const logoTaps = tapCounter({ gap: 600 });
 const hike = phraseDetector('hut hut hike');
 
-// Benton's drawings, each cut in two so its raised arm can wave: images/eggs/<name>-body.webp and -arm.webp, the same
-// size, one over the other. Not in sw.js's PRECACHE_ASSETS: only whoever finds the egg downloads them (about 45 KB).
-const EGG_SIZE = { coach: [480, 439], champion: [480, 478] };
-const eggUrl = (name, part) => new URL(`../../../images/eggs/${name}-${part}.webp`, import.meta.url).href;
-export function octopusImages(name) {
-    return ['body', 'arm'].map(part => {
-        const img = new Image(...EGG_SIZE[name]);
-        img.alt = '';
-        img.className = `egg-${part}`;
-        img.src = eggUrl(name, part);
-        return img;
-    });
-}
-
 // 8 taps on "About this project": the coach (the champion, once you've won a league) rises from the note's bottom edge and
 // waves, until the tab changes. The first time, counting your titles can take a few seconds: he waits up to COUNT_WAIT_MS
 // under "You found the octopus.", then goes by the titles found so far.
@@ -136,12 +123,8 @@ function bringIntoView(coach) {
 }
 
 function showOctopus(octopus, says, won) {
-    const name = won ? 'champion' : 'coach';
-    octopus.classList.add(`is-${name}`);
-    const images = octopusImages(name);
-    octopus.append(...images);
-    // It rises once both pictures are in; offline, without them, the words stand alone.
-    Promise.all(images.map(img => img.decode())).then(() => octopus.classList.add('is-ready'), () => octopus.remove());
+    octopus.classList.add(won ? 'is-champion' : 'is-coach', 'is-ready');
+    octopus.innerHTML = octopusSVG(won ? 'champion' : 'coach');
     says.insertAdjacentHTML('beforeend', ` <span>${octopusLine(won)}</span>`);
     bringIntoView(says.parentElement); // again, now that he has his height
 }

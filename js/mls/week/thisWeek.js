@@ -25,7 +25,8 @@
 // They go into State.lineupActualPoints, the Lineup tab's per-league, per-week cache (lineup/gameInfo.js), widened to
 // hold the whole response, so each fetch serves both. Team names, the league-median flag and guillotine come from
 // the league (saved at sync since S21); a league synced before then reads them from Sleeper once per visit.
-import { closeCallLine, octopusImages } from '../../shared/ui/easterEggs.js';
+import { closeCallLine } from '../../shared/ui/easterEggs.js';
+import { octopusSVG } from '../../shared/ui/easterEggArt.js';
 import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -1174,20 +1175,15 @@ function championHTML(m) {
     if (!won.length) return '';
     const names = won.length < 3 ? won.join(' and ') : `${won.slice(0, -1).join(', ')} and ${won.at(-1)}`;
     const out = view.octopusAt != null;
-    // He rises and waves once; a redraw a few seconds on finds him already there.
-    const fresh = out && Date.now() - view.octopusAt < 3000;
+    // He rises, lights up and waves once; a redraw a few seconds on finds him already there.
+    const fresh = out && Date.now() - view.octopusAt < 4000;
     return `<section class="mls-champion" aria-label="League champion"><div class="mls-champion-row">
             <button type="button" class="btn-bare mls-champion-trophy" data-action="tapTrophy" data-focus-key="champion" aria-label="Trophy" aria-expanded="${out}">${TROPHY_ICON}</button>
             <p class="mls-champion-says"><span class="mls-champion-title">Champion</span> You won ${won.length === 1 ? 'the title in' : `${won.length} titles:`} ${names}.</p></div>
-        ${out ? `<div class="egg-octopus is-champion${fresh ? ' is-ready' : ''}">${octopusImages('champion').map(img => img.outerHTML).join('')}</div>` : ''}</section>`;
+        ${out ? `<div class="egg-octopus is-champion${fresh ? ' is-ready' : ''}">${octopusSVG('champion')}</div>` : ''}</section>`;
 }
-export async function tapTrophy() {
-    if (view.octopusAt == null) {
-        // Out once his pictures are in; without them (offline) nothing happens.
-        try { await Promise.all(octopusImages('champion').map(img => img.decode())); } catch (e) { return; }
-        if (!onScoreboard()) return;
-        view.octopusAt = Date.now();
-    } else view.octopusAt = null;
+export function tapTrophy() {
+    view.octopusAt = view.octopusAt == null ? Date.now() : null;
     renderThisWeek();
 }
 

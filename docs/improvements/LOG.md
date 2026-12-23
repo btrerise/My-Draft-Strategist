@@ -3177,12 +3177,12 @@ runs a string in the page (`new Function`), which enforcing blocks: pass it to `
 
 ## E1 — Easter eggs: the octopus, the version taps, "hut hut hike", and two football moments
 
-**What changed.** `js/shared/ui/easterEggs.js` (rules as pure functions, then the page's side); `images/eggs/` (Benton's two
-drawings as WebP, each cut into body and arm so the arm waves; downloaded only when found, not precached); styles at the end of `css/base.css`; `CACHE_NAME` v2.10.104. The CHANGELOG says only "A few hidden surprises."
+**What changed.** `js/shared/ui/easterEggs.js` (rules as pure functions, then the page's side); `easterEggArt.js` (the two octopuses
+as SVG line art, drawn over Benton's mock-up); styles at the end of `css/base.css`; `CACHE_NAME` v2.10.104. The CHANGELOG says only "A few hidden surprises."
 
 | Egg | How | Benton's pick |
 |---|---|---|
-| Octopus, both Guides | 8 taps on "About this project"; leaves with the tab | his own two pictures: D (coach) for everyone, G (champion) once you've won a league |
+| Octopus, both Guides | 8 taps on "About this project"; leaves with the tab | D (coach) for everyone, G (champion) once you've won a league. His first drawings were cartoons, which felt out of place; now a line icon that lights up like a neon sign while it waves, the champion with the coach's friendlier eyes |
 | Version line, both Dashboards | 8 taps, then 18 | words as drafted |
 | Football | typing "hut hut hike", or 3 quick taps on the Dashboard logo | that code only (no "jjettas", no arrows) |
 | Kicker or defense in rounds 1–3 | a line in the Draft Recap (so also in its exported image) | the recap, not a toast; "We respect it, but don't recommend it." |
