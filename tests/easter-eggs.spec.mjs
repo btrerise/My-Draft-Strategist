@@ -50,25 +50,29 @@ for (const app of APPS) {
             await expectClean(page, state);
         });
 
-        test('once you have won a league, the octopus wears a crown', async ({ page }) => {
-            await openApp(page, app.path);
-            const shown = async () => { await showTab(page, 'guide'); await tap(page.locator('#aboutProjectTitle'), 8); await expect(octopus(page)).toHaveClass(/is-ready/); return octopus(page).getAttribute('class'); };
-            const plain = await shown();
-            expect(plain).toContain('is-coach');
-            await showTab(page, 'setup');
+        test('once you have won a league, the coach turns into the champion, with your trophies', async ({ page }) => {
+            const state = await openApp(page, app.path);
+            const find = async () => { await showTab(page, 'guide'); await tap(page.locator('#aboutProjectTitle'), 8); };
             await page.evaluate(() => localStorage.setItem('mls_titles', '{"leagues":["123"]}'));
-            await page.waitForTimeout(2100); // a new run of taps
-            const crowned = await shown();
-            expect(crowned).toContain('is-champion');
-            // Lit while he waves, a plain line icon after.
-            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '1');
-            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '0', { timeout: 8000 });
+            await find();
+            // The coach first, with his own words.
+            await expect(octopus(page)).toHaveClass(/is-coach is-ready/);
+            await expect(coach(page)).toHaveText(SAYS);
+            await expect(octopus(page)).toHaveClass(/is-champion/);
             await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, one trophy.');
+            // Lit while he waves, a plain line icon after; the coach is gone.
+            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '1');
+            await expect(octopus(page).locator('.egg-art-coach')).toHaveCSS('opacity', '0');
+            await expect(octopus(page).locator('.egg-art-champion')).toHaveCSS('opacity', '1');
+            await expect(octopus(page).locator('.egg-lit')).toHaveCSS('opacity', '0', { timeout: 8000 });
             // Saved data that can't be read: the coach, no error.
             await showTab(page, 'setup');
             await page.evaluate(() => localStorage.setItem('mls_titles', '{oops'));
             await page.waitForTimeout(2100);
-            expect(await shown()).toBe(plain);
+            await find();
+            await expect(octopus(page)).toHaveClass(/is-coach is-ready/);
+            await expect(octopus(page)).not.toHaveClass(/is-winner/);
+            await expectClean(page, state);
         });
 
         test('the version line: a message at 8 taps, purple and gold at 18', async ({ page }) => {
@@ -127,6 +131,14 @@ for (const app of APPS) {
             await tap(page.locator('#aboutProjectTitle'), 8);
             expect(await coach(page).locator('.egg-octopus, .egg-arm').evaluateAll(els => [...new Set(els.map(el => getComputedStyle(el).animationName))])).toEqual(['none']);
 
+            // A winner sees the champion right away.
+            await showTab(page, 'setup');
+            await page.evaluate(() => localStorage.setItem('mls_titles', '{"leagues":["1","2"]}'));
+            await page.waitForTimeout(2100);
+            await showTab(page, 'guide');
+            await tap(page.locator('#aboutProjectTitle'), 8);
+            await expect(octopus(page)).toHaveClass(/is-champion is-ready/);
+            await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, two trophies.');
         });
 
         test('not in a text field, and not under a dialog', async ({ page }) => {
@@ -288,7 +300,7 @@ for (const app of APPS) {
         await find();
         // 2025's bracket league and its guillotine league; 2024's answer failed.
         await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, two trophies.');
-        await expect(octopus(page)).toHaveClass(/is-champion is-ready/);
+        await expect(octopus(page)).toHaveClass(/is-champion/);
         expect(asked).not.toContain('winners_bracket live');
         down = false;
         asked.length = 0;

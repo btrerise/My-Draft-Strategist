@@ -22,5 +22,5 @@ export function octopusSVG(name) {
     const drawing = `<path d="${green}"/><path class="egg-arm" d="${arm}"/><path class="egg-gold" d="${gold}"/>`;
     // Only the champion lights up: neon is for winners.
     const lit = name === 'champion' ? `<g class="egg-lit"><g class="egg-glow is-wide">${drawing}</g><g class="egg-glow">${drawing}</g><g class="egg-tube">${drawing}</g></g>` : '';
-    return `<svg aria-hidden="true" viewBox="0 0 876 ${height}" fill="none" stroke-linecap="round" stroke-linejoin="round"><g>${drawing}</g>${lit}</svg>`;
+    return `<svg class="egg-art-${name}" aria-hidden="true" viewBox="0 0 876 ${height}" fill="none" stroke-linecap="round" stroke-linejoin="round"><g>${drawing}</g>${lit}</svg>`;
 }

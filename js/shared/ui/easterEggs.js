@@ -122,10 +122,21 @@ function bringIntoView(coach) {
     coach.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
+// The coach rises and waves. If you've won a league, the neon then flickers on and he's the champion, with your trophies.
+// With Reduce Motion the champion is just there.
 function showOctopus(octopus, says, won) {
-    octopus.classList.add(won ? 'is-champion' : 'is-coach', 'is-ready');
-    octopus.innerHTML = octopusSVG(won ? 'champion' : 'coach');
-    says.insertAdjacentHTML('beforeend', ` <span>${octopusLine(won)}</span>`);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    says.insertAdjacentHTML('beforeend', ` <span>${octopusLine(still ? won : 0)}</span>`);
+    octopus.innerHTML = octopusSVG(won && still ? 'champion' : 'coach');
+    octopus.classList.add(won && still ? 'is-champion' : 'is-coach', 'is-ready');
+    if (won && !still) {
+        octopus.classList.add('is-winner');
+        octopus.querySelector('.egg-arm').addEventListener('animationend', () => {
+            octopus.classList.replace('is-coach', 'is-champion');
+            octopus.insertAdjacentHTML('beforeend', octopusSVG('champion'));
+            says.lastElementChild.textContent = octopusLine(won);
+        }, { once: true });
+    }
     bringIntoView(says.parentElement); // again, now that he has his height
 }
 

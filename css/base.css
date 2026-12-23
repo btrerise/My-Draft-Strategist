@@ -3340,7 +3340,10 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 .egg-octopus svg { display: block; width: 100%; height: auto; stroke: var(--primary-green); stroke-width: 9; }
 .egg-gold { stroke: #fbbf24; }
 .egg-arm { transform-origin: 600px 395px; }
-.is-champion .egg-arm { transform-origin: 606px 416px; }
+.egg-art-champion .egg-arm { transform-origin: 606px 416px; }
+/* In the Guide a winner's coach turns into the champion: one drawing over the other, feet together. */
+.is-winner { display: grid; align-items: end; aspect-ratio: 876 / 726; }
+.is-winner svg { grid-area: 1 / 1; }
 /* The champion lights up like a neon sign while he waves. */
 .egg-lit { opacity: 0; }
 .egg-glow { stroke-width: 24; opacity: 0.22; }
@@ -3357,6 +3360,11 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
     .egg-octopus.is-ready { animation: egg-rise var(--motion-spatial-slow-ms) var(--motion-spatial-slow) both; }
     .is-ready .egg-arm { animation: egg-wave calc(var(--motion-spatial-slow-ms) * 3) linear var(--motion-spatial-slow-ms) 2; }
     .is-ready .egg-lit { animation: egg-light calc(var(--motion-spatial-slow-ms) * 6) linear var(--motion-spatial-slow-ms); }
+    .is-winner .egg-art-coach .egg-arm { animation-iteration-count: 1; }
+    .is-winner.is-champion .egg-art-coach { animation: egg-off calc(var(--motion-spatial-slow-ms) * 6) linear both; }
+    .is-winner .egg-art-champion { animation: egg-on calc(var(--motion-spatial-slow-ms) * 6) linear both; }
+    .is-winner .egg-art-champion .egg-lit { animation: egg-fade-out calc(var(--motion-spatial-slow-ms) * 6) linear; }
+    .is-winner .egg-art-champion .egg-arm { animation-delay: var(--motion-effects-slow-ms); }
     .egg-ball { animation: egg-arc calc(var(--motion-spatial-slow-ms) * 3) linear; }
     .egg-laces { animation: egg-spiral var(--motion-effects-slow-ms) linear infinite; }
 }
@@ -3367,6 +3375,10 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 @keyframes egg-wave { 0%, 100% { transform: rotate(0); } 12%, 45%, 78% { transform: rotate(-9deg); } 28%, 62%, 92% { transform: rotate(5deg); } }
 /* Flickers on, stays lit through both waves, fades out. */
 @keyframes egg-light { 0% { opacity: 0; } 3% { opacity: 0.7; } 6% { opacity: 0.15; } 10%, 88% { opacity: 1; } 100% { opacity: 0; } }
+/* The champion's sign flickers on in place of the coach's: never both at once, which would be a tangle of lines. */
+@keyframes egg-on { 0%, 2.9% { opacity: 0; } 3%, 4.9% { opacity: 1; } 5%, 8.9% { opacity: 0; } 9%, 100% { opacity: 1; } }
+@keyframes egg-off { 0%, 2.9% { opacity: 1; } 3%, 4.9% { opacity: 0; } 5%, 8.9% { opacity: 1; } 9%, 100% { opacity: 0; } }
+@keyframes egg-fade-out { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes egg-spiral { from { transform: translateY(-20px); } to { transform: translateY(20px); } }
 @keyframes egg-arc {
     0% { opacity: 1; transform: translate(-110px, 70vh) rotate(-32deg); }
