@@ -10,6 +10,7 @@ const SAYS = 'You found the octopus. Eight taps, eight arms.';
 const toast = (page) => page.locator('.mds-toast.show');
 const ball = (page) => page.locator('.egg-throw');
 const coach = (page) => page.locator('.egg-coach');
+const octopus = (page) => coach(page).locator('.egg-octopus');
 const tap = async (loc, n) => { for (let i = 0; i < n; i++) await loc.click(); };
 // Counts every ball ever thrown: one flies for two seconds, which a slow machine could miss.
 const countThrows = (page) => page.evaluate(() => {
@@ -29,7 +30,8 @@ for (const app of APPS) {
             await expect(coach(page)).toHaveCount(0);
             await tap(heading, 1);
             await expect(coach(page).locator('[role="status"]')).toHaveText(SAYS);
-            await expect(coach(page).locator('svg')).toBeInViewport();
+            await expect(octopus(page)).toHaveClass(/is-ready/);
+            await expect(octopus(page)).toBeInViewport({ ratio: 0.9 });
             await tap(heading, 8);
             await expect(coach(page)).toHaveCount(1);
             // It covers nothing: Share is still the thing under the pointer.
@@ -39,15 +41,24 @@ for (const app of APPS) {
             await expectClean(page, state);
         });
 
+        test('without its pictures (offline) the octopus leaves just its words', async ({ page }) => {
+            await openApp(page, app.path, { beforeGoto: (p) => p.route(/images\/eggs\//, r => r.fulfill({ status: 404, body: '' })) });
+            await showTab(page, 'guide');
+            await tap(page.locator('#aboutProjectTitle'), 8);
+            await expect(octopus(page)).toHaveCount(0);
+            await expect(coach(page)).toHaveText(SAYS);
+        });
+
         test('once you have won a league, the octopus wears a crown', async ({ page }) => {
             await openApp(page, app.path);
-            const shown = async () => { await showTab(page, 'guide'); await tap(page.locator('#aboutProjectTitle'), 8); return coach(page).locator('svg').innerHTML(); };
+            const shown = async () => { await showTab(page, 'guide'); await tap(page.locator('#aboutProjectTitle'), 8); await expect(octopus(page)).toHaveClass(/is-ready/); return octopus(page).getAttribute('class'); };
             const plain = await shown();
+            expect(plain).toContain('is-coach');
             await showTab(page, 'setup');
             await page.evaluate(() => localStorage.setItem('mls_titles', '["123"]'));
             await page.waitForTimeout(2100); // a new run of taps
             const crowned = await shown();
-            expect(crowned).not.toBe(plain);
+            expect(crowned).toContain('is-champion');
             // Saved data that can't be read: the coach, no error.
             await showTab(page, 'setup');
             await page.evaluate(() => localStorage.setItem('mls_titles', '{oops'));
@@ -109,7 +120,7 @@ for (const app of APPS) {
             await expect(ball(page)).toHaveCount(0, { timeout: 6000 });
             await showTab(page, 'guide');
             await tap(page.locator('#aboutProjectTitle'), 8);
-            expect(await coach(page).locator('svg, .egg-wave').evaluateAll(els => els.map(el => getComputedStyle(el).animationName))).toEqual(['none', 'none']);
+            expect(await coach(page).locator('.egg-octopus, .egg-arm').evaluateAll(els => els.map(el => getComputedStyle(el).animationName))).toEqual(['none', 'none']);
         });
 
         test('not in a text field, and not under a dialog', async ({ page }) => {

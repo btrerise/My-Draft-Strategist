@@ -7,7 +7,6 @@
 // They never get in the way: nothing here covers a control, needs closing or is saved, and initEasterEggs' isBusy()
 // (Live Sync, the hours around your starters' games) or an open dialog keeps them quiet.
 import { showToast } from './toast.js';
-import { CHAMPION, FOOTBALL, OCTOPUS } from './easterEggArt.js';
 import { KEYS } from '../storage/keys.js';
 
 // --- The rules (pure: tests/unit/easterEggs.test.mjs) ---
@@ -65,6 +64,12 @@ export function closeCallLine(margin) {
 }
 
 // --- On the page ---
+// The ball flies nose first; its laces cross it top to bottom, over and over, so it looks like a spiral.
+const FOOTBALL = `<svg aria-hidden="true" viewBox="-32 -22 64 44" fill="none" stroke-linecap="round">
+<defs><clipPath id="eggBall"><path d="M-30 0 C-17 -22 17 -22 30 0 C17 22 -17 22 -30 0 Z"/></clipPath></defs>
+<path d="M-30 0 C-17 -22 17 -22 30 0 C17 22 -17 22 -30 0 Z" fill="#9a4a16"/>
+<g clip-path="url(#eggBall)" stroke="#fff"><path d="M-19 -13 Q-15 0 -19 13 M19 -13 Q15 0 19 13" stroke-width="2.6"/>
+<path class="egg-laces" d="M-9 0 H9 M-6 -4 V4 M0 -4 V4 M6 -4 V4" stroke-width="2.4"/></g></svg>`;
 let busy = () => false;
 const dialogOpen = () => [...document.querySelectorAll('[aria-modal="true"]')].some(el => el.getClientRects().length > 0);
 const quiet = () => busy() || dialogOpen();
@@ -79,14 +84,37 @@ function wonALeague() {
     try { return JSON.parse(localStorage.getItem(KEYS.mls.titles) || '[]').length > 0; } catch (e) { return false; }
 }
 
+// Benton's drawings, each cut in two so its raised arm can wave: images/eggs/<name>-body.webp and -arm.webp, the same
+// size, one over the other. Not in sw.js's PRECACHE_ASSETS: only whoever finds the egg downloads them (about 45 KB).
+const EGG_SIZE = { coach: [480, 439], champion: [480, 478] };
+const eggUrl = (name, part) => new URL(`../../../images/eggs/${name}-${part}.webp`, import.meta.url).href;
+function octopusImages(name) {
+    return ['body', 'arm'].map(part => {
+        const img = new Image(...EGG_SIZE[name]);
+        img.alt = '';
+        img.className = `egg-${part}`;
+        img.src = eggUrl(name, part);
+        return img;
+    });
+}
+
 // 8 taps on "About this project": the coach (the champion, once you've won a league) rises from the note's bottom edge and waves, until the tab changes.
 function tapAbout(heading) {
-    if (aboutTaps.tap(performance.now()) !== 8 || quiet()) return;
+    const n = aboutTaps.tap(performance.now());
+    if (n === 4) octopusImages(wonALeague() ? 'champion' : 'coach'); // a head start on the download
+    if (n !== 8 || quiet()) return;
     const note = heading.closest('.about-project');
     if (!note || note.querySelector('.egg-coach')) return;
     const coach = document.createElement('div');
     coach.className = 'egg-coach';
-    coach.innerHTML = `<p class="egg-coach-says" role="status"></p>${wonALeague() ? CHAMPION : OCTOPUS}`;
+    coach.innerHTML = '<p class="egg-coach-says" role="status"></p><div class="egg-octopus"></div>';
+    const octopus = coach.lastElementChild;
+    const name = wonALeague() ? 'champion' : 'coach';
+    octopus.classList.add(`is-${name}`);
+    const images = octopusImages(name);
+    octopus.append(...images);
+    // It rises once both pictures are in; offline, without them, the words stand alone.
+    Promise.all(images.map(img => img.decode())).then(() => octopus.classList.add('is-ready'), () => octopus.remove());
     note.append(coach);
     coach.querySelector('.egg-coach-says').innerHTML = '<span>You found the octopus.</span> <span>Eight taps, eight arms.</span>';
     // On a phone the note's foot can be below the screen, behind the tab bar.

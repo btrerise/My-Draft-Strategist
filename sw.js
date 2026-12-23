@@ -127,7 +127,6 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/notify.js',  // N2: notifications through the service worker, toast and title-flash fallbacks
     '/js/shared/support/askRules.js', // K4: when the sites may ask for a tip (pure rules)
     '/js/shared/ui/easterEggs.js',   // E1: the hidden surprises, both apps
-    '/js/shared/ui/easterEggArt.js', // E1: their drawings
     '/js/shared/ui/share.js',   // K2: "Share this site" (Web Share, else copy the link), all three pages
     '/js/shared/storage/keys.js',
     '/js/shared/storage/keyMigration.js', // 6B: old -> new key names, on load and in Restore

@@ -3335,16 +3335,20 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 }
 /* Phones: a sentence a line, or it breaks mid-sentence. */
 @media (max-width: 599.98px) { .egg-coach-says span { display: block; } }
-.egg-octopus { flex: none; width: 150px; height: auto; display: block; }
-.egg-wave { transform-origin: 128px 116px; }
+.egg-octopus { flex: none; position: relative; width: 156px; visibility: hidden; }
+.egg-octopus.is-ready { visibility: visible; }
+.egg-octopus img { display: block; width: 100%; height: auto; }
+.egg-octopus .egg-arm { position: absolute; inset: 0; transform-origin: 73.5% 62%; }
+.egg-octopus.is-champion .egg-arm { transform-origin: 74.7% 62.9%; }
+@media (min-width: 600px) { .egg-octopus { width: 200px; } }
 
 /* The ball: across the screen in an arc, nose along its path, laces turning. */
 .egg-throw { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 3000; }
 .egg-ball { position: absolute; left: 0; top: 0; width: 96px; opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-    .egg-octopus { animation: egg-rise var(--motion-spatial-slow-ms) var(--motion-spatial-slow) both; }
-    .egg-wave { animation: egg-wave calc(var(--motion-spatial-slow-ms) * 3) linear var(--motion-spatial-slow-ms) 2; }
+    .egg-octopus.is-ready { animation: egg-rise var(--motion-spatial-slow-ms) var(--motion-spatial-slow) both; }
+    .is-ready .egg-arm { animation: egg-wave calc(var(--motion-spatial-slow-ms) * 3) linear var(--motion-spatial-slow-ms) 2; }
     .egg-ball { animation: egg-arc calc(var(--motion-spatial-slow-ms) * 3) linear; }
     .egg-laces { animation: egg-spiral var(--motion-effects-slow-ms) linear infinite; }
 }
@@ -3352,7 +3356,7 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
     .egg-ball { left: calc(50% - 48px); top: 45%; animation: egg-fade calc(var(--motion-spatial-slow-ms) * 3) linear; }
 }
 @keyframes egg-rise { from { transform: translateY(100%); } }
-@keyframes egg-wave { 0%, 100% { transform: rotate(0); } 12%, 45%, 78% { transform: rotate(-11deg); } 28%, 62%, 92% { transform: rotate(5deg); } }
+@keyframes egg-wave { 0%, 100% { transform: rotate(0); } 12%, 45%, 78% { transform: rotate(-9deg); } 28%, 62%, 92% { transform: rotate(5deg); } }
 @keyframes egg-spiral { from { transform: translateY(-20px); } to { transform: translateY(20px); } }
 @keyframes egg-arc {
     0% { opacity: 1; transform: translate(-110px, 70vh) rotate(-32deg); }
