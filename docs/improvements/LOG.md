@@ -168,6 +168,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
 - F53 | LOG.md | F53 — The player-photo test that failed now and then
 - W12 | LOG.md | W12 — Content rules for the site (a CSP), trial mode
+- X1 | LOG.md | X1 — Research: a Chrome extension
 
 ## F23 — The flash when tapping things on phones
 
@@ -3171,3 +3172,24 @@ requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one w
 then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
 changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers. `medium-windows.spec.mjs`
 runs a string in the page (`new Function`), which enforcing blocks: pass it to `page.evaluate`, as `mls-stat-lines.spec.mjs` now does.
+
+## X1 — Research: a Chrome extension
+
+From the owner, 2026-11-12. Research only; no app code, no `CACHE_NAME` bump.
+
+**Where.** [`extension.md`](extension.md): what an extension, a bookmarklet and a paste could each do, sizes, stores, terms, sources.
+
+**Findings**
+- Sleeper leagues gain nothing. For Yahoo and ESPN rosters it saves seconds over P1's paste import. Only a live Yahoo or
+  ESPN draft truly needs one. Chrome on phones doesn't run extensions.
+- Yahoo's and Disney's terms both bar reading pages by script, for a bookmarklet too.
+- Tested with a throwaway extension in Chromium, content rules enforced: it can write to an open `/lineup/` tab; a page can
+  open `/lineup/#<data>` with up to 1.5 MB (the app replaces an unknown hash with `#setup`, so an importer must read it
+  first); W9's and W12's framing rules block the site inside an extension's side panel.
+
+**Recommendation.** Not now: P1's paste import first, taking plain text so a bookmarklet or extension could feed it later. Look
+again in June, only for live draft sync.
+
+**Owner's decision.** Waiting (asked 2026-12-22).
+
+**Not checked.** Yahoo's and ESPN's pages, which this session couldn't open.
