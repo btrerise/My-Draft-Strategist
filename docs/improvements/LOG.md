@@ -173,6 +173,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
 - P1 | LOG.md | P1 — Research: Yahoo and ESPN leagues
 - X1 | LOG.md | X1 — Research: a Chrome extension
+- F55 | LOG.md | F55 — A first league leaves the page at the bottom; weekly rankings called needed
 
 ## F23 — The flash when tapping things on phones
 
@@ -3333,3 +3334,21 @@ again in June, only for live draft sync.
 
 **/code-review:** nothing in these files. It flagged `js/shared/ui/easterEggs.js` (E1, already on main): `onKey` reads
 `e.key.length` without checking `e.key`, which can be missing when Chrome autofills. Not run or fixed here; reported to Benton.
+
+## F55 — A first league leaves the page at the bottom; weekly rankings called needed
+
+Two bugs found in U2's walk through a first visit. Benton, 2026-12-23: fix both, as their own change. (F55 is a provisional ID.)
+
+**What changed**
+- `js/mls/leagues/setupFolds.js`: when the first league folds Add/Sync League on the Dashboard, the page goes to the top, where
+  Setup Progress shows the next step. It used to end at the bottom, on the Ko-fi buttons. The same happened with Sync Sleeper and
+  Create Manual, so the fix is in the fold, not in Import All. Later leagues and page loads don't move the page.
+- `js/mls/init.js`: the checklist's third step reads "Weekly rankings (optional)" and says the Lineup tab uses your ROS rankings
+  without them, as `optimizeLineup` does. The Lineup tab's welcome list and the Guide say the same.
+
+**Tests.** `tests/mls-first-league.spec.mjs`: the three ways to add a first league and the wording fail on main.
+
+**Screenshots to re-take** (before the pull request; found by rendering main and the branch side by side): `mls-empty-setup`,
+`mls-league-setup`, `mls-league-lineup` (the wording) and every `mls-league-guide-part*` (one longer line moves the rest), desktop and phone.
+
+**Left over.** Setup Progress still counts the optional step ("2 of 3 done"); asked Benton.
