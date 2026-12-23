@@ -3190,6 +3190,6 @@ From the owner, 2026-11-12. Research only; no app code, no `CACHE_NAME` bump.
 **Recommendation.** Not now: P1's paste import first, taking plain text so a bookmarklet or extension could feed it later. Look
 again in June, only for live draft sync.
 
-**Owner's decision.** Waiting (asked 2026-12-22).
+**Owner's decision.** 2026-12-23: not now, look again in June (as recommended). No cards from X1.
 
 **Not checked.** Yahoo's and ESPN's pages, which this session couldn't open.

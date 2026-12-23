@@ -7,12 +7,14 @@ beside P1 (`platforms.md`), which covers Yahoo's and ESPN's own APIs.
 ## The short version
 
 **Recommendation: not now. Build P1's paste import first, and look at an extension again in June, only for live draft sync.**
+You chose this on 2026-12-23.
 
 - **For Sleeper leagues it adds almost nothing.** Sleeper's API already gives the site everything it reads.
 - **For Yahoo and ESPN rosters it saves a few seconds over pasting.** Copy the rosters page, paste it into Lineup
   Strategist: that needs no install and no store, and it can work on phones, where Chrome extensions don't run.
 - **Its one real advantage is a live Yahoo or ESPN draft**: picks marked as they happen, which pasting can't do. Yahoo's
-  own API may cover Yahoo drafts if they approve the site, which leaves ESPN. It is also the costliest version, and FantasyPros already offers it to about 500,000 users.
+  own API may cover Yahoo drafts if they approve the site, which leaves ESPN. It is also the costliest version,
+  and FantasyPros already offers it to about 500,000 users.
 - **The terms are the biggest risk.** Yahoo and Disney (ESPN) both bar collecting data by script. You dropped ESPN's
   scoreboard on Dec 14 over Disney's terms, and an extension reading ESPN's pages meets the same ones.
 
