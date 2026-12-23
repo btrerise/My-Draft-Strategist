@@ -179,17 +179,18 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
     let stopHolding = null;
     function holdSpot(tab, find, top) {
         if (typeof ResizeObserver !== 'function') return;
-        let y = window.scrollY;
+        let y = window.scrollY, height = tab.offsetHeight;
         const ro = new ResizeObserver(() => {
             const el = find();
             const by = el && el.offsetHeight > 0 ? pageTop(el) - window.scrollY - top : 0;
             if (Math.abs(by) >= 1) {
-                // Moved from where this left it: by someone, unless the page got shorter than that.
-                const atEnd = window.scrollY < y && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
-                if (Math.abs(window.scrollY - y) >= 1 && !atEnd) return stop();
+                // Scrolled further than the height changed: by someone, not by the browser's own anchoring or a page that
+                // got shorter.
+                if (Math.abs(window.scrollY - y) > Math.abs(tab.offsetHeight - height) + 1) return stop();
                 window.scrollBy(0, by);
             }
             y = window.scrollY;
+            height = tab.offsetHeight;
         });
         const ends = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
         const stop = () => {
