@@ -10,13 +10,37 @@ import { State, refreshCurrentNflWeek, refreshGameTimes } from '../state.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { getShortInjuryStatus, isExcludedFromSimulation, SIM_EXCLUDE_STATUSES, getActiveLeague, isConnectionError } from '../helpers.js';
 import { getCleanNameToIdIndex } from '../players.js';
-import { fantasyPosition } from '../constants.js';
-import { gameShareLeftFor, getLeagueScoringKey, hasKickedOff, isDontStart } from '../lineup/gameInfo.js';
+import { LINEUP_STATS_TTL_MS, fantasyPosition } from '../constants.js';
+import { gameShareLeftFor, getLeagueScoringKey, hasKickedOff, finalTeamsNow, isDontStart, lastGameOverFromMs } from '../lineup/gameInfo.js';
 import { getWaiverInsights } from '../scout/waiverInsights.js';
 import { ensureLineupForThisWeek, slotAcceptsPos } from '../render/lineup.js';
 import { normalizeName } from '../../shared/names.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { loadingShape } from '../../shared/ui/statusFeedback.js';
+
+// --- What the page already has (improvements Q2c) ---
+// The NFL week as Sleeper's state answer: the page's own while the week's last game can't be over yet, else asked for
+// (the week may have moved on, or the page never got it).
+function nflWeekNow() {
+    if (State.currentNflWeek >= 1 && State.currentNflSeason && Date.now() < lastGameOverFromMs()) {
+        return Promise.resolve({ week: State.currentNflWeek, season: State.currentNflSeason });
+    }
+    return getNflState();
+}
+// The league's matchups: the copy the Lineup tab and the Scoreboard share (State.lineupActualPoints) while it's under 2
+// minutes old, as they use it. Not when a game has ended since (its last points may be missing), nor when your lineup there isn't the one here: you may have just set it on Sleeper, and
+// an old copy would still call it a proposed lineup.
+function matchupsNow(league, week, myLineupIds) {
+    const held = State.lineupActualPoints[league.leagueId];
+    if (held && held.week === week && Date.now() - held.fetchedAt < LINEUP_STATS_TTL_MS && finalTeamsNow().every(t => held.finalTeams.includes(t))) {
+        const mine = held.matchups.find(m => m.roster_id === league.rosterId);
+        if (mine && (!myLineupIds.length || !lineupsDiffer(myLineupIds, startersOf(mine)))) return Promise.resolve(held.matchups);
+    }
+    return getSleeperMatchups(league.leagueId, week);
+}
+// Sleeper pads empty slots with the literal string "0" rather than omitting them.
+const startersOf = (entry) => (entry.starters || []).filter(id => id && id !== '0');
+const lineupsDiffer = (a, b) => a.length !== b.length || !a.every(id => b.includes(id));
 
 // --- MATCHUP SIMULATOR (MONTE CARLO) ---
 // Bound to #run-sim-btn through its data-action="runMatchupSim" (the click table in
@@ -55,8 +79,8 @@ export const runMatchupSim = async function() {
     }
 
     try {
-        const nflState = await getNflState();
-        // getNflState returns null only when Sleeper answered with an error status (a network
+        const nflState = await nflWeekNow();
+        // nflWeekNow returns null only when Sleeper answered with an error status (a network
         // failure throws instead, and lands in the connection branch of the catch below). This
         // used to throw a generic Error here, which the catch had no way to tell apart from a
         // bug -- so it's reported in place, like the other early exits in this function.
@@ -91,7 +115,9 @@ export const runMatchupSim = async function() {
         await refreshGameTimes();
         await ensureLineupForThisWeek();
 
-        const matchups = await getSleeperMatchups(league.leagueId, currentWeek);
+        const localStarters = State.manualStartersMap[league.leagueId] || [];
+        const localStarterIds = localStarters.filter(s => s.player).map(s => s.player.id).filter(id => id && id !== '0');
+        const matchups = await matchupsNow(league, currentWeek, localStarterIds);
         const myEntry = matchups.find(m => m.roster_id === league.rosterId);
         if (!myEntry || !myEntry.matchup_id) {
             const msg = `No matchup found for Week ${currentWeek} (bye week?).`;
@@ -107,22 +133,18 @@ export const runMatchupSim = async function() {
             return;
         }
 
-        // Sleeper pads empty slots with the literal string "0" rather than omitting them.
-        const sleeperMyStarters = (myEntry.starters || []).filter(id => id && id !== '0');
-        const oppStarters = (oppEntry.starters || []).filter(id => id && id !== '0');
+        const sleeperMyStarters = startersOf(myEntry);
+        const oppStarters = startersOf(oppEntry);
 
         // Simulate the lineup the person is actually looking at in this tool, not necessarily
         // what's live on Sleeper -- State.manualStartersMap is the same in-app editable lineup
         // the optimizer/swap UI already reads and writes (see renderLineupUI), so a swap made
         // here but not yet pushed to Sleeper is reflected immediately. Only the opponent's side
         // has to come from Sleeper, since there's no in-app editing of their roster.
-        const localStarters = State.manualStartersMap[league.leagueId] || [];
-        const localStarterIds = localStarters.filter(s => s.player).map(s => s.player.id).filter(id => id && id !== '0');
         const usingLocalLineup = localStarterIds.length > 0;
         const myStarters = usingLocalLineup ? localStarterIds : sleeperMyStarters;
 
-        const lineupDiffersFromSleeper = usingLocalLineup &&
-            (myStarters.length !== sleeperMyStarters.length || !myStarters.every(id => sleeperMyStarters.includes(id)));
+        const lineupDiffersFromSleeper = usingLocalLineup && lineupsDiffer(myStarters, sleeperMyStarters);
 
         // Bench comparisons only make sense against the in-app lineup -- there's no bench
         // context at all for Sleeper's raw current-week starters (myEntry.starters is just a
@@ -391,7 +413,7 @@ export const lookupSimPlayer = async function(p) {
     resultEl.innerHTML = `<p class="text-helper">Looking up ${escapeHtml(p.name)}…</p>`;
 
     try {
-        const nflState = await getNflState();
+        const nflState = await nflWeekNow();
         if (!nflState) {
             resultEl.innerHTML = `<p class="text-helper">Couldn't reach Sleeper right now - try again in a moment.</p>`;
             return;

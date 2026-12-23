@@ -185,9 +185,11 @@ test('Lineup Strategist, week 14', async ({ page }, testInfo) => {
     test.setTimeout(240_000);
     const rec = await recorder(page);
     const state = JSON.parse(readFileSync(new URL('../fixtures/sleeper/state-nfl.json', import.meta.url), 'utf8'));
+    // Every week's projections are week 2's: a 404 isn't kept, so it would be counted again and again.
+    const week2Projections = JSON.parse(readFileSync(new URL('../fixtures/sleeper/projections-2026-2.json', import.meta.url), 'utf8'));
     const late = { ...state, week: 14, display_week: 14, leg: 14 };
     await rec.set('add league (sync)');
-    await openApp(page, '/lineup/', { beforeGoto: async (p) => { await stubOthers(p); await p.route(/\/v1\/state\/nfl$/, (r) => r.fulfill({ json: late })); } });
+    await openApp(page, '/lineup/', { beforeGoto: async (p) => { await stubOthers(p); await p.route(/\/v1\/state\/nfl$/, (r) => r.fulfill({ json: late })); await p.route(/\/v1\/projections\/nfl\/regular\/2026\/\d+$/, (r) => r.fulfill({ json: week2Projections })); } });
     await seedMls(page);
     await loadMlsRankings(page);
     await rec.settle();

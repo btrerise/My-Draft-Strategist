@@ -5,11 +5,11 @@
 // sat among the ranking-set code) at the end.
 import { getSleeperMatchups } from '../../shared/api/sleeper.js';
 import { allowsAutoSubs, autoSubsFor } from '../week/autoSubs.js';
-import { getWeeklyProjections } from '../../shared/api/sleeperStats.js';
+import { PROJECTION_TTL_MS, getWeeklyProjections, hasProjections, projectionsFetchedAt } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { turnChevronAcrossRedraw } from '../../shared/ui/chevron.js';
-import { LINEUP_PROJECTION_TTL_MS, LINEUP_STATS_TTL_MS } from '../constants.js';
+import { LINEUP_STATS_TTL_MS } from '../constants.js';
 import { shareLeftOf } from '../sim/stats.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -186,20 +186,19 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         return Object.keys(State.gamesByTeam).some(team => State.gamesByTeam[team].state !== 'post' && hasKickedOff({ team }));
     }
 
+    // The soonest the week's last game can be over, or NaN with no kickoffs in hand. Until then Sleeper's NFL week can't
+    // have moved on (week/weekWatch.js, F50; the Simulator, Q2c).
+    const MIN_GAME_MS = 2.5 * 60 * 60 * 1000; // no game is over sooner after its kickoff
+    export function lastGameOverFromMs() {
+        const kickoffs = Object.values(State.gameTimesByTeam || {}).map(iso => new Date(iso).getTime()).filter(Number.isFinite);
+        return kickoffs.length ? Math.max(...kickoffs) + MIN_GAME_MS : NaN;
+    }
+
     // Sleeper's projection key for a league's scoring format. Only reception scoring is
     // distinguished (matching how league.pprVal is derived at sync time) -- bonus/premium
     // scoring such as TE premium isn't reflected in Sleeper's precomputed pts_* fields.
     export function getLeagueScoringKey(league) {
         return league.pprVal === 1 ? 'pts_ppr' : (league.pprVal === 0.5 ? 'pts_half_ppr' : 'pts_std');
-    }
-
-    // Sleeper's answer has numbers in it: a week it hasn't projected yet comes back empty, not as an error (improvements
-    // F50). Worked out once per answer, since the rule is asked for every player.
-    const numbersIn = new WeakMap();
-    function hasProjections(data) {
-        if (!data) return false;
-        if (!numbersIn.has(data)) numbersIn.set(data, Object.values(data).some(r => r && ['pts_ppr', 'pts_half_ppr', 'pts_std'].some(k => typeof r[k] === 'number')));
-        return numbersIn.get(data);
     }
 
     // True once Sleeper's weekly projections (State.lineupProjections, loaded by
@@ -235,7 +234,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         const promise = (async () => {
             try {
                 const data = await getWeeklyProjections(State.currentNflSeason, week);
-                if (data) State.lineupProjections = { week, data, fetchedAt: Date.now() };
+                if (data) State.lineupProjections = { week, data, fetchedAt: projectionsFetchedAt(data) };
                 else State.projectionsFailedWeek = week;
             } catch (e) {
                 console.warn('Projections unavailable; FLEX picks between positions fall back to position rank.', e);
@@ -369,10 +368,10 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
                 await refreshGameTimes();
 
                 const proj = State.lineupProjections;
-                if (State.currentNflSeason && (proj.week !== week || Date.now() - proj.fetchedAt > LINEUP_PROJECTION_TTL_MS)) {
+                if (State.currentNflSeason && (proj.week !== week || Date.now() - proj.fetchedAt > PROJECTION_TTL_MS)) {
                     const data = await getWeeklyProjections(State.currentNflSeason, week);
                     if (data) {
-                        State.lineupProjections = { week, data, fetchedAt: Date.now() };
+                        State.lineupProjections = { week, data, fetchedAt: projectionsFetchedAt(data) };
                         changed = true;
                     } else {
                         // Keep whatever we had, but stamp the attempt so a failing endpoint

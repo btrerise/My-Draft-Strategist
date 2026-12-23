@@ -3,7 +3,7 @@
 // bar: role="progressbar" with a name and value, a 4px bar and track, a 4px gap and a 4px stop dot. Other waits show
 // the loading shape, which stays invisible for the first 200 ms and holds still under Reduce Motion.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXED_NOW } from './helpers.mjs';
 
 const SECOND_LEAGUE_ID = '1000000000000000002';
 
@@ -243,6 +243,8 @@ test.describe('Progress and loading indicators', () => {
         const projections = gate();
         await page.route(/projections\/nfl\/regular/, projections.hold);
         await page.evaluate(async () => { const { State } = await import('/js/mls/state.js'); State.lineupProjections = { week: null, data: null, fetchedAt: 0 }; });
+        // Past the 5 minutes the shared copy answers for (improvements Q2c).
+        await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + 6 * 60 * 1000));
         await watch();
         await page.click('#optimizeAllBtn');
         await expect(page.locator('#optimizeAllBtn .m3-loading')).toHaveCount(1);

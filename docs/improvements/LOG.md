@@ -168,6 +168,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
 - F53 | LOG.md | F53 — The player-photo test that failed now and then
 - W12 | LOG.md | W12 — Content rules for the site (a CSP), trial mode
+- Q2c | LOG.md | Q2c — One shared copy of the week's projections
 
 ## F23 — The flash when tapping things on phones
 
@@ -3171,3 +3172,36 @@ requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one w
 then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
 changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers. `medium-windows.spec.mjs`
 runs a string in the page (`new Function`), which enforcing blocks: pass it to `page.evaluate`, as `mls-stat-lines.spec.mjs` now does.
+
+## Q2c — One shared copy of the week's projections
+
+From Q2's research (network.md, card 3 and finding 5). No visible change, so no CHANGELOG line and no screenshots.
+**Benton (2026-12-23):** fine to merge without him.
+
+**What changed**
+- `getWeeklyProjections` (`js/shared/api/sleeperStats.js`): a request on its way is shared, and an answer is reused for
+  `PROJECTION_TTL_MS` (5 min, was `LINEUP_PROJECTION_TTL_MS` in `mls/constants.js`), per season and week, in memory. A failure or
+  an answer with no numbers (F50) isn't kept. Every caller goes through it.
+- `projectionsFetchedAt(data)`: when an answer arrived. The Lineup tab stamps its copy (`State.lineupProjections`) with that, not
+  with when it asked; otherwise a 4-minute-old shared copy would have counted as new and lasted 9 minutes.
+- The Simulator and its player lookup take the NFL week from State until 2.5 h after the week's last kickoff
+  (`lastGameOverFromMs`, `lineup/gameInfo.js`, shared with `weekWatch.js`), when Sleeper's week can move; then, or with no
+  kickoffs known, they ask as before (F50).
+- The Simulator takes matchups from the copy the Lineup tab and Scoreboard share while it's under 2 minutes old. It still asks
+  when a game has ended since that copy, or when your lineup in it isn't the one in the app: right after you set it on
+  Sleeper, the old copy would still call it a proposed lineup.
+
+**Requests** (`npm run network`, one league; the tool now answers week 14's projections)
+
+| Run | Projections before → after | NFL week | Matchups |
+|---|---|---|---|
+| Adding a league | 2 → 1 | same | same |
+| A Simulator run | 1 → 0 | 1 → 0 | 1 → 0 (while under 2 min old) |
+| Each page load, week 2 or 14 | 1 → 1 | same | same |
+
+Q2 counted 6 in its week-14 visit, but week 14 had no projections fixture: each 404 was asked for again.
+
+**Tests.** `tests/mls-shared-projections.spec.mjs` (its first three tests fail on main). `progress-loading.spec.mjs` moves its clock 6 minutes on to force
+the download it holds.
+
+**Left as is:** `sim/playoffOdds.js` still keeps later weeks' projections for the whole visit; asking every 5 minutes would download more, not less.
