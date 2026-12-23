@@ -21,8 +21,8 @@ export function lastStanding(rosters) {
 // A season is over for good from March: every league's final has been played and entered.
 export const seasonIsOver = (season, now = new Date()) => now >= new Date(season + 1, 2, 1);
 
-// The season being played: January and February belong to last year's.
-const seasonNow = (now = new Date()) => now.getFullYear() - (now.getMonth() < 2 ? 1 : 0);
+// The season being played on a date: January and February belong to last year's.
+const seasonNow = (now) => now.getFullYear() - (now.getMonth() < 2 ? 1 : 0);
 
 // What's saved: { leagues: { the id of each league you won: its season }, checked: { userId: [seasons asked about in full] } }.
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -40,9 +40,16 @@ function saveTitles(change) {
 
 // The season of each title you've won, oldest first: [2022, 2023, 2023].
 export const titleSeasons = () => Object.values(readTitles().leagues).map(Number).sort((a, b) => a - b);
-export function rememberTitle(leagueId, season = seasonNow()) {
+export function rememberTitle(leagueId, season) {
     if (readTitles().leagues[leagueId] !== season) saveTitles(t => { t.leagues[leagueId] = season; });
 }
+// Sleeper now says someone else won: a stat correction or a commissioner's fix.
+export function forgetTitle(leagueId) {
+    if (readTitles().leagues[leagueId]) saveTitles(t => { delete t.leagues[leagueId]; });
+}
+
+// A saved league's season. One synced before sync kept it: the season it was last synced in.
+export const leagueSeason = (l) => Number(l.season) || seasonNow(new Date(l.lastSyncedAt || Date.now()));
 
 // The Sleeper usernames this browser's leagues and drafts came from.
 function usernames() {

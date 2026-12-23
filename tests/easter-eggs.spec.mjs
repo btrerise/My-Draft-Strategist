@@ -3,10 +3,10 @@
 // the phrase, the wording) are unit-tested in tests/unit/easterEggs.test.mjs.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { openApp, expectClean, showTab, seedMls, confirmMdsPreview, routeScoreboard, RANKINGS_CSV, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, confirmMdsPreview, routeScoreboard, RANKINGS_CSV, FIXED_NOW, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
 
 // The season being played, by the real clock: January and February belong to last year's.
-const NOW_SEASON = new Date().getFullYear() - (new Date().getMonth() < 2 ? 1 : 0);
+const NOW_SEASON = FIXED_NOW.getFullYear(); // the page's clock, not this machine's
 const APPS = [{ name: 'Draft Strategist', path: '/' }, { name: 'Lineup Strategist', path: '/lineup/' }];
 const SAYS = 'You found the octopus. Eight taps, eight arms.';
 const toast = (page) => page.locator('.mds-toast.show');
@@ -278,11 +278,15 @@ test('winning a league\'s final is saved for the octopus; reaching it is not', a
     winner = 1;
     await Promise.all([bracket(), page.reload()]);
     await expect.poll(titles).toBe(JSON.stringify({ leagues: { [FIXTURE_LEAGUE_ID]: NOW_SEASON }, checked: {} }));
+    // A stat correction gives the final to the other team.
+    winner = 2;
+    await Promise.all([bracket(), page.reload()]);
+    await expect.poll(titles).toBe(JSON.stringify({ leagues: {}, checked: {} }));
 });
 
 // Titles from earlier seasons: user 900001's leagues in 2024 and 2025 (roster 1 is theirs), one still being played.
 async function pastSeasons(page, { failing = () => false } = {}) {
-    const year = new Date().getFullYear();
+    const year = NOW_SEASON;
     const asked = [];
     const league = (id, extra = {}) => ({ league_id: id, status: 'complete', settings: { type: 0 }, ...extra });
     const leagues = {
@@ -324,7 +328,7 @@ for (const app of APPS) {
         await find();
         await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, three trophies. League titles: 2024, 2025\u00a0×2');
         // The seasons answered in full aren't asked about again; 2024 was open, and this year always is.
-        expect(asked.filter(a => a.startsWith('leagues')).sort()).toEqual(['leagues 2024', `leagues ${new Date().getFullYear()}`]);
+        expect(asked.filter(a => a.startsWith('leagues')).sort()).toEqual(['leagues 2024', `leagues ${NOW_SEASON}`]);
         expect(asked).not.toContain('winners_bracket won25');
     });
 }
@@ -340,7 +344,7 @@ test('a slow count does not hold the octopus up for long', async ({ page }) => {
 
 // The champion banner on the Scoreboard. Both leagues' playoffs are one game, the final, in week 2: you score 118 in
 // Fixture League and 130.4 in Second Fixture League. bracketW: the winner in Sleeper's brackets, null until it says.
-async function titleDay(page, { gap = 12, gap2 = -9, bracketW = null, minnesota = 'post', week = 2, roundType = 0 } = {}) {
+async function titleDay(page, { gap = 12, gap2 = -9, bracketW = null, minnesota = 'post', week = 2, roundType = 0, season = '2026' } = {}) {
     await page.clock.setFixedTime(SUNDAY);
     const beforeGoto = async (p) => {
         if (week !== 2) await p.route(/sleeper\.app\/v1\/state\/nfl$/, r => r.fulfill({ json: { ...JSON.parse(fixture('state-nfl.json')), week, leg: week, display_week: week } }));
@@ -348,6 +352,7 @@ async function titleDay(page, { gap = 12, gap2 = -9, bracketW = null, minnesota 
             await p.route(new RegExp(`sleeper\\.app/v1/league/${id}$`), r => {
                 const l = JSON.parse(fixture(file));
                 l.settings = { ...l.settings, playoff_week_start: 2, playoff_round_type: roundType };
+                l.season = season;
                 return r.fulfill({ json: l });
             });
             await p.route(new RegExp(`sleeper\\.app/v1/league/${id}/winners_bracket$`), r => r.fulfill({ json: [{ r: 1, m: 1, p: 1, t1: 1, t2: 2, w: bracketW, l: bracketW && 3 - bracketW }] }));
@@ -413,6 +418,19 @@ test.describe('the champion banner', () => {
         await settled(page);
         await expect(banner(page)).toHaveCount(0);
     });
+    test('not for a title from last season, which keeps its own year', async ({ page }) => {
+        await titleDay(page, { bracketW: 1, season: '2025' });
+        await settled(page);
+        await expect(banner(page)).toHaveCount(0);
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mls_titles')).leagues)).toEqual({ [FIXTURE_LEAGUE_ID]: 2025, [FIXTURE_LEAGUE2_ID]: 2025 });
+    });
+    for (const roundType of [0, 1, 2]) {
+        test(`the close-call line in a playoff game, round type ${roundType}: ${roundType ? 'not in half of a two-week round' : 'as ever'}`, async ({ page }) => {
+            await titleDay(page, { gap: 0.3, roundType });
+            await settled(page);
+            await expect(page.locator('#thisWeekCard .egg-line')).toHaveCount(roundType ? 0 : 1);
+        });
+    }
     test('still there the week after', async ({ page }) => {
         await titleDay(page, { week: 3 });
         await expect(page.locator('#thisWeekCard .mls-week-title')).toContainText('Week 3');

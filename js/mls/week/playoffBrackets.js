@@ -8,7 +8,7 @@ import { getSleeperLeague, getSleeperLosersBracket, getSleeperWinnersBracket } f
 import { playoffStatus } from './playoffStatus.js';
 import { settledStep, undecidedGame } from './playoffPicture.js';
 import { roundWeeks } from './seasonRecap.js';
-import { rememberTitle, wonTitle } from '../../shared/titles.js';
+import { forgetTitle, leagueSeason, rememberTitle, seasonIsOver, wonTitle } from '../../shared/titles.js';
 
 export const BRACKET_FRESH_MS = 10 * 60 * 1000;
 // Sent on document when a league's brackets change, so the Dashboard's cards (render/leagueCards.js) redraw.
@@ -52,7 +52,10 @@ async function fetchBrackets(l) {
     const had = brackets.get(leagueId);
     const [winners, losers] = await Promise.all([getSleeperWinnersBracket(leagueId), getSleeperLosersBracket(leagueId).catch(() => [])]);
     brackets.set(leagueId, { winners, losers, fetchedAt: Date.now() });
-    if (wonTitle(winners, l.rosterId)) rememberTitle(leagueId); // the Guide's champion octopus (E1)
+    // For the Guide's champion octopus (E1). A title goes again if the season's final is changed to someone else's.
+    const season = leagueSeason(l);
+    if (wonTitle(winners, l.rosterId)) rememberTitle(leagueId, season);
+    else if (!seasonIsOver(season) && winners.some(g => g && Number(g.p) === 1 && g.w != null)) forgetTitle(leagueId);
     if (!had || JSON.stringify([had.winners, had.losers]) !== JSON.stringify([winners, losers])) changed();
 }
 
@@ -111,6 +114,16 @@ export function playoffStatusFor(l, week) {
     const b = brackets.get(l.leagueId);
     if (!b || !(l.playoffStart > 0) || l.rosterId == null) return null;
     return playoffStatus({ start: l.playoffStart, roundType: l.playoffRoundType, winners: b.winners, losers: b.losers, rosterId: l.rosterId, week, results: scoresFor(l, undecidedWeeks(l, week)) });
+}
+
+// Whether `week` is half of a two-week playoff round in league l, so its score alone decides nothing. A round that can't be
+// told yet (a two-week final, brackets not loaded) counts as one.
+export function inTwoWeekRound(l, week) {
+    if (!(l.playoffStart > 0) || !(week >= l.playoffStart) || !l.playoffRoundType) return false;
+    if (l.playoffRoundType === 2) return true;
+    const b = brackets.get(l.leagueId);
+    const rounds = Math.max(0, ...((b && b.winners) || []).map(g => (g && Number(g.r)) || 0));
+    return !rounds || roundWeeks({ playoff_week_start: l.playoffStart, playoff_round_type: l.playoffRoundType }, rounds, rounds).includes(week);
 }
 
 // Whether league l's title is yours, seen from `week`, for the Scoreboard's champion banner (E1): { won, week: the final's

@@ -26,6 +26,7 @@
 // hold the whole response, so each fetch serves both. Team names, the league-median flag and guillotine come from
 // the league (saved at sync since S21); a league synced before then reads them from Sleeper once per visit.
 import { closeCallLine } from '../../shared/ui/easterEggs.js';
+import { leagueSeason } from '../../shared/titles.js';
 import { octopusSVG } from '../../shared/ui/easterEggArt.js';
 import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
 import { escapeHtml } from '../../shared/html.js';
@@ -41,7 +42,7 @@ import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFrom
 import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
 import { ensureLineupProjections, formatKickoffLabel, getLeagueScoringKey, storeLeagueMatchups } from '../lineup/gameInfo.js';
-import { announceStatuses, loadPlayoffBrackets, playoffStatusFor, setRoundScores, titleOf, undecidedWeeks } from './playoffBrackets.js';
+import { announceStatuses, inTwoWeekRound, loadPlayoffBrackets, playoffStatusFor, setRoundScores, titleOf, undecidedWeeks } from './playoffBrackets.js';
 import { isConsolationGame, isTitleGame, playoffLabel } from './playoffStatus.js';
 import { ROOT_ICONS, autoSubBadgeMarkup, playoffChipMarkup, finalChanceMarkup, paidBadgeMarkup, swingWinsMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
@@ -975,8 +976,8 @@ function tileHTML(r, started, ctx, final) {
             tone = res.result === 'W' ? 'win' : (res.result === 'L' ? 'loss' : 'tie');
             chip = weekResultMarkup(res.result);
             youPts = fmt(res.me.points); oppPts = fmt(res.them.points); margin = res.margin;
-            // Final and within a point: a line of its own (an easter egg, improvements E1).
-            if (final) closeCall = closeCallLine(margin);
+            // Final and within a point: a line of its own (an easter egg, improvements E1). Half of a two-week round isn't won or lost.
+            if (final && !inTwoWeekRound(l, ctx.week)) closeCall = closeCallLine(margin);
             // A matchup still in play: its win chance beside the margin (owner, round 12, with the shorter list).
             const chance = res.status === 'swing' ? chanceOf(ctx, l.leagueId) : null;
             if (chance != null) status.push(`<span class="mls-week-tile-chance ${chanceTone(chance)}">${pctText(chance)} to win</span>`);
@@ -1165,6 +1166,8 @@ function announceWeek() {
 // A tap on its trophy brings out the champion octopus (an easter egg); another tap, or leaving the tab, sends him off.
 function titlesWon({ ctx, rows, final }) {
     return rows.filter(({ league, res }) => {
+        // Last season's league, still saved: its title is old news.
+        if (State.currentNflSeason && leagueSeason(league) !== Number(State.currentNflSeason)) return false;
         const t = titleOf(league, ctx.week);
         if (!t || t.won != null) return !!t && t.won;
         return final && t.week === ctx.week && t.weeks === 1 && isTitleGame(res.po) && res.po.round === res.po.rounds && res.result === 'W';

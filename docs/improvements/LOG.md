@@ -3196,11 +3196,14 @@ as SVG line art, drawn over Benton's mock-up); styles at the end of `css/base.cs
 - After the 8th version tap, 8 seconds to read before going on to 18 (elsewhere 2 seconds starts over).
 - The champion's line counts your trophies ("Eight taps, eight arms, six trophies."), with a gold tag of their seasons under
   it (`titlesTag`; "League titles since 2019" past five seasons), and from nine titles on, "We’re going to need more arms."
-  It asks about every season Sleeper has, leagues you've left too (`js/shared/titles.js`; new key `mls_titles`). The 4th tap starts the count: about 90 requests and a
-  second for Benton's account the first time, 4 after that (a season that's over is asked about once). A wait of over 6
-  seconds goes by the titles found so far. This season's come from the brackets the Scoreboard loads.
+  It asks about every season Sleeper has, leagues you've left too (`js/shared/titles.js`; new key `mls_titles`), from the
+  4th tap: about 90 requests and a second for Benton's account the first time, 4 after that (a season that's over is asked
+  about once). Past 6 seconds he goes by the titles found so far. This season's come from the Scoreboard's brackets.
 - The banner (`championHTML` in `thisWeek.js`, `titleOf` in `playoffBrackets.js`) goes by Sleeper's bracket, or your final
   scores until it has a winner. A two-week final waits for the NFL week to move on; a guillotine league gets no banner.
 - Not counted: manual leagues, and a guillotine league that Sleeper has no eliminations for (one of Benton's, 2024).
+- From `/code-review`, all fixed: a league kept from last season saved its title under this year and showed the banner (sync
+  now keeps the league's `season`); a title stayed counted after a corrected final; the close-call line showed for half of
+  a two-week round; the tests' year came from the machine's clock.
 
 **Tests.** `tests/unit/easterEggs.test.mjs`, `tests/easter-eggs.spec.mjs`. No screenshot changes expected.
