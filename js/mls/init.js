@@ -106,8 +106,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
                 hasLeagues ? "Upload a .csv or .xlsx of rest-of-season rankings, or tap Auto-Fetch ROS Rankings to pull market values." : null,
                 activeTabId);
             renderSetupStep('setupStepWeekly', 'weekly', hasWeekly,
-                weeklyNotNeeded ? `Weekly rankings${forLeague}: not needed for Best Ball` : `Weekly rankings${forLeague} (needed for the Lineup tab)`,
-                hasLeagues ? "Upload this week's rankings as a .csv or .xlsx. Re-upload each week." : null,
+                weeklyNotNeeded ? `Weekly rankings${forLeague}: not needed for Best Ball` : `Weekly rankings${forLeague} (optional)`,
+                hasLeagues ? "Upload this week's as a .csv or .xlsx, each week. Without them, the Lineup tab uses your ROS rankings." : null,
                 activeTabId);
         }
 

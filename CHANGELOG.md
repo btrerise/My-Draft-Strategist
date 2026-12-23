@@ -273,6 +273,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Your first league leaves you on the next step.** After adding it, the Dashboard jumped to the bottom of the page. Now it goes
+  to the top, where Setup Progress shows what to do next.
+- **Setup Progress no longer says the Lineup tab needs Weekly rankings.** They're optional: without them, it uses your ROS
+  rankings.
 - **Win your league and the Scoreboard celebrates.** Once your title game is final, a banner at the top names every league
   you won.
 - **A few hidden surprises.**

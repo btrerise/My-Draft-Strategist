@@ -32,8 +32,13 @@ function summaryText(which) {
     return SLOT_ORDER.filter(k => reqs[k] > 0).map(k => `${SLOT_LABEL[k] || k} ${reqs[k]}`).join(' · ');
 }
 
+// Whether there was a league at the last render; null before the first one, so a page load isn't "the first league".
+let hadLeagues = null;
+
 export function renderSetupFolds() {
     const hasLeagues = State.leagues.length > 0;
+    const firstLeague = hadLeagues === false && hasLeagues;
+    hadLeagues = hasLeagues;
     Object.entries(FOLDS).forEach(([which, ids]) => {
         const card = document.getElementById(ids.card);
         const body = document.getElementById(ids.body);
@@ -47,6 +52,12 @@ export function renderSetupFolds() {
         const sum = card.querySelector('.setup-fold-summary');
         if (sum) sum.textContent = hasLeagues ? summaryText(which) : '';
     });
+    // The form you just used folded, so the shorter page would end up at its bottom, on the Ko-fi buttons. Go to the top,
+    // where Setup Progress shows the next step and your leagues follow (improvements F55). At once: the fold isn't animated either.
+    const dashboard = document.getElementById('setupTab');
+    if (firstLeague && !isSetupFoldOpen('sync') && dashboard && dashboard.classList.contains('active')) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }
 }
 
 // Opens a folded card (as a tap on its header would, and remembered the same way), for links that point into it (S60).
