@@ -1,5 +1,5 @@
 // The player card's shared shell (improvements U3a): tap a player's name for his card, in the shared sheet
-// (js/shared/ui/sheet.js). Each app builds its own sections (Lineup Strategist: js/mls/playerCard.js) and passes them in;
+// (js/shared/ui/sheet.js). Each app builds its own sections (js/mls/playerCard.js, js/mds/playerCard.js) and passes them in;
 // this file has what every card shares: the name as a button, the header, the injury line, the tiles, the folds and the
 // credit line. Styles: css/base.css, PLAYER CARD.
 //
@@ -56,6 +56,11 @@ export function wirePlayerNames(open) {
 export function cardHeadHTML({ photo = '', line = '', sub = '' }) {
     return `<div class="pcard-head">${photo ? `<div class="pcard-photo">${photo}</div>` : ''}<div><p class="pcard-line">${line}</p>${sub ? `<p class="pcard-sub">${sub}</p>` : ''}</div></div>`;
 }
+
+export const ordinal = (n) => { const t = n % 100; return `${n}${(t > 10 && t < 14) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`; };
+export const INJURY_STATUS = { Q: 'Questionable', D: 'Doubtful', O: 'Out', OUT: 'Out', IR: 'Injured reserve', PUP: 'PUP list', SUS: 'Suspended', SUSP: 'Suspended', NFI: 'Non-football injury list', DNR: 'Did not report' };
+// Sleeper's words in lower case, keeping its abbreviations ("ACL", "AC Joint" -> "AC joint").
+export const injuryWords = (s) => String(s || '').split(' ').map(w => (/^[A-Z]{2,4}$/.test(w) ? w : w.toLowerCase())).join(' ');
 
 /** The injury line: badge (HTML), then "Questionable: knee (soreness)". '' for a healthy player. */
 export function cardInjuryHTML({ badge = '', status = '', part = '', note = '' }) {

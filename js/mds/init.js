@@ -32,6 +32,7 @@ import './affinity.js';
 import { keepStorage } from '../shared/storage/keepStorage.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { placeTabMarker } from '../shared/ui/viewTransition.js';
+import { isSheetOpen } from '../shared/ui/sheet.js';
 import { updateSetupGuidance } from './setupGuide.js';
 
     // --- INITIALIZATION ---
@@ -62,6 +63,9 @@ import { updateSetupGuidance } from './setupGuide.js';
             // and the hotkeys below would act on the page behind it.
             const rankingsPreview = document.getElementById('rankingsPreviewOverlay');
             if (rankingsPreview && rankingsPreview.style.display !== 'none') return;
+
+            // So is a sheet (a player's card, the badge legend).
+            if (isSheetOpen()) return;
 
             // Escape closes the hamburger drawer from anywhere, so keyboard users have a way to
             // dismiss it without a mouse. The menuOverlay backdrop is intentionally NOT a tab

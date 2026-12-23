@@ -105,6 +105,8 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
                     : { text: `Quick-Start loaded {count} players from Fantasy Football Calculator (${label} ADP).${note ? '\n\n' + note : ''}`, opts: note ? { duration: 9000 } : undefined }
             });
             if (!loaded) return;
+            State.players.forEach(p => { if (p.adp !== '-') p.adpFrom = 'ffc'; }); // his card says whose ADP it is (playerCard.js)
+            savePlayerPool();
 
             let now = new Date();
             let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
@@ -174,6 +176,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         // --- APPLY TO STATE ---
         State.players.forEach(p => {
             let cleanName = normalizeName(p.name);
+            p.adpFrom = source;
             let defKey = p.posGroup === 'DEF' && p.team ? 'def_' + String(p.team).toUpperCase() : null;
             
             if (adpMap[p.sleeperId] !== undefined) {
@@ -263,7 +266,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             }
 
             let matchedPlayer = State.players.find(p => isNameMatch(p.name, pName));
-            if (matchedPlayer) { matchedPlayer.adp = parseFloat(newAdp).toFixed(1); matchedCount++; }
+            if (matchedPlayer) { matchedPlayer.adp = parseFloat(newAdp).toFixed(1); delete matchedPlayer.adpFrom; matchedCount++; }
         });
 
         if (matchedCount > 0) {

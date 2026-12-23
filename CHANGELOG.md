@@ -15,6 +15,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Tap a player's name for his card.** On the Tracker, Team tab and Board, a name opens his age, depth chart and injury, your
+  rank beside ADP and his T-Score, whether he's a value or a reach at this pick, and his last season: points a game, finish, a
+  bar for each week and his totals. Pick, Taken and Queue work from the card, during a live draft too. A rookie shows a tag and
+  his college. The first time the Tracker has players, a small tip says so.
 - **The site asks your browser to keep your drafts and rankings.** Browsers can clear a site you haven't opened for a while.
   Nothing pops up, and the browser can still say no.
 - **Reloading the page keeps your place on iPhones.** Every tab used to go back to the top, so a reload in the middle of a
@@ -281,6 +285,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A tip shows that names open.** The first time the Lineup tab has players, a small tip under the first name says you can tap
+  it. It's gone for good after one tap.
 - **A reminder to save a backup when your season is over.** Safari can delete a site's saved data if you don't open it for a
   while. Once you're out of the running in every league, the Dashboard offers Export Backup, once a season. The site now also
   asks your browser to keep its data, and the reminder stays away if the browser agrees.

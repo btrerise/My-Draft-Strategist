@@ -136,7 +136,7 @@ test('an unchanged file (the same etag) is kept without unpacking it; a new one 
     assert.equal(unpacked, 0, 'nothing unpacked');
     elevenMinutesLater();
     next = { status: 200, body: CHANGED, etag: 'W/"v2"' };
-    const slim = { 4866: { player_id: '4866', first_name: "Ja'Marr", last_name: 'Chase', injury_status: 'Out' } };
+    const slim = { 4866: { player_id: '4866', first_name: "Ja'Marr", last_name: 'Chase', injury_status: 'Out', college: 'LSU' } };
     assert.deepEqual(await getSleeperPlayerMap({ forceRefresh: true }), slim, 'a new version: the new statuses, only the kept fields');
     await settle();
     assert.deepEqual(idbStore.get(KEY), { ...idbStore.get(KEY), data: slim, etag: 'W/"v2"', fields: PLAYER_FIELDS_VERSION });
