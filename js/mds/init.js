@@ -13,7 +13,7 @@
 import { State, ensureDefaultDraft, refreshDraftDropdown } from './state.js';
 import './storage.js';
 import './pwa.js';
-import { debounce, toggleMenu, setPosFilter, showTab } from './ui.js';
+import { debounce, toggleMenu, setPosFilter, showTab, returnAfterReload } from './ui.js';
 import './gestures.js';
 import { initSettingsUI, updateMetaDisplay, updateTotalRounds } from './settings.js';
 import './backup.js';
@@ -162,7 +162,7 @@ import { updateSetupGuidance } from './setupGuide.js';
         // later restores the right tab instead of falling through to Setup.
         const initialTab = getTabFromHash() || 'setup';
         if (initialTab !== 'setup') showTab(initialTab, true, { instant: true });
-        else placeTabMarker(); // showTab places the tab bar's marker; Setup is already showing
+        else { placeTabMarker(); returnAfterReload('setup'); } // showTab does both for the others; Setup is already showing
         history.replaceState({ tab: initialTab }, '');
 
         // Last line of init on purpose: tells the safety net in js/boot.js that this script

@@ -17,6 +17,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **The site asks your browser to keep your drafts and rankings.** Browsers can clear a site you haven't opened for a while.
   Nothing pops up, and the browser can still say no.
+- **Reloading the page keeps your place on iPhones.** Every tab used to go back to the top, so a reload in the middle of a
+  draft lost your spot in the Tracker.
+- **The Tracker's position filter stays on when you reload.** It used to go back to All, on every device.
 - **Send to Lineup Strategist brings your Sleeper league, not a manual copy.** A draft synced from a Sleeper league arrives
   there as that league. Mock and manual drafts go over as before.
 - **The rankings preview opens at the top on iPhones.** It could open scrolled down to its first button.
@@ -281,6 +284,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **A reminder to save a backup when your season is over.** Safari can delete a site's saved data if you don't open it for a
   while. Once you're out of the running in every league, the Dashboard offers Export Backup, once a season. The site now also
   asks your browser to keep its data, and the reminder stays away if the browser agrees.
+- **A player's card shows his season.** His points in the last eight weeks as bars with his average, his season totals
+  and position rank, his share of his team's targets, and All games with every game's line. Points are in your league's scoring every week, even from
+  before he was on your team. The list of his last three games is gone, since All games has them.
 - **You're told when your browser's storage is full.** If a change to your leagues, lineups or rankings doesn't fit, a
   message says it wasn't saved and what to delete to make room. A rankings upload that doesn't fit leaves your old
   rankings as they were. Before, only Sync All said anything.

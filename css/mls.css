@@ -3114,13 +3114,6 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 .mls-statsheet-note { margin: 0; font-size: 0.9rem; }
 .mls-statsheet-pts { flex: none; font-size: 1.6rem; font-weight: 700; line-height: 1; text-align: right; }
 .mls-statsheet-pts small { display: block; margin-top: 2px; font-size: 0.65rem; font-weight: 400; color: var(--text-muted); }
-.mls-statsheet-games { list-style: none; margin: 0; padding: 0; }
-.mls-sg { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-.mls-sg:first-child { border-top: 0; padding-top: 0.2rem; }
-.mls-sg-wk { flex: none; min-width: 3.2em; color: var(--text-muted); }
-.mls-sg-line { flex: 1; min-width: 0; line-height: 1.35; }
-.mls-sg-pts { flex: none; font-weight: 600; text-align: right; }
-.mls-sg-pts small { margin-left: 2px; font-weight: 400; font-size: 0.65rem; color: var(--text-muted); }
 /* His card's Auto-sub part (F32): a status line, None and the bench players who fit the slot, and a note. */
 .mls-autosub-status, .mls-autosub-note { margin: 0 0 0.45rem; font-size: 0.85rem; line-height: 1.45; }
 .mls-autosub-note { margin-top: 0.45rem; font-size: 0.75rem; color: var(--text-muted); }

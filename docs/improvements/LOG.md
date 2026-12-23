@@ -181,6 +181,8 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F56 | LOG.md | F56 — A first league leaves the page at the bottom; weekly rankings called needed
 - W7 | LOG.md | W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
 - F40 | LOG.md | F40 — Say so when the browser's storage is full
+- U3b | LOG.md | U3b — Player card: his game log, last weeks' bars and season totals
+- F57 | LOG.md | F57 — A reload keeps your place in Draft Strategist on iPhones
 - F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 
 ## F23 — The flash when tapping things on phones
@@ -3557,7 +3559,7 @@ scrolled down (`focusTrap.js` puts an overlay back at its top). Tests in `league
 
 **Left over**
 - Make `webkit` required once it has been steady for two weeks.
-- Draft Strategist has the same jump to the top on a reload (`js/mds/ui.js`, `scrollTo(0, 0)`), not tried or fixed.
+- Draft Strategist's same jump to the top on a reload: fixed in F57.
 - The VoiceOver checklist hasn't been run yet, and the four fixes haven't been tried on a real iPhone.
 
 ## F40 — Say so when the browser's storage is full
@@ -3588,6 +3590,67 @@ fail without a word; last week's locks could outlive the week; a hand-off was th
 saved" could show when only the change chips didn't fit; a ranking set could be kept without its league pointing at it.
 
 **Not covered.** Settings, market values and Draft Strategist's draft state still save directly. Safari's limit wasn't checked.
+
+## U3b — Player card: his game log, last weeks' bars and season totals
+
+Phase 2 of player-card.md. Under the ranks, the card shows his points in the last eight weeks as bars with his season average, five
+season totals with his position rank, and an All games fold with every week: opponent, line, snap share and points.
+
+**What changed**
+- `getPlayerSeason(id, season, { through })` in `js/shared/api/sleeperStats.js`: Sleeper's per-player endpoint, by week and by season
+  (two small requests). One IndexedDB copy per player and season (`player_season_`), asked for again once a newer week has
+  finished, or a day later if it was stored within four days of his last game (stat corrections). The week being played is never in it.
+- `js/shared/ui/seasonStats.js` (new, pure): the log, bars, totals and All games. U3c uses both for last season.
+- `js/mls/week/statSheet.js`: every earlier week is scored with `leaguePoints`, so S57's fallback to Sleeper's standard totals and
+  its requests for old matchups are gone. The Earlier games list went with them (`earlierGames` in `statLine.js` too).
+- His rank (WR3 in half PPR) is Sleeper's own, in the preset nearest the league's; one in the league's scoring would need every
+  player's season.
+
+**Checked** on 2026-12-23 against three of the owner's leagues, six weeks each: 482 player-weeks, every score equal to Sleeper's own.
+
+**Benton's decisions (2026-12-23), from sketches on his leagues.** As pictured: eight weeks, not the whole season; Earlier games goes.
+Then: Targets for running backs too. It took Snaps' place in their five totals (carries and targets already show their use); each
+game in All games still has his snap share.
+
+**Tests.** `tests/player-season.spec.mjs`, `tests/unit/playerSeason.test.mjs`, `tests/unit/seasonStats.test.mjs`; the stat sheet's
+specs moved to the new parts. `playerSeasonFixture` (helpers) answers the endpoint from the weekly fixtures.
+
+**After the user pass** Benton took Target % (his share of the team's targets in the games he played: under Targets for RB, WR and
+TE, and on each game). Sleeper answers the same endpoint for a whole offense (`TEAM_CIN`, `rec_tgt` by week), so it's one more
+small request per team and season, kept the same way; a traded player's games each count against that week's team
+(`withTeamTargets`). Missed games in a row fold into one line (he had no strong view).
+
+**From `/code-review`** (all seven fixed): a game without a point counts as 0 (Sleeper leaves its totals out, so the average was
+too high); weeks without a row, as on injured reserve, read "Did not play" and fold too; no "0% of snaps" for kickers; slow season
+totals or a failed request no longer hide weeks the browser has (it names the week that didn't load); every week counts in Sleeper's
+"off" season; an empty season is kept only a day; a late redraw keeps the focus on All games.
+
+**Screenshots re-taken** (the Guide's sentence about a player's card names the new parts, so what's below it moves): desktop
+`mls-league-guide-part2`, `part3`; phone `mls-league-guide-part3`, `part4`, `part5`.
+
+## F57 — A reload keeps your place in Draft Strategist on iPhones
+
+**What.** Confirmed in WebKit on main: a reload went to the top on all six tabs, the Dashboard included (its start-up never
+scrolls, so the first tab's `scrollTo(0, 0)` wasn't the only cause). Chrome puts the place back by itself.
+
+**Where.** `returnAfterReload` in `js/mds/ui.js`, called for the first tab shown (`init.js` for the Dashboard). The place is kept in
+sessionStorage, `mds_reload_spot`, as { tab, y, pos, playerId?, top? }. It's simpler than Lineup Strategist's (`js/mls/nav.js`), so the two aren't
+shared: every Draft Strategist tab is drawn whole from storage at once, with nothing filling in above your place later.
+It's also saved when the page is hidden, since a phone can drop a background page without a `pagehide`.
+
+In the Tracker the place is a player, not an offset (`topPlayer`, `holdPlayer`): the cards' stand-in heights
+(`content-visibility`) come back on a reload, so deep in a long list the offset is someone else.
+
+**Benton's decision** (2026-12-23): the Tracker's position filter comes back on a reload too, since the place is one in the
+filtered list. A restored backup and Hard Reset start on All.
+
+**Tests.** `tests/mds-reload-place.spec.mjs`: failed on main in WebKit on every tab, passes with the fix. No screenshots changed.
+
+**/code-review.** One finding, fixed: the offset in a long Tracker list (above; a 300-player test landed a player off).
+
+**Left over**
+- Not tried on a real iPhone.
+- Lineup Strategist saves its place on `pagehide` only, not when the page is hidden.
 
 ## F55 — Keep saved data from being cleared (Safari's seven-day rule)
 
