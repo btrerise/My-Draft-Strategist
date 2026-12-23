@@ -4,6 +4,7 @@
 // (setPosFilter, toggleEditBar, toggleCardDetails, saveInlineEdit).
 import { savePlayerPool } from './storage.js';
 import { State, refreshDraftDropdown } from './state.js';
+import { KEYS } from '../shared/storage/keys.js';
 import { renderBoard } from './tracker.js';
 import { updateSetupGuidance } from './setupGuide.js';
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
@@ -83,6 +84,65 @@ closeMenuOnBack(() => {
         return withViewTransition(() => applyTab(tabId, skipHistory), { kind: 'tab', direction: tabDirection(TAB_ORDER, fromId, tabId), instant });
     };
 
+    // Reloading the page keeps your place in it (improvements F57). Chrome puts it back by itself once the page has loaded;
+    // Safari left every tab at the top. So the app keeps the place itself, as Lineup Strategist does (js/mls/nav.js): in
+    // this browser tab's own storage, used only when the page's history entry is one it has shown before (history.state
+    // is empty on a fresh visit). Also saved when the page is hidden: a phone can drop a page in the background without
+    // a pagehide, and load it again later.
+    let reloadedAt = null;
+    try {
+        if (history.state?.tab) reloadedAt = JSON.parse(sessionStorage.getItem(KEYS.mds.reloadSpot));
+        sessionStorage.removeItem(KEYS.mds.reloadSpot);
+    } catch { /* storage blocked: a reload starts at the top */ }
+    // The Tracker's position filter comes back too (the owner's choice): the place is one in the list it was showing.
+    if (Array.isArray(reloadedAt?.pos)) State.activePosFilter = reloadedAt.pos;
+    // In the Tracker the place is a player: its cards off screen take a stand-in height until they've been seen
+    // (content-visibility, css/mds.css), so deep in a long list the same offset is another player after a reload.
+    // By layout offsets, not getBoundingClientRect: the tab's fade-in starts 8px lower.
+    const pageTop = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+    function topPlayer() {
+        const line = window.scrollY + (document.querySelector('.header')?.offsetHeight || 0);
+        const card = [...document.querySelectorAll('#playerPool .player-card')].find(c => pageTop(c) >= line);
+        // Above the list (the search, your queue) the offset is enough.
+        if (!card || !card.previousElementSibling) return null;
+        return { playerId: card.dataset.playerId, top: Math.round(pageTop(card) - window.scrollY) };
+    }
+    // The cards around the player get their real heights over the next frames, and Chrome puts its own offset back once
+    // the page has loaded. So he's put back until he stays (two seconds at most), or until you touch the page.
+    function holdPlayer({ playerId, top }) {
+        const ends = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+        const started = performance.now();
+        let steady = 0, done = false;
+        const stop = () => { done = true; ends.forEach(t => window.removeEventListener(t, stop, true)); };
+        ends.forEach(t => window.addEventListener(t, stop, { capture: true, passive: true }));
+        const step = () => {
+            if (done) return;
+            const card = document.querySelector(`#trackerTab.active #playerPool .player-card[data-player-id="${CSS.escape(playerId)}"]`);
+            if (!card || performance.now() - started > 2000) return stop();
+            const by = pageTop(card) - window.scrollY - top;
+            if (Math.abs(by) >= 1) { window.scrollBy(0, by); steady = 0; }
+            else if (document.readyState === 'complete' && ++steady > 5) return stop();
+            requestAnimationFrame(step);
+        };
+        step();
+    }
+    const saveSpot = () => {
+        const tab = document.querySelector('.tab-content.active')?.id.replace(/Tab$/, '');
+        const spot = { tab, y: Math.round(window.scrollY), pos: State.activePosFilter, ...(tab === 'tracker' && topPlayer()) };
+        try { sessionStorage.setItem(KEYS.mds.reloadSpot, JSON.stringify(spot)); } catch { /* as above */ }
+    };
+    window.addEventListener('pagehide', saveSpot);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSpot(); });
+    // Called for the first tab shown, once its content is in (every later call finds nothing). False: not a reload.
+    export function returnAfterReload(tabId) {
+        const spot = reloadedAt;
+        reloadedAt = null;
+        if (spot?.tab !== tabId || !spot.y) return false;
+        window.scrollTo(0, spot.y);
+        if (spot.playerId) holdPlayer(spot);
+        return true;
+    }
+
     function applyTab(tabId, skipHistory) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     const targetTab = document.getElementById(tabId + 'Tab');
@@ -99,7 +159,7 @@ closeMenuOnBack(() => {
     if (tabId === 'setup') refreshDraftDropdown();
     // The Guide's badge legend is built the first time the Guide is shown (improvements S10).
     if (tabId === 'guide') { renderBadgeLegend(); renderGuideToc(); }
-    window.scrollTo(0, 0);
+    if (!returnAfterReload(tabId)) window.scrollTo(0, 0);
     // An address that names a Guide section (#guide-the-tracker, improvements G1) lands on it.
     if (tabId === 'guide') revealGuideHash();
 

@@ -44,6 +44,7 @@ export const KEYS = {
         myTeam: 'mds_myTeam',
         players: 'mds_players',
         rawPicks: 'mds_raw_picks',
+        reloadSpot: 'mds_reload_spot', // sessionStorage, not localStorage: where the page was when it was reloaded, { tab, y, pos: the Tracker's position filter, playerId?, top? } (improvements F57)
         stacks: 'mds_stacks',
         storageVersion: 'mds_storage_version',
         targets: 'mds_targets',
@@ -138,6 +139,7 @@ export const KEYS = {
         // js/shared/titles.js): both Guides' hidden octopus wears a crown after that.
         titles: 'mls_titles',
         tipsSeen: 'mls_tips_seen', // [id] of the one-time tips done with (improvements U3c, js/shared/ui/tips.js)
+        seasonBackup: 'mls_season_backup', // the last season ('2026') whose end-of-season backup banner you answered (improvements F55)
         simSettings: 'mls_sim_settings',
         syncLogs: 'mls_sync_logs',
         tradeSettings: 'mls_trade_settings',

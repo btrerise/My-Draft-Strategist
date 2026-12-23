@@ -182,6 +182,8 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W7 | LOG.md | W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
 - F40 | LOG.md | F40 — Say so when the browser's storage is full
 - U3b | LOG.md | U3b — Player card: his game log, last weeks' bars and season totals
+- F57 | LOG.md | F57 — A reload keeps your place in Draft Strategist on iPhones
+- F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 - U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 
 ## F23 — The flash when tapping things on phones
@@ -3558,7 +3560,7 @@ scrolled down (`focusTrap.js` puts an overlay back at its top). Tests in `league
 
 **Left over**
 - Make `webkit` required once it has been steady for two weeks.
-- Draft Strategist has the same jump to the top on a reload (`js/mds/ui.js`, `scrollTo(0, 0)`), not tried or fixed.
+- Draft Strategist's same jump to the top on a reload: fixed in F57.
 - The VoiceOver checklist hasn't been run yet, and the four fixes haven't been tried on a real iPhone.
 
 ## F40 — Say so when the browser's storage is full
@@ -3626,6 +3628,64 @@ totals or a failed request no longer hide weeks the browser has (it names the we
 
 **Screenshots re-taken** (the Guide's sentence about a player's card names the new parts, so what's below it moves): desktop
 `mls-league-guide-part2`, `part3`; phone `mls-league-guide-part3`, `part4`, `part5`.
+
+## F57 — A reload keeps your place in Draft Strategist on iPhones
+
+**What.** Confirmed in WebKit on main: a reload went to the top on all six tabs, the Dashboard included (its start-up never
+scrolls, so the first tab's `scrollTo(0, 0)` wasn't the only cause). Chrome puts the place back by itself.
+
+**Where.** `returnAfterReload` in `js/mds/ui.js`, called for the first tab shown (`init.js` for the Dashboard). The place is kept in
+sessionStorage, `mds_reload_spot`, as { tab, y, pos, playerId?, top? }. It's simpler than Lineup Strategist's (`js/mls/nav.js`), so the two aren't
+shared: every Draft Strategist tab is drawn whole from storage at once, with nothing filling in above your place later.
+It's also saved when the page is hidden, since a phone can drop a background page without a `pagehide`.
+
+In the Tracker the place is a player, not an offset (`topPlayer`, `holdPlayer`): the cards' stand-in heights
+(`content-visibility`) come back on a reload, so deep in a long list the offset is someone else.
+
+**Benton's decision** (2026-12-23): the Tracker's position filter comes back on a reload too, since the place is one in the
+filtered list. A restored backup and Hard Reset start on All.
+
+**Tests.** `tests/mds-reload-place.spec.mjs`: failed on main in WebKit on every tab, passes with the fix. No screenshots changed.
+
+**/code-review.** One finding, fixed: the offset in a long Tracker list (above; a 300-player test landed a player off).
+
+**Left over**
+- Not tried on a real iPhone.
+- Lineup Strategist saves its place on `pagehide` only, not when the page is hidden.
+
+## F55 — Keep saved data from being cleared (Safari's seven-day rule)
+
+**What.** From L1. Safari can delete a site's data after seven days of use with no tap on the site, and the app never asked it
+not to.
+- `js/shared/storage/keepStorage.js` (new) asks the browser to keep the data, once a visit, only when something is saved
+  (leagues in Lineup Strategist, rankings in Draft Strategist). A no is asked again next visit: Safari and Chrome weigh how often
+  you come, and show nothing. Firefox is never asked, because it puts up a permission window (MDN).
+- `js/mls/seasonBackup.js` and `seasonBackupRule.js` (new): the Dashboard's "Done for the season? Save a backup." banner, from the
+  week no league's title is yours to win any more, through March. A 3rd-place or consolation game doesn't hold it back.
+  `titleOutOfReach` (`js/mls/week/playoffBrackets.js`) reads the brackets the Dashboard already loads; a league it can't tell
+  yet holds the banner back, and one without playoffs (manual, guillotine) counts until week 18.
+- ✕ or any Export Backup answers it for that season (new key `mls_season_backup`, the season's year). It stays away while the
+  browser has agreed to keep the data. It names Safari in Safari, "Your browser" anywhere else.
+
+**Benton's decisions** (2026-12-23): a banner on the Dashboard, not a pop-up; Lineup Strategist only, nothing after a draft; shown as
+soon as your own season is over, not on a fixed date, since people knocked out early may not come back.
+
+**Screenshots.** The banner changes none: the fixtures' clock is in September. `desktop/` and `phone/mds-draft-tracker.png` are
+re-taken for an unsteady test, not an app change: the Tracker skips off-screen cards (`content-visibility`), and a skipped card
+kept its real height or the placeholder's by timing, so the cards below moved a pixel in some runs, on main too (4,545 px).
+`tests/hide-transient.css` now draws every card, so the shots also show the last players instead of empty boxes.
+F57's filter test read the same cards by `innerText`, empty until one is drawn, and failed once on CI: it reads `textContent` now.
+
+**Tests.** `tests/keep-storage.spec.mjs`, `tests/mls-season-backup.spec.mjs`, `tests/unit/keepStorage.test.mjs`,
+`tests/unit/seasonBackup.test.mjs`.
+
+**/code-review.** Six findings, all fixed: a win, or a bracket Sleeper hadn't filled in yet, could read as out (I also added: missing the
+playoffs counts from Wednesday, when Sleeper's bracket has the last regular week); ✕ didn't hold with
+storage full; restoring the backup asked again; an export before the week loaded didn't count; a league you left held the
+banner back.
+
+**Not checked.** Nothing was tried on a real iPhone, including whether Safari says yes. MDN says data a browser agreed to keep is
+skipped when it clears sites, but doesn't say so for the seven-day rule itself.
 
 ## U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 
