@@ -3351,11 +3351,13 @@ with mock-ups (`onboarding/`, drawn on the real pages with the tests' leagues), 
 **Recommendation.** A start card that holds the first step itself (U2a Lineup Strategist, U2b Draft Strategist), then a few
 one-time tips (U2c). No tour.
 
-**Bugs seen on main, not fixed (to ask Benton)**
+**Bugs seen on main** (Benton, 2026-12-23: fix both now, as their own change, F55)
 - After a first Import All, Add/Sync League folds and the page is left at the bottom, on the Ko-fi buttons.
 - The checklist says "Weekly rankings (needed for the Lineup tab)", but the Lineup tab uses the ROS rankings without them.
 
 **Owner's decision.** 2026-12-23: the start card, then a few tips, as recommended. Cards to add to the runbook: U2b by the end
-of June, U2c in mid-July, U2a by late August (not beside S67). The two bugs above are still his to answer.
+of June, U2a by early July (not beside S67), then U2c in mid-July.
+
+**/code-review:** one finding, fixed: U2a was set for late August, after the tips that build on its screens.
 
 **Not checked.** The usability and tour-completion figures are from search summaries; their pages couldn't be opened here.

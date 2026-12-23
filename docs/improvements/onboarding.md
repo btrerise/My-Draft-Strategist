@@ -142,12 +142,12 @@ since Material keeps these off icon buttons.
 
 | Card | What | Size | When |
 |---|---|---|---|
-| **U2a** | Lineup Strategist's start card, landing at the top after an import, and buttons on the empty Scoreboard and Scout | ~10k | By late August. Before or after S67 (paste import), not beside it: both change "Not on Sleeper?" |
+| **U2a** | Lineup Strategist's start card, landing at the top after an import, and buttons on the empty Scoreboard and Scout | ~10k | By early July, so the tips are written for the new screens. Before or after S67 (paste import), not beside it: both change "Not on Sleeper?" |
 | **U2b** | Draft Strategist's start card | ~8k | By the end of June, before draft season |
-| **U2c** | One-time tips in both apps | ~10k | Mid-July, after U2a and U2b settle the screens |
+| **U2c** | One-time tips in both apps | ~10k | Mid-July, after U2a and U2b |
 
-The two fixes (where the page lands, and the weekly wording) are small, about 3k together, and could go in now as their own
-bug fix, without waiting for U2a.
+The two fixes (where the page lands, and the weekly wording) are being made now as their own small change (F55),
+without waiting for U2a.
 
 **Knowing if it worked:** Umami already counts Import All and Sync Sleeper, but not Quick-Start. Add an event to it before
 draft season so U2b has a before and after.
