@@ -3257,7 +3257,8 @@ merge without him.
 - `js/mls/leagues/finishedWeeks.js`: `leagueTransactions` and `leagueMatchups` read a finished week from IndexedDB, else ask
   Sleeper and keep the answer (`finished_<season>_<week>_<kind>_<league id>`). Without IndexedDB they ask, as before.
 - Used by the Roster tab's past trade, the playoff chances (finished weeks the records lack) and the Scoreboard's Regular
-  season, Playoffs and Full season views. A Refresh there skips the kept copy and replaces it.
+  season, Playoffs and Full season views. As before, a Refresh there re-reads only open weeks and rounds
+  Sleeper hasn't settled, so a correction to an older finished week isn't picked up (what Benton's terms accept).
 - Kept only for a league of the season being played (`league.season`, set at sync since E1) while Sleeper's `season_type`
   (new `State.currentSeasonType`) is regular or post. Otherwise a preseason week 3, or a league renewed in January, would have
   kept an unplayed week 1 for good. A league last synced before E1 starts keeping weeks at its next sync.
@@ -3270,6 +3271,9 @@ later visit, 14 matchups a league → 0 at week 16 (the spec).
 the two-week rule. Its drops decide who is on waivers, so it should stay fresh.
 
 **Tests.** `tests/mls-finished-weeks.spec.mjs` (its trade, Sync All and season tests fail on main).
+
+**/code-review:** three findings. Fixed: a Sync All tapped while the quiet one ran, or before Sleeper's week was known, forgot
+nothing. The third was this entry overstating what Refresh re-reads.
 
 **Left over**
 - The Scoreboard's week arrows and the Lineup tab's past weeks (`week/thisWeek.js`) still ask for a finished week once a visit;

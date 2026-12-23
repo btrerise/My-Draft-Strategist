@@ -77,6 +77,34 @@ test.describe('finished weeks are kept in the browser', () => {
         expect(weeks(asked.transactions)).toEqual([13, 14]);
     });
 
+    test('a Sync All tapped while the quiet one runs, or before the week is known, still forgets it', async ({ page }) => {
+        const { asked } = await open(page, DEC);
+        await visitRoster(page, asked);
+        await visitRoster(page, asked);
+        await page.evaluate(async () => {
+            const { syncAllLeagues } = await import('/js/mls/render/dashboard.js');
+            const quiet = syncAllLeagues(null, { quiet: true });
+            await Promise.all([quiet, syncAllLeagues(document.getElementById('syncAllBtn'))]);
+        });
+        // The Roster tab, still showing, reads its trades again after the sync.
+        await expect.poll(() => weeks(asked.transactions)).toEqual([12, 13, 14]);
+        await expect(page.locator('#rosterTradeLine .mls-roster-trade-title')).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        clear(asked);
+        const again = await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            const { forgetLatestFinishedWeek, isFinishedWeek, leagueTransactions } = await import('/js/mls/leagues/finishedWeeks.js');
+            const week = State.currentNflWeek;
+            State.currentNflWeek = null;
+            await forgetLatestFinishedWeek();
+            State.currentNflWeek = week;
+            await Promise.all([leagueTransactions(State.leagues[0], 11), leagueTransactions(State.leagues[0], 12)]);
+            return isFinishedWeek(State.leagues[0], 12);
+        });
+        expect(again).toBe(true);
+        expect(asked.transactions).toEqual([12]);
+    });
+
     test('without IndexedDB it asks Sleeper for every week, as before', async ({ page }) => {
         const { asked } = await open(page, { ...DEC, noDb: true });
         await visitRoster(page, asked);

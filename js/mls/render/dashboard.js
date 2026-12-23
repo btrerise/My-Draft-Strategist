@@ -491,6 +491,8 @@ export function reoptimizeProjectionlessLeagues() {
 // awaited rather than started again.
 let syncAllRunning = null;
 export const syncAllLeagues = function(btn, { quiet = false } = {}) {
+        // One you tap also re-reads the latest finished week when it's next needed (Q2b), even if it joins a quiet one.
+        const forgotten = quiet ? null : forgetLatestFinishedWeek();
         if (syncAllRunning) return syncAllRunning;
         if (!State.leagues || State.leagues.length === 0) return Promise.resolve();
         
@@ -546,8 +548,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // Each Sleeper user once, not once per league (F26); a failed lookup leaves it to that league's sync.
                 const userIds = new Map();
                 const [playerMap] = await Promise.all([getSleeperPlayerMap({ forceRefresh: true, keepFor: quiet ? undefined : 0 }), ensureLineupProjections(), refreshGameTimes(),
-                    // One you tap also re-reads the latest finished week when it's next needed (Q2b).
-                    quiet ? null : forgetLatestFinishedWeek(),
+                    forgotten,
                     ...usernames.map(u => getSleeperUser(u).then(user => { if (user && user.user_id) userIds.set(u, user.user_id); }).catch(() => {}))]);
                 const preloaded = { playerMap }; 
 

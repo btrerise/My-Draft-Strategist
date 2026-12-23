@@ -27,9 +27,11 @@ export function isFinishedWeek(league, week) {
 }
 
 // What Sleeper answers for a league's week: the kept copy of a finished week, else Sleeper (kept if the week is finished).
-// fresh: skip the kept copy (a Refresh) and replace it. Rejects when Sleeper does; without IndexedDB it just asks.
+// fresh: skip the kept copy and replace it (a Refresh). Rejects when Sleeper does; without IndexedDB it just asks.
 async function leagueWeek(kind, league, week, { fresh = false } = {}) {
     const key = isFinishedWeek(league, week) ? cacheKey(kind, league, week) : null;
+    if (key && owed) forgetLatestFinishedWeek();
+    if (key) await forgetting;
     if (key && !fresh) {
         try {
             const kept = await getCachedData(key);
@@ -44,10 +46,17 @@ async function leagueWeek(kind, league, week, { fresh = false } = {}) {
 export const leagueMatchups = (league, week, opts) => leagueWeek('matchups', league, week, opts);
 export const leagueTransactions = (league, week, opts) => leagueWeek('transactions', league, week, opts);
 
-// Sync All: forget the most recent finished week, in every league. Never rejects.
-export async function forgetLatestFinishedWeek() {
+// Sync All: forget the most recent finished week, in every league. Never rejects. Tapped before Sleeper's week is known (a
+// slow phone), it's owed until a finished week is next read; reads wait for one under way.
+let owed = false;
+let forgetting = null;
+const weekKnown = () => State.currentNflWeek != null && !!State.currentNflSeason;
+export function forgetLatestFinishedWeek() {
+    owed = !weekKnown();
+    if (owed) return Promise.resolve();
     const week = State.currentNflWeek - SETTLED_AFTER;
-    if (!(week >= 1) || !State.currentNflSeason) return;
+    if (!(week >= 1)) return Promise.resolve();
     const prefix = weekPrefix(State.currentNflSeason, week);
-    try { await deleteCachedRange(prefix, `${prefix}\uffff`); } catch (e) { /* no IndexedDB: nothing was kept */ }
+    forgetting = deleteCachedRange(prefix, `${prefix}\uffff`).catch(() => { /* no IndexedDB: nothing was kept */ });
+    return forgetting;
 }
