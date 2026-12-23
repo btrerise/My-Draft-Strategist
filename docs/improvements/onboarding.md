@@ -154,4 +154,4 @@ draft season so U2b has a before and after.
 
 ## Your decision
 
-Waiting.
+2026-12-23: the start card, then a few tips, as recommended (U2a, U2b, U2c). No tour.
