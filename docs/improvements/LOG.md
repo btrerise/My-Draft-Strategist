@@ -179,6 +179,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F21 | LOG.md | F21 — A Sleeper draft hands off as its synced league
 - S49 | LOG.md | S49 — Manual leagues: scoring settings, and projections by each league's scoring
 - F56 | LOG.md | F56 — A first league leaves the page at the bottom; weekly rankings called needed
+- W7 | LOG.md | W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
 - F40 | LOG.md | F40 — Say so when the browser's storage is full
 
 ## F23 — The flash when tapping things on phones
@@ -3522,6 +3523,41 @@ checklist's wording and count), and every `mls-league-guide-part*` (one longer l
 The Guide's, and the phone's lineup and roster, were taken again after U3a, F21 and S49 merged, which changed them too.
 
 **/code-review:** no findings.
+
+## W7 — Safari's engine (WebKit) on every pull request, and a VoiceOver checklist
+
+**What.** `tests/webkit.config.mjs` runs every spec but the screenshots in WebKit at phone width; `check.yml`'s `webkit` job runs it on
+pull requests, 4 shards of about 8 minutes beside the others, not required yet. How it works, and the checklist for Benton to run
+with VoiceOver: "Safari's engine (WebKit)" in `docs/TESTING.md`.
+
+**Benton's decision.** 2026-12-23: all of them, on every pull request; optional at first, required after two steady weeks; no screenshots. The
+app fixes below stay in this card, the reload one included (his OK, 11:30 AM).
+
+**What failed in WebKit** (27 of about 900 before any change)
+- Real, in the apps:
+  - Back on the Dashboard, or on the Scoreboard from a lineup, your place moved as the parts above filled in (`holdSpot`, `js/mls/nav.js`).
+  - The Scoreboard's player search kept the old name when tapped (`js/mls/week/thisWeek.js`).
+  - The rankings preview opened scrolled down to its first button, not at the top (`js/shared/ui/focusTrap.js`).
+  - A reload went to the top (found by F56's spec): WebKit puts the place back before the app draws, and the first tab's scroll to
+    the top undid it. Now kept in sessionStorage, `mls_reload_spot` (`returnAfterReload`, `nav.js`). Also fixes the Scoreboard in Chrome.
+- The tests': WebKit's wording for content rules and for requests a reload cuts off (`helpers.mjs`), no `Touch` constructor, boxes
+  rounded to whole pixels, a clipped name counted as on screen, and three specs that confirmed a preview before it showed.
+- Skipped there, each with its reason: DevTools (`tap-feedback`, one step of `progress-loading`), a service worker's own requests
+  (`sw-html-for-asset`), a mouse wheel, violation events inside a worker.
+- Not a problem after all: the Tracker 9px too wide at 320px (it fits in the site's own font), and the ROS button's tap area
+  (one pixel of rounding).
+
+**For W13.** WebKit ignores the content rules while they're Report-Only with nowhere to report to, so W12's trial week says nothing
+about Safari. The WebKit run enforces them (`CSP=enforce`) and nothing of ours is blocked, with outside services stubbed.
+
+**/code-review:** three findings, all fixed: `holdSpot` pulled the page back after a link to another part of the Dashboard, and after a
+tap on the iPhone's status bar (now it stops when the page is scrolled further than its height changed); the menu could reopen
+scrolled down (`focusTrap.js` puts an overlay back at its top). Tests in `league-switch.spec.mjs` and `sheet.spec.mjs`.
+
+**Left over**
+- Make `webkit` required once it has been steady for two weeks.
+- Draft Strategist has the same jump to the top on a reload (`js/mds/ui.js`, `scrollTo(0, 0)`), not tried or fixed.
+- The VoiceOver checklist hasn't been run yet, and the four fixes haven't been tried on a real iPhone.
 
 ## F40 — Say so when the browser's storage is full
 

@@ -99,6 +99,7 @@ test.describe('no browser tap flash', () => {
 });
 
 test.describe("the app's own press tint", () => {
+    test.skip(({ browserName }) => browserName === 'webkit', 'forces :active through DevTools, which only Chromium has');
     test('Lineup Strategist: buttons as before, plus folds, card headers, banner and menu links', async ({ page }) => {
         await openApp(page, '/lineup/');
         await seedMls(page);

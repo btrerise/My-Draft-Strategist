@@ -52,6 +52,7 @@ test('a manual league can be Redraft, Keeper or Dynasty, and the second ranking 
     await page.locator('#rosRankingSetSelect').selectOption('__new__');
     await page.fill('#rosNewSetName', 'Own set');
     await page.setInputFiles('#rosFileInput', { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(RANKINGS_CSV) });
+    await expect(page.locator('#rankingsPreviewOverlay')).toBeVisible(); // parsed and shown before it's confirmed
     await callApp(page, 'confirmRankingsPreview');
     await expect(page.locator('#rankingsPreviewOverlay')).toBeHidden();
     const setId = await page.evaluate(() => JSON.parse(localStorage.getItem('mls_ranking_sets_ros'))[0].id);

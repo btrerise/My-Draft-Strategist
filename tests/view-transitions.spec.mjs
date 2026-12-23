@@ -386,9 +386,11 @@ for (const width of [320, 390]) {
             });
             expect(w.page, `${what} is wider than the screen: ${wide.join(', ')}`).toBeLessThanOrEqual(w.screen);
         };
-        test('Draft Strategist: every tab', async ({ page }, info) => {
+        test('Draft Strategist: every tab', async ({ page, browserName }, info) => {
             test.skip(info.project.name !== 'phone', 'the viewport is set here; one project is enough');
-            const state = await openApp(page, '/');
+            // In the site's own font on WebKit: its stand-in on Linux is wider than anything an iPhone draws (W7).
+            const beforeGoto = browserName === 'webkit' ? (p) => p.route(/\/fonts\//, (r) => r.continue()) : undefined;
+            const state = await openApp(page, '/', { beforeGoto });
             await seedMds(page); // rankings and a few picks, so the tabs hold players
             for (const tab of MDS_TABS) { await showTab(page, tab); await fits(page, `${tab} tab`); }
             await expectClean(page, state);
