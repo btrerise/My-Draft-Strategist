@@ -3413,6 +3413,10 @@ three app fixes below stay in this card.
 **For W13.** WebKit ignores the content rules while they're Report-Only with nowhere to report to, so W12's trial week says nothing
 about Safari. The WebKit run enforces them (`CSP=enforce`) and nothing of ours is blocked, with outside services stubbed.
 
+**/code-review:** three findings, all fixed: `holdSpot` pulled the page back after a link to another part of the Dashboard, and after a
+tap on the iPhone's status bar (now it stops when the page is scrolled further than its height changed); the menu could reopen
+scrolled down (`focusTrap.js` puts an overlay back at its top). Tests in `league-switch.spec.mjs` and `sheet.spec.mjs`.
+
 **Left over**
 - Make `webkit` required once it has been steady for two weeks.
 - The VoiceOver checklist hasn't been run yet, and the three fixes haven't been tried on a real iPhone.
