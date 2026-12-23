@@ -210,6 +210,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/rankings/moveChips.js',
     '/js/mls/rankings/displayRanks.js', // improvements F6: Lineup/Roster position ranks as the Waiver Wire shows them
     '/js/mls/rankings/uploadPreview.js',
+    '/js/mls/rankings/uploadWeek.js',
     '/js/mls/scout/marketDisconnect.js',
     '/js/mls/rankings/rosFetch.js',
     '/js/mls/settings.js',

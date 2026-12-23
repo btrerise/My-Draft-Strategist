@@ -3354,6 +3354,9 @@ start from a Lineup row; another team's: Trade for him; available: Check him on 
   from anywhere but his name.
 - `playerMapSlim.js` keeps the two depth chart fields (version 2: each browser downloads the player file again once).
 - Share images and exports keep plain names.
+- **After the user pass, Benton picked:** the market rank's date in the credit line, and "Week 15" in place of "Weekly" on its tile when the
+  upload is an older week's (`rankings/uploadWeek.js`: by date, or the set's name). Kept: the "···" after names on phone Lineup rows,
+  though the arrow by the points opens the same card (he worries a name alone won't look tappable).
 
 **Tests.** `tests/player-card.spec.mjs`; the stat sheet's and details' specs moved to the card.
 

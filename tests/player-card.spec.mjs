@@ -72,6 +72,34 @@ test('his sections: who he is, this week, ranks and leagues; a league opens ther
     await expectClean(page, state);
 });
 
+test('old ranks say so: the Weekly tile its week, the market its date', async ({ page }) => {
+    const state = await setUp(page);
+    await showTab(page, 'lineup');
+    const tile = section(page, 'ranks').locator('.pcard-tile').first();
+    await lineupName(page, 'Josh Allen').click();
+    await expect(tile).toContainText('QB1Weekly');
+    await expect(tile).not.toContainText(/Week \d/);
+    await page.keyboard.press('Escape');
+    await closed(page);
+    const last = await page.evaluate(async () => {
+        const { State } = await import('/js/mls/state.js');
+        const { getActiveLeague } = await import('/js/mls/helpers.js');
+        const { getLeagueRankings } = await import('/js/mls/leagues/sync.js');
+        const ago = Date.now() - 7 * 86400e3;
+        const league = getActiveLeague(), at = getLeagueRankings(league, 'weekly').updatedAt;
+        State.rankingSets.weekly.forEach(s => { s.updatedAt = ago; });
+        for (const k of Object.keys(league)) if (league[k] === at) league[k] = ago;
+        State.marketRankings = [{ cleanName: 'joshallen', name: 'Josh Allen', pos: 'QB', marketVal: 9 }];
+        State.marketUpdatedAt = new Date(new Date().getFullYear(), 6, 4, 12).getTime();
+        State.gameTimesByTeam = { BUF: new Date(Date.now() + 86400e3).toISOString() };
+        return State.currentNflWeek - 1;
+    });
+    await lineupName(page, 'Josh Allen').click();
+    await expect(tile).toContainText(`QB1Week ${last}`);
+    await expect(page.locator('.pcard-credit')).toHaveText('Stats and projections: Sleeper. Market rank: FantasyCalc, as of Jul 4.');
+    await expectClean(page, state);
+});
+
 test('shop him: he goes on the Trade Analyzer\'s side you give up, and his name there opens the card', async ({ page }) => {
     const state = await setUp(page);
     await showTab(page, 'lineup');

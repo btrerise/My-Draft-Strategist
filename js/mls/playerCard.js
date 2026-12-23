@@ -17,6 +17,7 @@ import { injuryBadgeMarkup } from './badges.js';
 import { fantasyPosition, slotDisplayName } from './constants.js';
 import { getActiveLeague, getShortInjuryStatus, rankingIndex } from './helpers.js';
 import { hasSeasonSlot } from './rankings/season.js';
+import { earlierUploadWeek } from './rankings/uploadWeek.js';
 import { getLeagueRankings, getLeagueSeasonRankings, switchActiveLeague } from './leagues/sync.js';
 import { ensureHeadshotNameIndex, playerHeadshotHTML } from './lineup/headshots.js';
 import { showTab, updateDrawerActiveState } from './nav.js';
@@ -114,7 +115,9 @@ function ranksHTML(p, league) {
     const dataOf = (found) => (found && found.data) || null;
     const ros = dataOf(getLeagueRankings(league, 'ros'));
     const season = hasSeasonSlot(league) ? dataOf(getLeagueSeasonRankings(league)) : null;
-    add(dataOf(getLeagueRankings(league, 'weekly')), 'Weekly');
+    const weekly = getLeagueRankings(league, 'weekly');
+    const oldWeek = weekly && earlierUploadWeek(weekly, State.currentNflWeek, State.gameTimesByTeam);
+    add(dataOf(weekly), oldWeek ? `Week ${oldWeek}` : 'Weekly');
     if (season && season !== ros) add(season, 'In-Season');
     add(ros, hasSeasonSlot(league) ? 'Dynasty' : 'ROS');
     const market = rankingIndex(State.marketRankings).get(p.cleanName);
@@ -123,6 +126,14 @@ function ranksHTML(p, league) {
         tiles.push({ value: `${market.pos}${place}`, label: 'FantasyCalc', note: `#${market.marketVal} overall` });
     }
     return tiles.length ? cardHeadingHTML('Your ranks and the market') + cardTilesHTML(tiles) : '';
+}
+
+// ", as of Oct 25": the day the market values were loaded, since they stay until you fetch new ones.
+function marketDate() {
+    const at = new Date(Number(State.marketUpdatedAt));
+    if (!State.marketUpdatedAt || Number.isNaN(at.getTime())) return '';
+    const year = at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
+    return `, as of\u00a0${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...year }).replace(' ', '\u00a0')}`;
 }
 
 // --- Your leagues ---
@@ -250,7 +261,7 @@ function showCard(p, { opener, row, rowId, league, show }) {
             { key: 'row', html: row ? stats.autoSub + rowBadgesHTML(row, p) : '' },
             { key: 'leagues', html: leaguesHTML(p, league, drops) },
         ],
-        credit: `Stats and projections: Sleeper.${State.marketRankings.length ? ' Market rank: FantasyCalc.' : ''}`,
+        credit: `Stats and projections: Sleeper.${State.marketRankings.length ? ` Market rank: FantasyCalc${marketDate()}.` : ''}`,
         scrollTo: show ? (body) => { const fold = body.querySelector(`[data-fold="${show}"]`); if (fold) fold.open = true; return fold; } : null,
     });
     const afterSub = stats.start(root);
