@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The T-Score page responds sooner.** On a phone it ignored taps for about a second while it opened, and downloaded over 1 MB
+  for one equation in The Research's Appendix. That now loads only when you scroll near the equation.
 - **A faster first visit, and a proper app icon.** The logos were two large files (292 KB); they're now 33 KB and look the same,
   on the T-Score page too. Installed on Android, the icon fills its shape, where it could sit small inside a white circle, and the
   opening screen is the same near-black as the app.

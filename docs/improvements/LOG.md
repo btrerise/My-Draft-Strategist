@@ -200,6 +200,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U2a | LOG.md | U2a — Lineup Strategist's start card
 - F59 | LOG.md | F59 — Draft Strategist says so when storage is full
 - F43 | LOG.md | F43 — Smaller logos, and Draft Strategist's app icon
+- T2 | LOG.md | T2 — T-Score: a faster start-up
 
 ## F23 — The flash when tapping things on phones
 
@@ -4205,3 +4206,26 @@ new files were made from: rendered large in Chromium, then scaled down (Lanczos)
 part 2, and every `tscore-*`; on phone `mds-empty-setup`, `mds-forms-setup` and every `tscore-*`.
 
 **Not tried on a real phone:** the Android icon was checked with a drawn circle and Chromium's manifest check only.
+
+## T2 — T-Score: a faster start-up
+
+**The cause.** MathJax, 1.1 MB, loaded and run on every visit for the page's one equation, which sits in The Research's folded
+Appendix. Not `js/tscore/main.js`, as the follow-up guessed.
+
+**What changed.**
+- `js/tscore/main.js` loads MathJax when the equation is within about two screens (an IntersectionObserver, which never fires in a
+  closed tab or fold). If it can't load, the equation stays as typed, as before, and the next scroll to it tries again.
+- `js/tscore/inSeason.js` replaces the In-Season table and the weights only when their HTML differs. A visit with a saved copy used
+  to draw the same table up to three times.
+- `tests/tools/perf.mjs` has `--mathjax`: it blocked MathJax, which hid the problem.
+
+**Visible effect.** The page answers taps about a second sooner on a phone, and uses 1.1 MB less data. Nothing looks different.
+
+**Numbers** (`performance.md`, last section): Total Blocking Time 882 → 0 ms on a first visit, 1,393 → 33 ms on a repeat one;
+Lighthouse score 54 → 99 and 75 → 100.
+
+**Tests.** `tests/tscore-startup.spec.mjs`; all three failed on main. The 14 T-Score screenshots are identical to main's, rendered
+in the same container.
+
+**Left over.** The first scroll to the equation still costs a slow phone about half a second. A ready-made picture of the equation
+would end that and drop MathJax altogether, but it would need redrawing if the equation ever changes.
