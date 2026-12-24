@@ -4287,3 +4287,4 @@ Benton sent his own from computer to phone. The rule works on the live site: of 
 **Tests.** `tests/unit/sendDevice.test.mjs`, `tests/send-device.spec.mjs` (two browsers through the real Function, storage in memory).
 Re-taken (19): both start cards (`*-empty-setup`, the new link), both Settings pages (`mds-empty-settings`,
 `mls-league-settings`, the new block) and every part of both Guides (`mds-empty-guide-*`, `mls-league-guide-*`, one sentence and one bullet push the rest down).
+The 12 that F43 or M20 also changed were taken again on top of theirs.
