@@ -18,7 +18,8 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
     // fetches the user lookup and the ~5MB players list ONCE up front and passes them in via
     // the preloaded param, rather than every league in the loop re-fetching both -- Sleeper's
     // own docs ask callers not to hit the players endpoint more than once a day.
-    export const importAllSleeperLeagues = async function(btn) {
+    // quiet: the start card says how many were added (improvements U2a); a miss is still named.
+    export const importAllSleeperLeagues = async function(btn, { quiet = false } = {}) {
         const username = document.getElementById('sleeperUsername')?.value.trim() || "";
         if (!username) {
             showToast("Please enter your Sleeper Username first.", { isError: true });
@@ -99,7 +100,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             // A partial import gets the longer window (and with it the dismiss button), matching
             // syncAllLeagues: there are league names in there to read and act on, and the
             // default duration isn't enough to do that.
-            showToast(summary, {
+            if (failCount > 0 || !quiet) showToast(summary, {
                 isError: failCount > 0,
                 duration: failCount > 0 ? 9000 : undefined
             });

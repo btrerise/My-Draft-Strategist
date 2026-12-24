@@ -52,6 +52,16 @@
             document.head.appendChild(early);
         })();
     </script>
+    <!-- With no league saved, the start card (improvements U2a) is there from the first paint, not the long Dashboard and
+         then the card once the app has loaded. js/mls/startCard.js keeps the class right from there. -->
+    <script>
+        try {
+            var hasLeagues = Object.keys(localStorage).some(function (k) {
+                return /^(mls|mds_season)_leagues$/.test(k) && localStorage.getItem(k).length > 2;
+            });
+            if (!hasLeagues) document.documentElement.classList.add('mls-starting');
+        } catch (e) { /* storage blocked: the app decides */ }
+    </script>
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/mls.css">
     <!-- Link previews (improvements K3): a 1200x630 PNG drawn by tests/tools/og-images.mjs; the version in its name
@@ -314,6 +324,74 @@
             <button class="close-banner-btn close-banner-btn-sm" data-action="dismissDraftStrategistHandoff" aria-label="Dismiss">✕</button>
         </div>
     </div>
+    <!-- START CARD (improvements U2a): all a new visitor sees here until a league is added, then, until they leave the
+         Dashboard, the way to rankings and a first lineup. js/mls/startCard.js picks the part; the rest of this tab hides
+         meanwhile (css/mls.css, START CARD). -->
+    <section id="startCard" class="settings-card start-card" aria-label="Get started">
+        <div class="start-load">
+            <h2 class="start-title">Every league in one place</h2>
+            <p class="start-text">Set your lineups, find waiver pickups and check trades across all your leagues, with your own rankings or the market's.</p>
+            <div class="start-step">
+                <span class="start-num" aria-hidden="true">1</span>
+                <div class="start-body" id="startSleeper">
+                    <h3 class="start-label">Add your Sleeper leagues</h3>
+                    <p class="start-text">Just your username. No password, and nothing changes in Sleeper.</p>
+                    <form class="start-row" data-action="startFindLeagues">
+                        <input type="text" id="startUsername" class="form-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Sleeper username" aria-label="Sleeper username">
+                        <div class="start-action"><button type="submit" id="startFindBtn" class="btn btn-primary" data-umami-event="Tool" data-umami-event-tool="import-all" data-umami-event-where="start">Find my leagues</button></div>
+                    </form>
+                    <button type="button" class="btn-link-inline start-link" data-action="startByHand">Not on Sleeper?</button>
+                </div>
+                <div class="start-body" id="startByHand" hidden>
+                    <h3 class="start-label">Add a league by hand</h3>
+                    <p class="start-text">For Yahoo, ESPN or anywhere else. Name it, then add your players.</p>
+                    <form class="start-row" data-action="startCreateLeague">
+                        <input type="text" id="startLeagueName" class="form-input" autocomplete="off" placeholder="League name" aria-label="League name">
+                        <div class="start-action"><button type="submit" class="btn btn-primary" data-umami-event="Tool" data-umami-event-tool="create-manual" data-umami-event-where="start">Create league</button></div>
+                    </form>
+                    <button type="button" class="btn-link-inline start-link" data-action="startWithSleeper">Use Sleeper instead</button>
+                </div>
+            </div>
+            <div class="start-step is-later">
+                <span class="start-num" aria-hidden="true">2</span>
+                <div class="start-body">
+                    <h3 class="start-label">Get rankings</h3>
+                    <p class="start-text">One tap, or upload your own.</p>
+                </div>
+            </div>
+            <div class="start-links">
+                <a href="../" class="btn-link-inline start-link">Drafting? Draft Strategist</a>
+                <button type="button" class="btn-link-inline start-link" data-action="chooseBackupFile">Restore a backup</button>
+                <button type="button" class="btn-link-inline start-link" data-action="showTab" data-tab="guide">Read the Guide</button>
+            </div>
+        </div>
+        <div class="start-ready">
+            <div class="start-step">
+                <span class="start-num" aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                <div class="start-body"><h2 id="startLeaguesTitle" class="start-label">Leagues added</h2></div>
+            </div>
+            <div class="start-step" id="startRankings">
+                <span class="start-num" aria-hidden="true">2</span>
+                <div class="start-body">
+                    <h2 id="startRankingsTitle" class="start-label">Get rankings</h2>
+                    <p class="start-text">Lineups, waivers and trades all use them. Market values work right away, and you can swap in your own any time.</p>
+                    <div class="start-row">
+                        <button type="button" id="startMarketBtn" class="btn btn-primary" aria-describedby="startLeaguesTitle" data-action="startMarketRankings" data-umami-event="Tool" data-umami-event-tool="market-rankings" data-umami-event-where="start">Use market rankings</button>
+                        <button type="button" class="btn btn-secondary" data-action="goToSetupStep" data-step="ros">Upload my own</button>
+                    </div>
+                    <button type="button" class="btn-link-inline start-link" data-action="startSkip">Skip for now</button>
+                </div>
+            </div>
+            <div class="start-step" id="startLoaded" hidden>
+                <span class="start-num" aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                <div class="start-body">
+                    <h2 id="startLoadedTitle" class="start-label">Rankings loaded</h2>
+                    <p class="start-text"><a href="https://fantasycalc.com" target="_blank" rel="noopener">FantasyCalc</a>'s values, <span id="startLoadedFrom"></span></p>
+                    <div class="start-row"><button type="button" id="startLineupBtn" class="btn btn-primary" aria-describedby="startLoadedTitle" data-action="startOpenLineup">Open my lineup</button></div>
+                </div>
+            </div>
+        </div>
+    </section>
     <!-- END-OF-SEASON BACKUP (js/mls/seasonBackup.js, improvements F55): once your season is over, once a season -->
     <div class="info-banner mls-handoff" id="seasonBackupBanner" hidden>
         <div class="cluster cluster-sm">
@@ -1842,7 +1920,7 @@
             <!-- Step 1 -->
             <div class="guide-step">
                 <h4 class="step-title"><span class="step-num blue-step">1</span> Syncing & Adding Leagues</h4>
-                <p class="step-desc">On the <strong class="text-main">Dashboard</strong> tab, enter your Sleeper Username and League ID and tap <strong class="text-main">Sync Sleeper</strong> to sync that league's roster automatically. To bring in every league at once, enter just your Username and tap <strong class="text-main">Import All My Leagues</strong> (no League ID needed). Switch between leagues using the header dropdown or its arrow buttons.</p>
+                <p class="step-desc">The first time you open the <strong class="text-main">Dashboard</strong>, type your Sleeper username and tap <strong class="text-main">Find my leagues</strong>, then <strong class="text-main">Use market rankings</strong> (each league gets values for its own format) or upload your own. After that, under <strong class="text-main">Add/Sync League</strong>, enter your Sleeper Username and League ID and tap <strong class="text-main">Sync Sleeper</strong> to sync that league's roster automatically. To bring in every league at once, enter just your Username and tap <strong class="text-main">Import All My Leagues</strong> (no League ID needed). Switch between leagues using the header dropdown or its arrow buttons.</p>
                 <ul class="guide-list">
                     <li><strong class="text-main">Manual Leagues:</strong> If you don't use Sleeper, leave the Sleeper fields blank, tap "Create Manual", then add your players one by one under <strong class="text-main">Add Player Manually</strong> on the Dashboard (it shows while a manual league is open): type a name, press Enter to pick it, then Enter again to add it. For your record, enter each week's result under <strong class="text-main">Results</strong> on the Dashboard, or on the Scoreboard once the week is Final.</li>
                     <li><strong class="text-main">From My Draft Strategist:</strong> After a draft in My Draft Strategist, send it over from its Team tab. A Sleeper draft arrives as its synced Sleeper league (<strong class="text-main">Add League</strong> in the Dashboard's banner); a mock or manual draft becomes a manual league with your drafted roster.</li>

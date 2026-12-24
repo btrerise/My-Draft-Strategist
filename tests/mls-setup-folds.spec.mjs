@@ -2,7 +2,7 @@
 // (open while there is none), Scout's Sleeper Sync banner shows only while no Sleeper league is synced, and the two
 // "moved to ..." signpost cards are gone.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, openForms } from './helpers.mjs';
 
 const SYNC = '#setupSyncCard';
 const REQS = '#activeReqCard';
@@ -11,6 +11,7 @@ const open = (page, id) => page.locator(`${id} .setup-fold-toggle`).getAttribute
 test.describe('Dashboard setup folds', () => {
     test('with no league both cards are open and plain', async ({ page }) => {
         const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+        await openForms(page);
         for (const id of [SYNC, REQS]) {
             await expect(page.locator(`${id} .setup-fold-toggle`)).toHaveAttribute('aria-expanded', 'true');
             await expect(page.locator(`${id} .setup-fold-toggle .chevron`)).toBeHidden();
@@ -76,11 +77,18 @@ test.describe('Dashboard setup folds', () => {
 });
 
 test.describe('Scout banner and signposts', () => {
-    test("the Sleeper Sync banner shows only until a Sleeper league is synced, and dismissing keeps it hidden", async ({ page }) => {
+    test("the Sleeper Sync banner is for leagues that aren't synced: not with none, nor once a Sleeper league is in", async ({ page }) => {
         const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+        await showTab(page, 'scout');
+        await expect(page.locator('#sleeperSyncBanner')).toBeHidden(); // Top Available has the button (U2a)
+        await showTab(page, 'setup');
+        await openForms(page);
+        await page.fill('#newLeagueName', 'My Manual');
+        await page.getByRole('button', { name: 'Create Manual' }).click();
         await showTab(page, 'scout');
         await expect(page.locator('#sleeperSyncBanner')).toBeVisible();
         await showTab(page, 'setup');
+        await page.locator(`${SYNC} .setup-fold-toggle`).click();
         await seedMls(page);
         await showTab(page, 'scout');
         await expect(page.locator('#sleeperSyncBanner')).toBeHidden();
@@ -93,6 +101,7 @@ test.describe('Scout banner and signposts', () => {
 
     test('dismissing the banner hides it for good, and a manual league does not count as synced', async ({ page }) => {
         const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+        await openForms(page);
         await page.fill('#newLeagueName', 'My Manual');
         await page.getByRole('button', { name: 'Create Manual' }).click();
         await expect(page.locator('#headerLeagueSelect')).toContainText('My Manual');

@@ -32,3 +32,7 @@ export function welcomeListHTML(title, steps) {
                 </div>
             </div>`;
 }
+
+// An empty tab with no league yet (Scoreboard, Scout): what it will show, and the way to the first step (improvements U2a).
+export const addLeaguesHTML = (text) => `<div class="mls-start-empty"><p class="start-text">${escapeHtml(text)}</p>`
+    + '<button type="button" class="btn btn-primary" data-action="goToSetupStep" data-step="leagues">Add my leagues</button></div>';

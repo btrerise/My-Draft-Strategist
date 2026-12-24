@@ -301,6 +301,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A new visitor starts with one card.** Type your Sleeper username, tap Find my leagues, then Use market rankings, then Open
+  my lineup: three taps, with no scrolling. A league that isn't on Sleeper, restoring a backup and the Guide are links on it.
+  Nothing changes if you already have a league.
+- **Market rankings for every league at once, each in its own format.** From that card, a dynasty league gets dynasty values, plus
+  redraft ones for this season's lineups, and a superflex or half-PPR league gets its own.
+- **The Scoreboard and Scout have an Add my leagues button while they're empty.** It goes straight to the username field.
 - **A counted auto-sub shows on this week's lineup.** Once a starter with an auto-sub you named is ruled out, his row on the
   Lineup tab names the sub and shows the sub's points, as past weeks do, instead of his own 0.0. Before that, his row says
   who you named, "if he sits".

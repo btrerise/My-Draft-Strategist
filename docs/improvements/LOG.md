@@ -192,6 +192,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
 - U2b | LOG.md | U2b — Draft Strategist's start card
+- U2a | LOG.md | U2a — Lineup Strategist's start card
 
 ## F23 — The flash when tapping things on phones
 
@@ -3962,3 +3963,31 @@ error from an earlier try stayed beside the card.
 `mds-forms-setup` (the full forms, which `mds-empty-setup` used to cover).
 
 **Left over.** Quick-Start's count ships with the card, so there's no "before" number in Umami.
+
+## U2a — Lineup Strategist's start card
+
+From U2's option C ([`onboarding.md`](onboarding.md)), after U2b. A new visitor's Dashboard is one card: a username and three taps to a lineup.
+
+**What changed**
+- `#startCard` in `lineup/index.html`; `js/mls/startCard.js` picks what shows, from `updatePulsePrompts`, as a class on `<html>`:
+  `mls-starting` (no leagues: the card and the foot only, and a roster sent from Draft Strategist), `mls-ready` (its leagues are in:
+  Get rankings, then Open my lineup, above the Dashboard, until you leave it) or neither. No storage key.
+- A small inline script sets `mls-starting` before the first paint; its hash is in `_headers`, and it must agree with `nextStage`.
+- The card's look moved from `css/mds.css` to `css/base.css`, shared by both apps.
+- Find my leagues is Import All (`quiet`: the card says how many). The full forms are back once a league is in.
+- Use market rankings (`js/mls/rankings/marketForLeagues.js`; grouping in `marketFormats.js`): one FantasyCalc set per format, all
+  fetched before anything is saved. Dynasty and keeper leagues also take the redraft set as In-Season. League size doesn't split
+  a set: on 2026-12-23, 8 teams against 12 moved the top 200 by 2.5 places on average (dynasty) and 0.6 (redraft).
+- Open my lineup goes to the Optimal Lineup card: Weekly Matchup Rankings, open above it, fills a phone's screen. A league made by
+  hand has no players, so its button is Add my players.
+- With no leagues, the Scoreboard and Top Available have Add my leagues, and Scout's Sleeper Sync banner waits for a league.
+- Umami: `import-all` and `create-manual` with `where=start`, and a new Tool, `market-rankings`.
+
+**Benton's choices (2026-12-23), from mock-ups.** All four as suggested: built as drawn; market values matched to each league's
+format; Not on Sleeper? swaps the field for a league name; the buttons on the empty Scoreboard and Scout. One wording change since:
+the by-hand text no longer says the Roster tab, because players are added on the Dashboard.
+
+**Tests.** `tests/mls-start-card.spec.mjs`, `tests/unit/marketFormats.test.mjs`. `openMdsForms` is now `openForms`, for both apps.
+
+**Screenshots to re-take** (desktop and phone): `mls-empty-setup` (now the card), `mls-league-guide-part1` (the first step's
+sentence). New: `mls-forms-setup` (the full forms, which `mls-empty-setup` used to cover).

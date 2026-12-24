@@ -3857,3 +3857,19 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
     .mls-handoff-actions .btn { flex: 1; min-height: 44px; font-size: 0.9rem; }
     .mls-handoff-actions .close-banner-btn { position: absolute; top: 0.25rem; right: 0.25rem; }
 }
+
+/* --- START CARD (improvements U2a; js/mls/startCard.js; its look is in css/base.css, shared with Draft Strategist's) ---
+   A new visitor's Dashboard: the logo, this card and the foot (and a roster sent from Draft Strategist). The class is on
+   <html> (lineup/index.html's inline script sets it before the first paint). mls-ready, once its leagues are in: the card,
+   then the Dashboard. */
+.mls-starting .start-card, .mls-ready .start-card { display: block; }
+.mls-starting .start-ready, .mls-ready .start-load, .start-card [hidden] { display: none; }
+.mls-starting #setupTab > :not(.sr-only, .start-card, #handoffBanner, .hero-kofi, .app-version),
+.mls-ready #setupTab > .guide-banner { display: none !important; }
+/* The button and, while it works, its progress bar under it (.m3-progress-under: nothing below moves). */
+.start-action > .btn { width: 100%; margin: 0; }
+.start-text a { color: var(--primary-green); }
+/* An empty tab's way to the first step (Scoreboard, Scout). */
+.mls-start-empty { padding: 0.75rem 0 0.25rem; text-align: left; }
+.mls-start-empty .btn { width: 100%; margin: 0.9rem 0 0; }
+@media (min-width: 600px) { .mls-start-empty .btn { width: auto; min-width: 220px; } }

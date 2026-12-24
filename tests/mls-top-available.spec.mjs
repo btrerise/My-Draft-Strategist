@@ -23,7 +23,7 @@ test.describe('Lineup Strategist Top Available', () => {
         await showTab(page, 'scout');
         await expect(mode(page, 'top')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#waiverInput')).toBeHidden();
-        await expect(out(page)).toContainText('No league yet. Sync a Sleeper league on the Dashboard first');
+        await expect(out(page)).toContainText('Add your Sleeper leagues to see the best players nobody in each league has.');
 
         await showTab(page, 'setup');
         await seedMls(page);

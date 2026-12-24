@@ -37,6 +37,7 @@ import { getLiveWeekStats, getWeeklyProjections } from '../../shared/api/sleeper
 import { syncSupportAsk } from './supportAsk.js';
 import { syncLineupPrevWeek } from './pastLineup.js';
 import { State, refreshGameTimes } from '../state.js';
+import { addLeaguesHTML } from '../setupState.js';
 import { fetchSleeperScores } from '../scores.js';
 import { getActiveLeague, getShortInjuryStatus, isBestBallLeague, isExcludedFromSimulation } from '../helpers.js';
 import { fantasyPosition } from '../constants.js';
@@ -1225,6 +1226,10 @@ function renderScoreboard(m) {
     const el = document.getElementById('thisWeekCard');
     if (!el) return;
     const { ctx, sleeperLeagues, rows, h2h, listed, started, final, sum } = m;
+    if (!State.leagues.length) {
+        el.innerHTML = `<div class="mls-week-head"><h3 class="mls-week-title">Scoreboard</h3></div>${addLeaguesHTML('Add your Sleeper leagues to see every matchup here, live.')}`;
+        return;
+    }
     if (!sleeperLeagues.length) {
         el.innerHTML = `<div class="mls-week-head"><h3 class="mls-week-title">Scoreboard</h3></div><p class="text-helper">Sync a Sleeper league on the Dashboard to see your matchups here. Manual leagues have no Sleeper matchup to show.</p>`;
         return;

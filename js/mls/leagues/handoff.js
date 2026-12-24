@@ -3,7 +3,7 @@
 import { addLeagueAndOpen, loadActiveLeagueData, processSleeperData, refreshLeagueDropdown, switchActiveLeague } from './sync.js';
 import { State } from '../state.js';
 import { leaguesAreStored } from '../save.js';
-import { matchNewManualPlayers, refreshThisWeek, revealActiveLeagueCard } from '../main.js';
+import { isStarting, matchNewManualPlayers, refreshThisWeek, revealActiveLeagueCard } from '../main.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { normalizeName } from '../../shared/names.js';
@@ -71,8 +71,8 @@ import { showToast } from '../../shared/ui/toast.js';
     // Adds the hand-off's Sleeper league, or opens the one already here, and syncs it. The hand-off stays until that
     // works, so a failed sync (which shows its own message) can be tried again from the banner.
     async function addHandoffFromSleeper(payload) {
-        const username = payload.username || document.getElementById('sleeperUsername')?.value.trim() || '';
-        if (!username) { showToast('Enter your Sleeper username under Add/Sync League, then try again.', { isError: true }); return; }
+        const username = payload.username || document.getElementById(isStarting() ? 'startUsername' : 'sleeperUsername')?.value.trim() || '';
+        if (!username) { showToast(`Enter your Sleeper username ${isStarting() ? 'below' : 'under Add/Sync League'}, then try again.`, { isError: true }); return; }
         const saved = savedLeagueFor(payload);
         const leagueId = saved ? saved.leagueId : payload.leagueId;
         const before = new Set(((saved && saved.roster) || []).map(p => p.id));
