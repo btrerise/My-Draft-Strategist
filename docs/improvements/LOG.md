@@ -3775,6 +3775,11 @@ From the owner's notes of 2026-11-21. Research only; no app code, no `CACHE_NAME
 **Recommended:** S70 lineup check and S71 rookie draft order, on a Commissioner page only commissioners see; S72 head-to-head
 records after S63; S73 settings comparison only if S70 or S71 is built. IDs are provisional.
 
-**Owner's decision.** Waiting for his picks.
+**Owner's decision.** 2026-12-23: build the lineup check and the draft order (as recommended). Not picked: S72 and S73.
+
+**Proposed cards** (one builds the Commissioner page, the other adds to it; both ask him to confirm a sketch first)
+- S71, rookie draft order, ~10k: January, after S20. Three rules (all but the finalists by Max PF; only non-playoff teams by Max PF;
+  reverse standings), traded picks, extra picks and moves by hand, provisional until the final, copy or image. Builds the page.
+- S70, lineup check, ~10k: after S71, before week 1 of 2027. Every league you run, by week, a count per team, dismiss, Copy post.
 
 **Not checked.** Sleeper's help pages and the history sites, which this session couldn't open (read through search results).

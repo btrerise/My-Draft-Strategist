@@ -15,6 +15,8 @@ Card Q3, from the owner's notes of 2026-11-21. Written 2026-12-23. No app code c
 
 ## Your picks
 
+**You chose 1 and 2 on 2026-12-23.**
+
 Sizes are my estimates, in the runbook's "to read" terms. IDs are placeholders until the runbook gives them out.
 
 | | Tool | Who it's for | Value | Size | Where | My suggestion |
