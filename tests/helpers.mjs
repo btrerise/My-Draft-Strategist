@@ -263,6 +263,30 @@ export async function showTab(page, tab) {
     await transitionsDone(page);
 }
 
+/**
+ * Runs `action`, which makes the page glide (a smooth scroll) to another place, and waits until it has arrived. Don't
+ * scroll or measure during a glide: in Chrome a jump made then can end a few pixels off, as one more step of the glide
+ * lands after it (improvements F62). A glide can also start late or slow down so much that the position looks settled
+ * for several frames, so this waits for the browser's own `scrollend`. Without that event (older Safari), the page has
+ * to have moved and then stayed still for 300 ms.
+ */
+export async function afterGlide(page, action) {
+    await page.evaluate(() => {
+        const from = window.scrollY;
+        window.__glideOver = false;
+        const over = () => {
+            if (window.scrollY === from) return; // the end of an earlier jump, not this glide
+            window.__glideOver = true;
+            window.removeEventListener('scrollend', over);
+        };
+        if ('onscrollend' in window) { window.addEventListener('scrollend', over); return; }
+        let timer;
+        window.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(over, 300); });
+    });
+    await action();
+    await page.waitForFunction(() => window.__glideOver, null, { timeout: 5000 });
+}
+
 export const RANKINGS_CSV = readFileSync(here('./fixtures/rankings.csv'), 'utf8');
 
 // Unrostered free agents for Waiver Insights (refactor 3G): rankings.csv plus six players the
