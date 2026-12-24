@@ -3987,3 +3987,6 @@ the footer ("19 Sleeper leagues · 2 manual leagues"), with no names.
 
 **Tests.** `tests/mls-manual-record.spec.mjs` (only manual leagues: waiting, Final, an earlier week, games not loading, two leagues in
 a row; the image with and without a Sleeper league), `tests/unit/shareImage.test.mjs`. No screenshot changes expected.
+
+**From `/code-review`** (all fixed, manual leagues alone): the off-season showed "Week 0 Matchups" and a load error; in the preseason
+the arrows offered results for weeks not yet played; on a Tuesday when the scores fail, last week wasn't counted as over.

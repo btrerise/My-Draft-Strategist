@@ -304,6 +304,37 @@ test("only manual leagues: the Dashboard's week line says what's left to enter a
     await expectClean(page, state);
 });
 
+const nflState = (page, over) => page.route(/sleeper\.app\/v1\/state\/nfl$/, route =>
+    route.fulfill({ json: { week: 2, display_week: 2, season: '2026', league_season: '2026', season_type: 'regular', ...over } }));
+
+for (const [name, over] of [['off-season', { week: 0, display_week: 0, season_type: 'off' }], ['preseason', { week: 3, display_week: 3, season_type: 'pre' }]]) {
+    test(`only manual leagues in the ${name}: no week to enter, and where any week's results are`, async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await makeManual(page);
+        await nflState(page, over);
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('#weekSummaryLine')).toBeHidden();
+        await showTab(page, 'scoreboard');
+        await expect(card(page)).toContainText("The regular season isn't on.");
+        await expect(card(page).locator('.mls-week-step, .mls-week-manual')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+}
+
+test("only manual leagues, on a Tuesday the scores don't load: last week is over anyway, since Sleeper is on the next", async ({ page }) => {
+    await openApp(page, '/lineup/');
+    await makeManual(page);
+    await nflState(page, { week: 3, display_week: 2 });
+    await routeScoreboard(page, route => route.abort());
+    await reloadAt(page, '2026-09-22T17:00:00Z');
+    await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 Recap');
+    await showTab(page, 'scoreboard');
+    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Recap');
+    await card(page).locator('.mls-week-manual').getByRole('button', { name: 'Won' }).click();
+    await expect(card(page).locator('.mls-week-head')).toContainText('Record 1–0');
+});
+
 test("only manual leagues, and the games don't load: it says so, and Refresh recovers", async ({ page }) => {
     let down = true;
     await openApp(page, '/lineup/');

@@ -497,7 +497,7 @@ export function refreshThisWeek({ force = false } = {}) {
     // Only manual leagues (F37): the Scoreboard and the Dashboard's line need to know when the week is Final, for the
     // results you enter; nothing else here has anything to show.
     const manualOnly = !leagues.length;
-    if ((manualOnly && !((State.leagues || []).length && (onScoreboard() || onDashboard()))) || week == null) { renderThisWeek(); return Promise.resolve(); }
+    if ((manualOnly && !((State.leagues || []).length && (onScoreboard() || onDashboard()))) || week == null || (manualOnly && outOfSeason())) { renderThisWeek(); return Promise.resolve(); }
     // Opening the Scoreboard while a load is under way draws it from what's loaded (it isn't drawn while hidden, F22).
     if (view.loading) { if (onScoreboard()) renderThisWeek(); return view.loading; }
     // Loaded in the last 2 minutes, and every league has the week's matchups (or failed then): just redraw. A league
@@ -899,6 +899,9 @@ export const PREV_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox
 export const NEXT_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 const TILE_ARROW = `<svg class="mls-week-tile-go" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 
+// Outside the regular season Sleeper's week is 0 or counts preseason or playoff weeks, so with manual leagues alone (F37)
+// there's no week to enter a result for.
+const outOfSeason = () => !(State.currentNflWeek >= 1) || (!!State.currentSeasonType && State.currentSeasonType !== 'regular');
 function weekStarted(rows, ctx) {
     if (Object.keys(ctx.times).some(team => kickedOff(ctx, team))) return true;
     return rows.some(r => (r.res.kind === 'h2h' && (r.res.me.points !== 0 || r.res.them.points !== 0)) || (r.res.kind === 'guillotine' && r.res.me.points !== 0));
@@ -918,6 +921,7 @@ function buildModel(ctx = weekCtx()) {
     const manualLeagues = (State.leagues || []).filter(l => !isSleeperLeague(l));
     const manualOnly = !sleeperLeagues.length && manualLeagues.length > 0;
     if ((!sleeperLeagues.length && !manualOnly) || ctx.week == null) return { ctx, sleeperLeagues, manualLeagues, manualOnly, rows: [] };
+    if (manualOnly && outOfSeason()) return { ctx, sleeperLeagues, manualLeagues, manualOnly, rows: [], outOfSeason: true };
     const { rows } = buildRows(ctx);
     // A swing by the rule of thumb that the Simulator calls settled (under 0.5% or over 99.5%: it rounds to 0% or 100%)
     // counts as effectively decided (owner, round 5): "0% to win" under "Still in play" contradicted itself. Not while
@@ -940,8 +944,10 @@ function buildModel(ctx = weekCtx()) {
     const consolation = rows.filter(r => r.res.kind === 'h2h' && r.res.po && r.res.po.kind === 'consolation');
     const place = rows.filter(r => r.res.kind === 'h2h' && r.res.po && r.res.po.kind === 'place');
     const listed = rows.filter(r => r.res.kind === 'h2h' || r.res.kind === 'guillotine');
-    const started = ctx.past || weekStarted(rows, ctx);
-    const final = ctx.past || (started && weekFinal(ctx));
+    // With manual leagues alone, a recap week is over once Sleeper is on the next one, even if its games didn't load.
+    const over = ctx.past || (manualOnly && ctx.week < State.currentNflWeek);
+    const started = over || weekStarted(rows, ctx);
+    const final = over || (started && weekFinal(ctx));
     // Manual leagues (improvements S60): once the week is Final, a Won / Lost / Tied tile each; the results you entered
     // count in the record and its splits like a decided matchup.
     const manual = final ? manualLeagues
@@ -1257,6 +1263,11 @@ function renderScoreboard(m) {
     const info = manualOnly ? '' : `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${TOOLTIP}</span></span>`;
     if (ctx.week == null) {
         el.innerHTML = `<div class="mls-week-head"><h3 class="mls-week-title">Scoreboard</h3><span class="mls-week-summary">Waiting for Sleeper's NFL week…</span></div>`;
+        return;
+    }
+
+    if (m.outOfSeason) {
+        el.innerHTML = `<div class="mls-week-head"><h3 class="mls-week-title">Scoreboard</h3></div><p class="text-helper">The regular season isn't on. Any week's result can be entered on the Dashboard: tap the record on ${manualLeagues.length === 1 ? "your league's" : "a league's"} card.</p>`;
         return;
     }
 
@@ -2610,7 +2621,7 @@ export function showAllRoot(list) {
 function renderSummaryLine(m) {
     const el = document.getElementById('weekSummaryLine');
     if (!el) return;
-    if ((!m.sleeperLeagues.length && !m.manualOnly) || m.ctx.week == null) { el.hidden = true; el.innerHTML = ''; return; }
+    if ((!m.sleeperLeagues.length && !m.manualOnly) || m.ctx.week == null || m.outOfSeason) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
     // While the Final Window is open (S36 round 4), the line says so, so it's found from the Dashboard on Monday night.
     const fm = finalModel(m);
