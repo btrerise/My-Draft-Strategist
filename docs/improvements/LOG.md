@@ -3779,4 +3779,8 @@ After the user pass: yes to the early "if he sits" line.
 
 **Tests.** Two in `tests/mls-auto-sub-pick.spec.mjs`; the first failed on main.
 
-**Before the pull request.** The legend's longer line moves the Guide's last screenshots: compare with main and re-take on CI.
+**/code-review.** Four findings, all fixed: the export image showed your auto-subs (now left out, as the points are); a swap's
+amber edge lost to the sub's blue one; naming a sub early in the week, before the matchup loads, showed nothing on the row (now from
+the last sync); a sub on his bye read "proj".
+
+**Screenshots re-taken** (the legend's longer line): `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part5.png`.

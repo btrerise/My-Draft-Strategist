@@ -155,7 +155,8 @@ export function hasStatSheet(p) {
 // sub: the auto-sub whose points these are (S65), or null.
 export function lineupPointsHTML(p, pointsHtml, sub = null) {
     if (!hasStatSheet(p)) return pointsHtml;
-    const onBye = !!p.team && getByeWeek(p.team, State.currentNflSeason) === State.currentNflWeek;
+    const team = (sub || p).team;
+    const onBye = !!team && getByeWeek(team, State.currentNflSeason) === State.currentNflWeek;
     const inner = pointsHtml || `<div class="mls-pts mls-pts-none"><span class="mls-pts-main">&mdash;</span><span class="mls-pts-sub">${onBye ? 'bye' : 'proj'}</span></div>`;
     // The label replaces what's in the button for screen readers, so it says the number too: "22.3 proj, Stats for ...".
     const said = inner.replace(/<[^>]+>/g, ' ').replace(/&mdash;\s+proj/, 'No projection').replace('&mdash;', '').replace(/\s+/g, ' ').trim();
@@ -312,10 +313,12 @@ function autoSubbedEntry(l, entry, { week, season, games, past, playerMap = {} }
     });
 }
 // Your auto-subs in league l this week, for the Lineup tab's rows (improvements S65), from the matchup the Scoreboard counts
-// them in: [{ starter, sub, counts }] (ids), counts false while the starter may still play. Empty until it has loaded.
+// them in, else your lineup as last synced (early in the week the matchup hasn't loaded): [{ starter, sub, counts }] (ids),
+// counts false while the starter may still play.
 export function lineupAutoSubs(l) {
-    const cached = l && State.currentNflWeek != null ? cachedFor(l, State.currentNflWeek) : null;
-    const mine = cached && l.rosterId != null ? cached.matchups.find(e => e.roster_id === l.rosterId) : null;
+    if (!allowsAutoSubs(l) || l.rosterId == null || State.currentNflWeek == null) return [];
+    const { entry, starters, players } = sleeperLineupNow(l, State.currentNflWeek);
+    const mine = entry || { starters, players };
     const { applied, pending } = myAutoSubs(l, mine);
     return [...applied.map(a => ({ ...a, counts: true })), ...pending.map(a => ({ ...a, counts: false }))]
         .map(a => ({ starter: String(a.starter), sub: String(a.sub), counts: a.counts }));

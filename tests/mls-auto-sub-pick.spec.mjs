@@ -293,6 +293,22 @@ test.describe('Auto-subs you name', () => {
         await expect(sub.locator('.mls-past-sub')).toHaveText('Counted for CeeDee Lamb (auto-sub)');
         await expect(main(sub)).toHaveText('24.0');
 
+        // Swapping him: the amber edge, as on any row.
+        await sub.locator('.swap-btn').click();
+        await expect(sub).toHaveClass(/swapping/);
+        expect(await sub.evaluate(el => getComputedStyle(el).boxShadow)).not.toContain('96, 165, 250');
+        await sub.locator('.swap-btn').click();
+        // A sub on his bye: the dash says so (DET's is week 6).
+        expect(await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            const { lineupPointsHTML } = await import('/js/mls/week/thisWeek.js');
+            const week = State.currentNflWeek;
+            State.currentNflWeek = 6;
+            const html = lineupPointsHTML({ id: '6786', name: 'CeeDee Lamb', pos: 'WR', team: 'DAL' }, '', { name: 'Amon-Ra St. Brown', team: 'DET' });
+            State.currentNflWeek = week;
+            return html;
+        })).toContain('<span class="mls-pts-sub">bye</span>');
+
         // A sub still to play shows his projection, like any row.
         await name('Lamb', 'Wilson');
         await expect(lamb.locator('.mls-past-sub')).toHaveText('AUTO-SUB Garrett Wilson');
@@ -325,6 +341,25 @@ test.describe('Auto-subs you name', () => {
         await pick('St. Brown');
         await expect(row.locator('.mls-past-sub')).toHaveText('Auto-sub: Amon-Ra St. Brown, if he sits');
         expect(await row.locator('.mls-pts-btn').innerText()).toBe(before);
+        // Your plan stays out of the image you post in the league chat.
+        await page.evaluate(() => {
+            window.html2canvas = async (el) => {
+                window.exportedSubs = [...el.querySelectorAll('.mls-past-sub')].map(x => x.getClientRects().length);
+                return Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+            };
+        });
+        await page.locator('[data-action="exportLineup"]').click();
+        await expect.poll(() => page.evaluate(() => window.exportedSubs)).toEqual([0]);
+        await expect(row.locator('.mls-past-sub')).toBeVisible();
+        // Early in the week, before this week's matchup has loaded, the last sync says who starts.
+        await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            delete State.lineupActualPoints[State.activeLeagueId];
+            State.lineupStatsRefreshing = true; // no reload
+            (await import('/js/mls/render/lineup.js')).renderLineupUI();
+            State.lineupStatsRefreshing = false;
+        });
+        await expect(row.locator('.mls-past-sub')).toHaveText('Auto-sub: Amon-Ra St. Brown, if he sits');
         // Only the starter's row: the sub isn't counted for anyone yet.
         await expect(page.locator('#lineupTab .mls-past-sub')).toHaveCount(1);
         await pick('None');
