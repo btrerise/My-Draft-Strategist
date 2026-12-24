@@ -9,7 +9,7 @@ import { renderBoard } from './tracker.js';
 import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
 import { flashButton } from '../shared/ui/flashButton.js';
-import { isDraftFull } from './cardFacts.js';
+import { isDraftOver, picksAreFull } from './cardFacts.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
 
@@ -111,13 +111,15 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
     // sync started, or you switched drafts, while it was on its way: State.players is by then another draft's pool.
     let latestSync = 0;          // the number of the newest sync started
     let waitingSync = 0;         // the number of the one still waiting for Sleeper, or 0
-    let waitingIsTick = false;   // whether that one is a tick: coming back to the page doesn't wait for an old one
+    let waitingSince = 0;        // when it was asked
+    let restartWaiting = null;   // asks for Live Sync's first sync again: coming back doesn't wait for one from before you left
     let timesHidden = 0;         // a request cut off by leaving the page isn't a missed check
 
     async function processSleeperDraftData(username, draftId, btn, isSilent = false, { live = isSilent } = {}) {
         const id = ++latestSync;
         waitingSync = id;
-        waitingIsTick = isSilent;
+        waitingSince = Date.now();
+        restartWaiting = live && !isSilent ? () => processSleeperDraftData(username, draftId, btn, isSilent, { live }) : null;
         try {
             await syncSleeperDraft(username, draftId, btn, isSilent, { live, id });
         } finally {
@@ -128,13 +130,17 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
     // The same picks, in the same places, by the same teams? The count alone misses an undone pick made again as another
     // player between two checks, and a commissioner's edit.
     const samePicks = (a, b) => a.length === b.length && a.every((p, i) =>
-        p.pick_no === b[i].pick_no && p.player_id === b[i].player_id && p.picked_by === b[i].picked_by);
+        p.pick_no === b[i].pick_no && p.player_id === b[i].player_id && p.picked_by === b[i].picked_by
+        && p.roster_id === b[i].roster_id && p.draft_slot === b[i].draft_slot);
 
     // --- THE DRAFT'S END (improvements Q2a) ---
     // The draft itself is in the session cache, so its status is asked for again once a minute, beside a check rather than
     // before it: the picks never wait for it. The next check sees the answer.
     const DRAFT_STATUS_EVERY_MS = 60000;
     let draftStatusAt = 0;
+    // The draft Live Sync is following: the one you turned it on for, or an unfinished one you switched to. Looking at another
+    // draft that's over doesn't end it.
+    let followedDraftId = null;
     const cacheableDraft = (d) => !!(d && d.draft_order); // see fetchSleeperMeta's call for the draft, below
 
     function refreshDraftStatus(draftId) {
@@ -146,12 +152,14 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
 
     // Sleeper says so, or every pick is in (sooner than the next status).
     function isDraftComplete(dInfo, picks) {
-        return dInfo.status === 'complete' || isDraftFull({ settings: dInfo.settings, rawDraftPicks: picks });
+        return dInfo.status === 'complete' || picksAreFull(dInfo.settings, picks);
     }
 
     // Called once the last picks are on the board.
-    function stopIfDraftComplete(dInfo, picks) {
-        if (!State.autoSyncTimer || !isDraftComplete(dInfo, picks)) return;
+    function stopIfDraftComplete(draftId, complete) {
+        if (!State.autoSyncTimer) return;
+        if (!complete) { followedDraftId = draftId; return; }
+        if (draftId !== followedDraftId) return;
         toggleAutoSync(false);
         showToast('Draft complete. Live Sync is off.');
     }
@@ -278,8 +286,16 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             }
             draftLimits.TOTAL = draftLimits.QB + draftLimits.RB + draftLimits.WR + draftLimits.TE + draftLimits.WT + draftLimits.WRRB + draftLimits.FLEX + draftLimits.SFLEX + draftLimits.K + draftLimits.DEF + draftLimits.BENCH;
 
-            const picksData = (await getSleeperDraftPicks(draftId)) || [];
+            const picksData = await getSleeperDraftPicks(draftId);
             if (live && (id !== latestSync || State.activeDraftId !== activeAtStart)) return;
+
+            const existingDraft = State.drafts.find(d => d.draftId === draftId);
+            const lastPicks = existingDraft?.rawDraftPicks || [];
+            // An empty list means every pick was undone, but not if there's no list, or the draft is over: Sleeper has only
+            // stopped keeping it, and your team stays.
+            if (!Array.isArray(picksData) || (!picksData.length && lastPicks.length && dInfo.status === 'complete')) {
+                throw new Error("Sleeper didn't send this draft's picks.");
+            }
 
             // Sleeper answered, so this tick is healthy -- a tick that finds no new picks
             // still means we're hearing from them, which is exactly what the LIVE pill is
@@ -291,8 +307,6 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
 
             let sleeperDrafted = [];
             let sleeperMyTeam = [];
-            const existingDraft = State.drafts.find(d => d.draftId === draftId);
-            const lastPicks = existingDraft?.rawDraftPicks || [];
             // What Sleeper's list gave last time, so a pick it no longer has can be told from one you marked yourself.
             const lastDrafted = new Set();
             const lastMyTeam = new Set();
@@ -406,6 +420,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             // Compared pick by pick (samePicks above); a few hundred string compares, far less than a render. A manual
             // (non-Sleeper) pick made in this tool between ticks renders through its own draftPlayer() call, not this one.
             const picksChanged = !existingDraft || !samePicks(lastPicks, picksData);
+            const complete = isDraftComplete(dInfo, picksData);
 
             // Nothing new on a silent tick: stop here, before rebuilding draftObj, replacing
             // this draft in State.drafts, saving and repainting. Everything below would
@@ -420,8 +435,8 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             // leave a player who exists in memory but not on disk, so let the full path run
             // and flush him. In practice this is rare -- the tick that first sees his pick has
             // a changed pick list anyway -- but it costs one comparison to be certain.
-            if (!picksChanged && isSilent && !State._needsPlayerSave) {
-                stopIfDraftComplete(dInfo, picksData);
+            if (!picksChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
+                stopIfDraftComplete(draftId, complete);
                 return;
             }
 
@@ -441,6 +456,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
                 myTeam: Array.from(new Set([...sleeperMyTeam, ...manualMyTeam])),
                 rawDraftPicks: picksData,
                 totalPicks: picksData.length,
+                complete,
                 draftSlotNames: draftSlotNames,
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };
@@ -465,7 +481,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             // here is mostly the full repaint of the pool, grid and recap.
             saveActiveDraftState();
             renderBoard();
-            if (live) stopIfDraftComplete(dInfo, picksData);
+            if (live) stopIfDraftComplete(draftId, complete);
 
             if (!isSilent) {
                 const nameInput = document.getElementById('newDraftName');
@@ -504,7 +520,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
                 btn.style.opacity = '1';
                 flashButton(btn, "Sync Failed", true, originalBtnHTML);
             }
-            if (!isSilent) showToast(`Sleeper Sync Error:\n${err.message}`, { isError: true });
+            if (!isSilent && !stale) showToast(`Sleeper Sync Error:\n${err.message}`, { isError: true });
         }
     }
 
@@ -650,12 +666,22 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
     };
 
     // One check for new picks. Not while the page is hidden, and not while a sync is still waiting for its answer, so a
-    // slow phone never stacks them. `back`: you've just come back, and a check from before you left may be cut off or old,
-    // so this one takes its place (its answer, if it comes, is dropped).
+    // slow phone never stacks them; one that's been waiting for two checks' time turns the LIVE pill amber. `back`: you've
+    // just come back, and a check from before you left may be cut off or old, so this one takes its place (its answer, if it
+    // comes, is dropped).
     function liveTick({ back = false } = {}) {
-        if (document.hidden || (waitingSync && !(back && waitingIsTick))) return;
+        if (document.hidden) return;
+        if (waitingSync && back && restartWaiting) { restartWaiting(); return; }
+        if (waitingSync && !back) {
+            if (Date.now() - waitingSince >= LIVE_STALL_THRESHOLD * 3000 && State.liveSyncFailStreak < LIVE_STALL_THRESHOLD) {
+                State.liveSyncFailStreak = LIVE_STALL_THRESHOLD;
+                renderLiveSyncStatus();
+            }
+            return;
+        }
         const draft = getActiveDraft();
         if (!draft || draft.username === "Manual") return;
+        if (isDraftOver(draft) && draft.draftId !== followedDraftId) return; // over already: nothing to ask
         refreshDraftStatus(draft.draftId);
         processSleeperDraftData(draft.username, draft.draftId, null, true);
     }
@@ -717,6 +743,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             // Fresh start: whatever went wrong before this toggle shouldn't have the pill
             // opening in the stalled state.
             State.liveSyncFailStreak = 0;
+            followedDraftId = targetDraftId;
             draftStatusAt = Date.now(); // the first sync, next, asks for the draft itself
 
             // Fire immediately. We pass "false" so if the sync fails, you get an alert instead of silence!

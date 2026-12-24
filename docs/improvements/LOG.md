@@ -3773,7 +3773,8 @@ just be the default 15.
 
 **How.**
 - Complete means Sleeper's `status`, re-read once a minute beside a check (picks never wait for it), or picks reaching teams x
-  rounds, which is sooner.
+  rounds, which is sooner. The sync saves it on the draft (`complete`), which the label reads: `settings.rounds` changes with your
+  roster slots. Looking at another finished draft doesn't end Live Sync.
 - A Live Sync answer is dropped if a newer sync started or the active draft changed while it was on its way. Coming back replaces a
   check from before you left; a request cut off by leaving isn't a miss, so the pill doesn't say stalled.
 - Undone picks: the last list (`rawDraftPicks`) says which players came from Sleeper. The "nothing new" shortcut compares every
@@ -3781,5 +3782,10 @@ just be the default 15.
 
 **For N4 and N7.** `liveTick` is the one place a check starts, and `isDraftComplete` says when to stop. N4 can't alert from a hidden
 page as it is: the poll now rests there, so it needs its own say in `liveTick`, or N7's push.
+
+**From `/code-review`** (fixed): no list from Sleeper emptied the board; the pill was slow to say stalled behind a hanging request;
+coming back waited for a first sync from before you left; a pick moved to your roster was missed; the label could miss an early end
+or change with your roster slots; viewing a finished draft ended Live Sync. Not changed: the very last pick undone within seconds
+of being made isn't followed (Sync picks it up).
 
 **Tests.** `tests/mds-live-sync.spec.mjs` (the bugs failed on main). No screenshots change. Not tried on a real live draft.

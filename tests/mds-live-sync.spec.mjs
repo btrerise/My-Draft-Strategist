@@ -118,11 +118,13 @@ test.describe('Live Sync (improvements Q2a)', () => {
         sleeper.hold = new Promise((r) => { release = r; });
         await ticks(page, 4);
         expect(sleeper.asked - before, 'one request waiting, not four').toBe(1);
+        await expect(page.locator('#headerSyncBtn'), 'and the pill says so').toHaveClass(/is-stalled/);
         sleeper.hold = null;
         release();
         await page.waitForTimeout(200);
         await ticks(page, 1);
         expect(sleeper.asked - before, 'then the checks go on').toBe(2);
+        await expect(page.locator('#headerSyncBtn')).not.toHaveClass(/is-stalled/);
         await expectClean(page, state);
     });
 
@@ -200,6 +202,7 @@ test.describe('Live Sync (improvements Q2a)', () => {
         await expect(page.locator('#headerSyncBtn')).not.toHaveClass(/is-live/);
         for (const id of ['autoSyncToggle', 'trackerSyncToggle', 'boardSyncToggle']) await expect(page.locator(`#${id}`)).not.toBeChecked();
         expect((await board(page)).taken).toContain('Josh Allen');
+        await expect(page.locator('#pickTracker'), 'ended with picks to spare').toHaveText('Draft complete');
 
         const asked = sleeper.asked + sleeper.draftAsked;
         await ticks(page, 25);
@@ -226,5 +229,67 @@ test.describe('Live Sync (improvements Q2a)', () => {
         await setLive(page, true);
         await expect(page.locator('#headerSyncBtn')).not.toHaveClass(/is-live/);
         await expectClean(page, state);
+    });
+
+    test('leaving before the first sync answers: coming back asks for that draft again at once', async ({ page }) => {
+        const { sleeper } = await startLive(page);
+        await setLive(page, false);
+        await page.waitForTimeout(200);
+        let release;
+        sleeper.hold = new Promise((r) => { release = r; });
+        await setLive(page, true);
+        await page.waitForTimeout(300);
+        const asked = sleeper.asked;
+        await setHidden(page, true);
+        sleeper.hold = null;
+        sleeper.picks.push(pick(3, 4984, RIVAL));
+        await setHidden(page, false);
+        await expect.poll(async () => (await board(page)).taken).toContain('Josh Allen');
+        expect(sleeper.asked).toBe(asked + 1);
+        release();
+    });
+
+    test('no list from Sleeper is a missed check, not an empty board; a pick moved to your team is yours', async ({ page }) => {
+        const { sleeper } = await startLive(page);
+        const { picks } = sleeper;
+        sleeper.picks = null;
+        await ticks(page, 2);
+        await expect(page.locator('#headerSyncBtn')).toHaveClass(/is-stalled/);
+        expect((await board(page)).taken).toHaveLength(2);
+
+        // The commissioner gives the rival's pick to your roster: only roster_id changes.
+        sleeper.draft.slot_to_roster_id = { 1: 1, 2: 2 };
+        await setLive(page, false);
+        sleeper.picks = picks.map((p) => ({ ...p, roster_id: p.draft_slot }));
+        await setLive(page, true);
+        await expect.poll(async () => (await board(page)).mine).toEqual(['Bijan Robinson']);
+        sleeper.picks = sleeper.picks.map((p) => ({ ...p, roster_id: 1 }));
+        await ticks(page, 1);
+        await expect.poll(async () => (await board(page)).mine).toEqual(['Bijan Robinson', "Ja'Marr Chase"]);
+    });
+
+    test('looking at a finished draft leaves Live Sync on for the one you are in', async ({ page }) => {
+        const { sleeper } = await startLive(page);
+        await page.evaluate(() => { // last week's finished draft, saved beside it
+            const drafts = JSON.parse(localStorage.getItem('mds_drafts'));
+            drafts.push({ ...drafts.find(d => d.draftId === localStorage.getItem('mds_active_draft_id')), draftId: '1100000000000000002', name: 'Finished', complete: true });
+            localStorage.setItem('mds_drafts', JSON.stringify(drafts));
+        });
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        await setLive(page, true);
+        await ticks(page, 1);
+        await page.selectOption('#draftProfileSelect', '1100000000000000002');
+        await expect(page.locator('#pickTracker')).toHaveText('Draft complete');
+        const asked = sleeper.asked;
+        await ticks(page, 3);
+        expect(sleeper.asked, 'nothing to ask about a finished draft').toBe(asked);
+        await expect(doneToast(page)).toHaveCount(0);
+        await expect(page.locator('#headerSyncBtn')).toHaveClass(/is-live/);
+
+        await page.selectOption('#draftProfileSelect', DRAFT_ID);
+        sleeper.picks.push(pick(3, 4984, RIVAL));
+        await ticks(page, 1);
+        await expect.poll(async () => (await board(page)).taken).toContain('Josh Allen');
     });
 });
