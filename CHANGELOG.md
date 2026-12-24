@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A faster first visit, and a proper app icon.** The logos were two large files (292 KB); they're now 33 KB and look the same,
+  on the T-Score page too. Installed on Android, the icon fills its shape, where it could sit small inside a white circle, and the
+  opening screen is the same near-black as the app.
 - **The version at the bottom of the Dashboard is the real one.** It's the update your browser is running, it changes with
   every update, and both apps show the same number, starting at v3.0.0. It used to stay at v2.7.
 - **A new visitor starts with one card.** What the app does, your format beside Quick-Start, then a button to the Tracker: two
