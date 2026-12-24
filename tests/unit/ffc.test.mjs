@@ -2,7 +2,7 @@
 // (functions/api/ffc/[format].js) and the browser client that calls it (js/shared/api/ffc.js).
 // The function runs here with stand-ins for what Cloudflare provides: global fetch (FFC),
 // caches.default (edge cache) and env.FFC_LISTS (KV), all in memory.
-import { test, describe, beforeEach, afterEach } from 'node:test';
+import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { onRequestGet, FFC_FORMATS, FULL_LIST_MIN } from '../../functions/api/ffc/[format].js';
@@ -71,7 +71,7 @@ describe('functions/api/ffc/[format].js', () => {
         const res = await call('rookie');
         assert.equal(res.body.source, 'live');
         assert.equal(res.body.short, false);
-        assert.equal(JSON.parse(kv.data.get('ffc:rookie')).players.length, 34);
+        assert.equal(JSON.parse(kv.data.get(`ffc:rookie:${YEAR}`)).players.length, 34);
     });
 
     test('a rookie list under 30 is short and falls back to the saved one', async () => {
@@ -80,7 +80,7 @@ describe('functions/api/ffc/[format].js', () => {
         assert.equal(none.body.short, true);
         assert.equal(none.body.players.length, 0);
         edge.clear();
-        kv.data.set('ffc:rookie', JSON.stringify({ savedAt: '2026-08-20T10:00:00.000Z', meta: {}, players: ffcPlayers(40) }));
+        kv.data.set(`ffc:rookie:${YEAR}`, JSON.stringify({ savedAt: `${YEAR}-08-20T10:00:00.000Z`, meta: {}, players: ffcPlayers(40) }));
         const saved = await call('rookie');
         assert.equal(saved.body.source, 'saved');
         assert.equal(saved.body.liveCount, 0);
@@ -103,7 +103,7 @@ describe('functions/api/ffc/[format].js', () => {
         assert.equal(res.body.players.length, 240);
         assert.equal(res.body.players[0].name, 'Player 1');
         assert.equal(res.headers.get('cache-control'), 'public, max-age=3600');
-        const saved = JSON.parse(kv.data.get('ffc:ppr'));
+        const saved = JSON.parse(kv.data.get(`ffc:ppr:${YEAR}`));
         assert.equal(saved.players.length, 240);
         assert.equal(saved.savedAt, res.body.savedAt);
     });
@@ -127,7 +127,7 @@ describe('functions/api/ffc/[format].js', () => {
     });
 
     test('a short live list falls back to the last full list in KV', async () => {
-        kv.data.set('ffc:ppr', JSON.stringify({ savedAt: '2026-09-12T10:00:00.000Z', meta: { type: 'PPR' }, players: ffcPlayers(230) }));
+        kv.data.set(`ffc:ppr:${YEAR}`, JSON.stringify({ savedAt: '2026-09-12T10:00:00.000Z', meta: { type: 'PPR' }, players: ffcPlayers(230) }));
         ffcRoutes[ffcUrl('ppr')] = { body: ffcBody(29) };
         const res = await call('ppr');
         assert.equal(res.body.source, 'saved');
@@ -161,7 +161,7 @@ describe('functions/api/ffc/[format].js', () => {
         assert.match(none.body.error, /Fantasy Football Calculator couldn't be reached \(HTTP 503\)/);
         assert.equal(edge.size, 0);
 
-        kv.data.set('ffc:ppr', JSON.stringify({ savedAt: '2026-09-12T10:00:00.000Z', meta: {}, players: ffcPlayers(200) }));
+        kv.data.set(`ffc:ppr:${YEAR}`, JSON.stringify({ savedAt: '2026-09-12T10:00:00.000Z', meta: {}, players: ffcPlayers(200) }));
         const saved = await call('ppr');
         assert.equal(saved.body.source, 'saved');
         assert.equal(saved.body.liveCount, null);
@@ -173,6 +173,65 @@ describe('functions/api/ffc/[format].js', () => {
         const res = await call('2qb');
         assert.equal(res.status, 502);
         assert.match(res.body.error, /unexpected response/);
+    });
+});
+
+// Improvements F38: lists are saved by year, with the clock set to the January after the 2026 season.
+describe('functions/api/ffc/[format].js in a new year', () => {
+    const url2027 = (format) => `https://fantasyfootballcalculator.com/api/v1/adp/${format}?teams=12&year=2027`;
+    // What FFC answers for a season it hasn't opened (checked 2026-12-23).
+    const INVALID_YEAR = { body: { status: 'Error', errors: ['Invalid year'] } };
+    const list = (savedAt, n) => JSON.stringify({ savedAt, meta: {}, players: ffcPlayers(n) });
+    beforeEach(() => { mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-05T12:00:00Z') }); });
+    afterEach(() => mock.timers.reset());
+
+    test("last year's rookies are never served: the list is empty and marked short", async () => {
+        for (const key of ['ffc:rookie', 'ffc:rookie:2026']) { // before F38, and since
+            kv.data.clear(); edge.clear();
+            kv.data.set(key, list('2026-08-20T10:00:00.000Z', 40));
+            for (const answer of [INVALID_YEAR, { body: ffcBody(0) }]) {
+                edge.clear();
+                ffcRoutes[url2027('rookie')] = answer;
+                const res = await call('rookie');
+                assert.equal(res.status, 200, key);
+                assert.deepEqual([res.body.source, res.body.short, res.body.players.length], ['live', true, 0], key);
+            }
+        }
+    });
+
+    test("with FFC down, last year's rookies aren't served either", async () => {
+        kv.data.set('ffc:rookie:2026', list('2026-08-20T10:00:00.000Z', 40));
+        ffcRoutes[url2027('rookie')] = { status: 503, body: 'down' };
+        assert.equal((await call('rookie')).status, 502);
+    });
+
+    test("this year's rookies are saved and served under this year", async () => {
+        ffcRoutes[url2027('rookie')] = { body: ffcBody(34) };
+        await call('rookie');
+        assert.deepEqual([...kv.data.keys()], ['ffc:rookie:2027']);
+        edge.clear();
+        ffcRoutes[url2027('rookie')] = { body: ffcBody(5) };
+        const res = await call('rookie');
+        assert.deepEqual([res.body.source, res.body.players.length], ['saved', 34]);
+    });
+
+    test("a redraft format still falls back to last year's full list, saved before F38 or since", async () => {
+        ffcRoutes[url2027('ppr')] = INVALID_YEAR;
+        for (const key of ['ffc:ppr', 'ffc:ppr:2026']) {
+            kv.data.clear(); edge.clear();
+            kv.data.set(key, list('2026-09-12T10:00:00.000Z', 230));
+            const res = await call('ppr');
+            assert.deepEqual([res.body.source, res.body.savedAt, res.body.liveCount, res.body.players.length],
+                ['saved', '2026-09-12T10:00:00.000Z', 0, 230], key);
+        }
+    });
+
+    test("this year's list wins over last year's", async () => {
+        kv.data.set('ffc:ppr', list('2026-09-12T10:00:00.000Z', 230));
+        kv.data.set('ffc:ppr:2026', list('2026-09-13T10:00:00.000Z', 231));
+        kv.data.set('ffc:ppr:2027', list('2027-01-04T10:00:00.000Z', 160));
+        ffcRoutes[url2027('ppr')] = { body: ffcBody(20) };
+        assert.equal((await call('ppr')).body.players.length, 160);
     });
 });
 

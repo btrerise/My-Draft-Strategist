@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Rookie ADP is always this year's class.** From January until rookie mock drafts start, Fantasy Football Calculator has no new
+  rookie list. The app says so, where it could have shown last year's rookies, and Fetch Market Value keeps the values you have.
 - **Tap a player's name for his card.** On the Tracker, Team tab and Board, a name opens his age, depth chart and injury, your
   rank beside ADP and his T-Score, whether he's a value or a reach at this pick, and his last season: points a game, finish, a
   bar for each week and his totals. Pick, Taken and Queue work from the card, during a live draft too. A rookie shows a tag and

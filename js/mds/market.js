@@ -37,6 +37,9 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         return '';
     }
 
+    // An empty list: a format nobody mock-drafts right now, or a new year's rookies before the summer (improvements F38).
+    const emptyFfcMessage = (label) => `Fantasy Football Calculator's ${label} list is empty right now because few mock drafts happen this time of year.`;
+
     // FFC names team defenses "Seattle Defense" / "LA Rams Defense"; Sleeper keys each defense
     // by team code with the full team name ("Seattle Seahawks"), which is what processData
     // matches against. Kickers are "PK", which processData already reads as K. Defensive
@@ -83,7 +86,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
         try {
             const res = await fetchFfcAdp(format, { errorPrefix: 'Fantasy Football Calculator Error' });
-            if (res.players.length === 0) throw new Error(`Fantasy Football Calculator's ${label} list is empty right now because few mock drafts happen this time of year. Upload your own rankings instead.`);
+            if (res.players.length === 0) throw new Error(`${emptyFfcMessage(label)} Upload your own rankings instead.`);
 
             let sleeperMap = {};
             try {
@@ -152,12 +155,14 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         // drops suffixes like "III"), and team defenses by team code.
         if (source === 'ffc') {
             const res = await fetchFfcAdp(profileKey, { errorPrefix: 'Fantasy Football Calculator Error' });
+            const label = FFC_FORMAT_LABELS[profileKey] || profileKey;
+            if (res.players.length === 0) throw new Error(emptyFfcMessage(label)); // before anything changes: the values you have stay
             res.players.forEach(item => {
                 if (!item || !item.name) return;
                 if (String(item.position).toUpperCase() === 'DEF' && item.team) adpMap['def_' + String(item.team).toUpperCase()] = item.adp;
                 else adpMap['name_' + normalizeName(item.name)] = item.adp;
             });
-            ffcNote = describeFfcList(res, FFC_FORMAT_LABELS[profileKey] || profileKey);
+            ffcNote = describeFfcList(res, label);
             if (res.source === 'saved') listDate = ` (list from ${formatFfcDate(res.savedAt)})`;
             if (res.short) ffcNote += ' Players missing from it show no ADP.';
         } 

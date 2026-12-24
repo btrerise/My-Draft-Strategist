@@ -232,6 +232,25 @@ test.describe('Draft Strategist network features', () => {
         await expectClean(page, state);
     });
 
+    test("an empty FFC list says so and keeps the market values you have (F38: a new year's rookies)", async ({ page }) => {
+        const state = await openApp(page, '/');
+        await pasteRankings(page);
+        await stubFfc(page, { players: [ffcRow('Bijan Robinson', 'RB', 'ATL', 1.4)] });
+        await page.click('#fetchMarketValueBtn');
+        await expect(toast(page, 'Market Value (ADP) updated')).toBeVisible();
+
+        await page.unroute(/^http:\/\/localhost:\d+\/api\/ffc\//);
+        await stubFfc(page, { short: true, players: [] });
+        await page.selectOption('#adpFormatSelect', 'ffc|rookie');
+        await page.click('#fetchMarketValueBtn');
+        await expect(toast(page, 'Failed to fetch live Market Value.')).toContainText("Fantasy Football Calculator's Dynasty Rookie list is empty right now because few mock drafts happen this time of year.");
+        expect(byName((await savedDraft(page)).pool)['Bijan Robinson'].adp).toBe('1.4');
+        const meta = await page.evaluate(() => JSON.parse(localStorage.getItem('mds_adp_meta')));
+        expect(meta.format).toBe('FFC: Redraft - 1QB (PPR)');
+        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('list is empty right now')));
+        await expectClean(page, state);
+    });
+
     test('ADP sync from Sleeper Native ADP applies stats.<key> by Sleeper ID, and reports errors', async ({ page }) => {
         const state = await openApp(page, '/');
         await pasteRankings(page);
