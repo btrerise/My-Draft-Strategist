@@ -204,6 +204,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S69 | LOG.md | S69 — Send to another device with a one-time code
 - D1 | LOG.md | D1 — Research: Draft Strategist for rookie drafts
 - T2 | LOG.md | T2 — T-Score: a faster start-up
+- F66 | LOG.md | F66 — The unsteady league switch scroll test
 
 ## F23 — The flash when tapping things on phones
 
@@ -4346,3 +4347,23 @@ in the same container.
 
 **Left over.** The first scroll to the equation still costs a slow phone about half a second. A ready-made picture of the equation
 would end that and drop MathJax altogether, but it would need redrawing if the equation ever changes.
+
+## F66 — The unsteady league switch scroll test
+
+Tests and docs only: no `CACHE_NAME`, no visible change. F66 is a provisional ID. Two failures in `league-switch.spec.mjs`, both
+the tests' own timing; the page doesn't jump.
+
+**"A scroll to somewhere else stays there"** (209 instead of 89, PR 367). The test adds 120 px above the cards, waited five
+animation frames and measured. On a busy computer Chrome can run five before it lays the page out, so `holdSpot`'s ResizeObserver
+(`js/mls/nav.js`) hadn't run yet. In the traced failures it ran 30 to 35 ms later, in the first layout, and put the place back.
+That comes before the browser draws, so nobody sees the 209.
+
+**Fix.** The test's `fillIn` waits for its own ResizeObserver on the same tab. Noted in `docs/TESTING.md`, "How the tests work".
+
+**"Where you left it"** (66 instead of 89, CI run 51537159208). That run had the spec from before F62: a glide left the page off
+target before the tab changed. The old spec still fails that way (87 and 74); F62's doesn't.
+
+**Checked** with 10 browsers at once on 4 cores: 9 of 80 failed before, 0 of 70 after on desktop; 0 of 25 on phone, and 0 of 40
+for the second test. With `nav.js` broken on purpose, the fixed test fails 6 of 6 when the place is held against a scroll. With no
+holding at all it fails only some phone runs in Chrome, whose own scroll anchoring does the same job; Safari's engine relies on
+the holding. Not run in Safari's engine here (CI does that).
