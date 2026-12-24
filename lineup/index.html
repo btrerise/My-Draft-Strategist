@@ -376,6 +376,7 @@
             </div>
             <div class="start-links">
                 <a href="../" class="btn-link-inline start-link">Drafting? Draft Strategist</a>
+                <button type="button" class="btn-link-inline start-link" data-action="openHaveCode">Have a code from another device?</button>
                 <button type="button" class="btn-link-inline start-link" data-action="chooseBackupFile">Restore a backup</button>
                 <button type="button" class="btn-link-inline start-link" data-action="showTab" data-tab="guide">Read the Guide</button>
             </div>
@@ -1875,6 +1876,13 @@
                 <button class="btn btn-primary" data-action="exportMlsSettings">Export Backup</button>
                 <input type="file" id="mlsImportFileInput" accept="application/json,.json" style="display:none;" aria-label="Import backup file" data-action="importMlsSettings">
                 <button class="btn btn-secondary" data-action="chooseBackupFile">Import Backup</button>
+                <!-- SEND TO ANOTHER DEVICE (js/shared/send/device.js, improvements S69) -->
+                <div class="send-group">
+                    <h4>Moving to another phone or computer?</h4>
+                    <p class="send-text">A one-time code brings your leagues and rankings over. No file, no account.</p>
+                    <button type="button" class="btn btn-secondary" data-action="openSendDevice">Send to another device</button>
+                    <button type="button" class="btn btn-secondary" data-action="openHaveCode">Have a code?</button>
+                </div>
             </div>
         </div>
 
@@ -1908,7 +1916,7 @@
             <section class="about-project" aria-labelledby="aboutProjectTitle">
                 <h4 id="aboutProjectTitle" data-action="tapAbout">About this project</h4>
                 <p>I build My Draft Strategist and Lineup Strategist on my own, for fun, in my spare time.<br>
-                There are no ads, nothing is locked, and your leagues and rankings stay in this browser.<br>
+                There are no ads, nothing is locked, and your leagues and rankings stay in this browser unless you send them to another device.<br>
                 Tips pay for the domain and the odd late night, and sharing the site with your league helps just as much.<br>
                 Thanks for using it. I hope it helps you as much as it helps me!<br>
                 Once a season, after a week goes final, a small card may ask too.</p>
@@ -2075,6 +2083,7 @@
                 <h4 class="step-title"><span class="step-num blue-step">12</span> Backup, Restore & Reset</h4>
                 <p class="step-desc">Your leagues, rankings, and settings are stored in this browser only. Under <strong class="text-main">Settings</strong> in the menu, use <strong class="text-main">Export Backup</strong> to download everything as a file and <strong class="text-main">Import Backup</strong> to restore it on this or another device or browser. The <strong class="text-main">Danger Zone</strong> has a Factory Reset that erases all of your saved leagues, rankings, and settings, which is handy when starting a new season. My Draft Strategist data is not affected.</p>
                 <ul class="guide-list">
+                    <li><strong class="text-main">Send to another device</strong> gives you a 12-character code to type under <strong class="text-main">Have a code?</strong> on your other phone or computer, for everything or only your rankings. Your data is locked with the code before it leaves this browser, so the site keeps only a copy it can't read. That copy is deleted once it's used, or after an hour.</li>
                     <li><strong class="text-main">Visitor Counts:</strong> To see how many people use it, the site counts visits with <strong class="text-main">Umami</strong>, without cookies: the page opened, the site that linked to it, and the browser, device type, screen size, language and rough location (country and city). Nothing that identifies you is kept, and your leagues, rankings and Sleeper username are never sent. Taps on the Support on Ko-fi and Share buttons (and when the Final-week card is shown, with its buttons), the tabs and the main buttons (such as Sync, Optimize or Export) are counted too: only which one was tapped, and where, never anything from your leagues or drafts. <a href="?nocount=1" data-nocount-link>Don't count this device</a></li>
                 </ul>
             </div>
