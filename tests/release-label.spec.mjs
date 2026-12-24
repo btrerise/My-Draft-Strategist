@@ -36,7 +36,7 @@ async function deployableSite(baseURL) {
     const site = { release: RELEASE };
     const server = createServer(async (req, res) => {
         const from = await fetch(baseURL + req.url);
-        const body = req.url === '/sw.js' ? SW.replace(RELEASE, site.release) : Buffer.from(await from.arrayBuffer());
+        const body = req.url === '/sw.js' ? SW.replace(`draft-strategist-${RELEASE}`, `draft-strategist-${site.release}`) : Buffer.from(await from.arrayBuffer());
         res.writeHead(from.status, { 'content-type': from.headers.get('content-type'), 'cache-control': 'no-store' }).end(body);
     });
     await new Promise((done) => server.listen(0, 'localhost', done));

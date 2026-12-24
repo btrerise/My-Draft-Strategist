@@ -3843,4 +3843,5 @@ provisional.
 - The easter egg taps on the line work as before. `openApp` in the tests gives the line a fixed v1.2.3.
 - Screenshots to re-take: `mds-empty-setup`, `mls-empty-setup`, `mls-league-setup`, desktop and phone (the version line).
 
-**Benton's decisions.** Asked 2026-12-23: one number on both (built), the old number plus the release, or a jump to v3.
+**Benton's decisions.** 2026-12-23: one number on both apps, and `CACHE_NAME` jumps to v3.0.0 (his pick over carrying on from
+v2.10.x, given how much has changed). Not picked: the old numbers with the release beside them.

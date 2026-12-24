@@ -31,10 +31,12 @@
 // VERSIONING CACHE_NAME (owner's decision, refactor chunk 8A): it versions this service worker, not
 // either app. One cache serves all three pages, and any new name clears the old cache equally.
 //   * Last number (v2.8.70 -> v2.8.71): every deploy. Each branch bumps it once, above main's.
+//   * First number (v2.10.x -> v3.0.0): the owner's call. v3 (F61, 2026-12-23) is when both apps began showing this
+//     number, in place of their own (Draft v2.7, Lineup v2.15.0).
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v2.10.128';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.0.0';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 

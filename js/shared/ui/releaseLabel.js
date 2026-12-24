@@ -1,4 +1,4 @@
-// The release in the version line at the foot of both apps' Setup tab (improvements F61): "My Draft Strategist v2.10.128".
+// The release in the version line at the foot of both apps' Setup tab (improvements F61): "My Draft Strategist v3.0.0".
 //
 // It's sw.js's CACHE_NAME, which every deploy raises, so nothing here is edited by hand. It names the release this page
 // is RUNNING, not the newest one: the service worker answers scripts and styles from its cache first, so the first load
@@ -9,7 +9,7 @@
 //   - Otherwise (a first visit, a hard refresh, a cleared cache) the files came from the site: the release is in its sw.js.
 // If neither can be read, the line is just the app's name.
 
-/** 'v2.10.128' from 'draft-strategist-v2.10.128', or null for any other cache's name. */
+/** 'v3.0.0' from 'draft-strategist-v3.0.0', or null for any other cache's name. */
 export const releaseOf = (cacheName) => cacheName?.match(/^draft-strategist-(v\d+\.\d+\.\d+)$/)?.[1] ?? null;
 
 /** The release in sw.js's text, or null. */
