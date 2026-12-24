@@ -3777,8 +3777,9 @@ list; rookie never does. Lists saved before this (`ffc:<format>`) are still read
 FFC answers "Invalid year" until it opens the season: that now counts as an empty list, not as FFC being down.
 
 **Other hard-coded years** (grep of `js/` and `functions/`), none changed: `getWeeklyProjections`'s default `'2026'`
-(`js/shared/api/sleeperStats.js`; every caller passes a season); `byes.js`'s table (its script runs each May; Draft Strategist
+(`js/shared/api/sleeperStats.js`; only `js/mls/sim/playoffOdds.js` can reach it, when Sleeper hasn't
+said which season it is; worth a fix before next season); `byes.js`'s table (its script runs each May; Draft Strategist
 reads it by calendar year, so byes show "-" from January until then); T-Score's 2026 tabs and text, which are about that season.
 
-**Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshots
-changed.
+**Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshot
+changes expected.
