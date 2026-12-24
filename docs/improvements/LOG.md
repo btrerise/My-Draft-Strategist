@@ -3955,6 +3955,8 @@ the older copy's settings.
 - A manual league's results (S60) show under their year, to read.
 - `renewalPrompt.js`: the move window no longer says last season is lost; "Saved twice" follows it (`keptTwice` on the league
   after Not now).
+- After the user pass (his picks): `Reg. season` when all four views show, this season's week 18 too; a player tapped in an old
+  lineup still opens today's card.
 - Seasons of a league from before you joined are marked `away` (Sleeper's list of your leagues that year) and left out.
 - A season ends at its last final (`lastWeek`), so the arrows stop at 17 unless one of your leagues played week 18.
 - Checked on 20 real leagues: 2025 (15), 2024 (5) and 2023 (3). 2025 loads in about a second, its full season in about five.
