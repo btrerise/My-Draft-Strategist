@@ -8,6 +8,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
 import { SYNC_LOST, saveLeagues, saveLineups, saveLineupsAnd, saveQuietly } from '../save.js';
 import { isBestBallLeague } from '../helpers.js';
+import { refreshLeaguePanel } from '../main.js';
 import { restingIn } from '../week/playoffBrackets.js';
 import { askAboutRenewals } from '../leagues/renewalPrompt.js';
 import { forgetLatestFinishedWeek } from '../leagues/finishedWeeks.js';
@@ -203,6 +204,14 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
                 </div>
                 ${buttons.length ? `<div class="mls-needs-actions">${buttons.join('')}</div>` : ''}
             </div>`;
+    }
+
+    // Only what a league's "needs you" counts (leagueNeeds, lineup/issues.js), as plain lines, for the All leagues panel
+    // (improvements M20): no notes, no buttons, and names aren't links, since a click there switches to the league.
+    export function leagueFlagsHTML(n, sl) {
+        const lines = (n ? n.items : []).filter(i => needsYou([i])).map(i => escapeHtml(i.text));
+        if (sl) lines.push(`Set on Sleeper: ${sleeperChangesHTML(sl.changes, { links: false })}`);
+        return lines.map(t => `<span class="mls-panel-flag">${t}</span>`).join('');
     }
 
     // The strip under the buttons: how many lineups need you, ✕, and "Sync All again". The to-dos themselves are
@@ -429,19 +438,29 @@ export function redrawForNewWeek() {
     if (newWeekRedraw || State.currentNflWeek == null || !(State.leagues || []).some(lineupOutOfDate)) return;
     newWeekRedraw = Promise.all([ensureLineupProjections(), refreshGameTimes()]).finally(() => { newWeekRedraw = null; }).then(() => {
         const dashboard = document.getElementById('setupTab');
-        if (dashboard && dashboard.classList.contains('active') && weekReady() && (State.leagues || []).some(lineupReadyToRebuild)) renderLeagueManager();
+        if (!weekReady()) return;
+        if (dashboard && dashboard.classList.contains('active')) { if ((State.leagues || []).some(lineupReadyToRebuild)) renderLeagueManager(); }
+        else if (rebuildable().some(lineupReadyToRebuild)) refreshLeaguePanel(); // All leagues, on the other tabs (improvements M20)
     });
 }
 const lineupReadyToRebuild = (l) => !isBestBallLeague(l) && weekReady() && (lineupFromAnotherWeek(l) || (lineupProjectionsLoaded() && lineupOutOfDate(l)));
 
+// The Lineup tab rebuilds the league it shows, and mustn't have its lineup replaced under it (improvements M20).
+function rebuildable() {
+    const onScreen = document.getElementById('lineupTab')?.classList.contains('active') ? shownLeagueId() : null;
+    return (State.leagues || []).filter(l => l.leagueId !== onScreen);
+}
+// The league the header names: Sync All makes each league the active one in turn while it runs.
+export const shownLeagueId = () => document.getElementById('headerLeagueSelect')?.value || String(State.activeLeagueId);
+
 // Leagues whose saved lineup was built before a kickoff that now pins someone where it didn't put him
 // (lineupBuiltBeforeKickoff, lineup/gameInfo.js; improvements F7), re-optimized so each card's Sleeper changes name the
 // best change still allowed: the answer you'd get from the Lineup tab (owner's choice). Run on every Dashboard render
-// (renderLeagueCards); it costs a check per league, and a re-optimize only for a league a kickoff caught. Quiet (no
+// (renderLeagueCards), and before All leagues reads the lineups on another tab (improvements M20); it costs a check per league, and a re-optimize only for a league a kickoff caught. Quiet (no
 // toast), locks and auto-lock overrides kept, the active league included. The active league and its rankings are
 // restored without switchActiveLeague, which would redraw the Dashboard from inside its own render.
 export function reoptimizeKickedOffLeagues() {
-    const leagues = (State.leagues || []).filter(l => lineupBuiltBeforeKickoff(l) || lineupReadyToRebuild(l));
+    const leagues = rebuildable().filter(l => lineupBuiltBeforeKickoff(l) || lineupReadyToRebuild(l));
     if (leagues.length === 0) { redrawForNewWeek(); return; }
     const originalActiveId = State.activeLeagueId;
     const wereSuppressed = toastsAreSuppressed(); // Sync All or Optimize All may be running

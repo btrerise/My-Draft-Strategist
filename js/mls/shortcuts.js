@@ -2,6 +2,7 @@
 // its document keydown listener when the module evaluates.
 import { toggleDrawer, showTab } from './nav.js';
 import { cycleLeague } from './leagues/sync.js';
+import { escapeLeaguePanel, toggleLeaguePanel } from './render/leaguePanel.js';
 import { undoLineupChange, redoLineupChange } from './state.js';
 
 // --- POWER-USER KEYBOARD SHORTCUTS (MLS) ---
@@ -15,6 +16,7 @@ document.addEventListener('keydown', (e) => {
         toggleDrawer();
         return;
     }
+    if (e.key === 'Escape' && !e.defaultPrevented && escapeLeaguePanel()) return;
 
     const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
     const isInputActive = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
@@ -44,6 +46,12 @@ document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
         e.preventDefault();
         redoLineupChange();
+        return;
+    }
+
+    // L opens and closes All leagues (improvements M20).
+    if (e.key?.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        toggleLeaguePanel();
         return;
     }
 

@@ -25,7 +25,7 @@ import { showToast } from '../../shared/ui/toast.js';
 import { setupState, welcomeListHTML } from '../setupState.js';
 import { isManualLeague } from '../leagues/manualInjuries.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
-import { refreshThisWeek } from '../main.js';
+import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
 
 
     // Core lock/unlock mechanics shared by toggleLock (the manual lock icon) and the
@@ -1112,6 +1112,7 @@ import { refreshThisWeek } from '../main.js';
         // (showTab's refreshLeagueDropdown), and redrawing 21 hidden cards on every Lineup render cost a switch to
         // the Lineup tab about 20 ms on a slow phone (improvements S17).
         if (typeof renderLeagueManager === 'function' && document.getElementById('setupTab')?.classList.contains('active')) renderLeagueManager();
+        else refreshLeaguePanel(); // the header's All leagues count and the panel (improvements M20)
 
         // Fills in projections/final scores/opponents if they're missing or stale; a no-op
         // (and no re-render) when everything's already fresh. See refreshLineupStats.
