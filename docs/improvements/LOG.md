@@ -4318,3 +4318,5 @@ rookie draft) if there's room; S77 (recap) later. Trade up or down stays in S44;
   never reorders.
 
 **Not checked.** 1QB drafts, other rookie classes, and when FantasyCalc and Fantasy Football Calculator list a new class.
+
+**/code-review.** No findings.
