@@ -236,8 +236,11 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         let reached = false; // a tab still filling in (the Scoreboard's games) can be too short at first: tried again as it grows
         holdSpot(tab, () => {
             if (item) return offBy(dashboardItemNow(item), spot.top);
-            if (!reached) window.scrollTo(0, spot.y);
-            reached ||= Math.abs(window.scrollY - spot.y) <= 1;
+            // Once there, back to the same offset: the parts still filling in above were there when it was saved, but Safari
+            // moves the page down by each one's height (F64: the Lineup tab's week bar, 61px).
+            if (reached) return spot.y - window.scrollY;
+            window.scrollTo(0, spot.y);
+            reached = Math.abs(window.scrollY - spot.y) <= 1;
             return 0;
         });
     }
