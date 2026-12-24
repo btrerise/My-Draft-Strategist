@@ -197,6 +197,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F62 | LOG.md | F62 — Two unsteady scroll tests
 - F58 | LOG.md | F58 — FAAB history no longer keeps an unplayed week
 - F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
+- U2a | LOG.md | U2a — Lineup Strategist's start card
 - F59 | LOG.md | F59 — Draft Strategist says so when storage is full
 
 ## F23 — The flash when tapping things on phones
@@ -4094,6 +4095,47 @@ the arrows offered results for weeks not yet played; on a Tuesday when the score
 
 **Also here: a CI fix.** `tests/release-label.spec.mjs` (F61) failed now and then, on main too: it "deployed" before the service worker had
 finished re-reading `sw.js`. It now waits for that.
+
+## U2a — Lineup Strategist's start card
+
+From U2's option C ([`onboarding.md`](onboarding.md)), after U2b. A new visitor's Dashboard is one card: a username and three taps to a lineup.
+
+**What changed**
+- `#startCard` in `lineup/index.html`; `js/mls/startCard.js` picks what shows, from `updatePulsePrompts`, as a class on `<html>`:
+  `mls-starting` (no leagues: the card and the foot only, and a roster sent from Draft Strategist), `mls-ready` (its leagues are in:
+  Get rankings, then Open my lineup, above the Dashboard, until you leave it) or neither. No storage key.
+- A small inline script sets `mls-starting` before the first paint; its hash is in `_headers`, and it must agree with `nextStage`.
+- The card's look moved from `css/mds.css` to `css/base.css`, shared by both apps.
+- Find my leagues is Import All (`quiet`: the card says how many). The full forms are back once a league is in.
+- Use market rankings (`js/mls/rankings/marketForLeagues.js`; grouping in `marketFormats.js`): one FantasyCalc set per format, all
+  fetched before anything is saved. Dynasty and keeper leagues also take the redraft set as In-Season. League size doesn't split
+  a set: on 2026-12-23, 8 teams against 12 moved the top 200 by 2.5 places on average (dynasty) and 0.6 (redraft).
+- Open my lineup goes to the Optimal Lineup card: Weekly Matchup Rankings, open above it, fills a phone's screen. A league made by
+  hand has no players, so its button is Add my players.
+- With no leagues, the Scoreboard and Top Available have Add my leagues, and Scout's Sleeper Sync banner waits for a league.
+- Umami: `import-all` and `create-manual` with `where=start`, and a new Tool, `market-rankings`.
+
+**Benton's choices (2026-12-23), from mock-ups.** All four as suggested: built as drawn; market values matched to each league's
+format; Not on Sleeper? swaps the field for a league name; the buttons on the empty Scoreboard and Scout. One wording change since:
+the by-hand text no longer says the Roster tab, because players are added on the Dashboard. After the user pass (2026-12-24) he took three fixes: a wrong username is
+explained under the field instead of in a message at the bottom (`onError` in `importAll.js`); Open my lineup opens the first
+league, not the last one added; and once leagues are added from the card, "New here? Read the User Guide" stays hidden (it's saved as
+dismissed, so Draft Strategist's banner takes its place from the next visit, as it does for anyone who dismissed it). Not taken: a link to add
+just one league. After a first league the full form has it.
+
+**From /code-review, all fixed:** a username sent before the app had loaded reloaded the page (the inline script keeps it, and
+`startCard.js` sends it); a sync while the market rankings loaded left those leagues without them; adding a drafted Sleeper league from
+the hand-off banner scrolled past the next step; "Add my players" didn't change once there were players. The full suite found one more:
+the owner's username typed on the card didn't turn off visitor counting (`js/shared/analytics.js`).
+
+**Tests.** `tests/mls-start-card.spec.mjs`, `tests/unit/marketFormats.test.mjs`. `openMdsForms` is now `openForms`, for both apps.
+
+**Screenshots re-taken on CI:** `mls-empty-setup` (now the card); `mls-league-guide` parts 1 to 3 on desktop and 1 to 5 on phone
+(the first step's text is two to four lines longer, and everything below moves down). New: `mls-forms-setup`, the full forms,
+pixel-identical to what `mls-empty-setup` showed. The Guide's were taken again after S63 (v3.0.3), which changes the Guide too.
+
+**Seen once.** `release-label.spec.mjs` ("/lineup/: the old release while its files are still showing") failed once in the full suite, then
+passed 30 of 30 here and on main: probably the suite's load, not this card.
 
 ## F59 — Draft Strategist says so when storage is full
 

@@ -2,7 +2,7 @@
 // the shorter page used to end up at its bottom, on the Ko-fi buttons, with the leagues and the next step out of sight. And
 // the checklist said Weekly rankings were "needed for the Lineup tab", which uses the ROS rankings without them.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, callApp, afterGlide, RANKINGS_CSV, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, callApp, openForms, afterGlide, RANKINGS_CSV, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
 
 const WAYS = {
     'Import All My Leagues': async (page) => {
@@ -24,6 +24,7 @@ const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
 for (const [name, add] of Object.entries(WAYS)) {
     test(`${name}: the first league leaves the page at the top, on the next step`, async ({ page }) => {
         const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+        await openForms(page); // past the start card (U2a), which has its own spec
         await afterGlide(page, () => page.locator('#setupStepLeagues .setup-step-go').click()); // "Show me"
         await add(page);
         await expect(page.locator('#setupSyncCard')).toHaveClass(/is-folded/);
@@ -36,6 +37,7 @@ for (const [name, add] of Object.entries(WAYS)) {
 
 test('a later league, and a reload, leave the page where it was', async ({ page }) => {
     const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+    await openForms(page); // past the start card (U2a), which has its own spec
     await WAYS['Sync Sleeper'](page);
     await expect(page.locator('#setupSyncCard')).toHaveClass(/is-folded/);
     await page.locator('#setupSyncCard .setup-fold-toggle').click();
@@ -55,6 +57,7 @@ test('a later league, and a reload, leave the page where it was', async ({ page 
 
 test('Weekly rankings are optional: the checklist says so, and the lineup uses the ROS rankings', async ({ page }) => {
     const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+    await openForms(page); // past the start card (U2a), which has its own spec
     await expect(page.locator('#setupStepWeekly')).toContainText('Weekly rankings (optional)');
     await showTab(page, 'lineup');
     await expect(page.locator('#optimalLineupContainer')).toContainText('Upload Weekly Rankings (Above, optional)');
@@ -74,6 +77,7 @@ async function upload(page, inputId) {
 
 test('Setup Progress counts a league and ROS rankings, and goes away with both', async ({ page }) => {
     const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+    await openForms(page); // past the start card (U2a), which has its own spec
     const title = page.locator('#setupChecklistTitle');
     await expect(title).toHaveText('Setup Progress · 0 of 2 done');
     await WAYS['Sync Sleeper'](page);
@@ -97,6 +101,7 @@ test('Setup Progress counts a league and ROS rankings, and goes away with both',
 
 test('Weekly rankings alone leave the ROS step', async ({ page }) => {
     const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+    await openForms(page); // past the start card (U2a), which has its own spec
     await WAYS['Sync Sleeper'](page);
     await expect(page.locator('#setupChecklistTitle')).toHaveText('Setup Progress · 1 of 2 done');
     await showTab(page, 'lineup');

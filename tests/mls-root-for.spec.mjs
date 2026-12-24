@@ -1,7 +1,7 @@
 // The Scoreboard's Who to root for (improvements S27, js/mls/week/rootFor.js and week/thisWeek.js): the tab's two halves
 // (League Scoreboard, Player Scoreboard) that fold and are remembered; the groups Root for, Against you and Both sides;
 // the share score (and a paid league's weight); a row's leagues on tap and with Enter; a kickoff window that folds; the
-// finished games' line; Show all; a past week; and the empty states (no Sleeper league, a league still loading, no
+// finished games' line; Show all; a past week; and the empty states (no league, a league still loading, no
 // matchups in any league).
 //
 // Fixtures (tests/fixtures/sleeper/make-fixtures.mjs): Sunday of week 2 with only the MIN game left (Justin Jefferson,
@@ -256,12 +256,12 @@ test.describe('Scoreboard: who to root for', () => {
         await expectClean(page, state);
     });
 
-    test('empty states: no Sleeper league, a league still loading, no matchups in any league', async ({ page }) => {
-        // No Sleeper league: the Scoreboard's own message, and no board.
+    test('empty states: no league, a league still loading, no matchups in any league', async ({ page }) => {
+        // No league: the Scoreboard's own message, and no board.
         await page.clock.setFixedTime(SUNDAY);
         const state = await openApp(page, '/lineup/');
         await showTab(page, 'scoreboard');
-        await expect(card(page)).toContainText('Sync a Sleeper league on the Dashboard');
+        await expect(card(page)).toContainText('Add your leagues to see every matchup here');
         await expect(board(page)).toHaveCount(0);
         await expectClean(page, state);
     });

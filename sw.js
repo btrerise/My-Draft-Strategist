@@ -167,6 +167,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/backup.js',
     '/js/mls/init.js',
     '/js/mls/setupState.js',
+    '/js/mls/startCard.js',
     '/js/mls/lineup/headshots.js',
     '/js/mls/playerCard.js',          // a player's card: tap his name (improvements U3a)
     '/js/mls/players.js',
@@ -232,6 +233,8 @@ const PRECACHE_ASSETS = [
     '/js/mls/rankings/uploadWeek.js',
     '/js/mls/scout/marketDisconnect.js',
     '/js/mls/rankings/rosFetch.js',
+    '/js/mls/rankings/marketFormats.js',
+    '/js/mls/rankings/marketForLeagues.js',
     '/js/mls/settings.js',
     '/js/mls/trade/valueCurve.js',
     '/js/mls/trade/waiverValue.js',

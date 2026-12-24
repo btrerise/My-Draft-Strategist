@@ -6,7 +6,7 @@
 // (cloud.umami.is) is aborted like every other outside request (helpers.mjs), so these tests also cover a blocked or
 // offline script: nothing may log a console.error.
 import { test, expect } from '@playwright/test';
-import { preparePage, expectClean, openApp } from './helpers.mjs';
+import { preparePage, expectClean, openApp, openForms } from './helpers.mjs';
 
 const UMAMI = 'https://cloud.umami.is/script.js';
 const WEBSITE_ID = '9cf14075-37fe-4528-bd9c-a596c26c0671';
@@ -251,14 +251,16 @@ test('a real app file that fails to load still raises the error banner (only the
     await expect(page.locator('#mds-boot-error')).toContainText('js/mls/main.js');
 });
 
-test('typing the owner\'s Sleeper username switches this device to not counted; any other name does not', async ({ page }) => {
+for (const field of ['#startUsername', '#sleeperUsername']) test(`typing the owner's Sleeper username in ${field} switches this device to not counted; any other name does not`, async ({ page }) => {
     await preparePage(page);
     await page.goto('/lineup/');
-    await page.fill('#sleeperUsername', 'mds_test');
-    await page.locator('#sleeperUsername').blur();
+    await page.waitForLoadState('networkidle');
+    if (field === '#sleeperUsername') await openForms(page); // past Lineup Strategist's start card (U2a)
+    await page.fill(field, 'mds_test');
+    await page.locator(field).blur();
     expect(await optOut(page)).toBeNull();
-    await page.fill('#sleeperUsername', 'BTrerise');
-    await page.locator('#sleeperUsername').blur();
+    await page.fill(field, 'BTrerise');
+    await page.locator(field).blur();
     await expect.poll(() => optOut(page)).toBe('1');
     await expect(page.locator('.toast-message').filter({ hasText: "won't be counted" })).toBeVisible();
 });

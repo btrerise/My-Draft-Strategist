@@ -22,7 +22,7 @@ test('Lineup Strategist: bar, rail and drawer tabs and the main tools carry Umam
         expect(tabs.some((x) => x.v === t && x.where === ''), `bar ${t}`).toBe(true);
     }
     const tools = all.filter((x) => x.e === 'Tool').map((x) => x.v);
-    for (const t of ['sync-all', 'optimize-all', 'optimize', 'waiver-top', 'waiver-auto', 'waiver-list', 'analyze-trade', 'find-trade-targets', 'run-sim', 'export-lineup', 'sync-league', 'create-manual', 'import-all', 'import-draft']) {
+    for (const t of ['sync-all', 'optimize-all', 'optimize', 'waiver-top', 'waiver-auto', 'waiver-list', 'analyze-trade', 'find-trade-targets', 'run-sim', 'export-lineup', 'sync-league', 'create-manual', 'import-all', 'market-rankings', 'import-draft']) {
         expect(tools, t).toContain(t);
     }
     expect(all.every((x) => x.extra.length === 0)).toBe(true);

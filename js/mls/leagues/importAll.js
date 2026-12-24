@@ -18,7 +18,10 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
     // fetches the user lookup and the ~5MB players list ONCE up front and passes them in via
     // the preloaded param, rather than every league in the loop re-fetching both -- Sleeper's
     // own docs ask callers not to hit the players endpoint more than once a day.
-    export const importAllSleeperLeagues = async function(btn) {
+    // quiet: from the start card (improvements U2a), which says how many were added (a miss is still named) and goes on to
+    // a lineup: the first league's, not the last one synced.
+    // onError: shows why nothing was imported somewhere other than a message at the bottom (the card, under its field).
+    export const importAllSleeperLeagues = async function(btn, { quiet = false, onError = (text) => showToast(text, { isError: true }) } = {}) {
         const username = document.getElementById('sleeperUsername')?.value.trim() || "";
         if (!username) {
             showToast("Please enter your Sleeper Username first.", { isError: true });
@@ -45,7 +48,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             const leagues = await getSleeperUserLeagues(userId, season);
 
             if (!leagues || leagues.length === 0) {
-                showToast(`No ${season} NFL leagues found for that username.`, { isError: true });
+                onError(`No ${season} NFL leagues found for that username.`);
                 return;
             }
 
@@ -75,6 +78,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             // One write after the loop instead of one per league, with each league's lineup, which its sync computed
             // without saving (improvements F25).
             saveLineupsAnd(['leagues'], { lost: SYNC_LOST });
+            if (quiet && State.leagues.length) State.activeLeagueId = State.leagues[0].leagueId;
             saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
 
             refreshLeagueDropdown();
@@ -83,8 +87,8 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
                 saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
             }
             // processSleeperData loaded each league's own rankings as it made it active, but
-            // leaves the rankings cards to bulk callers: refresh them once for the league the
-            // loop ended on (improvements F4).
+            // leaves the rankings cards to bulk callers: refresh them once for the league that's
+            // open now (improvements F4).
             hydrateRankingsForLeague(getActiveLeague());
             updateRankingsMetaDisplay();
             loadActiveLeagueData();
@@ -99,14 +103,14 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             // A partial import gets the longer window (and with it the dismiss button), matching
             // syncAllLeagues: there are league names in there to read and act on, and the
             // default duration isn't enough to do that.
-            showToast(summary, {
+            if (failCount > 0 || !quiet) showToast(summary, {
                 isError: failCount > 0,
                 duration: failCount > 0 ? 9000 : undefined
             });
 
         } catch (err) {
             console.error(err);
-            showToast(`Could not import leagues:\n${err.message}`, { isError: true });
+            onError(`Could not import leagues:\n${err.message}`);
         } finally {
             endFetchAhead();
             endProgress(progressBar);

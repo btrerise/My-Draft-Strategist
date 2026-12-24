@@ -87,6 +87,7 @@ import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { openRosterShare, openTeamRosterShare } from './render/rosterShare.js';
 import { countSupportRun, startersPlaying, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
+import { goToStartCard, isStarting, showSetupForms, startByHand, startCreateLeague, startFindLeagues, startMarketRankings, startOpenLineup, startSkip, updateStartCard } from './startCard.js';
 
 // Re-exported for the modules that evaluate before the ones these live in (refactor 3E, moved here
 // from legacy.js in 3F; see docs/refactor/LOG.md). Importing them from render/*.js, power/*.js or
@@ -94,6 +95,7 @@ import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 // state.js would then read State in its TDZ, and the headshot/SoS/market load-time code would run
 // out of mls.js order. main.js is the entry module, so it is always mid-evaluation while the
 // others evaluate, and importing from it never triggers an evaluation.
+export { goToStartCard, isStarting, showSetupForms, updateStartCard }; // showSetupForms: the tests' openForms
 export { activeOwnRankings, activePowerRankings, activeSeasonRankings, getLeagueSeasonRankings, leagueQbMarketPricing };
 export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, ensureLineupForThisWeek, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, lookupSimPlayer, markActiveLeagueCard, matchNewManualPlayers, onScoutTabShown, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, refreshTopAvailable, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, redrawForNewWeek, reoptimizeProjectionlessLeagues, runMarketDisconnectAnalysis, runScout, showTab, switchActiveLeague, updateMarketMetaDisplay };
 // For the Playwright tests, which import this module (`import('/js/mls/main.js')` in the page returns
@@ -197,6 +199,13 @@ const clickActions = {
     dismissLineupNeeds() { dismissLineupNeeds(); },
     addAndSyncLeague() { addAndSyncLeague(this); },
     createManualLeague() { createManualLeague(); },
+    // The start card, and the empty tabs' way to it (startCard.js, improvements U2a)
+    goToSetupStep() { goToSetupStep(this.dataset.step); },
+    startByHand() { startByHand(true); },
+    startWithSleeper() { startByHand(false); },
+    startMarketRankings() { startMarketRankings(); },
+    startSkip() { startSkip(); },
+    startOpenLineup() { startOpenLineup(); },
     importAllSleeperLeagues() { importAllSleeperLeagues(this); },
     saveRequirements() { saveRequirements(this); },
     // Command Center league cards (render/leagueCards.js, improvements S12; the table's rows before)
@@ -483,6 +492,10 @@ for (const container of [drawerOverlay, drawer, header, mainApp, navBar, ranking
 wirePlayerNames(openPlayerCard); // a player's name, anywhere on the page or in a sheet, opens his card (U3a)
 delegate(header, 'change', changeActions);
 delegate(mainApp, 'change', changeActions);
+delegate(mainApp, 'submit', {
+    startFindLeagues(e) { e.preventDefault(); startFindLeagues(); },
+    startCreateLeague(e) { e.preventDefault(); startCreateLeague(); },
+});
 delegate(mainApp, 'error', errorActions);
 delegate(mainApp, 'load', headshotLoadActions);
 // Don't start (improvements S56): press and hold or right-click a lock control.

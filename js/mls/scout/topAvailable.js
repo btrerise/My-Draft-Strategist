@@ -28,6 +28,7 @@ import { getSleeperPlayerMap, getSleeperTrendingAdds } from '../../shared/api/sl
 import { normalizeName } from '../../shared/names.js';
 import { FANTASY_POSITIONS, fantasyPosition } from '../constants.js';
 import { State } from '../state.js';
+import { addLeaguesHTML } from '../setupState.js';
 import { getActiveLeague, isConnectionError } from '../helpers.js';
 import { getByeBadgeHTML } from '../lineup/gameInfo.js';
 import { getByeWeek } from '../../shared/data/byes.js';
@@ -294,6 +295,7 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
         const league = getActiveLeague();
         if (!league || !league.globalRosterMap) {
             updateTopViewToggle(false);
+            if (!State.leagues.length) { out.innerHTML = addLeaguesHTML('Add your Sleeper leagues to see the best players nobody in each league has.'); return; }
             out.innerHTML = `<div class="mls-scan-empty">No league yet. Sync a Sleeper league on the Dashboard first, so the app knows who's rostered.</div>`;
             return;
         }

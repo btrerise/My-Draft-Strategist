@@ -16,6 +16,17 @@ import { showToast } from '../../shared/ui/toast.js';
     // this file. It's still used the same way below (Scout tab's Power Rankings and the
     // ROS Rankings auto-fetch both call it), just no longer defined in this file.
 
+    // The same shape manual ROS uploads use (rank/posRank/flexRank), computed by sorting on
+    // marketVal (lower = better) both overall and within each position.
+    export function rosRowsFromMarket(parsed) {
+        const posCounters = {};
+        return [...parsed].sort((a, b) => a.marketVal - b.marketVal).map((p, i) => {
+            const posKey = (p.pos || '').toUpperCase();
+            posCounters[posKey] = (posCounters[posKey] || 0) + 1;
+            return { name: p.name, cleanName: p.cleanName, rank: i + 1, posRank: posCounters[posKey], flexRank: i + 1 };
+        });
+    }
+
     // --- ROS RANKINGS AUTO-FETCH ---
     // Reuses the exact same market-consensus fetch already proven for Scout's Power Rankings.
     // This is a deliberately narrower feature than "auto-fetch rankings" in general: ROS
@@ -47,15 +58,7 @@ import { showToast } from '../../shared/ui/toast.js';
             const { parsed, formatText } = await fetchMarketConsensusData(s.source, intoSeason ? 'redraft' : s.type, s.qbs, s.ppr, isTEP, teamCount);
             if (parsed.length === 0) throw new Error("No players returned from the market data source.");
 
-            // Convert to the same shape manual ROS uploads use (rank/posRank/flexRank), computed
-            // by sorting on marketVal (lower = better) both overall and within each position.
-            let sorted = [...parsed].sort((a, b) => a.marketVal - b.marketVal);
-            let posCounters = {};
-            let rosRankings = sorted.map((p, i) => {
-                const posKey = (p.pos || '').toUpperCase();
-                posCounters[posKey] = (posCounters[posKey] || 0) + 1;
-                return { name: p.name, cleanName: p.cleanName, rank: i + 1, posRank: posCounters[posKey], flexRank: i + 1 };
-            });
+            const rosRankings = rosRowsFromMarket(parsed);
 
             // Same destructive write an .xlsx/.csv upload makes, just reached without a file
             // picker: with a named set selected in the dropdown, this replaces that set's data

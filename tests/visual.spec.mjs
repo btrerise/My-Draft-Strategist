@@ -78,7 +78,9 @@ test('MDS mid-draft tabs', async ({ page }) => {
 
 test('MLS empty setup', async ({ page }) => {
     await openApp(page, '/lineup/', { setupFolds: 'default' });
-    await shot(page, 'mls-empty-setup');
+    await shot(page, 'mls-empty-setup'); // the start card (U2a)
+    await callApp(page, 'showSetupForms');
+    await shot(page, 'mls-forms-setup');
 });
 
 test('MLS synced league tabs', async ({ page }) => {
