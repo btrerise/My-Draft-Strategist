@@ -110,7 +110,7 @@ test.describe('Draft Strategist network features', () => {
                 ffcRow('Some Rookie', 'WR', 'FA', 120, 0),            // not in the Sleeper map: kept, no Sleeper ID
             ],
         });
-        await page.selectOption('#adpFormatSelect', 'ffc|half-ppr');
+        await page.selectOption('#quickFormat', 'ffc|half-ppr');
         await page.getByRole('button', { name: /Quick-Start/ }).first().click();
         await expect(toast(page, 'Quick-Start loaded 6 players from Fantasy Football Calculator (Half-PPR ADP).')).toBeVisible();
 
@@ -141,7 +141,7 @@ test.describe('Draft Strategist network features', () => {
                 ffcRow('Some Rookie RB', 'RB', 'LV', 5.5, 8),
             ],
         });
-        await page.selectOption('#adpFormatSelect', 'ffc|rookie');
+        await page.selectOption('#quickFormat', 'ffc|rookie');
         await page.getByRole('button', { name: /Quick-Start/ }).first().click();
         await expect(toast(page, 'Quick-Start loaded 2 players from Fantasy Football Calculator (Dynasty Rookie ADP).')).toBeVisible();
 
@@ -184,7 +184,7 @@ test.describe('Draft Strategist network features', () => {
         await expectClean(page, state);
     });
 
-    test('Quick-Start reports an FFC error, and needs an FFC format', async ({ page }) => {
+    test('Quick-Start reports an FFC error, and loads the format beside it whatever Live Market Value has', async ({ page }) => {
         const state = await openApp(page, '/');
         await stubFfc(page, { status: 502, error: "Fantasy Football Calculator couldn't be reached (HTTP 503)." });
         await page.getByRole('button', { name: /Quick-Start/ }).first().click();
@@ -199,9 +199,14 @@ test.describe('Draft Strategist network features', () => {
         await expect(toast(page, 'Failed to load Quick-Start.')).toContainText("Fantasy Football Calculator's PPR list is empty right now because few mock drafts happen this time of year.");
         state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('list is empty right now')));
 
+        await page.unroute(/^http:\/\/localhost:\d+\/api\/ffc\//);
+        const asked = await stubFfc(page, { players: [ffcRow('Bijan Robinson', 'RB', 'ATL', 1)] });
         await page.selectOption('#adpFormatSelect', 'sleeper|adp_ppr');
+        await page.selectOption('#quickFormat', 'ffc|standard');
         await page.getByRole('button', { name: /Quick-Start/ }).first().click();
-        await expect(toast(page, 'Quick-Start builds its player pool from Fantasy Football Calculator.')).toBeVisible();
+        await expect(toast(page, 'Quick-Start loaded 1 players')).toBeVisible();
+        expect(asked).toEqual(['/api/ffc/standard']);
+        await expect(page.locator('#adpFormatSelect')).toHaveValue('ffc|standard'); // the ADP now loaded
         await expectClean(page, state);
     });
 

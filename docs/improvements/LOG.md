@@ -191,6 +191,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
+- U2b | LOG.md | U2b — Draft Strategist's start card
 - F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 
 ## F23 — The flash when tapping things on phones
@@ -3929,6 +3930,39 @@ reads it by calendar year, so byes show "-" from January until then); T-Score's 
 
 **Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshot
 changes expected.
+
+## U2b — Draft Strategist's start card
+
+From U2's option C ([`onboarding.md`](onboarding.md)). A new visitor's Dashboard is one card: two taps to the Tracker, no scrolling.
+
+**What changed**
+- `#startCard` in `index.html`; `updateStartCard` in `js/mds/setupGuide.js` picks what shows, as a class on `<html>`: `mds-starting`
+  (no players, no draft added: the card and the foot only), `mds-ready` (its Quick-Start just loaded players: Open the Tracker and
+  Add my draft, above the full forms, until you leave the Dashboard), or neither (the Dashboard as before). CSS: START CARD in
+  `css/mds.css`. No storage key.
+- A small inline script in the head sets `mds-starting` when no players are saved and no draft was added, so the long Dashboard
+  never flashes first. Its hash is in `_headers`; it must agree with `updateStartCard`.
+- Upload or paste my own rankings opens the full forms for that visit, at the file picker. So do Sync in the header and Live Sync
+  with nothing entered, which ask for fields the card was hiding.
+- Load Rankings has its own format picker beside Quick-Start (`#quickFormat`); it used Live Market Value's, in Step 3.
+- Umami: Quick-Start counts as Tool `quick-start`, with `where=start` from the card.
+
+**Benton's choices (2026-12-23), from mock-ups of both steps.** Built as drawn, with that wording: the full forms hidden until
+something loads, and the In-Season banner as a link on the card. After the user pass, all three fixes offered: no pop-up when the
+card already says what loaded (a short or old list, or an error still showing, keeps it); the picker beside Quick-Start; Upload or
+paste at the file picker.
+
+**/code-review.** Five findings, all fixed with tests: a second tap on Quick-Start ended the card; changing the format while it
+loaded named the wrong one; Live Sync asked for hidden fields; a later visit with nothing set up flashed the long Dashboard; an
+error from an earlier try stayed beside the card.
+
+**Tests.** `tests/mds-start-card.spec.mjs`. Specs that need the forms on an empty browser get them from `openApp` and `seedMds`
+(`openMdsForms`, `tests/helpers.mjs`); `{ setupFolds: 'default' }` keeps the card.
+
+**Screenshots re-taken** (desktop and phone): `mds-empty-setup` (now the card), `mds-empty-guide-part1` (Quick-Start's sentence). New:
+`mds-forms-setup` (the full forms, which `mds-empty-setup` used to cover).
+
+**Left over.** Quick-Start's count ships with the card, so there's no "before" number in Umami.
 
 ## F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 

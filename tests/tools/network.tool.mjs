@@ -173,7 +173,7 @@ test('Draft Strategist', async ({ page }, testInfo) => {
     for (const tab of MDS_TABS) { await showTab(page, tab); await rec.settle(300); }
     await rec.set('Quick-Start (FFC)');
     await showTab(page, 'setup');
-    await page.selectOption('#adpFormatSelect', 'ffc|half-ppr').catch(() => {});
+    await page.selectOption('#quickFormat', 'ffc|half-ppr').catch(() => {});
     const qs = page.getByRole('button', { name: /Quick-Start/ }).first();
     if (await qs.isVisible()) { await qs.click(); await rec.settle(); }
     report('mds', rec.rows, testInfo);
