@@ -1,7 +1,7 @@
 // What Draft Strategist's player card works out (improvements U3c, js/mds/cardFacts.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adpInfo, lastSeason, pickOnClock, pickText, scoringOf } from '../../js/mds/cardFacts.js';
+import { adpInfo, isDraftOver, lastSeason, pickOnClock, pickText, scoringOf } from '../../js/mds/cardFacts.js';
 
 test('last season is the one before the season being drafted', () => {
     assert.equal(lastSeason(new Date(2027, 7, 20)), 2026);
@@ -42,4 +42,15 @@ test('a pick as round and pick in the round', () => {
     assert.equal(pickText(1, 12), '1.01');
     assert.equal(pickText(12, 12), '1.12');
     assert.equal(pickText(28, 12), '3.04');
+});
+
+test('isDraftOver: what the sync saved, else a synced draft with every pick in; never a manual one', () => {
+    const settings = { teams: 2, rounds: 2 };
+    assert.equal(isDraftOver({ settings, rawDraftPicks: [{}, {}, {}] }), false);
+    assert.equal(isDraftOver({ settings, rawDraftPicks: [{}, {}, {}, {}] }), true);
+    assert.equal(isDraftOver({ settings, rawDraftPicks: [{}, {}, {}, {}], complete: false }), false); // your slots changed the rounds
+    assert.equal(isDraftOver({ settings, rawDraftPicks: [{}], complete: true }), true); // ended early
+    assert.equal(isDraftOver({ settings, rawDraftPicks: [], draftedPlayers: [1, 2, 3, 4] }), false);
+    assert.equal(isDraftOver({ settings: {}, rawDraftPicks: [{}] }), false);
+    assert.equal(isDraftOver(null), false);
 });

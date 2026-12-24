@@ -1,7 +1,7 @@
 // The image exports don't wait for the rest of the page (improvements F60). html2canvas copies the whole page before it
 // draws one element, asks for every player photo on every tab again and waits for all of them with no time limit: with
 // one that never answered, the button stayed at "Capturing…" and no image came. Each export now copies only what's in
-// its image (exportOptions, js/shared/ui/exportImage.js), so none asks for a photo. Share roster (S39, S66) too.
+// its image (drawImage, js/shared/ui/exportImage.js), so none asks for a photo. Share roster (S39, S66) too.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, showTab, callApp, seedMds, seedMls, loadMlsRankings, routeScoreboard } from './helpers.mjs';
