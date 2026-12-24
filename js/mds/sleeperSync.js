@@ -12,6 +12,7 @@ import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
+import { goToSetupStep, showSetupForms } from './setupGuide.js';
 
     // --- SLEEPER & MANUAL DRAFT CREATION LOGIC ---
     export const createManualDraft = function() {
@@ -569,6 +570,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
 
             if (!targetUser || targetUser === "Manual" || !targetDraftId) {
                 showToast("Please enter your Sleeper Username and Draft ID on the Dashboard first.", { isError: true });
+                if (showSetupForms()) goToSetupStep('draft'); // the start card was hiding the fields (U2b)
                 return;
             }
 
@@ -729,6 +731,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             if (!targetUser || targetUser === "Manual" || !targetDraftId) {
                 showToast("Please enter your Sleeper Username and Draft ID on the Dashboard first.", { isError: true });
                 document.querySelectorAll('.sync-toggle').forEach(el => el.checked = false);
+                if (showSetupForms()) goToSetupStep('draft'); // as in handleSmartSync
                 return;
             }
 
