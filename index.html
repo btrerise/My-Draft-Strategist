@@ -55,11 +55,17 @@
             document.head.appendChild(early);
         })();
     </script>
-    <!-- A first visit draws the start card (improvements U2b) from the first paint, not today's long Dashboard and then the
-         card once the app has loaded. js/mds/setupGuide.js keeps the class right from there. -->
+    <!-- With nothing set up (no players saved, no draft but the built-in one), the start card (improvements U2b) is there from
+         the first paint, not the long Dashboard and then the card once the app has loaded. js/mds/setupGuide.js keeps the
+         class right from there. -->
     <script>
         try {
-            if (!Object.keys(localStorage).some(function (k) { return /^(mds|ds)_/.test(k); })) document.documentElement.classList.add('mds-starting');
+            var isSetUp = Object.keys(localStorage).some(function (k) {
+                if (!/^(mds|ds)_/.test(k)) return false;
+                var v = localStorage.getItem(k);
+                return /players/.test(k) ? v.length > 2 : /"draftId":"(?!draft_default")/.test(v);
+            });
+            if (!isSetUp) document.documentElement.classList.add('mds-starting');
         } catch (e) { /* storage blocked: the app decides */ }
     </script>
     <link rel="stylesheet" href="css/base.css">

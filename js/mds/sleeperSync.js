@@ -607,6 +607,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             if (!targetUser || targetUser === "Manual" || !targetDraftId) {
                 showToast("Please enter your Sleeper Username and Draft ID on the Dashboard first.", { isError: true });
                 document.querySelectorAll('.sync-toggle').forEach(el => el.checked = false);
+                if (showSetupForms()) goToSetupStep('draft'); // as in handleSmartSync
                 return;
             }
 

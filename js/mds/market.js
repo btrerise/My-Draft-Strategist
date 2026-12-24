@@ -61,9 +61,12 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
     // Quick-Start is in two places (improvements U2b), each with its format picker beside it: Load Rankings (#quickFormat)
     // and a new visitor's start card (#startFormat). Both pickers and Live Market Value's then show the format it loaded.
+    let quickStarting = false; // a second tap while it loads does nothing
     export const quickStartFfc = async function(btn, formatSelectId = 'quickFormat') {
         const formatSelect = document.getElementById(formatSelectId);
-        if (!formatSelect) return;
+        if (!formatSelect || quickStarting) return;
+        quickStarting = true;
+        formatSelect.disabled = true; // the start card names the format that loaded
         const value = formatSelect.value;
         const format = value.split('|')[1];
         const formatText = formatSelect.options[formatSelect.selectedIndex].text;
@@ -94,8 +97,8 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
                 successToast: res.short
                     ? { text: `Quick-Start loaded only {count} players. ${note} Upload your own rankings for a full player pool.`, opts: { isError: true, duration: 12000 } }
                     : { text: `Quick-Start loaded {count} players from Fantasy Football Calculator (${label} ADP).${note ? '\n\n' + note : ''}`, opts: note ? { duration: 9000 } : undefined,
-                        // The start card says how many loaded, and from where.
-                        quiet: () => !note && btn.id === 'startQuickBtn' && document.documentElement.classList.contains('mds-ready') }
+                        // The start card says how many loaded, and from where. An error left from an earlier try is replaced.
+                        quiet: () => !note && !document.querySelector('.mds-toast.show.toast-error') && btn.id === 'startQuickBtn' && document.documentElement.classList.contains('mds-ready') }
             });
             if (!loaded) return;
             for (const id of ['quickFormat', 'startFormat', 'adpFormatSelect']) document.getElementById(id).value = value;
@@ -112,6 +115,9 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             console.error(err);
             flashButton(btn, "Fetch Error", true, originalText);
             showToast(`Failed to load Quick-Start.\n\n${err.message}`, { isError: true });
+        } finally {
+            quickStarting = false;
+            formatSelect.disabled = false;
         }
     };
 

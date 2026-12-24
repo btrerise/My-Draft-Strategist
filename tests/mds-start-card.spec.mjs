@@ -74,6 +74,22 @@ test('Quick-Start loads the format picked beside it', async ({ page }) => {
     await expectClean(page, state);
 });
 
+test('a second tap, or another format, while it loads changes nothing', async ({ page }) => {
+    let release;
+    const held = new Promise((done) => { release = done; });
+    const { state, asked } = await openEmpty(page, async (r) => { await held; await r.fulfill({ json: { source: 'live', short: false, savedAt: null, liveCount: 3, meta: {}, players: PLAYERS } }); });
+    await page.locator('#startQuickBtn').click();
+    await page.locator('#startQuickBtn').click();
+    await expect(page.locator('#startFormat')).toBeDisabled();
+    release();
+    await expect(ready(page)).toContainText('Redraft - 1QB (PPR), from');
+    await expect(page.locator('#rankingsProcessingStatus')).toBeHidden();
+    await expect(ready(page)).toBeVisible();
+    await expect(page.locator('#startFormat')).toBeEnabled();
+    expect(asked).toEqual(['ppr']);
+    await expectClean(page, state);
+});
+
 test('a list with something to know about it still says so in a pop-up', async ({ page }) => {
     const { state } = await openEmpty(page, (r) => r.fulfill({ json: { source: 'saved', short: false, savedAt: '2026-09-01T00:00:00Z', liveCount: 12, meta: {}, players: PLAYERS } }));
     await page.getByRole('button', { name: 'Quick-Start', exact: true }).click();
@@ -108,6 +124,13 @@ test('a Quick-Start that fails says so and leaves the card to try again', async 
     await expect(page.locator('.toast-message').filter({ hasText: 'Failed to load Quick-Start' })).toBeVisible();
     await expect(load(page)).toBeVisible();
     await expectForms(page, false);
+
+    // The error doesn't stay over a try that works.
+    await page.route(/\/api\/ffc\//, (r) => r.fulfill({ json: { source: 'live', short: false, savedAt: null, liveCount: 3, meta: {}, players: PLAYERS } }));
+    await expect(page.getByRole('button', { name: 'Quick-Start', exact: true })).toBeVisible(); // "Fetch Error" is over
+    await page.getByRole('button', { name: 'Quick-Start', exact: true }).click();
+    await expect(ready(page)).toBeVisible();
+    await expect(page.locator('.toast-message')).toContainText('Quick-Start loaded 3 players');
 });
 
 test('Upload or paste opens the full forms at the file picker', async ({ page }) => {
@@ -149,6 +172,14 @@ test('Sync in the header, with nothing entered, opens the fields it asks for', a
     await expect(page.locator('#sleeperUsername')).toBeFocused();
 });
 
+test('Live Sync on the Tracker, with nothing entered, opens them too', async ({ page }) => {
+    await openEmpty(page);
+    await showTab(page, 'tracker');
+    await page.locator('#trackerTab .sync-toggle').click();
+    await expect(page.locator('#sleeperUsername')).toBeFocused();
+    await expect(page.locator('#setupDraftCard')).toBeVisible();
+});
+
 test('Add my draft goes to Add / Sync Draft, and adding one ends the card', async ({ page }) => {
     const { state } = await openEmpty(page);
     await page.getByRole('button', { name: 'Quick-Start', exact: true }).click();
@@ -174,7 +205,8 @@ test('a returning visitor sees the Dashboard as before, from the first paint', a
     await expectClean(page, state);
 });
 
-test('a first visit draws the card before the app has loaded', async ({ page }) => {
+for (const again of [false, true]) test(`${again ? 'a later visit with nothing set up' : 'a first visit'} draws the card before the app has loaded`, async ({ page }) => {
+    if (again) await openEmpty(page);
     let release;
     const held = new Promise((done) => { release = done; });
     await page.route(/\/js\/mds\/main\.js/, async (r) => { await held; await r.continue(); });
