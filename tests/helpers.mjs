@@ -185,6 +185,9 @@ export async function expectClean(page, { errors }) {
     await expect(page.locator('#mds-boot-error'), 'fatal boot banner is showing').toHaveCount(0);
 }
 
+/** The release openApp's pages show in their version line. */
+export const TEST_RELEASE = 'v1.2.3';
+
 /**
  * Opens a page, waits for the network to go quiet, and fails straight away if loading
  * produced errors -- so a broken import reports the 404 rather than a confusing
@@ -192,6 +195,9 @@ export async function expectClean(page, { errors }) {
  */
 export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, tips } = {}) {
     const state = await preparePage(page, { setupFolds, scrollbars, tips });
+    // The version line reads the release from sw.js (improvements F61): a fixed one, or the setup tab's screenshots would
+    // change with every deploy.
+    await page.route(/\/sw\.js$/, (route) => route.fulfill({ contentType: 'text/javascript', body: `const CACHE_NAME = 'draft-strategist-${TEST_RELEASE}';` }));
     // A spec's own routes for requests the page makes while it loads (T-Score's In-Season sheet, improvements T1):
     // added after preparePage's, so they win over its catch-all abort.
     if (beforeGoto) await beforeGoto(page);
@@ -255,6 +261,30 @@ export async function showTab(page, tab) {
     await callApp(page, 'showTab', tab);
     await expect(page.locator(`#${tab}Tab`)).toHaveClass(/\bactive\b/);
     await transitionsDone(page);
+}
+
+/**
+ * Runs `action`, which makes the page glide (a smooth scroll) to another place, and waits until it has arrived. Don't
+ * scroll or measure during a glide: in Chrome a jump made then can end a few pixels off, as one more step of the glide
+ * lands after it (improvements F62). A glide can also start late or slow down so much that the position looks settled
+ * for several frames, so this waits for the browser's own `scrollend`. Without that event (older Safari), the page has
+ * to have moved and then stayed still for 300 ms.
+ */
+export async function afterGlide(page, action) {
+    await page.evaluate(() => {
+        const from = window.scrollY;
+        window.__glideOver = false;
+        const over = () => {
+            if (window.scrollY === from) return; // the end of an earlier jump, not this glide
+            window.__glideOver = true;
+            window.removeEventListener('scrollend', over);
+        };
+        if ('onscrollend' in window) { window.addEventListener('scrollend', over); return; }
+        let timer;
+        window.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(over, 300); });
+    });
+    await action();
+    await page.waitForFunction(() => window.__glideOver, null, { timeout: 5000 });
 }
 
 export const RANKINGS_CSV = readFileSync(here('./fixtures/rankings.csv'), 'utf8');

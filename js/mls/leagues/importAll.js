@@ -18,7 +18,8 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
     // fetches the user lookup and the ~5MB players list ONCE up front and passes them in via
     // the preloaded param, rather than every league in the loop re-fetching both -- Sleeper's
     // own docs ask callers not to hit the players endpoint more than once a day.
-    // quiet: the start card says how many were added (improvements U2a); a miss is still named.
+    // quiet: from the start card (improvements U2a), which says how many were added (a miss is still named) and goes on to
+    // a lineup: the first league's, not the last one synced.
     export const importAllSleeperLeagues = async function(btn, { quiet = false } = {}) {
         const username = document.getElementById('sleeperUsername')?.value.trim() || "";
         if (!username) {
@@ -76,6 +77,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             // One write after the loop instead of one per league, with each league's lineup, which its sync computed
             // without saving (improvements F25).
             saveLineupsAnd(['leagues'], { lost: SYNC_LOST });
+            if (quiet && State.leagues.length) State.activeLeagueId = State.leagues[0].leagueId;
             saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
 
             refreshLeagueDropdown();
@@ -84,8 +86,8 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
                 saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
             }
             // processSleeperData loaded each league's own rankings as it made it active, but
-            // leaves the rankings cards to bulk callers: refresh them once for the league the
-            // loop ended on (improvements F4).
+            // leaves the rankings cards to bulk callers: refresh them once for the league that's
+            // open now (improvements F4).
             hydrateRankingsForLeague(getActiveLeague());
             updateRankingsMetaDisplay();
             loadActiveLeagueData();

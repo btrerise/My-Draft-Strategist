@@ -3,10 +3,10 @@
 What changed for users in each version of the two apps, in plain language. Newest first.
 
 - **When to add an entry:** whenever a change is something a user can see or notice, add a line under the app's
-  **Unreleased** section. When the app's footer version (`.app-version` in `index.html` or `lineup/index.html`) is
-  bumped, the Unreleased lines become that version's entry, dated the day the bump lands.
-- **Versions:** the middle number goes up for new features (v2.6 → v2.7), the last for fixes only (v2.13.0 → v2.13.1).
-  Each app has its own version. The service worker's `CACHE_NAME` in `sw.js` is not an app version (see its header).
+  **Unreleased** section.
+- **Versions:** since F61 (2026-12-23) both apps show the site's release at the foot of the Dashboard: `CACHE_NAME` in
+  `sw.js`, raised by every deploy. It starts at v3.0.0, above both. The versions below (Draft v2.7, Lineup v2.15.0 and
+  earlier) are each app's own old numbers, which were typed by hand.
 - **Not here:** how the code changed. That's in `docs/refactor/LOG.md` (the refactor's session log) and the commit
   history.
 - This record starts on 2026-09-27. Earlier versions aren't covered.
@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The version at the bottom of the Dashboard is the real one.** It's the update your browser is running, it changes with
+  every update, and both apps show the same number, starting at v3.0.0. It used to stay at v2.7.
 - **A new visitor starts with one card.** What the app does, your format beside Quick-Start, then a button to the Tracker: two
   taps, with no scrolling. Uploading your own rankings, restoring a backup and the Guide are links on it. The full setup forms
   come back once something is loaded, and nothing changes if you already have rankings or a draft.
@@ -307,6 +309,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Market rankings for every league at once, each in its own format.** From that card, a dynasty league gets dynasty values, plus
   redraft ones for this season's lineups, and a superflex or half-PPR league gets its own.
 - **The Scoreboard and Scout have an Add my leagues button while they're empty.** It goes straight to the username field.
+- **The version at the bottom of the Dashboard is the real one.** It's the update your browser is running, it changes with
+  every update, and both apps show the same number, starting at v3.0.0. It used to stay at v2.15.0.
 - **A counted auto-sub shows on this week's lineup.** Once a starter with an auto-sub you named is ruled out, his row on the
   Lineup tab names the sub and shows the sub's points, as past weeks do, instead of his own 0.0. Before that, his row says
   who you named, "if he sits".

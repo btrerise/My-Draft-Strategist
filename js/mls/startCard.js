@@ -5,6 +5,8 @@
 //   mls-ready     leagues were just added on it: step 2, then the way to the lineup, once, until they leave the Dashboard
 //   neither       the Dashboard as it always was
 import { showToast } from '../shared/ui/toast.js';
+import { dismissBanner } from '../shared/ui/banners.js';
+import { KEYS } from '../shared/storage/keys.js';
 import { scrollToCard } from '../shared/ui/setupChecklist.js';
 import { getActiveLeague } from './helpers.js';
 import { updatePulsePrompts } from './init.js';
@@ -16,6 +18,7 @@ import { showTab, updateDrawerActiveState } from './nav.js';
 import { updateRankingsMetaDisplay } from './rankings/engine.js';
 import { filledText } from './rankings/marketFormats.js';
 import { loadMarketRankingsForLeagues, redoLineups } from './rankings/marketForLeagues.js';
+import { saveQuietly } from './save.js';
 import { leagueMarketFormat } from './scout/marketDisconnect.js';
 import { State } from './state.js';
 
@@ -47,6 +50,8 @@ export function updateStartCard({ ros }) {
     const hadFocus = card.contains(document.activeElement) || (was === 'starting' && document.activeElement === document.body);
     root.toggle('mls-starting', stage === 'starting');
     root.toggle('mls-ready', stage === 'rankings' || stage === 'loaded');
+    // Added from the card, which links the Guide: the Dashboard doesn't ask again (Benton's pick).
+    if (was === 'starting' && State.leagues.length) hideGuideBanner();
     if (stage === null || stage === 'starting') return stage !== null;
 
     const n = State.leagues.length;
@@ -61,6 +66,11 @@ export function updateStartCard({ ros }) {
         if (hadFocus) byId(stage === 'loaded' ? 'startLineupBtn' : 'startMarketBtn').focus({ preventScroll: true });
     }
     return true;
+}
+
+function hideGuideBanner() {
+    dismissBanner('guideBanner');
+    saveQuietly(KEYS.mls.hideGuideBanner, 'true');
 }
 
 // A league made by hand has nobody on it yet, so there's no lineup to open.

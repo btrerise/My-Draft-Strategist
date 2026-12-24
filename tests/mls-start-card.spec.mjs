@@ -58,10 +58,20 @@ for (const width of [375, 1280]) {
             await button(page, 'Open my lineup').click();
             await expect(page.locator('#lineupTab')).toHaveClass(/\bactive\b/);
             await expect(page.locator('#optimalLineupContainer .swap-btn').first()).toBeInViewport();
+            await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText('Fixture League'); // the first, not the last added
+            const lineup = await page.locator('#optimalLineupContainer').innerText();
 
-            // From then on, the Dashboard as it was.
+            // From then on, the Dashboard as it was, without pointing at the Guide again: the card links it.
             await showTab(page, 'setup');
             await expect(page.locator('#startCard')).toBeHidden();
+            for (const sel of ['#guideBanner', '#draftBanner']) await expect(page.locator(sel)).toBeHidden();
+            await page.reload();
+            await page.waitForLoadState('networkidle');
+            await expect(page.locator('#dashboardCommandCenter')).toBeVisible();
+            await expect(page.locator('#guideBanner')).toBeHidden();
+            await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText('Fixture League');
+            await showTab(page, 'lineup');
+            expect(await page.locator('#optimalLineupContainer').innerText()).toBe(lineup); // that league's own, as saved
             await expectClean(page, state);
         });
     });

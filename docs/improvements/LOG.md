@@ -192,6 +192,8 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
 - U2b | LOG.md | U2b — Draft Strategist's start card
+- F61 | LOG.md | F61 — The version line shows the real release
+- F62 | LOG.md | F62 — Two unsteady scroll tests
 - U2a | LOG.md | U2a — Lineup Strategist's start card
 
 ## F23 — The flash when tapping things on phones
@@ -3964,6 +3966,47 @@ error from an earlier try stayed beside the card.
 
 **Left over.** Quick-Start's count ships with the card, so there's no "before" number in Umami.
 
+## F61 — The version line shows the real release
+
+Benton, 2026-12-23, after an export failed on his phone: the version at the bottom "hasn't been updated for awhile (on either
+page)". The labels were typed by hand (Draft v2.7, Lineup v2.15.0), so they couldn't say what a phone was running. The ID is
+provisional.
+
+- `js/shared/ui/releaseLabel.js`, imported by `globals.js`, fills `[data-release]` in both apps' version line. It's `CACHE_NAME`, so
+  there's nothing new to bump. T-Score has no version line and still has none.
+- It names the release the page is **running**: it fetches `/sw.js` as the scripts are fetched, from the service worker's
+  cache (`sw.js` is in `PRECACHE_ASSETS` for this) and refreshed in the background with them. So the first load after a deploy
+  still says the old number, truthfully, and the next load says the new one. If it can't be read, just the app's name.
+- The easter egg taps on the line work as before. `openApp` in the tests gives the line a fixed v1.2.3.
+- Screenshots re-taken: `mds-empty-setup`, `mds-forms-setup`, `mls-empty-setup`, `mls-league-setup`, desktop and phone (the version line).
+
+**Benton's decisions.** 2026-12-23: one number on both apps, and `CACHE_NAME` jumps to v3.0.0 (his pick over carrying on from
+v2.10.x, given how much has changed). Not picked: the old numbers with the release beside them.
+
+**/code-review.** One finding, fixed: the label read the cache's name, but the old service worker can store newer files under it
+before the new one installs, so it could name the wrong release.
+
+## F62 — Two unsteady scroll tests
+
+Branch `claude/project-thread-tr35t1`, tests and docs only: no `CACHE_NAME`, no visible change. F62 is a provisional ID.
+Two Lineup Strategist tests now and then ended a few pixels off: "back on the Dashboard from another tab"
+(`league-switch.spec.mjs`; 87 instead of 89 on PR 349) and "Create Manual: the first league leaves the page at the top"
+(`mls-first-league.spec.mjs`; 2 instead of 0, seen on PR 354).
+
+**Cause, the same for both.** The test scrolled while the page was still gliding (a smooth scroll). In Chrome, one more step
+of the glide can land after a jump: `scrollTo` reads 0, then the page sits at 2, or further down later in the glide. The first
+test's own wait (the same position for five frames) also passed before a glide had started or while it was slowing down.
+
+**Fix.** `afterGlide(page, action)` in `tests/helpers.mjs` waits for the browser's `scrollend`; noted in `docs/TESTING.md`.
+
+**Checked** with the browser slowed 3 times: the old specs failed 2 of 50, the new ones 0 of 50 (and 0 of 168 at normal speed).
+The "Create Manual" failure itself didn't come up here; its 2 pixels did, in a loop that jumps to the top mid-glide.
+
+**Left over.** The app can do this too, if something jumps the page within about half a second of a tap that glides it. Not
+changed: adding a first league means typing its name first, so the glide is over by then.
+
+**/code-review.** No important findings.
+
 ## U2a — Lineup Strategist's start card
 
 From U2's option C ([`onboarding.md`](onboarding.md)), after U2b. A new visitor's Dashboard is one card: a username and three taps to a lineup.
@@ -3985,7 +4028,9 @@ From U2's option C ([`onboarding.md`](onboarding.md)), after U2b. A new visitor'
 
 **Benton's choices (2026-12-23), from mock-ups.** All four as suggested: built as drawn; market values matched to each league's
 format; Not on Sleeper? swaps the field for a league name; the buttons on the empty Scoreboard and Scout. One wording change since:
-the by-hand text no longer says the Roster tab, because players are added on the Dashboard.
+the by-hand text no longer says the Roster tab, because players are added on the Dashboard. After the user pass (2026-12-24) he took two fixes: Open my lineup opens the first
+league, not the last one added; and once leagues are added from the card, "New here? Read the User Guide" stays hidden (it's saved as
+dismissed, so Draft Strategist's banner takes its place from the next visit, as it does for anyone who dismissed it).
 
 **Tests.** `tests/mls-start-card.spec.mjs`, `tests/unit/marketFormats.test.mjs`. `openMdsForms` is now `openForms`, for both apps.
 

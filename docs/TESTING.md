@@ -146,6 +146,8 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   `shot()` call it; call it yourself before reading the DOM synchronously (an `evaluate`, not an auto-waiting
   `expect`) after a tap or key that switches. Don't turn transitions off for a spec to get around it.
   `view-transitions.spec.mjs` covers the transitions themselves.
+- **Smooth scrolls** (improvements F62): when a tap makes the page glide, wrap it in `afterGlide(page, action)`
+  (`helpers.mjs`) before you scroll, tap or measure. In Chrome a jump made mid-glide can end a few pixels off.
 - **Page changes** (improvements S18): `/`, `/lineup/` and `/t-score/` fade into each other (cross-document view
   transitions). Three things to keep: (1) the opt-in, `@view-transition { navigation: auto; }`, is an **inline
   `<style>` in each page's head**, not in `css/base.css`: in Chromium a stylesheet's opt-in was lost on pages that load
@@ -446,8 +448,8 @@ shot and S10 took four runs for 14.)
   `export-numerals.spec.mjs` checks three exports' clones; the Scoreboard's Export (improvements S22) is checked in
   `mls-mvp-lvp.spec.mjs`, which needs the Scoreboard's live fixtures.
 - **User-visible changes** (8A): add a plain-language line under the app's **Unreleased** section in
-  `CHANGELOG.md`. Bumping an app's footer version (the `APP VERSION` comment in `index.html` or
-  `lineup/index.html`) turns those lines into that version's entry.
+  `CHANGELOG.md`. The version line on the Setup tab fills itself in from `CACHE_NAME` (F61); `openApp` gives it a fixed
+  release, so a deploy doesn't change the screenshots.
 
 ## Open follow-ups
 
