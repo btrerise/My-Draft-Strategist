@@ -4034,6 +4034,10 @@ league, not the last one added; and once leagues are added from the card, "New h
 dismissed, so Draft Strategist's banner takes its place from the next visit, as it does for anyone who dismissed it). Not taken: a link to add
 just one league. After a first league the full form has it.
 
+**From /code-review, all fixed:** a username sent before the app had loaded reloaded the page (the inline script keeps it, and
+`startCard.js` sends it); a sync while the market rankings loaded left those leagues without them; adding a drafted Sleeper league from
+the hand-off banner scrolled past the next step; "Add my players" didn't change once there were players.
+
 **Tests.** `tests/mls-start-card.spec.mjs`, `tests/unit/marketFormats.test.mjs`. `openMdsForms` is now `openForms`, for both apps.
 
 **Screenshots to re-take** (desktop and phone): `mls-empty-setup` (now the card), `mls-league-guide-part1` (the first step's

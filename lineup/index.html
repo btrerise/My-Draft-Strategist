@@ -61,6 +61,12 @@
             });
             if (!hasLeagues) document.documentElement.classList.add('mls-starting');
         } catch (e) { /* storage blocked: the app decides */ }
+        // Its forms, sent before the app has loaded, would reload the page: startCard.js sends them once it has.
+        document.addEventListener('submit', function (e) {
+            if (!e.target.closest('#startCard')) return;
+            e.preventDefault();
+            e.target.dataset.sent = '1';
+        });
     </script>
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/mls.css">

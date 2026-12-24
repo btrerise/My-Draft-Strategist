@@ -162,6 +162,19 @@ test('market rankings that fail change nothing, and can be tried again', async (
     await expect(button(page, 'Open my lineup')).toBeVisible();
 });
 
+test('a sync while the market rankings load still leaves every league with its own', async ({ page }) => {
+    let release;
+    const held = new Promise((done) => { release = done; });
+    await openEmpty(page, { market: async (r) => { await held; await r.fulfill({ json: VALUES }); } });
+    await find(page);
+    await button(page, 'Use market rankings').click();
+    await page.locator('#dashboardCommandCenter [data-action="syncAllLeagues"]').first().click();
+    await expect(page.locator('.toast-message').filter({ hasText: /sync/i })).toBeVisible();
+    release();
+    await expect(button(page, 'Open my lineup')).toBeVisible();
+    expect((await saved(page)).leagues.map((l) => !!l.rosRankingSetId)).toEqual([true, true, true]);
+});
+
 test('Upload my own goes to the Roster tab, and the card is over', async ({ page }) => {
     const { state } = await openEmpty(page);
     await find(page);
@@ -206,6 +219,12 @@ test('Not on Sleeper? takes a name, then rankings, then the players', async ({ p
     await button(page, 'Add my players').click(); // no lineup to open yet
     await expect(page.locator('#manualName')).toBeFocused();
     await expect(page.locator('#manualName')).toBeInViewport();
+    await page.locator('#manualName').fill('Someone Unlisted');
+    await page.locator('#manualTeam').press('Enter');
+    await expect(page.locator('#manualAddLog')).toContainText('Someone Unlisted');
+    await expect(button(page, 'Open my lineup')).toBeVisible(); // now there is one
+    await page.locator('.mls-manual-log-remove').click();
+    await expect(button(page, 'Add my players')).toBeVisible();
     await expectClean(page, state);
 });
 
@@ -278,4 +297,29 @@ for (const again of [false, true]) test(`${again ? 'a later visit with no league
     release();
     await opening;
     await expect(load(page)).toBeVisible();
+});
+
+test('a username sent before the app has loaded is kept, and used once it has', async ({ page }) => {
+    let release;
+    const held = new Promise((done) => { release = done; });
+    await page.route(/\/js\/mls\/main\.js/, async (r) => { await held; await r.continue(); });
+    const opening = openEmpty(page);
+    await page.locator('#startUsername').fill('mds_test');
+    await page.locator('#startUsername').press('Enter');
+    await expect(page.locator('#startUsername')).toHaveValue('mds_test'); // no reload
+    expect(new URL(page.url()).search).toBe('');
+    release();
+    await opening;
+    await expect(ready(page)).toContainText('3 leagues added');
+});
+
+test('a Sleeper draft sent from Draft Strategist leaves the next step on screen', async ({ page }) => {
+    await openEmpty(page);
+    await page.evaluate((leagueId) => localStorage.setItem('shared_handoff_roster', JSON.stringify({ sourceLeagueName: 'Fixture League', leagueId, username: 'mds_test', players: [], reqs: {} })), fixture('user-leagues.json')[0].league_id);
+    await page.reload();
+    await page.locator('#handoffBannerBtn').click();
+    await expect(ready(page)).toContainText('1 league added');
+    await page.waitForTimeout(2200); // the glide this guards against starts up to 1.5 s later
+    await expect(button(page, 'Use market rankings')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
 });

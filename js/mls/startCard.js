@@ -26,6 +26,7 @@ const byId = (id) => document.getElementById(id);
 
 let stage = null; // 'starting', 'rankings' (step 2), 'loaded', or null
 let formsAsked = false;
+let appReady = false;
 let finding = false; // the import adds leagues one by one; the card waits for the last
 let loadedFrom = ''; // what "Rankings loaded" says; only after Use market rankings
 
@@ -49,6 +50,11 @@ export function updateStartCard({ ros }) {
     // Find my leagues is disabled while it works, which drops the focus.
     const hadFocus = card.contains(document.activeElement) || (was === 'starting' && document.activeElement === document.body);
     root.toggle('mls-starting', stage === 'starting');
+    if (!appReady) {
+        appReady = true;
+        // Sent while the app was still loading (lineup/index.html's inline script kept it).
+        if (stage === 'starting') setTimeout(() => card.querySelector('form[data-sent]')?.requestSubmit(), 0);
+    }
     root.toggle('mls-ready', stage === 'rankings' || stage === 'loaded');
     // Added from the card, which links the Guide: the Dashboard doesn't ask again (Benton's pick).
     if (was === 'starting' && State.leagues.length) hideGuideBanner();

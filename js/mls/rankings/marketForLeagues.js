@@ -26,8 +26,9 @@ export async function loadMarketRankingsForLeagues() {
 
     const now = Date.now();
     const sets = groups.map((g, i) => ({ id: `rset_${now}_${i}`, name: `FantasyCalc ${g.label} – ${new Date(now).toLocaleDateString()}`, createdAt: now, updatedAt: now, data: fetched[i] }));
-    // Only the leagues still here, and still without rankings.
-    const filled = leagues.filter(l => State.leagues.includes(l) && !getLeagueRankings(l, 'ros'));
+    // Only the leagues still here, and still without rankings. By id: a sync meanwhile replaces the league's object.
+    const asked = new Set(leagues.map(l => l.leagueId));
+    const filled = State.leagues.filter(l => asked.has(l.leagueId) && !getLeagueRankings(l, 'ros'));
     const before = filled.map(l => [l, l.rosRankingSetId, l[SEASON_SET_KEY]]);
     State.rankingSets.ros.push(...sets);
     filled.forEach(l => groups.forEach((g, i) => {

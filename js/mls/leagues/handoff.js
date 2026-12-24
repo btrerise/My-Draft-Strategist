@@ -73,6 +73,7 @@ import { showToast } from '../../shared/ui/toast.js';
     async function addHandoffFromSleeper(payload) {
         const username = payload.username || document.getElementById(isStarting() ? 'startUsername' : 'sleeperUsername')?.value.trim() || '';
         if (!username) { showToast(`Enter your Sleeper username ${isStarting() ? 'below' : 'under Add/Sync League'}, then try again.`, { isError: true }); return; }
+        const fromStartCard = isStarting(); // it shows the next step (improvements U2a)
         const saved = savedLeagueFor(payload);
         const leagueId = saved ? saved.leagueId : payload.leagueId;
         const before = new Set(((saved && saved.roster) || []).map(p => p.id));
@@ -94,7 +95,7 @@ import { showToast } from '../../shared/ui/toast.js';
             if (State.activeLeagueId !== leagueId) { showToast(`Synced "${league.name.trim()}" from Sleeper.`); return; }
             loadActiveLeagueData();
         }
-        showLeagueCard();
+        if (!fromStartCard) showLeagueCard();
         const added = league.roster.filter(p => !before.has(p.id)).length;
         const name = league.name.trim();
         if (!league.roster.length) {
