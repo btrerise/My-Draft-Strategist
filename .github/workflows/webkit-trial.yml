@@ -22,9 +22,4 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps webkit
-      - name: With the fix
-        run: npx playwright test -c webkit.config.mjs mls-reload-place --repeat-each=10 --retries=0 --reporter=line
-      - name: On main's code (the bug should show)
-        run: |
-          git checkout origin/main -- ../js/mls/nav.js
-          if npx playwright test -c webkit.config.mjs mls-reload-place --retries=0 --reporter=line; then echo "main passed"; exit 1; fi
+      - run: npx playwright test -c webkit.config.mjs zz-tmp --retries=0 --workers=1 --reporter=line
