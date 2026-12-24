@@ -5,11 +5,12 @@
 // button handlers from quickStartLeagueLogs / fetchLeagueLogsADP to quickStartFfc /
 // fetchMarketValue, once no inline handler called them by name.
 import { savePlayerPool } from './storage.js';
-import { State } from './state.js';
+import { State, getActiveDraft } from './state.js';
+import { ADP_MIN_PLAYERS, adpSeasons, sleeperAdpMap } from './adpSeason.js';
 import { updateMetaDisplay } from './settings.js';
 import { renderBoard } from './tracker.js';
 import { processData } from './import.js';
-import { getSleeperPlayerMap, getSleeperSeasonAdp } from '../shared/api/sleeper.js';
+import { getNflState, getSleeperDraft, getSleeperPlayerMap, getSleeperSeasonAdp } from '../shared/api/sleeper.js';
 import { FFC_FORMAT_LABELS, fetchFfcAdp, formatFfcDate } from '../shared/api/ffc.js';
 import { normalizeName, isNameMatch } from '../shared/names.js';
 import { KEYS } from '../shared/storage/keys.js';
@@ -124,6 +125,28 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         }
     };
 
+    // Sleeper's ADP for the season you're drafting (adpSeason.js): { season, map }. The season is asked for here, not kept
+    // with the draft, so drafts synced before F38 have one too; if Sleeper can't say, the next best answer is used.
+    async function fetchSleeperAdp(profileKey) {
+        const draft = getActiveDraft();
+        const synced = draft && /^\d+$/.test(String(draft.draftId)); // a manual draft's id starts with "manual_"
+        const [dInfo, nflState] = await Promise.all([
+            synced ? getSleeperDraft(draft.draftId).catch(() => null) : null,
+            getNflState().catch(() => null),
+        ]);
+        const seasons = adpSeasons(dInfo && dInfo.season, nflState);
+        let last = null;
+        for (const season of seasons) {
+            const map = sleeperAdpMap(await getSleeperSeasonAdp(season, profileKey), profileKey);
+            const count = Object.keys(map).length;
+            if (count >= ADP_MIN_PLAYERS) return { season, map };
+            if (count > 0) last = { season, map };
+        }
+        // Before anything changes: the values you have stay.
+        if (!last) throw new Error(`Sleeper has no ${seasons[0]} ADP for this format yet.`);
+        return last;
+    }
+
     export const fetchMarketValue = async function(btn) {
     if (State.players.length === 0) {
         flashButton(btn, "Load Rankings First", true);
@@ -149,6 +172,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         let adpMap = {}; // Key: SleeperID, 'name_' + normalized name, or 'def_' + team; Value: ADP
         let ffcNote = '';
         let listDate = '';
+        let adpSeason = ''; // " 2027", for Sleeper's
 
         // --- 1. FANTASY FOOTBALL CALCULATOR ---
         // FFC rows carry no Sleeper ID, so they're matched by name (normalizeName, which also
@@ -169,13 +193,9 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         
         // --- 2. SLEEPER ---
         else if (source === 'sleeper') {
-            const sleeperData = await getSleeperSeasonAdp(2026, profileKey);
-            sleeperData.forEach(item => {
-                // Check if the specific ADP metric exists in the stats object
-                if (item.player_id && item.stats && item.stats[profileKey]) {
-                    adpMap[item.player_id] = item.stats[profileKey];
-                }
-            });
+            const res = await fetchSleeperAdp(profileKey);
+            adpMap = res.map;
+            adpSeason = ` ${res.season}`;
         } 
 
         // --- APPLY TO STATE ---
@@ -200,7 +220,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
         let now = new Date();
         let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-        State.adpMeta = { format: `${source.toUpperCase()}: ${formatText}${listDate}`, date: dateString, updatedAt: now.getTime() };
+        State.adpMeta = { format: `${source.toUpperCase()}${adpSeason}: ${formatText}${listDate}`, date: dateString, updatedAt: now.getTime() };
         localStorage.setItem(KEYS.mds.adpMeta, JSON.stringify(State.adpMeta));
         setProcessingStatus(processingEl, false);
         updateMetaDisplay();

@@ -186,6 +186,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 - U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
+- F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
 
 ## F23 — The flash when tapping things on phones
 
@@ -3756,3 +3757,28 @@ players; there the team is found by its players.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
 same way: F60.
+
+## F38 — Next season's Sleeper ADP, and FFC lists kept by year
+
+**User-visible.** Fetch Market Value with a Sleeper format asks for the season you're drafting, and the ADP line names it
+("SLEEPER 2027: ..."). Players nobody drafts show no ADP (Sleeper writes 999, which used to show). An empty list, from
+Sleeper or Fantasy Football Calculator (FFC), is an error that leaves the market values you have; it used to clear them all.
+
+**Benton's choice (2026-12-23).** Without a synced draft: the season Sleeper is opening leagues for (`league_create_season`),
+not the one being played (the card's suggestion). Live that day: `league_season` 2026, `league_create_season` 2027, and 2027's
+ADP already there for 245 players. A synced draft uses its own season.
+
+**Sleeper.** `js/mds/adpSeason.js` (new, pure) picks the seasons to try; `fetchSleeperAdp` in `js/mds/market.js` asks. Under 100
+players with an ADP counts as a season Sleeper has hardly started on, and the season being played is tried next. The draft's
+season is asked for on each fetch, not saved with the draft, so drafts synced before this work too.
+
+**FFC** (`functions/api/ffc/[format].js`). Full lists are saved as `ffc:<format>:<year>`. Redraft formats fall back to last year's
+list; rookie never does. Lists saved before this (`ffc:<format>`) are still read, their year taken from `savedAt`. From January 1
+FFC answers "Invalid year" until it opens the season: that now counts as an empty list, not as FFC being down.
+
+**Other hard-coded years** (grep of `js/` and `functions/`), none changed: `getWeeklyProjections`'s default `'2026'`
+(`js/shared/api/sleeperStats.js`; every caller passes a season); `byes.js`'s table (its script runs each May; Draft Strategist
+reads it by calendar year, so byes show "-" from January until then); T-Score's 2026 tabs and text, which are about that season.
+
+**Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshots
+changed.

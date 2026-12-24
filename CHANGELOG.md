@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Sleeper ADP is for the season you're drafting.** Fetch Market Value always used 2026's. A synced draft now gets its own
+  season's, and anything else next season's as soon as Sleeper opens it (2027 today). The ADP line says which season it is, and
+  players nobody drafts show no ADP, not 999.
 - **Rookie ADP is always this year's class.** From January until rookie mock drafts start, Fantasy Football Calculator has no new
   rookie list. The app says so, where it could have shown last year's rookies, and Fetch Market Value keeps the values you have.
 - **Tap a player's name for his card.** On the Tracker, Team tab and Board, a name opens his age, depth chart and injury, your
