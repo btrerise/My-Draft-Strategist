@@ -9,6 +9,7 @@
 // league's Sleeper lineup. A starter you locked in the app is left out (your call, as on the Lineup tab). Each problem
 // is named once a week (KEYS.mls.starterAlertsSent), so a reload doesn't repeat it.
 import { KEYS } from '../../shared/storage/keys.js';
+import { saveSetting } from '../save.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { notify, notifyAt, notifyNow, notifyPermission, requestNotifyPermission } from '../../shared/ui/notify.js';
@@ -31,8 +32,7 @@ let sessionSettings = null;
 const settingsNow = () => sessionSettings || starterAlertSettings();
 function saveSettings(s) {
     sessionSettings = normalizeSettings(s);
-    try { localStorage.setItem(KEYS.mls.starterAlerts, JSON.stringify(sessionSettings)); }
-    catch (e) { /* storage blocked: it works for this visit */ }
+    saveSetting(KEYS.mls.starterAlerts, JSON.stringify(sessionSettings));
 }
 
 // --- ALREADY NAMED THIS WEEK ---

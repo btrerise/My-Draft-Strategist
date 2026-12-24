@@ -2,6 +2,7 @@
 // SEND ROSTER TO LINEUP STRATEGIST.
 import { State, getActiveDraft } from './state.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { saveQuietly, saveSetting } from './save.js';
 import { getSleeperDraft } from '../shared/api/sleeper.js';
 import { showToast } from '../shared/ui/toast.js';
 
@@ -53,7 +54,7 @@ import { showToast } from '../shared/ui/toast.js';
             payload.stillDrafting = (draft.totalPicks || 0) < (teams || 0) * (rounds || 0);
         }
 
-        localStorage.setItem(KEYS.shared.handoffRoster, JSON.stringify(payload));
+        if (!saveSetting(KEYS.shared.handoffRoster, JSON.stringify(payload), { lost: "this team wasn't sent to Lineup Strategist." })) return;
 
         showToast(payload.leagueId ? `Taking "${payload.sourceLeagueName}" to Lineup Strategist…` : `Sending ${players.length} players to Lineup Strategist…`);
         const wait = (ms) => new Promise(done => setTimeout(done, ms));
@@ -64,7 +65,7 @@ import { showToast } from '../shared/ui/toast.js';
         const known = await status;
         if (known) {
             payload.stillDrafting = known !== 'complete';
-            localStorage.setItem(KEYS.shared.handoffRoster, JSON.stringify(payload));
+            saveQuietly(KEYS.shared.handoffRoster, JSON.stringify(payload));
         }
         window.location.href = './lineup/';
     };

@@ -7,6 +7,7 @@
 // league. Stored in KEYS.mls.faabSettings (so Backup / Restore and Factory Reset have it).
 // The Settings page (S45) holds the group; the toast says "…in Settings." (HINT_TEXT).
 import { KEYS } from '../../shared/storage/keys.js';
+import { saveSetting } from '../save.js';
 import { showToast } from '../../shared/ui/toast.js';
 
 const DEFAULTS = { on: false, style: 'conservative', hintShown: false };
@@ -23,8 +24,8 @@ export function faabSettings() {
     return s;
 }
 
-function save(s) {
-    try { localStorage.setItem(KEYS.mls.faabSettings, JSON.stringify(s)); } catch (e) { /* private window: this visit only */ }
+function save(s, opts = { lost: "that setting wasn't saved." }) {
+    saveSetting(KEYS.mls.faabSettings, JSON.stringify(s), opts);
 }
 
 export const faabBidsOn = () => faabSettings().on;
@@ -88,7 +89,7 @@ export function updateFaabStatus({ shown = 0, loading = false, failed = 0, total
 export function maybeShowFaabHint({ faabLeague, anyWaivers, onEnable }) {
     const s = faabSettings();
     if (s.on || s.hintShown || !faabLeague || !anyWaivers) return false;
-    save({ ...s, hintShown: true });
+    save({ ...s, hintShown: true }, { silent: true });
     showToast(HINT_TEXT, { action: { label: 'Turn on', onClick: () => { setFaabBidsOn(true); if (onEnable) onEnable(); } } });
     return true;
 }

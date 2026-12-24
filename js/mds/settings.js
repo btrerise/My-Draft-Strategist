@@ -3,6 +3,7 @@
 import { State, getActiveDraft, saveActiveDraftState, saveAndRenderDraftState } from './state.js';
 import { renderBoard } from './tracker.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { saveEntries } from './save.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { showConfirm } from '../shared/ui/confirm.js';
 import { showToast } from '../shared/ui/toast.js';
@@ -92,15 +93,17 @@ import { getFreshness } from '../shared/freshness.js';
         const getVal = id => document.getElementById(id)?.value.trim() || "";
         const getCheck = id => document.getElementById(id)?.checked || false;
 
-        localStorage.setItem(KEYS.mds.username, getVal('sleeperUsername'));
-        localStorage.setItem(KEYS.mds.draftId, getVal('sleeperDraftId'));
-        localStorage.setItem(KEYS.mds.targets, document.getElementById('targetList')?.value || "");
-        localStorage.setItem(KEYS.mds.avoids, document.getElementById('avoidList')?.value || "");
-        localStorage.setItem(KEYS.mds.darts, document.getElementById('dartList')?.value || "");
-        localStorage.setItem(KEYS.mds.stacks, getCheck('stackToggle'));
-        localStorage.setItem(KEYS.mds.byeWarnings, getCheck('byeWarningToggle'));
-        localStorage.setItem(KEYS.mds.tscore, getCheck('tscoreToggle'));
-        
+        let saved = saveEntries([
+            [KEYS.mds.username, getVal('sleeperUsername')],
+            [KEYS.mds.draftId, getVal('sleeperDraftId')],
+            [KEYS.mds.targets, document.getElementById('targetList')?.value || ""],
+            [KEYS.mds.avoids, document.getElementById('avoidList')?.value || ""],
+            [KEYS.mds.darts, document.getElementById('dartList')?.value || ""],
+            [KEYS.mds.stacks, String(getCheck('stackToggle'))],
+            [KEYS.mds.byeWarnings, String(getCheck('byeWarningToggle'))],
+            [KEYS.mds.tscore, String(getCheck('tscoreToggle'))],
+        ]);
+
         let draft = getActiveDraft();
         if (draft) {
             if (getVal('sleeperUsername')) draft.username = getVal('sleeperUsername');
@@ -123,11 +126,11 @@ import { getFreshness } from '../shared/freshness.js';
                 BENCH: parseInt(getVal('limitBENCH')) || 0,
             };
             draft.limits.TOTAL = draft.limits.QB + draft.limits.RB + draft.limits.WR + draft.limits.TE + draft.limits.WT + draft.limits.WRRB + draft.limits.FLEX + draft.limits.SFLEX + draft.limits.K + draft.limits.DEF + draft.limits.BENCH;
-            saveActiveDraftState();
+            saved = saveActiveDraftState() && saved;
         }
 
         if (!skipRender) renderBoard();
-        if (btnElement) flashButton(btnElement, "Settings Saved");
+        if (btnElement) flashButton(btnElement, saved ? "Settings Saved" : "Not Saved", !saved);
     };
 
     export const resetPicksOnly = async function() {

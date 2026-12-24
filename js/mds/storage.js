@@ -6,7 +6,7 @@
 import { State } from './state.js';
 import { KEYS, mdsDraftPoolKey } from '../shared/storage/keys.js';
 import { keepStorage } from '../shared/storage/keepStorage.js';
-import { showToast } from '../shared/ui/toast.js';
+import { saveEntries } from './save.js';
 
     // --- DRAFT PLAYER-POOL STORAGE (v2) ---
     // Each draft profile remembers its own player pool, so switching profiles restores the
@@ -52,16 +52,15 @@ import { showToast } from '../shared/ui/toast.js';
     // a profile that has none of its own) and the active profile's pool together, so the two
     // can't drift apart -- every site that used to call setItem(KEYS.mds.players, ...) directly
     // now calls this instead.
-    export function savePlayerPool() {
-        try {
-            const serialized = JSON.stringify(State.players);
-            localStorage.setItem(KEYS.mds.players, serialized);
-            if (State.activeDraftId) localStorage.setItem(draftPoolKey(State.activeDraftId), serialized);
-            if (State.players.length) keepStorage();
-        } catch (e) {
-            console.error('Could not save player pool (storage may be full):', e);
-            showToast("Couldn't save your rankings - browser storage may be full.", { isError: true });
-        }
+    // also: entries that describe the pool (its upload date, its ADP's source), saved with it or not at all.
+    // opts: save.js's. Returns whether it was saved.
+    export function savePlayerPool({ also = [], ...opts } = {}) {
+        const serialized = JSON.stringify(State.players);
+        const entries = [[KEYS.mds.players, serialized], ...also];
+        if (State.activeDraftId) entries.push([draftPoolKey(State.activeDraftId), serialized]);
+        const saved = saveEntries(entries, opts);
+        if (saved && State.players.length) keepStorage();
+        return saved;
     }
 
     // One-time move of inline pools out to their own keys. Ordered so that an interruption at

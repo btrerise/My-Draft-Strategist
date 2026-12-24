@@ -21,6 +21,7 @@ import { isSameRankingsWeek } from '../shared/rankings/compare.js';
 import { escapeHtml } from '../shared/html.js';
 import { opponentBadgeMarkup } from './badges.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { saveSetting } from './save.js';
 import { showToast } from '../shared/ui/toast.js';
 import { renderLineupUI } from './main.js';
 
@@ -125,7 +126,7 @@ export function setMatchupReversed(on) {
     on = !!on;
     if (on === State.matchupReversed) return;
     State.matchupReversed = on;
-    localStorage.setItem(KEYS.mls.matchupReversed, on ? '1' : '0');
+    saveSetting(KEYS.mls.matchupReversed, on ? '1' : '0');
     renderLineupSettings();
     showToast(on ? 'Matchups flipped: a 1 in your file now shows as 32 (hardest).' : 'Matchups flipped back: a 1 in your file shows as 1 (easiest).');
     const activeTab = document.querySelector('.tab-content.active');

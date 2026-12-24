@@ -65,6 +65,8 @@ const PRECACHE_ASSETS = [
     '/js/mds/migrateKeys.js',        // first import: the 6B storage-key rename
     '/js/mds/init.js',
     '/js/mds/storage.js',
+    '/js/mds/savedDrafts.js', // F59: the Saved drafts list, and deleting one
+    '/js/mds/save.js', // F59: draft saves, and the full-storage message
     '/js/mds/state.js',
     '/js/mds/pwa.js',
     '/js/mds/ui.js',
@@ -144,6 +146,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/storage/keyMigration.js', // 6B: old -> new key names, on load and in Restore
     '/js/shared/storage/keepStorage.js', // F55: asks the browser to keep the saved data
     '/js/shared/storage/writeAll.js', // F40: saves that go together
+    '/js/shared/storage/notSaved.js', // F40, F59: the full-storage message, both apps
     '/js/shared/storage/restoreBackup.js', // F39: Restore finishes or changes nothing
     '/js/shared/data/tscore.js',      // classic <script> on the root page; js/mds/ falls back to {} without it
     '/js/shared/data/byes.js',        // 7C: bye weeks by season, both apps (scripts/update-byes.mjs writes it)

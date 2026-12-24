@@ -32,6 +32,7 @@ import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
 import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { dismissBanner } from '../shared/ui/banners.js';
+import { deleteDraft } from './savedDrafts.js';
 import { goToSetupStep, showSetupForms, startUpload } from './setupGuide.js';
 
 // toggleAutoSync: state.js imports it from here. sleeperSync.js evaluates after state.js, so a direct
@@ -80,6 +81,7 @@ const clickActions = {
     confirmRankingsPreview() { confirmRankingsPreview(); },
     addAndSyncSleeperDraft() { addAndSyncSleeperDraft(this); },
     createManualDraft() { createManualDraft(); },
+    deleteDraft() { deleteDraft(this.dataset.draftId); },
     fetchMarketValue() { fetchMarketValue(this); },
     processManualADP() { processManualADP(this); },
     saveSettings() { saveSettings(this); },

@@ -2,7 +2,7 @@
 import { getSleeperPlayerMap } from '../shared/api/sleeper.js';
 import { NFL_TEAMS, fantasyPosition } from './constants.js';
 import { State } from './state.js';
-import { saveEntries } from './save.js';
+import { saveEntries, saveSetting } from './save.js';
 import { showStatusFeedback } from '../shared/ui/statusFeedback.js';
 import { loadRosterTab, renderLineupUI } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
@@ -128,7 +128,7 @@ import { sosBadgeMarkup } from './badges.js';
         on = !!on;
         if (on === State.sosReversed) return;
         State.sosReversed = on;
-        localStorage.setItem(KEYS.mls.sosReversed, on ? '1' : '0');
+        saveSetting(KEYS.mls.sosReversed, on ? '1' : '0');
         let flipSaved = true;
         if (State.sosSource && State.sosSource.kind === 'grid') {
             flipSaved = await showConfirm(`You've edited the manual grid since your last upload, and the grid is always ${SOS_SCALE_TEXT}. Flip the SoS you have now too?\n\nEither way, SoS you upload from now on ${on ? 'is flipped' : "isn't flipped"}.`,

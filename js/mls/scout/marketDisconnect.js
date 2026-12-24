@@ -13,6 +13,7 @@ import { isFullyMappedLeague } from './allLeaguesSearch.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { showStatusFeedback, SPINNER_SVG } from '../../shared/ui/statusFeedback.js';
 import { KEYS } from '../../shared/storage/keys.js';
+import { saveEntries } from '../save.js';
 import { normalizeName } from '../../shared/names.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { loadSheetJS } from '../../shared/ui/scriptLoader.js';
@@ -118,18 +119,15 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
     function wantedMarketFormat() {
         return marketFormatOf(State.marketSettings, getActiveLeague()?.settings?.teams || 12);
     }
+    const MARKET_LOST = "these market values weren't saved and will be gone when you reload.";
     // Makes a set the one in use (State.marketRankings and its three keys, so a reload starts with it).
     function useMarketSet(rows, format, updatedAt) {
         State.marketRankings = rows;
         State.marketUpdatedAt = updatedAt;
         State.marketFormat = format;
-        try {
-            localStorage.setItem(KEYS.mls.market, JSON.stringify(rows)); // State.marketRankings is read back from this key on load
-            localStorage.setItem(KEYS.mls.marketUpdated, updatedAt);
-            localStorage.setItem(KEYS.mls.marketFormat, JSON.stringify(format));
-        } catch (e) {
-            console.warn('Market values not saved (storage full); they stay loaded until the page closes.', e);
-        }
+        // State.marketRankings is read back from these on load. auto: a trade fetches values by itself too.
+        saveEntries([[KEYS.mls.market, JSON.stringify(rows)], [KEYS.mls.marketUpdated, String(updatedAt)], [KEYS.mls.marketFormat, JSON.stringify(format)]],
+            { lost: MARKET_LOST, auto: true });
         updateMarketMetaDisplay();
     }
     // Fetches the active league's format (through /api/fantasycalc), keeps it under that format and puts it in use.
@@ -145,8 +143,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
             if (!parsed.length) throw new Error('FantasyCalc returned no values.');
             const now = Date.now();
             State.marketSets = putMarketSet(State.marketSets, format, parsed, now);
-            try { localStorage.setItem(KEYS.mls.marketSets, JSON.stringify(State.marketSets)); }
-            catch (e) { console.warn('Market values for this format not kept (storage full).', e); }
+            saveEntries([[KEYS.mls.marketSets, JSON.stringify(State.marketSets)]], { lost: MARKET_LOST, auto: true });
             _marketFail = null;
             useMarketSet(parsed, format, now);
             return { parsed, formatText };
@@ -267,14 +264,14 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         });
 
         State.marketRankings = parsed;
-        localStorage.setItem(KEYS.mls.market, JSON.stringify(State.marketRankings));
         // Upload time, not the file's own date -- a CSV exported last week and uploaded today
         // reads as "today". Same trade-off ROS/Weekly uploads already make.
         State.marketUpdatedAt = Date.now();
-        localStorage.setItem(KEYS.mls.marketUpdated, State.marketUpdatedAt);
         // A file says nothing about its format, so there's nothing to warn about.
         State.marketFormat = null;
-        localStorage.removeItem(KEYS.mls.marketFormat);
+        if (saveEntries([[KEYS.mls.market, JSON.stringify(parsed)], [KEYS.mls.marketUpdated, String(State.marketUpdatedAt)]], { lost: MARKET_LOST })) {
+            localStorage.removeItem(KEYS.mls.marketFormat);
+        }
         updateMarketMetaDisplay();
 
         showStatusFeedback(document.getElementById(successMsgId), null, 2500);

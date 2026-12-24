@@ -9,6 +9,7 @@ import { renderDraftMatrix } from './board.js';
 import { renderFantasyRoster } from './team.js';
 import { renderDraftRecap } from './recap.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { saveSetting } from './save.js';
 import { normalizeName } from '../shared/names.js';
 import { tScoreData } from '../shared/data/tscore.js';
 import { updateSetupGuidance } from './setupGuide.js';
@@ -603,8 +604,8 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         // Under the first name, but not while Live Sync moves the list.
         nameTip.place(State.autoSyncTimer ? null : poolEl && poolEl.querySelector('.card-top-row'));
     }
-export const toggleHeadshots = function(show) {
-    localStorage.setItem(KEYS.mds.showHeadshots, show);
+export const toggleHeadshots = function(show, opts) {
+    saveSetting(KEYS.mds.showHeadshots, show, opts);
     if (show) {
         document.body.classList.remove('hide-headshots');
     } else {

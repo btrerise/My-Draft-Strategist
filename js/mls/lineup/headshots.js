@@ -3,6 +3,7 @@ import { getSleeperPlayerMap } from '../../shared/api/sleeper.js';
 import { headshotsAllowed } from '../../shared/headshotGuard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
+import { saveSetting } from '../save.js';
 import { headshotInitials, normalizeName } from '../../shared/names.js';
 import { fantasyPosition } from '../constants.js';
 
@@ -98,7 +99,7 @@ function applyHeadshotSetting() {
 }
 
 export const toggleMlsHeadshots = function(show) {
-    localStorage.setItem(KEYS.mls.showHeadshots, show ? 'true' : 'false');
+    saveSetting(KEYS.mls.showHeadshots, show ? 'true' : 'false');
     applyHeadshotSetting();
 };
 // Applied as soon as this module runs rather than in window.onload (which waits on every
