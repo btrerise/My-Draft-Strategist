@@ -48,6 +48,7 @@ export const KEYS = {
         stacks: 'mds_stacks',
         storageVersion: 'mds_storage_version',
         targets: 'mds_targets',
+        tipsSeen: 'mds_tips_seen', // [id] of the one-time tips done with (improvements U3c, js/shared/ui/tips.js)
         totalPicks: 'mds_total_picks',
         tscore: 'mds_tscore',
         username: 'mds_username',
@@ -137,6 +138,8 @@ export const KEYS = {
         // { leagues: { the id of each league you've won: its season }, checked: { userId: [seasons asked about] } } (improvements E1;
         // js/shared/titles.js): both Guides' hidden octopus wears a crown after that.
         titles: 'mls_titles',
+        tipsSeen: 'mls_tips_seen', // [id] of the one-time tips done with (improvements U3c, js/shared/ui/tips.js)
+        seasonBackup: 'mls_season_backup', // the last season ('2026') whose end-of-season backup banner you answered (improvements F55)
         simSettings: 'mls_sim_settings',
         syncLogs: 'mls_sync_logs',
         tradeSettings: 'mls_trade_settings',

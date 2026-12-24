@@ -17,6 +17,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **Export draws its image right away and no longer gets stuck.** It could take many seconds on a phone, and stay at
   "Capturing…" for good when a player photo didn't load. The button also keeps its camera icon afterwards.
+- **Tap a player's name for his card.** On the Tracker, Team tab and Board, a name opens his age, depth chart and injury, your
+  rank beside ADP and his T-Score, whether he's a value or a reach at this pick, and his last season: points a game, finish, a
+  bar for each week and his totals. Pick, Taken and Queue work from the card, during a live draft too. A rookie shows a tag and
+  his college. The first time the Tracker has players, a small tip says so.
+- **The site asks your browser to keep your drafts and rankings.** Browsers can clear a site you haven't opened for a while.
+  Nothing pops up, and the browser can still say no.
 - **Reloading the page keeps your place on iPhones.** Every tab used to go back to the top, so a reload in the middle of a
   draft lost your spot in the Tracker.
 - **The Tracker's position filter stays on when you reload.** It used to go back to All, on every device.
@@ -286,6 +292,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Every image is drawn right away and no longer gets stuck.** Share roster, Export Lineup, Export Trade and Export Recap could
   take many seconds on a phone with many leagues, and stay at "Capturing…" for good when a player photo didn't load or you
   tapped twice.
+- **A tip shows that names open.** The first time the Lineup tab has players, a small tip under the first name says you can tap
+  it. It's gone for good after one tap.
+- **A reminder to save a backup when your season is over.** Safari can delete a site's saved data if you don't open it for a
+  while. Once you're out of the running in every league, the Dashboard offers Export Backup, once a season. The site now also
+  asks your browser to keep its data, and the reminder stays away if the browser agrees.
 - **A player's card shows his season.** His points in the last eight weeks as bars with his average, his season totals
   and position rank, his share of his team's targets, and All games with every game's line. Points are in your league's scoring every week, even from
   before he was on your team. The list of his last three games is gone, since All games has them.

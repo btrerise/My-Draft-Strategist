@@ -84,6 +84,8 @@ const PRECACHE_ASSETS = [
     '/js/mds/recap.js',
     '/js/mds/export.js',
     '/js/mds/affinity.js',
+    '/js/mds/playerCard.js',          // a player's card: tap his name (improvements U3c)
+    '/js/mds/cardFacts.js',
     '/js/mds/setupGuide.js',
     '/js/mds/uploadPreview.js',       // 8C: rankings upload preview
     '/js/mds/badges.js',              // S10 (improvements): badge markup shared with the legend
@@ -121,6 +123,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/tabHash.js',
     '/js/shared/ui/guideToc.js',   // G1 (improvements): the Guide's table of contents, both apps
     '/js/shared/ui/toast.js',
+    '/js/shared/ui/tips.js',             // one-time tips (improvements U3c)
     '/js/shared/ui/tooltips.js',
     '/js/shared/ui/viewTransition.js', // S16: tab and league transitions, both apps
     '/js/shared/ui/navMenu.js', // S26: Back closes the menu, arrow keys between tab-bar and menu items, both apps
@@ -134,6 +137,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/share.js',   // K2: "Share this site" (Web Share, else copy the link), all three pages
     '/js/shared/storage/keys.js',
     '/js/shared/storage/keyMigration.js', // 6B: old -> new key names, on load and in Restore
+    '/js/shared/storage/keepStorage.js', // F55: asks the browser to keep the saved data
     '/js/shared/storage/writeAll.js', // F40: saves that go together
     '/js/shared/storage/restoreBackup.js', // F39: Restore finishes or changes nothing
     '/js/shared/data/tscore.js',      // classic <script> on the root page; js/mds/ falls back to {} without it
@@ -149,6 +153,8 @@ const PRECACHE_ASSETS = [
     '/js/mls/migrateKeys.js',         // first import: the 6B storage-key rename
     '/js/mls/constants.js',
     '/js/mls/save.js', // F40: leagues, lineups and rankings, and the full-storage message
+    '/js/mls/seasonBackup.js', // F55: the end-of-season backup banner
+    '/js/mls/seasonBackupRule.js',
     '/js/mls/scoring.js',
     '/js/mls/state.js',
     '/js/mls/helpers.js',

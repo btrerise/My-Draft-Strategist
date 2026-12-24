@@ -1,6 +1,7 @@
 // Moved from js/mls/legacy.js in refactor chunk 3E: the Lineup tab part of RENDERERS. Locks, swaps, the
 // optimizer (optimizeLineup) and the lineup renderer (renderLineupUI).
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { NAME_TIP, oneTimeTip } from '../../shared/ui/tips.js';
 import { escapeHtml } from '../../shared/html.js';
 import { seasonSetFor } from '../rankings/season.js';
 import { SLOT_POSITIONS, slotDisplayName, tierTag } from '../constants.js';
@@ -735,6 +736,9 @@ import { refreshThisWeek } from '../main.js';
         if (Math.abs(shift) >= 1) window.scrollBy(0, shift);
     }
 
+    // Under the first starter's name, once (improvements U3c); any name's card puts it away (js/mls/playerCard.js).
+    export const nameTip = oneTimeTip({ id: NAME_TIP, key: KEYS.mls.tipsSeen, text: 'Tap a name for his stats' });
+
     // While you swap, the swap button shows an ✕ on a phone, at the ⇄'s size so the points above it don't move, and the word
     // "Cancel" on wider screens, as before (css/mls.css hides one of them). Its name stays "Cancel swap of …".
     const SWAP_CANCEL_HTML = '<span class="mls-swap-cancel-word">Cancel</span><svg class="mls-swap-cancel-x" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
@@ -1081,6 +1085,7 @@ import { refreshThisWeek } from '../main.js';
         renderHTMLInto(benchContainer, benchHTML);
         fitRankBadges([container, benchContainer]);
         watchRankBadgeWidths([container, benchContainer]);
+        nameTip.place(container.querySelector('.mls-row-name-line'));
         keepLineupAnchor(container, anchorTop);
         restoreLineupFocus(focusSpot);
         // The week: the ‹ beside the strip, or a past week's lineup in place of this one (improvements S41).

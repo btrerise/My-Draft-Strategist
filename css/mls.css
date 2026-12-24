@@ -3847,6 +3847,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 /* --- DRAFT STRATEGIST HAND-OFF BANNER (improvements F21) --- */
 /* On phones the button goes under the text at full width, with ✕ in the corner: side by side, the text got a 65px column. */
 .mls-handoff { justify-content: space-between; align-items: center; }
+.mls-handoff[hidden] { display: none; }
 .mls-handoff > .cluster { margin-bottom: 0; }
 .mls-handoff-actions { flex-shrink: 0; }
 @media (max-width: 599.98px) {

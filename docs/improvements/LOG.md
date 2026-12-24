@@ -183,6 +183,8 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F40 | LOG.md | F40 — Say so when the browser's storage is full
 - U3b | LOG.md | U3b — Player card: his game log, last weeks' bars and season totals
 - F57 | LOG.md | F57 — A reload keeps your place in Draft Strategist on iPhones
+- F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
+- U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
 - F60 | LOG.md | F60 — Image exports: slow, and stuck when a player photo never loads
 
@@ -3653,6 +3655,77 @@ filtered list. A restored backup and Hard Reset start on All.
 - Not tried on a real iPhone.
 - Lineup Strategist saves its place on `pagehide` only, not when the page is hidden.
 
+## F55 — Keep saved data from being cleared (Safari's seven-day rule)
+
+**What.** From L1. Safari can delete a site's data after seven days of use with no tap on the site, and the app never asked it
+not to.
+- `js/shared/storage/keepStorage.js` (new) asks the browser to keep the data, once a visit, only when something is saved
+  (leagues in Lineup Strategist, rankings in Draft Strategist). A no is asked again next visit: Safari and Chrome weigh how often
+  you come, and show nothing. Firefox is never asked, because it puts up a permission window (MDN).
+- `js/mls/seasonBackup.js` and `seasonBackupRule.js` (new): the Dashboard's "Done for the season? Save a backup." banner, from the
+  week no league's title is yours to win any more, through March. A 3rd-place or consolation game doesn't hold it back.
+  `titleOutOfReach` (`js/mls/week/playoffBrackets.js`) reads the brackets the Dashboard already loads; a league it can't tell
+  yet holds the banner back, and one without playoffs (manual, guillotine) counts until week 18.
+- ✕ or any Export Backup answers it for that season (new key `mls_season_backup`, the season's year). It stays away while the
+  browser has agreed to keep the data. It names Safari in Safari, "Your browser" anywhere else.
+
+**Benton's decisions** (2026-12-23): a banner on the Dashboard, not a pop-up; Lineup Strategist only, nothing after a draft; shown as
+soon as your own season is over, not on a fixed date, since people knocked out early may not come back.
+
+**Screenshots.** The banner changes none: the fixtures' clock is in September. `desktop/` and `phone/mds-draft-tracker.png` are
+re-taken for an unsteady test, not an app change: the Tracker skips off-screen cards (`content-visibility`), and a skipped card
+kept its real height or the placeholder's by timing, so the cards below moved a pixel in some runs, on main too (4,545 px).
+`tests/hide-transient.css` now draws every card, so the shots also show the last players instead of empty boxes.
+F57's filter test read the same cards by `innerText`, empty until one is drawn, and failed once on CI: it reads `textContent` now.
+
+**Tests.** `tests/keep-storage.spec.mjs`, `tests/mls-season-backup.spec.mjs`, `tests/unit/keepStorage.test.mjs`,
+`tests/unit/seasonBackup.test.mjs`.
+
+**/code-review.** Six findings, all fixed: a win, or a bracket Sleeper hadn't filled in yet, could read as out (I also added: missing the
+playoffs counts from Wednesday, when Sleeper's bracket has the last regular week); ✕ didn't hold with
+storage full; restoring the backup asked again; an export before the week loaded didn't count; a league you left held the
+banner back.
+
+**Not checked.** Nothing was tried on a real iPhone, including whether Safari says yes. MDN says data a browser agreed to keep is
+skipped when it clears sites, but doesn't say so for the seven-day rule itself.
+
+## U3c — Player card in Draft Strategist: last season, ADP and the T-Score
+
+Phase 3 of player-card.md. A tap on a name on the Tracker, Queue, Team tab, Board or Recap opens U3a's card: who he is, your
+rank and tier beside ADP and the T-Score, Pick, Taken and Queue (or Undo), then last season.
+
+**What changed**
+- `js/mds/playerCard.js` (the card) and `js/mds/cardFacts.js` (pure: which season, which scoring, the ADP gap, "3.04"). Names are
+  U3a's `playerNameHTML`; on the Board the tap area is the whole filled cell.
+- Last season is U3b's `getPlayerSeason` with no `through` (a finished season is kept for good) and its bars, all 18 weeks, scored
+  in the loaded ADP's format, PPR without one. At 18 columns `seasonBarsHTML` stands BYE and DNP on end: side by side they overlapped.
+  His share of the team's targets joins once his team's season has answered.
+- `renderBoard()` ends with `refreshOpenCard()`, so a pick Live Sync brings in shows on an open card. The page's shortcuts and tab
+  swipes wait while a sheet is open.
+- A value from your own file or pasted is labelled Market, not ADP, and isn't compared with your rank: it can be an auction
+  price. Fetched ones carry `adpFrom` ('ffc' or 'sleeper') on the player; ones fetched before this say Market until refetched.
+- The slimmed player map keeps `college` (`PLAYER_FIELDS_VERSION` 3, so each browser downloads the map once more).
+- `js/shared/ui/tips.js`: a one-time tip, "Tap a name for his stats", under the first name on the Tracker and on Lineup
+  Strategist's Lineup tab. One tap on it, or any card opened, puts it away for good (`mds_tips_seen`, `mls_tips_seen`: lists of
+  ids, so U2c's tips can reuse them). It's a line in the page, covers no button, and stays off during Live Sync and out of the
+  lineup's PNG. Specs have it hidden unless they ask (`openApp(..., { tips: true })`), so no screenshot shows it.
+- `ordinal`, `INJURY_STATUS` and `injuryWords` moved from `js/mls/playerCard.js` to the shared card.
+
+**Benton's decisions (2026-12-23), from mock-ups.** Draft info first, last season below it. Names open the card during a live draft
+too. A rookie shows the tag and his college (the tag alone was suggested). After the user pass, both fixes offered: 2025's byes in
+`byes.js`, so last season says BYE, and the Tracker's Value or Reach badge on the card (at the pick he went with, once drafted).
+He also took the one-time tip, over a dotted underline or an icon on every name, and wanted it in Lineup Strategist too. Everyone
+sees it once, people with leagues included (onboarding.md's rule to skip them is for tips about screens they know).
+
+**Tests.** `tests/mds-player-card.spec.mjs`, `tests/one-time-tips.spec.mjs`, `tests/unit/cardFacts.test.mjs`.
+
+**From `/code-review`** (all five fixed): the badge counted picks differently from the Tracker in a synced draft (`pickOnClock`);
+an auction value could pass as ADP after switching drafts; a rookie only Sleeper knows about said "No games last season"; a file
+with no positions gave "FLEX4"; the injury was the one from when your rankings were loaded.
+
+**Screenshots re-taken** (the Guide's Player Cards line moves what's below it): desktop `mds-empty-guide-part1`; phone
+`mds-empty-guide-part1`, `part2`.
+
 ## S66 — Share any team's roster from Power Rankings
 
 **User-visible.** Each Power Rankings row has a share icon on its label's line (beside the name, long names on a phone leave no
@@ -3675,6 +3748,12 @@ Teams are matched by roster id with S29's `makeOwnerOf`; two teams with one name
 
 **Tests.** `tests/mls-share-roster.spec.mjs`: a rival's text, image and ranks, taxi and IR read live, no connection then Try again,
 a team with no players, your own row.
+
+**/code-review.** One finding, fixed: a league saved without `teamNames` (before S21, or an old backup) said every rival had no
+players; there the team is found by its players.
+
+**Screenshots re-taken** (the Guide's new sentence moves what's below it): desktop `mls-league-guide-part2`, `part3`; phone
+`mls-league-guide-part4`, `part5`.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
 same way: fixed in F60.

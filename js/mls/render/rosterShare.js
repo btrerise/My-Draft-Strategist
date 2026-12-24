@@ -169,8 +169,14 @@ export function canShareFiles(nav = globalThis.navigator) {
 async function leagueAsTeam(league, owner) {
     const [rosters, playerMap] = await Promise.all([getSleeperLeagueRosters(league.leagueId), getSleeperPlayerMap()]);
     if (!Array.isArray(rosters)) throw new Error("Sleeper's rosters came back in an unexpected format.");
+    // A league not synced since the sync started keeping teams' names (S21), or an old backup's, has none to match by: there
+    // it's the team most of whose players the last sync gave this owner.
     const ownerOf = makeOwnerOf(league);
-    return { ...league, sharedTeam: owner, roster: rosters.filter(r => ownerOf(r.roster_id) === owner).flatMap(r => rosterPlayersFrom(r, playerMap)) };
+    const isTheirs = league.teamNames ? (r) => ownerOf(r.roster_id) === owner : (r) => {
+        const players = rosterPlayersFrom(r, playerMap);
+        return players.filter(p => league.globalRosterMap[p.cleanName] === owner).length > players.length / 2;
+    };
+    return { ...league, sharedTeam: owner, roster: rosters.filter(isTheirs).flatMap(r => rosterPlayersFrom(r, playerMap)) };
 }
 
 // A Power Rankings row's share icon (data-action="shareTeamRoster"). Your own row is Share roster.
