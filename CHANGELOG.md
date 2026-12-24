@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A draft that can't be saved says so.** When the browser's storage was full, tapping Pick or Taken did nothing you could see,
+  and Live Sync left the board out of date. The board now follows every pick, and a message says it wasn't saved.
 - **Sleeper ADP is for the season you're drafting.** Fetch Market Value always used 2026's. A synced draft now gets its own
   season's, and anything else next season's as soon as Sleeper opens it (2027 today). The ADP line says which season it is, and
   players nobody drafts show no ADP, not 999.

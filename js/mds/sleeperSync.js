@@ -479,7 +479,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             // a minute. The save itself is now cheap (KEYS.mds.drafts no longer carries the player
             // pools -- see the storage notes at the top of this file), so what's being avoided
             // here is mostly the full repaint of the pool, grid and recap.
-            saveActiveDraftState();
+            saveActiveDraftState({ auto: isSilent }); // storage full: said once, not at every pick (F59)
             renderBoard();
             if (live) stopIfDraftComplete(draftId, complete);
 

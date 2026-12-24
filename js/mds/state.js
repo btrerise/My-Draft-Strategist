@@ -4,6 +4,7 @@
 // readJSON is js/boot.js's window.readJSON (boot.js is a plain script, so it can't be imported).
 import { draftPoolKey, readDraftPlayerPool, savePlayerPool } from './storage.js';
 import { initSettingsUI } from './settings.js';
+import { saveDrafts, saveQuietly } from './save.js';
 import { renderBoard } from './tracker.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { toggleAutoSync } from './main.js';
@@ -47,11 +48,12 @@ import { rollText } from '../shared/ui/viewTransition.js';
             };
             State.drafts = [defaultDraft];
             State.activeDraftId = 'draft_default';
-            localStorage.setItem(KEYS.mds.drafts, JSON.stringify(State.drafts));
-            localStorage.setItem(KEYS.mds.activeDraftId, 'draft_default');
+            // Nothing of yours is in it yet, so a full storage isn't worth a message here (F59).
+            saveQuietly(KEYS.mds.drafts, JSON.stringify(State.drafts));
+            saveQuietly(KEYS.mds.activeDraftId, 'draft_default');
         } else if (!State.activeDraftId || !State.drafts.some(d => d.draftId === State.activeDraftId)) {
             State.activeDraftId = State.drafts[0].draftId;
-            localStorage.setItem(KEYS.mds.activeDraftId, State.activeDraftId);
+            saveQuietly(KEYS.mds.activeDraftId, State.activeDraftId);
         }
     }
 
@@ -72,7 +74,7 @@ import { rollText } from '../shared/ui/viewTransition.js';
     // saveAndRenderDraftState() below. renderBoard() stays the single full-render entry point
     // -- it still fans out to the grid and recap -- so a mutation is now one save and one
     // paint instead of one call that always did both, twice.
-    export function saveActiveDraftState() {
+    export function saveActiveDraftState(opts) {
         let activeDraft = getActiveDraft();
         // This used to do `activeDraft.players = [...State.players]` here, which is what put
         // every profile's whole pool into the KEYS.mds.drafts blob below. Pools now live under their
@@ -98,8 +100,8 @@ import { rollText } from '../shared/ui/viewTransition.js';
                 console.warn('Deferred pool rescue failed; keeping inline copy for now.', e);
             }
         }
-        localStorage.setItem(KEYS.mds.drafts, JSON.stringify(State.drafts));
-        localStorage.setItem(KEYS.mds.activeDraftId, State.activeDraftId || '');
+        // Never throws: a full storage says so, and the caller still draws the change (F59).
+        return saveDrafts(State.drafts, State.activeDraftId, opts);
     }
 
     // The common "I changed draft state and the screen needs to reflect it" pairing. Exists so
@@ -135,7 +137,7 @@ import { rollText } from '../shared/ui/viewTransition.js';
         if (!draftId) return;
         const oldName = document.getElementById('draftProfileLabel')?.textContent ?? '';
         State.activeDraftId = draftId;
-        localStorage.setItem(KEYS.mds.activeDraftId, State.activeDraftId);
+        saveQuietly(KEYS.mds.activeDraftId, State.activeDraftId);
 
         let draft = getActiveDraft();
         if (draft) {

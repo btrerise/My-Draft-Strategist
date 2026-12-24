@@ -3,8 +3,8 @@
 // save that fits writes it.
 import { KEYS } from '../shared/storage/keys.js';
 import { keepStorage } from '../shared/storage/keepStorage.js';
-import { isStorageFull, writeAll } from '../shared/storage/writeAll.js';
-import { showToast } from '../shared/ui/toast.js';
+import { createNotSaved } from '../shared/storage/notSaved.js';
+import { writeAll } from '../shared/storage/writeAll.js';
 import { RANKING_TYPE_CONFIG } from './constants.js';
 import { State } from './state.js';
 
@@ -20,26 +20,9 @@ const PARTS = {
 // With the stamps, so a lineup that wasn't saved isn't taken for one built from today's rankings after a reload.
 const LINEUPS = ['manualStarters', 'manualBench', 'lineupRankingsStamps'];
 
-const MAKE_ROOM = "Delete a ranking set or a league you no longer use, then try again.";
-const FULL = "Your browser's storage is full, so ";
-const LOST_ON_RELOAD = "that change wasn't saved and will be gone when you reload.";
 export const SYNC_LOST = "the leagues you just synced weren't saved and will be back to the last sync when you reload.";
 
-let waiting = null;
-let toldAuto = false;
-// lost: what the failure means, after "Your browser's storage is full, so ". auto: a save you didn't ask for (a lineup
-// redone when a tab opens), said once a visit.
-function sayNotSaved(err, { lost = LOST_ON_RELOAD, auto = false } = {}) {
-    console.warn('Not saved:', err);
-    if (auto && toldAuto) return;
-    if (auto) toldAuto = true;
-    const message = isStorageFull(err) ? `${FULL}${lost} ${MAKE_ROOM}`
-        : `Your browser didn't allow saving, so ${lost} Check that it lets this site keep data.`;
-    // One action can fail several saves: the first one is what you did.
-    if (waiting) return;
-    waiting = message;
-    setTimeout(() => { const text = waiting; waiting = null; showToast(text, { isError: true, force: true }); }, 0);
-}
+const sayNotSaved = createNotSaved("Delete a ranking set or a league you no longer use, then try again.");
 
 // opts.silent: the caller deals with it.
 function write(entries, opts = {}) {

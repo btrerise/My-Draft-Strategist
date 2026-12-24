@@ -191,6 +191,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
+- F59 | LOG.md | F59 — Draft Strategist says so when storage is full
 
 ## F23 — The flash when tapping things on phones
 
@@ -3928,3 +3929,31 @@ reads it by calendar year, so byes show "-" from January until then); T-Score's 
 
 **Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshot
 changes expected.
+
+## F59 — Draft Strategist says so when storage is full
+
+**In progress: draft saves are done; the rest waits for Benton's answer (all saves, or drafts only; a way to delete a draft).**
+
+**On main it was worse than silent.** The save threw before the redraw: a tapped Pick or Taken changed nothing on screen, a new
+draft didn't open, and Live Sync left the board without the new pick.
+
+**Measured** (2026-12-23) with his 22 Sleeper drafts of 2026 synced beside his Lineup Strategist backup (1.44 million
+characters), against the 5.24 million Chrome gives the site. A 12-team, 29-round startup is about 0.15 million of picks.
+
+| Drafts synced | Draft Strategist, 200 / 500 ranked | Both apps |
+|---|---|---|
+| 5 longest | 0.87 / 1.07 million | 44 / 48% |
+| 9 longest | 1.30 / 1.57 million | 52 / 57% |
+| all 22 | 1.89 / 2.31 million | 63 / 71% |
+
+Each draft keeps its picks as Sleeper sent them, and its own copy of the rankings. Nothing deletes one draft (only Reset
+Everything), so a second season like 2026 would about fill the storage.
+
+**Done.** `js/mds/save.js` (new): drafts and the open draft's id are saved together or not at all, and a failed save doesn't stop
+the redraw. A pick Live Sync found is mentioned once a visit. The message moved from `js/mls/save.js` to
+`js/shared/storage/notSaved.js` (new), each app with its own way to make room; Lineup Strategist's words are the same.
+
+**Still saves directly.** Rankings (they have an older message of their own), market value dates, settings, and the hand-off.
+Seen: a first visit with a full storage stops partway through starting up, on `mds_show_headshots`.
+
+**Tests.** `tests/mds-storage-full.spec.mjs`, storage really filled; all four failed on main.
