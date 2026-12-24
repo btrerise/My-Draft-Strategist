@@ -367,6 +367,27 @@ test.describe("Add leagues you've left", () => {
         await expectClean(page, state);
     });
 
+    test('a username nobody has any more doesn\'t block the list; leaving the tab while it searches does', async ({ page }) => {
+        await open(page);
+        await page.route(/sleeper\.app\/v1\/user\/renamed_away$/, r => r.fulfill({ json: null }));
+        await page.evaluate(async () => { (await import('/js/mls/state.js')).State.leagues[1].username = 'renamed_away'; });
+        await link(page).click();
+        await expect(dialog(page).locator('.mls-league-picker-row')).toHaveCount(2);
+        await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+
+        let answer, asked;
+        const held = new Promise(resolve => { answer = resolve; }), searching = new Promise(resolve => { asked = resolve; });
+        await page.route(/leagues\/nfl\/2023$/, async (route) => { asked(); await held; return route.fallback(); });
+        await link(page).click();
+        await searching;
+        await showTab(page, 'roster');
+        const done = page.waitForResponse(/leagues\/nfl\/2023$/);
+        answer();
+        await done;
+        await page.waitForLoadState('networkidle');
+        await expect(dialog(page)).toBeHidden();
+    });
+
     test('nothing left to add says so', async ({ page }) => {
         await setup(page);
         await page.route(/sleeper\.app\/v1\/user\/\d+\/leagues\/nfl\/20(1\d|2[0-3])$/, r => r.fulfill({ json: [] }));

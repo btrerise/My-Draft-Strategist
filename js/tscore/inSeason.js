@@ -194,6 +194,16 @@ function statusText() {
     return fresh ? fresh.detail : '';
 }
 
+// Sets an element's HTML only when it differs from what this last drew there. A visit renders up to three times (the saved
+// copy, "Checking for newer rankings…", the sheet's answer), mostly with the same rows, and laying out the table is the
+// page's longest task on a phone (improvements T2).
+const drawn = new WeakMap();
+function setHTML(el, html) {
+    if (drawn.get(el) === html) return;
+    drawn.set(el, html);
+    el.innerHTML = html;
+}
+
 function render() {
     const body = $('inSeasonBody');
     if (!body) return;
@@ -218,18 +228,18 @@ function render() {
     for (const id of ['inSeasonXfpTh', 'inSeasonFpoeTh']) { const th = $(id); if (th) th.hidden = !expected; }
     if (players) {
         const shown = state.buySellOnly ? players.filter(p => p.buySell) : players;
-        body.innerHTML = shown.length
+        setHTML(body, shown.length
             ? shown.map(p => rowHTML(p, pos, expected)).join('')
-            : `<tr><td colspan="${expected ? 12 : 10}" class="tscore-inseason-empty">No Buy or Sell calls at ${POS_LABEL[pos]} right now.</td></tr>`;
+            : `<tr><td colspan="${expected ? 12 : 10}" class="tscore-inseason-empty">No Buy or Sell calls at ${POS_LABEL[pos]} right now.</td></tr>`);
     } else {
-        body.innerHTML = '';
+        setHTML(body, '');
     }
 
     const tip = $('inSeasonBuySellTip');
     if (tip) tip.textContent = buySellTip(pos);
 
     const weightsEl = $('inSeasonWeights');
-    if (weightsEl) weightsEl.innerHTML = weightsHTML();
+    if (weightsEl) setHTML(weightsEl, weightsHTML());
 }
 
 export function switchInSeasonPos(pos) {

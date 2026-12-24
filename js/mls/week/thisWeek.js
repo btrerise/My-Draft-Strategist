@@ -1345,13 +1345,13 @@ export async function addLeftLeagues(from) {
     if (menu) from.value = view.season ?? '';
     from.disabled = true;
     says.textContent = 'Finding your leagues…';
-    const changed = await chooseLeftLeagues();
+    const changed = await chooseLeftLeagues(onScoreboard);
     from.disabled = false;
     says.innerHTML = before;
     if (changed && view.season != null && !pastYears().some(p => p.season === view.season)) { await scoreboardThisSeason(); return; }
     if (changed && view.season != null) await refreshOldSeason();
     else if (changed) renderThisWeek();
-    document.querySelector(`#thisWeekCard ${menu ? '.mls-year-select' : '[data-action="addLeftLeagues"]'}`)?.focus({ preventScroll: true });
+    if (onScoreboard()) document.querySelector(`#thisWeekCard ${menu ? '.mls-year-select' : '[data-action="addLeftLeagues"]'}`)?.focus({ preventScroll: true });
 }
 // The year menu's choice: a season, or the last line.
 export function pickYear(select) {

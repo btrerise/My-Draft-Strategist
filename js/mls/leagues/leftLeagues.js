@@ -12,7 +12,7 @@ import { saveParts } from '../save.js';
 import { eachLimited } from './eachLimited.js';
 import { isManualLeague } from './manualRecord.js';
 import { lookUpPastSeasons, userIdOf } from './pastSeasonData.js';
-import { groupLeftLeagues } from './pastSeasons.js';
+import { groupLeftLeagues, isAdded, saveLeftLeagues } from './pastSeasons.js';
 
 const FIRST_SEASON = 2017; // Sleeper's first
 const PARALLEL = 5;
@@ -22,16 +22,23 @@ const syncedLeagues = () => (State.leagues || []).filter(l => l && l.leagueId &&
 export const canAddLeft = () => !!Number(State.currentNflSeason) && syncedLeagues().some(l => l.username);
 
 // Every league Sleeper has for you before this season that isn't one of your saved leagues' own. Rejects when Sleeper
-// doesn't answer: a list with a year missing would split a league in two.
+// doesn't answer: a list with a year missing would split a league in two. A username nobody has any more (you renamed your
+// account) is skipped, unless it's the only one.
 async function findLeft() {
     await lookUpPastSeasons(); // your saved leagues' own earlier seasons, to leave out
     const saved = syncedLeagues();
-    const usernames = [...new Map(saved.filter(l => l.username).map(l => [l.username.toLowerCase(), l.username])).values()];
+    const usernames = [...new Map([...saved, ...(State.pastLeagues || [])].filter(l => l.username).map(l => [l.username.toLowerCase(), l.username])).values()];
     const now = Number(State.currentNflSeason);
-    const asks = usernames.flatMap(username => Array.from({ length: Math.max(0, now - FIRST_SEASON) }, (_, i) => ({ username, season: now - 1 - i })));
+    const users = [];
+    let unknown = null;
+    await eachLimited(usernames, PARALLEL, async (username) => {
+        try { users.push({ username, id: await userIdOf(username) }); } catch (e) { if (!e.noSuchUser) throw e; unknown = e; }
+    });
+    if (!users.length && unknown) throw unknown;
+    const asks = users.flatMap(({ username, id }) => Array.from({ length: Math.max(0, now - FIRST_SEASON) }, (_, i) => ({ username, id, season: now - 1 - i })));
     const found = [];
-    await eachLimited(asks, PARALLEL, async ({ username, season }) => {
-        const list = await getSleeperUserLeagues(await userIdOf(username), season);
+    await eachLimited(asks, PARALLEL, async ({ username, id, season }) => {
+        const list = await getSleeperUserLeagues(id, season);
         (Array.isArray(list) ? list : []).forEach(l => found.push({ id: String(l.league_id), previousId: String(l.previous_league_id || ''), name: (l.name || '').trim() || 'Unnamed league', season, username }));
     });
     return groupLeftLeagues(found, saved);
@@ -52,27 +59,27 @@ function rowHTML(l, picked) {
         </label>`;
 }
 
-// Opens the list. Resolves to whether the leagues in past seasons changed.
+// Opens the list. Resolves to whether the leagues in past seasons changed. stillHere: whether you're still on the tab you
+// asked from; the search takes a few seconds on a phone, and its window mustn't open over another tab.
 let opening = false;
-export async function chooseLeftLeagues() {
+export async function chooseLeftLeagues(stillHere = () => true) {
     if (opening) return false;
     opening = true;
     try {
         let left;
         try { left = await findLeft(); } catch (e) {
-            showToast("Your old leagues didn't load from Sleeper. Check your connection and try again.", { isError: true });
+            if (stillHere()) showToast(e.noSuchUser ? e.message : "Your old leagues didn't load from Sleeper. Check your connection and try again.", { isError: true });
             return false;
         }
+        if (!stillHere()) return false;
         if (!left.length) { showToast('Sleeper has no other leagues of yours from earlier seasons.'); return false; }
-        const had = new Set((State.pastLeagues || []).map(l => l.leagueId));
         const yes = await showConfirm('Check the ones to show in past seasons, in every year you were in them. Mock drafts are listed too.', {
             title: "Leagues you've left", confirmText: 'Save', cancelText: 'Cancel',
-            bodyHTML: `<div class="mls-league-picker mls-renewal-picker mls-left-picker"><div class="mls-league-picker-list">${left.map(l => rowHTML(l, had.has(l.leagueId))).join('')}</div></div>`,
+            bodyHTML: `<div class="mls-league-picker mls-renewal-picker mls-left-picker"><div class="mls-league-picker-list">${left.map(l => rowHTML(l, isAdded(l, State.pastLeagues))).join('')}</div></div>`,
         });
         if (!yes) return false;
         const checked = new Set([...document.querySelectorAll('#mds-confirm-body .mls-renewal-picker input:checked')].map(b => b.value));
-        const next = left.filter(l => checked.has(l.leagueId)).map(({ was, ...l }) => l);
-        const added = next.filter(l => !had.has(l.leagueId)), removed = left.filter(l => had.has(l.leagueId) && !checked.has(l.leagueId));
+        const { next, added, removed } = saveLeftLeagues(State.pastLeagues, left, checked);
         if (!added.length && !removed.length) return false;
         State.pastLeagues = next;
         saveParts(['pastLeagues']);

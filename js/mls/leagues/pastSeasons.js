@@ -132,3 +132,17 @@ export function groupLeftLeagues(found, saved) {
         };
     }).sort((a, b) => b.pastSeasons.length - a.pastSeasons.length || b.season - a.season || a.name.localeCompare(b.name));
 }
+
+// The added leagues after a Save of the list: rows (groupLeftLeagues') and the ids checked in it. An added league is its
+// row's by any of its seasons, as its row moves to a newer id when it's played another. One with no row (its username
+// isn't saved any more) wasn't yours to uncheck, so it stays.
+const chainIds = (l) => [l.leagueId, ...(l.pastSeasons || []).map(s => s.id)];
+export const isAdded = (row, pastLeagues) => { const ids = new Set(chainIds(row)); return (pastLeagues || []).some(l => chainIds(l).some(id => ids.has(id))); };
+export function saveLeftLeagues(pastLeagues, rows, checkedIds) {
+    const checked = rows.filter(r => checkedIds.has(r.leagueId));
+    return {
+        next: [...(pastLeagues || []).filter(l => !isAdded(l, rows)), ...checked.map(({ was, ...l }) => l)],
+        added: checked.filter(r => !isAdded(r, pastLeagues)),
+        removed: rows.filter(r => !checkedIds.has(r.leagueId) && isAdded(r, pastLeagues)),
+    };
+}

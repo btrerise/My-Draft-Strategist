@@ -1,7 +1,7 @@
 // A renewed league's earlier seasons (improvements S63): js/mls/leagues/pastSeasons.js.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPastSeasons, groupLeftLeagues, leagueIdIn, pastLeagueFrom, previousLeagueId, savedTwice, seasonsKnown, seasonsOf, stillLeft, takeSyncedData } from '../../js/mls/leagues/pastSeasons.js';
+import { findPastSeasons, groupLeftLeagues, leagueIdIn, pastLeagueFrom, previousLeagueId, savedTwice, saveLeftLeagues, seasonsKnown, seasonsOf, stillLeft, takeSyncedData } from '../../js/mls/leagues/pastSeasons.js';
 
 // Sleeper's leagues by id, as [season, previous_league_id].
 const sleeper = (leagues) => {
@@ -127,6 +127,13 @@ describe('leagues you left (S78)', () => {
             ['d24', 2024, 'New Name', [{ season: 2023, id: 'd23' }, { season: 2022, id: 'd22' }], 'Old Name'],
             ['mock', 2025, 'mock', [], null],
         ]);
+    });
+    test('Save keeps an added league that has no row, and follows one to its newer season', () => {
+        const added = [{ leagueId: 'other', season: 2024, pastSeasons: [] }, { leagueId: 'd23', season: 2023, pastSeasons: [] }];
+        const rows = groupLeftLeagues([l('d24', 2024, 'd23'), l('d23', 2023), l('m', 2024)], []);
+        const save = (...ids) => { const r = saveLeftLeagues(added, rows, new Set(ids)); return [r.next, r.added, r.removed].map(x => x.map(y => y.leagueId)); };
+        assert.deepEqual(save('d24', 'm'), [['other', 'd24', 'm'], ['m'], []]);
+        assert.deepEqual(save(), [['other'], [], ['d24']]);
     });
     test('one you\'re back in, and saved, is that league\'s again', () => {
         const left = [{ leagueId: 'd24', season: 2024, pastSeasons: [] }, { leagueId: 'x', season: 2024 }];
