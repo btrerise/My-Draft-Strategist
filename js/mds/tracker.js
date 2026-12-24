@@ -13,7 +13,7 @@ import { normalizeName } from '../shared/names.js';
 import { tScoreData } from '../shared/data/tscore.js';
 import { updateSetupGuidance } from './setupGuide.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
-import { pickOnClock } from './cardFacts.js';
+import { isDraftFull, pickOnClock } from './cardFacts.js';
 import { nameTip, refreshOpenCard } from './playerCard.js';
 import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
@@ -348,7 +348,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         let pickInRound = currentOverallPick - ((round - 1) * teamsInLeague);
         
         const pickTrackerEl = document.getElementById('pickTracker');
-        if (pickTrackerEl) pickTrackerEl.innerText = `Pick: ${round}.${pickInRound.toString().padStart(2, '0')}`;
+        if (pickTrackerEl) pickTrackerEl.innerText = isDraftFull(draft) ? 'Draft complete' : `Pick: ${round}.${pickInRound.toString().padStart(2, '0')}`;
 
         const trackers = getTierTrackerData(draftedSet);
         let isAllActive = !Array.isArray(State.activePosFilter) || State.activePosFilter.length === 0;

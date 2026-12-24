@@ -38,6 +38,16 @@ export function pickOnClock(draft) {
     return (synced || ((draft && draft.draftedPlayers) || []).length) + 1;
 }
 
+/**
+ * Whether Sleeper's picks fill every round, so no pick is on the clock (improvements Q2a). Synced drafts only: a manual
+ * draft's rounds may just be the 15 it started with.
+ */
+export function isDraftFull(draft) {
+    const { teams, rounds } = (draft && draft.settings) || {};
+    const synced = (draft && draft.rawDraftPicks && draft.rawDraftPicks.length) || 0;
+    return teams > 0 && rounds > 0 && synced >= teams * rounds;
+}
+
 /** Overall pick 28 of a 12-team draft: "3.04". */
 export function pickText(pick, teams) {
     const round = Math.ceil(pick / teams);

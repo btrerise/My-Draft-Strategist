@@ -3767,7 +3767,9 @@ Sleeper goes back to the pool (players you marked yourself stay). Switching draf
 the page is hidden, and a slow answer never has a second check behind it.
 
 **Benton's choices (2026-12-23).** At the draft's end: off, with "Draft complete. Live Sync is off." Coming back to the page: one
-check at once, then every 3 seconds.
+check at once, then every 3 seconds. After the user pass: the Tracker's pick label reads "Draft complete" once a synced draft is
+full, not "Pick: 3.01" after two rounds (the player card names no pick then either). Manual drafts keep counting: their rounds may
+just be the default 15.
 
 **How.**
 - Complete means Sleeper's `status`, re-read once a minute beside a check (picks never wait for it), or picks reaching teams x

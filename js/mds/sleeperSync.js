@@ -9,6 +9,7 @@ import { renderBoard } from './tracker.js';
 import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
 import { flashButton } from '../shared/ui/flashButton.js';
+import { isDraftFull } from './cardFacts.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
 
@@ -145,8 +146,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
 
     // Sleeper says so, or every pick is in (sooner than the next status).
     function isDraftComplete(dInfo, picks) {
-        const { teams, rounds } = dInfo.settings || {};
-        return dInfo.status === 'complete' || (teams > 0 && rounds > 0 && picks.length >= teams * rounds);
+        return dInfo.status === 'complete' || isDraftFull({ settings: dInfo.settings, rawDraftPicks: picks });
     }
 
     // Called once the last picks are on the board.

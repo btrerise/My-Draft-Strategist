@@ -214,11 +214,13 @@ test.describe('Live Sync (improvements Q2a)', () => {
         await setLive(page, true);
         await ticks(page, 1);
         await expect(doneToast(page)).toHaveCount(0);
+        await expect(page.locator('#pickTracker')).toHaveText('Pick: 2.01');
         sleeper.picks.push(pick(3, 4984, RIVAL), { ...pick(4, 4984, ME), player_id: '17', metadata: { first_name: 'Justin', last_name: 'Tucker', position: 'K', team: 'BAL' } });
         await ticks(page, 1);
         await expect(doneToast(page)).toHaveCount(1);
         await expect(page.locator('#headerSyncBtn')).not.toHaveClass(/is-live/);
         expect((await board(page)).taken).toContain('Justin Tucker');
+        await expect(page.locator('#pickTracker'), 'not pick 3.01, which does not exist').toHaveText('Draft complete');
 
         // Turned on again for a finished draft: it syncs once, says so again, and stops.
         await setLive(page, true);
