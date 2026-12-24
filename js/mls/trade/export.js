@@ -8,7 +8,7 @@ import { showToast } from '../../shared/ui/toast.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { flashButton } from '../../shared/ui/flashButton.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, exportOptions, fitClonedPseudoElements } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, fitClonedPseudoElements, shareOrSaveImage } from '../../shared/ui/exportImage.js';
 
 // The FLEX, SFLEX, W/T and W/R slot badges draw a blended border with two background layers: the dark fill
 // clipped to the padding box over the gradient clipped to the border box (css/mls.css, --*-blend in
@@ -125,6 +125,9 @@ function splitBlendedBorders(root) {
                     // the Sleeper differences; improvements S9 round 7, S11 round 4) is a to-do list for you, not
                     // for the league chat this image gets posted in (owner's decision). The rows' badges stay.
                     clonedContainer.querySelectorAll('.lineup-needs-box, .mls-lineup-source, .one-tip').forEach(el => el.remove());
+                    // The same for the "Next lock" countdown (old by the time it's read) and the "Bench in Sleeper"
+                    // badges (F60, owner's choice).
+                    clonedContainer.querySelectorAll('.lineup-lock-countdown, .lineup-lock-countdown-collapsible, .mls-sleeper-lineup-badge').forEach(el => el.remove());
                     // A swap in progress is a state of the page, not of the lineup: no amber row in the image (S32 round 7).
                     clonedContainer.querySelectorAll('.lineup-slot.swapping').forEach(el => el.classList.remove('swapping'));
                     splitBlendedBorders(clonedContainer);
@@ -139,10 +142,7 @@ function splitBlendedBorders(root) {
             }
         });
 
-        const link = document.createElement('a');
-        link.download = exportFileName({ name: (getActiveLeague() || {}).name && !getActiveLeague().name.includes('Manual') ? getActiveLeague().name : '', week: State.currentNflWeek, thing: 'Lineup', app: 'MLS' }); 
-        link.href = canvas.toDataURL('image/png'); 
-        link.click();
+        shareOrSaveImage(canvas, exportFileName({ name: (getActiveLeague() || {}).name && !getActiveLeague().name.includes('Manual') ? getActiveLeague().name : '', week: State.currentNflWeek, thing: 'Lineup', app: 'MLS' }));
     } catch (err) {
         console.error("Export failed:", err); 
         showToast("Export failed. Please try again.", { isError: true });
@@ -256,10 +256,7 @@ export const exportTrade = async function() {
                 clone.style.boxSizing = 'border-box';
             }
         });
-        const link = document.createElement('a');
-        link.download = exportFileName({ name: _tradeExport.league, week: State.currentNflWeek, thing: 'Trade', app: 'MLS' });
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        shareOrSaveImage(canvas, exportFileName({ name: _tradeExport.league, week: State.currentNflWeek, thing: 'Trade', app: 'MLS' }));
     } catch (err) {
         console.error('Export failed:', err);
         showToast('Export failed. Please try again.', { isError: true });

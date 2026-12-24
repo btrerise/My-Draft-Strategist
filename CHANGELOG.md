@@ -17,6 +17,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **Export draws its image right away and no longer gets stuck.** It could take many seconds on a phone, and stay at
   "Capturing…" for good when a player photo didn't load. The button also keeps its camera icon afterwards.
+- **On a phone, Export opens your share sheet.** Send the image straight to a chat. Computers still save a file.
 - **Tap a player's name for his card.** On the Tracker, Team tab and Board, a name opens his age, depth chart and injury, your
   rank beside ADP and his T-Score, whether he's a value or a reach at this pick, and his last season: points a game, finish, a
   bar for each week and his totals. Pick, Taken and Queue work from the card, during a live draft too. A rookie shows a tag and
@@ -292,6 +293,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Every image is drawn right away and no longer gets stuck.** Share roster, Export Lineup, Export Trade and Export Recap could
   take many seconds on a phone with many leagues, and stay at "Capturing…" for good when a player photo didn't load or you
   tapped twice.
+- **On a phone, Export Lineup, Export Trade and Export Recap open your share sheet.** Send the image straight to a chat, as with
+  Share roster. Computers still save a file.
+- **Export Lineup's image leaves out your own notes.** The "Next lock" countdown and "Bench in Sleeper" badges stay on the page.
 - **A tip shows that names open.** The first time the Lineup tab has players, a small tip under the first name says you can tap
   it. It's gone for good after one tap.
 - **A reminder to save a backup when your season is over.** Safari can delete a site's saved data if you don't open it for a

@@ -1,3 +1,5 @@
+import { showToast } from './toast.js';
+
 // --- IMAGE EXPORTS: PROPORTIONAL DIGITS (improvements S19, round 12) ---
 // Every page sets font-variant-numeric: tabular-nums on body (css/base.css), so digits line up in columns. html2canvas
 // 1.4.1, which all three image exports use (Draft Strategist's Export Team, Lineup Strategist's Export Lineup and
@@ -54,4 +56,40 @@ export function exportOptions(target, { swapped = false } = {}) {
             return !document.head.contains(el) && !/^(STYLE|LINK)$/.test(el.tagName);
         },
     };
+}
+
+// --- IMAGE EXPORTS: THE SHARE SHEET ON PHONES, A FILE ON COMPUTERS (F60, owner's choice 2026-12-23) ---
+// Can this browser hand a PNG to the share sheet? (K5's test: canShare with a file.)
+export function canShareFiles(nav = globalThis.navigator) {
+    try {
+        if (!nav || typeof nav.share !== 'function' || typeof nav.canShare !== 'function' || typeof File === 'undefined') return false;
+        return nav.canShare({ files: [new File([''], 'image.png', { type: 'image/png' })] });
+    } catch { return false; }
+}
+
+export function saveImage(canvas, name) {
+    const link = document.createElement('a');
+    link.download = name;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+}
+
+// What Export Lineup, Trade, Recap and Team do with the finished image. Don't await it before putting the button back: it
+// ends when the share sheet closes. navigator.share needs a recent tap (about 5 seconds in Chrome), which a slow phone or
+// a slow first download of html2canvas can use up; then a toast's Share button gives it a new one.
+export async function shareOrSaveImage(canvas, name) {
+    const onPhone = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (!onPhone || !canShareFiles()) { saveImage(canvas, name); return; }
+    let file = null;
+    const share = async (onNoTap) => {
+        try {
+            file ||= new File([await new Promise((done, fail) => canvas.toBlob(b => (b ? done(b) : fail(new Error('no image'))), 'image/png'))], name, { type: 'image/png' });
+            await navigator.share({ files: [file] });
+        } catch (err) {
+            if (err && err.name === 'AbortError') return; // closed without sharing
+            if (err && err.name === 'NotAllowedError' && onNoTap) onNoTap();
+            else saveImage(canvas, name);
+        }
+    };
+    await share(() => showToast('Your image is ready.', { duration: 20000, action: { label: 'Share', onClick: () => share() } }));
 }

@@ -3784,8 +3784,13 @@ Export Team reads Include Draft Recap from the live page, since the copy no long
 | Recap | 5.2 s, 0.2 s | 26 s, 0.7 s |
 | Team | 3.7 s, 0.3 s | 18 s, 1.0 s |
 
-Three images are identical to main's; Export Lineup's differ only at the FLEX badges' borders, by a fraction of a pixel.
+**Benton's choices (2026-12-23).** On phones the four exports open the share sheet, as Share roster does (`shareOrSaveImage`, same
+file); a phone is a touch screen with no hover, so computers that can share still save a file. A share needs a recent tap: when
+drawing used it up, a toast offers Share. And Export Lineup leaves out "Next lock" and "Bench in Sleeper".
+
+Before those, three images were identical to main's; Export Lineup's differed only at the FLEX badges' borders, by a fraction of a pixel.
 
 **Tests.** `tests/export-hangs.spec.mjs`: photos that never answer, a second tap, the button afterwards. All four fail on main.
+`tests/export-share.spec.mjs`: the share sheet, closing it, a tap that ran out, a computer, and the lineup's notes.
 
 **Left over.** Not tried on a real phone. Safari's engine runs the spec once there's a pull request.

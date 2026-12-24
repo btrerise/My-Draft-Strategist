@@ -1,7 +1,7 @@
 // Moved from js/mds/legacy.js (the second half of the old js/mds.js) in refactor chunk 2B:
 // TEAM EXPORT LOGIC.
 import { ensureHtml2Canvas } from '../shared/ui/scriptLoader.js';
-import { useProportionalDigits, exportOptions, fitClonedPseudoElements } from '../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, fitClonedPseudoElements, shareOrSaveImage } from '../shared/ui/exportImage.js';
 import { showToast } from '../shared/ui/toast.js';
 import { exportFileName } from '../shared/exportName.js';
 import { getActiveDraft } from './state.js';
@@ -127,10 +127,7 @@ async function drawFlexLabelsOnCanvas(clonedDoc) {
                 }
             });
 
-            const link = document.createElement('a');
-            link.download = exportFileName({ name: (getActiveDraft() || {}).name, thing: 'Team', app: 'MDS' }); 
-            link.href = canvas.toDataURL('image/png'); 
-            link.click();
+            shareOrSaveImage(canvas, exportFileName({ name: (getActiveDraft() || {}).name, thing: 'Team', app: 'MDS' }));
         } catch (err) {
             console.error("Export failed:", err); 
             showToast("Export failed. Please try again.", { isError: true });

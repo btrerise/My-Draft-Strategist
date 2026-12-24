@@ -62,7 +62,7 @@ import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { openPlayerCard } from '../playerCard.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, exportOptions } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, shareOrSaveImage } from '../../shared/ui/exportImage.js';
 import { canViewTransition, withViewTransition } from '../../shared/ui/viewTransition.js';
 import { showToast } from '../../shared/ui/toast.js';
 import {
@@ -1857,10 +1857,7 @@ export async function exportScoreboard() {
                 useProportionalDigits(clone); // no gaps after numbers in the image (S19, round 12)
             }
         });
-        const link = document.createElement('a');
-        link.download = exportFileName({ week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ Recap$/, '')}_Recap` : 'Recap', app: 'MLS' });
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        shareOrSaveImage(canvas, exportFileName({ week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ Recap$/, '')}_Recap` : 'Recap', app: 'MLS' }));
     } catch (err) {
         console.error('Export failed:', err);
         showToast('Export failed. Please try again.', { isError: true });

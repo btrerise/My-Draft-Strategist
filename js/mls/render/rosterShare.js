@@ -27,7 +27,7 @@ import { openSheet } from '../../shared/ui/sheet.js';
 import { SHARE_DATA } from '../../shared/ui/share.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, exportOptions, fitClonedPseudoElements } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, fitClonedPseudoElements, canShareFiles, saveImage } from '../../shared/ui/exportImage.js';
 
 const POS_ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 
@@ -155,14 +155,6 @@ const SHARE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 
 const TEXT_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="14" y2="18"></line></svg>';
 
 const CHECK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-
-// Can this browser hand a PNG to the share sheet? (K5's test: canShare with a file.)
-export function canShareFiles(nav = globalThis.navigator) {
-    try {
-        if (!nav || typeof nav.share !== 'function' || typeof nav.canShare !== 'function' || typeof File === 'undefined') return false;
-        return nav.canShare({ files: [new File([''], 'roster.png', { type: 'image/png' })] });
-    } catch { return false; }
-}
 
 // One team as the league it's in with their players for its roster. A name two teams share is one Power Rankings row, so
 // it's both teams' players here too. Throws when Sleeper can't be reached.
@@ -293,10 +285,7 @@ async function shareRosterImage() {
             // Anything else: save it instead.
         }
     }
-    const link = document.createElement('a');
-    link.download = name;
-    link.href = s.canvas.toDataURL('image/png');
-    link.click();
+    saveImage(s.canvas, name);
 }
 
 async function shareRosterText(e) {
