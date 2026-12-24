@@ -64,8 +64,10 @@ export function exportOptions(target, { swapped = false } = {}) {
 // onclone once the text is in. At most 3 seconds: a font that never answers mustn't hang the export.
 export function fontsReady(clonedDoc) {
     if (!clonedDoc.fonts) return Promise.resolve();
-    void clonedDoc.body.offsetHeight; // laying the text out asks for its fonts
-    return Promise.race([clonedDoc.fonts.ready, new Promise(done => setTimeout(done, 3000))]);
+    // Asked for by name: laying the text out isn't enough in Safari, which asks a moment later, after fonts.ready.
+    const family = clonedDoc.defaultView.getComputedStyle(clonedDoc.body).fontFamily;
+    const asked = clonedDoc.fonts.load(`16px ${family}`, clonedDoc.body.textContent).catch(() => {}); // blocked: the fallback font
+    return Promise.race([asked, new Promise(done => setTimeout(done, 3000))]);
 }
 
 // --- IMAGE EXPORTS: THE SHARE SHEET ON PHONES, A FILE ON COMPUTERS (F60, owner's choice 2026-12-23) ---
