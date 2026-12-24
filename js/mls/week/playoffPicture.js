@@ -216,7 +216,8 @@ export function pictureFor({ settings, rosters, finals = {}, winners = null, ros
 }
 
 // "Playoffs in 12 of 18 leagues · 4 byes" before round 1; "Alive in 5 of 12 · Champion in 1" after.
-export function pictureHeadline(rows) {
+// over: an earlier season (S63), where nobody is alive any more.
+export function pictureHeadline(rows, { over = false } = {}) {
     const made = rows.filter(r => r.kind !== 'missed');
     const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
     if (!rows.length) return '';
@@ -227,5 +228,6 @@ export function pictureHeadline(rows) {
     }
     const alive = rows.filter(r => r.kind === 'title' || r.kind === 'bye').length;
     const champs = rows.filter(r => r.kind === 'champion').length;
+    if (over) return `Made the playoffs in ${made.length} of ${plural(rows.length, 'league')}${champs ? ` · Champion in ${champs}` : ''}`;
     return `Alive in ${alive} of ${plural(made.length, 'playoff league')}${champs ? ` · Champion in ${champs}` : ''}`;
 }

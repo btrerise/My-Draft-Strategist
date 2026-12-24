@@ -297,7 +297,7 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
 
     test('once the championship week is behind us there is a Full season: the regular season plus your playoff games', async ({ page }) => {
         await setup(page, { week: 18, clock: '2027-01-05T12:00:00Z' });
-        await expect(modes(page)).toHaveText(['Week 18', 'Regular season', 'Playoffs', 'Full season']);
+        await expect(modes(page)).toHaveText(['Week 18', 'Reg. season', 'Playoffs', 'Full season']);
         await expect(card(page).locator('.mls-season-soon')).toHaveCount(0);
         await modes(page).nth(3).click();
         await expect(card(page).locator('.mls-week-title')).toHaveText('Full season MVPs & LVPs');

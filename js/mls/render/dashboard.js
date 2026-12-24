@@ -301,10 +301,11 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
 
     // "Open lineup": that league, on its Lineup tab, where the matching warning sits above the lineup.
     // week (a past week's Scoreboard tile, improvements S41): that week's lineup, read-only; otherwise this week's.
-    export function openLeagueLineup(leagueId, week = null) {
+    // season: an earlier season's week (S63).
+    export function openLeagueLineup(leagueId, week = null, season = null) {
         if (!(State.leagues || []).some(l => l.leagueId === leagueId)) return;
         if (leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
-        setLineupWeek(week);
+        setLineupWeek(week, season);
         showTab('lineup');
         updateDrawerActiveState('lineup');
     }
