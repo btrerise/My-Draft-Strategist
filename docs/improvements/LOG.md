@@ -3939,16 +3939,17 @@ league's Won / Lost / Tied tile once the week is Final (earlier weeks at once). 
 week's games don't load it says so and points to the Dashboard. Export Recap appears once a result is entered.
 
 **How.** `buildModel` has `manualOnly` and `manualLeagues`; the model is built for manual leagues alone too. `refreshThisWeek` then
-loads only the week's game states, and only while the Scoreboard shows. Left out for manual leagues alone: the Player Scoreboard, the
-(i) (all about Sleeper matchups) and the Dashboard's week line. The record's splits go under the tiles there: above them, the
+loads only the week's game states, while the Scoreboard or Dashboard shows. Left out for manual leagues alone: the Player Scoreboard and
+the (i) (all about Sleeper matchups). The record's splits go under the tiles there: above them, the
 first result pushed the tiles down about 115px on a phone, just as you reach for the next league (found in the user pass).
 
-**The image, decided here, for Benton to confirm.** The card asked for manual tiles "as the Scoreboard does", but the image has had
-no tiles and named no leagues since S22 (his choice, round 3). So it shows "Manual leagues 2–1" beside the splits and counts them in
+**Benton's choices (2026-12-23, after the user pass, all as suggested).** (1) No league names on the image; (2) the tile asks "How did
+week 2 go?", which no longer cuts off beside Sleeper leagues on a computer; (3) a Dashboard week line for manual leagues alone
+("Week 2 Recap · Record 0–0 · 2 to enter").
+
+**The image.** The card asked for manual tiles "as the Scoreboard does", but the image has had
+no tiles and named no leagues since S22 (round 3). So it shows "Manual leagues 2–1" beside the splits and counts them in
 the footer ("19 Sleeper leagues · 2 manual leagues"), with no names.
 
 **Tests.** `tests/mls-manual-record.spec.mjs` (only manual leagues: waiting, Final, an earlier week, games not loading, two leagues in
 a row; the image with and without a Sleeper league), `tests/unit/shareImage.test.mjs`. No screenshot changes expected.
-
-**Left over.** Beside Sleeper leagues on a computer, the tile's "Manual league: how did week 2 go?" is cut off in its narrow column
-(since S60).

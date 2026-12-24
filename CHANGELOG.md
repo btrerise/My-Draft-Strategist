@@ -298,7 +298,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **The Scoreboard works with only manual leagues.** It used to ask you to sync a Sleeper league. Now each manual league has
-  Won / Lost / Tied there once the week's games are final, and the arrows step back to earlier weeks.
+  Won / Lost / Tied there once the week's games are final, and the arrows step back to earlier weeks. The
+  Dashboard's week line shows too, with how many results are left to enter.
 - **Export Recap shows your manual leagues.** Their record sits beside the others and the last line counts them. As before, the
   image names none of your leagues. With only manual leagues you can export a recap too.
 - **A counted auto-sub shows on this week's lineup.** Once a starter with an auto-sub you named is ruled out, his row on the
