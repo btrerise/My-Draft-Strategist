@@ -46,3 +46,14 @@ test('one league: no "started 1 of 1" on each row (round 10)', () => {
     assert.ok(!/started \d+ of/.test(html));
     assert.match(html, /MVP 1/);
 });
+
+test('manual leagues: their record beside the splits and in the footer; alone, only the footer (F37)', () => {
+    const manual = { count: 2, record: { W: 1, L: 0, T: 1 } };
+    const html = scoreboardImageHTML({ ...base, manual });
+    assert.match(html, /Manual leagues<\/span> 1–0–1/);
+    assert.match(html, /21 Sleeper leagues · 2 manual leagues · Boom/);
+    const alone = scoreboardImageHTML({ ...base, manual, leagueCount: 0, mvps: [], lvps: [], scaleLabel: null, final: true });
+    assert.ok(!/Manual leagues<|Sleeper/.test(alone));
+    assert.match(alone, />2 manual leagues · mydraftstrategist\.com</);
+    assert.ok(!/manual/i.test(scoreboardImageHTML(base)));
+});

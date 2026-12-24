@@ -261,7 +261,7 @@ test.describe('Scoreboard: who to root for', () => {
         await page.clock.setFixedTime(SUNDAY);
         const state = await openApp(page, '/lineup/');
         await showTab(page, 'scoreboard');
-        await expect(card(page)).toContainText('Add your Sleeper leagues to see every matchup here');
+        await expect(card(page)).toContainText('Add your leagues to see every matchup here');
         await expect(board(page)).toHaveCount(0);
         await expectClean(page, state);
     });

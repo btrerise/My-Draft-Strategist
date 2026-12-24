@@ -309,6 +309,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Market rankings for every league at once, each in its own format.** From that card, a dynasty league gets dynasty values, plus
   redraft ones for this season's lineups, and a superflex or half-PPR league gets its own.
 - **The Scoreboard and Scout have an Add my leagues button while they're empty.** It goes straight to the username field.
+- **The Scoreboard works with only manual leagues.** It used to ask you to sync a Sleeper league. Now each manual league has
+  Won / Lost / Tied there once the week's games are final, and the arrows step back to earlier weeks. The
+  Dashboard's week line shows too, with how many results are left to enter.
+- **Export Recap shows your manual leagues.** Their record sits beside the others and the last line counts them. As before, the
+  image names none of your leagues. With only manual leagues you can export a recap too.
 - **Suggested FAAB bids count every week of the season.** Opening the app in the preseason, or with a league already renewed for
   next year, could leave its first weeks' winning bids out of the suggestions all season.
 - **The version at the bottom of the Dashboard is the real one.** It's the update your browser is running, it changes with
