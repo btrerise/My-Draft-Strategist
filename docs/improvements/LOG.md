@@ -4363,6 +4363,7 @@ Also found in WebKit: the Lineup tab came back 61px too far down, on any reload.
 the page by its height. `returnAfterReload` now goes back to the saved offset while the tab fills in. W7's spec allows 70px, so it hid this.
 
 **Tests.** `tests/mls-reload-place.spec.mjs`, with `pagehide` kept from the app and the browser's own scroll restore off, as in
-Safari. The two "comes back to your place" tests failed on main. No screenshots changed.
+Safari. The two "comes back to your place" tests failed on main, in Chromium and in WebKit; with the fix they pass in both (WebKit in
+a temporary workflow, removed). No screenshots changed.
 
 **Left over.** Not tried on a real iPhone.

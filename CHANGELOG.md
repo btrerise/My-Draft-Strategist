@@ -318,7 +318,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **Your place is kept when a phone drops the page.** Phones, iPhones above all, often unload a page you've left in the background.
-  Coming back then opened the tab you were on at its top; it now opens where you were.
+  Coming back then opened the tab you were on at its top; it now opens where you were. Reloading the Lineup tab on an
+  iPhone no longer lands a little further down, either.
 - **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
   check what's coming, and tap Replace. Send everything, or only your rankings, which leaves the other device's leagues and
   settings alone. The code works once and stops after an hour. Your data is locked with it first, so the site never holds a
