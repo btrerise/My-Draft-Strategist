@@ -309,14 +309,25 @@ test.describe('Auto-subs you name', () => {
         await expectClean(page, state);
     });
 
-    test('a sub named for a starter who may still play changes no row', async ({ page }) => {
-        const state = await setup(page, { startLamb: true });
+    test('a sub named for a starter who may still play: his row says who, and keeps his own points', async ({ page }) => {
+        const state = await setup(page);
         await lineupOf(page, 'Second Fixture League');
-        await slot(page, 'Jefferson').locator('.mls-pts-btn').click();
-        await fold(page).click();
-        await choice(page, 'St. Brown').locator('input').check();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#lineupTab .lineup-needs-item.is-autosub')).toHaveCount(0);
+        await page.waitForLoadState('networkidle');
+        const row = page.locator('#optimalLineupContainer .lineup-slot').filter({ has: page.locator('.player-name-btn', { hasText: 'Jefferson' }) });
+        const before = await row.locator('.mls-pts-btn').innerText();
+        const pick = async (name) => {
+            await row.locator('.mls-pts-btn').click();
+            await fold(page).click();
+            await choice(page, name).locator('input').check();
+            await page.keyboard.press('Escape');
+            await expect(sheet(page)).toHaveCount(0);
+        };
+        await pick('St. Brown');
+        await expect(row.locator('.mls-past-sub')).toHaveText('Auto-sub: Amon-Ra St. Brown, if he sits');
+        expect(await row.locator('.mls-pts-btn').innerText()).toBe(before);
+        // Only the starter's row: the sub isn't counted for anyone yet.
+        await expect(page.locator('#lineupTab .mls-past-sub')).toHaveCount(1);
+        await pick('None');
         await expect(page.locator('#lineupTab .mls-past-sub')).toHaveCount(0);
         await expectClean(page, state);
     });

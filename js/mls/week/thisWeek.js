@@ -194,7 +194,7 @@ function redrawLineupForStats(week) {
     const players = [...(State.manualStartersMap[id] || []).map(x => x.player), ...(State.manualBenchMap[id] || [])].filter(Boolean);
     const lines = players.map(p => lineupStatLine(p));
     // The stats also say who didn't play, so whose auto-sub counts (S65).
-    const subs = [...lineupAutoSubs(getActiveLeague())].join('~');
+    const subs = lineupAutoSubs(getActiveLeague()).map(a => `${a.starter},${a.sub},${a.counts}`).join('~');
     const sig = lines.some(Boolean) || subs ? `${id}|${lines.join('~')}|${subs}` : '';
     if (sig === lineupStatsSig) return;
     lineupStatsSig = sig;
@@ -311,12 +311,14 @@ function autoSubbedEntry(l, entry, { week, season, games, past, playerMap = {} }
         statusOf: (id) => autoSubStatusOf(id, { week, games, past, playerMap }),
     });
 }
-// The auto-subs counting in league l this week, for the Lineup tab's rows (improvements S65): Map of starter id to sub id,
-// from the matchup the Scoreboard counts them in. Empty until it has loaded.
+// Your auto-subs in league l this week, for the Lineup tab's rows (improvements S65), from the matchup the Scoreboard counts
+// them in: [{ starter, sub, counts }] (ids), counts false while the starter may still play. Empty until it has loaded.
 export function lineupAutoSubs(l) {
     const cached = l && State.currentNflWeek != null ? cachedFor(l, State.currentNflWeek) : null;
     const mine = cached && l.rosterId != null ? cached.matchups.find(e => e.roster_id === l.rosterId) : null;
-    return new Map(myAutoSubs(l, mine).applied.map(a => [String(a.starter), String(a.sub)]));
+    const { applied, pending } = myAutoSubs(l, mine);
+    return [...applied.map(a => ({ ...a, counts: true })), ...pending.map(a => ({ ...a, counts: false }))]
+        .map(a => ({ starter: String(a.starter), sub: String(a.sub), counts: a.counts }));
 }
 const myAutoSubs = (l, mine) => autoSubbedEntry(l, mine, { week: State.currentNflWeek, season: State.currentNflSeason, games: State.gamesByTeam || {}, playerMap: cachedPlayerMap || {} });
 // This week's matchups for league l with your entry's auto-subs counted, for the playoff chances (sim/playoffOdds.js).

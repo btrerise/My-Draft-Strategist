@@ -3766,8 +3766,10 @@ Lineup tab showed Sleeper's 0.0 while the Scoreboard counted the sub you named.
 **User-visible.** Once a named auto-sub counts, the starter keeps his slot (and his lock and swap) with "AUTO-SUB" and the sub's
 name under him, and the slot shows the sub's points: his projection until his game is final, as every row does. The sub's bench
 row says "Counted for CeeDee Lamb (auto-sub)" with a blue edge. His points still open the starter's card, where the sub is changed.
+Before that, a starter who may still play has "Auto-sub: Puka Nacua, if he sits" and keeps his own points.
 
 **Benton's choice (2026-12-23), from sketches.** Like past weeks (S41), not the sub moved into the slot (the card's suggestion).
+After the user pass: yes to the early "if he sits" line.
 
 **Where.** `lineupAutoSubs` (`js/mls/week/thisWeek.js`) reads the matchup and rule the Scoreboard uses (`autoSubbedEntry`);
 `js/mls/render/lineup.js` draws it; `redrawLineupForStats` also redraws when the week's stats decide who counts.

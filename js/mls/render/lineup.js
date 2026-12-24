@@ -880,12 +880,14 @@ import { refreshThisWeek } from '../main.js';
         showSwapSnackbar(swapSourceName);
 
         // A starter whose auto-sub counts (improvements S65) keeps his slot, with the sub's name and points, as a past week
-        // shows it. Not when this lineup already starts the sub in a slot of his own.
-        const subOf = new Map(), subFor = new Map();
-        lineupAutoSubs(league).forEach((subId, starterId) => {
-            const starter = (starters.find(s => s.player && String(s.player.id) === starterId) || {}).player;
-            const sub = benchPool.find(p => String(p.id) === subId);
-            if (starter && sub) { subOf.set(starter.id, sub); subFor.set(sub.id, starter); }
+        // shows it. Before that, a line names the sub and nothing else changes. Not when this lineup already starts the sub in
+        // a slot of his own.
+        const subOf = new Map(), subFor = new Map(), subIfSits = new Map();
+        lineupAutoSubs(league).forEach(a => {
+            const starter = (starters.find(s => s.player && String(s.player.id) === a.starter) || {}).player;
+            const sub = benchPool.find(p => String(p.id) === a.sub);
+            if (!starter || !sub) return;
+            if (a.counts) { subOf.set(starter.id, sub); subFor.set(sub.id, starter); } else subIfSits.set(starter.id, sub);
         });
 
         starters.forEach(s => {
@@ -973,7 +975,7 @@ import { refreshThisWeek } from '../main.js';
                                 <span class="badge">${escapeHtml(p.team)}</span>${moveChip}
                                 <span class="badge mls-rank-badge">${rankBadge}</span>
                             </div>
-                            ${sub ? `<div class="mls-past-sub">${autoSubBadgeMarkup({ sample: true })} ${escapeHtml(sub.name)}</div>` : ''}
+                            ${sub ? `<div class="mls-past-sub">${autoSubBadgeMarkup({ sample: true })} ${escapeHtml(sub.name)}</div>` : subIfSits.has(p.id) ? `<div class="mls-past-sub">Auto-sub: ${escapeHtml(subIfSits.get(p.id).name)}, if he sits</div>` : ''}
                         </div>
                     </div>
                     <div class="mls-row-actions">
