@@ -150,13 +150,18 @@ test.describe('Draft Strategist: the Board\'s pick order (F65)', () => {
 
         await page.reload();
         await showTab(page, 'setup');
+        await expect(page.locator('#leagueRounds'), 'not the roster size').toHaveValue('3');
         await expect(linear).toBeChecked();
         await expect(reversal).toBeDisabled();
         await linear.uncheck();
         await expect(reversal).toBeEnabled();
         await save();
         await showTab(page, 'board');
-        expect((await rows(page))[1]).toEqual(['2.02', '2.01']);
+        expect(await rows(page)).toEqual([['1.01', '1.02'], ['2.02', '2.01'], ['3.01', '3.02']]);
+        // Changing the roster still fills the rounds in.
+        await showTab(page, 'setup');
+        await page.fill('#limitBENCH', '9');
+        await expect(page.locator('#leagueRounds')).toHaveValue('19');
         await expectClean(page, state);
     });
 

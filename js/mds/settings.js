@@ -44,7 +44,6 @@ import { isLinearDraft } from '../shared/draftOrder.js';
         setVal('limitK', limits.K !== undefined ? limits.K : 1);
         setVal('limitDEF', limits.DEF !== undefined ? limits.DEF : 1);
         setVal('limitBENCH', limits.BENCH);
-        updateTotalRounds();
     }
 
     export function updateTotalRounds() {
