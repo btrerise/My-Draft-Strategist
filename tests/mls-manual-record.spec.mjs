@@ -108,7 +108,9 @@ test('the Scoreboard: Won / Lost / Tied once the week is Final, in the Record an
     await expect(card.locator('.mls-week-head .mls-week-status')).toHaveText('Final');
     const tile = card.locator('.mls-week-manual');
     await expect(tile).toContainText('Hand League');
-    await expect(tile).toContainText('how did week 2 go?');
+    await expect(tile).toContainText('How did week 2 go?');
+    // Not cut off in the tile's narrow column on a computer.
+    expect(await tile.locator('.mls-week-tile-who').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(tile.locator('[aria-pressed="true"]')).toHaveCount(0);
     await expect(card.locator('.mls-week-head')).toContainText('Record 2–0');
     await expect(card).not.toContainText('enter its result here');
@@ -279,6 +281,58 @@ test('only manual leagues: entering one result leaves the next league where it w
     await tiles.nth(1).getByRole('button', { name: 'Lost' }).click();
     await expect(card(page).locator('.mls-week-head')).toContainText('Record 1–1');
     await expectClean(page, state);
+});
+
+test("only manual leagues: the Dashboard's week line says what's left to enter and opens the Scoreboard", async ({ page }) => {
+    let final = false;
+    const state = await openApp(page, '/lineup/');
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard(final) }));
+    const line = page.locator('#weekSummaryLine');
+    await expect(line).toBeHidden(); // no league at all
+    await makeManual(page);
+    await reloadAt(page, SUNDAY);
+    await expect(line).toContainText("Week 2 Recapenter results once it's Final");
+    final = true;
+    await reloadAt(page, MONDAY_NIGHT);
+    await expect(line).toContainText('Record 0–0 · 1 to enter');
+    await expect(line.locator('.mls-week-status')).toHaveText('Final');
+    await line.click();
+    await card(page).locator('.mls-week-manual').getByRole('button', { name: 'Won' }).click();
+    await showTab(page, 'setup');
+    await expect(line).toContainText('Record 1–0');
+    await expect(line).not.toContainText('to enter');
+    await expectClean(page, state);
+});
+
+const nflState = (page, over) => page.route(/sleeper\.app\/v1\/state\/nfl$/, route =>
+    route.fulfill({ json: { week: 2, display_week: 2, season: '2026', league_season: '2026', season_type: 'regular', ...over } }));
+
+for (const [name, over] of [['off-season', { week: 0, display_week: 0, season_type: 'off' }], ['preseason', { week: 3, display_week: 3, season_type: 'pre' }]]) {
+    test(`only manual leagues in the ${name}: no week to enter, and where any week's results are`, async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await makeManual(page);
+        await nflState(page, over);
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('#weekSummaryLine')).toBeHidden();
+        await showTab(page, 'scoreboard');
+        await expect(card(page)).toContainText("The regular season isn't on.");
+        await expect(card(page).locator('.mls-week-step, .mls-week-manual')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+}
+
+test("only manual leagues, on a Tuesday the scores don't load: last week is over anyway, since Sleeper is on the next", async ({ page }) => {
+    await openApp(page, '/lineup/');
+    await makeManual(page);
+    await nflState(page, { week: 3, display_week: 2 });
+    await routeScoreboard(page, route => route.abort());
+    await reloadAt(page, '2026-09-22T17:00:00Z');
+    await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 Recap');
+    await showTab(page, 'scoreboard');
+    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Recap');
+    await card(page).locator('.mls-week-manual').getByRole('button', { name: 'Won' }).click();
+    await expect(card(page).locator('.mls-week-head')).toContainText('Record 1–0');
 });
 
 test("only manual leagues, and the games don't load: it says so, and Refresh recovers", async ({ page }) => {

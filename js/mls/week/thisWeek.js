@@ -507,10 +507,10 @@ export function refreshThisWeek({ force = false } = {}) {
     if (seasonView.active() && onScoreboard()) return seasonView.refresh(force);
     const leagues = (State.leagues || []).filter(isSleeperLeague);
     const { week, season, other: isOther, past } = weekCtx();
-    // Only manual leagues (F37): the Scoreboard needs to know when the week is Final, for the results you enter; nothing
-    // else here has anything to show.
+    // Only manual leagues (F37): the Scoreboard and the Dashboard's line need to know when the week is Final, for the
+    // results you enter; nothing else here has anything to show.
     const manualOnly = !leagues.length;
-    if ((manualOnly && !((State.leagues || []).length && onScoreboard())) || week == null) { renderThisWeek(); return Promise.resolve(); }
+    if ((manualOnly && !((State.leagues || []).length && (onScoreboard() || onDashboard()))) || week == null || (manualOnly && outOfSeason())) { renderThisWeek(); return Promise.resolve(); }
     // Opening the Scoreboard while a load is under way draws it from what's loaded (it isn't drawn while hidden, F22).
     if (view.loading) { if (onScoreboard()) renderThisWeek(); return view.loading; }
     // Loaded in the last 2 minutes, and every league has the week's matchups (or failed then): just redraw. A league
@@ -790,6 +790,7 @@ async function addWinChances() {
 // exactly what they did before. Not Best Ball (the Simulator can't play its bench; S21) and not a past week.
 // Only while the Scoreboard is open (where the board is): the Dashboard and the Lineup tab load the same matchups, and
 // shouldn't start Simulator runs (and their score-history requests) for a board nobody is looking at.
+const onDashboard = () => !!document.getElementById('setupTab')?.classList.contains('active');
 const onScoreboard = () => !!document.getElementById('scoreboardTab')?.classList.contains('active');
 async function addBoardChances() {
     const ctx = weekCtx();
@@ -1005,6 +1006,9 @@ function oldEmptyHTML(ctx) {
     return `<p class="text-helper mls-week-empty">${pastSeason(ctx.season).leagues.length ? `No matchups in week ${ctx.week}.` : `You weren't in any of these leagues in ${ctx.season}.`}</p>`;
 }
 
+// Outside the regular season Sleeper's week is 0 or counts preseason or playoff weeks, so with manual leagues alone (F37)
+// there's no week to enter a result for.
+const outOfSeason = () => !(State.currentNflWeek >= 1) || (!!State.currentSeasonType && State.currentSeasonType !== 'regular');
 function weekStarted(rows, ctx) {
     if (Object.keys(ctx.times).some(team => kickedOff(ctx, team))) return true;
     return rows.some(r => (r.res.kind === 'h2h' && (r.res.me.points !== 0 || r.res.them.points !== 0)) || (r.res.kind === 'guillotine' && r.res.me.points !== 0));
@@ -1028,6 +1032,7 @@ function buildModel(ctx = weekCtx()) {
     const manualLeagues = (State.leagues || []).filter(l => !isSleeperLeague(l) && (!ctx.old || resultFor(l, ctx.week, seasonKey(ctx.season))));
     const manualOnly = !ctx.old && !sleeperLeagues.length && manualLeagues.length > 0;
     if (!ctx.old && ((!sleeperLeagues.length && !manualOnly) || ctx.week == null)) return { ctx, sleeperLeagues, manualLeagues, manualOnly, rows: [] };
+    if (manualOnly && outOfSeason()) return { ctx, sleeperLeagues, manualLeagues, manualOnly, rows: [], outOfSeason: true };
     const { rows } = buildRows(ctx);
     // A swing by the rule of thumb that the Simulator calls settled (under 0.5% or over 99.5%: it rounds to 0% or 100%)
     // counts as effectively decided (owner, round 5): "0% to win" under "Still in play" contradicted itself. Not while
@@ -1050,8 +1055,10 @@ function buildModel(ctx = weekCtx()) {
     const consolation = rows.filter(r => r.res.kind === 'h2h' && r.res.po && r.res.po.kind === 'consolation');
     const place = rows.filter(r => r.res.kind === 'h2h' && r.res.po && r.res.po.kind === 'place');
     const listed = rows.filter(r => r.res.kind === 'h2h' || r.res.kind === 'guillotine');
-    const started = ctx.past || weekStarted(rows, ctx);
-    const final = ctx.past || (started && weekFinal(ctx));
+    // With manual leagues alone, a recap week is over once Sleeper is on the next one, even if its games didn't load.
+    const over = ctx.past || (manualOnly && ctx.week < State.currentNflWeek);
+    const started = over || weekStarted(rows, ctx);
+    const final = over || (started && weekFinal(ctx));
     // Manual leagues (improvements S60): once the week is Final, a Won / Lost / Tied tile each; the results you entered
     // count in the record and its splits like a decided matchup.
     const manual = final ? manualLeagues
@@ -1160,11 +1167,11 @@ function tileHTML(r, started, ctx, final) {
 // A manual league's tile (improvements S60): no matchup to show, so Won / Lost / Tied for the week, once it's Final.
 // Tapping the one that's on clears it. Past weeks too; any week can also be fixed in the Setup tab's Results.
 const RESULT_WORDS = { W: 'Won', L: 'Lost', T: 'Tied' };
-function manualTileHTML(r, ctx, manualOnly) {
+function manualTileHTML(r, ctx) {
     const l = r.league, id = escapeHtml(l.leagueId), name = leagueName(l);
     const tone = r.result === 'W' ? 'win' : r.result === 'L' ? 'loss' : r.result === 'T' ? 'tie' : 'pre';
     const rec = l.record ? `${l.record.wins}\u2013${l.record.losses}${l.record.ties ? `\u2013${l.record.ties}` : ''}` : '';
-    const note = r.result ? (rec ? `Season ${rec}` : 'Playoff week') : (manualOnly ? `How did week ${ctx.week} go?` : `Manual league: how did week ${ctx.week} go?`);
+    const note = r.result ? (rec ? `Season ${rec}` : 'Playoff week') : `How did week ${ctx.week} go?`;
     // An earlier season's result (S63) is only to read: the Results grid is this season's.
     if (ctx.old) {
         return `<li class="mls-week-tile mls-week-manual is-${tone}"><div class="mls-week-manual-box">
@@ -1418,6 +1425,11 @@ function renderScoreboard(m) {
         return;
     }
 
+    if (m.outOfSeason) {
+        el.innerHTML = `<div class="mls-week-head"><h3 class="mls-week-title">Scoreboard</h3>${yearHTML()}</div><p class="text-helper">The regular season isn't on. Any week's result can be entered on the Dashboard: tap the record on ${manualLeagues.length === 1 ? "your league's" : "a league's"} card.</p>`;
+        return;
+    }
+
     // Season / Playoffs (S47): their own card body under the same header controls.
     // A redraw keeps focus on the view button it was on (the card's HTML is replaced, buttons and all).
     const modeFocus = (() => { const a = document.activeElement; return a && el.contains(a) && a.classList.contains('mls-segmented-btn') ? a.dataset.mode : null; })();
@@ -1508,7 +1520,7 @@ function renderScoreboard(m) {
         parts.push(`<p class="text-helper mls-week-empty">No matchups in week ${ctx.week} in your Sleeper leagues.</p>`);
     }
     if (ctx.old && !isLoading(ctx) && !rows.length && !entered.length) parts.push(oldEmptyHTML(ctx));
-    const manualTiles = (m.manual || []).map(r => manualTileHTML(r, ctx, manualOnly)).join('');
+    const manualTiles = (m.manual || []).map(r => manualTileHTML(r, ctx)).join('');
     // A playoff week (S62): the consolation and place games in a group of their own under the rest.
     const cons = new Set(m.consolation || []), places = new Set(m.place || []);
     const main = listed.filter(r => !cons.has(r) && !places.has(r)), below = listed.filter(r => cons.has(r)), placeRows = listed.filter(r => places.has(r));
@@ -2779,7 +2791,7 @@ export function showAllRoot(list) {
 function renderSummaryLine(m) {
     const el = document.getElementById('weekSummaryLine');
     if (!el) return;
-    if (!m.sleeperLeagues.length || m.ctx.week == null) { el.hidden = true; el.innerHTML = ''; return; }
+    if ((!m.sleeperLeagues.length && !m.manualOnly) || m.ctx.week == null || m.outOfSeason) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
     // While the Final Window is open (S36 round 4), the line says so, so it's found from the Dashboard on Monday night.
     const fm = finalModel(m);
@@ -2792,10 +2804,12 @@ function renderSummaryLine(m) {
     // then opens the Scoreboard on the Playoffs view.
     const recapWeek = State.recapNflWeek ?? State.currentNflWeek;
     const picture = seasonView.available() && (recapWeek === SEASON_FROM - 1 || (recapWeek === SEASON_FROM && m.ctx.week === SEASON_FROM && !m.started));
+    // With manual leagues alone (F37), while games are on: when there's something to do.
+    const summary = summaryText(m) || (m.manualOnly && m.started && Object.keys(m.ctx.games).length ? 'enter results once it\'s Final' : '');
     el.dataset.action = picture ? 'openPlayoffPicture' : 'showTab';
-    el.innerHTML = `${SCOREBOARD_ICON}<span class="mls-week-summary-title">${titleText(m)}</span><span class="mls-week-summary">${summaryText(m)}${fwText}</span>`
-        + `${m.started && m.listed.length ? weekStatusMarkup(m.final) : ''}${picture ? playoffChipMarkup('title', 'Playoff picture') : ''}<span class="mls-week-summary-go">Scoreboard ${ARROW_ICON}</span>`;
-    el.setAttribute('aria-label', `${titleText(m)}: ${summaryText(m)}${fwText}. ${picture ? 'Open your playoff picture on the Scoreboard' : 'Open the Scoreboard'}`);
+    el.innerHTML = `${SCOREBOARD_ICON}<span class="mls-week-summary-title">${titleText(m)}</span><span class="mls-week-summary">${summary}${fwText}</span>`
+        + `${m.started && (m.listed.length || (m.manualOnly && m.final)) ? weekStatusMarkup(m.final) : ''}${picture ? playoffChipMarkup('title', 'Playoff picture') : ''}<span class="mls-week-summary-go">Scoreboard ${ARROW_ICON}</span>`;
+    el.setAttribute('aria-label', `${titleText(m)}${summary || fwText ? `: ${summary}${fwText}` : ''}. ${picture ? 'Open your playoff picture on the Scoreboard' : 'Open the Scoreboard'}`);
 }
 
 // A league where your lineup doesn't count this week (S64 fix 1, owner's pick): the Lineup tab drops what asks you to
