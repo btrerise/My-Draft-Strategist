@@ -285,7 +285,9 @@ test.describe('Draft Strategist network features', () => {
         const state = await openApp(page, '/');
         await pasteRankings(page);
         await page.route(/api\.sleeper\.app\/v1\/state\/nfl$/, (route) => route.fulfill({ json: { week: 16, season: '2026', league_season: '2026', league_create_season: '2027' } }));
-        await page.route(new RegExp(`api\\.sleeper\\.app/v1/draft/${DRAFT_ID}$`), (route) => route.fulfill({ json: { draft_id: DRAFT_ID, season: '2026' } }));
+        await page.route(new RegExp(`api\\.sleeper\\.app/v1/draft/${DRAFT_ID}$`), (route) => (draftGone
+            ? route.fulfill({ status: 404, json: null }) : route.fulfill({ json: { draft_id: DRAFT_ID, season: '2026' } })));
+        let draftGone = false;
         // 120 players with an ADP is a season Sleeper has started on; 999 is a player nobody drafts.
         const rows = (bijan, n) => [{ player_id: '9509', stats: { adp_ppr: bijan } },
             ...Array.from({ length: 120 }, (_, i) => ({ player_id: `x${i}`, stats: { adp_ppr: i < n ? i + 10 : 999 } }))];
@@ -310,6 +312,13 @@ test.describe('Draft Strategist network features', () => {
         answers[2027] = rows(999, 0);
         expect(await fetched(), '2027 has no ADP yet').toEqual(['2027,2026', '1.5', 'Sleeper 2026 ADP']);
 
+        answers[2027] = rows(2.6, 30);
+        answers[2026] = rows(1.6, 5);
+        expect(await fetched(), 'both thin: the fuller one').toEqual(['2027,2026', '2.6', 'Sleeper 2027 ADP']);
+        answers[2027] = rows(999, 0);
+        answers[2026] = rows(1.5, 120);
+        await fetched();
+
         answers[2026] = rows(999, 0);
         await page.click('#fetchMarketValueBtn');
         await expect(toast(page, 'Failed to fetch live Market Value.')).toContainText("Sleeper has no 2027 ADP for this format yet. Your market values haven't changed.");
@@ -329,6 +338,13 @@ test.describe('Draft Strategist network features', () => {
         await page.reload();
         await page.selectOption('#adpFormatSelect', 'sleeper|adp_ppr');
         expect(await fetched()).toEqual(['2026', '1.7', 'Sleeper 2026 ADP']);
+
+        // A draft Sleeper no longer has: the usual season, and the toast says so.
+        draftGone = true;
+        answers[2027] = rows(2.7, 120);
+        expect(await fetched()).toEqual(['2027', '2.7', 'Sleeper 2027 ADP']);
+        await expect(toast(page, "Sleeper didn't say which season this draft is for, so this is its 2027 ADP.")).toBeVisible();
+        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('404')));
         await expectClean(page, state);
     });
 

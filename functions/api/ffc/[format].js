@@ -50,10 +50,10 @@ function json(body, status = 200, extraHeaders = {}) {
 async function fetchLive(format, year) {
     const url = `https://fantasyfootballcalculator.com/api/v1/adp/${format}?teams=12&year=${year}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(FFC_TIMEOUT_MS), headers: { accept: 'application/json' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    // A year FFC hasn't opened yet (from January 1): no list so far, not a failure.
+    const data = await res.json().catch(() => null);
+    // A year FFC hasn't opened yet (from January 1; it answers with a 400): no list so far, not a failure.
     if (data && Array.isArray(data.errors) && data.errors.includes('Invalid year')) return { meta: {}, players: [] };
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     if (!data || data.status !== 'Success' || !Array.isArray(data.players)) throw new Error('unexpected response');
     return { meta: data.meta || {}, players: data.players };
 }

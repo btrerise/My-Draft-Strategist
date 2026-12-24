@@ -3777,6 +3777,10 @@ season is asked for on each fetch, not saved with the draft, so drafts synced be
 list; rookie never does. Lists saved before this (`ffc:<format>`) are still read, their year taken from `savedAt`. From January 1
 FFC answers "Invalid year" until it opens the season: that now counts as an empty list, not as FFC being down.
 
+**From `/code-review`** (all fixed): FFC's "Invalid year" comes with a 400, which counted as FFC being down; with two thin seasons
+the older one won; a failed request for the season being played threw away a thin list for the new one. If Sleeper can't say which season a synced draft is
+for (deleted there, or a failed request), the usual season is used and the toast says so.
+
 **Other hard-coded years** (grep of `js/` and `functions/`), none changed: `getWeeklyProjections`'s default `'2026'`
 (`js/shared/api/sleeperStats.js`; only `js/mls/sim/playoffOdds.js` can reach it, when Sleeper hasn't
 said which season it is; worth a fix before next season); `byes.js`'s table (its script runs each May; Draft Strategist

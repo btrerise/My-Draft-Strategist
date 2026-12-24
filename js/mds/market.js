@@ -128,8 +128,9 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
     // For an empty list, thrown before anything changes.
     const VALUES_KEPT = "Your market values haven't changed.";
 
-    // Sleeper's ADP for the season you're drafting (adpSeason.js): { season, map }. The season is asked for here, not kept
-    // with the draft, so drafts synced before F38 have one too; if Sleeper can't say, the next best answer is used.
+    // Sleeper's ADP for the season you're drafting (adpSeason.js): { season, map, note }. The season is asked for here, not
+    // kept with the draft, so drafts synced before F38 have one too. note: for the toast, when Sleeper couldn't say which
+    // season a synced draft is for (deleted there, or a failed request) and this is the next best one.
     async function fetchSleeperAdp(profileKey) {
         const draft = getActiveDraft();
         const synced = draft && /^\d+$/.test(String(draft.draftId)); // a manual draft's id starts with "manual_"
@@ -138,15 +139,22 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             getNflState().catch(() => null),
         ]);
         const seasons = adpSeasons(dInfo && dInfo.season, nflState);
-        let last = null;
+        let best = null, most = 0; // the fullest list, or the first with enough players
         for (const season of seasons) {
-            const map = sleeperAdpMap(await getSleeperSeasonAdp(season, profileKey), profileKey);
+            let map;
+            try {
+                map = sleeperAdpMap(await getSleeperSeasonAdp(season, profileKey), profileKey);
+            } catch (e) {
+                if (!best) throw e; // the season you want failed: an error, not another season's ADP in its place
+                break;
+            }
             const count = Object.keys(map).length;
-            if (count >= ADP_MIN_PLAYERS) return { season, map };
-            if (count > 0) last = { season, map };
+            if (count > most) { best = { season, map }; most = count; }
+            if (count >= ADP_MIN_PLAYERS) break;
         }
-        if (!last) throw new Error(`Sleeper has no ${seasons[0]} ADP for this format yet. ${VALUES_KEPT}`);
-        return last;
+        if (!best) throw new Error(`Sleeper has no ${seasons[0]} ADP for this format yet. ${VALUES_KEPT}`);
+        const note = synced && !(dInfo && dInfo.season) ? `Sleeper didn't say which season this draft is for, so this is its ${best.season} ADP.` : '';
+        return { ...best, note };
     }
 
     export const fetchMarketValue = async function(btn) {
@@ -172,7 +180,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
     try {
         let adpMap = {}; // Key: SleeperID, 'name_' + normalized name, or 'def_' + team; Value: ADP
-        let ffcNote = '';
+        let note = ''; // added to the success toast
         let listDate = '';
         let sourceLabel = source.toUpperCase(); // the ADP line's: "FFC", or "Sleeper 2027 ADP"
 
@@ -188,15 +196,16 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
                 if (String(item.position).toUpperCase() === 'DEF' && item.team) adpMap['def_' + String(item.team).toUpperCase()] = item.adp;
                 else adpMap['name_' + normalizeName(item.name)] = item.adp;
             });
-            ffcNote = describeFfcList(res, label);
+            note = describeFfcList(res, label);
             if (res.source === 'saved') listDate = ` (list from ${formatFfcDate(res.savedAt)})`;
-            if (res.short) ffcNote += ' Players missing from it show no ADP.';
+            if (res.short) note += ' Players missing from it show no ADP.';
         } 
         
         // --- 2. SLEEPER ---
         else if (source === 'sleeper') {
             const res = await fetchSleeperAdp(profileKey);
             adpMap = res.map;
+            note = res.note;
             sourceLabel = `Sleeper ${res.season} ADP`;
         } 
 
@@ -229,7 +238,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         showStatusFeedback(document.getElementById('adpSuccessMsg'), null, 3000);
 
         flashButton(btn, "Complete!", false, originalText);
-        if (ffcNote) showToast(`Market Value (ADP) updated.\n\n${ffcNote}`, { duration: 9000 });
+        if (note) showToast(`Market Value (ADP) updated.\n\n${note}`, { duration: 9000 });
         else showToast("Market Value (ADP) updated");
         
     } catch(err) {

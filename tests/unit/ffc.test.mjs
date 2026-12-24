@@ -179,8 +179,8 @@ describe('functions/api/ffc/[format].js', () => {
 // Improvements F38: lists are saved by year, with the clock set to the January after the 2026 season.
 describe('functions/api/ffc/[format].js in a new year', () => {
     const url2027 = (format) => `https://fantasyfootballcalculator.com/api/v1/adp/${format}?teams=12&year=2027`;
-    // What FFC answers for a season it hasn't opened (checked 2026-12-23).
-    const INVALID_YEAR = { body: { status: 'Error', errors: ['Invalid year'] } };
+    // What FFC answers for a season it hasn't opened (checked 2026-12-23): a 400.
+    const INVALID_YEAR = { status: 400, body: { status: 'Error', errors: ['Invalid year'] } };
     const list = (savedAt, n) => JSON.stringify({ savedAt, meta: {}, players: ffcPlayers(n) });
     beforeEach(() => { mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-05T12:00:00Z') }); });
     afterEach(() => mock.timers.reset());
