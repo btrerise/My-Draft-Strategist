@@ -23,7 +23,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps webkit
       - name: With the fix
-        run: npx playwright test -c webkit.config.mjs mls-reload-place league-switch.spec --repeat-each=3 --retries=0 --reporter=line
+        run: npx playwright test -c webkit.config.mjs mls-reload-place --repeat-each=10 --retries=0 --reporter=line
       - name: On main's code (the bug should show)
         run: |
           git checkout origin/main -- ../js/mls/nav.js
