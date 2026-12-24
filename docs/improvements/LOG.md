@@ -4379,3 +4379,5 @@ copy its rounds and order unless you changed them in the form.
 **Not changed, noted.** Auction drafts are still drawn as a snake by pick number, which means little there.
 
 **Tests.** `tests/unit/draftOrder.test.mjs`, `tests/mds-board-order.spec.mjs`.
+Screenshots re-taken on CI (5): `desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1` and `part2` (two legend lines, a settings bullet and a
+sentence push the rest down), `mds-forms-setup` at both sizes (the new switch). The other 54 match main.
