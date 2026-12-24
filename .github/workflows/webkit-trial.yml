@@ -1,0 +1,30 @@
+name: WebKit trial (temporary)
+on:
+  push:
+    branches: [claude/project-thread-58c48y]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: With the fix
+        run: npx playwright test -c webkit.config.mjs mls-reload-place league-switch.spec --repeat-each=3 --retries=0 --reporter=line
+      - name: On main's code (the bug should show)
+        run: |
+          git checkout origin/main -- ../js/mls/nav.js
+          if npx playwright test -c webkit.config.mjs mls-reload-place --retries=0 --reporter=line; then echo "main passed"; exit 1; fi
