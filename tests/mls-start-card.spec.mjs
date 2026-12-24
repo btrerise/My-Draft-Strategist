@@ -107,24 +107,38 @@ test('Enter in the username field finds the leagues', async ({ page }) => {
     await expect(ready(page)).toContainText('3 leagues added');
 });
 
-test('no username, a wrong one, or no leagues: says so and leaves the card to try again', async ({ page }) => {
+test('no username, a wrong one, or no leagues: says so under the field, to try again', async ({ page }) => {
     await openEmpty(page, { leagues: [] });
-    const toast = (text) => page.locator('.toast-message').filter({ hasText: text });
+    const input = page.locator('#startUsername');
+    const error = page.locator('#startUserError');
+    const says = async (text) => {
+        await expect(error).toContainText(text);
+        await expect(input).toBeFocused();
+        await expect(input).toHaveAttribute('aria-invalid', 'true');
+        const [i, e] = [await input.boundingBox(), await error.boundingBox()];
+        expect(e.y - (i.y + i.height)).toBeLessThan(12); // right under it
+        await expect(page.locator('.toast-message')).toHaveCount(0);
+        await expect(load(page)).toBeVisible();
+    };
+    await expect(error).toBeHidden();
     await button(page, 'Find my leagues').click();
-    await expect(toast('Type your Sleeper username first.')).toBeVisible();
-    await expect(page.locator('#startUsername')).toBeFocused();
+    await says('Type your Sleeper username first.');
 
-    await page.locator('#startUsername').fill('mds_test');
+    await input.fill('mds_test');
     await button(page, 'Find my leagues').click();
-    await expect(toast('leagues found for that username')).toBeVisible();
-    await expect(load(page)).toBeVisible();
+    await says('leagues found for that username');
 
     await page.route(/\/v1\/user\/nobody$/, (r) => r.fulfill({ json: null }));
-    await page.locator('#startUsername').fill('nobody');
+    await input.fill('nobody');
     await button(page, 'Find my leagues').click();
-    await expect(toast('No Sleeper user named "nobody"')).toBeVisible();
-    await expect(load(page)).toBeVisible();
+    await says('No Sleeper user named "nobody"');
     for (const sel of FULL) await expect(page.locator(sel)).toBeHidden();
+
+    // The next try clears it.
+    await page.route(/\/v1\/user\/\d+\/leagues\/nfl\/\d+$/, (r) => r.fulfill({ json: THREE }));
+    await find(page);
+    await expect(error).toBeHidden();
+    await expect(input).not.toHaveAttribute('aria-invalid');
 });
 
 test('a league that fails is named, and the rest go on to rankings', async ({ page }) => {

@@ -20,7 +20,8 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
     // own docs ask callers not to hit the players endpoint more than once a day.
     // quiet: from the start card (improvements U2a), which says how many were added (a miss is still named) and goes on to
     // a lineup: the first league's, not the last one synced.
-    export const importAllSleeperLeagues = async function(btn, { quiet = false } = {}) {
+    // onError: shows why nothing was imported somewhere other than a message at the bottom (the card, under its field).
+    export const importAllSleeperLeagues = async function(btn, { quiet = false, onError = (text) => showToast(text, { isError: true }) } = {}) {
         const username = document.getElementById('sleeperUsername')?.value.trim() || "";
         if (!username) {
             showToast("Please enter your Sleeper Username first.", { isError: true });
@@ -47,7 +48,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             const leagues = await getSleeperUserLeagues(userId, season);
 
             if (!leagues || leagues.length === 0) {
-                showToast(`No ${season} NFL leagues found for that username.`, { isError: true });
+                onError(`No ${season} NFL leagues found for that username.`);
                 return;
             }
 
@@ -109,7 +110,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
 
         } catch (err) {
             console.error(err);
-            showToast(`Could not import leagues:\n${err.message}`, { isError: true });
+            onError(`Could not import leagues:\n${err.message}`);
         } finally {
             endFetchAhead();
             endProgress(progressBar);

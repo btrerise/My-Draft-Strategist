@@ -3869,6 +3869,9 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 /* The button and, while it works, its progress bar under it (.m3-progress-under: nothing below moves). */
 .start-action > .btn { width: 100%; margin: 0; }
 .start-text a { color: var(--primary-green); }
+.start-row .form-input { width: 100%; margin: 0; }
+.start-row .form-input[aria-invalid="true"] { border-color: var(--error-color); }
+.start-error { margin: 0.35rem 0 0.15rem; color: var(--error-text); font-size: 0.88rem; line-height: 1.4; overflow-wrap: anywhere; }
 /* An empty tab's way to the first step (Scoreboard, Scout). */
 .mls-start-empty { padding: 0.75rem 0 0.25rem; text-align: left; }
 .mls-start-empty .btn { width: 100%; margin: 0.9rem 0 0; }

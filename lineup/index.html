@@ -337,7 +337,10 @@
                     <h3 class="start-label">Add your Sleeper leagues</h3>
                     <p class="start-text">Just your username. No password, and nothing changes in Sleeper.</p>
                     <form class="start-row" data-action="startFindLeagues">
-                        <input type="text" id="startUsername" class="form-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Sleeper username" aria-label="Sleeper username">
+                        <div>
+                            <input type="text" id="startUsername" class="form-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Sleeper username" aria-label="Sleeper username" aria-describedby="startUserError">
+                            <p id="startUserError" class="start-error" role="alert" hidden></p>
+                        </div>
                         <div class="start-action"><button type="submit" id="startFindBtn" class="btn btn-primary" data-umami-event="Tool" data-umami-event-tool="import-all" data-umami-event-where="start">Find my leagues</button></div>
                     </form>
                     <button type="button" class="btn-link-inline start-link" data-action="startByHand">Not on Sleeper?</button>

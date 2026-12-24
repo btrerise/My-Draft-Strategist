@@ -101,20 +101,35 @@ export function startByHand(byHand) {
     byId(byHand ? 'startLeagueName' : 'startUsername').focus();
 }
 
+// Under the username field, until the next try; '' clears it. The field gets the focus, unless they've moved on.
+function showUserError(text) {
+    const el = byId('startUserError');
+    const input = byId('startUsername');
+    el.textContent = text;
+    el.hidden = !text;
+    input.removeAttribute('aria-invalid');
+    if (!text) return;
+    input.setAttribute('aria-invalid', 'true');
+    if (byId('setupTab').classList.contains('active')) input.focus();
+}
+
 // Import All My Leagues, by the card's username.
 export async function startFindLeagues() {
     if (finding) return;
     const input = byId('startUsername');
-    if (!input.value.trim()) { input.focus(); showToast('Type your Sleeper username first.', { isError: true }); return; }
+    showUserError('');
+    if (!input.value.trim()) { showUserError('Type your Sleeper username first.'); return; }
     byId('sleeperUsername').value = input.value.trim();
+    let error = '';
     finding = true;
     input.readOnly = true;
     try {
-        await importAllSleeperLeagues(byId('startFindBtn'), { quiet: true }); // the card says how many
+        await importAllSleeperLeagues(byId('startFindBtn'), { quiet: true, onError: (text) => { error = text; } }); // the card says how many
     } finally {
         finding = false;
         input.readOnly = false;
         updatePulsePrompts();
+        if (error) showUserError(error);
     }
 }
 

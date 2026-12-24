@@ -4028,9 +4028,11 @@ From U2's option C ([`onboarding.md`](onboarding.md)), after U2b. A new visitor'
 
 **Benton's choices (2026-12-23), from mock-ups.** All four as suggested: built as drawn; market values matched to each league's
 format; Not on Sleeper? swaps the field for a league name; the buttons on the empty Scoreboard and Scout. One wording change since:
-the by-hand text no longer says the Roster tab, because players are added on the Dashboard. After the user pass (2026-12-24) he took two fixes: Open my lineup opens the first
+the by-hand text no longer says the Roster tab, because players are added on the Dashboard. After the user pass (2026-12-24) he took three fixes: a wrong username is
+explained under the field instead of in a message at the bottom (`onError` in `importAll.js`); Open my lineup opens the first
 league, not the last one added; and once leagues are added from the card, "New here? Read the User Guide" stays hidden (it's saved as
-dismissed, so Draft Strategist's banner takes its place from the next visit, as it does for anyone who dismissed it).
+dismissed, so Draft Strategist's banner takes its place from the next visit, as it does for anyone who dismissed it). Not taken: a link to add
+just one league. After a first league the full form has it.
 
 **Tests.** `tests/mls-start-card.spec.mjs`, `tests/unit/marketFormats.test.mjs`. `openMdsForms` is now `openForms`, for both apps.
 
