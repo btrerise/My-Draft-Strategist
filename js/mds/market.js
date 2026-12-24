@@ -5,11 +5,12 @@
 // button handlers from quickStartLeagueLogs / fetchLeagueLogsADP to quickStartFfc /
 // fetchMarketValue, once no inline handler called them by name.
 import { savePlayerPool } from './storage.js';
-import { State } from './state.js';
+import { State, getActiveDraft } from './state.js';
+import { ADP_MIN_PLAYERS, adpSeasons, sleeperAdpMap } from './adpSeason.js';
 import { updateMetaDisplay } from './settings.js';
 import { renderBoard } from './tracker.js';
 import { processData } from './import.js';
-import { getSleeperPlayerMap, getSleeperSeasonAdp } from '../shared/api/sleeper.js';
+import { getNflState, getSleeperDraft, getSleeperPlayerMap, getSleeperSeasonAdp } from '../shared/api/sleeper.js';
 import { FFC_FORMAT_LABELS, fetchFfcAdp, formatFfcDate } from '../shared/api/ffc.js';
 import { normalizeName, isNameMatch } from '../shared/names.js';
 import { KEYS } from '../shared/storage/keys.js';
@@ -37,6 +38,9 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         return '';
     }
 
+    // An empty list: a format nobody mock-drafts right now, or a new year's rookies before the summer (improvements F38).
+    const emptyFfcMessage = (label) => `Fantasy Football Calculator's ${label} list is empty right now because few mock drafts happen this time of year.`;
+
     // FFC names team defenses "Seattle Defense" / "LA Rams Defense"; Sleeper keys each defense
     // by team code with the full team name ("Seattle Seahawks"), which is what processData
     // matches against. Kickers are "PK", which processData already reads as K. Defensive
@@ -59,23 +63,17 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             });
     }
 
-    function selectedFfcFormat() {
-        const formatSelect = document.getElementById('adpFormatSelect');
-        if (!formatSelect) return null;
-        const [source, format] = formatSelect.value.split('|');
-        if (source !== 'ffc' || !FFC_FORMAT_LABELS[format]) return null;
-        return { format, formatText: formatSelect.options[formatSelect.selectedIndex].text };
-    }
-
-    export const quickStartFfc = async function(btn) {
-        const formatSelect = document.getElementById('adpFormatSelect');
-        if (!formatSelect) return;
-        const selected = selectedFfcFormat();
-        if (!selected) {
-            showToast("Quick-Start builds its player pool from Fantasy Football Calculator. Please select a Fantasy Football Calculator format from the dropdown in Step 3.", { isError: true });
-            return;
-        }
-        const { format, formatText } = selected;
+    // Quick-Start is in two places (improvements U2b), each with its format picker beside it: Load Rankings (#quickFormat)
+    // and a new visitor's start card (#startFormat). Both pickers and Live Market Value's then show the format it loaded.
+    let quickStarting = false; // a second tap while it loads does nothing
+    export const quickStartFfc = async function(btn, formatSelectId = 'quickFormat') {
+        const formatSelect = document.getElementById(formatSelectId);
+        if (!formatSelect || quickStarting) return;
+        quickStarting = true;
+        formatSelect.disabled = true; // the start card names the format that loaded
+        const value = formatSelect.value;
+        const format = value.split('|')[1];
+        const formatText = formatSelect.options[formatSelect.selectedIndex].text;
         const label = FFC_FORMAT_LABELS[format];
 
         const originalText = btn.innerHTML;
@@ -83,7 +81,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
         try {
             const res = await fetchFfcAdp(format, { errorPrefix: 'Fantasy Football Calculator Error' });
-            if (res.players.length === 0) throw new Error(`Fantasy Football Calculator's ${label} list is empty right now because few mock drafts happen this time of year. Upload your own rankings instead.`);
+            if (res.players.length === 0) throw new Error(`${emptyFfcMessage(label)} Upload your own rankings instead.`);
 
             let sleeperMap = {};
             try {
@@ -102,9 +100,12 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
                 successLabel: "Quick-Start Loaded!",
                 successToast: res.short
                     ? { text: `Quick-Start loaded only {count} players. ${note} Upload your own rankings for a full player pool.`, opts: { isError: true, duration: 12000 } }
-                    : { text: `Quick-Start loaded {count} players from Fantasy Football Calculator (${label} ADP).${note ? '\n\n' + note : ''}`, opts: note ? { duration: 9000 } : undefined }
+                    : { text: `Quick-Start loaded {count} players from Fantasy Football Calculator (${label} ADP).${note ? '\n\n' + note : ''}`, opts: note ? { duration: 9000 } : undefined,
+                        // The start card says how many loaded, and from where. An error left from an earlier try is replaced.
+                        quiet: () => !note && !document.querySelector('.mds-toast.show.toast-error') && btn.id === 'startQuickBtn' && document.documentElement.classList.contains('mds-ready') }
             });
             if (!loaded) return;
+            for (const id of ['quickFormat', 'startFormat', 'adpFormatSelect']) document.getElementById(id).value = value;
             State.players.forEach(p => { if (p.adp !== '-') p.adpFrom = 'ffc'; }); // his card says whose ADP it is (playerCard.js)
             savePlayerPool();
 
@@ -118,8 +119,43 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             console.error(err);
             flashButton(btn, "Fetch Error", true, originalText);
             showToast(`Failed to load Quick-Start.\n\n${err.message}`, { isError: true });
+        } finally {
+            quickStarting = false;
+            formatSelect.disabled = false;
         }
     };
+
+    // For an empty list, thrown before anything changes.
+    const VALUES_KEPT = "Your market values haven't changed.";
+
+    // Sleeper's ADP for the season you're drafting (adpSeason.js): { season, map, note }. The season is asked for here, not
+    // kept with the draft, so drafts synced before F38 have one too. note: for the toast, when Sleeper couldn't say which
+    // season a synced draft is for (deleted there, or a failed request) and this is the next best one.
+    async function fetchSleeperAdp(profileKey) {
+        const draft = getActiveDraft();
+        const synced = draft && /^\d+$/.test(String(draft.draftId)); // a manual draft's id starts with "manual_"
+        const [dInfo, nflState] = await Promise.all([
+            synced ? getSleeperDraft(draft.draftId).catch(() => null) : null,
+            getNflState().catch(() => null),
+        ]);
+        const seasons = adpSeasons(dInfo && dInfo.season, nflState);
+        let best = null, most = 0; // the fullest list, or the first with enough players
+        for (const season of seasons) {
+            let map;
+            try {
+                map = sleeperAdpMap(await getSleeperSeasonAdp(season, profileKey), profileKey);
+            } catch (e) {
+                if (!best) throw e; // the season you want failed: an error, not another season's ADP in its place
+                break;
+            }
+            const count = Object.keys(map).length;
+            if (count > most) { best = { season, map }; most = count; }
+            if (count >= ADP_MIN_PLAYERS) break;
+        }
+        if (!best) throw new Error(`Sleeper has no ${seasons[0]} ADP for this format yet. ${VALUES_KEPT}`);
+        const note = synced && !(dInfo && dInfo.season) ? `Sleeper didn't say which season this draft is for, so this is its ${best.season} ADP.` : '';
+        return { ...best, note };
+    }
 
     export const fetchMarketValue = async function(btn) {
     if (State.players.length === 0) {
@@ -144,33 +180,33 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
     try {
         let adpMap = {}; // Key: SleeperID, 'name_' + normalized name, or 'def_' + team; Value: ADP
-        let ffcNote = '';
+        let note = ''; // added to the success toast
         let listDate = '';
+        let sourceLabel = source.toUpperCase(); // the ADP line's: "FFC", or "Sleeper 2027 ADP"
 
         // --- 1. FANTASY FOOTBALL CALCULATOR ---
         // FFC rows carry no Sleeper ID, so they're matched by name (normalizeName, which also
         // drops suffixes like "III"), and team defenses by team code.
         if (source === 'ffc') {
             const res = await fetchFfcAdp(profileKey, { errorPrefix: 'Fantasy Football Calculator Error' });
+            const label = FFC_FORMAT_LABELS[profileKey] || profileKey;
+            if (res.players.length === 0) throw new Error(`${emptyFfcMessage(label)} ${VALUES_KEPT}`);
             res.players.forEach(item => {
                 if (!item || !item.name) return;
                 if (String(item.position).toUpperCase() === 'DEF' && item.team) adpMap['def_' + String(item.team).toUpperCase()] = item.adp;
                 else adpMap['name_' + normalizeName(item.name)] = item.adp;
             });
-            ffcNote = describeFfcList(res, FFC_FORMAT_LABELS[profileKey] || profileKey);
+            note = describeFfcList(res, label);
             if (res.source === 'saved') listDate = ` (list from ${formatFfcDate(res.savedAt)})`;
-            if (res.short) ffcNote += ' Players missing from it show no ADP.';
+            if (res.short) note += ' Players missing from it show no ADP.';
         } 
         
         // --- 2. SLEEPER ---
         else if (source === 'sleeper') {
-            const sleeperData = await getSleeperSeasonAdp(2026, profileKey);
-            sleeperData.forEach(item => {
-                // Check if the specific ADP metric exists in the stats object
-                if (item.player_id && item.stats && item.stats[profileKey]) {
-                    adpMap[item.player_id] = item.stats[profileKey];
-                }
-            });
+            const res = await fetchSleeperAdp(profileKey);
+            adpMap = res.map;
+            note = res.note;
+            sourceLabel = `Sleeper ${res.season} ADP`;
         } 
 
         // --- APPLY TO STATE ---
@@ -195,14 +231,14 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
         let now = new Date();
         let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-        State.adpMeta = { format: `${source.toUpperCase()}: ${formatText}${listDate}`, date: dateString, updatedAt: now.getTime() };
+        State.adpMeta = { format: `${sourceLabel}: ${formatText}${listDate}`, date: dateString, updatedAt: now.getTime() };
         localStorage.setItem(KEYS.mds.adpMeta, JSON.stringify(State.adpMeta));
         setProcessingStatus(processingEl, false);
         updateMetaDisplay();
         showStatusFeedback(document.getElementById('adpSuccessMsg'), null, 3000);
 
         flashButton(btn, "Complete!", false, originalText);
-        if (ffcNote) showToast(`Market Value (ADP) updated.\n\n${ffcNote}`, { duration: 9000 });
+        if (note) showToast(`Market Value (ADP) updated.\n\n${note}`, { duration: 9000 });
         else showToast("Market Value (ADP) updated");
         
     } catch(err) {

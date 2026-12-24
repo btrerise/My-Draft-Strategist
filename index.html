@@ -55,6 +55,19 @@
             document.head.appendChild(early);
         })();
     </script>
+    <!-- With nothing set up (no players saved, no draft but the built-in one), the start card (improvements U2b) is there from
+         the first paint, not the long Dashboard and then the card once the app has loaded. js/mds/setupGuide.js keeps the
+         class right from there. -->
+    <script>
+        try {
+            var isSetUp = Object.keys(localStorage).some(function (k) {
+                if (!/^(mds|ds)_/.test(k)) return false;
+                var v = localStorage.getItem(k);
+                return /players/.test(k) ? v.length > 2 : /"draftId":"(?!draft_default")/.test(v);
+            });
+            if (!isSetUp) document.documentElement.classList.add('mds-starting');
+        } catch (e) { /* storage blocked: the app decides */ }
+    </script>
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/mds.css">
     <meta property="og:title" content="My Draft Strategist - Lineup & Draft Tools">
@@ -273,6 +286,64 @@
         <img src="images/logo.svg" alt="My Draft Strategist" class="hero-logo" fetchpriority="high" width="1200" height="400" data-action="hideImage">
     </div>
 
+    <!-- START CARD (improvements U2b): all a new visitor sees here until something is set up, then, right after its
+         Quick-Start, the way to the Tracker. js/mds/setupGuide.js (updateStartCard) picks the part; the rest of this tab
+         hides meanwhile (css/mds.css, START CARD). -->
+    <section id="startCard" class="settings-card start-card" aria-label="Get started">
+        <div class="start-load">
+            <h2 class="start-title">Your draft-day board</h2>
+            <p class="start-text">See who's left, by your own rankings or the market's, and follow your Sleeper draft pick by pick.</p>
+            <div class="start-step">
+                <span class="start-num" aria-hidden="true">1</span>
+                <div class="start-body">
+                    <h3 class="start-label">Load players</h3>
+                    <p class="start-text">Start from where players go in mock drafts (ADP).</p>
+                    <div class="start-row">
+                        <select id="startFormat" class="form-input" aria-label="Your league's format">
+                            <option value="ffc|ppr">Redraft - 1QB (PPR)</option>
+                            <option value="ffc|half-ppr">Redraft - 1QB (Half-PPR)</option>
+                            <option value="ffc|standard">Redraft - 1QB (Standard)</option>
+                            <option value="ffc|2qb">Redraft - 2QB/Superflex</option>
+                            <option value="ffc|rookie">Dynasty - Rookie Draft</option>
+                        </select>
+                        <button type="button" id="startQuickBtn" class="btn btn-primary" data-action="startQuickStart" data-umami-event="Tool" data-umami-event-tool="quick-start" data-umami-event-where="start">Quick-Start</button>
+                    </div>
+                    <button type="button" class="btn-link-inline start-link" data-action="startUpload">Upload or paste my own rankings</button>
+                </div>
+            </div>
+            <div class="start-step is-later">
+                <span class="start-num" aria-hidden="true">2</span>
+                <div class="start-body">
+                    <h3 class="start-label">Connect your draft</h3>
+                    <p class="start-text">Optional. Follow a Sleeper draft live, or track picks by hand.</p>
+                </div>
+            </div>
+            <div class="start-links">
+                <a href="./lineup/" class="btn-link-inline start-link">In season? Lineup Strategist</a>
+                <button type="button" class="btn-link-inline start-link" data-action="chooseBackupFile">Restore a backup</button>
+                <button type="button" class="btn-link-inline start-link" data-action="showTab" data-tab="guide">Read the Guide</button>
+            </div>
+        </div>
+        <div class="start-ready">
+            <div class="start-step">
+                <span class="start-num" aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                <div class="start-body">
+                    <h2 id="startReadyTitle" class="start-label">Players loaded</h2>
+                    <p id="startReadyFrom" class="start-text"></p>
+                    <div class="start-row"><button type="button" id="startTrackerBtn" aria-describedby="startReadyTitle" class="btn btn-primary" data-action="showTab" data-tab="tracker">Open the Tracker</button></div>
+                </div>
+            </div>
+            <div class="start-step is-later">
+                <span class="start-num" aria-hidden="true">2</span>
+                <div class="start-body">
+                    <h2 class="start-label">Connect your draft</h2>
+                    <p class="start-text">Optional. Follow a Sleeper draft live, or track picks by hand.</p>
+                    <div class="start-row"><button type="button" class="btn btn-secondary" data-action="goToSetupStep" data-step="draft">Add my draft</button></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Cross-App Navigation Banner -->
     <div class="guide-banner" id="mlsBanner" style="display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg, rgba(139, 92, 246, 0.15), rgba(19, 27, 44, 0.9)); border-color: rgba(139, 92, 246, 0.4); padding: 0.75rem 1rem;">
         <a href="./lineup/" class="btn-bare" style="display: flex; align-items: center; gap: 0.75rem; flex-grow: 1; cursor: pointer; color: #a78bfa;">
@@ -339,12 +410,19 @@
         <div id="rankingsProcessingStatus" class="upload-processing status-line" role="status"></div>
         <div id="rankingsSuccessMsg" class="success-feedback status-line" role="status">Rankings loaded successfully!</div>
         
-        <p class="card-desc">Want to skip the spreadsheet? Quick-start using Fantasy Football Calculator's mock-draft ADP (Select your league format below in Step 3).</p>
-        <button id="quickStartBtn" class="btn btn-purple" data-action="quickStartFfc">
-            Quick-Start: Fantasy Football Calculator ADP
-        </button>
+        <p class="card-desc">No rankings of your own? Quick-Start loads Fantasy Football Calculator's mock-draft ADP for your league's format.</p>
+        <div class="quick-start-row">
+            <select id="quickFormat" class="form-input" aria-label="Your league's format">
+                <option value="ffc|ppr">Redraft - 1QB (PPR)</option>
+                <option value="ffc|half-ppr">Redraft - 1QB (Half-PPR)</option>
+                <option value="ffc|standard">Redraft - 1QB (Standard)</option>
+                <option value="ffc|2qb">Redraft - 2QB/Superflex</option>
+                <option value="ffc|rookie">Dynasty - Rookie Draft</option>
+            </select>
+            <button id="quickStartBtn" class="btn btn-purple" data-action="quickStartFfc" data-umami-event="Tool" data-umami-event-tool="quick-start">Quick-Start</button>
+        </div>
         
-        <div class="divider-text">OR UPLOAD CUSTOM</div>
+        <div class="divider-text" id="uploadOwn">OR UPLOAD CUSTOM</div>
         
         <div class="toggle-row" style="margin-bottom: 0.75rem; padding-bottom: 0; border: none; flex-direction: column; align-items: stretch;">
             <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
@@ -571,16 +649,8 @@
             </button>
         </div>
     </div>
-    <!-- APP VERSION (My Draft Strategist): update this when a deploy changes the Draft app -
-         this page, js/mds/, t-score/, or shared css/base.css / js/boot.js / js/shared/ changes that
-         show up here. My Lineup Strategist has its own number in lineup/index.html.
-         WHEN TO BUMP: the second number (vX.Y -> vX.Y+1) on any deploy with something a
-         user would notice - a new feature, a new control or badge, or a visible change in how
-         something behaves. The first number (vX -> vX+1.0) for a major overhaul or redesign.
-         Bug-fix-only or behind-the-scenes deploys leave it alone.
-         Also bump CACHE_NAME in /sw.js on EVERY deploy - that's a separate number (cache
-         busting, not a user-facing version), and it's required even when this one stays put. -->
-    <div class="app-version" data-action="tapVersion">My Draft Strategist v2.7</div>
+    <!-- The release fills itself in from sw.js's CACHE_NAME (js/shared/ui/releaseLabel.js): nothing to edit here. -->
+    <div class="app-version" data-action="tapVersion">My Draft Strategist<span data-release></span></div>
 </div>
    <!-- TRACKER TAB -->
 <div id="trackerTab" class="tab-content">
@@ -911,7 +981,7 @@
             <!-- Step 1 -->
             <div class="guide-step">
                 <h4 class="step-title"><span class="step-num blue-step">1</span> Load Rankings</h4>
-                <p class="step-desc">Upload your custom rankings as a CSV or Excel file, drop the file onto the card, or paste raw CSV text. Your file needs a <strong class="text-main">Name</strong> (or "Player") column. Rows are ranked in the order they appear, and Position, Team, Tier, and Bye columns are picked up if present. Or, use the <strong class="text-main">Quick-Start</strong> option to load Fantasy Football Calculator's mock-draft ADP rankings as your player pool (it uses the format selected in Step 3). Those lists are fullest before the season; after kickoff, Quick-Start uses the last full list it saved and tells you its date.</p>
+                <p class="step-desc">Upload your custom rankings as a CSV or Excel file, drop the file onto the card, or paste raw CSV text. Your file needs a <strong class="text-main">Name</strong> (or "Player") column. Rows are ranked in the order they appear, and Position, Team, Tier, and Bye columns are picked up if present. Or, use the <strong class="text-main">Quick-Start</strong> option to load Fantasy Football Calculator's mock-draft ADP rankings as your player pool in the format you pick beside it. Those lists are fullest before the season; after kickoff, Quick-Start uses the last full list it saved and tells you its date.</p>
                 <ul class="guide-list">
                     <li><strong class="text-main">Aggregate Rankings:</strong> Turn this on before uploading to blend the new file with your currently loaded rankings instead of replacing them. Use the slider to set how much weight each set gets.</li>
                     <li><strong class="text-main">Rookie Badges:</strong> When rankings load, the app matches players against Sleeper's database and automatically assigns Rookie badges (<span class="badge badge-rookie">R</span>) to first-year players.</li>

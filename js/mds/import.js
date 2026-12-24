@@ -142,8 +142,8 @@ function parseExcel(file) {
     // too, as the rows an upload would give, and sets the last four: replace (ignore the
     // aggregate toggle; Quick-Start always replaces the pool, as it did before), skipPreview
     // (refactor 8C: load at once instead of opening the upload preview), successLabel (button
-    // text) and successToast ({ text, opts } in place of "Loaded N players"; N fills in for
-    // {count}). Returns true once the pool is loaded, false otherwise; since 8C a file or a
+    // text) and successToast ({ text, opts, quiet? } in place of "Loaded N players"; N fills in for
+    // {count}; quiet() true: the page already says it). Returns true once the pool is loaded, false otherwise; since 8C a file or a
     // paste returns false when its preview opens, and the pool loads on confirm (applyRankings).
     //
     // Refactor 8B: while it works, a spinner line (#rankingsProcessingStatus, the shared
@@ -400,7 +400,7 @@ function parseExcel(file) {
 
         if (btn) flashButton(btn, source.successLabel || "Loaded Successfully", false, originalBtnText);
         if (source.successToast) {
-            showToast(source.successToast.text.replace('{count}', State.players.length), source.successToast.opts);
+            if (!source.successToast.quiet?.()) showToast(source.successToast.text.replace('{count}', State.players.length), source.successToast.opts);
         } else {
             // Loaded, but an unclosed quote swallowed rows (see findCsvQuoteProblem in
             // js/shared/rankings/diagnostics.js). Shown as an error: the list is missing players the user expects.

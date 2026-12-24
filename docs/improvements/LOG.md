@@ -190,6 +190,9 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q3 | LOG.md | Q3 — Research: commissioner tools
 - S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
+- F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
+- U2b | LOG.md | U2b — Draft Strategist's start card
+- F61 | LOG.md | F61 — The version line shows the real release
 - F62 | LOG.md | F62 — Two unsteady scroll tests
 
 ## F23 — The flash when tapping things on phones
@@ -3897,6 +3900,90 @@ or change with your roster slots; viewing a finished draft ended Live Sync. Not 
 of being made isn't followed (Sync picks it up).
 
 **Tests.** `tests/mds-live-sync.spec.mjs` (the bugs failed on main). No screenshots change. Not tried on a real live draft.
+
+## F38 — Next season's Sleeper ADP, and FFC lists kept by year
+
+**User-visible.** Fetch Market Value with a Sleeper format asks for the season you're drafting, and the ADP line names it
+("Sleeper 2027 ADP: ..."). Players nobody drafts show no ADP (Sleeper writes 999, which used to show). An empty list, from
+Sleeper or Fantasy Football Calculator (FFC), is an error that leaves the market values you have; it used to clear them all.
+
+**Benton's choice (2026-12-23).** Without a synced draft: the season Sleeper is opening leagues for (`league_create_season`),
+not the one being played (the card's suggestion). Live that day: `league_season` 2026, `league_create_season` 2027, and 2027's
+ADP already there for 245 players. A synced draft uses its own season. After the user pass, both wordings offered: "Your market
+values haven't changed" when a list is empty, and "Sleeper 2027 ADP", not "SLEEPER 2027".
+
+**Sleeper.** `js/mds/adpSeason.js` (new, pure) picks the seasons to try; `fetchSleeperAdp` in `js/mds/market.js` asks. Under 100
+players with an ADP counts as a season Sleeper has hardly started on, and the season being played is tried next. The draft's
+season is asked for on each fetch, not saved with the draft, so drafts synced before this work too.
+
+**FFC** (`functions/api/ffc/[format].js`). Full lists are saved as `ffc:<format>:<year>`. Redraft formats fall back to last year's
+list; rookie never does. Lists saved before this (`ffc:<format>`) are still read, their year taken from `savedAt`. From January 1
+FFC answers "Invalid year" until it opens the season: that now counts as an empty list, not as FFC being down.
+
+**From `/code-review`** (all fixed): FFC's "Invalid year" comes with a 400, which counted as FFC being down; with two thin seasons
+the older one won; a failed request for the season being played threw away a thin list for the new one. If Sleeper can't say which season a synced draft is
+for (deleted there, or a failed request), the usual season is used and the toast says so.
+
+**Other hard-coded years** (grep of `js/` and `functions/`), none changed: `getWeeklyProjections`'s default `'2026'`
+(`js/shared/api/sleeperStats.js`; only `js/mls/sim/playoffOdds.js` can reach it, when Sleeper hasn't
+said which season it is; worth a fix before next season); `byes.js`'s table (its script runs each May; Draft Strategist
+reads it by calendar year, so byes show "-" from January until then); T-Score's 2026 tabs and text, which are about that season.
+
+**Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshot
+changes expected.
+
+## U2b — Draft Strategist's start card
+
+From U2's option C ([`onboarding.md`](onboarding.md)). A new visitor's Dashboard is one card: two taps to the Tracker, no scrolling.
+
+**What changed**
+- `#startCard` in `index.html`; `updateStartCard` in `js/mds/setupGuide.js` picks what shows, as a class on `<html>`: `mds-starting`
+  (no players, no draft added: the card and the foot only), `mds-ready` (its Quick-Start just loaded players: Open the Tracker and
+  Add my draft, above the full forms, until you leave the Dashboard), or neither (the Dashboard as before). CSS: START CARD in
+  `css/mds.css`. No storage key.
+- A small inline script in the head sets `mds-starting` when no players are saved and no draft was added, so the long Dashboard
+  never flashes first. Its hash is in `_headers`; it must agree with `updateStartCard`.
+- Upload or paste my own rankings opens the full forms for that visit, at the file picker. So do Sync in the header and Live Sync
+  with nothing entered, which ask for fields the card was hiding.
+- Load Rankings has its own format picker beside Quick-Start (`#quickFormat`); it used Live Market Value's, in Step 3.
+- Umami: Quick-Start counts as Tool `quick-start`, with `where=start` from the card.
+
+**Benton's choices (2026-12-23), from mock-ups of both steps.** Built as drawn, with that wording: the full forms hidden until
+something loads, and the In-Season banner as a link on the card. After the user pass, all three fixes offered: no pop-up when the
+card already says what loaded (a short or old list, or an error still showing, keeps it); the picker beside Quick-Start; Upload or
+paste at the file picker.
+
+**/code-review.** Five findings, all fixed with tests: a second tap on Quick-Start ended the card; changing the format while it
+loaded named the wrong one; Live Sync asked for hidden fields; a later visit with nothing set up flashed the long Dashboard; an
+error from an earlier try stayed beside the card.
+
+**Tests.** `tests/mds-start-card.spec.mjs`. Specs that need the forms on an empty browser get them from `openApp` and `seedMds`
+(`openMdsForms`, `tests/helpers.mjs`); `{ setupFolds: 'default' }` keeps the card.
+
+**Screenshots re-taken** (desktop and phone): `mds-empty-setup` (now the card), `mds-empty-guide-part1` (Quick-Start's sentence). New:
+`mds-forms-setup` (the full forms, which `mds-empty-setup` used to cover).
+
+**Left over.** Quick-Start's count ships with the card, so there's no "before" number in Umami.
+
+## F61 — The version line shows the real release
+
+Benton, 2026-12-23, after an export failed on his phone: the version at the bottom "hasn't been updated for awhile (on either
+page)". The labels were typed by hand (Draft v2.7, Lineup v2.15.0), so they couldn't say what a phone was running. The ID is
+provisional.
+
+- `js/shared/ui/releaseLabel.js`, imported by `globals.js`, fills `[data-release]` in both apps' version line. It's `CACHE_NAME`, so
+  there's nothing new to bump. T-Score has no version line and still has none.
+- It names the release the page is **running**: it fetches `/sw.js` as the scripts are fetched, from the service worker's
+  cache (`sw.js` is in `PRECACHE_ASSETS` for this) and refreshed in the background with them. So the first load after a deploy
+  still says the old number, truthfully, and the next load says the new one. If it can't be read, just the app's name.
+- The easter egg taps on the line work as before. `openApp` in the tests gives the line a fixed v1.2.3.
+- Screenshots re-taken: `mds-empty-setup`, `mds-forms-setup`, `mls-empty-setup`, `mls-league-setup`, desktop and phone (the version line).
+
+**Benton's decisions.** 2026-12-23: one number on both apps, and `CACHE_NAME` jumps to v3.0.0 (his pick over carrying on from
+v2.10.x, given how much has changed). Not picked: the old numbers with the release beside them.
+
+**/code-review.** One finding, fixed: the label read the cache's name, but the old service worker can store newer files under it
+before the new one installs, so it could name the wrong release.
 
 ## F62 — Two unsteady scroll tests
 
