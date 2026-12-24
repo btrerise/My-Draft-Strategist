@@ -290,6 +290,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **Share any team's roster.** Each team in Power Rankings (Roster tab) has a share icon that sends that team's roster as
   the same image or text as your own, fresh from Sleeper. Your ranks stay out unless you switch on Show my ranks.
+- **Export Lineup works again when your weekly rankings include opponents.** With opponents like "vs CIN 8" on the rows, it
+  always ended in "Export failed".
 - **Every image is drawn right away and no longer gets stuck.** Share roster, Export Lineup, Export Trade and Export Recap could
   take many seconds on a phone with many leagues, and stay at "Capturing…" for good when a player photo didn't load or you
   tapped twice.

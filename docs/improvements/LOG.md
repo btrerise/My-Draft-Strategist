@@ -3770,7 +3770,7 @@ From Benton, 2026-12-23: "I've had issues with image export lately." He hasn't s
 - **A second tap** while one was being made saved "Capturing…" as the label to put back, and made a second file.
 - Export Team's button lost its camera icon after an export.
 
-**Fix.** `exportOptions(element, { swapped })` in `js/shared/ui/exportImage.js`, used by all five: only the element, what's around
+**Fix.** `drawImage(element, { swapped, ...options })` in `js/shared/ui/exportImage.js`, used by all five: only the element, what's around
 it and the styles are copied, without other sites' pictures. `swapped` (Trade, Recap) skips the element's old content too.
 Export Team reads Include Draft Recap from the live page, since the copy no longer holds it.
 
@@ -3793,7 +3793,14 @@ Before those, three images were identical to main's; Export Lineup's differed on
 **/code-review.** Two findings, fixed: a finished image that couldn't be saved gave no message; Trade and Recap could be measured
 before the site's font was in their copy (`fontsReady`).
 
-**Tests.** `tests/export-hangs.spec.mjs`: photos that never answer, a second tap, the button afterwards. All four fail on main.
+**Round 2: "Export failed" on Benton's phone** (Dec 23, right after the first pull request went live; on any device). html2canvas throws
+on a computed `color-mix()` anywhere in the element, even hidden. The dotted line under a ranked opponent ("vs CIN 8", S31) is one, so
+Export Lineup failed for anyone whose Weekly file has opponents, since S31. Neither the fixtures nor his Dec 22 backup had any on the
+Lineup tab. `drawImage` now rewrites such colors as `rgba()` in the copy. With his Dec 24 backup every league's lineup exports, and
+Trade, Recap and Share roster too. The images look the same as before.
+
+**Tests.** `tests/export-colors.spec.mjs`: opponents on the lineup, a mixed color in the others, and that it's drawn right (all fail
+on main); `tests/unit/imageExports.test.mjs`: nothing else calls `html2canvas()`. `tests/export-hangs.spec.mjs`: photos that never answer, a second tap, the button afterwards. All four fail on main.
 `tests/export-share.spec.mjs`: the share sheet, closing it, a tap that ran out, a computer, and the lineup's notes.
 
 **Left over.** Not tried on a real phone. Safari's engine runs the spec once there's a pull request.

@@ -20,7 +20,7 @@ export function useProportionalDigits(root) {
 // --- IMAGE EXPORTS: THE SAME IMAGE ON EVERY DEVICE (improvements M17) ---
 // html2canvas draws from a clone of the page in an iframe as wide as the window, so on a phone the clone took the phone
 // layout (css/base.css's ROOM ON PHONES: sections without frames, no side padding) and the image came out narrower and
-// different from one made on a computer. exportOptions() below puts this in every export's html2canvas options: the clone is laid out at
+// different from one made on a computer. drawImage() below gives this to html2canvas for every export: the clone is laid out at
 // a computer's width, so the image always gets the framed card with flat rows, and each export's onclone pins the
 // exported element to a fixed width (480px). An image made at 390px matches one made at 1280px pixel for pixel
 // (tests/export-same-everywhere.spec.mjs).
@@ -43,12 +43,12 @@ export function fitClonedPseudoElements(root) {
 // html2canvas copies the whole page into its iframe before it draws one element of it: every tab and every league, 5 to 7
 // seconds with 19 leagues on a fast computer. It also asks for every player photo on every tab again (its copies aren't
 // lazy) and waits for all of them with no time limit, so one photo that never answered left the export at "Capturing…"
-// for good. Every export spreads this into its html2canvas options: only the exported element, the elements around it
+// for good. drawImage() below gives this to html2canvas for every export: only the exported element, the elements around it
 // (they carry the styles it inherits) and the page's styles are copied, without other sites' pictures (no export draws them).
 // The clone holds nothing else, so an export's onclone reads the live page for anything outside its element.
 // swapped: the export's onclone replaces what's inside the element, so that isn't copied either. It must then await
 // fontsReady() below.
-export function exportOptions(target, { swapped = false } = {}) {
+function exportOptions(target, { swapped = false } = {}) {
     return {
         ...EXPORT_WINDOW,
         ignoreElements: (el) => {
@@ -57,6 +57,57 @@ export function exportOptions(target, { swapped = false } = {}) {
             return !document.head.contains(el) && !/^(STYLE|LINK)$/.test(el.tagName);
         },
     };
+}
+
+// --- IMAGE EXPORTS: COLORS HTML2CANVAS CAN'T READ (F60, round 2) ---
+// html2canvas 1.4.1 knows rgb() and hsl(). A computed color-mix() reads "color(srgb 0.2 ...)", and one of those anywhere in the
+// element, drawn or not, ends the whole export: "Attempting to parse an unsupported color function". The dotted line under a
+// lineup's opponent ("vs CIN 8", css/mls.css) did that to Export Lineup. So the copy's colors are rewritten as rgba() first.
+const NEW_COLOR = /\b(?:color|color-mix|oklab|oklch|lab|lch)\((?:[^()]|\([^()]*\))*\)/g;
+const COLORED = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color',
+    'border-left-color', 'box-shadow', 'text-shadow', 'text-decoration-color', '-webkit-text-stroke-color'];
+
+function plainColors(root) {
+    const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    const known = new Map();
+    const toRgba = (color) => {
+        if (!known.has(color)) {
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = 'transparent'; // stays if the browser can't read it either
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+            known.set(color, `rgba(${r}, ${g}, ${b}, ${+(a / 255).toFixed(3)})`);
+        }
+        return known.get(color);
+    };
+    const view = root.ownerDocument.defaultView;
+    [root, ...root.querySelectorAll('*')].forEach(el => { // parents first: their children inherit the plain color
+        if (!el.style) return;
+        const style = view.getComputedStyle(el);
+        COLORED.forEach(prop => {
+            const value = style.getPropertyValue(prop);
+            const plain = value.replace(NEW_COLOR, toRgba);
+            if (plain === value) return;
+            el.style.setProperty('transition', 'none', 'important'); // or the old color is still read while it fades
+            el.style.setProperty(prop, plain, 'important');
+        });
+    });
+}
+
+// Every image export draws through here: html2canvas with the options above. Resolves to the canvas.
+// target: the element. options: swapped (exportOptions), scale, backgroundColor and onclone, which gets the copied document
+// and may be async.
+export function drawImage(target, { swapped = false, onclone, ...options }) {
+    return html2canvas(target, {
+        scale: 2,
+        ...options,
+        ...exportOptions(target, { swapped }),
+        onclone: async (clonedDoc, clone) => {
+            if (onclone) await onclone(clonedDoc);
+            plainColors(clone);
+        },
+    });
 }
 
 // html2canvas waits for the copy's fonts before onclone, but a swapped export's copy has no text yet, so its fonts haven't
