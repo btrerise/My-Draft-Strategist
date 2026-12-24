@@ -194,6 +194,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/trade/makeFair.js',
     '/js/mls/trade/fairSection.js',
     '/js/mls/leagues/picks.js',
+    '/js/mls/leagues/pastSeasons.js',
     '/js/mls/leagues/renewal.js',
     '/js/mls/leagues/renewalPrompt.js',
     '/js/mls/trade/entries.js',
