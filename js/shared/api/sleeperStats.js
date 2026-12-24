@@ -216,7 +216,7 @@ const SETTLING_MS = 4 * DAY_MS; // stat corrections come in the first days after
 const TOTALS_WAIT_MS = 1000; // how long his weeks wait for his season totals (only the position rank comes from them)
 
 // IndexedDB entries (not localStorage keys): player_season_<season>_<player id>, beside stats_ above, finished_
-// (js/mls/leagues/finishedWeeks.js) and faab_bids2_ (js/mls/scout/faabHistory.js).
+// (js/mls/leagues/finishedWeeks.js) and faab_bids3_ (js/mls/scout/faabHistory.js).
 const playerSeasonKey = (id, season) => `player_season_${season}_${id}`;
 
 /**

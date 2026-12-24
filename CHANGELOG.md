@@ -303,6 +303,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Suggested FAAB bids count every week of the season.** Opening the app in the preseason, or with a league already renewed for
+  next year, could leave its first weeks' winning bids out of the suggestions all season.
 - **The version at the bottom of the Dashboard is the real one.** It's the update your browser is running, it changes with
   every update, and both apps show the same number, starting at v3.0.0. It used to stay at v2.15.0.
 - **A counted auto-sub shows on this week's lineup.** Once a starter with an auto-sub you named is ruled out, his row on the
