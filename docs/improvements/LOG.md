@@ -186,6 +186,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 - U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
+- S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
 
 ## F23 — The flash when tapping things on phones
 
@@ -3756,3 +3757,24 @@ players; there the team is found by its players.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
 same way: F60.
+
+## S65 — This week's lineup shows an auto-sub who counts
+
+Branch `claude/project-thread-q32vlm`, `CACHE_NAME` v2.10.123. F32's and S41's leftover: a ruled-out starter's row on the
+Lineup tab showed Sleeper's 0.0 while the Scoreboard counted the sub you named.
+
+**User-visible.** Once a named auto-sub counts, the starter keeps his slot (and his lock and swap) with "AUTO-SUB" and the sub's
+name under him, and the slot shows the sub's points: his projection until his game is final, as every row does. The sub's bench
+row says "Counted for CeeDee Lamb (auto-sub)" with a blue edge. His points still open the starter's card, where the sub is changed.
+
+**Benton's choice (2026-12-23), from sketches.** Like past weeks (S41), not the sub moved into the slot (the card's suggestion).
+
+**Where.** `lineupAutoSubs` (`js/mls/week/thisWeek.js`) reads the matchup and rule the Scoreboard uses (`autoSubbedEntry`);
+`js/mls/render/lineup.js` draws it; `redrawLineupForStats` also redraws when the week's stats decide who counts.
+`.mls-past-sub` lines up with the name now, on past weeks too. Legend line updated.
+
+**Not shown** when this lineup already starts the sub in another slot (he'd be there twice), or doesn't start the ruled-out player.
+
+**Tests.** Two in `tests/mls-auto-sub-pick.spec.mjs`; the first failed on main.
+
+**Before the pull request.** The legend's longer line moves the Guide's last screenshots: compare with main and re-take on CI.

@@ -13,12 +13,12 @@ import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
-import { lineupPointsHTML, maybeAutoSubTip } from '../week/thisWeek.js';
+import { lineupAutoSubs, lineupPointsHTML, maybeAutoSubTip } from '../week/thisWeek.js';
 import { renderPastLineup } from '../week/pastLineup.js';
 import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, projectionsMissing, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, ensureLineupProjections, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
 import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
-import { DONT_START_PATH, leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeperLineupBadgeMarkup } from '../badges.js';
+import { autoSubBadgeMarkup, autoSubForMarkup, DONT_START_PATH, leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeperLineupBadgeMarkup } from '../badges.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
@@ -879,11 +879,21 @@ import { refreshThisWeek } from '../main.js';
         }
         showSwapSnackbar(swapSourceName);
 
+        // A starter whose auto-sub counts (improvements S65) keeps his slot, with the sub's name and points, as a past week
+        // shows it. Not when this lineup already starts the sub in a slot of his own.
+        const subOf = new Map(), subFor = new Map();
+        lineupAutoSubs(league).forEach((subId, starterId) => {
+            const starter = (starters.find(s => s.player && String(s.player.id) === starterId) || {}).player;
+            const sub = benchPool.find(p => String(p.id) === subId);
+            if (starter && sub) { subOf.set(starter.id, sub); subFor.set(sub.id, starter); }
+        });
+
         starters.forEach(s => {
             let slotType = s.slot.replace(/[0-9]/g, '');
 
             if (s.player) {
                 let p = s.player;
+                const sub = subOf.get(p.id) || null;
                 let lockIcon = p.isLocked 
                     ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--primary-green);"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>` 
                     : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--text-muted); opacity: 0.6;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>`;
@@ -963,10 +973,11 @@ import { refreshThisWeek } from '../main.js';
                                 <span class="badge">${escapeHtml(p.team)}</span>${moveChip}
                                 <span class="badge mls-rank-badge">${rankBadge}</span>
                             </div>
+                            ${sub ? `<div class="mls-past-sub">${autoSubBadgeMarkup({ sample: true })} ${escapeHtml(sub.name)}</div>` : ''}
                         </div>
                     </div>
                     <div class="mls-row-actions">
-                        ${lineupPointsHTML(p, getPlayerPointsHTML(p))}
+                        ${lineupPointsHTML(p, getPlayerPointsHTML(sub || p), sub)}
                         <button class="mls-btn-sm btn-secondary swap-btn" data-action="initiateSwap" data-id="${p.id}" aria-label="${State.swapSourceId === p.id ? `Cancel swap of ${escapeHtml(p.name)}` : `Swap ${escapeHtml(p.name)}`}">${State.swapSourceId === p.id ? SWAP_CANCEL_HTML : '⇄'}</button>
                         ${lockControl}
                     </div>
@@ -1056,7 +1067,7 @@ import { refreshThisWeek } from '../main.js';
                 const benchLead = isDont ? leadLockMarkup('dont', p.id, dontLabel) : '';
 
                 benchHTML += `
-                <div class="lineup-slot ${lockClass} ${p.isTaxi ? 'taxi-row' : ''}">
+                <div class="lineup-slot ${lockClass} ${p.isTaxi ? 'taxi-row' : ''}${subFor.has(p.id) ? ' is-subbed-in' : ''}">
                     <div class="mls-player-row-info">
                         <span class="mls-row-lead"><span class="slot-badge slot-${slotCode}">${slotCode}</span>
                         ${playerHeadshotHTML(p)}${benchLead}</span>
@@ -1068,6 +1079,7 @@ import { refreshThisWeek } from '../main.js';
                                 <span class="badge">${escapeHtml(p.team)}</span>${moveChip}
                                 <span class="badge mls-rank-badge">${rankBadge}</span>
                             </div>
+                            ${subFor.has(p.id) ? autoSubForMarkup(subFor.get(p.id).name) : ''}
                         </div>
                     </div>
                     <div class="mls-row-actions">

@@ -152,13 +152,14 @@ export function hasStatSheet(p) {
 }
 // A Lineup row's points, as the button that opens his card. A dash where the row has no number (a bye, no team, or
 // projections that didn't load).
-export function lineupPointsHTML(p, pointsHtml) {
+// sub: the auto-sub whose points these are (S65), or null.
+export function lineupPointsHTML(p, pointsHtml, sub = null) {
     if (!hasStatSheet(p)) return pointsHtml;
     const onBye = !!p.team && getByeWeek(p.team, State.currentNflSeason) === State.currentNflWeek;
     const inner = pointsHtml || `<div class="mls-pts mls-pts-none"><span class="mls-pts-main">&mdash;</span><span class="mls-pts-sub">${onBye ? 'bye' : 'proj'}</span></div>`;
     // The label replaces what's in the button for screen readers, so it says the number too: "22.3 proj, Stats for ...".
     const said = inner.replace(/<[^>]+>/g, ' ').replace(/&mdash;\s+proj/, 'No projection').replace('&mdash;', '').replace(/\s+/g, ' ').trim();
-    const label = `${said}, ${autoSubOffer(p.id) ? 'Stats and auto-sub' : 'Stats'} for ${escapeHtml(p.name)}`;
+    const label = `${said}${sub ? ` from ${escapeHtml(sub.name)}, auto-sub` : ''}, ${autoSubOffer(p.id) ? 'Stats and auto-sub' : 'Stats'} for ${escapeHtml(p.name)}`;
     return `<button type="button" class="btn-bare mls-pts-btn" data-action="openPlayerCard" data-id="${escapeHtml(String(p.id))}" data-name="${escapeHtml(p.name)}" data-pos="${escapeHtml(p.pos)}" data-team="${escapeHtml(p.team || '')}" aria-haspopup="dialog" aria-label="${label}">${inner}${MORE_ICON}</button>`;
 }
 // Once ever (F32): the first time the Lineup tab shows one of your Sleeper starters the sheets can name an auto-sub for,
@@ -192,7 +193,9 @@ function redrawLineupForStats(week) {
     const id = State.activeLeagueId;
     const players = [...(State.manualStartersMap[id] || []).map(x => x.player), ...(State.manualBenchMap[id] || [])].filter(Boolean);
     const lines = players.map(p => lineupStatLine(p));
-    const sig = lines.some(Boolean) ? `${id}|${lines.join('~')}` : '';
+    // The stats also say who didn't play, so whose auto-sub counts (S65).
+    const subs = [...lineupAutoSubs(getActiveLeague())].join('~');
+    const sig = lines.some(Boolean) || subs ? `${id}|${lines.join('~')}|${subs}` : '';
     if (sig === lineupStatsSig) return;
     lineupStatsSig = sig;
     renderLineupUI();
@@ -308,10 +311,18 @@ function autoSubbedEntry(l, entry, { week, season, games, past, playerMap = {} }
         statusOf: (id) => autoSubStatusOf(id, { week, games, past, playerMap }),
     });
 }
+// The auto-subs counting in league l this week, for the Lineup tab's rows (improvements S65): Map of starter id to sub id,
+// from the matchup the Scoreboard counts them in. Empty until it has loaded.
+export function lineupAutoSubs(l) {
+    const cached = l && State.currentNflWeek != null ? cachedFor(l, State.currentNflWeek) : null;
+    const mine = cached && l.rosterId != null ? cached.matchups.find(e => e.roster_id === l.rosterId) : null;
+    return new Map(myAutoSubs(l, mine).applied.map(a => [String(a.starter), String(a.sub)]));
+}
+const myAutoSubs = (l, mine) => autoSubbedEntry(l, mine, { week: State.currentNflWeek, season: State.currentNflSeason, games: State.gamesByTeam || {}, playerMap: cachedPlayerMap || {} });
 // This week's matchups for league l with your entry's auto-subs counted, for the playoff chances (sim/playoffOdds.js).
 export function withMyAutoSubs(l, matchups) {
     const mine = l && Array.isArray(matchups) ? matchups.find(e => e.roster_id === l.rosterId) : null;
-    const sub = autoSubbedEntry(l, mine, { week: State.currentNflWeek, season: State.currentNflSeason, games: State.gamesByTeam || {}, playerMap: cachedPlayerMap || {} });
+    const sub = myAutoSubs(l, mine);
     return sub.applied.length ? matchups.map(e => (e === mine ? sub.entry : e)) : matchups;
 }
 // What the app last loaded about your Sleeper lineup, for the auto-sub list (improvements F48): { entry (this week's

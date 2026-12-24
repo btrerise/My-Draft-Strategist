@@ -33,7 +33,8 @@ const SWAPPED = JSON.parse(fixture('league2-matchups-inactive.json'))[0].starter
 const rosters = (mine) => JSON.stringify(JSON.parse(fixture('league-rosters.json')).map(r => (r.roster_id === 1 ? { ...r, ...mine } : r)));
 const later = (seconds) => new Date(SUNDAY.getTime() + seconds * 1000);
 
-async function setup(page) {
+// startLamb: Sleeper's rosters start Lamb too, as its matchup does, so this lineup has him in a slot (S65).
+async function setup(page, { startLamb = false } = {}) {
     await page.clock.setFixedTime(SUNDAY);
     const state = await openApp(page, '/lineup/', {
         beforeGoto: async (p) => {
@@ -52,6 +53,7 @@ async function setup(page) {
     });
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), json(fixture('league-matchups-live.json')));
     await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE2_ID}/matchups/\\d+$`), json(fixture('league2-matchups-inactive.json')));
+    if (startLamb) await page.route(rostersUrl, json(rosters({ starters: JSON.parse(fixture('league2-matchups-inactive.json'))[0].starters })));
     // Lamb was inactive: no stats entry at all.
     await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/2$/, route => {
         const data = JSON.parse(fixture('stats-2026-2.json'));
@@ -261,5 +263,61 @@ test.describe('Auto-subs you name', () => {
         await expect.poll(() => page.evaluate(async () => (await import('/js/mls/helpers.js')).getActiveLeague().sleeperStarters.includes('7547'))).toBe(true);
         await slot(page, 'Jefferson').locator('.mls-pts-btn').click();
         await expect(sheet(page).locator('.mls-autosub-name')).toHaveText(['None', 'CeeDee Lamb', 'Puka Nacua', 'A.J. Brown', 'Garrett Wilson']);
+    });
+
+    // Improvements S65: his row showed Sleeper's 0.0 while the Scoreboard counted the sub.
+    test('this week\'s row shows the sub who counts and his points; the bench row says for whom', async ({ page }) => {
+        const state = await setup(page, { startLamb: true });
+        await lineupOf(page, 'Second Fixture League');
+        await page.waitForLoadState('networkidle');
+        const starters = page.locator('#optimalLineupContainer'), bench = page.locator('#lineupTab .lineup-slot').filter({ has: page.locator('.slot-BN') });
+        const lamb = starters.locator('.lineup-slot').filter({ has: page.locator('.player-name-btn', { hasText: 'Lamb' }) });
+        const main = (row) => row.locator('.mls-pts-main');
+        const name = async (starter, sub) => {
+            await starters.locator('.lineup-slot').filter({ has: page.locator('.player-name-btn', { hasText: starter }) }).locator('.mls-pts-btn').click();
+            await fold(page).click();
+            await choice(page, sub).locator('input').check();
+            await page.keyboard.press('Escape');
+            await expect(sheet(page)).toHaveCount(0);
+        };
+        await expect(main(lamb)).toHaveText('0.0');
+        await expect(page.locator('#lineupTab .mls-past-sub')).toHaveCount(0);
+
+        // Final: the sub's points, still opening Lamb's card, where the sub is changed.
+        await name('Lamb', 'St. Brown');
+        await expect(lamb.locator('.mls-past-sub')).toHaveText('AUTO-SUB Amon-Ra St. Brown');
+        await expect(main(lamb)).toHaveText('24.0');
+        await expect(lamb.locator('.mls-pts-btn')).toHaveAccessibleName('24.0 proj 16.2 from Amon-Ra St. Brown, auto-sub, Stats and auto-sub for CeeDee Lamb');
+        await expect(lamb.locator('.mls-pts-btn')).toBeFocused();
+        const sub = bench.filter({ hasText: 'St. Brown' });
+        await expect(sub.locator('.mls-past-sub')).toHaveText('Counted for CeeDee Lamb (auto-sub)');
+        await expect(main(sub)).toHaveText('24.0');
+
+        // A sub still to play shows his projection, like any row.
+        await name('Lamb', 'Wilson');
+        await expect(lamb.locator('.mls-past-sub')).toHaveText('AUTO-SUB Garrett Wilson');
+        await expect(lamb.locator('.mls-pts-sub')).toHaveText('proj');
+        await expect(sub.locator('.mls-past-sub')).toHaveCount(0);
+
+        // Nacua starts in this lineup's own FLEX, so he isn't shown in two slots.
+        await name('Lamb', 'Nacua');
+        await expect(main(lamb)).toHaveText('0.0');
+        await expect(page.locator('#lineupTab .mls-past-sub')).toHaveCount(0);
+
+        await name('Lamb', 'None');
+        await expect(main(lamb)).toHaveText('0.0');
+        await expectClean(page, state);
+    });
+
+    test('a sub named for a starter who may still play changes no row', async ({ page }) => {
+        const state = await setup(page, { startLamb: true });
+        await lineupOf(page, 'Second Fixture League');
+        await slot(page, 'Jefferson').locator('.mls-pts-btn').click();
+        await fold(page).click();
+        await choice(page, 'St. Brown').locator('input').check();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#lineupTab .lineup-needs-item.is-autosub')).toHaveCount(0);
+        await expect(page.locator('#lineupTab .mls-past-sub')).toHaveCount(0);
+        await expectClean(page, state);
     });
 });
