@@ -3966,6 +3966,8 @@ the older copy's settings.
   yet doesn't keep its trades as finished.
 - Checked on 20 real leagues: 2025 (15), 2024 (5) and 2023 (3). 2025 loads in about a second, its full season in about five.
 
+**Screenshots re-taken:** the Guide's parts only (desktop 1 to 3, phone 1 to 5), for its new "Earlier seasons" line.
+
 **Left over:** nothing waits. Which players were on IR or the taxi squad is as the season ended, so an old week's "Best
 possible" can be off by one of them.
 
