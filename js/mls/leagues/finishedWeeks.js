@@ -16,7 +16,7 @@ const SETTLED_AFTER = 2; // NFL weeks
 const FETCH = { matchups: getSleeperMatchups, transactions: getSleeperTransactions };
 
 // IndexedDB entries (not localStorage keys): finished_<season>_<week>_<matchups | transactions>_<league id>, the week before
-// the league so one range covers a week in every league. (FAAB's finished weeks are faab_bids2_, scout/faabHistory.js.)
+// the league so one range covers a week in every league. (FAAB's finished weeks are faab_bids3_, scout/faabHistory.js.)
 const weekPrefix = (season, week) => `finished_${season}_${week}_`;
 const cacheKey = (kind, league, week) => `${weekPrefix(league.season, week)}${kind}_${league.leagueId}`;
 
