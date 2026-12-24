@@ -45,6 +45,7 @@ export const KEYS = {
         players: 'mds_players',
         rawPicks: 'mds_raw_picks',
         reloadSpot: 'mds_reload_spot', // sessionStorage, not localStorage: where the page was when it was reloaded, { tab, y, pos: the Tracker's position filter, playerId?, top? } (improvements F57)
+        sendDone: 'mds_send_done', // sessionStorage, not localStorage: what "Have a code?" just saved, said once after the reload (improvements S69)
         stacks: 'mds_stacks',
         storageVersion: 'mds_storage_version',
         targets: 'mds_targets',
@@ -111,6 +112,7 @@ export const KEYS = {
         autoSubs: 'mls_auto_subs',
         autoSubTipShown: 'mls_auto_sub_tip_shown', // '1' once the Lineup tab's one-time "name your auto-sub here" toast has shown (F32)
         reloadSpot: 'mls_reload_spot', // sessionStorage, not localStorage: where the page was when it was reloaded, { y, cardId?, id?, top? } (improvements W7)
+        sendDone: 'mls_send_done', // sessionStorage, not localStorage: what "Have a code?" just saved, said once after the reload (improvements S69)
         paidHintDismissed: 'mls_paid_hint_dismissed', // '1' once the Scoreboard's "mark the leagues you pay for" hint is dismissed (improvements S21)
         bestAvailableDismissed: 'mls_best_available_dismissed', // players dismissed from the Best Available card, per league, this NFL week (improvements S5)
         // Suggested FAAB bids (improvements S35, js/mls/scout/faabSettings.js): { on, style: 'conservative' | 'aggressive',
@@ -254,6 +256,21 @@ export function isMdsOwnedKey(k) {
 export function isMlsOwnedKey(k) {
     return k.startsWith(MLS_PREFIX);
 }
+
+// --- SEND TO ANOTHER DEVICE (improvements S69) ---
+// What "Send to another device" leaves out and the receiving device keeps as it has it: this browser's own state (folds,
+// banners and tips you closed, logs, alerts, bookkeeping), not your data. Export Backup still carries all of it. A new
+// key travels unless it's added here.
+const DEVICE_KEYS = {
+    mds: ['draftsPremigrationBackup', 'hideGuideBanner', 'hideInstallBanner', 'hideMlsBanner', 'mobileCollapsePref', 'reloadSpot',
+        'sendDone', 'tipsSeen', 'keyNamesVersion'],
+    mls: ['autoSubTipShown', 'clinchWeekEnd', 'dontStartHint', 'hasOptimized', 'hasSeenRankingsToast', 'hideDraftBanner', 'hideGuideBanner',
+        'hideSleeperSyncBanner', 'keyNamesVersion', 'kickoffs', 'leagueCardsCollapsed', 'lineupNeedsCollapsed', 'paidHintDismissed',
+        'playerRecapOpen', 'reloadSpot', 'scoreboardFolds', 'seasonBackup', 'sendDone', 'setupFolds', 'starterAlerts', 'starterAlertsSent',
+        'stillInPlayFolded', 'syncLogs', 'tipsSeen'],
+};
+/** Does this key (today's name or an old one) stay on its own device? `page` is 'mds' or 'mls'. */
+export const isDeviceKey = (page, k) => DEVICE_KEYS[page].some(name => KEYS[page][name] === renamedKey(k));
 
 // The app's keys under today's names or their old ones -- what Restore, Hard Reset and Factory
 // Reset clear, so an old copy can't outlive a reset.

@@ -201,6 +201,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F59 | LOG.md | F59 — Draft Strategist says so when storage is full
 - F43 | LOG.md | F43 — Smaller logos, and Draft Strategist's app icon
 - M20 | LOG.md | M20 — All leagues in a side panel, from any tab
+- S69 | LOG.md | S69 — Send to another device with a one-time code
 - T2 | LOG.md | T2 — T-Score: a faster start-up
 
 ## F23 — The flash when tapping things on phones
@@ -4244,6 +4245,50 @@ new lines, which push the rest down: `desktop/mls-league-guide-part1` to `part3`
 
 **User pass, Benton's picks.** Fixed with this card: the Guide's keyboard list still had 4 as Scout and 5 as the Guide (they are 5 and 6;
 4 is the Scoreboard). Left out: remembering that the panel was open after a reload.
+
+## S69 — Send to another device with a one-time code
+
+From L1 ([`sign-in.md`](sign-in.md), card 1). Settings in both apps has Send to another device and Have a code? (also a link on both
+start cards, as "Have a code from another device?"). The other device types the code or opens a link, sees what's coming, and taps Replace.
+
+**How it's built**
+- `js/shared/send/code.js`: the code (12 characters, no look-alikes; a typed O, I or L is read as 0 or 1) and its lock (PBKDF2, AES-GCM, gzip).
+- `js/shared/send/device.js`: both sheets, over the shared sheet (`replaceSheet` is new in `sheet.js`: the next step in place).
+- `js/mls/sendDevice.js`, `js/mds/sendDevice.js`: what each app sends, what the preview says, and how it's saved.
+- `functions/api/send.js`: one path, `/api/send`, with the stored name in a header, because the free rate-limit rule can match only a path.
+  It uses the ADP lists' KV namespace (`FFC_LISTS`, keys `send:…`). One hour, 1 MB.
+- `DEVICE_KEYS` in `keys.js`: what stays on its own device (folds, closed banners and tips, logs, starter alerts). **A new key travels
+  unless it's added there.**
+
+**Choices worth knowing**
+- The stored copy is deleted once the other device has saved it, not when it's looked at, so Cancel or a full browser doesn't use the code up.
+- Rankings only, Lineup: leagues on both devices take the sender's ranking sets; a league only the receiver has keeps its own. SoS goes
+  with its direction, or not at all. Market values stay behind (one tap fetches them).
+- Rankings only, Draft: goes to the open draft. Picks and the queue follow their players to their new places in the list (a draft stores
+  places, not players), and a picked player the new list lacks goes on its end.
+- A code from the other app says so and links there.
+- From the save to the reload, the page can't write to storage: a sync still under way would put the old data back over the new.
+
+**From the review** (`/code-review`): that write-over; Copy a link's message waited behind the sheet; Rankings only matched players by exact
+name when a list had no Sleeper IDs, gave added players a rank, could flip the matchup ranks' direction and left `seasonMovedToRos` behind;
+and no warning before replacing only an SoS grid, call-outs or settings.
+
+**Sizes.** Benton's Lineup data (19 leagues, 14 sets, 1.7 MB) is 250 KB locked; his rankings alone, 123 KB. About a second to make or open.
+
+**Benton's decisions (2026-12-24).** Built as sketched, with both Everything and Rankings only. He adds the Cloudflare rule himself: URI Path
+equals `/api/send`, 10 requests in 10 seconds by IP, Block. After the user pass, all three fixes: a message after the reload ("19 leagues and 14
+ranking sets added", with the "New here?" banner gone), dashes put in as the code is typed, and the start cards' longer link.
+
+**Left over.** The rule covers mydraftstrategist.com, not the `pages.dev` addresses; there only KV's daily limit applies. If codes run out the
+day's 1,000 writes, new codes fail until midnight UTC and the ADP lists keep their last saved copy.
+
+**Tried on Cloudflare** (the branch's preview, made-up data): both apps, the code gone after one use, 254 KB there and back unchanged.
+Benton sent his own from computer to phone. The rule works on the live site: of 25 quick requests, 10 got through.
+
+**Tests.** `tests/unit/sendDevice.test.mjs`, `tests/send-device.spec.mjs` (two browsers through the real Function, storage in memory).
+Re-taken (19): both start cards (`*-empty-setup`, the new link), both Settings pages (`mds-empty-settings`,
+`mls-league-settings`, the new block) and every part of both Guides (`mds-empty-guide-*`, `mls-league-guide-*`, one sentence and one bullet push the rest down).
+The 12 that F43 or M20 also changed were taken again on top of theirs.
 
 ## T2 — T-Score: a faster start-up
 
