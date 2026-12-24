@@ -199,6 +199,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 - U2a | LOG.md | U2a — Lineup Strategist's start card
 - F59 | LOG.md | F59 — Draft Strategist says so when storage is full
+- F43 | LOG.md | F43 — Smaller logos, and Draft Strategist's app icon
 
 ## F23 — The flash when tapping things on phones
 
@@ -4182,3 +4183,25 @@ way; picks made after an upload that didn't fit would have landed on the old lis
 **Tests.** `tests/mds-storage-full.spec.mjs`, storage really filled; the four draft ones failed on main;
 `tests/mds-saved-drafts.spec.mjs`; one in `mds-live-sync.spec.mjs`. Screenshots re-taken for the Guide's new line:
 `desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1` and `-part2`.
+
+## F43 — Smaller logos, and Draft Strategist's app icon
+
+**What changed.**
+- `images/mds-mark.png` (144px, 3 KB) replaces `5775.svg` (125 KB) in the header, menu, Guide and browser tab of Draft Strategist and
+  T-Score, and on the 404 page's tab. `images/mds-logo.webp` (1000 by 250, 29 KB) replaces `logo.svg` (160 KB) on the Dashboard and the 404 page.
+- `manifest.json`: real 192 and 512px icons and a maskable 512 (`images/mds-app-icon-*.png`), where one 1250px file claimed both sizes.
+  In the maskable one the drawing sits inside the middle 80% circle, which Android never crops.
+- The Dashboard logo's `width` and `height` said 3:1 for a 4:1 picture; they're right now, so its space is held correctly.
+
+**Benton's choices (2026-12-24).** Made from the existing files, not new Canva exports (the copies are as sharp, compared side by
+side); the theme color is the pages' `#0a0e17`, not the manifest's old navy `#0b132b`.
+
+**Kept.** `5775.svg` (structured data in all three pages), `logo.svg` (`tests/tools/og-images.mjs`) and `appicon.png` are the originals the
+new files were made from: rendered large in Chromium, then scaled down (Lanczos). No page loads them as a picture.
+
+**Tests.** `tests/unit/appIcons.test.mjs`: each icon's real size, the maskable icon, manifest and page colors, and no logo over 40 KB.
+
+**Screenshots re-taken on CI:** the 26 that show either logo (edge pixels of the logo only): on desktop every `mds-*` but the Guide's
+part 2, and every `tscore-*`; on phone `mds-empty-setup`, `mds-forms-setup` and every `tscore-*`.
+
+**Not tried on a real phone:** the Android icon was checked with a drawn circle and Chromium's manifest check only.

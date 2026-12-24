@@ -3,19 +3,27 @@
   "short_name": "Draft Strategist",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b132b",
-  "theme_color": "#0b132b",
+  "background_color": "#0a0e17",
+  "theme_color": "#0a0e17",
   "orientation": "any",
   "icons": [
     {
-      "src": "images/appicon.png",
+      "src": "images/mds-app-icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "images/appicon.png",
+      "src": "images/mds-app-icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/mds-app-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
