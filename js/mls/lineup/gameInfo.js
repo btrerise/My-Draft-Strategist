@@ -17,6 +17,7 @@ import { sleeperIdOf } from '../leagues/manualMatch.js';
 import { isManualLeague } from '../leagues/manualRecord.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { KEYS } from '../../shared/storage/keys.js';
+import { saveSetting } from '../save.js';
 import { refreshGameTimes, State } from '../state.js';
 import { getActiveLeague, isBestBallLeague, SIM_EXCLUDE_STATUSES } from '../helpers.js';
 import { getLeagueRankings, getLeagueSeasonRankings, isAutoLockOverridden, renderLineupUI, optimizeLineup, reoptimizeProjectionlessLeagues } from '../main.js';
@@ -715,7 +716,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         State.byeCrunchOn = !!on;
         try {
             if (on) localStorage.removeItem(KEYS.mls.byeCrunch);
-            else localStorage.setItem(KEYS.mls.byeCrunch, '0');
+            else saveSetting(KEYS.mls.byeCrunch, '0');
         } catch (e) { /* storage blocked: the switch still works this visit */ }
         syncByeCrunchToggles();
     }

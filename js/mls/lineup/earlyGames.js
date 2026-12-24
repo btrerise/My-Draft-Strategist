@@ -15,6 +15,7 @@ import { NFL_TEAMS, SLOT_POSITIONS, slotDisplayName } from '../constants.js';
 import { State } from '../state.js';
 import { renderLineupUI } from '../main.js';
 import { KEYS } from '../../shared/storage/keys.js';
+import { saveSetting } from '../save.js';
 import { escapeHtml } from '../../shared/html.js';
 import { formatKickoffLabel, hasKickedOff } from './gameInfo.js';
 import { earlySwaps, earlyTeamsFromKickoffs } from './earlyRule.js';
@@ -33,7 +34,7 @@ import { sleeperLineup } from './starterAlertRules.js';
         try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
     };
     const writeJSON = (key, value) => {
-        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage blocked: it still works this visit */ }
+        saveSetting(key, JSON.stringify(value), { auto: true }); // the week's own upkeep saves here too, so once a visit
     };
     const saveWeek = (w) => { State.earlyWeek = w; writeJSON(KEYS.mls.earlyWeek, w); };
     const saveAdded = () => writeJSON(KEYS.mls.earlyTeams, State.earlyTeams);
@@ -142,7 +143,7 @@ import { sleeperLineup } from './starterAlertRules.js';
         State.earlyFromSchedule = !!on;
         try {
             if (on) localStorage.removeItem(KEYS.mls.earlyFromSchedule);
-            else localStorage.setItem(KEYS.mls.earlyFromSchedule, '0');
+            else saveSetting(KEYS.mls.earlyFromSchedule, '0');
         } catch (e) { /* storage blocked: the switch still works this visit */ }
         syncEarlyFromScheduleToggles();
         refreshEarlyGames();

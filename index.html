@@ -503,6 +503,11 @@
         <div style="margin-top: 0.75rem; font-size: 0.8rem; color: var(--text-muted); text-align: center;">
             <em>Note for Manual Drafts: Make sure your uploaded rankings include Kickers and Defenses if you plan to draft them!</em>
         </div>
+        <!-- Filled by js/mds/savedDrafts.js; hidden until a draft is added -->
+        <details id="savedDrafts" class="saved-drafts" hidden>
+            <summary class="chevron-summary"><span id="savedDraftsTitle">Saved drafts</span><svg aria-hidden="true" class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></summary>
+            <ul id="savedDraftsList"></ul>
+        </details>
     </section>
 
     <!-- 3. LIVE MARKET VALUE -->
@@ -995,6 +1000,7 @@
                 <ul class="guide-list">
                     <li><strong class="text-main">Live Sync:</strong> Users drafting on Sleeper can enter their Username and Draft ID (or paste the full draft URL) to sync live draft picks. The app also pulls in the league's team count, rounds, roster slots, and Third Round Reversal setting. You can hit the Sync button manually or toggle "Live Auto-Sync" to have the board update automatically every 3 seconds.</li>
                     <li><strong class="text-main">Manual Drafts:</strong> Users of other platforms can click "Create Manual Draft" and manually input pick selections on the Tracker tab.</li>
+                    <li><strong class="text-main">Saved Drafts:</strong> Once you've added a draft, the list under Add / Sync Draft shows each one with a delete button. Deleting old drafts makes room in your browser's storage, which both apps share.</li>
                 </ul>
             </div>
 
