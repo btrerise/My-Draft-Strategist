@@ -5,6 +5,7 @@
 // syncActiveLeague), which sat under ADD PLAYER MANUALLY and IMPORT ALL LEAGUES.
 import { findUserRoster, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser, getSleeperUserLeagues } from '../../shared/api/sleeper.js';
 import { mayBeRenewed, nextSeasonLeagues, noteRenewal, renewalFrom, renewedLeagueId } from './renewal.js';
+import { previousLeagueId } from './pastSeasons.js';
 import { askAboutRenewals } from './renewalPrompt.js';
 import { pickOwnership } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
@@ -896,6 +897,11 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 paid: existingLeague ? !!existingLeague.paid : false,
                 // The league's id last season, once it has followed a renewal (leagues/renewal.js).
                 renewedFrom: existingLeague && existingLeague.renewedFrom ? existingLeague.renewedFrom : undefined,
+                // Its earlier seasons on Sleeper (leagues/pastSeasons.js): last season's id, and the list once looked up.
+                previousId: previousLeagueId(leagueData),
+                pastSeasons: existingLeague && existingLeague.pastSeasons ? existingLeague.pastSeasons : undefined,
+                // "Not now" to keeping one of a league saved twice (leagues/renewalPrompt.js): not asked again.
+                keptTwice: existingLeague && existingLeague.keptTwice ? true : undefined,
                 // A renewal waiting for your answer (leagues/renewal.js): this sync's, else the last one's.
                 renewal: renewal || (mayBeRenewed(leagueData) && existingLeague && existingLeague.renewal) || undefined,
                 // Set only here, i.e. only once every Sleeper fetch above has succeeded. A league

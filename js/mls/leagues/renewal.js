@@ -4,8 +4,8 @@
 // offseason rosters stopped changing, and Import All for the new season added each renewed league as a second copy.
 // The sync now notices the renewal (league.renewal: { id, season, name }) and, once you say yes in the window
 // renewalPrompt.js shows after a sync, the saved league moves to the new id and keeps everything that's yours on it
-// (rankings sets, $ Paid, League style, its place in your list), the way a re-sync does. Last season's weeks are
-// read from the new id afterwards, so they aren't viewable any more (the owner's choices, rounds 2 and 3).
+// (rankings sets, $ Paid, League style, its place in your list), the way a re-sync does. Last season's weeks stay on
+// the Scoreboard, in its year menu, read from the old id (leagues/pastSeasons.js, S63).
 
 // A renewal as kept on the saved league: the new league's id, season and name (Sleeper's league object).
 export function renewalFrom(id, leagueData) {

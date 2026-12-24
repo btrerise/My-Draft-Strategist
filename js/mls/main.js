@@ -64,7 +64,7 @@ import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestSta
 import { nextResult } from './leagues/manualRecord.js';
 import { renderManualResults, resultNow, setManualPlayoffStart, setManualResult } from './leagues/manualResults.js';
 import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, markActiveLeagueCard, renderLeagueCards, revealActiveLeagueCard, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
-import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisWeek, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, tapTrophy, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
+import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisSeason, scoreboardThisWeek, setScoreboardSeason, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, tapTrophy, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
 import { leaveLineupWeek, lineupThisWeek, retryLineupWeek, stepLineupWeek } from './week/pastLineup.js';
 import { resetRecapLines, saveRecapLines } from './week/recapLines.js';
 import './shortcuts.js';
@@ -173,7 +173,7 @@ const clickActions = {
     optimizeAllLineups() { optimizeAllLineups(this); },
     // The "lineups need you" to-dos (improvements S11): the strip under those two buttons and each league card's.
     // A past week's tile (improvements S41) carries its week: the Lineup tab opens on that week, read-only.
-    openLeagueLineup() { rememberScoreboardSpot(this); openLeagueLineup(this.dataset.leagueId, this.dataset.week ? Number(this.dataset.week) : null); },
+    openLeagueLineup() { rememberScoreboardSpot(this); openLeagueLineup(this.dataset.leagueId, this.dataset.week ? Number(this.dataset.week) : null, this.dataset.season ? Number(this.dataset.season) : null); },
     // The Lineup tab's week (week/pastLineup.js, improvements S41)
     stepLineupWeek() { stepLineupWeek(Number(this.dataset.step)); },
     lineupThisWeek() { lineupThisWeek(); },
@@ -253,6 +253,7 @@ const clickActions = {
     // The Scoreboard's ‹ › (improvements S28)
     stepScoreboardWeek() { stepScoreboardWeek(Number(this.dataset.step)); },
     scoreboardThisWeek() { scoreboardThisWeek(); },
+    scoreboardThisSeason() { scoreboardThisSeason(); },
     // The Scoreboard's Week / Season / Playoffs (improvements S47)
     setScoreboardMode() { setScoreboardMode(this.dataset.mode); },
     showAllSeason() { showAllSeason(this.dataset.list); },
@@ -431,6 +432,7 @@ const changeActions = {
     onRankingSetSelectChange() { onRankingSetSelectChange(this.dataset.type, this); },
     onSeasonSetChange() { onSeasonSetChange(this); },
     setLeagueStyle() { setLeagueStyle(this.value); },
+    setScoreboardSeason() { setScoreboardSeason(this.value); }, // the Scoreboard's year menu (improvements S63)
     setLeagueType() { setLeagueType(this.value); },
     setManualScoring() { setManualScoring(); },
     setManualPlayoffStart() { const l = getActiveLeague(); if (setManualPlayoffStart(l, this.value)) afterManualResult(l); },

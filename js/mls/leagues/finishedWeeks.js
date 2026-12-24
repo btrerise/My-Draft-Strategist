@@ -6,8 +6,10 @@
 // Benton's terms: a week is finished two NFL weeks later (waivers and stat corrections have settled by then), and a Sync All
 // you tap forgets the most recent finished week, in case a commissioner reversed something in it. Nothing else clears them.
 //
-// Only for a league of the season being played: a league renewed for next year has none of these weeks behind it, and in the
-// preseason Sleeper's `week` counts preseason weeks. A league with no `season` (last synced before E1) is asked as before.
+// Only for a league of the season being played, or an earlier season opened in the Scoreboard's year menu (S63, all of it
+// finished; a saved league not renewed yet can still trade under last season's id). A league renewed for next year has none
+// of these weeks behind it, and in the preseason Sleeper's `week` counts preseason weeks. A league with no `season` (last
+// synced before E1) is asked as before.
 import { cacheData, deleteCachedRange, getCachedData } from '../../shared/storage/idb.js';
 import { getSleeperMatchups, getSleeperTransactions } from '../../shared/api/sleeper.js';
 import { State } from '../state.js';
@@ -21,7 +23,9 @@ const weekPrefix = (season, week) => `finished_${season}_${week}_`;
 const cacheKey = (kind, league, week) => `${weekPrefix(league.season, week)}${kind}_${league.leagueId}`;
 
 export function isFinishedWeek(league, week) {
-    return !!league && league.season != null && Number(league.season) === Number(State.currentNflSeason)
+    if (!league || league.season == null || !State.currentNflSeason) return false;
+    if (Number(league.season) < Number(State.currentNflSeason)) return !!league.currentId && week >= 1; // an earlier season (S63)
+    return Number(league.season) === Number(State.currentNflSeason)
         && (State.currentSeasonType === 'regular' || State.currentSeasonType === 'post')
         && week >= 1 && week <= State.currentNflWeek - SETTLED_AFTER;
 }

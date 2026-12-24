@@ -191,6 +191,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
+- S63 | LOG.md | S63 — Renewed leagues: earlier seasons on the Scoreboard
 - U2b | LOG.md | U2b — Draft Strategist's start card
 - F61 | LOG.md | F61 — The version line shows the real release
 - F62 | LOG.md | F62 — Two unsteady scroll tests
@@ -3934,6 +3935,42 @@ reads it by calendar year, so byes show "-" from January until then); T-Score's 
 
 **Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshot
 changes expected.
+
+## S63 — Renewed leagues: earlier seasons on the Scoreboard
+
+**Benton's decisions** (2026-12-23, "Go with your suggestions" on the sketches in project files `s63/`): a year menu under the
+Scoreboard's week title, for all leagues at once; as far back as Sleeper goes; read-only results, past lineups and recaps,
+opening on week 17, without Who to root for, lineup tools or playoff chances; ask once to merge a league saved twice, keeping
+the older copy's settings.
+
+- `leagues/pastSeasons.js` (rules, unit-tested): the chain of old ids on the league object (`previousId`, `pastSeasons`; no new
+  key, Backup carries it), the id in a given season, and an old season's league from Sleeper's answers, your team found by your
+  user id. `previousId` is `null` when Sleeper says none and undefined before the first sync with S63.
+- `leagues/pastSeasonData.js`: looks the chain up when the Scoreboard opens (once per league, then saved) and loads a season
+  when you pick it. League, teams and rosters are kept in IndexedDB as `finished_<season>_league_<id>`, beside its weeks.
+- `week/thisWeek.js`: an old season's leagues go through the same drawing. They carry `currentId`; `weekCtx()` has `old`, and
+  week data is stored under `slot` ("2025|17"), so week 17 of two seasons can't mix. `seasonView.js` runs once per season.
+- `week/pastLineup.js` takes a season. The header stays on the current league.
+- Sleeper only knows a player's team **today**: an old season shows no team, uses no byes, and leaves a benched player with no
+  game that week out of the recap.
+- While Sleeper is still on 2026 and a league has moved to 2027, 2026 is in the menu too and the current one is called Now.
+- A manual league's results (S60) show under their year, to read.
+- `renewalPrompt.js`: the move window no longer says last season is lost; "Saved twice" follows it (`keptTwice` on the league
+  after Not now).
+- After the user pass (his picks): `Reg. season` when all four views show, this season's week 18 too; a player tapped in an old
+  lineup still opens today's card.
+- Seasons of a league from before you joined are marked `away` (Sleeper's list of your leagues that year) and left out.
+- A season ends at its last final (`lastWeek`), so the arrows stop at 17 unless one of your leagues played week 18.
+- Code review, six fixed: a season open while its leagues are still being found, or after a league moved, loads again
+  (`pastSeasonStale`); 2026 stays whole in the menu once Sleeper is past its regular season (`seasonOver`); seasons before 2021
+  open on week 16; Keep one takes the newer copy's data first, in case its sync fails (`takeSyncedData`); a league not renewed
+  yet doesn't keep its trades as finished.
+- Checked on 20 real leagues: 2025 (15), 2024 (5) and 2023 (3). 2025 loads in about a second, its full season in about five.
+
+**Screenshots re-taken:** the Guide's parts only (desktop 1 to 3, phone 1 to 5), for its new "Earlier seasons" line.
+
+**Left over:** nothing waits. Which players were on IR or the taxi squad is as the season ended, so an old week's "Best
+possible" can be off by one of them.
 
 ## U2b — Draft Strategist's start card
 

@@ -11,6 +11,7 @@ import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getPastWeekStats } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
+import { eachLimited } from '../leagues/eachLimited.js';
 import { leagueMatchups } from '../leagues/finishedWeeks.js';
 import { RECAP_SCALES } from './playerRecap.js';
 import { buildDraftValue } from './draftValue.js';
@@ -29,11 +30,6 @@ export const SOON_FROM = 12;   // the weeks before SEASON_FROM that say the reca
 export const FULL_FROM = 18;   // Full season (regular season plus your playoff games) shows once the championship week is behind us
 const TITLES = { season: 'Regular season', playoffs: 'Playoffs', full: 'Full season' };
 
-async function eachLimited(items, limit, fn) {
-    let next = 0;
-    const run = async () => { while (next < items.length) { const i = next++; await fn(items[i]); } };
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
-}
 const fmt = (n) => (Number(n) || 0).toFixed(1);
 const pointsOf = (e) => (typeof e.custom_points === 'number' ? e.custom_points : (Number(e.points) || 0));
 // "+384" and "−360": points added, whole points.
@@ -44,7 +40,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 //   weekFinal() (every game of the recap week is over), isBestBall(l), isGuillotine(settings), byeWeek(team), playerInfo(id) -> { name, pos, team } or null,
 //   scoreOf(l, entry) -> a finished week's score, or null,
 //   autoSubbed(l, entry, week, past, games) -> entry, namesAutoSubs(l, week) (you named an auto-sub there that week), openGames(week) ({ TEAM: { state } } for a week not over),
-//   ensureOpenWeek(week), lines() (getRecapLines), redraw() }
+//   over (an earlier season, S63: nobody is alive in it), ensureOpenWeek(week), lines() (getRecapLines), redraw() }
 export function createSeasonView(host) {
     const st = {
         mode: 'week', loading: null, progress: null,
@@ -63,7 +59,10 @@ export function createSeasonView(host) {
     // A week still being played (or not yet): the app's live week or later. Earlier ones are over, whatever the scores feed says.
     const isOpen = (week) => week >= host.liveWeek();
 
-    const modes = () => [['week', 'Week'], ['season', 'Regular season'], ['playoffs', 'Playoffs'], ...(host.week() >= FULL_FROM ? [['full', 'Full season']] : [])];
+    // Four views don't fit on one line with the long name.
+    const modes = () => (host.week() >= FULL_FROM
+        ? [['week', 'Week'], ['season', 'Reg. season'], ['playoffs', 'Playoffs'], ['full', 'Full season']]
+        : [['week', 'Week'], ['season', 'Regular season'], ['playoffs', 'Playoffs']]);
     // Weeks 12 to 14, until week 14 is Final: nothing to open yet, so say when it opens (a user out of the playoffs has no other reason to come back).
     const notice = () => (host.week() != null && host.week() >= SOON_FROM && !opened() && host.leagues().length
         ? `<p class="text-helper mls-season-soon">Regular season and Playoffs recaps (MVPs, LVPs, steals of your drafts) open here after week ${SEASON_FROM - 1}'s games.</p>` : '');
@@ -393,7 +392,7 @@ export function createSeasonView(host) {
         if (waiting.length) notes.push(`<li>${plural(waiting.length, 'league')} still in the regular season: ${waiting.map(l => escapeHtml(l.name || 'Unnamed league')).join(', ')}</li>`);
         if (failed.length) notes.push(`<li class="mls-week-failed">Couldn't read the standings of ${failed.map(escapeHtml).join(', ')}. Tap Refresh to try again.</li>`);
         const tip = `<span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">Seeded as Sleeper seeds: record, then points for (division leaders first where a league has divisions). Until Sleeper takes in the last regular-season week, that week's final scores are added here. From round 1 on, the rounds come from Sleeper's bracket, which can take a day to update: until then your result comes from the round's final scores, and your next opponent is TBD (to be decided).</span></span>`;
-        return `<section class="mls-ppx" aria-label="Your playoff picture"><div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Your playoff picture</h4>${tip}</div>${rows.length ? `<p class="mls-ppx-head">${pictureHeadline(rows.map(x => x.r))}</p>` : ''}<ul class="mls-ppx-list">${items}</ul>${missed.length ? `<p class="mls-ppx-missed"><strong>Missed in ${missed.length}:</strong> ${missed.map(({ l, r }) => `${escapeHtml(l.name || 'Unnamed league')} (${ordinal(r.seed)} of ${r.of})`).join(', ')}</p>` : ''}${notes.length ? `<ul class="mls-week-notes">${notes.join('')}</ul>` : ''}</section>`;
+        return `<section class="mls-ppx" aria-label="Your playoff picture"><div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Your playoff picture</h4>${tip}</div>${rows.length ? `<p class="mls-ppx-head">${pictureHeadline(rows.map(x => x.r), { over: !!host.over })}</p>` : ''}<ul class="mls-ppx-list">${items}</ul>${missed.length ? `<p class="mls-ppx-missed"><strong>Missed in ${missed.length}:</strong> ${missed.map(({ l, r }) => `${escapeHtml(l.name || 'Unnamed league')} (${ordinal(r.seed)} of ${r.of})`).join(', ')}</p>` : ''}${notes.length ? `<ul class="mls-week-notes">${notes.join('')}</ul>` : ''}</section>`;
     }
 
     function summaryOf(m) {
@@ -476,7 +475,7 @@ export function createSeasonView(host) {
     }
 
     // The whole card for the Season / Playoffs view. refreshBtn and info are the Scoreboard's own markup.
-    function cardHTML({ refreshBtn, info, statusMarkup, exportHTML = '' }) {
+    function cardHTML({ refreshBtn, info, statusMarkup, exportHTML = '', yearHTML = '' }) {
         const kind = st.mode;
         const { html, m } = bodyHTML(kind);
         const summary = summaryOf(m);
@@ -486,7 +485,7 @@ export function createSeasonView(host) {
         const p = st.progress;
         const wait = loading ? `<p class="text-helper mls-season-loading" role="status">Still loading${p && p.total ? ` (${Math.round(p.done / p.total * 100)}%)` : ''}: the numbers below are partial.</p>` : '';
         return `<header class="mls-week-head">
-            <div class="mls-week-heading"><h3 class="mls-week-title">${kind === 'playoffs' ? TITLES[kind] : `${TITLES[kind]} MVPs &amp; LVPs`}</h3><span class="mls-week-summary">${summary}</span></div>
+            <div class="mls-week-heading"><h3 class="mls-week-title">${kind === 'playoffs' ? TITLES[kind] : `${TITLES[kind]} MVPs &amp; LVPs`}</h3>${yearHTML}<span class="mls-week-summary">${summary}</span></div>
             ${info}
             <span class="mls-week-actions">${status}${refreshBtn}</span>
             ${modeButtons()}
