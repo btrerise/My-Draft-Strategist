@@ -204,6 +204,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S69 | LOG.md | S69 — Send to another device with a one-time code
 - D1 | LOG.md | D1 — Research: Draft Strategist for rookie drafts
 - T2 | LOG.md | T2 — T-Score: a faster start-up
+- F64 | LOG.md | F64 — Lineup Strategist keeps your place when a phone drops the page
 
 ## F23 — The flash when tapping things on phones
 
@@ -4346,3 +4347,19 @@ in the same container.
 
 **Left over.** The first scroll to the equation still costs a slow phone about half a second. A ready-made picture of the equation
 would end that and drop MathJax altogether, but it would need redrawing if the equation ever changes.
+
+## F64 — Lineup Strategist keeps your place when a phone drops the page
+
+F57's leftover; Benton's yes, 2026-12-24.
+
+**What.** The place was saved on `pagehide` only. A phone can drop a background page without one, so coming back opened the tab at
+its top. It's now saved when the page is hidden (`visibilitychange`) too, as Draft Strategist does.
+
+**Where.** `saveSpot` in `js/mls/nav.js`. `mls_reload_spot` now names its tab, and is used only on that tab: with a save that isn't
+the page's last moment, you can have changed tabs since. Not shared with `js/mds/ui.js`: each app finds its place its own way
+(F57's entry says why), and what's left in common is two lines.
+
+**Tests.** `tests/mls-reload-place.spec.mjs`, with `pagehide` kept from the app and the browser's own scroll restore off, as in
+Safari. The two "comes back to your place" tests failed on main. No screenshots changed.
+
+**Left over.** Not tried on a real iPhone.
