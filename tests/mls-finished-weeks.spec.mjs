@@ -159,3 +159,57 @@ test.describe('finished weeks are kept in the browser', () => {
         await expectClean(page, app);
     });
 });
+
+// The winning bids behind the suggested FAAB bids (js/mls/scout/faabHistory.js, improvements F58).
+test.describe('FAAB history keeps only weeks that were played', () => {
+    // Sleeper's answers, changed by each test: its NFL state, and which weeks have winning bids so far.
+    async function openFaab(page, first) {
+        const sleeper = { ...first, played: [], asked: [] };
+        await open(page, { week: first.week, clock: '2026-12-09T12:00:00Z', type: first.type });
+        await page.route(/sleeper\.app\/v1\/state\/nfl$/, r => r.fulfill({ json: { ...fixture('state-nfl.json'), week: sleeper.week, leg: sleeper.week, display_week: sleeper.week, season_type: sleeper.type, season: sleeper.season, league_season: sleeper.season } }));
+        await page.route(/sleeper\.app\/v1\/league\/\d+\/transactions\/\d+$/, r => {
+            const w = Number(r.request().url().split('/').pop());
+            sleeper.asked.push(w);
+            r.fulfill({ json: sleeper.played.includes(w) ? fixture('league-transactions-faab.json') : [] });
+        });
+        await page.evaluate(() => localStorage.setItem('mls_faab_settings', JSON.stringify({ on: true, style: 'conservative' })));
+        return sleeper;
+    }
+    // A new visit: the weeks whose winning bids the suggestions read, for the league as one of `season`.
+    async function visitBids(page, sleeper, season) {
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        sleeper.asked.length = 0;
+        const read = await page.evaluate(async (s) => {
+            const { State } = await import('/js/mls/state.js');
+            const { faabBidsFor } = await import('/js/mls/scout/faabHistory.js');
+            const league = { ...State.leagues[0], leagueId: '1000000000000000777', season: s, waivers: { type: 'faab', budget: 100 } };
+            const bids = (await faabBidsFor([league], State.currentNflWeek))[league.leagueId];
+            return bids && bids.map(b => b.week);
+        }, season);
+        await page.waitForLoadState('networkidle');
+        return weeks(read);
+    }
+
+    test("a preseason visit doesn't hide the season's first weeks", async ({ page }) => {
+        const sleeper = await openFaab(page, { week: 4, type: 'pre', season: '2026' });
+        expect(await visitBids(page, sleeper, 2026)).toEqual([]);
+        Object.assign(sleeper, { week: 5, type: 'regular', played: [1, 2, 3, 4] });
+        expect(await visitBids(page, sleeper, 2026)).toEqual([1, 2, 3, 4]);
+    });
+
+    test("a league renewed before this season ends doesn't hide next season's weeks", async ({ page }) => {
+        const sleeper = await openFaab(page, { week: 17, type: 'regular', season: '2026' });
+        expect(await visitBids(page, sleeper, 2027)).toEqual([]);
+        Object.assign(sleeper, { week: 5, season: '2027', played: [1, 2, 3, 4] });
+        expect(await visitBids(page, sleeper, 2027)).toEqual([1, 2, 3, 4]);
+    });
+
+    test("this season's finished weeks are still asked for once", async ({ page }) => {
+        const sleeper = await openFaab(page, { week: 5, type: 'regular', season: '2026' });
+        sleeper.played = [1, 2, 3, 4];
+        expect(await visitBids(page, sleeper, 2026)).toEqual([1, 2, 3, 4]);
+        expect(await visitBids(page, sleeper, 2026)).toEqual([1, 2, 3, 4]);
+        expect(weeks(sleeper.asked)).toEqual([4, 5]);
+    });
+});

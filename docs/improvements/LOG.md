@@ -195,6 +195,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U2b | LOG.md | U2b — Draft Strategist's start card
 - F61 | LOG.md | F61 — The version line shows the real release
 - F62 | LOG.md | F62 — Two unsteady scroll tests
+- F58 | LOG.md | F58 — FAAB history no longer keeps an unplayed week
 - F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 
 ## F23 — The flash when tapping things on phones
@@ -4041,6 +4042,25 @@ The "Create Manual" failure itself didn't come up here; its 2 pixels did, in a l
 changed: adding a first league means typing its name first, so the glide is over by then.
 
 **/code-review.** No important findings.
+
+## F58 — FAAB history no longer keeps an unplayed week
+
+From Q2b's leftovers. The winning bids behind the suggested FAAB bids (S35) were kept in IndexedDB once a week was two back,
+whatever the season. A visit in preseason week 4 kept weeks 1 and 2 as empty for good, and so did a league renewed while this
+NFL season was still on (every week so far), so next season's suggestions missed those weeks. Last season's own bids
+couldn't leak in: a renewed league has a new Sleeper id.
+
+**Benton (2026-12-23):** fix it now, rather than drop it while FAAB Bids is off by default.
+
+**What changed.** `js/mls/scout/faabHistory.js` keeps a week only when `isFinishedWeek` (`leagues/finishedWeeks.js`, Q2b) says
+so: the league's own season, regular season or playoffs, two weeks back. Entries are `faab_bids3_<season>_<week>_<league id>`;
+`faab_bids2_` ones are left unread, not deleted, so a bad week kept before this is ignored too. Finished weeks are asked for
+once more after the update. A league last synced before E1 (no `season`) keeps nothing until its next sync.
+
+**Tests.** `tests/mls-finished-weeks.spec.mjs`, "FAAB history keeps only weeks that were played": the preseason and renewed-league
+tests fail on main; the third checks that finished weeks are still asked for once. No screenshots changed.
+
+**/code-review:** one finding, the jump to v3.0.1; not changed, because v3.0.0 (Benton's choice) merges first.
 
 ## F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 
