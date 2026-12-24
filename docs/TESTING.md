@@ -195,7 +195,7 @@ arrow) to move, double-tap (or Enter) to open.
 
 ### Screenshots
 
-- `visual.spec.mjs` takes 20 screenshots per width (40 PNGs) into `tests/baselines/linux/{desktop,phone}/`. Except the Guides, which are shot in parts of 8,000px
+- `visual.spec.mjs` takes 21 screenshots per width (42 PNGs) into `tests/baselines/linux/{desktop,phone}/`. Except the Guides, which are shot in parts of 8,000px
   (`<name>-part1.png`, ...; improvements G1): one full-page capture of the phone Guide painted only its first 16,464px. A Guide that
   grows past a part boundary gets a new `-partN.png`, so name it in the `[update screenshots: ...]` list.
 - **Tolerance** (owner's decision after 0C, in `playwright.config.mjs`): any colour change counts

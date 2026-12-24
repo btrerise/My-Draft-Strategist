@@ -3,7 +3,7 @@
 // visual change: `npm run test:update`, then review the changed PNGs in the diff.
 import { test, expect } from '@playwright/test';
 import {
-    openApp, showTab, showTScoreTab, seedMds, seedMls, transitionsDone, stubInSeasonSheets,
+    callApp, openApp, showTab, showTScoreTab, seedMds, seedMls, transitionsDone, stubInSeasonSheets,
     MDS_TABS, MLS_TABS, TSCORE_TABS,
 } from './helpers.mjs';
 import { renderEnvProblems, renderEnvError } from './render-env.mjs';
@@ -57,11 +57,14 @@ const shotInParts = async (page, name) => {
 const shotTab = (page, tab, name) => (tab === 'guide' ? shotInParts : shot)(page, name);
 
 test('MDS empty tabs', async ({ page }) => {
-    await openApp(page, '/');
+    await openApp(page, '/', { setupFolds: 'default' }); // the Dashboard is its start card (improvements U2b)
     for (const tab of MDS_TABS) {
         await showTab(page, tab);
         await shotTab(page, tab, `mds-empty-${tab}`);
     }
+    await callApp(page, 'showSetupForms');
+    await showTab(page, 'setup');
+    await shot(page, 'mds-forms-setup');
 });
 
 test('MDS mid-draft tabs', async ({ page }) => {
