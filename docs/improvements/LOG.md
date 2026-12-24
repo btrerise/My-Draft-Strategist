@@ -4138,4 +4138,5 @@ now reads the open draft's own copy first); a deleted Sleeper draft came back wi
 way; picks made after an upload that didn't fit would have landed on the old list's players (the upload is undone, as in F40).
 
 **Tests.** `tests/mds-storage-full.spec.mjs`, storage really filled; the four draft ones failed on main;
-`tests/mds-saved-drafts.spec.mjs`; one in `mds-live-sync.spec.mjs`. Screenshots to re-take on CI: the Draft Strategist Guide, both sizes.
+`tests/mds-saved-drafts.spec.mjs`; one in `mds-live-sync.spec.mjs`. Screenshots re-taken for the Guide's new line:
+`desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1` and `-part2`.
