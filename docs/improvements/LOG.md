@@ -4367,3 +4367,6 @@ leagues: 4 in 2025, 6 in 2024) or none.
 - Code review, three fixed: Save keeps an added league the list has no row for, and follows one to its newer season
   (`saveLeftLeagues`); a renamed username doesn't block the list; the window doesn't open over another tab.
 - With four views, the Scoreboard's buttons are as wide as their words: S63's "Reg. season" still wrapped at 375 px.
+
+**Screenshots re-taken:** the Lineup Strategist Guide's parts (desktop 1 to 3, phone 1 to 5) for its line, and the Scoreboard (both), which
+now has the year menu for everyone.
