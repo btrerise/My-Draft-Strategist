@@ -1125,4 +1125,7 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .start-row { max-width: 560px; margin-top: 0.6rem; }
 .start-row > *, .quick-start-row > * { flex: 1 1 240px; width: auto; margin: 0; }
 .start-link { display: inline-flex; align-items: center; min-height: 44px; border: 0; cursor: pointer; font-family: inherit; font-size: 0.88rem; font-weight: 600; text-decoration: none; }
+/* "Upload or paste" scrolls here (startUpload). A little under the page's 5rem scroll padding, so Quick-Start above it
+   is hidden by the .header whatever the font makes the header's height. */
+#uploadOwn { scroll-margin-top: -0.25rem; }
 .start-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: 1rem; padding-top: 0.35rem; border-top: 1px solid var(--border); }

@@ -160,6 +160,9 @@ test('Upload or paste opens the full forms at the file picker', async ({ page })
     // Quick-Start, which they just passed up, is under the header.
     await expect.poll(() => page.evaluate(() => document.querySelector('.header').getBoundingClientRect().bottom
         - document.getElementById('quickStartBtn').getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
+    // The divider they came for isn't.
+    expect(await page.evaluate(() => document.getElementById('uploadOwn').getBoundingClientRect().top
+        - document.querySelector('.header').getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
     // Not for good: nothing was loaded, so the next visit starts with the card.
     await page.reload();
     await expect(load(page)).toBeVisible();
