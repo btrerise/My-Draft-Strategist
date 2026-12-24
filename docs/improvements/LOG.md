@@ -186,6 +186,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 - U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
+- Q3 | LOG.md | Q3 — Research: commissioner tools
 
 ## F23 — The flash when tapping things on phones
 
@@ -3756,3 +3757,24 @@ players; there the team is found by its players.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
 same way: F60.
+
+## Q3 — Research: commissioner tools
+
+From the owner's notes of 2026-11-21. Research only; no app code, no `CACHE_NAME` bump.
+
+**Where.** [`commish.md`](commish.md): ten ideas with value, size and home, what Sleeper and others already have, sources.
+
+**Findings (2026-12-23)**
+- Sleeper already has league history, weekly awards in chat, a dues tracker and payments, so those are a skip. No sign in search
+  results of a bad-lineup list or a Max PF draft order.
+- Lineup check, tried on seven leagues, weeks 1 to 15: 203 starts on bye, inactive or empty, from 40 of 74 teams. A player with no
+  `gms_active` in the week's stats was inactive; the API doesn't say when he was ruled out.
+- Draft order from `ppts` and the bracket matched 36 of 36 slots in three real 2026 rookie drafts.
+- `is_owner` in a league's users marks its commissioners. `latest_league_winner_roster_id` is last season's until the season ends.
+
+**Recommended:** S70 lineup check and S71 rookie draft order, on a Commissioner page only commissioners see; S72 head-to-head
+records after S63; S73 settings comparison only if S70 or S71 is built. IDs are provisional.
+
+**Owner's decision.** Waiting for his picks.
+
+**Not checked.** Sleeper's help pages and the history sites, which this session couldn't open (read through search results).
