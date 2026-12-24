@@ -21,6 +21,7 @@ import { pickCount, pickHolders } from '../leagues/picks.js';
 import { pickNumber } from '../trade/entries.js';
 import { setTradeExport } from '../trade/export.js';
 import { KEYS } from '../../shared/storage/keys.js';
+import { saveQuietly } from '../save.js';
 import { normalizeName } from '../../shared/names.js';
 
     // --- SCOUT TAB ENGINE ---
@@ -100,7 +101,7 @@ import { normalizeName } from '../../shared/names.js';
             const hintEl = document.getElementById('tradeWaiverAdjustHint');
             if (dynamic) {
                 State.tradeSettings.waiverAdjustmentValue = dynamic.value;
-                localStorage.setItem(KEYS.mls.tradeSettings, JSON.stringify(State.tradeSettings));
+                saveQuietly(KEYS.mls.tradeSettings, JSON.stringify(State.tradeSettings));
                 if (valueEl) valueEl.value = dynamic.value;
                 if (hintEl) {
                     hintEl.style.display = 'block';

@@ -16,6 +16,7 @@ import { renderRosterPowerStrip, scrollToPowerRankings } from './snapshot.js';
 import { setLeagueCompeting } from './competingSettings.js';
 import { renderPastTradeLine } from './tradeLine.js';
 import { KEYS } from '../../shared/storage/keys.js';
+import { saveSetting } from '../save.js';
 import { roomsUseSeason, seasonSetFor } from '../rankings/season.js';
 import { showTab } from '../nav.js';
 import { isManualLeague } from '../leagues/manualInjuries.js';
@@ -29,7 +30,7 @@ import { qbMarketNoteHTML, SF_QB_NOTE } from '../rankings/nowAndLater.js';
 // so recomputing on every render is cheaper than tracking what changed.
 export const updatePowerSetting = function(key, value) {
     State.powerSettings[key] = value;
-    localStorage.setItem(KEYS.mls.powerSettings, JSON.stringify(State.powerSettings));
+    saveSetting(KEYS.mls.powerSettings, JSON.stringify(State.powerSettings));
     refreshPowerRankings();
 };
 

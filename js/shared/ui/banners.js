@@ -5,7 +5,7 @@ import { KEYS } from '../storage/keys.js';
 export function dismissBanner(bannerId, storageKey) {
     const banner = document.getElementById(bannerId);
     if (banner) banner.style.display = 'none';
-    if (storageKey) localStorage.setItem(storageKey, 'true');
+    try { if (storageKey) localStorage.setItem(storageKey, 'true'); } catch (e) { /* storage full or blocked: hidden for this visit */ }
 }
 
 // Dismisses one banner and, in the same action, reveals a second banner that's staggered

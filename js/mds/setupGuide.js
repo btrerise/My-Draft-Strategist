@@ -7,6 +7,7 @@
 // so it follows every change to the rankings, the active draft and the ADP, and every tab switch.
 import { State, getActiveDraft } from './state.js';
 import { showTab } from './main.js';
+import { renderSavedDrafts } from './savedDrafts.js';
 import { renderSetupStep, scrollToCard } from '../shared/ui/setupChecklist.js';
 
     // --- SETUP GUIDANCE ---
@@ -100,6 +101,7 @@ import { renderSetupStep, scrollToCard } from '../shared/ui/setupChecklist.js';
     export function updateSetupGuidance() {
         const s = getSetupState();
         updateStartCard(s);
+        renderSavedDrafts();
         const order = ['rankings', 'draft', 'adp'];
         const nextStep = order.find(step => !s[step]) || null;
 

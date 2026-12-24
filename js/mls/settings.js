@@ -3,6 +3,7 @@
 // for those three. The lineup optimizer's setting went to state.js, next to its State field.
 import { State } from './state.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { saveSetting } from './save.js';
 import { useLeagueMarketSet } from './main.js';
 // --- SHARED MARKET SETTINGS (Scout tab + Roster tab's ROS auto-fetch) ---
 // Both tabs have their own copy of these controls (different element IDs, prefixed "ros" on
@@ -12,7 +13,7 @@ import { useLeagueMarketSet } from './main.js';
 // they never drift out of sync with each other.
 export const updateMarketSetting = function(key, value) {
     State.marketSettings[key] = value;
-    localStorage.setItem(KEYS.mls.marketSettings, JSON.stringify(State.marketSettings));
+    saveSetting(KEYS.mls.marketSettings, JSON.stringify(State.marketSettings));
     applyMarketSettingsToUI();
     // Values already fetched for the format now chosen come back without a new fetch (improvements S38).
     useLeagueMarketSet();
@@ -21,7 +22,7 @@ export const updateMarketSetting = function(key, value) {
 // --- TRADE ANALYZER SETTINGS (Waiver Adjustment) ---
 export const updateTradeSetting = function(key, value) {
     State.tradeSettings[key] = value;
-    localStorage.setItem(KEYS.mls.tradeSettings, JSON.stringify(State.tradeSettings));
+    saveSetting(KEYS.mls.tradeSettings, JSON.stringify(State.tradeSettings));
     applyTradeSettingsToUI();
 };
 
@@ -29,7 +30,7 @@ export const updateTradeSetting = function(key, value) {
 // re-render on its own; it's only read the next time runMatchupSim actually runs.
 export const updateSimSetting = function(key, value) {
     State.simSettings[key] = value;
-    localStorage.setItem(KEYS.mls.simSettings, JSON.stringify(State.simSettings));
+    saveSetting(KEYS.mls.simSettings, JSON.stringify(State.simSettings));
 };
 
 export function applySimSettingsToUI() {
