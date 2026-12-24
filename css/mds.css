@@ -1121,7 +1121,8 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .start-body { flex: 1; min-width: 0; }
 .start-label { margin: 0 0 2px; font-size: 1rem; font-weight: 600; line-height: 26px; }
 .start-load .is-later .start-label { color: var(--text-muted); }
-.start-row { display: flex; flex-wrap: wrap; gap: 0.5rem; max-width: 560px; margin-top: 0.6rem; }
-.start-row > * { flex: 1 1 170px; width: auto; margin: 0; }
+.start-row, .quick-start-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.start-row { max-width: 560px; margin-top: 0.6rem; }
+.start-row > *, .quick-start-row > * { flex: 1 1 170px; width: auto; margin: 0; }
 .start-link { display: inline-flex; align-items: center; min-height: 44px; border: 0; cursor: pointer; font-family: inherit; font-size: 0.88rem; font-weight: 600; text-decoration: none; }
 .start-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: 1rem; padding-top: 0.35rem; border-top: 1px solid var(--border); }

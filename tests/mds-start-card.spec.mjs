@@ -1,7 +1,7 @@
 // Draft Strategist's start card (improvements U2b, js/mds/setupGuide.js): what a new visitor sees in place of the full
 // Dashboard. Two taps from an empty browser to the Tracker; anyone with something set up sees the Dashboard as before.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMds } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMds, confirmMdsPreview, RANKINGS_CSV } from './helpers.mjs';
 
 const PLAYERS = [
     { name: "Ja'Marr Chase", position: 'WR', team: 'CIN', bye: 6, adp: 1.4 },
@@ -49,6 +49,7 @@ for (const width of [375, 1280]) {
             const open = page.getByRole('button', { name: 'Open the Tracker' });
             await expect(open).toBeFocused();
             await expect(open).toBeInViewport({ ratio: 1 });
+            await expect(page.locator('.toast-message')).toHaveCount(0); // the card says it
 
             await open.click();
             await expect(page.locator('#trackerTab')).toHaveClass(/\bactive\b/);
@@ -65,7 +66,7 @@ for (const width of [375, 1280]) {
 
 test('Quick-Start loads the format picked beside it', async ({ page }) => {
     const { state, asked } = await openEmpty(page);
-    await page.getByLabel("Your league's format").selectOption({ label: 'Redraft - 2QB/Superflex' });
+    await page.getByRole('combobox', { name: "Your league's format" }).selectOption({ label: 'Redraft - 2QB/Superflex' });
     await page.getByRole('button', { name: 'Quick-Start', exact: true }).click();
     await expect(ready(page)).toContainText('Redraft - 2QB/Superflex, from');
     expect(asked).toEqual(['2qb']);
@@ -73,9 +74,31 @@ test('Quick-Start loads the format picked beside it', async ({ page }) => {
     await expectClean(page, state);
 });
 
-test('every format Load Rankings can Quick-Start is on the card, worded the same', async ({ page }) => {
+test('a list with something to know about it still says so in a pop-up', async ({ page }) => {
+    const { state } = await openEmpty(page, (r) => r.fulfill({ json: { source: 'saved', short: false, savedAt: '2026-09-01T00:00:00Z', liveCount: 12, meta: {}, players: PLAYERS } }));
+    await page.getByRole('button', { name: 'Quick-Start', exact: true }).click();
+    await expect(ready(page)).toBeVisible();
+    await expect(page.locator('.toast-message')).toContainText('last full PPR list');
+    await expectClean(page, state);
+});
+
+test('uploading rankings below the card ends it: it no longer says what is loaded', async ({ page }) => {
+    const { state } = await openEmpty(page);
+    await page.getByRole('button', { name: 'Quick-Start', exact: true }).click();
+    await expect(ready(page)).toBeVisible();
+    await page.fill('#csvPasteArea', RANKINGS_CSV);
+    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await confirmMdsPreview(page);
+    await expect(page.locator('.toast-message').filter({ hasText: 'Loaded 24 players' })).toBeVisible();
+    await expect(page.locator('#startCard')).toBeHidden();
+    await expect(page.locator(CHECKLIST)).toBeVisible();
+    await expectClean(page, state);
+});
+
+test('the three format pickers list the same Quick-Start formats', async ({ page }) => {
     await openEmpty(page);
     const options = (sel) => page.locator(sel).evaluateAll((els) => els.map((o) => [o.value, o.textContent.trim()]));
+    expect(await options('#quickFormat option')).toEqual(await options('#startFormat option'));
     expect(await options('#startFormat option')).toEqual(await options('#adpFormatSelect option[value^="ffc|"]'));
 });
 
@@ -87,7 +110,7 @@ test('a Quick-Start that fails says so and leaves the card to try again', async 
     await expectForms(page, false);
 });
 
-test('Upload or paste opens the full forms at Load Rankings', async ({ page }) => {
+test('Upload or paste opens the full forms at the file picker', async ({ page }) => {
     const { state } = await openEmpty(page);
     await page.getByRole('button', { name: 'Upload or paste my own rankings' }).click();
     await expect(page.locator('#startCard')).toBeHidden();
@@ -95,6 +118,10 @@ test('Upload or paste opens the full forms at Load Rankings', async ({ page }) =
     await expect(page.locator(CHECKLIST)).toBeVisible();
     await expect(page.locator('#fileInput')).toBeFocused();
     await expect(page.locator('#fileInput')).toBeInViewport();
+    await expect(page.locator('#csvPasteArea')).toBeInViewport();
+    // Quick-Start, which they just passed up, is under the header.
+    await expect.poll(() => page.evaluate(() => document.querySelector('.header').getBoundingClientRect().bottom
+        - document.getElementById('quickStartBtn').getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
     // Not for good: nothing was loaded, so the next visit starts with the card.
     await page.reload();
     await expect(load(page)).toBeVisible();

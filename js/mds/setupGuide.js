@@ -45,13 +45,14 @@ import { renderSetupStep, scrollToCard } from '../shared/ui/setupChecklist.js';
     //   neither       today's Dashboard
     let stage = null;
     let formsAsked = false;
+    let readyPool = null; // the players it says are loaded: another upload or Quick-Start ends the card
 
     function updateStartCard(s) {
         const onSetup = !!document.getElementById('setupTab')?.classList.contains('active');
         const isNew = !s.rankings && State.drafts.every(d => d.draftId === 'draft_default');
         const was = stage;
         if (isNew) stage = formsAsked ? null : 'starting';
-        else if (s.rankings && !s.draft && onSetup && (was === 'starting' || was === 'ready')) stage = 'ready';
+        else if (s.rankings && !s.draft && onSetup && (was === 'starting' || (was === 'ready' && State.players === readyPool))) stage = 'ready';
         else stage = null;
 
         const card = document.getElementById('startCard');
@@ -61,6 +62,7 @@ import { renderSetupStep, scrollToCard } from '../shared/ui/setupChecklist.js';
         if (stage !== 'ready' || !card) return;
         document.getElementById('startReadyTitle').textContent = `${s.playerCount} player${s.playerCount === 1 ? '' : 's'} loaded`;
         if (was === 'ready') return;
+        readyPool = State.players;
         const format = document.getElementById('startFormat');
         document.getElementById('startReadyFrom').textContent = `${format.options[format.selectedIndex].text}, from Fantasy Football Calculator.`;
         window.scrollTo(0, 0);
@@ -79,7 +81,7 @@ import { renderSetupStep, scrollToCard } from '../shared/ui/setupChecklist.js';
     // The card's "Upload or paste my own rankings"
     export function startUpload() {
         showSetupForms();
-        scrollToCard(document.getElementById('setupRankingsCard'), document.getElementById('fileInput'));
+        scrollToCard(document.getElementById('uploadOwn'), document.getElementById('fileInput'));
     }
 
     // Takes the user to a step's card on the Setup tab: switches to Setup if needed, scrolls the

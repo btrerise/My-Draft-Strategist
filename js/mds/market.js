@@ -59,23 +59,14 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             });
     }
 
-    function selectedFfcFormat() {
-        const formatSelect = document.getElementById('adpFormatSelect');
-        if (!formatSelect) return null;
-        const [source, format] = formatSelect.value.split('|');
-        if (source !== 'ffc' || !FFC_FORMAT_LABELS[format]) return null;
-        return { format, formatText: formatSelect.options[formatSelect.selectedIndex].text };
-    }
-
-    export const quickStartFfc = async function(btn) {
-        const formatSelect = document.getElementById('adpFormatSelect');
+    // Quick-Start is in two places (improvements U2b), each with its format picker beside it: Load Rankings (#quickFormat)
+    // and a new visitor's start card (#startFormat). Both pickers and Live Market Value's then show the format it loaded.
+    export const quickStartFfc = async function(btn, formatSelectId = 'quickFormat') {
+        const formatSelect = document.getElementById(formatSelectId);
         if (!formatSelect) return;
-        const selected = selectedFfcFormat();
-        if (!selected) {
-            showToast("Quick-Start builds its player pool from Fantasy Football Calculator. Please select a Fantasy Football Calculator format from the dropdown in Step 3.", { isError: true });
-            return;
-        }
-        const { format, formatText } = selected;
+        const value = formatSelect.value;
+        const format = value.split('|')[1];
+        const formatText = formatSelect.options[formatSelect.selectedIndex].text;
         const label = FFC_FORMAT_LABELS[format];
 
         const originalText = btn.innerHTML;
@@ -102,9 +93,12 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
                 successLabel: "Quick-Start Loaded!",
                 successToast: res.short
                     ? { text: `Quick-Start loaded only {count} players. ${note} Upload your own rankings for a full player pool.`, opts: { isError: true, duration: 12000 } }
-                    : { text: `Quick-Start loaded {count} players from Fantasy Football Calculator (${label} ADP).${note ? '\n\n' + note : ''}`, opts: note ? { duration: 9000 } : undefined }
+                    : { text: `Quick-Start loaded {count} players from Fantasy Football Calculator (${label} ADP).${note ? '\n\n' + note : ''}`, opts: note ? { duration: 9000 } : undefined,
+                        // The start card says how many loaded, and from where.
+                        quiet: () => !note && btn.id === 'startQuickBtn' && document.documentElement.classList.contains('mds-ready') }
             });
             if (!loaded) return;
+            for (const id of ['quickFormat', 'startFormat', 'adpFormatSelect']) document.getElementById(id).value = value;
             State.players.forEach(p => { if (p.adp !== '-') p.adpFrom = 'ffc'; }); // his card says whose ADP it is (playerCard.js)
             savePlayerPool();
 

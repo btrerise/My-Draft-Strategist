@@ -65,11 +65,8 @@ const clickActions = {
     dismissBanner() { dismissBanner(this.dataset.banner, this.dataset.storageKey); },
     // The Setup Progress checklist's "Show me ↓" links (setupGuide.js, 8A)
     goToSetupStep() { goToSetupStep(this.dataset.step); },
-    // The start card (setupGuide.js, improvements U2b): its Quick-Start is Load Rankings' own, in the format picked beside it.
-    startQuickStart() {
-        document.getElementById('adpFormatSelect').value = document.getElementById('startFormat').value;
-        quickStartFfc(this);
-    },
+    // The start card (setupGuide.js, improvements U2b): its Quick-Start is Load Rankings' own.
+    startQuickStart() { quickStartFfc(this, 'startFormat'); },
     startUpload() { startUpload(); },
     quickStartFfc() { quickStartFfc(this); },
     processPaste() { processPaste(this); },
