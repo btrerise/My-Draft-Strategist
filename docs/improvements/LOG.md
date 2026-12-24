@@ -186,6 +186,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 - U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
+- F60 | LOG.md | F60 — Image exports: slow, and stuck when a player photo never loads
 - Q3 | LOG.md | Q3 — Research: commissioner tools
 
 ## F23 — The flash when tapping things on phones
@@ -3756,7 +3757,47 @@ players; there the team is found by its players.
 `mls-league-guide-part4`, `part5`.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
-same way: F60.
+same way: fixed in F60.
+
+## F60 — Image exports: slow, and stuck when a player photo never loads
+
+From Benton, 2026-12-23: "I've had issues with image export lately." He hasn't said which; these are what turned up.
+
+**Causes** (Export Lineup, Export Trade, Export Recap, Draft Strategist's Export Team)
+- **Slow.** html2canvas copied the whole page first, as S66 found for Share roster.
+- **Stuck for good.** Its copy isn't lazy: it asked Sleeper for every player photo on every tab again (up to 154) and waited for
+  all of them with no time limit. If they never answered, no image and no message, the button left at "Capturing…". No image
+  shows a photo, so they were never needed.
+- **A second tap** while one was being made saved "Capturing…" as the label to put back, and made a second file.
+- Export Team's button lost its camera icon after an export.
+
+**Fix.** `exportOptions(element, { swapped })` in `js/shared/ui/exportImage.js`, used by all five: only the element, what's around
+it and the styles are copied, without other sites' pictures. `swapped` (Trade, Recap) skips the element's old content too.
+Export Team reads Include Draft Recap from the live page, since the copy no longer holds it.
+
+**Measured** with his Dec 22 backup (19 leagues) and photos answering in 120 ms, before and after; a phone here is Chromium at
+390 px with the processor slowed 4 times:
+
+| | computer | phone |
+|---|---|---|
+| Lineup | 7.1 s, 0.6 s | 32 s, 2.8 s |
+| Trade | 7.4 s, 0.2 s | 34 s, 0.6 s |
+| Recap | 5.2 s, 0.2 s | 26 s, 0.7 s |
+| Team | 3.7 s, 0.3 s | 18 s, 1.0 s |
+
+**Benton's choices (2026-12-23).** On phones the four exports open the share sheet, as Share roster does (`shareOrSaveImage`, same
+file); a phone is a touch screen with no hover, so computers that can share still save a file. A share needs a recent tap: when
+drawing used it up, a toast offers Share. And Export Lineup leaves out "Next lock" and "Bench in Sleeper".
+
+Before those, three images were identical to main's; Export Lineup's differed only at the FLEX badges' borders, by a fraction of a pixel.
+
+**/code-review.** Two findings, fixed: a finished image that couldn't be saved gave no message; Trade and Recap could be measured
+before the site's font was in their copy (`fontsReady`).
+
+**Tests.** `tests/export-hangs.spec.mjs`: photos that never answer, a second tap, the button afterwards. All four fail on main.
+`tests/export-share.spec.mjs`: the share sheet, closing it, a tap that ran out, a computer, and the lineup's notes.
+
+**Left over.** Not tried on a real phone. Safari's engine runs the spec once there's a pull request.
 
 ## Q3 — Research: commissioner tools
 
