@@ -33,13 +33,10 @@
 //   * Last number (v2.8.70 -> v2.8.71): every deploy. Each branch bumps it once, above main's.
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
-//     change above. App features don't move it; they go in CHANGELOG.md and the apps' footer versions.
-const CACHE_NAME = 'draft-strategist-v2.10.122';  // Update this version on EVERY deploy - see note above
-// While you're here: if this deploy includes a change users will notice, also bump the
-// visible version label for whichever app it touched - "Draft Strategist vX.X" in /index.html
-// and/or "My Lineup Strategist vX.X" in /lineup/index.html (look for the APP VERSION comment
-// above each label for the rule). Those are separate from this cache number and don't
-// change on bug-fix-only deploys.
+//     change above. App features don't move it; they go in CHANGELOG.md.
+const CACHE_NAME = 'draft-strategist-v2.10.128';  // Update this version on EVERY deploy - see note above
+// Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
+// running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
 // Core assets to pre-cache immediately on install.
 //
@@ -125,6 +122,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/toast.js',
     '/js/shared/ui/tips.js',             // one-time tips (improvements U3c)
     '/js/shared/ui/tooltips.js',
+    '/js/shared/ui/releaseLabel.js', // F61: the running release, in both apps' version line
     '/js/shared/ui/viewTransition.js', // S16: tab and league transitions, both apps
     '/js/shared/ui/navMenu.js', // S26: Back closes the menu, arrow keys between tab-bar and menu items, both apps
     '/js/shared/ui/playerCard.js', // the player card's shell, and names as buttons (improvements U3a)

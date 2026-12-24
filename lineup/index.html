@@ -588,16 +588,8 @@
             </button>
         </div>
     </div>
-    <!-- APP VERSION (My Lineup Strategist): update this when a deploy changes the Lineup app -
-         anything under lineup/, or shared css/base.css / js/boot.js / js/shared/ changes that show up
-         here. My Draft Strategist has its own number in the root index.html.
-         WHEN TO BUMP: the second number (vX.Y -> vX.Y+1) on any deploy with something a
-         user would notice - a new feature, a new control or badge, or a visible change in how
-         something behaves. The first number (vX -> vX+1.0) for a major overhaul or redesign.
-         Bug-fix-only or behind-the-scenes deploys leave it alone.
-         Also bump CACHE_NAME in /sw.js on EVERY deploy - that's a separate number (cache
-         busting, not a user-facing version), and it's required even when this one stays put. -->
-    <div class="app-version" data-action="tapVersion">My Lineup Strategist v2.15.0</div>
+    <!-- The release fills itself in from sw.js's CACHE_NAME (js/shared/ui/releaseLabel.js): nothing to edit here. -->
+    <div class="app-version" data-action="tapVersion">My Lineup Strategist<span data-release></span></div>
 </div>
 
         <!-- ROSTER TAB -->

@@ -19,5 +19,6 @@ import './ui/banners.js';
 import { showToast } from './ui/toast.js';
 import './ui/fileDrop.js';
 import './ui/tooltips.js';
+import './ui/releaseLabel.js';
 
 window.showToast = showToast;

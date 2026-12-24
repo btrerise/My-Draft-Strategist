@@ -188,6 +188,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
 - F60 | LOG.md | F60 — Image exports: slow, and stuck when a player photo never loads
 - Q3 | LOG.md | Q3 — Research: commissioner tools
+- F61 | LOG.md | F61 — The version line shows the real release
 
 ## F23 — The flash when tapping things on phones
 
@@ -3827,3 +3828,19 @@ records after S63; S73 settings comparison only if S70 or S71 is built. IDs are 
 **Not checked.** Sleeper's help pages and the history sites, which this session couldn't open (read through search results).
 
 **/code-review.** One finding, fixed: the lineup check ignored auto-subs, which all seven leagues use (it had counted 203).
+
+## F61 — The version line shows the real release
+
+Benton, 2026-12-23, after an export failed on his phone: the version at the bottom "hasn't been updated for awhile (on either
+page)". The labels were typed by hand (Draft v2.7, Lineup v2.15.0), so they couldn't say what a phone was running. The ID is
+provisional.
+
+- `js/shared/ui/releaseLabel.js`, imported by `globals.js`, fills `[data-release]` in both apps' version line. It's `CACHE_NAME`, so
+  there's nothing new to bump. T-Score has no version line and still has none.
+- It names the release the page is **running**: with the service worker, the oldest cache's name (what `caches.match` looks in
+  first); without it (first visit, hard refresh, cleared cache), the one in the site's `sw.js`. So the first load after a deploy
+  still says the old number, truthfully, and the next load says the new one. If neither can be read, just the app's name.
+- The easter egg taps on the line work as before. `openApp` in the tests gives the line a fixed v1.2.3.
+- Screenshots to re-take: `mds-empty-setup`, `mls-empty-setup`, `mls-league-setup`, desktop and phone (the version line).
+
+**Benton's decisions.** Asked 2026-12-23: one number on both (built), the old number plus the release, or a jump to v3.

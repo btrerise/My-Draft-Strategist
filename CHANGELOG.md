@@ -3,10 +3,10 @@
 What changed for users in each version of the two apps, in plain language. Newest first.
 
 - **When to add an entry:** whenever a change is something a user can see or notice, add a line under the app's
-  **Unreleased** section. When the app's footer version (`.app-version` in `index.html` or `lineup/index.html`) is
-  bumped, the Unreleased lines become that version's entry, dated the day the bump lands.
-- **Versions:** the middle number goes up for new features (v2.6 → v2.7), the last for fixes only (v2.13.0 → v2.13.1).
-  Each app has its own version. The service worker's `CACHE_NAME` in `sw.js` is not an app version (see its header).
+  **Unreleased** section.
+- **Versions:** since F61 (2026-12-23) both apps show the site's release at the foot of the Dashboard: `CACHE_NAME` in
+  `sw.js`, raised by every deploy. The versions below (Draft v2.7, Lineup v2.15.0 and earlier) are each app's own old
+  numbers, which were typed by hand, so Lineup's v2.15.0 is older than release v2.10.128.
 - **Not here:** how the code changed. That's in `docs/refactor/LOG.md` (the refactor's session log) and the commit
   history.
 - This record starts on 2026-09-27. Earlier versions aren't covered.
@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The version at the bottom of the Dashboard is the real one.** It's the update your browser is running, it changes with
+  every update, and both apps show the same number. It used to stay at v2.7.
 - **Export draws its image right away and no longer gets stuck.** It could take many seconds on a phone, and stay at
   "Capturing…" for good when a player photo didn't load. The button also keeps its camera icon afterwards.
 - **On a phone, Export opens your share sheet.** Send the image straight to a chat. Computers still save a file.
@@ -288,6 +290,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The version at the bottom of the Dashboard is the real one.** It's the update your browser is running, it changes with
+  every update, and both apps show the same number. It used to stay at
+  v2.15.0, so this one can look lower.
 - **Share any team's roster.** Each team in Power Rankings (Roster tab) has a share icon that sends that team's roster as
   the same image or text as your own, fresh from Sleeper. Your ranks stay out unless you switch on Show my ranks.
 - **Every image is drawn right away and no longer gets stuck.** Share roster, Export Lineup, Export Trade and Export Recap could
