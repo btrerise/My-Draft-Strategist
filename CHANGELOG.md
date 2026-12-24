@@ -285,6 +285,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Share any team's roster.** Each team in Power Rankings (Roster tab) has a share icon that sends that team's roster as
+  the same image or text as your own, fresh from Sleeper. Your ranks stay out unless you switch on Show my ranks.
+- **Share roster draws its image right away.** With many leagues it could take several seconds.
 - **A tip shows that names open.** The first time the Lineup tab has players, a small tip under the first name says you can tap
   it. It's gone for good after one tap.
 - **A reminder to save a backup when your season is over.** Safari can delete a site's saved data if you don't open it for a
