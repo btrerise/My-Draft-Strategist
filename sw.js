@@ -87,6 +87,7 @@ const PRECACHE_ASSETS = [
     '/js/mds/cardFacts.js',
     '/js/mds/setupGuide.js',
     '/js/mds/uploadPreview.js',       // 8C: rankings upload preview
+    '/js/mds/adpSeason.js',           // F38 (improvements): which season's Sleeper ADP to ask for
     '/js/mds/badges.js',              // S10 (improvements): badge markup shared with the legend
     '/js/mds/legend.js',              // S10 (improvements): the Guide's badge legend
     '/js/boot.js',                    // plain script, first on every page

@@ -9,8 +9,10 @@
 // FFC computes ADP from mock drafts on its site over a recent window it picks itself (no date
 // parameter exists). In the summer that's thousands of drafts and ~250 players including K and
 // DEF; once the season starts the window thins out to a few dozen players. So this function
-// remembers the last FULL list per format (KV binding FFC_LISTS, optional) and serves it when
-// today's live list is short. Without the binding it still works, it just can't fall back.
+// remembers the last FULL list per format and year (KV binding FFC_LISTS, optional) and serves it
+// when today's live list is short. Without the binding it still works, it just can't fall back.
+// A new year has no full list until summer: the redraft formats then serve last year's, and rookie
+// drafts don't, since last year's rookies are the wrong players (improvements F38).
 //
 // Response: { source: 'live' | 'saved', short: boolean, savedAt, liveCount, meta, players }
 //   source 'saved' = today's list was short (or FFC failed) and this is the last full list,
@@ -48,10 +50,30 @@ function json(body, status = 200, extraHeaders = {}) {
 async function fetchLive(format, year) {
     const url = `https://fantasyfootballcalculator.com/api/v1/adp/${format}?teams=12&year=${year}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(FFC_TIMEOUT_MS), headers: { accept: 'application/json' } });
+    const data = await res.json().catch(() => null);
+    // A year FFC hasn't opened yet (from January 1; it answers with a 400): no list so far, not a failure.
+    if (data && Array.isArray(data.errors) && data.errors.includes('Invalid year')) return { meta: {}, players: [] };
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
     if (!data || data.status !== 'Success' || !Array.isArray(data.players)) throw new Error('unexpected response');
     return { meta: data.meta || {}, players: data.players };
+}
+
+const savedKey = (format, year) => `ffc:${format}:${year}`;
+
+// The last full list to fall back on, or null: this year's, else (redraft only) last year's. Lists saved before F38
+// are under `ffc:<format>` with no year; their savedAt says which year they're from.
+async function savedList(store, format, year) {
+    const read = async (key) => {
+        const list = await store.get(key, 'json').catch(() => null);
+        return list && Array.isArray(list.players) && list.players.length ? list : null;
+    };
+    const thisYear = await read(savedKey(format, year));
+    if (thisYear) return thisYear;
+    const lastYear = format === 'rookie' ? null : await read(savedKey(format, year - 1));
+    if (lastYear) return lastYear;
+    const undated = await read(`ffc:${format}`);
+    if (undated && format === 'rookie' && new Date(undated.savedAt).getUTCFullYear() !== year) return null;
+    return undated;
 }
 
 export async function onRequestGet(context) {
@@ -83,7 +105,7 @@ export async function onRequestGet(context) {
     }
 
     const store = env && env.FFC_LISTS ? env.FFC_LISTS : null;
-    const kvKey = `ffc:${format}`;
+    const kvKey = savedKey(format, year);
     const now = new Date().toISOString();
     let body;
 
@@ -97,8 +119,8 @@ export async function onRequestGet(context) {
             })().catch(() => {}));
         }
     } else {
-        const saved = store ? await store.get(kvKey, 'json').catch(() => null) : null;
-        if (saved && Array.isArray(saved.players) && saved.players.length) {
+        const saved = store ? await savedList(store, format, year) : null;
+        if (saved) {
             body = { source: 'saved', short: false, savedAt: saved.savedAt, liveCount: live ? live.players.length : null, meta: saved.meta || {}, players: saved.players };
         } else if (live) {
             body = { source: 'live', short: true, savedAt: now, liveCount: live.players.length, meta: live.meta, players: live.players };

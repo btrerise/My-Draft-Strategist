@@ -204,7 +204,17 @@ export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, 
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await expectClean(page, state);
+    if (setupFolds !== 'default') await openMdsForms(page); // { setupFolds: 'default' } leaves the start card
     return state;
+}
+
+/**
+ * MDS: an empty Dashboard shows only its start card (improvements U2b). This swaps it for the full forms, as the card's
+ * "Upload or paste my own rankings" does; nothing happens anywhere else. openApp and seedMds do it; needed after a reload
+ * or a goto that leaves nothing set up.
+ */
+export async function openMdsForms(page) {
+    if (await page.locator('html.mds-starting').count()) await callApp(page, 'showSetupForms');
 }
 
 // Tab ids per page, in nav order. Kept here so a renamed tab fails loudly in every spec.
@@ -276,6 +286,7 @@ export async function confirmMdsPreview(page) {
 
 /** MDS: loads the 24-player fixture through the paste box (and its preview), then makes five picks. */
 export async function seedMds(page) {
+    await openMdsForms(page);
     await page.fill('#csvPasteArea', RANKINGS_CSV);
     await page.getByRole('button', { name: 'Process Pasted Data' }).click();
     await confirmMdsPreview(page);

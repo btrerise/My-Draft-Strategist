@@ -2354,8 +2354,8 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
 .mls-past-note { margin: 0.6rem 0; font-size: 0.8rem; color: var(--text-muted); }
 .mls-past-group { margin: 0.9rem 0 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .mls-past-rows { list-style: none; margin: 0; padding: 0; }
-.mls-past-sub { margin-top: 0.15rem; font-size: 0.78rem; color: var(--text-muted); }
-.mls-past-row.is-subbed-in { box-shadow: inset 3px 0 0 #60a5fa; }
+.mls-past-sub { margin: 0.25rem 0 0 4px; /* in line with the name's 4px */ font-size: 0.78rem; color: var(--text-muted); }
+.lineup-slot.is-subbed-in:not(.swapping) { box-shadow: inset 3px 0 0 #60a5fa; }
 .mls-past-pts { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .mls-past-pts-main { font-weight: 700; font-size: 1rem; color: var(--text-main); }
 .mls-past-pts .mls-stat-line { max-width: 11rem; font-size: 0.7rem; color: var(--text-muted); }

@@ -188,6 +188,10 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
 - F60 | LOG.md | F60 — Image exports: slow, and stuck when a player photo never loads
 - Q3 | LOG.md | Q3 — Research: commissioner tools
+- S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
+- Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
+- F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
+- U2b | LOG.md | U2b — Draft Strategist's start card
 - F61 | LOG.md | F61 — The version line shows the real release
 
 ## F23 — The flash when tapping things on phones
@@ -3772,7 +3776,7 @@ From Benton, 2026-12-23: "I've had issues with image export lately." He hasn't s
 - **A second tap** while one was being made saved "Capturing…" as the label to put back, and made a second file.
 - Export Team's button lost its camera icon after an export.
 
-**Fix.** `exportOptions(element, { swapped })` in `js/shared/ui/exportImage.js`, used by all five: only the element, what's around
+**Fix.** `drawImage(element, { swapped, ...options })` in `js/shared/ui/exportImage.js`, used by all five: only the element, what's around
 it and the styles are copied, without other sites' pictures. `swapped` (Trade, Recap) skips the element's old content too.
 Export Team reads Include Draft Recap from the live page, since the copy no longer holds it.
 
@@ -3793,9 +3797,17 @@ drawing used it up, a toast offers Share. And Export Lineup leaves out "Next loc
 Before those, three images were identical to main's; Export Lineup's differed only at the FLEX badges' borders, by a fraction of a pixel.
 
 **/code-review.** Two findings, fixed: a finished image that couldn't be saved gave no message; Trade and Recap could be measured
-before the site's font was in their copy (`fontsReady`).
+before the site's font was in their copy (`fontsReady`). Round 2: one, fixed: the colors are rewritten from the
+copy's `body`, not from the element html2canvas passes, which ten specs' wrappers leave out.
 
-**Tests.** `tests/export-hangs.spec.mjs`: photos that never answer, a second tap, the button afterwards. All four fail on main.
+**Round 2: "Export failed" on Benton's phone** (Dec 23, right after the first pull request went live; on any device). html2canvas throws
+on a computed `color-mix()` anywhere in the element, even hidden. The dotted line under a ranked opponent ("vs CIN 8", S31) is one, so
+Export Lineup failed for anyone whose Weekly file has opponents, since S31. Neither the fixtures nor his Dec 22 backup had any on the
+Lineup tab. `drawImage` now rewrites such colors as `rgba()` in the copy. With his Dec 24 backup every league's lineup exports, and
+Trade, Recap and Share roster too. The images look the same as before.
+
+**Tests.** `tests/export-colors.spec.mjs`: opponents on the lineup, a mixed color in the others, and that it's drawn right (all fail
+on main); `tests/unit/imageExports.test.mjs`: nothing else calls `html2canvas()`. `tests/export-hangs.spec.mjs`: photos that never answer, a second tap, the button afterwards. All four fail on main.
 `tests/export-share.spec.mjs`: the share sheet, closing it, a tap that ran out, a computer, and the lineup's notes.
 
 **Left over.** Not tried on a real phone. Safari's engine runs the spec once there's a pull request.
@@ -3829,6 +3841,129 @@ records after S63; S73 settings comparison only if S70 or S71 is built. IDs are 
 
 **/code-review.** One finding, fixed: the lineup check ignored auto-subs, which all seven leagues use (it had counted 203).
 
+## S65 — This week's lineup shows an auto-sub who counts
+
+Branch `claude/project-thread-q32vlm`, `CACHE_NAME` v2.10.123. F32's and S41's leftover: a ruled-out starter's row on the
+Lineup tab showed Sleeper's 0.0 while the Scoreboard counted the sub you named.
+
+**User-visible.** Once a named auto-sub counts, the starter keeps his slot (and his lock and swap) with "AUTO-SUB" and the sub's
+name under him, and the slot shows the sub's points: his projection until his game is final, as every row does. The sub's bench
+row says "Counted for CeeDee Lamb (auto-sub)" with a blue edge. His points still open the starter's card, where the sub is changed.
+Before that, a starter who may still play has "Auto-sub: Puka Nacua, if he sits" and keeps his own points.
+
+**Benton's choice (2026-12-23), from sketches.** Like past weeks (S41), not the sub moved into the slot (the card's suggestion).
+After the user pass: yes to the early "if he sits" line.
+
+**Where.** `lineupAutoSubs` (`js/mls/week/thisWeek.js`) reads the matchup and rule the Scoreboard uses (`autoSubbedEntry`);
+`js/mls/render/lineup.js` draws it; `redrawLineupForStats` also redraws when the week's stats decide who counts.
+`.mls-past-sub` lines up with the name now, on past weeks too. Legend line updated.
+
+**Not shown** when this lineup already starts the sub in another slot (he'd be there twice), or doesn't start the ruled-out player.
+
+**Tests.** Two in `tests/mls-auto-sub-pick.spec.mjs`; the first failed on main.
+
+**/code-review.** Four findings, all fixed: the export image showed your auto-subs (now left out, as the points are); a swap's
+amber edge lost to the sub's blue one; naming a sub early in the week, before the matchup loads, showed nothing on the row (now from
+the last sync); a sub on his bye read "proj".
+
+**Screenshots re-taken** (the legend's longer line): `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part5.png`.
+
+## Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
+
+From Q2's research (network.md, card 1) and the Dec 18 code review (bugs 3 and 4, quick win G). All in `js/mds/sleeperSync.js`.
+
+**User-visible.** When the draft is complete the last pick lands, Live Sync turns itself off and a toast says so. A pick undone in
+Sleeper goes back to the pool (players you marked yourself stay). Switching drafts during Live Sync sticks. Nothing is asked while
+the page is hidden, and a slow answer never has a second check behind it.
+
+**Benton's choices (2026-12-23).** At the draft's end: off, with "Draft complete. Live Sync is off." Coming back to the page: one
+check at once, then every 3 seconds. After the user pass: the Tracker's pick label reads "Draft complete" once a synced draft is
+full, not "Pick: 3.01" after two rounds (the player card names no pick then either). Manual drafts keep counting: their rounds may
+just be the default 15.
+
+**How.**
+- Complete means Sleeper's `status`, re-read once a minute beside a check (picks never wait for it), or picks reaching teams x
+  rounds, which is sooner. The sync saves it on the draft (`complete`), which the label reads: `settings.rounds` changes with your
+  roster slots. Looking at another finished draft doesn't end Live Sync.
+- A Live Sync answer is dropped if a newer sync started or the active draft changed while it was on its way. Coming back replaces a
+  check from before you left; a request cut off by leaving isn't a miss, so the pill doesn't say stalled.
+- Undone picks: the last list (`rawDraftPicks`) says which players came from Sleeper. The "nothing new" shortcut compares every
+  pick, not the count, so an undone pick made again as someone else is seen too.
+
+**For N4 and N7.** `liveTick` is the one place a check starts, and `isDraftComplete` says when to stop. N4 can't alert from a hidden
+page as it is: the poll now rests there, so it needs its own say in `liveTick`, or N7's push.
+
+**From `/code-review`** (fixed): no list from Sleeper emptied the board; the pill was slow to say stalled behind a hanging request;
+coming back waited for a first sync from before you left; a pick moved to your roster was missed; the label could miss an early end
+or change with your roster slots; viewing a finished draft ended Live Sync. Not changed: the very last pick undone within seconds
+of being made isn't followed (Sync picks it up).
+
+**Tests.** `tests/mds-live-sync.spec.mjs` (the bugs failed on main). No screenshots change. Not tried on a real live draft.
+
+## F38 — Next season's Sleeper ADP, and FFC lists kept by year
+
+**User-visible.** Fetch Market Value with a Sleeper format asks for the season you're drafting, and the ADP line names it
+("Sleeper 2027 ADP: ..."). Players nobody drafts show no ADP (Sleeper writes 999, which used to show). An empty list, from
+Sleeper or Fantasy Football Calculator (FFC), is an error that leaves the market values you have; it used to clear them all.
+
+**Benton's choice (2026-12-23).** Without a synced draft: the season Sleeper is opening leagues for (`league_create_season`),
+not the one being played (the card's suggestion). Live that day: `league_season` 2026, `league_create_season` 2027, and 2027's
+ADP already there for 245 players. A synced draft uses its own season. After the user pass, both wordings offered: "Your market
+values haven't changed" when a list is empty, and "Sleeper 2027 ADP", not "SLEEPER 2027".
+
+**Sleeper.** `js/mds/adpSeason.js` (new, pure) picks the seasons to try; `fetchSleeperAdp` in `js/mds/market.js` asks. Under 100
+players with an ADP counts as a season Sleeper has hardly started on, and the season being played is tried next. The draft's
+season is asked for on each fetch, not saved with the draft, so drafts synced before this work too.
+
+**FFC** (`functions/api/ffc/[format].js`). Full lists are saved as `ffc:<format>:<year>`. Redraft formats fall back to last year's
+list; rookie never does. Lists saved before this (`ffc:<format>`) are still read, their year taken from `savedAt`. From January 1
+FFC answers "Invalid year" until it opens the season: that now counts as an empty list, not as FFC being down.
+
+**From `/code-review`** (all fixed): FFC's "Invalid year" comes with a 400, which counted as FFC being down; with two thin seasons
+the older one won; a failed request for the season being played threw away a thin list for the new one. If Sleeper can't say which season a synced draft is
+for (deleted there, or a failed request), the usual season is used and the toast says so.
+
+**Other hard-coded years** (grep of `js/` and `functions/`), none changed: `getWeeklyProjections`'s default `'2026'`
+(`js/shared/api/sleeperStats.js`; only `js/mls/sim/playoffOdds.js` can reach it, when Sleeper hasn't
+said which season it is; worth a fix before next season); `byes.js`'s table (its script runs each May; Draft Strategist
+reads it by calendar year, so byes show "-" from January until then); T-Score's 2026 tabs and text, which are about that season.
+
+**Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshot
+changes expected.
+
+## U2b — Draft Strategist's start card
+
+From U2's option C ([`onboarding.md`](onboarding.md)). A new visitor's Dashboard is one card: two taps to the Tracker, no scrolling.
+
+**What changed**
+- `#startCard` in `index.html`; `updateStartCard` in `js/mds/setupGuide.js` picks what shows, as a class on `<html>`: `mds-starting`
+  (no players, no draft added: the card and the foot only), `mds-ready` (its Quick-Start just loaded players: Open the Tracker and
+  Add my draft, above the full forms, until you leave the Dashboard), or neither (the Dashboard as before). CSS: START CARD in
+  `css/mds.css`. No storage key.
+- A small inline script in the head sets `mds-starting` when no players are saved and no draft was added, so the long Dashboard
+  never flashes first. Its hash is in `_headers`; it must agree with `updateStartCard`.
+- Upload or paste my own rankings opens the full forms for that visit, at the file picker. So do Sync in the header and Live Sync
+  with nothing entered, which ask for fields the card was hiding.
+- Load Rankings has its own format picker beside Quick-Start (`#quickFormat`); it used Live Market Value's, in Step 3.
+- Umami: Quick-Start counts as Tool `quick-start`, with `where=start` from the card.
+
+**Benton's choices (2026-12-23), from mock-ups of both steps.** Built as drawn, with that wording: the full forms hidden until
+something loads, and the In-Season banner as a link on the card. After the user pass, all three fixes offered: no pop-up when the
+card already says what loaded (a short or old list, or an error still showing, keeps it); the picker beside Quick-Start; Upload or
+paste at the file picker.
+
+**/code-review.** Five findings, all fixed with tests: a second tap on Quick-Start ended the card; changing the format while it
+loaded named the wrong one; Live Sync asked for hidden fields; a later visit with nothing set up flashed the long Dashboard; an
+error from an earlier try stayed beside the card.
+
+**Tests.** `tests/mds-start-card.spec.mjs`. Specs that need the forms on an empty browser get them from `openApp` and `seedMds`
+(`openMdsForms`, `tests/helpers.mjs`); `{ setupFolds: 'default' }` keeps the card.
+
+**Screenshots re-taken** (desktop and phone): `mds-empty-setup` (now the card), `mds-empty-guide-part1` (Quick-Start's sentence). New:
+`mds-forms-setup` (the full forms, which `mds-empty-setup` used to cover).
+
+**Left over.** Quick-Start's count ships with the card, so there's no "before" number in Umami.
+
 ## F61 — The version line shows the real release
 
 Benton, 2026-12-23, after an export failed on his phone: the version at the bottom "hasn't been updated for awhile (on either
@@ -3839,9 +3974,9 @@ provisional.
   there's nothing new to bump. T-Score has no version line and still has none.
 - It names the release the page is **running**: it fetches `/sw.js` as the scripts are fetched, from the service worker's
   cache (`sw.js` is in `PRECACHE_ASSETS` for this) and refreshed in the background with them. So the first load after a deploy
-  still says the old number, truthfully, and the next load says the new one. If neither can be read, just the app's name.
+  still says the old number, truthfully, and the next load says the new one. If it can't be read, just the app's name.
 - The easter egg taps on the line work as before. `openApp` in the tests gives the line a fixed v1.2.3.
-- Screenshots to re-take: `mds-empty-setup`, `mls-empty-setup`, `mls-league-setup`, desktop and phone (the version line).
+- Screenshots re-taken: `mds-empty-setup`, `mds-forms-setup`, `mls-empty-setup`, `mls-league-setup`, desktop and phone (the version line).
 
 **Benton's decisions.** 2026-12-23: one number on both apps, and `CACHE_NAME` jumps to v3.0.0 (his pick over carrying on from
 v2.10.x, given how much has changed). Not picked: the old numbers with the release beside them.

@@ -110,7 +110,7 @@ test.describe('Draft Strategist network features', () => {
                 ffcRow('Some Rookie', 'WR', 'FA', 120, 0),            // not in the Sleeper map: kept, no Sleeper ID
             ],
         });
-        await page.selectOption('#adpFormatSelect', 'ffc|half-ppr');
+        await page.selectOption('#quickFormat', 'ffc|half-ppr');
         await page.getByRole('button', { name: /Quick-Start/ }).first().click();
         await expect(toast(page, 'Quick-Start loaded 6 players from Fantasy Football Calculator (Half-PPR ADP).')).toBeVisible();
 
@@ -141,7 +141,7 @@ test.describe('Draft Strategist network features', () => {
                 ffcRow('Some Rookie RB', 'RB', 'LV', 5.5, 8),
             ],
         });
-        await page.selectOption('#adpFormatSelect', 'ffc|rookie');
+        await page.selectOption('#quickFormat', 'ffc|rookie');
         await page.getByRole('button', { name: /Quick-Start/ }).first().click();
         await expect(toast(page, 'Quick-Start loaded 2 players from Fantasy Football Calculator (Dynasty Rookie ADP).')).toBeVisible();
 
@@ -184,7 +184,7 @@ test.describe('Draft Strategist network features', () => {
         await expectClean(page, state);
     });
 
-    test('Quick-Start reports an FFC error, and needs an FFC format', async ({ page }) => {
+    test('Quick-Start reports an FFC error, and loads the format beside it whatever Live Market Value has', async ({ page }) => {
         const state = await openApp(page, '/');
         await stubFfc(page, { status: 502, error: "Fantasy Football Calculator couldn't be reached (HTTP 503)." });
         await page.getByRole('button', { name: /Quick-Start/ }).first().click();
@@ -199,9 +199,14 @@ test.describe('Draft Strategist network features', () => {
         await expect(toast(page, 'Failed to load Quick-Start.')).toContainText("Fantasy Football Calculator's PPR list is empty right now because few mock drafts happen this time of year.");
         state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('list is empty right now')));
 
+        await page.unroute(/^http:\/\/localhost:\d+\/api\/ffc\//);
+        const asked = await stubFfc(page, { players: [ffcRow('Bijan Robinson', 'RB', 'ATL', 1)] });
         await page.selectOption('#adpFormatSelect', 'sleeper|adp_ppr');
+        await page.selectOption('#quickFormat', 'ffc|standard');
         await page.getByRole('button', { name: /Quick-Start/ }).first().click();
-        await expect(toast(page, 'Quick-Start builds its player pool from Fantasy Football Calculator.')).toBeVisible();
+        await expect(toast(page, 'Quick-Start loaded 1 players')).toBeVisible();
+        expect(asked).toEqual(['/api/ffc/standard']);
+        await expect(page.locator('#adpFormatSelect')).toHaveValue('ffc|standard'); // the ADP now loaded
         await expectClean(page, state);
     });
 
@@ -232,6 +237,25 @@ test.describe('Draft Strategist network features', () => {
         await expectClean(page, state);
     });
 
+    test("an empty FFC list says so and keeps the market values you have (F38: a new year's rookies)", async ({ page }) => {
+        const state = await openApp(page, '/');
+        await pasteRankings(page);
+        await stubFfc(page, { players: [ffcRow('Bijan Robinson', 'RB', 'ATL', 1.4)] });
+        await page.click('#fetchMarketValueBtn');
+        await expect(toast(page, 'Market Value (ADP) updated')).toBeVisible();
+
+        await page.unroute(/^http:\/\/localhost:\d+\/api\/ffc\//);
+        await stubFfc(page, { short: true, players: [] });
+        await page.selectOption('#adpFormatSelect', 'ffc|rookie');
+        await page.click('#fetchMarketValueBtn');
+        await expect(toast(page, 'Failed to fetch live Market Value.')).toContainText("Fantasy Football Calculator's Dynasty Rookie list is empty right now because few mock drafts happen this time of year. Your market values haven't changed.");
+        expect(byName((await savedDraft(page)).pool)['Bijan Robinson'].adp).toBe('1.4');
+        const meta = await page.evaluate(() => JSON.parse(localStorage.getItem('mds_adp_meta')));
+        expect(meta.format).toBe('FFC: Redraft - 1QB (PPR)');
+        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('list is empty right now')));
+        await expectClean(page, state);
+    });
+
     test('ADP sync from Sleeper Native ADP applies stats.<key> by Sleeper ID, and reports errors', async ({ page }) => {
         const state = await openApp(page, '/');
         await pasteRankings(page);
@@ -243,7 +267,7 @@ test.describe('Draft Strategist network features', () => {
             return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([
                 { player_id: '9509', stats: { adp_half_ppr: 1.94, adp_ppr: 2.1 } },
                 { player_id: '4866', stats: { adp_half_ppr: 3.25, adp_ppr: 1.2 } },
-                { player_id: '4984', stats: { adp_ppr: 20 } }, // no half-PPR figure: left as "-"
+                { player_id: '4984', stats: { adp_ppr: 20, adp_half_ppr: 999 } }, // Sleeper's 999, nobody drafts him: left as "-"
             ]) });
         });
         await page.selectOption('#adpFormatSelect', 'sleeper|adp_half_ppr');
@@ -253,12 +277,79 @@ test.describe('Draft Strategist network features', () => {
         const players = byName((await savedDraft(page)).pool);
         expect([players['Bijan Robinson'].adp, players["Ja'Marr Chase"].adp, players['Josh Allen'].adp]).toEqual(['1.9', '3.3', '-']);
         const meta = await page.evaluate(() => JSON.parse(localStorage.getItem('mds_adp_meta')));
-        expect(meta.format).toBe('SLEEPER: Redraft - 1QB (Half-PPR)');
+        expect(meta.format).toBe('Sleeper 2026 ADP: Redraft - 1QB (Half-PPR)');
 
         adpStatus = 400;
         await page.click('#fetchMarketValueBtn');
         await expect(toast(page, 'Failed to fetch live Market Value.')).toContainText('Sleeper API Error: 400');
         state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Sleeper API Error: 400')));
+        await expectClean(page, state);
+    });
+
+    test("Sleeper Native ADP: next season's once Sleeper opens it, else this season's; a synced draft uses its own (F38)", async ({ page }) => {
+        const state = await openApp(page, '/');
+        await pasteRankings(page);
+        await page.route(/api\.sleeper\.app\/v1\/state\/nfl$/, (route) => route.fulfill({ json: { week: 16, season: '2026', league_season: '2026', league_create_season: '2027' } }));
+        await page.route(new RegExp(`api\\.sleeper\\.app/v1/draft/${DRAFT_ID}$`), (route) => (draftGone
+            ? route.fulfill({ status: 404, json: null }) : route.fulfill({ json: { draft_id: DRAFT_ID, season: '2026' } })));
+        let draftGone = false;
+        // 120 players with an ADP is a season Sleeper has started on; 999 is a player nobody drafts.
+        const rows = (bijan, n) => [{ player_id: '9509', stats: { adp_ppr: bijan } },
+            ...Array.from({ length: 120 }, (_, i) => ({ player_id: `x${i}`, stats: { adp_ppr: i < n ? i + 10 : 999 } }))];
+        const answers = { 2026: rows(1.5, 120), 2027: rows(2.5, 120) };
+        const asked = [];
+        await page.route(/^https:\/\/api\.sleeper\.com\/projections\/nfl\/\d+\?/, (route) => {
+            const season = route.request().url().match(/nfl\/(\d+)/)[1];
+            asked.push(season);
+            return route.fulfill({ json: answers[season] });
+        });
+        await page.selectOption('#adpFormatSelect', 'sleeper|adp_ppr');
+        const fetched = async () => {
+            asked.length = 0;
+            await page.click('#fetchMarketValueBtn');
+            await expect(page.locator('#fetchMarketValueBtn')).toHaveText('Complete!');
+            await expect(page.locator('#fetchMarketValueBtn')).toHaveText('Fetch Market Value');
+            const format = await page.evaluate(() => JSON.parse(localStorage.getItem('mds_adp_meta')).format);
+            return [asked.join(), byName((await savedDraft(page)).pool)['Bijan Robinson'].adp, format.split(':')[0]];
+        };
+        expect(await fetched()).toEqual(['2027', '2.5', 'Sleeper 2027 ADP']);
+
+        answers[2027] = rows(999, 0);
+        expect(await fetched(), '2027 has no ADP yet').toEqual(['2027,2026', '1.5', 'Sleeper 2026 ADP']);
+
+        answers[2027] = rows(2.6, 30);
+        answers[2026] = rows(1.6, 5);
+        expect(await fetched(), 'both thin: the fuller one').toEqual(['2027,2026', '2.6', 'Sleeper 2027 ADP']);
+        answers[2027] = rows(999, 0);
+        answers[2026] = rows(1.5, 120);
+        await fetched();
+
+        answers[2026] = rows(999, 0);
+        await page.click('#fetchMarketValueBtn');
+        await expect(toast(page, 'Failed to fetch live Market Value.')).toContainText("Sleeper has no 2027 ADP for this format yet. Your market values haven't changed.");
+        expect(byName((await savedDraft(page)).pool)['Bijan Robinson'].adp, 'the values you had stay').toBe('1.5');
+        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Sleeper has no 2027 ADP')));
+
+        // The active draft becomes one synced from Sleeper for 2026.
+        answers[2026] = rows(1.7, 120);
+        await page.evaluate((id) => {
+            const was = localStorage.getItem('mds_active_draft_id');
+            const drafts = JSON.parse(localStorage.getItem('mds_drafts'));
+            Object.assign(drafts.find(d => d.draftId === was), { draftId: id, username: 'mds_test' });
+            localStorage.setItem('mds_drafts', JSON.stringify(drafts));
+            localStorage.setItem('mds_players_' + id, localStorage.getItem('mds_players_' + was));
+            localStorage.setItem('mds_active_draft_id', id);
+        }, DRAFT_ID);
+        await page.reload();
+        await page.selectOption('#adpFormatSelect', 'sleeper|adp_ppr');
+        expect(await fetched()).toEqual(['2026', '1.7', 'Sleeper 2026 ADP']);
+
+        // A draft Sleeper no longer has: the usual season, and the toast says so.
+        draftGone = true;
+        answers[2027] = rows(2.7, 120);
+        expect(await fetched()).toEqual(['2027', '2.7', 'Sleeper 2027 ADP']);
+        await expect(toast(page, "Sleeper didn't say which season this draft is for, so this is its 2027 ADP.")).toBeVisible();
+        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('404')));
         await expectClean(page, state);
     });
 
