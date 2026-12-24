@@ -26,7 +26,7 @@ import { renderManualAddLog, setManualAddMsg } from './addPlayer.js';
 import { isManualLeague } from './manualInjuries.js';
 import { renderManualResults } from './manualResults.js';
 import { runScout } from '../scout/engine.js';
-import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, markActiveLeagueCard, refreshTopAvailable, revealActiveLeagueCard, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
+import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, markActiveLeagueCard, refreshLeaguePanel, refreshTopAvailable, revealActiveLeagueCard, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { applyMarketSettingsToUI } from '../settings.js';
 import { waiverSettingsFrom } from '../scout/waiverStatus.js';
@@ -284,6 +284,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         // the Dashboard shows: showing it redraws the cards anyway (showTab's refreshLeagueDropdown). Redrawing the whole
         // Dashboard here also redrew the hidden Scoreboard and Settings' league lists on every switch (improvements
         // F22). Sync All, Optimize All, adding a league and the rest change more than the active league: a full redraw.
+        refreshLeaguePanel(); // its active mark (improvements M20)
         if (!ownSwitch) renderLeagueManager();
         else if (document.getElementById('setupTab')?.classList.contains('active')) {
             markActiveLeagueCard();

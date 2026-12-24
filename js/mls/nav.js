@@ -2,7 +2,7 @@
 import { State } from './state.js';
 import { updatePulsePrompts } from './init.js';
 import { refreshLeagueDropdown } from './leagues/sync.js';
-import { leaveLineupWeek, leaveScoreboardWeek, loadRosterTab, onScoutTabShown, optimizeLineup, refreshThisWeek, revealActiveLeagueCard } from './main.js';
+import { leaveLineupWeek, leaveScoreboardWeek, loadRosterTab, onScoutTabShown, optimizeLineup, refreshLeaguePanel, refreshThisWeek, revealActiveLeagueCard } from './main.js';
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { renderBadgeLegend } from './legend.js';
@@ -255,6 +255,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         // The drawer marks the tab too, whichever way it was reached: on computers it's the expanded navigation rail
         // (improvements S26), which shows where you are.
         updateDrawerActiveState(tabId);
+        refreshLeaguePanel({ reorder: true });
 
         // Announced to screen readers via the aria-live region in index.html -- covers every
         // way a tab can change (swipe, number-key shortcuts, hamburger menu, browser back/

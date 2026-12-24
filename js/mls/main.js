@@ -64,6 +64,7 @@ import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestSta
 import { nextResult } from './leagues/manualRecord.js';
 import { renderManualResults, resultNow, setManualPlayoffStart, setManualResult } from './leagues/manualResults.js';
 import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, markActiveLeagueCard, renderLeagueCards, revealActiveLeagueCard, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
+import { initLeaguePanel, refreshLeaguePanel, toggleLeaguePanel } from './render/leaguePanel.js';
 import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisSeason, scoreboardThisWeek, setScoreboardSeason, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, tapTrophy, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
 import { leaveLineupWeek, lineupThisWeek, retryLineupWeek, stepLineupWeek } from './week/pastLineup.js';
 import { resetRecapLines, saveRecapLines } from './week/recapLines.js';
@@ -105,6 +106,7 @@ export { confirmRankingsPreview, createManualLeague, leaveLineupWeek, leaveScore
 export { setTradePlayers };
 export { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert }; // init.js, and the tests (mls-starter-alert.spec.mjs)
 export { fitRankBadges } from './render/lineup.js'; // the Roster tab's two-set badge (render/roster.js, S24)
+export { refreshLeaguePanel, openCompetingSwitch }; // render/leaguePanel.js (improvements M20)
 export { ensureMarketValues, marketBusyButton, leagueMarketFormat, marketFetchFailed, marketFormatWarning, useLeagueMarketSet };
 
 // The only window.* names left. Until refactor chunk 5D this block held every name something read
@@ -208,6 +210,7 @@ const clickActions = {
     startOpenLineup() { startOpenLineup(); },
     importAllSleeperLeagues() { importAllSleeperLeagues(this); },
     saveRequirements() { saveRequirements(this); },
+    toggleLeaguePanel() { toggleLeaguePanel(); }, // the header's All leagues (render/leaguePanel.js, improvements M20)
     // Command Center league cards (render/leagueCards.js, improvements S12; the table's rows before)
     switchActiveLeague() { switchActiveLeague(this.dataset.leagueId, { animate: true }); },
     // ▲ ▼ move the card into place (S16); moveLeague's redraw runs inside the transition.
@@ -489,6 +492,7 @@ const rankingsPreviewOverlay = document.getElementById('rankingsPreviewOverlay')
 
 initEasterEggs({ isBusy: startersPlaying }); // improvements E1: quiet around your starters' games
 for (const container of [drawerOverlay, drawer, header, mainApp, navBar, rankingsPreviewOverlay]) delegate(container, 'click', clickActions);
+initLeaguePanel({ manualResults: (id) => clickActions.goToManualResults.call({ dataset: { leagueId: id } }) }); // All leagues (improvements M20)
 wirePlayerNames(openPlayerCard); // a player's name, anywhere on the page or in a sheet, opens his card (U3a)
 delegate(header, 'change', changeActions);
 delegate(mainApp, 'change', changeActions);

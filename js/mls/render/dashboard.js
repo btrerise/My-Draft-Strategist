@@ -205,6 +205,14 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
             </div>`;
     }
 
+    // Only what a league's "needs you" counts (leagueNeeds, lineup/issues.js), as plain lines, for the All leagues panel
+    // (improvements M20): no notes, no buttons, and names aren't links, since a click there switches to the league.
+    export function leagueFlagsHTML(n, sl) {
+        const lines = (n ? n.items : []).filter(i => needsYou([i])).map(i => escapeHtml(i.text));
+        if (sl) lines.push(`Set on Sleeper: ${sleeperChangesHTML(sl.changes, { links: false })}`);
+        return lines.map(t => `<span class="mls-panel-flag">${t}</span>`).join('');
+    }
+
     // The strip under the buttons: how many lineups need you, ✕, and "Sync All again". The to-dos themselves are
     // in the league cards. needs: collectLineupNeeds() when the caller has it.
     export function renderLineupNeeds(needs = collectLineupNeeds()) {
