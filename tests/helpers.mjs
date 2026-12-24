@@ -185,6 +185,9 @@ export async function expectClean(page, { errors }) {
     await expect(page.locator('#mds-boot-error'), 'fatal boot banner is showing').toHaveCount(0);
 }
 
+/** The release openApp's pages show in their version line. */
+export const TEST_RELEASE = 'v1.2.3';
+
 /**
  * Opens a page, waits for the network to go quiet, and fails straight away if loading
  * produced errors -- so a broken import reports the 404 rather than a confusing
@@ -192,6 +195,9 @@ export async function expectClean(page, { errors }) {
  */
 export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, tips } = {}) {
     const state = await preparePage(page, { setupFolds, scrollbars, tips });
+    // The version line reads the release from sw.js (improvements F61): a fixed one, or the setup tab's screenshots would
+    // change with every deploy.
+    await page.route(/\/sw\.js$/, (route) => route.fulfill({ contentType: 'text/javascript', body: `const CACHE_NAME = 'draft-strategist-${TEST_RELEASE}';` }));
     // A spec's own routes for requests the page makes while it loads (T-Score's In-Season sheet, improvements T1):
     // added after preparePage's, so they win over its catch-all abort.
     if (beforeGoto) await beforeGoto(page);
