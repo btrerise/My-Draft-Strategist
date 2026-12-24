@@ -13,7 +13,8 @@ import { findPastSeasons, leagueIdIn, pastLeagueFrom, previousLeagueId, seasonsK
 
 const PARALLEL = 5;
 const LAST_WEEK = 18;
-export const TITLE_WEEK = 17; // the week an earlier season opens on, and its last unless a league of yours played on
+// The week an earlier season opens on, and its last until your leagues say otherwise. The NFL had a week less before 2021.
+export const titleWeekOf = (season) => (Number(season) < 2021 ? 16 : 17);
 
 const sleeperLeagues = () => (State.leagues || []).filter(l => l && l.leagueId && !isManualLeague(l));
 
@@ -31,10 +32,15 @@ export function pastYears() {
         .filter(({ season }) => season < now || (season === now && moved && lastWeekOf(season) >= 1))
         .sort((a, b) => b.season - a.season);
 }
-// The latest week to show of a season: an earlier one's last with a game, and this one up to the week before Sleeper's.
+// Whether a season has been played: an earlier one, or this one once Sleeper is past its regular season (its `week` then
+// counts playoff weeks, or is 0).
+export const seasonOver = (season) => Number(season) < Number(State.currentNflSeason) || ['post', 'off'].includes(State.currentSeasonType);
+// The latest week to show of a season: the last one your leagues played, or in this one the week before Sleeper's.
 export function lastWeekOf(season) {
-    const played = (pastSeason(season)?.leagues || []).map(l => l.lastWeek || 0);
-    return Number(season) < Number(State.currentNflSeason) ? Math.max(TITLE_WEEK, ...played) : Math.min(LAST_WEEK, (State.currentNflWeek || 1) - 1);
+    if (!seasonOver(season)) return State.currentSeasonType === 'pre' ? 0 : Math.min(LAST_WEEK, (State.currentNflWeek || 1) - 1);
+    const synced = (pastSeason(season)?.leagues || []).map(l => l.lastWeek || 0);
+    const entered = (State.leagues || []).filter(isManualLeague).flatMap(l => Object.keys(seasonResults(l, season)).map(Number));
+    return Math.max(...(synced.length ? synced : [titleWeekOf(season)]), ...entered);
 }
 
 // Your user id, from the username each league was synced with.
@@ -119,8 +125,10 @@ export function loadPastSeason(season) {
     if (!loading.has(y)) loading.set(y, load(y).finally(() => loading.delete(y)));
     return loading.get(y);
 }
-// The ids a season is made of: one more synced league, or a chain just looked up, loads it again.
-const listKey = (y) => sleeperLeagues().map(l => leagueIdIn(l, y)).filter(Boolean).join(',');
+// The ids a season is made of, and the saved leagues they're of: one more synced league, a chain just looked up, or a
+// league moved to its new season loads it again.
+const listKey = (y) => sleeperLeagues().map(l => [leagueIdIn(l, y), l.leagueId]).filter(([id]) => id).join(' ');
+export const pastSeasonStale = (season) => !!pastSeason(season) && pastSeason(season).key !== listKey(Number(season));
 
 async function load(y) {
     const key = listKey(y);

@@ -57,12 +57,12 @@ export function seasonsOf(leagues) {
 }
 
 // The last week a league played: its final's, two-week rounds counted (playoff_round_type 1: the final, 2: every round). A
-// league with no playoffs can play to week 18.
-function lastWeekFrom(s) {
-    const start = Number(s.playoff_week_start) || 0;
-    if (!start || isGuillotine(s)) return 18;
+// league with no playoffs can play to the NFL's last week.
+function lastWeekFrom(s, season) {
+    const start = Number(s.playoff_week_start) || 0, nflLast = season < 2021 ? 17 : 18;
+    if (!start || isGuillotine(s)) return nflLast;
     const last = seasonLastWeek(s), type = Number(s.playoff_round_type) || 0;
-    return Math.min(18, last + (type === 2 ? last - start + 1 : type === 1 ? 1 : 0));
+    return Math.min(nflLast, last + (type === 2 ? last - start + 1 : type === 1 ? 1 : 0));
 }
 
 // An earlier season's league in the shape the week views read, from Sleeper's answers for its id. Your team is found by
@@ -80,7 +80,7 @@ export function pastLeagueFrom(league, { data, users, rosters, userId }) {
         starterSlots: Array.isArray(data.roster_positions) ? data.roster_positions.filter(p => p !== 'BN') : null,
         teamNames: teamNamesFrom(users, rosters), medianMatch: playsMedian(s), guillotine: isGuillotine(s),
         playoffStart: Number(s.playoff_week_start) || 0, playoffRoundType: Number(s.playoff_round_type) || 0,
-        lastWeek: lastWeekFrom(s), maxSubs: Number(s.max_subs) || 0, record: seasonRecord(rosters, mine.roster_id, data),
+        lastWeek: lastWeekFrom(s, Number(data.season)), maxSubs: Number(s.max_subs) || 0, record: seasonRecord(rosters, mine.roster_id, data),
         // Who ended the season on the taxi squad or IR: left out of "Best possible" (week/thisWeek.js, pastWeekModel).
         roster: [...(mine.taxi || []).map(id => ({ id, isTaxi: true })), ...(mine.reserve || []).map(id => ({ id, isReserve: true }))],
     };
@@ -95,4 +95,13 @@ export function savedTwice(leagues) {
         const old = ids.map(id => byId.get(id)).find(l => l && l !== copy);
         return old && !copy.keptTwice ? [{ old, copy }] : [];
     });
+}
+
+// Keep one of a league saved twice: the older copy takes the newer one's synced data at once, so it's never left with last
+// season's roster if the sync after it fails. What's yours on the older copy stays. It still has its old id (moveLeagueId).
+const YOURS = ['rosRankings', 'weeklyRankings', 'rosRankingsUpdatedAt', 'weeklyRankingsUpdatedAt', 'rosRankingSetId', 'weeklyRankingSetId',
+    'seasonRankingSetId', 'powerCompeting', 'qbMarketPrices', 'rosterSortSeason', 'keeperStyle', 'seasonMovedToRos', 'paid', 'leagueId'];
+export function takeSyncedData(old, copy) {
+    const yours = Object.fromEntries(YOURS.map(k => [k, old[k]]));
+    return Object.assign(old, copy, yours);
 }

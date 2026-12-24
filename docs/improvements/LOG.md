@@ -3959,6 +3959,10 @@ the older copy's settings.
   lineup still opens today's card.
 - Seasons of a league from before you joined are marked `away` (Sleeper's list of your leagues that year) and left out.
 - A season ends at its last final (`lastWeek`), so the arrows stop at 17 unless one of your leagues played week 18.
+- Code review, six fixed: a season open while its leagues are still being found, or after a league moved, loads again
+  (`pastSeasonStale`); 2026 stays whole in the menu once Sleeper is past its regular season (`seasonOver`); seasons before 2021
+  open on week 16; Keep one takes the newer copy's data first, in case its sync fails (`takeSyncedData`); a league not renewed
+  yet doesn't keep its trades as finished.
 - Checked on 20 real leagues: 2025 (15), 2024 (5) and 2023 (3). 2025 loads in about a second, its full season in about five.
 
 **Left over:** nothing waits. Which players were on IR or the taxi squad is as the season ended, so an old week's "Best

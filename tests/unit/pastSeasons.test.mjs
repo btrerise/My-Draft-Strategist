@@ -1,7 +1,7 @@
 // A renewed league's earlier seasons (improvements S63): js/mls/leagues/pastSeasons.js.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPastSeasons, leagueIdIn, pastLeagueFrom, previousLeagueId, savedTwice, seasonsKnown, seasonsOf } from '../../js/mls/leagues/pastSeasons.js';
+import { findPastSeasons, leagueIdIn, pastLeagueFrom, previousLeagueId, savedTwice, seasonsKnown, seasonsOf, takeSyncedData } from '../../js/mls/leagues/pastSeasons.js';
 
 // Sleeper's leagues by id, as [season, previous_league_id].
 const sleeper = (leagues) => {
@@ -99,11 +99,21 @@ test('Not now to a league saved twice isn\'t asked about again', () => {
 });
 
 test('an old season\'s last week: its final, with two-week rounds, or 18 without playoffs', () => {
-    const last = (settings) => pastLeagueFrom({ leagueId: 'c' }, {
-        data: { league_id: 'b', season: '2025', settings }, users: [], rosters: [{ roster_id: 1, owner_id: 'me', settings: {} }], userId: 'me',
+    const last = (settings, season = '2025') => pastLeagueFrom({ leagueId: 'c' }, {
+        data: { league_id: 'b', season, settings }, users: [], rosters: [{ roster_id: 1, owner_id: 'me', settings: {} }], userId: 'me',
     }).lastWeek;
     assert.equal(last({ playoff_week_start: 15, playoff_teams: 6 }), 17);
     assert.equal(last({ playoff_week_start: 15, playoff_teams: 6, playoff_round_type: 1 }), 18);
     assert.equal(last({ playoff_week_start: 15, playoff_teams: 4, playoff_round_type: 2 }), 18);
     assert.equal(last({}), 18);
+    // The NFL had 17 weeks before 2021.
+    assert.equal(last({ playoff_week_start: 14, playoff_teams: 6 }, '2020'), 16);
+    assert.equal(last({}, '2020'), 17);
+});
+
+test('keeping one of a league saved twice: the newer synced data, the older copy\'s settings', () => {
+    const old = { leagueId: 'b', season: 2025, roster: ['old'], paid: true, rosRankingSetId: 'mine' };
+    const copy = { leagueId: 'a', season: 2026, roster: ['new'], paid: false, rosRankingSetId: 'other', keeperStyle: 'redraft', previousId: 'b' };
+    assert.equal(takeSyncedData(old, copy), old);
+    assert.deepEqual([old.leagueId, old.season, old.roster, old.paid, old.rosRankingSetId, old.keeperStyle, old.previousId], ['b', 2026, ['new'], true, 'mine', undefined, 'b']);
 });

@@ -207,6 +207,66 @@ test.describe('Past seasons on the Scoreboard', () => {
     });
 });
 
+// What the code review found.
+test.describe('Past seasons when something changes underneath', () => {
+    test('a season opened before the lookup finished gets the leagues it finds', async ({ page }) => {
+        await setup(page);
+        let answer;
+        const held = new Promise(resolve => { answer = resolve; });
+        await page.route(new RegExp(`/v1/league/${OLD_2025}$`), async (route) => { await held; return route.fallback(); });
+        await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            State.leagues.push({ leagueId: 'manual_1', name: 'Work League', roster: [], reqs: {}, manualResults: { 2025: { 17: 'W' } } });
+        });
+        await showTab(page, 'scoreboard');
+        await year(page).selectOption('2025');
+        await expect(card(page).locator('.mls-week-tile')).toHaveCount(1);
+        answer();
+        await expect(card(page).locator('.mls-week-tile')).toHaveCount(2);
+        await expect(card(page).locator('.mls-week-tile-pts')).toHaveText(['110.0', '118.0']);
+    });
+
+    test('a league moved to its new season after its old one was opened: the tile opens the moved league', async ({ page }) => {
+        const { state } = await setup(page, { second: false });
+        const set = (league) => page.evaluate(async (l) => { Object.assign((await import('/js/mls/state.js')).State.leagues[0], l); }, league);
+        await set({ leagueId: OLD_2025, season: 2025, previousId: null, pastSeasons: null });
+        await showTab(page, 'scoreboard');
+        await year(page).selectOption('2025');
+        const tile = card(page).locator('.mls-week-tile-btn[data-season="2025"]');
+        await expect(tile).toHaveAttribute('data-league-id', OLD_2025);
+        await showTab(page, 'setup');
+        await set({ leagueId: FIXTURE_LEAGUE_ID, season: 2026, previousId: OLD_2025, pastSeasons: [{ season: 2025, id: OLD_2025 }] });
+        await showTab(page, 'scoreboard');
+        await year(page).selectOption('2025');
+        await expect(tile).toHaveAttribute('data-league-id', FIXTURE_LEAGUE_ID);
+        await tile.click();
+        await expect(past(page).locator('.mls-week-title')).toHaveText('2025 Week 17 · final');
+        await expectClean(page, state);
+    });
+
+    test('moved to 2027 while Sleeper is still on 2026: the whole season is in the menu in the postseason and offseason', async ({ page }) => {
+        await setup(page, { second: false });
+        const years = await page.evaluate(async (oldId) => {
+            const { State } = await import('/js/mls/state.js');
+            const { pastYears, lastWeekOf } = await import('/js/mls/leagues/pastSeasonData.js');
+            Object.assign(State.leagues[0], { season: 2027, previousId: oldId, pastSeasons: [{ season: 2026, id: oldId }] });
+            return [['regular', 18], ['post', 4], ['off', 0], ['pre', 3]].map(([type, week]) => {
+                Object.assign(State, { currentSeasonType: type, currentNflWeek: week });
+                return [type, pastYears().map(y => y.season), lastWeekOf(2026)];
+            });
+        }, OLD_2025);
+        expect(years).toEqual([['regular', [2026], 17], ['post', [2026], 17], ['off', [2026], 17], ['pre', [], 0]]);
+    });
+
+    test('a saved league not renewed yet: its weeks\' trades aren\'t kept for good, an opened old season\'s are', async ({ page }) => {
+        await setup(page, { second: false });
+        expect(await page.evaluate(async () => {
+            const { isFinishedWeek } = await import('/js/mls/leagues/finishedWeeks.js');
+            return [isFinishedWeek({ leagueId: 'x', season: 2025 }, 3), isFinishedWeek({ leagueId: 'x', season: 2025, currentId: 'y' }, 3)];
+        })).toEqual([false, true]);
+    });
+});
+
 test.describe('A league saved twice', () => {
     const dialog = (page) => page.locator('#mds-confirm-overlay');
     async function savedTwice(page) {
@@ -214,7 +274,7 @@ test.describe('A league saved twice', () => {
         await page.evaluate(async (oldId) => {
             const { State } = await import('/js/mls/state.js');
             const now = State.leagues[0];
-            State.leagues.unshift({ ...structuredClone(now), leagueId: oldId, season: 2025, previousId: null, pastSeasons: undefined, paid: true });
+            State.leagues.unshift({ ...structuredClone(now), leagueId: oldId, season: 2025, previousId: null, pastSeasons: undefined, paid: true, roster: [] });
             (await import('/js/mls/leagues/renewalPrompt.js')).askAboutRenewals();
         }, OLD_2025);
         await expect(dialog(page).locator('h3')).toHaveText('Saved twice: Fixture League');
@@ -232,6 +292,17 @@ test.describe('A league saved twice', () => {
         await showTab(page, 'scoreboard');
         await expect(year(page).locator('option')).toHaveCount(2);
         await expectClean(page, state);
+    });
+
+    test('Keep one with Sleeper down: this season\'s roster stays, with a message', async ({ page }) => {
+        await savedTwice(page);
+        await page.route(new RegExp(`/v1/league/${FIXTURE_LEAGUE_ID}$`), r => r.abort());
+        await dialog(page).getByRole('button', { name: 'Keep one' }).click();
+        await expect(page.locator('.toast-message').filter({ hasText: "Couldn't sync Fixture League yet" })).toBeVisible();
+        const [league, ...rest] = await saved(page);
+        expect(rest).toEqual([]);
+        expect([league.leagueId, league.season, league.paid, league.previousId]).toEqual([FIXTURE_LEAGUE_ID, 2026, true, OLD_2025]);
+        expect(league.roster.length).toBeGreaterThan(0);
     });
 
     test('Not now: both stay, it isn\'t asked again, and the season shows the league once', async ({ page }) => {

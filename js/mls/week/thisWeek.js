@@ -35,7 +35,7 @@ import { octopusSVG } from '../../shared/ui/easterEggArt.js';
 import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
 import { eachLimited } from '../leagues/eachLimited.js';
 import { leagueMatchups } from '../leagues/finishedWeeks.js';
-import { TITLE_WEEK, lastWeekOf, loadPastSeason, lookUpPastSeasons, pastSeason, pastYears } from '../leagues/pastSeasonData.js';
+import { lastWeekOf, loadPastSeason, lookUpPastSeasons, pastSeason, pastSeasonStale, pastYears, seasonOver, titleWeekOf } from '../leagues/pastSeasonData.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { getByeWeek } from '../../shared/data/byes.js';
@@ -227,7 +227,7 @@ const otherWeek = (week) => {
 
 // The Scoreboard on an earlier season (S63). Every week of it is over: no kickoffs, game states or projections.
 function oldCtx() {
-    const season = view.season, last = lastWeekOf(season), week = Math.min(view.oldWeek ?? TITLE_WEEK, last);
+    const season = view.season, last = lastWeekOf(season), week = Math.min(view.oldWeek ?? titleWeekOf(season), last);
     return { season, week, slot: oldSlot(season, week), last, old: true, past: true, other: true, chosen: true, asked: false, times: {}, games: {}, projections: null, leagues: pastSeason(season)?.leagues || [] };
 }
 const isLoading = (ctx) => !!(ctx.old ? view.oldLoading : view.loading);
@@ -502,7 +502,7 @@ export async function refreshCurrentWeek(league, { force = false } = {}) {
 }
 
 export function refreshThisWeek({ force = false } = {}) {
-    if (onScoreboard()) lookUpPastSeasons().then(changed => { if (changed && onScoreboard()) renderThisWeek(); });
+    if (onScoreboard()) lookUpPastSeasons().then(changed => { if (changed && onScoreboard()) { if (view.season != null) refreshOldSeason(); else renderThisWeek(); } });
     if (view.season != null && onScoreboard()) return refreshOldSeason({ force });
     if (seasonView.active() && onScoreboard()) return seasonView.refresh(force);
     const leagues = (State.leagues || []).filter(isSleeperLeague);
@@ -581,7 +581,8 @@ function refreshOldSeason({ force = false } = {}) {
     if (view.oldLoading) { renderThisWeek(); return view.oldLoading; }
     const sv = shownSeason();
     const load = view.loads.get(slot);
-    const ready = pastSeason(season) && !pastSeason(season).failed.length;
+    const ready = pastSeason(season) && !pastSeason(season).failed.length && !pastSeasonStale(season)
+        && pastSeason(season).leagues.every(l => hasWeek(l, week));
     if (!force && load && ready && !load.failed.size) {
         renderThisWeek();
         return sv.active() ? sv.refresh(false) : Promise.resolve();
@@ -606,9 +607,9 @@ function refreshOldSeason({ force = false } = {}) {
             view.oldLoading = null;
         }
         renderThisWeek();
-        // Another week or season was chosen meanwhile: its turn. Else the season view, which needed the leagues.
+        // Another week or season was chosen meanwhile, or more of its leagues were found: its turn. Else the season view, which needed the leagues.
         const now = weekCtx();
-        if (now.old && now.slot !== slot) return refreshOldSeason();
+        if (now.old && (now.slot !== slot || pastSeasonStale(season))) return refreshOldSeason();
         if (now.old && sv.active()) return sv.refresh(force);
     })().catch(err => { console.warn('Earlier season: did not load.', err); renderThisWeek(); });
     renderThisWeek();
@@ -891,9 +892,9 @@ const oldSeasonViews = new Map();
 function oldSeasonView(season) {
     if (!oldSeasonViews.has(season)) oldSeasonViews.set(season, createSeasonView({
         leagues: () => pastSeason(season)?.leagues || [],
-        week: () => 18, // past the last of its weeks, so Full season is there too
+        week: () => (seasonOver(season) ? 18 : lastWeekOf(season)), // 18: past the last of its weeks, so Full season is there too
         shownWeek: () => weekCtx().week,
-        liveWeek: () => 19,
+        liveWeek: () => (seasonOver(season) ? 19 : lastWeekOf(season) + 1),
         weekFinal: () => true,
         over: true,
         season: () => season,

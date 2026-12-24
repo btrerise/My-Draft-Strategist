@@ -14,6 +14,7 @@ import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
+import { leagueIdIn } from '../leagues/pastSeasons.js';
 import { lastWeekOf, pastSeason } from '../leagues/pastSeasonData.js';
 import { slotDisplayName } from '../constants.js';
 import { autoSubBadgeMarkup, autoSubForMarkup, weekResultMarkup } from '../badges.js';
@@ -33,7 +34,7 @@ const canGoBack = (l) => isSleeperLeague(l) && State.currentNflWeek != null && S
 // switched to one that wasn't there yet).
 const shownLeague = () => {
     const l = getActiveLeague();
-    return past.season == null || !l ? l : pastSeason(past.season)?.leagues.find(x => x.currentId === l.leagueId);
+    return past.season == null || !l ? l : pastSeason(past.season)?.leagues.find(x => x.leagueId === leagueIdIn(l, past.season));
 };
 
 // Sleeper's slot names as the Lineup tab's slot badges spell them (SLOT_POSITIONS, constants.js).

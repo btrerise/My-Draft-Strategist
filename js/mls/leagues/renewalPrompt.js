@@ -12,7 +12,7 @@ import { showToast } from '../../shared/ui/toast.js';
 import { State } from '../state.js';
 import { saveLeagues, saveLineupsAnd, saveQuietly } from '../save.js';
 import { checkForDraftStrategistHandoff } from './handoff.js';
-import { savedTwice } from './pastSeasons.js';
+import { savedTwice, takeSyncedData } from './pastSeasons.js';
 import { moveLeagueId, pendingRenewals } from './renewal.js';
 import { formatNameList, processSleeperData, refreshLeagueDropdown, switchActiveLeague } from './sync.js';
 
@@ -69,6 +69,7 @@ async function askAboutSavedTwice() {
             const keep = await showConfirm(`${name} is saved${seasons.from}. Keep one,${seasons.to} with your ${old.season || 'older'} copy's rankings, $\u00a0Paid and League style? Its past seasons stay on the Scoreboard.`,
                 { title: `Saved twice: ${name}`, confirmText: 'Keep one', cancelText: 'Not now' });
             if (!keep) { copy.keptTwice = true; saveLeagues(); continue; }
+            takeSyncedData(old, copy);
             State.leagues = State.leagues.filter(l => l !== copy);
             await moveLeagues([old], { id: copy.leagueId, toast: `${name} is saved once now, on the ${copy.season || 'new'} season.` });
         }
