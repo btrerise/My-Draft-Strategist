@@ -4,11 +4,11 @@
 import { savePlayerPool } from './storage.js';
 import { State, getActiveDraft, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState } from './state.js';
 import { getByeWeek } from '../shared/data/byes.js';
-import { initSettingsUI, saveSettings } from './settings.js';
+import { fillOrderToggles, initSettingsUI, saveSettings } from './settings.js';
 import { renderBoard } from './tracker.js';
 import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperDraftTradedPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
-import { tradedPickSlots } from '../shared/draftOrder.js';
+import { isLinearDraft, tradedPickSlots } from '../shared/draftOrder.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
 import { showToast } from '../shared/ui/toast.js';
@@ -24,6 +24,13 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         const getVal = id => document.getElementById(id)?.value.trim() || "";
         const getCheck = id => document.getElementById(id)?.checked || false;
         let newId = 'manual_' + Date.now();
+        // The form shows the open draft's settings. A Sleeper draft's own rounds and same-order switch aren't meant for a
+        // new draft, unless you changed them: a redraft added with a rookie draft open would get 4 rounds.
+        const open = getActiveDraft();
+        const fromSleeper = !!open && !/^(manual|draft)_/.test(open.draftId);
+        const rosterSize = ['QB', 'RB', 'WR', 'TE', 'FLEX', 'SFLEX', 'K', 'DEF', 'BENCH'].reduce((n, pos) => n + (parseInt(getVal('limit' + pos)) || 0), 0);
+        const rounds = parseInt(getVal('leagueRounds')) || 15;
+        const linear = getCheck('linearDraftToggle');
 
         let newDraft = {
             draftId: newId,
@@ -31,9 +38,9 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             username: "Manual",
             settings: {
                 teams: parseInt(getVal('leagueTeams')) || 12,
-                rounds: parseInt(getVal('leagueRounds')) || 15,
+                rounds: fromSleeper && rounds === open.settings?.rounds ? rosterSize || 15 : rounds,
                 is3RR: getCheck('thirdRoundReversalToggle'),
-                type: getCheck('linearDraftToggle') ? 'linear' : 'snake'
+                type: linear && !(fromSleeper && isLinearDraft(open)) ? 'linear' : 'snake'
             },
             limits: {
                 QB: parseInt(getVal('limitQB')) || 1,
@@ -443,7 +450,13 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // (non-Sleeper) pick made in this tool between ticks renders through its own draftPlayer() call, not this one.
             const picksChanged = !existingDraft || !samePicks(lastPicks, picksData);
             const complete = isDraftComplete(dInfo, picksData);
+            const mySlotNow = mySlot ?? (Number(Object.entries(dInfo.slot_to_roster_id || {})
+                .find(([, r]) => myRosterId != null && String(r) === String(myRosterId))?.[0]) || null);
             const tradedPicks = tradedPickSlots(dInfo, picksData, trades, existingDraft?.tradedPicks);
+            // The commissioner set or changed the draft order, or its type, since the last check.
+            const orderChanged = !!existingDraft && (mySlotNow !== (existingDraft.mySlot ?? null)
+                || ['teams', 'type', 'is3RR'].some(k => draftSettings[k] !== existingDraft.settings?.[k])
+                || (Object.keys(draftSlotNames).length > 0 && JSON.stringify(draftSlotNames) !== JSON.stringify(existingDraft.draftSlotNames)));
             const tradesChanged = JSON.stringify(tradedPicks) !== JSON.stringify(existingDraft?.tradedPicks || {});
 
             // Nothing new on a silent tick: stop here, before rebuilding draftObj, replacing
@@ -459,7 +472,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // leave a player who exists in memory but not on disk, so let the full path run
             // and flush him. In practice this is rare -- the tick that first sees his pick has
             // a changed pick list anyway -- but it costs one comparison to be certain.
-            if (!picksChanged && !tradesChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
+            if (!picksChanged && !tradesChanged && !orderChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
                 stopIfDraftComplete(draftId, complete);
                 return;
             }
@@ -484,7 +497,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 complete,
                 draftSlotNames: draftSlotNames,
                 // Your slot, and the traded picks: { overall pick: the slot of the team that has it } (improvements F65).
-                mySlot: mySlot ?? (Number(Object.entries(dInfo.slot_to_roster_id || {}).find(([, r]) => myRosterId != null && String(r) === String(myRosterId))?.[0]) || null),
+                mySlot: mySlotNow,
                 tradedPicks,
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };
@@ -509,6 +522,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // here is mostly the full repaint of the pool, grid and recap.
             saveActiveDraftState({ auto: isSilent }); // storage full: said once, not at every pick (F59)
             renderBoard();
+            if (isSilent && orderChanged) fillOrderToggles(draftObj); // else the refresh below
             if (live) stopIfDraftComplete(draftId, complete);
 
             if (!isSilent) {

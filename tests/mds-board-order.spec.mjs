@@ -102,6 +102,47 @@ test.describe('Draft Strategist: the Board\'s pick order (F65)', () => {
         await expectClean(page, state);
     });
 
+    test('a draft order or type set while Live Sync waits shows up before the first pick, and saving a setting keeps it', async ({ page }) => {
+        const { state, sleeper } = await syncDraft(page, { type: 'snake' });
+        await expect(page.locator('.draft-col-header.mine')).toHaveText(['mds_test Team']);
+        await page.clock.install();
+        await page.evaluate(() => {
+            const el = document.getElementById('autoSyncToggle');
+            el.checked = true;
+            el.dispatchEvent(new Event('change'));
+        });
+        await expect(page.locator('#headerSyncBtn')).toHaveClass(/is-live/);
+        Object.assign(sleeper[''], { type: 'linear', draft_order: { [ME]: 2, [RIVAL]: 1 }, slot_to_roster_id: { 1: 4, 2: 7 } });
+        const headers = page.locator('.draft-col-header');
+        await expect.poll(async () => { await page.clock.runFor(30000); return headers.allTextContents(); }, { timeout: 15000 }).toEqual(['Rival Team', 'mds_test Team']);
+        await expect(headers.nth(1)).toHaveClass(/mine/);
+        await page.evaluate(() => { // any switch on the Settings page saves the whole form
+            const el = document.getElementById('stackToggle');
+            el.checked = !el.checked;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        expect((await rows(page))[1]).toEqual(['2.01', '2.02']);
+        await expectClean(page, state);
+    });
+
+    test('a manual draft added with a rookie draft open is an ordinary one, unless you change the form', async ({ page }) => {
+        const { state } = await syncDraft(page);
+        const add = async () => {
+            await showTab(page, 'setup');
+            await page.evaluate(() => document.querySelector('[data-action="createManualDraft"]').click());
+            await expect(page.locator('.toast-message').filter({ hasText: 'created!' }).last()).toBeVisible();
+            return page.evaluate(() => JSON.parse(localStorage.getItem('mds_drafts')).at(-1).settings);
+        };
+        const total = await page.evaluate(() => ['QB', 'RB', 'WR', 'TE', 'FLEX', 'SFLEX', 'K', 'DEF', 'BENCH'].reduce((n, p) => n + Number(document.getElementById('limit' + p).value), 0));
+        expect(await add()).toEqual({ teams: 2, rounds: total, is3RR: false, type: 'snake' });
+        // With that one open, the form is yours: what it shows is what a new draft gets.
+        await page.fill('#leagueRounds', '3');
+        await page.locator('#linearDraftToggle').check();
+        await page.waitForTimeout(5); // draft ids are the time in ms
+        expect(await add()).toEqual({ teams: 2, rounds: 3, is3RR: false, type: 'linear' });
+        await expectClean(page, state);
+    });
+
     test('a rookie draft synced before this fix is right without syncing again', async ({ page }) => {
         const { state } = await syncDraft(page, { picks: [pick(1, 1, 7, 9509), pick(2, 2, 4, 4866), pick(3, 1, 7, 4984)] });
         await page.evaluate(() => {

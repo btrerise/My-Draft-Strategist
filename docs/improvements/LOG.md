@@ -4372,6 +4372,10 @@ An older bug, fixed here too with his OK: Total Rounds went back to the roster s
 **Checked** on Benton's 22 drafts of 2026 (13 linear, 9 snake): every pick lands in its slot, and Sleeper's traded picks alone name the
 right team for every pick made.
 
+**From the review** (`/code-review`, 3 findings, all fixed): an order or type the commissioner sets while Live Sync waits shows up before the first
+pick; the order switches follow it, so saving another setting can't undo it; and a manual draft added with a Sleeper rookie draft open doesn't
+copy its rounds and order unless you changed them in the form.
+
 **Not changed, noted.** Auction drafts are still drawn as a snake by pick number, which means little there.
 
 **Tests.** `tests/unit/draftOrder.test.mjs`, `tests/mds-board-order.spec.mjs`.

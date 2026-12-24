@@ -28,9 +28,7 @@ import { isLinearDraft } from '../shared/draftOrder.js';
         setCheck('tscoreToggle', localStorage.getItem(KEYS.mds.tscore) === 'true');
         
         let settings = draft ? draft.settings : { teams: 12, rounds: 15, is3RR: false };
-        setCheck('thirdRoundReversalToggle', settings.is3RR || false);
-        setCheck('linearDraftToggle', isLinearDraft(draft || undefined));
-        updateOrderToggles();
+        fillOrderToggles(draft);
         let limits = draft ? draft.limits : { QB: 1, RB: 2, WR: 3, TE: 1, FLEX: 1, SFLEX: 0, K: 1, DEF: 1, BENCH: 5, TOTAL: 15 };
 
         setVal('leagueTeams', settings.teams || 12);
@@ -89,6 +87,16 @@ import { isLinearDraft } from '../shared/draftOrder.js';
                 adpEl.style.display = 'none';
             }
         }
+    }
+
+    // The two draft order switches, as the draft has them. A Live Sync check that changes them calls this too: saving any
+    // setting reads the switches back.
+    export function fillOrderToggles(draft) {
+        const linear = document.getElementById('linearDraftToggle');
+        const reversal = document.getElementById('thirdRoundReversalToggle');
+        if (linear) linear.checked = isLinearDraft(draft || undefined);
+        if (reversal) reversal.checked = !!draft?.settings?.is3RR;
+        updateOrderToggles();
     }
 
     // Third-round reversal means nothing when every round runs the same way.
