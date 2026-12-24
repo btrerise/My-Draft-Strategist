@@ -4176,4 +4176,5 @@ day's 1,000 writes, new codes fail until midnight UTC and the ADP lists keep the
 **Tried on Cloudflare** (the branch's preview, made-up data): both apps, the code gone after one use, 254 KB there and back unchanged.
 
 **Tests.** `tests/unit/sendDevice.test.mjs`, `tests/send-device.spec.mjs` (two browsers through the real Function, storage in memory).
-Screenshots will change for both start cards, Settings pages and Guides; not re-taken yet.
+Re-taken (19): both start cards (`*-empty-setup`, the new link), both Settings pages (`mds-empty-settings`,
+`mls-league-settings`, the new block) and every part of both Guides (`mds-empty-guide-*`, `mls-league-guide-*`, one sentence and one bullet push the rest down).
