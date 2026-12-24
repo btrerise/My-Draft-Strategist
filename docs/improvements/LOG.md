@@ -198,6 +198,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F58 | LOG.md | F58 — FAAB history no longer keeps an unplayed week
 - F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 - U2a | LOG.md | U2a — Lineup Strategist's start card
+- S69 | LOG.md | S69 — Send to another device with a one-time code
 
 ## F23 — The flash when tapping things on phones
 
@@ -4135,3 +4136,36 @@ pixel-identical to what `mls-empty-setup` showed. The Guide's were taken again a
 
 **Seen once.** `release-label.spec.mjs` ("/lineup/: the old release while its files are still showing") failed once in the full suite, then
 passed 30 of 30 here and on main: probably the suite's load, not this card.
+
+## S69 — Send to another device with a one-time code
+
+From L1 ([`sign-in.md`](sign-in.md), card 1). Settings in both apps has Send to another device and Have a code? (also a link on both
+start cards). The other device types the code or opens a link, sees what's coming, and taps Replace.
+
+**How it's built**
+- `js/shared/send/code.js`: the code (12 characters, no look-alikes; a typed O, I or L is read as 0 or 1) and its lock (PBKDF2, AES-GCM, gzip).
+- `js/shared/send/device.js`: both sheets, over the shared sheet (`replaceSheet` is new in `sheet.js`: the next step in place).
+- `js/mls/sendDevice.js`, `js/mds/sendDevice.js`: what each app sends, what the preview says, and how it's saved.
+- `functions/api/send.js`: one path, `/api/send`, with the stored name in a header, because the free rate-limit rule can match only a path.
+  It uses the ADP lists' KV namespace (`FFC_LISTS`, keys `send:…`). One hour, 1 MB.
+- `DEVICE_KEYS` in `keys.js`: what stays on its own device (folds, closed banners and tips, logs, starter alerts). **A new key travels
+  unless it's added there.**
+
+**Choices worth knowing**
+- The stored copy is deleted once the other device has saved it, not when it's looked at, so Cancel or a full browser doesn't use the code up.
+- Rankings only, Lineup: leagues on both devices take the sender's ranking sets; a league only the receiver has keeps its own. SoS goes
+  with its direction, or not at all. Market values stay behind (one tap fetches them).
+- Rankings only, Draft: goes to the open draft. Picks and the queue follow their players to their new places in the list (a draft stores
+  places, not players), and a picked player the new list lacks goes on its end.
+- A code from the other app says so and links there.
+
+**Sizes.** Benton's Lineup data (19 leagues, 14 sets, 1.7 MB) is 250 KB locked; his rankings alone, 123 KB. About a second to make or open.
+
+**Benton's decisions (2026-12-24).** Built as sketched, with both Everything and Rankings only. He adds the Cloudflare rule himself: URI Path
+equals `/api/send`, 10 requests in 10 seconds by IP, Block.
+
+**Left over.** The rule covers mydraftstrategist.com, not the `pages.dev` addresses; there only KV's daily limit applies. If codes run out the
+day's 1,000 writes, new codes fail until midnight UTC and the ADP lists keep their last saved copy.
+
+**Tests.** `tests/unit/sendDevice.test.mjs`, `tests/send-device.spec.mjs` (two browsers through the real Function, storage in memory).
+Screenshots will change for both start cards, Settings pages and Guides; not re-taken yet.

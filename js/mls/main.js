@@ -79,6 +79,8 @@ import { setLeagueCompeting } from './power/competingSettings.js';
 import { selectPastTrade } from './power/tradeLine.js';
 import './scout/waiverInsights.js';
 import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
+import { initSendDevice } from '../shared/send/device.js';
+import { sendConfig } from './sendDevice.js';
 import { delegate } from '../shared/ui/delegate.js';
 import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGuard.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
@@ -114,6 +116,9 @@ export { ensureMarketValues, marketBusyButton, leagueMarketFormat, marketFetchFa
 //   exportMlsSettings: js/boot.js (the rescue backup on a fatal boot error)
 //   onload: the browser (the page's startup handler, js/mls/init.js)
 window.exportMlsSettings = exportMlsSettings;
+
+// Send to another device and Have a code? (improvements S69): their own data-action listeners.
+initSendDevice(sendConfig);
 // Normally the page's startup runs at `load`. On a page change the head script (lineup/index.html) loads this module as
 // render-blocking and sets __vtEarly: startup runs now, so the page's first picture (the one a view transition fades
 // in) already has the Dashboard and the league's name (improvements S18). It runs once either way.

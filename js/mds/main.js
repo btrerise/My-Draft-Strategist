@@ -24,6 +24,8 @@ import { openPlayerCard } from './playerCard.js';
 import { wirePlayerNames } from '../shared/ui/playerCard.js';
 import { exportTeam } from './export.js';
 import { cycleAffinity } from './affinity.js';
+import { initSendDevice } from '../shared/send/device.js';
+import { sendConfig } from './sendDevice.js';
 import { delegate } from '../shared/ui/delegate.js';
 import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGuard.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
@@ -43,6 +45,12 @@ export { showSetupForms, showTab, toggleAutoSync };
 // data-action listeners below, and 5D turned the remaining window.x(...) calls into imports.
 //   exportMdsSettings: js/boot.js's rescue backup (works even when this module graph failed)
 window.exportMdsSettings = exportMdsSettings;
+
+// Send to another device and Have a code? (improvements S69): their own data-action listeners.
+initSendDevice(sendConfig(() => {
+    if (State.autoSyncTimer) clearInterval(State.autoSyncTimer);
+    State.activePosFilter = []; // a reload keeps the Tracker's filter (ui.js, F57): not over other data
+}));
 
 // --- DATA-ACTION EVENT DELEGATION ---
 // Refactor chunk 5A: each table maps a data-action name (in index.html and in the HTML

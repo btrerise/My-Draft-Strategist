@@ -320,6 +320,7 @@
             </div>
             <div class="start-links">
                 <a href="./lineup/" class="btn-link-inline start-link">In season? Lineup Strategist</a>
+                <button type="button" class="btn-link-inline start-link" data-action="openHaveCode">Have a code?</button>
                 <button type="button" class="btn-link-inline start-link" data-action="chooseBackupFile">Restore a backup</button>
                 <button type="button" class="btn-link-inline start-link" data-action="showTab" data-tab="guide">Read the Guide</button>
             </div>
@@ -932,6 +933,13 @@
             <button class="btn btn-primary" data-action="exportMdsSettings">Export Backup</button>
             <input type="file" id="mdsImportFileInput" accept="application/json,.json" style="display:none;" aria-label="Import backup file" data-action="importMdsSettings">
             <button class="btn btn-secondary" data-action="chooseBackupFile">Import Backup</button>
+            <!-- SEND TO ANOTHER DEVICE (js/shared/send/device.js, improvements S69) -->
+            <div class="send-group">
+                <h4>Moving to another phone or computer?</h4>
+                <p class="send-text">A one-time code brings your drafts and rankings over. No file, no account.</p>
+                <button type="button" class="btn btn-secondary" data-action="openSendDevice">Send to another device</button>
+                <button type="button" class="btn btn-secondary" data-action="openHaveCode">Have a code?</button>
+            </div>
         </div>
     </section>
 
@@ -963,7 +971,7 @@
             <section class="about-project" aria-labelledby="aboutProjectTitle">
                 <h4 id="aboutProjectTitle" data-action="tapAbout">About this project</h4>
                 <p>I build My Draft Strategist and Lineup Strategist on my own, for fun, in my spare time.<br>
-                There are no ads, nothing is locked, and your leagues and rankings stay in this browser.<br>
+                There are no ads, nothing is locked, and your leagues and rankings stay in this browser unless you send them to another device.<br>
                 Tips pay for the domain and the odd late night, and sharing the site with your league helps just as much.<br>
                 Thanks for using it. I hope it helps you as much as it helps me!</p>
                 <div class="support-actions">
@@ -1064,6 +1072,7 @@
                 <p class="step-desc">Your drafts, rankings, and settings are stored in this browser only. On the <strong class="text-main">Settings</strong> page (in the menu, below the Guide and T-Score):</p>
                 <ul class="guide-list">
                     <li><strong class="text-main">Export / Import Backup:</strong> Download everything as a file, then import it to restore on this or another device or browser.</li>
+                    <li><strong class="text-main">Send to another device</strong> gives you a 12-character code to type under <strong class="text-main">Have a code?</strong> on your other phone or computer, for everything or only your rankings. Your data is locked with the code before it leaves this browser, so the site keeps only a copy it can't read. That copy is deleted once it's used, or after an hour.</li>
                     <li><strong class="text-main">Reset Draft Picks Only:</strong> Clears the picks from the active draft while keeping your rankings and settings.</li>
                     <li><strong class="text-main">Reset Everything:</strong> Deletes all My Draft Strategist drafts, rankings, and settings. My Lineup Strategist data is not affected.</li>
                     <li><strong class="text-main">Visitor Counts:</strong> To see how many people use it, the site counts visits with <strong class="text-main">Umami</strong>, without cookies: the page opened, the site that linked to it, and the browser, device type, screen size, language and rough location (country and city). Nothing that identifies you is kept, and your drafts, rankings and Sleeper username are never sent. Taps on the Support on Ko-fi and Share buttons, the tabs and the main buttons (such as Sync, Optimize or Export) are counted too: only which one was tapped, and where, never anything from your leagues or drafts. <a href="?nocount=1" data-nocount-link>Don't count this device</a></li>

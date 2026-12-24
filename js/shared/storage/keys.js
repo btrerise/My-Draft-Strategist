@@ -255,6 +255,21 @@ export function isMlsOwnedKey(k) {
     return k.startsWith(MLS_PREFIX);
 }
 
+// --- SEND TO ANOTHER DEVICE (improvements S69) ---
+// What "Send to another device" leaves out and the receiving device keeps as it has it: this browser's own state (folds,
+// banners and tips you closed, logs, alerts, bookkeeping), not your data. Export Backup still carries all of it. A new
+// key travels unless it's added here.
+const DEVICE_KEYS = {
+    mds: ['draftsPremigrationBackup', 'hideGuideBanner', 'hideInstallBanner', 'hideMlsBanner', 'mobileCollapsePref', 'reloadSpot',
+        'tipsSeen', 'keyNamesVersion'],
+    mls: ['autoSubTipShown', 'clinchWeekEnd', 'dontStartHint', 'hasOptimized', 'hasSeenRankingsToast', 'hideDraftBanner', 'hideGuideBanner',
+        'hideSleeperSyncBanner', 'keyNamesVersion', 'kickoffs', 'leagueCardsCollapsed', 'lineupNeedsCollapsed', 'paidHintDismissed',
+        'playerRecapOpen', 'reloadSpot', 'scoreboardFolds', 'seasonBackup', 'setupFolds', 'starterAlerts', 'starterAlertsSent',
+        'stillInPlayFolded', 'syncLogs', 'tipsSeen'],
+};
+/** Does this key (today's name or an old one) stay on its own device? `page` is 'mds' or 'mls'. */
+export const isDeviceKey = (page, k) => DEVICE_KEYS[page].some(name => KEYS[page][name] === renamedKey(k));
+
 // The app's keys under today's names or their old ones -- what Restore, Hard Reset and Factory
 // Reset clear, so an old copy can't outlive a reset.
 export const isMdsOwnedOrLegacyKey = (k) => isMdsOwnedKey(k) || k.startsWith(LEGACY_MDS_PREFIX);

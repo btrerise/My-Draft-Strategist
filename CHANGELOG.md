@@ -15,6 +15,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
+  check what's coming, and tap Replace. Send everything, or only your rankings, which leaves the other device's drafts and
+  settings alone. The code works once and stops after an hour. Your data is locked with it first, so the site never holds a
+  copy it can read. There's a link to copy too.
 - **The version at the bottom of the Dashboard is the real one.** It's the update your browser is running, it changes with
   every update, and both apps show the same number, starting at v3.0.0. It used to stay at v2.7.
 - **A new visitor starts with one card.** What the app does, your format beside Quick-Start, then a button to the Tracker: two
@@ -303,6 +307,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
+  check what's coming, and tap Replace. Send everything, or only your rankings, which leaves the other device's leagues and
+  settings alone. The code works once and stops after an hour. Your data is locked with it first, so the site never holds a
+  copy it can read. There's a link to copy too.
 - **A new visitor starts with one card.** Type your Sleeper username, tap Find my leagues, then Use market rankings, then Open
   my lineup: three taps, with no scrolling. A league that isn't on Sleeper, restoring a backup and the Guide are links on it.
   Nothing changes if you already have a league.
