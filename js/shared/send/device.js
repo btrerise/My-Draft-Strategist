@@ -92,16 +92,20 @@ function showSent(code) {
 <p class="send-until">Works once, until ${clock(Date.now() + LASTS_MS)}</p>
 <ol class="send-steps"><li>On your other device, open ${app.name}</li><li>Go to <strong>Settings</strong>, then <strong>Have a code?</strong></li><li>Type the code</li></ol>
 <button type="button" class="btn btn-secondary" data-action="copySendLink">Copy a link instead</button>
+<p class="send-text send-copied" role="status"></p>
 <p class="send-text send-foot">On an iPhone's Home Screen app, type the code: a link opens in Safari, which keeps its own data.</p>` });
 }
 
-async function copyLink() {
+// Said in the sheet: a toast would wait until it closes (toast.js).
+async function copyLink(button) {
+    const line = part('.send-copied');
     const link = linkFor(sent, app.path);
     try {
         await navigator.clipboard.writeText(link);
-        showToast('Link copied. It works once, for an hour.');
+        button.textContent = 'Link copied';
+        line.textContent = 'Open it on your other device. It works once.';
     } catch {
-        showToast(`Couldn't copy. The link is ${link}`, { isError: true });
+        line.textContent = `Couldn't copy it. The link is ${link}`;
     }
 }
 
@@ -172,7 +176,7 @@ ${errorLine}
 <button type="button" class="btn btn-secondary" data-action="cancelSentData">Cancel</button>` });
 }
 
-async function save(button) {
+function save(button) {
     const { parcel, id } = found;
     button.disabled = true;
     const outcome = app.save(parcel);
@@ -182,9 +186,13 @@ async function save(button) {
             : "Couldn't save it, and some of your data couldn't be put back: this browser's storage may be full.");
         return;
     }
-    // Used: the copy goes now rather than when its hour is up. Its hour ends it anyway if this fails.
-    await Promise.race([call('DELETE', id).catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
+    // Used: the copy goes now rather than when its hour is up (which ends it anyway if this fails). Not waited for:
+    // keepalive finishes it while the page reloads.
+    call('DELETE', id).catch(() => {});
     try { sessionStorage.setItem(app.keys.done, `${app.summary(parcel)} added.`); } catch { /* only the message is lost */ }
+    // The page still holds the old data until it's gone, and a sync that's under way (Live Sync, Sync All) or the reload's
+    // own saved place would write it over what just arrived.
+    Storage.prototype.setItem = Storage.prototype.removeItem = () => {};
     location.reload();
 }
 
@@ -234,7 +242,7 @@ export function initSendDevice(config) {
         openSendDevice() { openSend(this); },
         openHaveCode() { openReceive(this); },
         getSendCode() { getCode(this); },
-        copySendLink() { copyLink(); },
+        copySendLink() { copyLink(this); },
         saveSentData() { save(this); },
         cancelSentData() { closeSheet(); },
     });

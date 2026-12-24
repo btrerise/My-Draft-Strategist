@@ -4158,6 +4158,11 @@ start cards, as "Have a code from another device?"). The other device types the 
 - Rankings only, Draft: goes to the open draft. Picks and the queue follow their players to their new places in the list (a draft stores
   places, not players), and a picked player the new list lacks goes on its end.
 - A code from the other app says so and links there.
+- From the save to the reload, the page can't write to storage: a sync still under way would put the old data back over the new.
+
+**From the review** (`/code-review`): that write-over; Copy a link's message waited behind the sheet; Rankings only matched players by exact
+name when a list had no Sleeper IDs, gave added players a rank, could flip the matchup ranks' direction and left `seasonMovedToRos` behind;
+and no warning before replacing only an SoS grid, call-outs or settings.
 
 **Sizes.** Benton's Lineup data (19 leagues, 14 sets, 1.7 MB) is 250 KB locked; his rankings alone, 123 KB. About a second to make or open.
 

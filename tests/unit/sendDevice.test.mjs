@@ -126,6 +126,20 @@ describe('Lineup Strategist', () => {
         assert.equal(s.getItem('mls_sos'), HERE.mls_sos);
         assert.equal(s.getItem('mls_sos_reversed'), '1');
     });
+    test('Rankings only says which way the matchup ranks run, set or not', () => {
+        const sent = (extra) => mls.pack('rankings', extra).data.mls_matchup_reversed;
+        assert.equal(sent({ mls_weekly: '[]' }), '0');
+        assert.equal(sent({ mls_sos_reversed: '1' }), '1', 'unset, it follows the SoS switch');
+        assert.equal(sent({ mls_sos_reversed: '1', mls_matchup_reversed: '0' }), '0');
+        const s = fakeStorage(HERE);
+        mls.save({ app: 'MLS', what: 'rankings', ...mls.pack('rankings', { mls_weekly: '[]' }) }, s);
+        assert.equal(s.getItem('mls_matchup_reversed'), '0');
+    });
+    test('a league that moved its sets here takes the sender\'s slots without the move', () => {
+        const s = fakeStorage({ ...HERE, mls_leagues: J([{ ...league('L1', 'old-ros', 'shared'), seasonMovedToRos: true }]) });
+        mls.save(parcel('rankings'), s);
+        assert.ok(!JSON.parse(s.getItem('mls_leagues'))[0].seasonMovedToRos);
+    });
     test('a full browser keeps what it had', () => {
         for (const what of ['all', 'rankings']) {
             let on = true;
@@ -149,9 +163,11 @@ describe('Lineup Strategist', () => {
         assert.deepEqual(mls.contents(parcel('all')), [['Leagues', '2'], ['Ranking sets', '3'], ['Settings', 'Included']]);
         assert.deepEqual(mls.contents(parcel('rankings')), [['Ranking sets', '3'], ['SoS', 'Included']]);
         assert.equal(mls.replaces(parcel('all'), here), 'This replaces the 2 leagues and 4 ranking sets saved on this device.');
-        assert.equal(mls.replaces(parcel('rankings'), here), 'This replaces 3 ranking sets saved on this device. Its leagues and settings stay.');
+        assert.equal(mls.replaces(parcel('rankings'), here), 'This replaces 3 ranking sets and the SoS saved on this device. Its leagues and settings stay.');
         assert.equal(mls.note(parcel('rankings'), here), "1 league here isn't on the other device, so it keeps its own rankings.");
         assert.equal(mls.replaces(parcel('all'), {}), '');
+        assert.equal(mls.replaces(parcel('all'), { mls_trade_settings: '{}' }), 'This replaces the settings saved on this device.');
+        assert.equal(mls.replaces(parcel('rankings'), { mls_sos: HERE.mls_sos }), 'This replaces the SoS saved on this device. Its leagues and settings stay.');
         assert.match(mls.note(parcel('rankings'), {}), /no leagues yet/);
     });
 });
@@ -193,12 +209,29 @@ describe('Draft Strategist', () => {
         assert.equal(now.mds_avoids, undefined);
         assert.equal(now.mds_adp_meta, undefined);
     });
+    test('Rankings only: a list without Sleeper IDs still finds its players, and one it lacks is unranked', () => {
+        const players = J([p(1, "D.J. Moore", { sleeperId: 'custom_0' }), p(2, 'Two', { sleeperId: 's-other' }), p(1766534400123, 'Late')]);
+        const here = { ...HERE, mds_players_h1: J([p(1, 'DJ Moore'), p(2, 'Two'), p(3, 'Z')]) };
+        const { data } = mds.rankingsPlan({ what: 'rankings', data: { mds_players: players } }, here);
+        const pool = JSON.parse(data.mds_players);
+        const [open] = JSON.parse(data.mds_drafts);
+        assert.equal(open.draftedPlayers[0], 1, 'by name');
+        const two = pool.find(x => x.id === open.queue[0]);
+        assert.equal(two.sleeperId, 's-Two', 'same name, another Sleeper ID: another player');
+        const z = pool.find(x => x.id === open.draftedPlayers[1]);
+        assert.deepEqual([z.name, z.rank], ['Z', 999]);
+        assert.equal(new Set(pool.map(x => x.id)).size, pool.length);
+    });
     test('the words', () => {
         assert.deepEqual(mds.choices({ mds_drafts: J([{ draftId: 'draft_default', draftedPlayers: [] }]) }), []);
         assert.match(mds.choices(parcel('all').data)[0].text, /^1 draft, your rankings \(3 players\) and your settings\./);
         assert.deepEqual(mds.contents(parcel('all')), [['Drafts', '1'], ['Ranked players', '3'], ['Settings', 'Included']]);
         assert.equal(mds.replaces(parcel('all'), HERE), 'This replaces the 2 drafts and rankings saved on this device.');
         assert.equal(mds.replaces(parcel('all'), {}), '');
+        const first = { mds_storage_version: '2', mds_drafts: J([{ draftId: 'draft_default', draftedPlayers: [] }]), mds_active_draft_id: 'draft_default', mds_show_headshots: 'true' };
+        assert.equal(mds.replaces(parcel('all'), first), '', 'a first visit has nothing to lose');
+        assert.equal(mds.replaces(parcel('all'), { ...first, mds_avoids: 'X' }), 'This replaces the settings saved on this device.');
+        assert.equal(mds.replaces(parcel('rankings'), { ...first, mds_avoids: 'X' }), 'This replaces the targets, avoids and darts saved on this device.');
         assert.equal(mds.note(parcel('rankings'), HERE), 'Your other drafts keep their own rankings.');
     });
 });

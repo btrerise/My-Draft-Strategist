@@ -1,6 +1,7 @@
 // Draft Strategist's side of "Send to another device" (improvements S69; the sheets are js/shared/send/device.js): what
 // goes in a parcel, and how it's saved here without touching anything that wasn't sent.
 import { KEYS, isDeviceKey, isMdsOwnedKey, isMdsOwnedOrLegacyKey, mdsDraftPoolKey } from '../shared/storage/keys.js';
+import { normalizeName } from '../shared/names.js';
 import { ownBackupData, replaceOwnedKeys } from '../shared/storage/restoreBackup.js';
 
 const K = KEYS.mds;
@@ -44,11 +45,29 @@ const openDraft = (here) => {
     const drafts = listIn(here, K.drafts);
     return drafts.find(d => d.draftId === here[K.activeDraftId]) || drafts[0] || null;
 };
-const who = (p) => (p.sleeperId && !String(p.sleeperId).startsWith('custom_') ? p.sleeperId : `${p.name}|${p.posGroup}`);
+const sleeperIdOf = (p) => (p.sleeperId && !String(p.sleeperId).startsWith('custom_') ? String(p.sleeperId) : '');
+const nameOf = (p) => `${normalizeName(p.name)}|${p.posGroup}`;
+const UNRANKED = 999; // as Live Sync marks a pick the rankings don't have (sleeperSync.js)
+
+// Finds a player in a list: by Sleeper ID, else by name when either side has no ID (a list uploaded offline has none).
+function finder(players) {
+    const byId = new Map();
+    const byName = new Map();
+    const add = (p) => {
+        if (sleeperIdOf(p)) byId.set(sleeperIdOf(p), p);
+        if (!byName.has(nameOf(p))) byName.set(nameOf(p), p);
+    };
+    players.forEach(add);
+    const find = (p) => {
+        const named = byName.get(nameOf(p));
+        return byId.get(sleeperIdOf(p)) || (named && !(sleeperIdOf(p) && sleeperIdOf(named)) ? named : null);
+    };
+    return { add, find };
+}
 
 // "Rankings only" goes to the draft that's open, as an upload does; the other drafts keep their own lists. A draft knows
 // its players by their place in the list, so its picks and queue move to the same players' new places. A picked or queued
-// player the new list doesn't have goes on the end of it.
+// player the new list doesn't have goes on the end of it, unranked.
 export function rankingsPlan(parcel, here) {
     const data = pick(sentData(parcel), RANKINGS);
     const draft = openDraft(here);
@@ -58,17 +77,18 @@ export function rankingsPlan(parcel, here) {
     const poolKey = mdsDraftPoolKey(draft.draftId);
     const before = new Map((listIn(here, poolKey).length ? listIn(here, poolKey) : listIn(here, K.players)).map(p => [p.id, p]));
     const players = listIn(data, K.players);
-    const place = new Map(players.map(p => [who(p), p.id]));
+    const list = finder(players);
     let last = players.reduce((n, p) => Math.max(n, p.id), 0);
     const move = (id) => {
         const p = before.get(id);
         if (!p) return id;
-        if (!place.has(who(p))) {
-            last += 1;
-            players.push({ ...p, id: last, rank: last });
-            place.set(who(p), last);
-        }
-        return place.get(who(p));
+        const there = list.find(p);
+        if (there) return there.id;
+        last += 1;
+        const added = { ...p, id: last, rank: UNRANKED, tier: '-' };
+        players.push(added);
+        list.add(added);
+        return last;
     };
     const moved = { ...draft };
     ['draftedPlayers', 'myTeam', 'queue'].forEach(f => { if (Array.isArray(draft[f])) moved[f] = draft[f].map(move); });
@@ -90,14 +110,21 @@ export function summary(parcel) {
     return [drafts && plural(drafts, 'draft'), players && plural(players, 'ranked player')].filter(Boolean).join(' and ');
 }
 
+const filled = (v) => !!v && v !== '[]' && v !== '""';
+const hasCallouts = (data) => [K.targets, K.avoids, K.darts].some(k => filled(data[k]));
+// What every browser has from its first visit isn't a setting anyone chose.
+const FROM_THE_START = [K.storageVersion, K.drafts, K.activeDraftId];
+const hasOwnSettings = (data) => Object.keys(data).some(k => !FROM_THE_START.includes(k) && filled(data[k]) && !(k === K.showHeadshots && data[k] === 'true'));
+
 export function replaces(parcel, here = readOwned()) {
     const drafts = draftsIn(here);
     const players = playersIn(here);
     if (parcel.what === 'all') {
         const mine = [drafts && plural(drafts, 'draft'), players && 'rankings'].filter(Boolean).join(' and ');
-        return mine ? `This replaces the ${mine} saved on this device.` : '';
+        return mine || hasOwnSettings(here) ? `This replaces the ${mine || 'settings'} saved on this device.` : '';
     }
-    return players ? 'This replaces the rankings in the draft open on this device. Its picks and settings stay.' : '';
+    if (players) return 'This replaces the rankings in the draft open on this device. Its picks and settings stay.';
+    return hasCallouts(here) ? 'This replaces the targets, avoids and darts saved on this device.' : '';
 }
 
 // The other drafts keep their own lists, as after an upload.
@@ -113,5 +140,4 @@ export function save(parcel, storage = localStorage) {
     return replaceOwnedKeys('mds', data, k => keys.includes(k), storage);
 }
 
-// beforeSave: stops what could write over it before the reload (Live Sync's timer, in main.js).
-export const sendConfig = (beforeSave) => ({ app: 'MDS', name: 'Draft Strategist', path: '/', choices: () => choices(), pack: (what) => pack(what), contents, summary, keys: { done: K.sendDone, guide: K.hideGuideBanner }, replaces: (p) => replaces(p), note: (p) => note(p), save: (p) => { beforeSave(); return save(p); } });
+export const sendConfig = { app: 'MDS', name: 'Draft Strategist', path: '/', choices: () => choices(), pack: (what) => pack(what), contents, summary, keys: { done: K.sendDone, guide: K.hideGuideBanner }, replaces: (p) => replaces(p), note: (p) => note(p), save: (p) => save(p) };

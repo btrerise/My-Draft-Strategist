@@ -47,10 +47,7 @@ export { showSetupForms, showTab, toggleAutoSync };
 window.exportMdsSettings = exportMdsSettings;
 
 // Send to another device and Have a code? (improvements S69): their own data-action listeners.
-initSendDevice(sendConfig(() => {
-    if (State.autoSyncTimer) clearInterval(State.autoSyncTimer);
-    State.activePosFilter = []; // a reload keeps the Tracker's filter (ui.js, F57): not over other data
-}));
+initSendDevice(sendConfig);
 
 // --- DATA-ACTION EVENT DELEGATION ---
 // Refactor chunk 5A: each table maps a data-action name (in index.html and in the HTML

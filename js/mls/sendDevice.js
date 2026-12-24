@@ -8,7 +8,8 @@ const SETS = [K.rankingSetsRos, K.rankingSetsWeekly];
 const SOS = [K.sos, K.sosUpdated, K.sosSource, K.sosReversed];
 const RANKINGS = [...SETS, K.ros, K.rosUpdated, K.weekly, K.weeklyUpdated, K.matchupReversed];
 // Which rankings a league uses is saved on the league: these fields go with "Rankings only", by league id.
-const LINK_FIELDS = ['rosRankingSetId', 'weeklyRankingSetId', 'seasonRankingSetId', 'rosRankings', 'weeklyRankings', 'rosRankingsUpdatedAt', 'weeklyRankingsUpdatedAt'];
+const LINK_FIELDS = ['rosRankingSetId', 'weeklyRankingSetId', 'seasonRankingSetId', 'rosRankings', 'weeklyRankings', 'rosRankingsUpdatedAt', 'weeklyRankingsUpdatedAt',
+    'seasonMovedToRos']; // whose set sits in the ROS slot (leagues/sync.js), so it goes with the slots
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const listIn = (data, key) => {
@@ -48,7 +49,9 @@ export function choices(data = readOwned()) {
 export function pack(what, data = readOwned()) {
     if (what === 'all') return { data };
     const links = Object.fromEntries(listIn(data, K.leagues).map(l => [l.leagueId, Object.fromEntries(LINK_FIELDS.map(f => [f, l[f] ?? null]))]));
-    return { data: pick(data, [...RANKINGS, ...(hasSos(data) ? SOS : [])]), links };
+    // Until its switch is first set, the matchup ranks' direction follows the SoS one (state.js), which may not go: say it.
+    const matchup = { [K.matchupReversed]: data[K.matchupReversed] ?? (data[K.sosReversed] === '1' ? '1' : '0') };
+    return { data: { ...pick(data, [...RANKINGS, ...(hasSos(data) ? SOS : [])]), ...matchup }, links };
 }
 
 const sentData = (parcel) => ownBackupData(parcel.data, k => isMlsOwnedKey(k) && !isDeviceKey('mls', k)) || {};
@@ -101,12 +104,15 @@ export function replaces(parcel, here = readOwned()) {
     if (parcel.what === 'all') {
         const leagues = listIn(here, K.leagues).length;
         const mine = [leagues && plural(leagues, 'league'), rankingsText(here).replace('your rankings', 'the rankings')].filter(Boolean).join(' and ');
-        return mine ? `This replaces the ${mine.replace(/^the /, '')} saved on this device.` : '';
+        const what = mine.replace(/^the /, '') || (hasSos(here) ? 'SoS and settings' : Object.keys(here).length ? 'settings' : '');
+        return what ? `This replaces the ${what} saved on this device.` : '';
     }
     const { replaced } = rankingsPlan(parcel, here);
-    const stay = 'Its leagues and settings stay.';
-    if (replaced) return `This replaces ${replaced === sets ? 'the ' : ''}${plural(replaced, 'ranking set')} saved on this device. ${stay}`;
-    return !sets && hasLoose(here) ? `This replaces the rankings saved on this device. ${stay}` : '';
+    const lost = [
+        replaced ? `${replaced === sets ? 'the ' : ''}${plural(replaced, 'ranking set')}` : !sets && hasLoose(here) ? 'the rankings' : '',
+        hasSos(here) && hasSos(sentData(parcel)) ? 'the SoS' : '',
+    ].filter(Boolean).join(' and ');
+    return lost ? `This replaces ${lost} saved on this device. Its leagues and settings stay.` : '';
 }
 
 // Rankings only, for leagues the sender doesn't have.

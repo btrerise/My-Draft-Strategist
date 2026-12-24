@@ -68,7 +68,7 @@ test('Lineup Strategist: everything, to a first visit, once', async ({ page, bro
     await saveAndReload(other.page, 'Add to this device');
     await expect(other.page.locator('#headerLeagueSelect')).toContainText('Fixture League');
     expect(await stored(other.page, 'mls_leagues')).toBe(await stored(page, 'mls_leagues'));
-    expect(kv.data.size).toBe(0);
+    await expect.poll(() => kv.data.size).toBe(0);
     // Said once, and nobody who just brought their leagues over is asked if they're new.
     await expect(other.page.locator('.toast-message')).toHaveText(/^1 league and \d ranking sets? added\.$/);
     await expect(other.page.locator('#guideBanner')).toBeHidden();
@@ -102,6 +102,8 @@ test('Lineup Strategist: rankings only, by link, to a device with its own data',
     await other.page.goto(`/lineup/#code=${code}`);
     await expect(sheet(other.page)).toContainText('Ranking sets');
     expect(other.page.url()).not.toContain('code');
+    // A sync still under way can't write the old data back before the reload.
+    await other.page.evaluate(() => { const old = localStorage.getItem('mls_leagues'); setInterval(() => localStorage.setItem('mls_leagues', old), 1); });
     await saveAndReload(other.page, /Add to this device|Replace my data/);
     const [league] = JSON.parse(await stored(other.page, 'mls_leagues'));
     const [sent] = JSON.parse(await stored(page, 'mls_leagues'));
@@ -169,6 +171,19 @@ test('what goes wrong is said in the sheet', async ({ page }) => {
     await expect(sheet(page).getByRole('alert')).toContainText("Found it, but this browser couldn't open it.");
     await expect(button(page, 'Find my data')).toBeEnabled();
     await expectClean(page, state);
+});
+
+test('Copy a link says so in the sheet, and shows the link when it can\'t', async ({ page }) => {
+    await openApp(page, '/lineup/', { beforeGoto: (p) => serve(p, memoryKv()) });
+    await seedMls(page);
+    const code = await getCode(page);
+    await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.copied = t; return window.refuse ? Promise.reject(new Error('no')) : Promise.resolve(); } } }); });
+    await button(page, 'Copy a link instead').click();
+    await expect(sheet(page).getByRole('status')).toHaveText('Open it on your other device. It works once.');
+    expect(await page.evaluate(() => window.copied)).toMatch(new RegExp(`/lineup/#code=${code}$`));
+    await page.evaluate(() => { window.refuse = true; });
+    await button(page, 'Link copied').click();
+    await expect(sheet(page).getByRole('status')).toContainText(`/lineup/#code=${code}`);
 });
 
 test('the code box puts its dashes in', async ({ page }) => {
