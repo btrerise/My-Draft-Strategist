@@ -3934,16 +3934,30 @@ changes expected.
 
 ## S63 — Renewed leagues: earlier seasons on the Scoreboard
 
-**In progress** (branch `claude/project-thread-os65v6`): groundwork only, nothing on screen. Benton picks from the sketches in
-project files `s63/` before the rest is built.
+**Benton's decisions** (2026-12-23, "Go with your suggestions" on the sketches in project files `s63/`): a year menu under the
+Scoreboard's week title, for all leagues at once; as far back as Sleeper goes; read-only results, past lineups and recaps,
+opening on week 17, without Who to root for, lineup tools or playoff chances; ask once to merge a league saved twice, keeping
+the older copy's settings.
 
-- `js/mls/leagues/pastSeasons.js`: a league's chain of earlier ids (`previousId`, `pastSeasons` on the league object, no new
-  key), its id in a given season, and an old season's league from Sleeper's answers, your team found by your user id. Not used
-  by a page yet. The sync now saves `previousId` and carries `pastSeasons`.
-- `finishedWeeks.js`: every week of an earlier season counts as finished, so it's kept in IndexedDB.
-- Checked on Sleeper (one real league): 2025 back to 2023 still answer, about 5 KB a week and 15 KB for the league itself.
-- To handle: the player file has today's teams, so an old season must not show a player's team; `CACHE_NAME` isn't raised yet;
-  the "last season's weeks can't be viewed" line in `renewalPrompt.js`; two saved copies of one league (`savedTwice`).
+- `leagues/pastSeasons.js` (rules, unit-tested): the chain of old ids on the league object (`previousId`, `pastSeasons`; no new
+  key, Backup carries it), the id in a given season, and an old season's league from Sleeper's answers, your team found by your
+  user id. `previousId` is `null` when Sleeper says none and undefined before the first sync with S63.
+- `leagues/pastSeasonData.js`: looks the chain up when the Scoreboard opens (once per league, then saved) and loads a season
+  when you pick it. League, teams and rosters are kept in IndexedDB as `finished_<season>_league_<id>`, beside its weeks.
+- `week/thisWeek.js`: an old season's leagues go through the same drawing. They carry `currentId`; `weekCtx()` has `old`, and
+  week data is stored under `slot` ("2025|17"), so week 17 of two seasons can't mix. `seasonView.js` runs once per season.
+- `week/pastLineup.js` takes a season. The header stays on the current league.
+- Sleeper only knows a player's team **today**: an old season shows no team, uses no byes, and leaves a benched player with no
+  game that week out of the recap.
+- While Sleeper is still on 2026 and a league has moved to 2027, 2026 is in the menu too and the current one is called Now.
+- A manual league's results (S60) show under their year, to read.
+- `renewalPrompt.js`: the move window no longer says last season is lost; "Saved twice" follows it (`keptTwice` on the league
+  after Not now).
+- Checked on 20 real leagues: 2025 to 2022 load, 2025 in about a second and its full season in about five.
+
+**Left over:** nothing waits. Which players were on IR or the taxi squad is as the season ended, so an old week's "Best
+possible" can be off by one of them.
+
 ## U2b — Draft Strategist's start card
 
 From U2's option C ([`onboarding.md`](onboarding.md)). A new visitor's Dashboard is one card: two taps to the Tracker, no scrolling.

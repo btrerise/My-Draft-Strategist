@@ -83,3 +83,17 @@ test('a league saved twice: last season\'s beside the one renewed from it', () =
     assert.deepEqual(savedTwice([old, other, copy]), [{ old, copy }]);
     assert.deepEqual(savedTwice([copy, other]), []);
 });
+
+test('a season you weren\'t in the league stays in the chain, but isn\'t counted or opened', () => {
+    const l = { leagueId: 'c', season: 2026, previousId: 'b', pastSeasons: [{ season: 2025, id: 'b' }, { season: 2024, id: 'a', away: true }] };
+    assert.equal(seasonsKnown(l), true);
+    assert.deepEqual(seasonsOf([l]).map(s => s.season), [2026, 2025]);
+    assert.equal(leagueIdIn(l, 2025), 'b');
+    assert.equal(leagueIdIn(l, 2024), null);
+});
+
+test('Not now to a league saved twice isn\'t asked about again', () => {
+    const old = { leagueId: 'b' }, copy = { leagueId: 'c', previousId: 'b' };
+    assert.equal(savedTwice([old, copy]).length, 1);
+    assert.equal(savedTwice([old, { ...copy, keptTwice: true }]).length, 0);
+});

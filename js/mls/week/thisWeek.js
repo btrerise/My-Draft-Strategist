@@ -21,6 +21,9 @@
 // owner's choice: several leagues' lineups for one week, without stepping back each time); any other tab, or a new NFL
 // week, ends it. The Dashboard's line and the Lineup strip stay on this week. /lineup/?week=6 still opens it on week 6 (the tests use it),
 // with a line saying so.
+// An earlier season (S63, the owner's choice): a year menu under the title, once a league of yours has one on Sleeper. Its
+// weeks go through the same drawing, on each league as it was then (leagues/pastSeasonData.js, its old id; currentId is the
+// saved league's), read-only. weekCtx's `old` marks it, and its data is stored by slot ("2025|17"), apart from this season's.
 //
 // Data: one GET /v1/league/<id>/matchups/<week> per Sleeper league, five at a time, for Sleeper's current `week`.
 // They go into State.lineupActualPoints, the Lineup tab's per-league, per-week cache (lineup/gameInfo.js), widened to
@@ -30,11 +33,14 @@ import { closeCallLine } from '../../shared/ui/easterEggs.js';
 import { leagueSeason } from '../../shared/titles.js';
 import { octopusSVG } from '../../shared/ui/easterEggArt.js';
 import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
+import { eachLimited } from '../leagues/eachLimited.js';
+import { leagueMatchups } from '../leagues/finishedWeeks.js';
+import { TITLE_WEEK, lastWeekOf, loadPastSeason, lookUpPastSeasons, pastSeason, pastYears } from '../leagues/pastSeasonData.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperMatchups, getSleeperPlayerMap } from '../../shared/api/sleeper.js';
-import { getLiveWeekStats, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
+import { getLiveWeekStats, getPastWeekStats, getWeeklyProjections } from '../../shared/api/sleeperStats.js';
 import { syncSupportAsk } from './supportAsk.js';
 import { syncLineupPrevWeek } from './pastLineup.js';
 import { State, refreshGameTimes } from '../state.js';
@@ -96,11 +102,16 @@ const TOOLTIP = `<span class="tt-lead">Your matchup in every Sleeper league this
 // for chancesWeek only. chosen: the week picked with the Scoreboard's arrows (S28), null for this week; chosenDuring: the
 // Scoreboard's own week when it was picked (weekKey).
 const view = { loads: new Map(), loading: null, chances: new Map(), chancesWeek: null, chancesKey: '', allSwingsWeek: null, chosen: null, chosenDuring: null, lastBody: null,
+    season: null, oldWeek: null, oldLoading: null, // the earlier season picked in the year menu (S63), its week, and its load under way
     // S27: the win chances of the open matchups that aren't in Still in play (before kickoff, too early to call), for the
     // root-for board's weights only; and a row to focus after the next draw (Show all).
     boardChances: new Map(), boardChancesWeek: null, boardKey: '', focusNext: null,
     octopusAt: null }; // when a tap on the champion banner's trophy brought out the octopus, or null (E1)
-const failedFor = (week) => (view.loads.get(week) || {}).failed || new Map();
+// Where a week's data is kept in the maps below: under its number this season, under "2025|17" for an earlier one (S63).
+const oldSlot = (season, week) => `${season}|${week}`;
+const slotFor = (l, week) => (l && l.currentId ? oldSlot(l.season, week) : week);
+const seasonOf = (l) => (l && l.currentId ? l.season : State.currentNflSeason);
+const failedFor = (slot) => (view.loads.get(slot) || {}).failed || new Map();
 // While the Final Window has its numbers (S36 round 7), its chance stands for those leagues everywhere: the tiles, Still in
 // play and the Lineup tab's strip read the same matchup the same way. Its own runs and S21's are the same model, but
 // each is 10,000 random runs, so side by side they differed by a point or two (27% beside 25%).
@@ -214,6 +225,12 @@ const otherWeek = (week) => {
     return otherWeeks.get(week);
 };
 
+// The Scoreboard on an earlier season (S63). Every week of it is over: no kickoffs, game states or projections.
+function oldCtx() {
+    const season = view.season, last = lastWeekOf(season), week = Math.min(view.oldWeek ?? TITLE_WEEK, last);
+    return { season, week, slot: oldSlot(season, week), last, old: true, past: true, other: true, chosen: true, asked: false, times: {}, games: {}, projections: null, leagues: pastSeason(season)?.leagues || [] };
+}
+const isLoading = (ctx) => !!(ctx.old ? view.oldLoading : view.loading);
 // The week a view shows and what it reads about it. This week: the recap week (Sleeper's display_week, which stays on
 // last week through Tuesday; State.recapNflWeek), or the address's week. The Scoreboard (scoreboard: true) shows the
 // week chosen with its arrows instead, when there is one. When the week isn't the app's current one, it reads its own
@@ -222,6 +239,7 @@ const otherWeek = (week) => {
 // The Scoreboard's own week: on Monday night Sleeper's `week` moves on before it does, which must not undo a step back.
 const weekKey = () => `${State.currentNflSeason}|${State.recapNflWeek ?? State.currentNflWeek}`;
 function weekCtx({ scoreboard = true } = {}) {
+    if (scoreboard && view.season != null && onScoreboard()) return oldCtx();
     const asked = typeof location !== 'undefined' ? weekFromSearch(location.search) : null;
     const season = State.currentNflSeason;
     const live = State.currentNflWeek;
@@ -236,11 +254,11 @@ function weekCtx({ scoreboard = true } = {}) {
     const about = { season, asked: asked != null && target === asked, past: target != null && current != null && target < current, last, chosen: target !== home };
     if (target != null && live != null && target !== live) {
         const o = otherWeeks.get(target);
-        return { ...about, week: target, times: o ? o.times : {}, games: o ? o.games : {}, projections: o ? o.projections : null, other: true };
+        return { ...about, week: target, slot: target, times: o ? o.times : {}, games: o ? o.games : {}, projections: o ? o.projections : null, other: true };
     }
     const week = live;
     return {
-        ...about, week, times: State.gameTimesByTeam, games: State.gamesByTeam,
+        ...about, week, slot: week, times: State.gameTimesByTeam, games: State.gamesByTeam,
         projections: State.lineupProjections.week === week ? State.lineupProjections.data : null, other: false,
     };
 }
@@ -273,13 +291,6 @@ function leagueMeta(l) {
     return p;
 }
 
-// fn over items, at most `limit` at a time.
-async function eachLimited(items, limit, fn) {
-    let next = 0;
-    const run = async () => { while (next < items.length) { const i = next++; await fn(items[i], i); } };
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
-}
-
 // --- Reading a matchup ---
 const pointsOf = (e) => typeof e.custom_points === 'number' ? e.custom_points : (Number(e.points) || 0);
 
@@ -294,10 +305,10 @@ function positionOf(l, id, playerMap) {
 }
 // Whether a starter's auto-sub counts yet: starterStatus from his injury (this week only: the player map's is today's),
 // his game and the week's stats. A past week's games are over.
-function autoSubStatusOf(id, { week, games = {}, past = false, playerMap = {} }) {
+function autoSubStatusOf(id, { slot, games = {}, past = false, playerMap = {} }) {
     const p = playerMap[id] || {};
     const g = p.team && games[p.team];
-    const stats = weekStats.get(week);
+    const stats = weekStats.get(slot);
     return starterStatus({ injury: past ? null : getShortInjuryStatus(p), gameState: past ? 'post' : (g ? g.state : null), stats: stats ? stats[id] : undefined, statsLoaded: !!stats });
 }
 // Your entry in league l with the auto-subs you named that count (applyAutoSubs). Unchanged outside a league with
@@ -310,7 +321,7 @@ function autoSubbedEntry(l, entry, { week, season, games, past, playerMap = {} }
     return applyAutoSubs(entry, picks, {
         slots: l.starterSlots, max: Number(l.maxSubs),
         posOf: (id) => positionOf(l, id, playerMap),
-        statusOf: (id) => autoSubStatusOf(id, { week, games, past, playerMap }),
+        statusOf: (id) => autoSubStatusOf(id, { slot: slotFor(l, week), games, past, playerMap }),
     });
 }
 // Your auto-subs in league l this week, for the Lineup tab's rows (improvements S65), from the matchup the Scoreboard counts
@@ -368,7 +379,7 @@ export function autoSubOffer(id) {
     const picks = autoSubsFor(l.leagueId, season, week);
     const pick = picks[sid] || null;
     const injury = getShortInjuryStatus(playerMap[sid]) || (roster.get(sid) && roster.get(sid).inj) || null;
-    const status = autoSubStatusOf(sid, { week, games: State.gamesByTeam || {}, playerMap });
+    const status = autoSubStatusOf(sid, { slot: week, games: State.gamesByTeam || {}, playerMap });
     if (!injury && status !== 'out' && !pick) return null;
     const slots = Array.isArray(l.starterSlots) && l.starterSlots.length === starters.length ? l.starterSlots : null;
     const slot = slots ? slots[i] : null;
@@ -400,7 +411,7 @@ function playerInfo(id, entry, ctx) {
         id, name, pos, team,
         points: typeof pts === 'number' ? pts : 0,
         gameState: team && ctx.games[team] ? ctx.games[team].state : null,
-        onBye: !!team && ctx.week != null && getByeWeek(team, ctx.season) === ctx.week,
+        onBye: !!team && !ctx.old && ctx.week != null && getByeWeek(team, ctx.season) === ctx.week,
         out: isExcludedFromSimulation(p),
         // Questionable / Doubtful until settled (improvements Q4b): his chance to play, 1 when it doesn't apply.
         playP: playChance(getShortInjuryStatus(p), { projected: typeof proj === 'number' ? proj : null, kickedOff: !!team && kickedOff(ctx, team) }),
@@ -468,7 +479,7 @@ function leagueResult(l, matchups, meta, base) {
 // --- Loading ---
 // A league's cached matchups for a week: the Lineup tab's cache for the current week, this card's own for any other.
 const cachedFor = (l, week) => {
-    const c = week === State.currentNflWeek ? State.lineupActualPoints[l.leagueId] : (otherWeeks.get(week)?.matchups.get(l.leagueId));
+    const c = week === State.currentNflWeek && !l.currentId ? State.lineupActualPoints[l.leagueId] : (otherWeeks.get(slotFor(l, week))?.matchups.get(l.leagueId));
     return c && c.week === week && Array.isArray(c.matchups) ? c : null;
 };
 const hasWeek = (l, week) => !!cachedFor(l, week);
@@ -479,7 +490,7 @@ const hasWeek = (l, week) => !!cachedFor(l, week);
 // a season view. league: the one whose points the card shows.
 export async function refreshCurrentWeek(league, { force = false } = {}) {
     // With only manual leagues the Scoreboard loads nothing, so his stats are asked for here (S49).
-    if (!weekCtx().other && !(seasonView.active() && onScoreboard()) && (State.leagues || []).some(isSleeperLeague)) return refreshThisWeek({ force });
+    if (!weekCtx().other && !(shownSeason().active() && onScoreboard()) && (State.leagues || []).some(isSleeperLeague)) return refreshThisWeek({ force });
     const week = State.currentNflWeek, season = State.currentNflSeason;
     if (week == null) return;
     if (force) State.gameTimesFetchedAt = 0;
@@ -491,6 +502,8 @@ export async function refreshCurrentWeek(league, { force = false } = {}) {
 }
 
 export function refreshThisWeek({ force = false } = {}) {
+    if (onScoreboard()) lookUpPastSeasons().then(changed => { if (changed && onScoreboard()) renderThisWeek(); });
+    if (view.season != null && onScoreboard()) return refreshOldSeason({ force });
     if (seasonView.active() && onScoreboard()) return seasonView.refresh(force);
     const leagues = (State.leagues || []).filter(isSleeperLeague);
     const { week, season, other: isOther, past } = weekCtx();
@@ -561,11 +574,57 @@ export function refreshThisWeek({ force = false } = {}) {
     return view.loading;
 }
 
+// An earlier season's week (S63): the leagues as they were, then their matchups and brackets, and the week's stats. Loaded
+// once a visit (it's all final); Refresh asks again, and so does coming back to a week that partly failed.
+function refreshOldSeason({ force = false } = {}) {
+    const { season, week, slot } = weekCtx();
+    if (view.oldLoading) { renderThisWeek(); return view.oldLoading; }
+    const sv = shownSeason();
+    const load = view.loads.get(slot);
+    const ready = pastSeason(season) && !pastSeason(season).failed.length;
+    if (!force && load && ready && !load.failed.size) {
+        renderThisWeek();
+        return sv.active() ? sv.refresh(false) : Promise.resolve();
+    }
+    view.oldLoading = (async () => {
+        await null;
+        const failed = new Map();
+        try {
+            const [{ leagues }] = await Promise.all([
+                loadPastSeason(season),
+                getSleeperPlayerMap().then(map => { cachedPlayerMap = map; }).catch(() => null),
+                Promise.resolve(getPastWeekStats(season, week)).then(d => { if (d) weekStats.set(slot, d); }).catch(() => null),
+            ]);
+            await eachLimited(leagues, PARALLEL, async (l) => {
+                try {
+                    if (force || !hasWeek(l, week)) await loadOldWeek(l, week, force);
+                } catch (e) { failed.set(l.leagueId, true); }
+                await loadPlayoffBrackets(l, week, { force });
+            });
+        } finally {
+            view.loads.set(slot, { loadedAt: Date.now(), failed });
+            view.oldLoading = null;
+        }
+        renderThisWeek();
+        // Another week or season was chosen meanwhile: its turn. Else the season view, which needed the leagues.
+        const now = weekCtx();
+        if (now.old && now.slot !== slot) return refreshOldSeason();
+        if (now.old && sv.active()) return sv.refresh(force);
+    })().catch(err => { console.warn('Earlier season: did not load.', err); renderThisWeek(); });
+    renderThisWeek();
+    return view.oldLoading;
+}
+async function loadOldWeek(l, week, fresh = false) {
+    const got = await leagueMatchups(l, week, { fresh });
+    if (!Array.isArray(got)) throw new Error('No matchups');
+    otherWeek(slotFor(l, week)).matchups.set(l.leagueId, { week, matchups: got, fetchedAt: Date.now() });
+}
+
 // --- Your last playoff round, until Sleeper names its winner (improvements F54) ---
 // Hours pass between a round's last game and Sleeper's bracket, and by then the app is on the next week: that week's
 // round chip comes from your final scores (week/playoffStatus.js). They're usually loaded already (the recap week);
 // a week that isn't is asked for once.
-const namesAutoSubs = (l, week) => allowsAutoSubs(l) && !isBestBallLeague(l) && Object.keys(autoSubsFor(l.leagueId, State.currentNflSeason, week)).length > 0;
+const namesAutoSubs = (l, week) => allowsAutoSubs(l) && !isBestBallLeague(l) && Object.keys(autoSubsFor(l.leagueId, seasonOf(l), week)).length > 0;
 const finalStatsLoads = new Map();   // week -> the request under way, shared by the leagues that need it
 function loadFinalStats(week) {
     if (weekStatsFinal.has(week)) return null;
@@ -590,6 +649,7 @@ async function loadUndecidedRound(l, { force, shown }) {
 }
 setRoundScores((l, weeks) => {
     const out = {};
+    if (l.currentId) return out; // an earlier season's brackets have their winners
     weeks.forEach(week => {
         if (!(week < State.currentNflWeek)) return;   // still being played
         const list = cachedFor(l, week)?.matchups || [];
@@ -609,16 +669,19 @@ setRoundScores((l, weeks) => {
 // map. Resolves to the cached matchups; rejects when Sleeper's matchups didn't load. In memory only, like the Scoreboard's.
 const pastLoads = new Map();
 export function loadLeagueWeek(l, week) {
-    const season = State.currentNflSeason;
-    if (cachedFor(l, week) && weekStats.has(week) && cachedPlayerMap) return Promise.resolve(cachedFor(l, week));
+    const season = seasonOf(l), slot = slotFor(l, week);
+    if (cachedFor(l, week) && weekStats.has(slot) && cachedPlayerMap) return Promise.resolve(cachedFor(l, week));
     const key = `${l.leagueId}|${week}`;
     if (!pastLoads.has(key)) {
         pastLoads.set(key, (async () => {
             await Promise.all([
-                weekStats.has(week) ? null : Promise.resolve(getLiveWeekStats(season, week)).then(d => { if (d) setWeekStats(week, d); }).catch(() => null),
+                weekStats.has(slot) ? null
+                    : l.currentId ? Promise.resolve(getPastWeekStats(season, week)).then(d => { if (d) weekStats.set(slot, d); }).catch(() => null)
+                        : Promise.resolve(getLiveWeekStats(season, week)).then(d => { if (d) setWeekStats(week, d); }).catch(() => null),
                 resolveForDraw(),
             ]);
-            if (!cachedFor(l, week)) {
+            if (!cachedFor(l, week) && l.currentId) await loadOldWeek(l, week);
+            else if (!cachedFor(l, week)) {
                 const got = await getSleeperMatchups(l.leagueId, week);
                 otherWeek(week).matchups.set(l.leagueId, { week, matchups: Array.isArray(got) ? got : [], fetchedAt: Date.now() });
             }
@@ -641,15 +704,17 @@ export function pastWeekModel(l, week) {
     if (!matchups.length) return { kind: 'empty' };
     const mine = l.rosterId != null ? matchups.find(e => e.roster_id === l.rosterId) : null;
     if (!mine) return { kind: 'missing' };
-    const o = otherWeeks.get(week);
-    const base = { week, season: State.currentNflSeason, playerMap: cachedPlayerMap || {}, projections: null, games: (o && o.games) || {}, times: (o && o.times) || {} };
+    const slot = slotFor(l, week), old = !!l.currentId;
+    const o = otherWeeks.get(slot);
+    const base = { week, old, season: seasonOf(l), playerMap: cachedPlayerMap || {}, projections: null, games: (o && o.games) || {}, times: (o && o.times) || {} };
     const subbed = autoSubbedEntry(l, mine, { ...base, past: true });
     const meta = resolvedMeta.get(l.leagueId) || (l.teamNames ? { teamNames: l.teamNames, median: l.medianMatch ?? null, guillotine: l.guillotine ?? null } : { teamNames: {}, median: null, guillotine: null });
     const res = withPlayoff(leagueResult(l, subbed.applied.length ? matchups.map(e => (e === mine ? subbed.entry : e)) : matchups, meta, base), playoffStatusFor(l, week), inPlayoffs(l, week));
     const pts = mine.players_points || {};
     const player = (id) => {
         const p = playerInfo(id, mine, base);
-        return { id, name: p.name, pos: p.pos, team: p.team, points: typeof pts[id] === 'number' ? pts[id] : 0, statLine: statLineOf(week, id, p.pos, 'post'), subFor: null };
+        // An earlier season: Sleeper only knows his team today.
+        return { id, name: p.name, pos: p.pos, team: old && p.pos !== 'DEF' ? null : p.team, points: typeof pts[id] === 'number' ? pts[id] : 0, statLine: statLineOf(slot, id, p.pos, 'post'), subFor: null };
     };
     const bestBall = isBestBallLeague(l);
     const raw = (mine.starters || []).map(String);
@@ -749,13 +814,13 @@ const boardChanceOf = (ctx, leagueId) => chanceOf(ctx, leagueId) ?? (view.boardC
 // Every Sleeper league's result from the cache, in your league order.
 function buildRows(ctx) {
     const week = ctx.week;
-    const base = { week, season: ctx.season, playerMap: cachedPlayerMap || {}, projections: ctx.projections, games: ctx.games, times: ctx.times };
+    const base = { week, old: ctx.old, season: ctx.season, playerMap: cachedPlayerMap || {}, projections: ctx.projections, games: ctx.games, times: ctx.times };
     const rows = [];
-    (State.leagues || []).filter(isSleeperLeague).forEach(l => {
+    (ctx.leagues || State.leagues || []).filter(isSleeperLeague).forEach(l => {
         const cached = cachedFor(l, week);
         const matchups = cached ? cached.matchups : null;
         // A league whose last fetch failed keeps any scores it had (the note under the list names it).
-        if (failedFor(week).get(l.leagueId) && !matchups) { rows.push({ league: l, res: { kind: 'failed' } }); return; }
+        if (failedFor(ctx.slot).get(l.leagueId) && !matchups) { rows.push({ league: l, res: { kind: 'failed' } }); return; }
         if (!matchups) { rows.push({ league: l, res: { kind: 'pending' } }); return; }
         // Sleeper answers [] for a week the league had no games (S28: a week before the league started, say).
         if (!matchups.length) { rows.push({ league: l, res: { kind: 'empty' } }); return; }
@@ -789,6 +854,10 @@ function withPlayoff(res, po, playoffWeek) {
 // The player map and each league's names, resolved after each load for the draws (which are synchronous).
 let cachedPlayerMap = null;
 // The Season and Playoffs views (S47, week/seasonView.js): it fetches and draws; this is what it reads of the app.
+const playerInfoOf = (id) => {
+    const p = (cachedPlayerMap || {})[id];
+    return p ? { name: p.first_name ? `${p.first_name} ${p.last_name}`.trim() : (p.full_name || p.last_name || id), pos: fantasyPosition(p) || p.position || '', team: p.team || null } : null;
+};
 const seasonView = createSeasonView({
     leagues: () => (State.leagues || []).filter(l => isSleeperLeague(l) && l.rosterId),
     week: () => State.recapNflWeek ?? State.currentNflWeek,
@@ -803,10 +872,7 @@ const seasonView = createSeasonView({
     isBestBall: isBestBallLeague,
     isGuillotine,
     byeWeek: (team) => getByeWeek(team, State.currentNflSeason),
-    playerInfo: (id) => {
-        const p = (cachedPlayerMap || {})[id];
-        return p ? { name: p.first_name ? `${p.first_name} ${p.last_name}`.trim() : (p.full_name || p.last_name || id), pos: fantasyPosition(p) || p.position || '', team: p.team || null } : null;
-    },
+    playerInfo: playerInfoOf,
     autoSubbed: (l, entry, week, past, games) => autoSubbedEntry(l, entry, { week, season: State.currentNflSeason, games, past, playerMap: cachedPlayerMap || {} }).entry,
     namesAutoSubs,
     scoreOf: finalScoreOf, // a finished week's score; Best Ball's own lineup, as on the tiles (F54)
@@ -819,17 +885,48 @@ const seasonView = createSeasonView({
     lines: getRecapLines,
     redraw: () => renderThisWeek(),
 });
+// An earlier season's (S63): the same views on that season's leagues, every week of it over. One a season, for the visit.
+const oldSeasonViews = new Map();
+function oldSeasonView(season) {
+    if (!oldSeasonViews.has(season)) oldSeasonViews.set(season, createSeasonView({
+        leagues: () => pastSeason(season)?.leagues || [],
+        week: () => lastWeekOf(season),
+        shownWeek: () => weekCtx().week,
+        liveWeek: () => lastWeekOf(season) + 1,
+        weekFinal: () => true,
+        over: true,
+        season: () => season,
+        isBestBall: isBestBallLeague,
+        isGuillotine,
+        // Sleeper only knows a player's team today, so no byes; and one with no team now still counts.
+        byeWeek: () => null,
+        playerInfo: (id) => { const p = playerInfoOf(id); return p && { ...p, team: p.team || NO_TEAM }; },
+        autoSubbed: (l, entry, week) => autoSubbedEntry(l, entry, { week, season, games: {}, past: true, playerMap: cachedPlayerMap || {} }).entry,
+        namesAutoSubs,
+        scoreOf: finalScoreOf,
+        keepStats: (week, raw) => { if ((pastSeason(season)?.leagues || []).some(l => namesAutoSubs(l, week))) weekStats.set(oldSlot(season, week), raw); },
+        openGames: () => ({}),
+        ensureOpenWeek: () => Promise.resolve(),
+        lines: getRecapLines,
+        redraw: () => renderThisWeek(),
+    }));
+    return oldSeasonViews.get(season);
+}
+const NO_TEAM = 'FA';
+// The Season and Playoffs views the Scoreboard shows: this season's, or the one picked in the year menu's.
+const shownSeason = () => (view.season != null ? oldSeasonView(view.season) : seasonView);
 export const setScoreboardMode = (mode) => {
-    const done = seasonView.setMode(mode);
+    const done = shownSeason().setMode(mode);
     document.querySelector('#thisWeekCard .mls-segmented-btn[aria-pressed="true"]')?.focus();
     announceMode();
     return done;
 };
-export const showAllSeason = (list) => seasonView.toggleAll(list);
-export const toggleSeasonPlayer = (key) => { seasonView.toggleOpen(key); const f = [...document.querySelectorAll('#thisWeekCard [data-key]')].find(b => b.dataset.key === key); f?.focus(); };
+export const showAllSeason = (list) => shownSeason().toggleAll(list);
+export const toggleSeasonPlayer = (key) => { shownSeason().toggleOpen(key); const f = [...document.querySelectorAll('#thisWeekCard [data-key]')].find(b => b.dataset.key === key); f?.focus(); };
 function announceMode() {
     const el = document.getElementById('scoreboardWeekAnnouncer');
-    if (el && seasonView.mode !== 'week') el.textContent = seasonView.mode === 'playoffs' ? 'Playoffs: your playoff picture, MVPs and LVPs' : `${seasonView.title} MVPs and LVPs`;
+    const sv = shownSeason(), year = view.season != null ? `${view.season} ` : '';
+    if (el && sv.mode !== 'week') el.textContent = year + (sv.mode === 'playoffs' ? 'Playoffs: your playoff picture, MVPs and LVPs' : `${sv.title} MVPs and LVPs`);
     else if (el) announceWeek();
 }
 const resolvedMeta = new Map();
@@ -898,6 +995,16 @@ export const PREV_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox
 export const NEXT_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 const TILE_ARROW = `<svg class="mls-week-tile-go" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 
+// An earlier season with nothing to show (S63): Sleeper didn't answer, or you weren't in any of these leagues then.
+function oldEmptyHTML(ctx) {
+    const failed = pastSeason(ctx.season)?.failed || [];
+    if (!pastSeason(ctx.season) || failed.length) {
+        return `<div class="mls-week-empty" role="status"><p class="text-helper">The ${ctx.season} season didn't load from Sleeper. Check your connection and try again.</p>
+            <button type="button" class="btn btn-secondary mls-btn-sm" data-action="refreshThisWeek">Try again</button></div>`;
+    }
+    return `<p class="text-helper mls-week-empty">${pastSeason(ctx.season).leagues.length ? `No matchups in week ${ctx.week}.` : `You weren't in any of these leagues in ${ctx.season}.`}</p>`;
+}
+
 function weekStarted(rows, ctx) {
     if (Object.keys(ctx.times).some(team => kickedOff(ctx, team))) return true;
     return rows.some(r => (r.res.kind === 'h2h' && (r.res.me.points !== 0 || r.res.them.points !== 0)) || (r.res.kind === 'guillotine' && r.res.me.points !== 0));
@@ -911,12 +1018,16 @@ function firstKickoffLabel(ctx) {
     return times.length ? formatKickoffLabel(new Date(times[0]).toISOString()) : '';
 }
 
+// Competing or rebuilding (S28). Your switch says what a league is doing now, so an earlier season's has none.
+const directionOf = (l) => (l.currentId ? null : leagueDirection(getPowerLeagueKind(l), !!l.powerCompeting));
+
 // Everything the three views draw from: the Scoreboard tab, the Dashboard's line and the Lineup tab's strip.
 function buildModel(ctx = weekCtx()) {
-    const sleeperLeagues = (State.leagues || []).filter(isSleeperLeague);
-    const manualLeagues = (State.leagues || []).filter(l => !isSleeperLeague(l));
-    const manualOnly = !sleeperLeagues.length && manualLeagues.length > 0;
-    if ((!sleeperLeagues.length && !manualOnly) || ctx.week == null) return { ctx, sleeperLeagues, manualLeagues, manualOnly, rows: [] };
+    const sleeperLeagues = (ctx.leagues || State.leagues || []).filter(isSleeperLeague);
+    // An earlier season's manual leagues: the ones with a result entered that week, only to read.
+    const manualLeagues = (State.leagues || []).filter(l => !isSleeperLeague(l) && (!ctx.old || resultFor(l, ctx.week, seasonKey(ctx.season))));
+    const manualOnly = !ctx.old && !sleeperLeagues.length && manualLeagues.length > 0;
+    if (!ctx.old && ((!sleeperLeagues.length && !manualOnly) || ctx.week == null)) return { ctx, sleeperLeagues, manualLeagues, manualOnly, rows: [] };
     const { rows } = buildRows(ctx);
     // A swing by the rule of thumb that the Simulator calls settled (under 0.5% or over 99.5%: it rounds to 0% or 100%)
     // counts as effectively decided (owner, round 5): "0% to win" under "Still in play" contradicted itself. Not while
@@ -944,11 +1055,11 @@ function buildModel(ctx = weekCtx()) {
     // Manual leagues (improvements S60): once the week is Final, a Won / Lost / Tied tile each; the results you entered
     // count in the record and its splits like a decided matchup.
     const manual = final ? manualLeagues
-        .map(l => { refreshManualRecord(l, seasonKey(State.currentNflSeason)); return { league: l, result: resultFor(l, ctx.week, seasonKey(ctx.season)) }; }) : [];
+        .map(l => { if (!ctx.old) refreshManualRecord(l, seasonKey(State.currentNflSeason)); return { league: l, result: resultFor(l, ctx.week, seasonKey(ctx.season)) }; }) : [];
     const entered = manual.filter(r => r.result);
     const sumRow = (league, result, status, early) => ({
         result, paid: !!league.paid, group: league.leagueType === 'dynasty' ? 'dynasty' : 'redraft', keeper: league.leagueType === 'keeper',
-        direction: leagueDirection(getPowerLeagueKind(league), !!league.powerCompeting), status, early,
+        direction: directionOf(league), status, early,
     });
     const sum = summarize([...h2h.map(r => sumRow(r.league, r.res.result, r.res.status, r.res.early)),
         ...entered.map(r => sumRow(r.league, r.result, 'done', false))]);
@@ -956,7 +1067,7 @@ function buildModel(ctx = weekCtx()) {
     const placeSum = summarize(place.map(r => sumRow(r.league, r.res.result, r.res.status, r.res.early)));
     // "Playoffs 1–0" once every game it counts is a title game, else "Record".
     const playoffsOnly = h2h.length > 0 && h2h.every(r => isTitleGame(r.res.po)) && !entered.length;
-    const pending = rows.some(r => r.res.kind === 'pending');
+    const pending = rows.some(r => r.res.kind === 'pending') || (!!ctx.old && !pastSeason(ctx.season));
     return { ctx, sleeperLeagues, manualLeagues, manualOnly, rows, h2h, consolation, consSum, place, placeSum, playoffsOnly, listed, started, final, sum, pending, manual, entered };
 }
 
@@ -964,7 +1075,7 @@ function buildModel(ctx = weekCtx()) {
 const titleText = (m) => `Week ${m.ctx.week} ${m.started ? 'Recap' : 'Matchups'}`;
 function summaryText(m) {
     if (m.manualOnly && !m.final && !Object.keys(m.ctx.games).length) return view.loading ? 'Loading…' : '';
-    if (m.pending && !m.listed.length) return view.loading ? 'Loading matchups…' : 'Open to load your matchups';
+    if (m.pending && !m.listed.length) return isLoading(m.ctx) ? 'Loading matchups…' : (m.ctx.old ? '' : 'Open to load your matchups');
     if (!m.started) return `starts ${firstKickoffLabel(m.ctx) || 'soon'}`;
     const counted = m.h2h.length - m.sum.tooEarly + (m.entered ? m.entered.length : 0);
     // The consolation and place records are chips in the splits row; the header names them only when nothing else
@@ -988,6 +1099,8 @@ function summaryText(m) {
 //     [W] +18.1 · Median: W (4th of 12)                 >
 // The name always starts at the tile's edge: the W/L sits with the margin at the foot (the edge's color says it too)
 // and the "$" after the name (owner, round 9: badges in front of the names made the tiles look uneven).
+// Which lineup a tile opens: the league, and a past week's week (S41) and season (S63).
+const lineupAttrs = (l, ctx) => `data-league-id="${escapeHtml(l.currentId || l.leagueId)}"${ctx.past ? ` data-week="${ctx.week}"` : ''}${ctx.old ? ` data-season="${ctx.season}"` : ''}`;
 function tileHTML(r, started, ctx, final) {
     const l = r.league, res = r.res;
     // The foot's two lines (round 12: one wrapping line left a "·" dangling at the end of it): the result and how it
@@ -1038,7 +1151,7 @@ function tileHTML(r, started, ctx, final) {
     // lineup, read-only (S41).
     // A game that can't win the title is dimmed (S62 round 2), so the title games stand out.
     return `<li class="mls-week-tile is-${tone}${isConsolationGame(res.po) ? ' is-cons' : ''}">
-        <button type="button" class="mls-week-tile-btn" data-action="openLeagueLineup" data-league-id="${escapeHtml(l.leagueId)}"${ctx.past ? ` data-week="${ctx.week}"` : ''} aria-label="${leagueName(l)}: open its ${ctx.past ? `week ${ctx.week} ` : ''}lineup">
+        <button type="button" class="mls-week-tile-btn" data-action="openLeagueLineup" ${lineupAttrs(l, ctx)} aria-label="${leagueName(l)}: open its ${ctx.past ? `week ${ctx.week} ` : ''}lineup">
             ${inner}
         </button>
     </li>`;
@@ -1052,6 +1165,12 @@ function manualTileHTML(r, ctx, manualOnly) {
     const tone = r.result === 'W' ? 'win' : r.result === 'L' ? 'loss' : r.result === 'T' ? 'tie' : 'pre';
     const rec = l.record ? `${l.record.wins}\u2013${l.record.losses}${l.record.ties ? `\u2013${l.record.ties}` : ''}` : '';
     const note = r.result ? (rec ? `Season ${rec}` : 'Playoff week') : (manualOnly ? `How did week ${ctx.week} go?` : `Manual league: how did week ${ctx.week} go?`);
+    // An earlier season's result (S63) is only to read: the Results grid is this season's.
+    if (ctx.old) {
+        return `<li class="mls-week-tile mls-week-manual is-${tone}"><div class="mls-week-manual-box">
+            <span class="mls-week-tile-top"><span class="mls-week-name">${name}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}</span>
+            <span class="mls-week-tile-who">Manual league</span><span class="mls-week-tile-line">${weekResultMarkup(r.result)}</span></div></li>`;
+    }
     const btn = (res) => `<button type="button" class="mls-segmented-btn${r.result === res ? ' active' : ''}" data-action="setManualResult" data-league-id="${id}" data-week="${ctx.week}" data-result="${res}" aria-pressed="${r.result === res ? 'true' : 'false'}">${RESULT_WORDS[res]}</button>`;
     return `<li class="mls-week-tile mls-week-manual is-${tone}">
         <div class="mls-week-manual-box">
@@ -1071,7 +1190,7 @@ function splitGroups(m) {
     // A manual league's entered result (S60) counts as a decided matchup here.
     const h2h = [...m.h2h, ...(m.entered || []).map(r => ({ league: r.league, res: { early: false } }))];
     const isDynasty = (r) => r.league.leagueType === 'dynasty';
-    const direction = (r) => leagueDirection(getPowerLeagueKind(r.league), !!r.league.powerCompeting);
+    const direction = (r) => directionOf(r.league);
     const has = {
         Paid: h2h.some(r => r.league.paid), Free: h2h.some(r => !r.league.paid), Redraft: h2h.some(r => !isDynasty(r)), Dynasty: h2h.some(isDynasty),
         // Both halves once any dynasty or keeper league is in it, 0–0 included (owner, S28 round 2: "Rebuilding 1–0" on
@@ -1102,9 +1221,7 @@ export function weekExtremes(callable, final) {
 }
 function extremesHTML(callable, final, ctx) {
     const { win, loss } = weekExtremes(callable, final);
-    // A past week's open that week's lineup, like its tiles (S41).
-    const wk = ctx.past ? ` data-week="${ctx.week}"` : '';
-    const item = (r, label, tone) => `<button type="button" class="btn-bare mls-week-extreme is-${tone}" data-action="openLeagueLineup" data-league-id="${escapeHtml(r.league.leagueId)}"${wk} aria-label="${label}: ${leagueName(r.league)}, ${signed(r.res.margin)}. Open its ${ctx.past ? `week ${ctx.week} ` : ''}lineup">
+    const item = (r, label, tone) => `<button type="button" class="btn-bare mls-week-extreme is-${tone}" data-action="openLeagueLineup" ${lineupAttrs(r.league, ctx)} aria-label="${label}: ${leagueName(r.league)}, ${signed(r.res.margin)}. Open its ${ctx.past ? `week ${ctx.week} ` : ''}lineup">
         <span class="mls-week-extreme-label">${label}</span><span class="mls-week-name">${leagueName(r.league)}</span><span class="mls-week-tile-margin${r.res.margin < 0 ? ' is-behind' : ''}">${signed(r.res.margin)}</span>
     </button>`;
     const items = [win && item(win, 'Biggest win', 'win'), loss && item(loss, 'Worst loss', 'loss')].filter(Boolean);
@@ -1162,9 +1279,11 @@ export function stepScoreboardWeek(step) {
     const ctx = weekCtx();
     const next = stepWeek(ctx.week, step, ctx.last);
     if (next == null) return Promise.resolve();
-    const home = weekCtx({ scoreboard: false }).week;
-    view.chosen = next === home ? null : next;
-    view.chosenDuring = weekKey();
+    if (ctx.old) view.oldWeek = next;
+    else {
+        view.chosen = next === weekCtx({ scoreboard: false }).week ? null : next;
+        view.chosenDuring = weekKey();
+    }
     renderThisWeek(); // at once, from what's loaded (a load already under way for another week doesn't draw)
     focusStep(step);
     const done = refreshThisWeek();
@@ -1187,18 +1306,57 @@ export function scoreboardThisWeek() {
     document.querySelector('#thisWeekCard .mls-week-step[data-step="-1"]')?.focus();
     return done;
 }
+// The year menu (S63): an earlier season opens on its title week, in the view (Week, Regular season...) you were on; this
+// season comes back to the week it was on.
+export function setScoreboardSeason(season) {
+    const y = Number(season) || null;
+    const next = y && pastYears().some(p => p.season === y) && y !== homeYear() ? y : null;
+    if (next === view.season) return Promise.resolve();
+    const mode = shownSeason().mode;
+    shownSeason().leave();
+    view.season = next;
+    view.oldWeek = null;
+    const done = refreshThisWeek();
+    // An earlier season's views open once its leagues are in.
+    return Promise.resolve(done).then(() => {
+        if (view.season !== next) return;
+        if (mode !== 'week') { const d = shownSeason().setMode(mode); announceMode(); return d; }
+        announceWeek();
+    });
+}
+export function scoreboardThisSeason() {
+    const done = setScoreboardSeason(null);
+    document.querySelector('#thisWeekCard .mls-year-select')?.focus();
+    return done;
+}
+// The menu's own year for this season. While Sleeper is still on 2026 and a league has moved to 2027, 2026's weeks are in
+// the menu under their old ids, so this one says Now.
+const homeYear = () => (pastYears().some(p => p.season === Number(State.currentNflSeason)) ? null : Number(State.currentNflSeason));
+const YEAR_ARROW = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+function yearHTML() {
+    const years = pastYears();
+    if (!years.length) return '';
+    const home = homeYear();
+    const count = (n) => `${n} league${n === 1 ? '' : 's'}`;
+    const options = [`<option value=""${view.season == null ? ' selected' : ''}>${home ?? 'Now'}</option>`,
+        ...years.map(({ season, count: n }) => `<option value="${season}"${view.season === season ? ' selected' : ''}>${season} (${count(n)})</option>`)];
+    return `<span class="mls-year${view.season != null ? ' is-old' : ''}"><select class="mls-year-select" data-action="setScoreboardSeason" aria-label="Season">${options.join('')}</select><span class="mls-year-face" aria-hidden="true">${view.season ?? home ?? 'Now'}${YEAR_ARROW}</span></span>`
+        + (view.season != null ? `<button type="button" class="btn-bare mls-week-back" data-action="scoreboardThisSeason">Back to ${home ?? 'now'}</button>` : '');
+}
 // Another tab was shown (nav.js). keepWeek: the Lineup tab, so coming back finds the same week (F36).
 export function leaveScoreboardWeek({ keepWeek = false } = {}) {
     if (view.octopusAt != null) { view.octopusAt = null; renderThisWeek(); }
-    if (seasonView.mode !== 'week') { seasonView.leave(); if (keepWeek || view.chosen == null) renderThisWeek(); }
-    if (keepWeek || view.chosen == null) return;
+    const sv = shownSeason();
+    if (sv.mode !== 'week') { sv.leave(); if (keepWeek || (view.chosen == null && view.season == null)) renderThisWeek(); }
+    if (keepWeek || (view.chosen == null && view.season == null)) return;
     view.chosen = null;
+    view.season = null;
     renderThisWeek();
 }
 function announceWeek() {
     const el = document.getElementById('scoreboardWeekAnnouncer');
     const m = buildModel();
-    if (el && m.ctx.week != null) el.textContent = `${titleText(m)}${m.ctx.past ? ', final' : ''}`;
+    if (el && m.ctx.week != null) el.textContent = `${m.ctx.old ? `${m.ctx.season} ` : ''}${titleText(m)}${m.ctx.past ? ', final' : ''}`;
 }
 
 // --- The champion banner (improvements E1) ---
@@ -1208,7 +1366,7 @@ function announceWeek() {
 function titlesWon({ ctx, rows, final }) {
     return rows.filter(({ league, res }) => {
         // Last season's league, still saved: its title is old news.
-        if (State.currentNflSeason && leagueSeason(league) !== Number(State.currentNflSeason)) return false;
+        if (ctx.season && leagueSeason(league) !== Number(ctx.season)) return false;
         const t = titleOf(league, ctx.week);
         if (!t || t.won != null) return !!t && t.won;
         return final && t.week === ctx.week && t.weeks === 1 && isTitleGame(res.po) && res.po.round === res.po.rounds && res.result === 'W';
@@ -1246,14 +1404,15 @@ function renderScoreboard(m) {
     const el = document.getElementById('thisWeekCard');
     if (!el) return;
     const { ctx, sleeperLeagues, manualLeagues, manualOnly, rows, h2h, listed, started, final, sum } = m;
-    if (!sleeperLeagues.length && !manualOnly) {
+    if (!sleeperLeagues.length && !manualOnly && !ctx.old) {
         el.innerHTML = `<div class="mls-week-head"><h3 class="mls-week-title">Scoreboard</h3></div><p class="text-helper">Sync a Sleeper league on the Dashboard to see your matchups here, or create a manual league to enter its results.</p>`;
         return;
     }
-    const loading = !!view.loading || (seasonView.active() && seasonView.loading());
-    const refreshBtn = `<button type="button" class="btn-bare mls-week-refresh" data-action="refreshThisWeek"${loading ? ' disabled aria-busy="true"' : ''} aria-label="Refresh this week's scores">${REFRESH_ICON(loading)}<span class="mls-week-refresh-label">Refresh</span></button>`;
+    const sv = shownSeason();
+    const loading = isLoading(ctx) || (sv.active() && sv.loading());
+    const refreshBtn = `<button type="button" class="btn-bare mls-week-refresh" data-action="refreshThisWeek"${loading ? ' disabled aria-busy="true"' : ''} aria-label="${ctx.old ? `Refresh ${ctx.season}'s scores` : "Refresh this week's scores"}">${REFRESH_ICON(loading)}<span class="mls-week-refresh-label">Refresh</span></button>`;
     // The tip is all about Sleeper's matchups, so not with manual leagues alone.
-    const info = manualOnly ? '' : `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${TOOLTIP}</span></span>`;
+    const info = manualOnly || ctx.old ? '' : `<span class="tooltip-container mls-week-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${TOOLTIP}</span></span>`;
     if (ctx.week == null) {
         el.innerHTML = `<div class="mls-week-head"><h3 class="mls-week-title">Scoreboard</h3><span class="mls-week-summary">Waiting for Sleeper's NFL week…</span></div>`;
         return;
@@ -1262,9 +1421,10 @@ function renderScoreboard(m) {
     // Season / Playoffs (S47): their own card body under the same header controls.
     // A redraw keeps focus on the view button it was on (the card's HTML is replaced, buttons and all).
     const modeFocus = (() => { const a = document.activeElement; return a && el.contains(a) && a.classList.contains('mls-segmented-btn') ? a.dataset.mode : null; })();
-    const restoreMode = () => { if (modeFocus) el.querySelector(`.mls-segmented-btn[data-mode="${modeFocus}"]`)?.focus(); };
-    if (seasonView.active()) {
-        el.innerHTML = seasonView.cardHTML({ refreshBtn, info: '', statusMarkup: weekStatusMarkup,
+    const yearFocus = !!document.activeElement?.closest?.('#thisWeekCard .mls-year');
+    const restoreMode = () => { if (yearFocus) el.querySelector('.mls-year-select')?.focus(); if (modeFocus) el.querySelector(`.mls-segmented-btn[data-mode="${modeFocus}"]`)?.focus(); };
+    if (sv.active()) {
+        el.innerHTML = sv.cardHTML({ refreshBtn, info: '', yearHTML: yearHTML(), statusMarkup: weekStatusMarkup,
             exportHTML: `<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Save this view's MVPs and LVPs as an image">${CAMERA_ICON}<span class="mls-week-export-label">Export Recap</span></button></div>` });
         restoreMode();
         return;
@@ -1274,13 +1434,13 @@ function renderScoreboard(m) {
         const off = stepWeek(ctx.week, dir, ctx.last) == null;
         return `<button type="button" class="btn-bare mls-week-step" data-action="stepScoreboardWeek" data-step="${dir}" aria-label="${label}"${off ? ' disabled' : ''}>${icon}</button>`;
     };
-    const home = ctx.chosen ? weekCtx({ scoreboard: false }).week : null;
+    const home = ctx.chosen && !ctx.old ? weekCtx({ scoreboard: false }).week : null;
     const backHTML = home != null ? `<button type="button" class="btn-bare mls-week-back" data-action="scoreboardThisWeek">Back to week ${home}</button>` : '';
     const head = `<header class="mls-week-head">
-        <div class="mls-week-heading"><span class="mls-week-nav">${step(-1, 'Previous week', PREV_ICON)}<h3 class="mls-week-title">${titleText(m)}</h3>${step(1, 'Next week', NEXT_ICON)}</span>${backHTML}<span class="mls-week-summary">${summaryText(m)}</span></div>
+        <div class="mls-week-heading"><span class="mls-week-nav">${step(-1, 'Previous week', PREV_ICON)}<h3 class="mls-week-title">${titleText(m)}</h3>${step(1, 'Next week', NEXT_ICON)}</span>${yearHTML()}${backHTML}<span class="mls-week-summary">${summaryText(m)}</span></div>
         ${info}
-        <span class="mls-week-actions">${started && (listed.length || (manualOnly && final)) ? weekStatusMarkup(final) : ''}${refreshBtn}</span>
-        ${seasonView.available() ? seasonView.modeButtons() : seasonView.notice()}
+        <span class="mls-week-actions">${started && (listed.length || (manualOnly && final) || (ctx.old && (m.entered || []).length)) ? weekStatusMarkup(final) : ''}${refreshBtn}</span>
+        ${sv.available() ? sv.modeButtons() : sv.notice()}
     </header>`;
 
     // S27 (owner's choice): the card's body is two folding halves under the header, League Scoreboard (everything about
@@ -1306,7 +1466,7 @@ function renderScoreboard(m) {
         splitParts.push(`<div class="mls-week-splits-row">${groups.join('')}</div>`);
         // What the groups mean (keeper with redraft, Median only where it's played) is in the header's info tip
         // (owner, round 11: four lines of helper text on a phone before the first tile).
-        if (!anyPaid && !paidHintDismissed()) splitParts.push(`<p class="mls-week-splits mls-week-hint"><span class="text-helper">Mark the leagues you pay for (Dashboard, Edit, then <span class="mls-nowrap">$ Paid</span>) to split paid and free.</span><button type="button" class="btn-bare mls-week-hint-close" data-action="dismissPaidHint" aria-label="Dismiss this hint">✕</button></p>`);
+        if (!anyPaid && !ctx.old && !paidHintDismissed()) splitParts.push(`<p class="mls-week-splits mls-week-hint"><span class="text-helper">Mark the leagues you pay for (Dashboard, Edit, then <span class="mls-nowrap">$ Paid</span>) to split paid and free.</span><button type="button" class="btn-bare mls-week-hint-close" data-action="dismissPaidHint" aria-label="Dismiss this hint">✕</button></p>`);
         // Biggest win and worst loss (owner, S22 round 4): under the record, where the week's headline is, rather than
         // below the tiles (19 of them run about 1,700px on a phone). Among matchups already settled (all, once final).
         // Only with two or more to compare (S22 round 10): with one league, it repeated the only tile.
@@ -1347,6 +1507,7 @@ function renderScoreboard(m) {
     if (!listed.length && empty.length && !rows.some(r => r.res.kind === 'pending')) {
         parts.push(`<p class="text-helper mls-week-empty">No matchups in week ${ctx.week} in your Sleeper leagues.</p>`);
     }
+    if (ctx.old && !isLoading(ctx) && !rows.length && !entered.length) parts.push(oldEmptyHTML(ctx));
     const manualTiles = (m.manual || []).map(r => manualTileHTML(r, ctx, manualOnly)).join('');
     // A playoff week (S62): the consolation and place games in a group of their own under the rest.
     const cons = new Set(m.consolation || []), places = new Set(m.place || []);
@@ -1377,8 +1538,9 @@ function renderScoreboard(m) {
     // Until the week is Final; then each has a tile to enter its result (S60).
     if (manualOnly && !final) parts.push(manualWaitHTML(m));
     else if (offSleeper && !final) notes.push(`<li>${offSleeper} manual league${offSleeper === 1 ? '' : 's'}: enter ${offSleeper === 1 ? 'its result' : 'their results'} here once the week is Final</li>`);
-    const failed = sleeperLeagues.filter(l => failedFor(ctx.week).get(l.leagueId));
-    if (failed.length) notes.push(`<li class="mls-week-failed">Couldn't load from Sleeper: ${failed.map(leagueName).join(', ')}. Tap Refresh to try again.</li>`);
+    const failed = [...sleeperLeagues.filter(l => failedFor(ctx.slot).get(l.leagueId)).map(leagueName),
+        ...(ctx.old && rows.length ? (pastSeason(ctx.season)?.failed || []).map(escapeHtml) : [])];
+    if (failed.length) notes.push(`<li class="mls-week-failed">Couldn't load from Sleeper: ${failed.join(', ')}. Tap Refresh to try again.</li>`);
     if (notes.length) parts.push(`<ul class="mls-week-notes">${notes.join('')}</ul>`);
     // A past week: nothing at the foot (round 2: "Week 1 is over" repeated the Final pill, and stat corrections are long done).
     if (!ctx.past && started && listed.length && !Object.keys(ctx.games).length) parts.push(`<p class="text-helper mls-week-foot">Game status didn't load, so everyone still counts as live.</p>`);
@@ -1396,16 +1558,17 @@ function renderScoreboard(m) {
     const inFind = !!(active && el.contains(active) && active.classList.contains('mls-root-find-input'));
     // While another week loads, the last week drawn stays up, dimmed and inert, under the new week's title (round 2: the
     // card shrank to "Loading matchups…" and grew back on each step). Only for a week change; a first load draws as before.
-    const waiting = m.pending && !listed.length;
+    const waiting = m.pending && !listed.length && (!ctx.old || isLoading(ctx));
     let body = top.join('') + parts.join('');
     if (!waiting) {
-        const root = rootHTML(m);
+        // Nothing left to root for in an earlier season (S63): the Player Scoreboard is its MVPs & LVPs, with no heading over them.
+        const root = ctx.old ? { rf: { players: [], root: [], against: [], both: [] } } : rootHTML(m);
         const rf = root.rf;
         const anyGroup = rf.root.length || rf.against.length || rf.both.length;
         // The groups' counts as shown: still to play while games are left (round 4).
         const spot = root.spot || rf;
         const groupsText = anyGroup ? `Root for ${spot.root.length} · Against ${spot.against.length} · Both ${spot.both.length}` : `${rf.players.length} starter${rf.players.length === 1 ? '' : 's'}`;
-        const rootFold = foldSection('root', `<span class="mls-week-sub">Who to root for</span><span class="mls-week-summary">${rf.players.length} starter${rf.players.length === 1 ? '' : 's'} in your matchups</span>`, root.html, 'Who to root for', 'mls-root');
+        const rootFold = ctx.old ? '' : foldSection('root', `<span class="mls-week-sub">Who to root for</span><span class="mls-week-summary">${rf.players.length} starter${rf.players.length === 1 ? '' : 's'} in your matchups</span>`, root.html, 'Who to root for', 'mls-root');
         // MVPs & LVPs once a game has kicked off (S22).
         const playerBody = rootFold + (started && listed.length ? recapHTML(m) : '');
         const swingCount = callable.filter(r => r.res.status === 'swing').length;
@@ -1421,14 +1584,14 @@ function renderScoreboard(m) {
             + (fm ? foldSection('final', sectionHead(`${FINAL_ICON}Final Window`, finalSummary(fm)), finalHTML(fm, m.ctx), 'Final Window', 'mls-week-section mls-fw') : '')
             + (cw ? foldSection('clinch', sectionHead(`${CLINCH_ICON}Clinch Watch`, cw.summary), cw.body, 'Clinch Watch', 'mls-week-section mls-cw') : '')
             + foldSection('league', sectionHead('League Scoreboard', leagueText), parts.join(''), 'League Scoreboard', 'mls-week-section')
-            + (manualOnly ? '' : foldSection('player', sectionHead('Player Scoreboard', rf.players.length ? groupsText : ''), playerBody, 'Player Scoreboard', 'mls-week-section'))
+            + (manualOnly ? '' : ctx.old ? playerBody : foldSection('player', sectionHead('Player Scoreboard', rf.players.length ? groupsText : ''), playerBody, 'Player Scoreboard', 'mls-week-section'))
             + exportHTML;
     }
-    if (waiting && view.lastBody && view.lastBody.week !== ctx.week) {
+    if (waiting && view.lastBody && view.lastBody.slot !== ctx.slot) {
         body = view.lastBody.html;
         el.innerHTML = `${head}<div class="mls-week-body is-stale" inert aria-hidden="true">${body}</div>`;
     } else {
-        if (!waiting) view.lastBody = { week: ctx.week, html: body };
+        if (!waiting) view.lastBody = { slot: ctx.slot, html: body };
         el.innerHTML = `${head}<div class="mls-week-body">${body}</div>`;
     }
     mountRootFind(el, inFind);
@@ -1443,7 +1606,7 @@ function renderScoreboard(m) {
 function clinchModel(m) {
     const { ctx } = m;
     const live = State.currentNflWeek;
-    if (!ctx || live == null || !(ctx.week === live || (!ctx.chosen && !ctx.asked && ctx.week === live - 1))) return null;
+    if (!ctx || ctx.old || live == null || !(ctx.week === live || (!ctx.chosen && !ctx.asked && ctx.week === live - 1))) return null;
     const cw = clinchWatchModel(m.sleeperLeagues || [], { matchupsOf: (l) => cachedFor(l, live)?.matchups || null, started: ctx.week === live && !!m.started });
     if (cw && ctx.week !== live) cw.summary = `Week ${live} · ${cw.summary}`;
     return cw;
@@ -1857,14 +2020,16 @@ const CAMERA_ICON = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0
 const hasRecap = (m) => !!(m.started && (m.listed.length || m.entered.length));
 // What the image shows, from the same model and recap the tab draws. null before kickoff.
 export function scoreboardSummary() {
-    if (seasonView.active()) { const d = seasonView.summary(); return d && { ...d, statusHTML: weekStatusMarkup(d.final) }; }
+    const sv = shownSeason();
+    const year = view.season ?? null; // an earlier season's image says which (S63)
+    if (sv.active()) { const d = sv.summary(); return d && { ...d, year, title: year ? `${year} ${d.title}` : d.title, statusHTML: weekStatusMarkup(d.final) }; }
     const m = buildModel();
     if (!m.ctx || !m.listed || !hasRecap(m)) return null;
     const callable = [...m.h2h.filter(r => !r.res.early), ...(m.entered || [])];
     const splits = splitGroups(m).map(g => ({ label: g.label, groups: g.parts }));
     const rc = buildPlayerRecap(recapInput(m.ctx));
     return {
-        week: m.ctx.week, final: m.final, statusHTML: weekStatusMarkup(m.final),
+        week: m.ctx.week, year, title: year ? `${year} Week ${m.ctx.week} Recap` : undefined, final: m.final, statusHTML: weekStatusMarkup(m.final),
         record: callable.length ? m.sum.all : null, recordLabel: m.playoffsOnly ? 'Playoffs' : 'Record', stillLive: m.sum.stillLive, tooEarly: m.sum.tooEarly,
         splits: callable.length || [...(m.consolation || []), ...(m.place || [])].some(r => !r.res.early) ? splits : [],
         mvps: rc.mvps.map(r => ({ name: r.name, pos: r.pos, started: r.started, own: r.own, value: rc.scale ? fmt(r.ref) : pointsRange(r) })),
@@ -1904,7 +2069,7 @@ export async function exportScoreboard() {
                 await fontsReady(clonedDoc);
             }
         });
-        shareOrSaveImage(canvas, exportFileName({ week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ Recap$/, '')}_Recap` : 'Recap', app: 'MLS' }));
+        shareOrSaveImage(canvas, exportFileName({ name: data.kind ? '' : data.year, week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ Recap$/, '')}_Recap` : 'Recap', app: 'MLS' }));
     } catch (err) {
         console.error('Export failed:', err);
         showToast('Export failed. Please try again.', { isError: true });
@@ -2043,7 +2208,9 @@ function recapInput(ctx) {
     const map = cachedPlayerMap || {};
     const players = {};
     const leagues = [];
-    (State.leagues || []).filter(isSleeperLeague).forEach(l => {
+    const stats = weekStats.get(ctx.slot);
+    const starting = new Set();
+    (ctx.leagues || State.leagues || []).filter(isSleeperLeague).forEach(l => {
         const cached = cachedFor(l, ctx.week);
         if (!l.rosterId || !cached) return;
         const entry = autoSubbedEntry(l, cached.matchups.find(e => e.roster_id === l.rosterId),
@@ -2056,13 +2223,16 @@ function recapInput(ctx) {
                 // Any injury designation (IR, Out, Questionable...): not dead weight (owner, round 3).
                 injured: !!p.injury_status || /reserve/i.test(p.status || '') };
         });
+        (entry.starters || []).forEach(id => starting.add(id));
         leagues.push({ id: l.leagueId, name: l.name || 'Unnamed league', bestBall: isBestBallLeague(l), slots: l.starterSlots || null, entry });
     });
-    const byeTeams = Object.values(players).map(p => p.team).filter(t => t && ctx.week != null && getByeWeek(t, ctx.season) === ctx.week);
+    // An earlier season (S63): Sleeper only knows a player's team today, so his bye isn't known. One on the bench with no
+    // stats that week didn't play, so he's left out as on a bye; one with no team now still counts.
+    if (ctx.old) Object.entries(players).forEach(([id, p]) => { p.team = stats && !(stats[id]?.gp > 0) && !starting.has(id) ? null : (p.team || NO_TEAM); });
+    const byeTeams = ctx.old ? [] : Object.values(players).map(p => p.team).filter(t => t && ctx.week != null && getByeWeek(t, ctx.season) === ctx.week);
     // One verdict per player on the chosen scale (round 8), from this week's stats; without them, each league's points.
     const lines = getRecapLines();
     let verdict = null;
-    const stats = weekStats.get(ctx.week);
     if (stats) {
         const key = RECAP_SCALES[lines.scale].key, points = {};
         Object.keys(players).forEach(id => { const s = stats[id]; if (s && typeof s[key] === 'number') points[id] = s[key]; });

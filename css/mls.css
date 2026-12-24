@@ -2171,6 +2171,14 @@ span.mls-direction-badge { cursor: default; }
 /* "Back to week 9" on a past week: a small text link after the arrows. */
 .mls-week-back { color: var(--primary-green); font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 0.2rem 0.1rem; white-space: nowrap; }
 .mls-week-back:hover { text-decoration: underline; }
+/* The year menu under the title (improvements S63): a real drop-down, invisible over a pill that shows only the year, so
+   the list can also say how many leagues each year has. Green on an earlier season. The drop-down's 44px is its tap area. */
+.mls-year { position: relative; display: inline-flex; align-items: baseline; border-radius: 999px; }
+.mls-year-face { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem 0.2rem 0.7rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-main); color: var(--text-main); font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mls-year.is-old .mls-year-face { border-color: var(--primary-green); color: var(--primary-green); }
+.mls-year-select { position: absolute; z-index: 1; left: 0; top: 50%; width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0; transform: translateY(-50%); opacity: 0; cursor: pointer; }
+.mls-year:hover .mls-year-face { border-color: var(--primary-green); }
+.mls-year-select:focus-visible + .mls-year-face { outline: 2px solid var(--primary-green); outline-offset: 2px; }
 /* The last week drawn, dimmed while the chosen one loads. */
 .mls-week-body.is-stale { opacity: 0.45; transition: opacity var(--motion-effects-default-ms) var(--motion-effects-default); pointer-events: none; }
 .mls-week-step:disabled { color: var(--text-muted); opacity: 0.4; cursor: default; }

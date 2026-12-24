@@ -301,6 +301,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **See your leagues' earlier seasons.** When a league was renewed on Sleeper, the Scoreboard has a year menu under the
+  week's title, as far back as Sleeper goes. It shows that year's matchups, past lineups and MVP recaps, to look at only.
+  Moving a league to its new season no longer hides last season.
+- **A league saved for two seasons can be one again.** After a sync the app asks once whether to keep one, on the new season,
+  with your older copy's rankings, $ Paid and League style.
 - **The Scoreboard works with only manual leagues.** It used to ask you to sync a Sleeper league. Now each manual league has
   Won / Lost / Tied there once the week's games are final, and the arrows step back to earlier weeks.
 - **Export Recap shows your manual leagues.** Their record sits beside the others and the last line counts them. As before, the

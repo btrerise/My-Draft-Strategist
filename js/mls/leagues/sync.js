@@ -898,8 +898,10 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 // The league's id last season, once it has followed a renewal (leagues/renewal.js).
                 renewedFrom: existingLeague && existingLeague.renewedFrom ? existingLeague.renewedFrom : undefined,
                 // Its earlier seasons on Sleeper (leagues/pastSeasons.js): last season's id, and the list once looked up.
-                previousId: previousLeagueId(leagueData) || undefined,
+                previousId: previousLeagueId(leagueData),
                 pastSeasons: existingLeague && existingLeague.pastSeasons ? existingLeague.pastSeasons : undefined,
+                // "Not now" to keeping one of a league saved twice (leagues/renewalPrompt.js): not asked again.
+                keptTwice: existingLeague && existingLeague.keptTwice ? true : undefined,
                 // A renewal waiting for your answer (leagues/renewal.js): this sync's, else the last one's.
                 renewal: renewal || (mayBeRenewed(leagueData) && existingLeague && existingLeague.renewal) || undefined,
                 // Set only here, i.e. only once every Sleeper fetch above has succeeded. A league

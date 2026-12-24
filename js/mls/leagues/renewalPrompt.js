@@ -3,7 +3,8 @@
 // season and haven't moved yet (league.renewal, leagues/renewal.js), each checked. "Move selected" moves those to their
 // new ids and syncs them; "Not now" (or Escape) leaves them, and the next sync asks again, about only the leagues still
 // waiting, so a league is never let go for good by accident. Once per sync: the window doesn't open while it's open.
-// The owner's choice: moving asks first, because last season's weeks can't be viewed after it.
+// The owner's choice: moving asks first. Last season's weeks stay on the Scoreboard, in its year menu (S63).
+// Then, one at a time, a league saved twice, under last season's id and this one's: keep one? (S63, asked once.)
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showConfirm } from '../../shared/ui/confirm.js';
@@ -11,6 +12,7 @@ import { showToast } from '../../shared/ui/toast.js';
 import { State } from '../state.js';
 import { saveLeagues, saveLineupsAnd, saveQuietly } from '../save.js';
 import { checkForDraftStrategistHandoff } from './handoff.js';
+import { savedTwice } from './pastSeasons.js';
 import { moveLeagueId, pendingRenewals } from './renewal.js';
 import { formatNameList, processSleeperData, refreshLeagueDropdown, switchActiveLeague } from './sync.js';
 
@@ -25,7 +27,7 @@ export function renewalDialogContent(leagues) {
     const message = `${one ? 'Your commissioner renewed this league' : 'Your commissioners renewed these leagues'} on Sleeper. `
         + `Move ${one ? 'it' : 'them'} to the new season to keep rosters, trades and draft picks up to date. `
         + 'Your rankings, $\u00a0Paid and League style come along.\n\n'
-        + "After a move, last season's weeks can't be viewed here.";
+        + `Last season's weeks stay on the Scoreboard${season ? `, under ${season - 1}` : ', in its year menu'}.`;
     const rows = leagues.map(l => {
         // Each row's move, "2026 to 2027", and its new name when the commissioner changed it (owner's picks, round 4).
         const to = l.renewal.season;
@@ -47,9 +49,33 @@ export function renewalDialogContent(leagues) {
     return { title, message, bodyHTML, confirmText: one ? 'Move league' : 'Move selected' };
 }
 
-// Asks about every league waiting to move, if any. Resolves to the number moved.
+// After a sync: the leagues waiting to move, then any saved twice. Resolves to the number moved.
 export async function askAboutRenewals() {
     if (_open) return 0;
+    const moved = await askToMove();
+    await askAboutSavedTwice();
+    return moved;
+}
+
+// A league saved for two seasons (S63): keep the older copy, with your settings on it, moved to the newer season.
+async function askAboutSavedTwice() {
+    if (_open) return;
+    _open = true;
+    try {
+        for (const { old, copy } of savedTwice(State.leagues)) {
+            if (!State.leagues.includes(old) || !State.leagues.includes(copy)) continue;
+            const name = copy.name || 'This league';
+            const seasons = old.season && copy.season ? { from: ` once for ${old.season} and once for ${copy.season}`, to: ` on the ${copy.season} season,` } : { from: ' twice, for two seasons', to: ' on the new season,' };
+            const keep = await showConfirm(`${name} is saved${seasons.from}. Keep one,${seasons.to} with your ${old.season || 'older'} copy's rankings, $\u00a0Paid and League style? Its past seasons stay on the Scoreboard.`,
+                { title: `Saved twice: ${name}`, confirmText: 'Keep one', cancelText: 'Not now' });
+            if (!keep) { copy.keptTwice = true; saveLeagues(); continue; }
+            State.leagues = State.leagues.filter(l => l !== copy);
+            await moveLeagues([old], { id: copy.leagueId, toast: `${name} is saved once now, on the ${copy.season || 'new'} season.` });
+        }
+    } finally { _open = false; }
+}
+
+async function askToMove() {
     const waiting = pendingRenewals(State.leagues);
     if (!waiting.length) return 0;
     _open = true;
@@ -85,14 +111,15 @@ export async function askAboutRenewals() {
 }
 
 // Moves each league to its renewed id and syncs it there, then saves once and puts you back on your league.
-async function moveLeagues(leagues) {
+// id, toast: a league saved twice, moved to its own copy's id.
+async function moveLeagues(leagues, { id = null, toast = null } = {}) {
     if (!leagues.length) return 0;
     const activeBefore = State.activeLeagueId;
     const moved = [], failed = [];
     // A full browser doesn't stop the move: the save after the loop says so (improvements F40).
     const storage = { getItem: (k) => localStorage.getItem(k), setItem: saveQuietly };
     for (const l of leagues) {
-        const oldId = l.leagueId, newId = l.renewal.id, name = l.name;
+        const oldId = l.leagueId, newId = id || l.renewal.id, name = l.name;
         if (!moveLeagueId(State, oldId, newId, { storage, keys: KEYS.mls })) continue;
         const ok = await processSleeperData(l.username, newId, null, true, {}, true, false, true);
         (ok ? moved : failed).push(name || newId);
@@ -107,7 +134,7 @@ async function moveLeagues(leagues) {
     if (failed.length) {
         showToast(`Moved ${total} to the new season. Couldn't sync ${formatNameList(failed)} yet: Sync All will try again.`, { isError: true, duration: 9000 });
     } else {
-        showToast(total === 1 ? `Moved ${moved[0]} to the new season.` : `Moved ${total} leagues to the new season.`);
+        showToast(toast || (total === 1 ? `Moved ${moved[0]} to the new season.` : `Moved ${total} leagues to the new season.`));
     }
     return total;
 }
