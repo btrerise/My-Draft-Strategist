@@ -21,6 +21,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Same Order Every Round, for manual drafts.** A switch in Roster Limits & Settings, for a rookie draft you track by hand.
 - **Your picks are easier to find on the Board.** The ones you have coming are highlighted, traded for or your own, and on a phone the
   Board opens at your column.
+- **The T-Score page responds sooner.** On a phone it ignored taps for about a second while it opened, and downloaded over 1 MB
+  for one equation in The Research's Appendix. That now loads only when you scroll near the equation.
 - **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
   check what's coming, and tap Replace. Send everything, or only your rankings, which leaves the other device's drafts and
   settings alone. The code works once and stops after an hour. Your data is locked with it first, so the site never holds a

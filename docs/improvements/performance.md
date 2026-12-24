@@ -278,3 +278,17 @@ fetches its precache itself and then serves every reload, so those requests neve
 (`tests/tools/perf-helpers.mjs`), checked: with it, `PERF_REF=origin/main` shows main's redraws. Any earlier "main"
 column made with `PERF_REF` (not with main checked out) may have measured the working tree; S17's entry doesn't say
 which way its main numbers were taken.
+
+## T-Score's start-up (improvements T2, 2026-12-24)
+
+`npm run perf -- --pages /t-score/ --server cf --visit first,repeat --mathjax`, median of 3, main at 2ae6b4b against the
+branch in one container. `--mathjax` is new: the tool blocked MathJax, and without it main already read 0 to 27 ms.
+
+| Visit | Score | Total Blocking Time | Time to Interactive | Transferred |
+|---|---|---|---|---|
+| First | 54 → **99** | 882 → **0 ms** | 10.09 → 1.95 s | 1,354 → 212 KB |
+| Repeat | 75 → **100** | 1,393 → **33 ms** | 2.02 → 0.51 s | 1,165 → 19 KB |
+
+The tool never answers the In-Season sheet. With the fixture's rows repeated to 154 and the same 4x CPU (a throwaway
+script, 3 runs, long tasks past 50 ms added up), a first visit went from 713–1,231 to 306–394 ms, and one with a saved copy
+from 549–1,135 to 276–325. What's left is mostly the browser laying out that table once.

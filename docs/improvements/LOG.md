@@ -203,6 +203,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M20 | LOG.md | M20 — All leagues in a side panel, from any tab
 - S69 | LOG.md | S69 — Send to another device with a one-time code
 - D1 | LOG.md | D1 — Research: Draft Strategist for rookie drafts
+- T2 | LOG.md | T2 — T-Score: a faster start-up
 - F65 | LOG.md | F65 — The Board for rookie drafts and traded picks
 
 ## F23 — The flash when tapping things on phones
@@ -4321,6 +4322,31 @@ rookie draft) if there's room; S77 (recap) later. Trade up or down stays in S44;
 **Not checked.** 1QB drafts, other rookie classes, and when FantasyCalc and Fantasy Football Calculator list a new class.
 
 **/code-review.** No findings.
+
+## T2 — T-Score: a faster start-up
+
+**The cause.** MathJax, 1.1 MB, loaded and run on every visit for the page's one equation, which sits in The Research's folded
+Appendix. Not `js/tscore/main.js`, as the follow-up guessed.
+
+**What changed.**
+- `js/tscore/main.js` loads MathJax when the equation is within about two screens (an IntersectionObserver, which never fires in a
+  closed tab or fold). If it can't load, the equation stays as typed, as before, and the next scroll to it tries again.
+- `js/tscore/inSeason.js` replaces the In-Season table and the weights only when their HTML differs. A visit with a saved copy used
+  to draw the same table up to three times.
+- `tests/tools/perf.mjs` has `--mathjax`: it blocked MathJax, which hid the problem.
+
+**Visible effect.** The page answers taps about a second sooner on a phone, and uses 1.1 MB less data. Nothing looks different.
+
+**Numbers** (`performance.md`, last section): Total Blocking Time 882 → 0 ms on a first visit, 1,393 → 33 ms on a repeat one;
+Lighthouse score 54 → 99 and 75 → 100.
+
+**Tests.** `tests/tscore-startup.spec.mjs`; all three failed on main. The 14 T-Score screenshots are identical to main's, rendered
+in the same container.
+
+**From `/code-review`:** no findings.
+
+**Left over.** The first scroll to the equation still costs a slow phone about half a second. A ready-made picture of the equation
+would end that and drop MathJax altogether, but it would need redrawing if the equation ever changes.
 
 ## F65 — The Board for rookie drafts and traded picks
 
