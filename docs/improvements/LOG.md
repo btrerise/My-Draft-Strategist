@@ -195,6 +195,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F61 | LOG.md | F61 — The version line shows the real release
 - F62 | LOG.md | F62 — Two unsteady scroll tests
 - F58 | LOG.md | F58 — FAAB history no longer keeps an unplayed week
+- F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 
 ## F23 — The flash when tapping things on phones
 
@@ -4025,3 +4026,33 @@ once more after the update. A league last synced before E1 (no `season`) keeps n
 tests fail on main; the third checks that finished weeks are still asked for once. No screenshots changed.
 
 **/code-review:** one finding, the jump to v3.0.1; not changed, because v3.0.0 (Benton's choice) merges first.
+
+## F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
+
+From S60's leftovers. All in `js/mls/week/thisWeek.js` and `shareImage.js`.
+
+**User-visible.** With manual leagues alone, the Scoreboard shows the week with its arrows, says when to come back, and has each
+league's Won / Lost / Tied tile once the week is Final (earlier weeks at once). The summary reads "Record 1–0 · 1 to enter". If the
+week's games don't load it says so and points to the Dashboard. Export Recap appears once a result is entered.
+
+**How.** `buildModel` has `manualOnly` and `manualLeagues`; the model is built for manual leagues alone too. `refreshThisWeek` then
+loads only the week's game states, while the Scoreboard or Dashboard shows. Left out for manual leagues alone: the Player Scoreboard and
+the (i) (all about Sleeper matchups). The record's splits go under the tiles there: above them, the
+first result pushed the tiles down about 115px on a phone, just as you reach for the next league (found in the user pass).
+
+**Benton's choices (2026-12-23, after the user pass, all as suggested).** (1) No league names on the image; (2) the tile asks "How did
+week 2 go?", which no longer cuts off beside Sleeper leagues on a computer; (3) a Dashboard week line for manual leagues alone
+("Week 2 Recap · Record 0–0 · 2 to enter").
+
+**The image.** The card asked for manual tiles "as the Scoreboard does", but the image has had
+no tiles and named no leagues since S22 (round 3). So it shows "Manual leagues 2–1" beside the splits and counts them in
+the footer ("19 Sleeper leagues · 2 manual leagues"), with no names.
+
+**Tests.** `tests/mls-manual-record.spec.mjs` (only manual leagues: waiting, Final, an earlier week, games not loading, two leagues in
+a row; the image with and without a Sleeper league), `tests/unit/shareImage.test.mjs`. No screenshot changes expected.
+
+**From `/code-review`** (all fixed, manual leagues alone): the off-season showed "Week 0 Matchups" and a load error; in the preseason
+the arrows offered results for weeks not yet played; on a Tuesday when the scores fail, last week wasn't counted as over.
+
+**Also here: a CI fix.** `tests/release-label.spec.mjs` (F61) failed now and then, on main too: it "deployed" before the service worker had
+finished re-reading `sw.js`. It now waits for that.
