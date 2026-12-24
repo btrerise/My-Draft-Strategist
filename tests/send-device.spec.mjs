@@ -104,6 +104,7 @@ test('Lineup Strategist: rankings only, by link, to a device with its own data',
     expect(other.page.url()).not.toContain('code');
     // A sync still under way can't write the old data back before the reload.
     await other.page.evaluate(() => { const old = localStorage.getItem('mls_leagues'); setInterval(() => localStorage.setItem('mls_leagues', old), 1); });
+    await other.page.route('**/lineup/', async (route) => { await new Promise((done) => setTimeout(done, 300)); await route.fallback(); });
     await saveAndReload(other.page, /Add to this device|Replace my data/);
     const [league] = JSON.parse(await stored(other.page, 'mls_leagues'));
     const [sent] = JSON.parse(await stored(page, 'mls_leagues'));
