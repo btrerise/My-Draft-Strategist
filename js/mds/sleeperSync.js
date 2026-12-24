@@ -110,11 +110,13 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
     // sync started, or you switched drafts, while it was on its way: State.players is by then another draft's pool.
     let latestSync = 0;          // the number of the newest sync started
     let waitingSync = 0;         // the number of the one still waiting for Sleeper, or 0
+    let waitingIsTick = false;   // whether that one is a tick: coming back to the page doesn't wait for an old one
     let timesHidden = 0;         // a request cut off by leaving the page isn't a missed check
 
     async function processSleeperDraftData(username, draftId, btn, isSilent = false, { live = isSilent } = {}) {
         const id = ++latestSync;
         waitingSync = id;
+        waitingIsTick = isSilent;
         try {
             await syncSleeperDraft(username, draftId, btn, isSilent, { live, id });
         } finally {
@@ -126,6 +128,33 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
     // player between two checks, and a commissioner's edit.
     const samePicks = (a, b) => a.length === b.length && a.every((p, i) =>
         p.pick_no === b[i].pick_no && p.player_id === b[i].player_id && p.picked_by === b[i].picked_by);
+
+    // --- THE DRAFT'S END (improvements Q2a) ---
+    // The draft itself is in the session cache, so its status is asked for again once a minute, beside a check rather than
+    // before it: the picks never wait for it. The next check sees the answer.
+    const DRAFT_STATUS_EVERY_MS = 60000;
+    let draftStatusAt = 0;
+    const cacheableDraft = (d) => !!(d && d.draft_order); // see fetchSleeperMeta's call for the draft, below
+
+    function refreshDraftStatus(draftId) {
+        if (Date.now() - draftStatusAt < DRAFT_STATUS_EVERY_MS) return;
+        draftStatusAt = Date.now();
+        fetchSleeperMeta(`draft/${draftId}`, () => getSleeperDraft(draftId), { force: true, shouldCache: cacheableDraft })
+            .catch(() => { /* asked again in a minute; the picks have their own missed-check count */ });
+    }
+
+    // Sleeper says so, or every pick is in (sooner than the next status).
+    function isDraftComplete(dInfo, picks) {
+        const { teams, rounds } = dInfo.settings || {};
+        return dInfo.status === 'complete' || (teams > 0 && rounds > 0 && picks.length >= teams * rounds);
+    }
+
+    // Called once the last picks are on the board.
+    function stopIfDraftComplete(dInfo, picks) {
+        if (!State.autoSyncTimer || !isDraftComplete(dInfo, picks)) return;
+        toggleAutoSync(false);
+        showToast('Draft complete. Live Sync is off.');
+    }
 
     async function syncSleeperDraft(username, draftId, btn, isSilent, { live, id }) {
         const activeAtStart = State.activeDraftId;
@@ -152,7 +181,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
                 force: forceMeta,
                 // Don't freeze a draft whose order hasn't been set yet -- draft_order arrives
                 // later and is what draftSlotNames (the grid's column headers) is built from.
-                shouldCache: (d) => !!(d && d.draft_order)
+                shouldCache: cacheableDraft
             });
             let draftName = document.getElementById('newDraftName')?.value.trim() || "";
             let fetchedLeague = null;
@@ -391,7 +420,10 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             // leave a player who exists in memory but not on disk, so let the full path run
             // and flush him. In practice this is rare -- the tick that first sees his pick has
             // a changed pick list anyway -- but it costs one comparison to be certain.
-            if (!picksChanged && isSilent && !State._needsPlayerSave) return;
+            if (!picksChanged && isSilent && !State._needsPlayerSave) {
+                stopIfDraftComplete(dInfo, picksData);
+                return;
+            }
 
                         let draftObj = {
                 draftId: draftId,
@@ -433,6 +465,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             // here is mostly the full repaint of the pool, grid and recap.
             saveActiveDraftState();
             renderBoard();
+            if (live) stopIfDraftComplete(dInfo, picksData);
 
             if (!isSilent) {
                 const nameInput = document.getElementById('newDraftName');
@@ -617,15 +650,27 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
     };
 
     // One check for new picks. Not while the page is hidden, and not while a sync is still waiting for its answer, so a
-    // slow phone never stacks them.
-    function liveTick() {
-        if (document.hidden || waitingSync) return;
+    // slow phone never stacks them. `back`: you've just come back, and a check from before you left may be cut off or old,
+    // so this one takes its place (its answer, if it comes, is dropped).
+    function liveTick({ back = false } = {}) {
+        if (document.hidden || (waitingSync && !(back && waitingIsTick))) return;
         const draft = getActiveDraft();
-        if (draft && draft.username !== "Manual") processSleeperDraftData(draft.username, draft.draftId, null, true);
+        if (!draft || draft.username === "Manual") return;
+        refreshDraftStatus(draft.draftId);
+        processSleeperDraftData(draft.username, draft.draftId, null, true);
     }
 
+    const startLiveTimer = () => {
+        clearInterval(State.autoSyncTimer);
+        State.autoSyncTimer = setInterval(liveTick, 3000);
+    };
+
+    // Coming back checks at once, then every 3 seconds again (improvements Q2a).
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) timesHidden++;
+        if (document.hidden) { timesHidden++; return; }
+        if (!State.autoSyncTimer) return;
+        startLiveTimer();
+        liveTick({ back: true });
     });
 
     export const toggleAutoSync = function(isLive, sourceToggle = null) {
@@ -672,14 +717,13 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
             // Fresh start: whatever went wrong before this toggle shouldn't have the pill
             // opening in the stalled state.
             State.liveSyncFailStreak = 0;
+            draftStatusAt = Date.now(); // the first sync, next, asks for the draft itself
 
             // Fire immediately. We pass "false" so if the sync fails, you get an alert instead of silence!
             processSleeperDraftData(targetUser, targetDraftId, null, false, { live: true });
             
             // 3. Smooth polling interval
-            if (!State.autoSyncTimer) {
-                State.autoSyncTimer = setInterval(liveTick, 3000);
-            }
+            if (!State.autoSyncTimer) startLiveTimer();
             // After the timer exists, so the pill reads as live rather than idle.
             renderLiveSyncStatus();
 

@@ -186,6 +186,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 - U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
+- Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 
 ## F23 — The flash when tapping things on phones
 
@@ -3756,3 +3757,27 @@ players; there the team is found by its players.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
 same way: F60.
+
+## Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
+
+From Q2's research (network.md, card 1) and the Dec 18 code review (bugs 3 and 4, quick win G). All in `js/mds/sleeperSync.js`.
+
+**User-visible.** When the draft is complete the last pick lands, Live Sync turns itself off and a toast says so. A pick undone in
+Sleeper goes back to the pool (players you marked yourself stay). Switching drafts during Live Sync sticks. Nothing is asked while
+the page is hidden, and a slow answer never has a second check behind it.
+
+**Benton's choices (2026-12-23).** At the draft's end: off, with "Draft complete. Live Sync is off." Coming back to the page: one
+check at once, then every 3 seconds.
+
+**How.**
+- Complete means Sleeper's `status`, re-read once a minute beside a check (picks never wait for it), or picks reaching teams x
+  rounds, which is sooner.
+- A Live Sync answer is dropped if a newer sync started or the active draft changed while it was on its way. Coming back replaces a
+  check from before you left; a request cut off by leaving isn't a miss, so the pill doesn't say stalled.
+- Undone picks: the last list (`rawDraftPicks`) says which players came from Sleeper. The "nothing new" shortcut compares every
+  pick, not the count, so an undone pick made again as someone else is seen too.
+
+**For N4 and N7.** `liveTick` is the one place a check starts, and `isDraftComplete` says when to stop. N4 can't alert from a hidden
+page as it is: the poll now rests there, so it needs its own say in `liveTick`, or N7's push.
+
+**Tests.** `tests/mds-live-sync.spec.mjs` (the bugs failed on main). No screenshots change. Not tried on a real live draft.
