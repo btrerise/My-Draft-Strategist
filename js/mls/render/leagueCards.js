@@ -36,11 +36,12 @@ import { getFreshness } from '../../shared/freshness.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { State } from '../state.js';
 import { saveLeagues } from '../save.js';
+import { refreshLeaguePanel } from '../main.js';
 import { isBestBallLeague } from '../helpers.js';
 import { earlySwapCardLine, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { getValidSleeperStarterIds, hasKickedOff } from '../lineup/gameInfo.js';
 import { bestBallBadgeMarkup, directionBadgeMarkup, leagueStatusChipMarkup, paidBadgeMarkup, playoffChipMarkup } from '../badges.js';
-import { collectLineupNeeds, leagueTodoHTML, lineupNeedsHidden, reoptimizeKickedOffLeagues, renderLastSynced, renderLineupNeeds, syncChangesFor, syncChangesHTML } from './dashboard.js';
+import { collectLineupNeeds, leagueFlagsHTML, leagueTodoHTML, lineupNeedsHidden, reoptimizeKickedOffLeagues, renderLastSynced, renderLineupNeeds, syncChangesFor, syncChangesHTML } from './dashboard.js';
 import { renderBestAvailable } from '../scout/bestAvailable.js';
 import { refreshThisWeek, renderThisWeek } from '../week/thisWeek.js';
 import { ODDS_EVENT, cardOddsHTML, schedulePlayoffOdds } from '../sim/playoffOdds.js';
@@ -52,7 +53,7 @@ import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/viewTransition.js';
 
     const CHEVRON = `<svg class="chevron mls-lc-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
-    const isOffSleeper = (l) => /^(manual|handoff)_/.test(l.leagueId);
+    export const isOffSleeper = (l) => /^(manual|handoff)_/.test(l.leagueId);
 
     // --- Folded cards: your own choices, remembered: { folded: [leagueId], open: [leagueId] } ---
     // A card you haven't folded or unfolded yourself follows the default: folded when it has nothing to do.
@@ -145,6 +146,61 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         return chips.join('');
     }
 
+    // A card's second line, under its name: the record, format, sync note and direction. The compact card has it too (M20).
+    function cardMetaHTML(l, st) {
+        const id = escapeHtml(l.leagueId);
+        const name = escapeHtml(l.name || 'Unnamed league');
+        // The sync age only when it's worth a look (old, unknown or failed), not "Synced today" on every card.
+        const syncNote = st.sync && st.sync.cls !== 'freshness-ok' ? `<span class="${st.sync.cls}"${st.sync.title ? ` title="${st.sync.title}"` : ''}>${st.sync.text}</span>` : '';
+        // Your record and place as of the last sync (improvements S51; nothing for a manual league, one synced before S21
+        // or before anyone has played), and a dynasty or keeper league's direction from your own switch.
+        // A manual league's comes from the results you entered (S60), worked out again here so a stale one never shows.
+        if (isOffSleeper(l)) refreshRecord(l);
+        const recordText = recordLineText(l.record);
+        const direction = leagueDirection(getPowerLeagueKind(l), !!l.powerCompeting);
+        // The whole titles area switches the league on a click or tap (F34, pointer only: the name button is the one control
+        // for keyboard and screen readers). The second line (S51): your record and place, the format, a sync note, and a dynasty or keeper league's plan.
+        // The direction is its own item, not after a dot, so a line that wraps before it doesn't end on a dangling dot.
+        // A manual league's record is a link to its Results (S60 round 2), and says "Enter results" before there are any.
+        const manualRec = isOffSleeper(l)
+            ? `<button type="button" class="btn-bare mls-lc-record mls-lc-record-link${recordText ? '' : ' is-empty'}" data-action="goToManualResults" data-league-id="${id}" data-focus-key="rec:${id}" title="Your record from the results you entered: tap to enter or fix a week" aria-label="${recordText ? `Record ${escapeHtml(recordText)}: enter or fix results` : 'Enter results'} for ${name}">${recordText ? escapeHtml(recordText) : 'Enter results'}<svg class="mls-direction-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>`
+            : '';
+        const facts = [manualRec || (recordText ? `<span class="mls-lc-record" title="Your record and place as of your last sync">${escapeHtml(recordText)}</span>` : ''),
+            st.format ? `<span class="mls-lc-format" title="${escapeHtml(st.formatFull)}">${escapeHtml(st.format)}</span>` : '', syncNote]
+            .filter(Boolean).join('<span class="mls-lc-sep" aria-hidden="true"> \u00b7 </span>');
+        return (facts ? `<span class="mls-lc-facts">${facts}</span>` : '')
+            + (direction ? directionBadgeMarkup(direction, { leagueId: l.leagueId, name: l.name || 'this league' }) : '');
+    }
+
+    // A card's name (the one control for keyboard and screen readers) over its second line; a click anywhere on them
+    // switches the league (F34).
+    const cardTitlesHTML = (l, meta) => {
+        const id = escapeHtml(l.leagueId);
+        return `<div class="mls-lc-titles" data-action="switchActiveLeague" data-league-id="${id}">
+                    <button type="button" class="mls-lc-name-btn" data-focus-key="row:${id}" data-action="switchActiveLeague" data-league-id="${id}">
+                        <strong class="mls-lc-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}${escapeHtml(l.name || 'Unnamed league')}</strong>
+                    </button>
+                    ${meta ? `<div class="mls-lc-meta">${meta}</div>` : ''}
+                    </div>`;
+    };
+    const needCountsHTML = (need) => (need.fix > 0 ? `<span class="mls-lc-count-todo">${need.fix} to fix</span>` : '')
+        + (need.set ? '<span class="mls-lc-count-sleeper">1 to set</span>' : '');
+
+    // The All leagues panel's card (improvements M20, render/leaguePanel.js): the name, second line and status, and what
+    // needs you when something does. No fold, buttons, Best Available or playoff chances. entry: the league's
+    // collectLineupNeeds entry; hidden: the Dashboard's ✕ has hidden the to-dos.
+    export function compactCardHTML(l, entry, hidden) {
+        const id = escapeHtml(l.leagueId);
+        const st = leagueStatus(l, entry.sleeper ? entry.sleeper.changes : null);
+        const po = playoffStatusFor(l, State.currentNflWeek);
+        const need = !hidden && entry.need && entry.need.needs ? entry.need : null;
+        return `<li class="mls-lc-card${need ? ' needs-you' : ''}" data-league-id="${id}">
+                ${cardTitlesHTML(l, cardMetaHTML(l, st))}
+                <div class="mls-lc-status">${statusChipsHTML(st, po)}${need ? `<span class="mls-lc-counts">${needCountsHTML(need)}</span>` : ''}</div>
+                ${need ? `<div class="mls-panel-flags" data-action="switchActiveLeague" data-league-id="${id}">${leagueFlagsHTML(entry.line, entry.sleeper)}</div>` : ''}
+            </li>`;
+    }
+
     function cardHTML(l, index, entry, ctx) {
         const id = escapeHtml(l.leagueId);
         const name = escapeHtml(l.name || 'Unnamed league');
@@ -163,10 +219,6 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         // round 5 had made a change to set a quiet, neutral "1 to set").
         const need = showNeeds && entry.need ? entry.need : { needs: false, fix: 0, set: false };
         const needsYou = need.needs;
-        const count = need.fix;
-        // The sync age only when it's worth a look (old, unknown or failed), not "Synced today" on every card.
-        const syncNote = st.sync && st.sync.cls !== 'freshness-ok' ? `<span class="${st.sync.cls}"${st.sync.title ? ` title="${st.sync.title}"` : ''}>${st.sync.text}</span>` : '';
-
         const todo = line || sleeper ? leagueTodoHTML(line, sleeper) : '';
         // What this visit's Sync All changed on the roster, under the status row so a folded card shows it too.
         const synced = syncChangesFor(l.leagueId);
@@ -176,34 +228,12 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         // Playoff chances (improvements S55): under the status row, so a folded card shows them too.
         const odds = cardOddsHTML(l);
         const n = State.leagues.length;
-        // Your record and place as of the last sync (improvements S51; nothing for a manual league, one synced before S21
-        // or before anyone has played), and a dynasty or keeper league's direction from your own switch.
-        // A manual league's comes from the results you entered (S60), worked out again here so a stale one never shows.
-        if (isOffSleeper(l)) refreshRecord(l);
-        const recordText = recordLineText(l.record);
-        const direction = leagueDirection(getPowerLeagueKind(l), !!l.powerCompeting);
-        // The whole titles area switches the league on a click or tap (F34, pointer only: the name button is the one control
-        // for keyboard and screen readers). The second line (S51): your record and place, the format, a sync note, and a dynasty or keeper league's plan.
-        // The direction is its own item, not after a dot, so a line that wraps before it doesn't end on a dangling dot.
-        // A manual league's record is a link to its Results (S60 round 2), and says "Enter results" before there are any.
-        const manualRec = isOffSleeper(l)
-            ? `<button type="button" class="btn-bare mls-lc-record mls-lc-record-link${recordText ? '' : ' is-empty'}" data-action="goToManualResults" data-league-id="${id}" data-focus-key="rec:${id}" title="Your record from the results you entered: tap to enter or fix a week" aria-label="${recordText ? `Record ${escapeHtml(recordText)}: enter or fix results` : 'Enter results'} for ${name}">${recordText ? escapeHtml(recordText) : 'Enter results'}<svg class="mls-direction-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>`
-            : '';
-        const facts = [manualRec || (recordText ? `<span class="mls-lc-record" title="Your record and place as of your last sync">${escapeHtml(recordText)}</span>` : ''),
-            st.format ? `<span class="mls-lc-format" title="${escapeHtml(st.formatFull)}">${escapeHtml(st.format)}</span>` : '', syncNote]
-            .filter(Boolean).join('<span class="mls-lc-sep" aria-hidden="true"> \u00b7 </span>');
-        const meta = (facts ? `<span class="mls-lc-facts">${facts}</span>` : '')
-            + (direction ? directionBadgeMarkup(direction, { leagueId: l.leagueId, name: l.name || 'this league' }) : '');
+        const meta = cardMetaHTML(l, st);
         return `
             <li class="mls-lc-card${needsYou ? ' needs-you' : ''}${collapsed ? ' is-collapsed' : ''}" data-league-id="${id}">
                 <div class="mls-lc-head">
                     <button type="button" class="btn-bare mls-lc-fold" data-focus-key="fold:${id}" data-action="toggleLeagueCard" data-league-id="${id}" aria-expanded="${collapsed ? 'false' : 'true'}" aria-label="${collapsed ? 'Unfold' : 'Fold'} ${name}">${CHEVRON}</button>
-                    <div class="mls-lc-titles" data-action="switchActiveLeague" data-league-id="${id}">
-                    <button type="button" class="mls-lc-name-btn" data-focus-key="row:${id}" data-action="switchActiveLeague" data-league-id="${id}">
-                        <strong class="mls-lc-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}${name}</strong>
-                    </button>
-                    ${meta ? `<div class="mls-lc-meta">${meta}</div>` : ''}
-                    </div>
+                    ${cardTitlesHTML(l, meta)}
                     ${reordering ? `<div class="mls-lc-controls">
                         <button type="button" class="btn-sm btn-secondary mls-lc-paid${l.paid ? ' is-on' : ''}" data-focus-key="paid:${id}" data-action="toggleLeaguePaid" data-league-id="${id}" aria-pressed="${l.paid ? 'true' : 'false'}" aria-label="Paid league: ${name}" title="A league you pay for: This week splits your W-L paid and free">$ Paid</button>
                         ${hasCompetingSwitch(l) ? `<button type="button" class="btn-sm btn-secondary mls-lc-paid mls-lc-competing${l.powerCompeting ? ' is-on' : ''}" data-focus-key="comp:${id}" data-action="toggleLeagueCompeting" data-league-id="${id}" aria-pressed="${l.powerCompeting ? 'true' : 'false'}" aria-label="Competing this year: ${name}" title="I'm competing this year: on is Competing, off is Rebuilding (Power Rankings and the Scoreboard)">Competing</button>` : ''}
@@ -214,7 +244,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
                 </div>
                 <div class="mls-lc-status">
                     ${statusChipsHTML(st, po)}
-                    <span class="mls-lc-counts">${count > 0 ? `<span class="mls-lc-count-todo">${count} to fix</span>` : ''}${need.set ? '<span class="mls-lc-count-sleeper">1 to set</span>' : ''}${over ? '' : `<span class="mls-lc-count-upgrades" data-league-id="${id}">${ctx.upgrades.get(l.leagueId) || ''}</span>`}</span>
+                    <span class="mls-lc-counts">${needCountsHTML(need)}${over ? '' : `<span class="mls-lc-count-upgrades" data-league-id="${id}">${ctx.upgrades.get(l.leagueId) || ''}</span>`}</span>
                 </div>
                 ${odds}
                 ${earlyLine ? `<p class="mls-lc-early">${earlyLine}</p>` : ''}
@@ -281,6 +311,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     // (leagues/sync.js) on every Dashboard render, after a lineup render while the Dashboard shows, sync, switch,
     // reorder and delete.
     export function renderLeagueCards() {
+        refreshLeaguePanel(); // the header's All leagues count, and the panel if it's open (improvements M20)
         renderCompetingSettings();
         renderPaidSettings();
         const cmdCenter = document.getElementById('dashboardCommandCenter');
@@ -346,7 +377,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     // The cards' order: your league order, except in a playoff week (improvements S62 part 2), when leagues that can
     // still win the title (and any not in its playoffs yet) come first, then consolation games, byes, and seasons that
     // are over, each in your order. Reorder mode keeps your order, so ▲ ▼ move what you see.
-    function cardOrder() {
+    export function cardOrder() {
         const idx = State.leagues.map((_, i) => i);
         if (reordering) return idx;
         const rank = (l) => {
