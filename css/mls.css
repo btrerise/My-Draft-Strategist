@@ -1763,7 +1763,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
     white-space: nowrap;
 }
 /* The renewed leagues' window (improvements F35): a renamed league's new name wraps rather than ending in "…". */
-.mls-renewal-picker .mls-league-picker-note { white-space: normal; }
+.mls-renewal-picker .mls-league-picker-note, .mls-left-picker .mls-league-picker-name { white-space: normal; }
 
 .file-input {
     cursor: pointer;
@@ -2171,6 +2171,9 @@ span.mls-direction-badge { cursor: default; }
 /* "Back to week 9" on a past week: a small text link after the arrows. */
 .mls-week-back { color: var(--primary-green); font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 0.2rem 0.1rem; white-space: nowrap; }
 .mls-week-back:hover { text-decoration: underline; }
+/* "Add leagues you've left", at the foot of an earlier season (S78). */
+.mls-week-left { margin: 0.5rem 0 0; }
+.mls-week-left .mls-week-back { min-height: 44px; }
 /* The year menu under the title (improvements S63): a real drop-down, invisible over a pill that shows only the year, so
    the list can also say how many leagues each year has. Green on an earlier season. The drop-down's 44px is its tap area. */
 .mls-year { position: relative; display: inline-flex; align-items: baseline; border-radius: 999px; }
@@ -2188,6 +2191,8 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-modes { flex: 1 1 100%; }
 .mls-week-modes .mls-segmented { max-width: 22rem; }
 .mls-week-modes .mls-segmented-btn { padding: 0.45rem 0.5rem; }
+/* Four views: each as wide as its words, so all fit on one line at 375 px (equal shares wrapped "Reg. season"). */
+.mls-week-modes .mls-segmented-btn:first-child:nth-last-child(4), .mls-week-modes .mls-segmented-btn:first-child:nth-last-child(4) ~ .mls-segmented-btn { flex: 1 1 auto; }
 /* Provisional / Final and Refresh wrap together, so Refresh never sits on a line alone. */
 .mls-week-actions { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.6rem; }
 .mls-week-refresh { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--primary-green); font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 0.2rem 0.1rem; }
@@ -2356,6 +2361,7 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
 /* Wide screens: the list keeps a reading width, so a name and its points read as one line (round 4). */
 #lineupPastWeek > * { max-width: 720px; }
 .mls-past-best { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.mls-past-league { margin: 0 0 0.35rem; font-weight: 600; color: var(--text-main); }
 .mls-past-best strong { color: var(--text-main); }
 #lineupTab.is-past-week > :not(#lineupPastWeek):not(.sr-only) { display: none; }
 .mls-past-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }

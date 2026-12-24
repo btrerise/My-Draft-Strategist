@@ -203,6 +203,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M20 | LOG.md | M20 — All leagues in a side panel, from any tab
 - S69 | LOG.md | S69 — Send to another device with a one-time code
 - D1 | LOG.md | D1 — Research: Draft Strategist for rookie drafts
+- S78 | LOG.md | S78 — Leagues you've left, in past seasons
 
 ## F23 — The flash when tapping things on phones
 
@@ -4320,3 +4321,22 @@ rookie draft) if there's room; S77 (recap) later. Trade up or down stays in S44;
 **Not checked.** 1QB drafts, other rookie classes, and when FantasyCalc and Fantasy Football Calculator list a new class.
 
 **/code-review.** No findings.
+
+## S78 — Leagues you've left, in past seasons
+
+From the owner, 2026-12-24, after S63 went live: a league he left after 2024 was in no year, because the menu only followed
+saved leagues back. The ID is provisional.
+
+**Owner's decision** (decision card): pick which ones to add, rather than all (Sleeper also lists mock drafts and one-off
+leagues: 4 in 2025, 6 in 2024) or none.
+
+- `leagues/leftLeagues.js`: "Add leagues you've left", at the foot of an earlier season's League Scoreboard, asks Sleeper for
+  your leagues in every season back to 2017 (one request a season), leaves out your saved leagues' own, and joins the rest into
+  one row a league (`groupLeftLeagues`, `pastSeasons.js`), with an old name when it was renamed. It lists the added ones checked,
+  so that's also where to take one out.
+- New key `mls_past_leagues` (`State.pastLeagues`): the added ones, shaped like a saved league's ids, so S63's counting and
+  loading take them as they are. One you join again and save is dropped by `stillLeft`, not counted twice.
+- Its past lineup opens on the Lineup tab with the league's name over it; the header stays on the league you were on.
+- With four views, the Scoreboard's buttons are as wide as their words: S63's "Reg. season" still wrapped at 375 px.
+
+**Left over:** someone with no renewed league has no year menu, so no way to this list.

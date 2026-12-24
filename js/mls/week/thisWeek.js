@@ -35,6 +35,7 @@ import { octopusSVG } from '../../shared/ui/easterEggArt.js';
 import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
 import { eachLimited } from '../leagues/eachLimited.js';
 import { leagueMatchups } from '../leagues/finishedWeeks.js';
+import { chooseLeftLeagues } from '../leagues/leftLeagues.js';
 import { lastWeekOf, loadPastSeason, lookUpPastSeasons, pastSeason, pastSeasonStale, pastYears, seasonOver, titleWeekOf } from '../leagues/pastSeasonData.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
@@ -1333,6 +1334,21 @@ export function setScoreboardSeason(season) {
         announceWeek();
     });
 }
+// "Add leagues you've left" at the foot of an earlier season (S78): the season loads again with them. Unchecking the last
+// league of the year you're on leaves the menu without it: back to this season.
+export async function addLeftLeagues(btn) {
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Finding your leagues…';
+    const changed = await chooseLeftLeagues();
+    btn.disabled = false;
+    btn.textContent = label;
+    if (!changed) { if (btn.isConnected) btn.focus(); return; }
+    if (view.season == null) return;
+    if (!pastYears().some(p => p.season === view.season)) { await scoreboardThisSeason(); return; }
+    await refreshOldSeason();
+    document.querySelector('#thisWeekCard [data-action="addLeftLeagues"]')?.focus({ preventScroll: true });
+}
 export function scoreboardThisSeason() {
     const done = setScoreboardSeason(null);
     document.querySelector('#thisWeekCard .mls-year-select')?.focus();
@@ -1556,6 +1572,7 @@ function renderScoreboard(m) {
         ...(ctx.old && rows.length ? (pastSeason(ctx.season)?.failed || []).map(escapeHtml) : [])];
     if (failed.length) notes.push(`<li class="mls-week-failed">Couldn't load from Sleeper: ${failed.join(', ')}. Tap Refresh to try again.</li>`);
     if (notes.length) parts.push(`<ul class="mls-week-notes">${notes.join('')}</ul>`);
+    if (ctx.old && !isLoading(ctx)) parts.push(`<p class="mls-week-left"><button type="button" class="btn-bare mls-week-back" data-action="addLeftLeagues">Add leagues you've left</button></p>`);
     // A past week: nothing at the foot (round 2: "Week 1 is over" repeated the Final pill, and stat corrections are long done).
     if (!ctx.past && started && listed.length && !Object.keys(ctx.games).length) parts.push(`<p class="text-helper mls-week-foot">Game status didn't load, so everyone still counts as live.</p>`);
     else if (!ctx.past && final && !manualOnly) parts.push(`<p class="text-helper mls-week-foot">Every game is final. Sleeper can still correct stats in the next few days.</p>`);

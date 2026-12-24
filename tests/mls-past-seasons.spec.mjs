@@ -267,6 +267,106 @@ test.describe('Past seasons when something changes underneath', () => {
     });
 });
 
+// Leagues you've left (improvements S78, js/mls/leagues/leftLeagues.js).
+test.describe("Add leagues you've left", () => {
+    const LEFT_2024 = '9000000000000003024', LEFT_2023 = '9000000000000003023', MOCK = '9000000000000003124';
+    const link = (page) => card(page).getByRole('button', { name: "Add leagues you've left" });
+    const dialog = (page) => page.locator('#mds-confirm-overlay');
+    const toast = (page, text) => page.locator('.toast-message').filter({ hasText: text });
+    // On 2025, with a league Sleeper lists for 2023 and 2024 and a mock draft in 2024.
+    async function open(page) {
+        const out = await setup(page);
+        const lists = { 2025: [{ league_id: OLD_2025, name: 'Old Fixture League' }],
+            2024: [{ league_id: LEFT_2024, name: 'Left League ', previous_league_id: LEFT_2023 }, { league_id: MOCK, name: 'Mock Draft' }],
+            2023: [{ league_id: LEFT_2023, name: 'Its First Name' }] };
+        const sleeper = { down: false };
+        await page.route(/sleeper\.app\/v1\/user\/\d+\/leagues\/nfl\/20(1\d|2[0-5])$/, (route) => (sleeper.down ? route.abort() : route.fulfill({ json: lists[route.request().url().slice(-4)] || [] })));
+        await page.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/202[34]\/\d+$/, r => r.fulfill({ json: read('stats-2025-17.json') }));
+        await page.route(/sleeper\.app\/v1\/league\/900000000000000302[34](\/.*)?$/, (route) => {
+            const [, id, what = ''] = route.request().url().match(/league\/(\d+)(\/.*)?$/);
+            const answers = { '': { ...LEAGUE, league_id: id, name: id === LEFT_2024 ? 'Left League' : 'Its First Name', season: id === LEFT_2024 ? '2024' : '2023', status: 'complete', previous_league_id: null },
+                '/users': USERS, '/rosters': ROSTERS, '/winners_bracket': [], '/losers_bracket': [] };
+            return route.fulfill({ json: /^\/matchups/.test(what) ? read('league-matchups-final.json') : answers[what] });
+        });
+        await showTab(page, 'scoreboard');
+        await year(page).selectOption('2025');
+        await expect(card(page).locator('.mls-week-tile')).toHaveCount(1);
+        return { ...out, sleeper };
+    }
+
+    test('a checked league shows in every year you were in it, opens its lineup, and can be taken out again', async ({ page }) => {
+        const { state } = await open(page);
+        await link(page).click();
+        const rows = dialog(page).locator('.mls-league-picker-row');
+        await expect(rows).toHaveCount(2);
+        await expect(rows.nth(0)).toContainText('Left League');
+        await expect(rows.nth(0)).toContainText('2023 to 2024 · was Its First Name');
+        await expect(rows.nth(1)).toContainText('Mock Draft');
+        await rows.nth(0).locator('input').check();
+        await dialog(page).getByRole('button', { name: 'Save' }).click();
+        await expect(toast(page, 'Added Left League, 2023 to 2024.')).toBeVisible();
+        await expect(year(page).locator('option')).toHaveText(['2026', '2025 (1 league)', '2024 (1 league)', '2023 (1 league)']);
+        await expect(link(page)).toBeFocused();
+
+        await year(page).selectOption('2023');
+        const tile = card(page).locator('.mls-week-tile-btn[data-season="2023"]');
+        await expect(tile).toContainText('Its First Name');
+        const header = await page.locator('#headerLeagueSelect').inputValue();
+        await tile.click();
+        await expect(past(page).locator('.mls-week-title')).toHaveText('2023 Week 17 · final');
+        await expect(past(page).locator('.mls-past-league')).toHaveText('Its First Name');
+        await expect(past(page).locator('ul[aria-label="Starters"] > li').first()).toBeVisible();
+        await expect(page.locator('#headerLeagueSelect')).toHaveValue(header);
+        await past(page).locator('.mls-week-step[data-step="-1"]').click();
+        await expect(past(page).locator('.mls-past-league')).toHaveText('Its First Name');
+        // Another league in the header: that league's lineup.
+        await page.selectOption('#headerLeagueSelect', header === FIXTURE_LEAGUE_ID ? FIXTURE_LEAGUE2_ID : FIXTURE_LEAGUE_ID);
+        await expect(past(page)).toContainText("You weren't in this league in 2023.");
+
+        // Kept over a reload; unchecking it leaves a year with nothing in it.
+        await page.reload();
+        await showTab(page, 'scoreboard');
+        await year(page).selectOption('2024');
+        await expect(card(page).locator('.mls-week-tile')).toHaveCount(1);
+        await link(page).click();
+        await expect(rows.nth(0).locator('input')).toBeChecked();
+        await rows.nth(0).locator('input').uncheck();
+        await dialog(page).getByRole('button', { name: 'Save' }).click();
+        await expect(toast(page, 'Removed Left League.')).toBeVisible();
+        await expect(title(page)).toHaveText(/^Week 2 /);
+        await expect(year(page).locator('option')).toHaveText(['2026', '2025 (1 league)']);
+        await expectClean(page, state);
+    });
+
+    test('Cancel changes nothing; Sleeper down says so', async ({ page }) => {
+        const { sleeper } = await open(page);
+        await link(page).click();
+        await dialog(page).locator('input').first().check();
+        await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+        await expect(year(page).locator('option')).toHaveCount(2);
+        expect(await page.evaluate(() => localStorage.getItem('mls_past_leagues'))).toBeNull();
+        sleeper.down = true;
+        await link(page).click();
+        await expect(toast(page, "Your old leagues didn't load from Sleeper.")).toBeVisible();
+        await expect(link(page)).toBeEnabled();
+    });
+
+    test('nothing left to add says so', async ({ page }) => {
+        await setup(page);
+        await page.route(/sleeper\.app\/v1\/user\/\d+\/leagues\/nfl\/20(1\d|2[0-3])$/, r => r.fulfill({ json: [] }));
+        await showTab(page, 'scoreboard');
+        await year(page).selectOption('2025');
+        await link(page).click();
+        await expect(toast(page, 'Sleeper has no other leagues of yours from earlier seasons.')).toBeVisible();
+    });
+
+    test('the four view buttons fit on one line', async ({ page }) => {
+        await open(page);
+        const lines = await card(page).locator('.mls-week-modes .mls-segmented-btn').evaluateAll(all => all.map(b => { const r = document.createRange(); r.selectNodeContents(b); return r.getClientRects().length; }));
+        expect(lines).toEqual([1, 1, 1, 1]);
+    });
+});
+
 test.describe('A league saved twice', () => {
     const dialog = (page) => page.locator('#mds-confirm-overlay');
     async function savedTwice(page) {

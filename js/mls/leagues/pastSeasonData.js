@@ -9,7 +9,7 @@ import { State } from '../state.js';
 import { saveLeagues } from '../save.js';
 import { eachLimited } from './eachLimited.js';
 import { isManualLeague, seasonResults } from './manualRecord.js';
-import { findPastSeasons, leagueIdIn, pastLeagueFrom, previousLeagueId, seasonsKnown, seasonsOf } from './pastSeasons.js';
+import { findPastSeasons, leagueIdIn, pastLeagueFrom, previousLeagueId, seasonsKnown, seasonsOf, stillLeft } from './pastSeasons.js';
 
 const PARALLEL = 5;
 const LAST_WEEK = 18;
@@ -17,6 +17,8 @@ const LAST_WEEK = 18;
 export const titleWeekOf = (season) => (Number(season) < 2021 ? 16 : 17);
 
 const sleeperLeagues = () => (State.leagues || []).filter(l => l && l.leagueId && !isManualLeague(l));
+// With the ones you've left and added (S78, leagues/leftLeagues.js).
+const everyLeague = () => { const saved = sleeperLeagues(); return [...saved, ...stillLeft(State.pastLeagues, saved)]; };
 
 // The seasons the menu lists before this one, newest first: [{ season, count }]. A league that moved to next year while
 // Sleeper is still on this one has this year's weeks under its old id, so this year is listed too.
@@ -24,7 +26,7 @@ export function pastYears() {
     const now = Number(State.currentNflSeason);
     if (!now) return [];
     const moved = sleeperLeagues().some(l => Number(l.season) > now);
-    const counts = new Map(seasonsOf(sleeperLeagues()).map(s => [s.season, s.count]));
+    const counts = new Map(seasonsOf(everyLeague()).map(s => [s.season, s.count]));
     (State.leagues || []).filter(isManualLeague).forEach(l => Object.keys(l.manualResults || {}).forEach(y => {
         if (Object.keys(seasonResults(l, y)).length) counts.set(Number(y), (counts.get(Number(y)) || 0) + 1);
     }));
@@ -45,7 +47,7 @@ export function lastWeekOf(season) {
 
 // Your user id, from the username each league was synced with.
 const userIds = new Map();
-function userIdOf(username) {
+export function userIdOf(username) {
     const key = String(username || '').toLowerCase();
     if (!userIds.has(key)) {
         userIds.set(key, getSleeperUser(username).then(u => u.user_id));
@@ -127,7 +129,7 @@ export function loadPastSeason(season) {
 }
 // The ids a season is made of, and the saved leagues they're of: one more synced league, a chain just looked up, or a
 // league moved to its new season loads it again.
-const listKey = (y) => sleeperLeagues().map(l => [leagueIdIn(l, y), l.leagueId]).filter(([id]) => id).join(' ');
+const listKey = (y) => everyLeague().map(l => [leagueIdIn(l, y), l.leagueId]).filter(([id]) => id).join(' ');
 export const pastSeasonStale = (season) => !!pastSeason(season) && pastSeason(season).key !== listKey(Number(season));
 
 async function load(y) {
@@ -135,7 +137,7 @@ async function load(y) {
     const byId = new Map();
     const failed = [];
     const wanted = new Map(); // one entry for a league saved under both ids
-    sleeperLeagues().forEach(l => { const id = leagueIdIn(l, y); if (id && !wanted.has(id)) wanted.set(id, l); });
+    everyLeague().forEach(l => { const id = leagueIdIn(l, y); if (id && !wanted.has(id)) wanted.set(id, l); });
     await eachLimited([...wanted], PARALLEL, async ([id, l]) => {
         try {
             const [answers, userId] = await Promise.all([answersFor(y, id), userIdOf(l.username)]);
