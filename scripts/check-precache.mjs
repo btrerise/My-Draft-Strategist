@@ -74,6 +74,8 @@ function walkJs(fileUrl, pageUrl, seen) {
     for (const m of src.matchAll(/new\s+Worker\(\s*new\s+URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url\s*\)/g)) {
         if (isLocal(m[1])) walkJs(resolveRef(m[1], fileUrl), pageUrl, seen);
     }
+    // fetch('/x.js'): read as text, not run, so its own imports aren't followed (releaseLabel.js reads sw.js, F61).
+    for (const m of src.matchAll(/\bfetch\(\s*['"](\/[^'"]+\.js)['"]/g)) seen.add(m[1]);
 }
 
 const precache = readPrecacheList();
