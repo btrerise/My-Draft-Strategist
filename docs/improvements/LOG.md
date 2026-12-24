@@ -191,6 +191,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
+- S63 | LOG.md | S63 — Renewed leagues: earlier seasons on the Scoreboard
 
 ## F23 — The flash when tapping things on phones
 
@@ -3928,3 +3929,16 @@ reads it by calendar year, so byes show "-" from January until then); T-Score's 
 
 **Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshot
 changes expected.
+
+## S63 — Renewed leagues: earlier seasons on the Scoreboard
+
+**In progress** (branch `claude/project-thread-os65v6`): groundwork only, nothing on screen. Benton picks from the sketches in
+project files `s63/` before the rest is built.
+
+- `js/mls/leagues/pastSeasons.js`: a league's chain of earlier ids (`previousId`, `pastSeasons` on the league object, no new
+  key), its id in a given season, and an old season's league from Sleeper's answers, your team found by your user id. Not used
+  by a page yet. The sync now saves `previousId` and carries `pastSeasons`.
+- `finishedWeeks.js`: every week of an earlier season counts as finished, so it's kept in IndexedDB.
+- Checked on Sleeper (one real league): 2025 back to 2023 still answer, about 5 KB a week and 15 KB for the league itself.
+- To handle: the player file has today's teams, so an old season must not show a player's team; `CACHE_NAME` isn't raised yet;
+  the "last season's weeks can't be viewed" line in `renewalPrompt.js`; two saved copies of one league (`savedTwice`).
