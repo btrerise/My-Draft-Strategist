@@ -62,7 +62,7 @@ import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { openPlayerCard } from '../playerCard.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, EXPORT_WINDOW } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
 import { canViewTransition, withViewTransition } from '../../shared/ui/viewTransition.js';
 import { showToast } from '../../shared/ui/toast.js';
 import {
@@ -1855,6 +1855,7 @@ export async function exportScoreboard() {
         showToast("Couldn't load the screenshot library. Check your connection and try again.", { isError: true });
         return;
     }
+    if (btn && btn.disabled) return; // a second tap while the first one's image is being made (F60)
     const imageHTML = scoreboardImageHTML(data);
     const label = btn && btn.querySelector('.mls-week-export-label');
     if (btn) btn.disabled = true;
@@ -1863,19 +1864,17 @@ export async function exportScoreboard() {
         const canvas = await html2canvas(card, {
             backgroundColor: '#1c2541',
             scale: 2,
-            ...EXPORT_WINDOW, // the computer layout, so a phone's image matches (improvements M17)
-            onclone: (clonedDoc) => {
+            ...exportOptions(card, { swapped: true }),
+            onclone: async (clonedDoc) => {
                 const clone = clonedDoc.getElementById('thisWeekCard');
                 if (!clone) return;
                 clone.innerHTML = imageHTML;
                 clone.className = 'mls-share-image';
                 useProportionalDigits(clone); // no gaps after numbers in the image (S19, round 12)
+                await fontsReady(clonedDoc);
             }
         });
-        const link = document.createElement('a');
-        link.download = exportFileName({ week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ Recap$/, '')}_Recap` : 'Recap', app: 'MLS' });
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        shareOrSaveImage(canvas, exportFileName({ week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ Recap$/, '')}_Recap` : 'Recap', app: 'MLS' }));
     } catch (err) {
         console.error('Export failed:', err);
         showToast('Export failed. Please try again.', { isError: true });
