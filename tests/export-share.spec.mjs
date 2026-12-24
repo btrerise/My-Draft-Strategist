@@ -20,17 +20,20 @@ const stub = (phone) => `
     window.matchMedia = (q) => q === '(hover: none) and (pointer: coarse)' ? { matches: ${phone}, addEventListener() {}, removeEventListener() {} } : real(q);
 `;
 
-async function open(page, path, phone) {
+const FONTS = /^http:\/\/localhost(:\d+)?\/fonts\/[^/]+\.woff2$/; // aborted by preparePage, as in fonts.spec.mjs
+
+async function open(page, path, phone, { fonts = false } = {}) {
     const downloads = [];
     page.on('download', (d) => downloads.push(d.suggestedFilename()));
     const state = await openApp(page, path, { beforeGoto: async () => {
         await page.addInitScript(stub(phone));
+        if (fonts) await page.unroute(FONTS);
         await page.route(/\/html2canvas\.min\.js$/, (route) => route.fulfill({ contentType: 'text/javascript', body: HTML2CANVAS }));
     } });
     return { state, downloads };
 }
-async function openLineup(page, phone = true) {
-    const opened = await open(page, '/lineup/', phone);
+async function openLineup(page, phone = true, options) {
+    const opened = await open(page, '/lineup/', phone, options);
     await seedMls(page);
     await loadMlsRankings(page);
     await showTab(page, 'lineup');
@@ -108,9 +111,7 @@ test("an image that can't be saved says so", async ({ page }) => {
 
 // Its text goes into html2canvas's copy at the last moment, so the copy has to wait for the site's font then.
 test('Export Trade is laid out in the site\'s font', async ({ page }) => {
-    const { state } = await openLineup(page, false);
-    await page.unroute(/^http:\/\/localhost(:\d+)?\/fonts\/[^/]+\.woff2$/);
-    await page.route(/\/fonts\/[^/]+\.woff2$/, async (route) => { await new Promise(r => setTimeout(r, 300)); await route.continue(); });
+    const { state } = await openLineup(page, false, { fonts: true }); // from the start: Safari's engine remembers a failed font
     await showTab(page, 'scout');
     await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
     await callApp(page, 'setTradePlayers', 'give', ['Derrick Henry']);
@@ -127,8 +128,9 @@ test('Export Trade is laid out in the site\'s font', async ({ page }) => {
     const download = page.waitForEvent('download');
     await page.click('#exportTradeBtn');
     await download;
+    expect(await page.evaluate(() => [...document.fonts].map(f => f.status)), 'on the page').toContain('loaded');
     const fonts = await page.evaluate(() => window.__fonts);
-    expect(fonts).toContain('loaded');
+    expect(fonts, "in html2canvas's copy").toContain('loaded');
     expect(fonts).not.toContain('loading');
     await expectClean(page, state);
 });
