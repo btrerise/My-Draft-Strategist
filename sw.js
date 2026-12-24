@@ -36,7 +36,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.0.6';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.0.8';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -73,6 +73,7 @@ const PRECACHE_ASSETS = [
     '/js/mds/gestures.js',
     '/js/mds/settings.js',
     '/js/mds/backup.js',
+    '/js/mds/sendDevice.js', // S69: what Send to another device sends and saves
     '/js/mds/sleeperSync.js',
     '/js/mds/queue.js',
     '/js/mds/import.js',
@@ -139,6 +140,8 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/easterEggArt.js', // E1: the octopuses
     '/js/shared/ui/easterEggs.js',   // E1: the hidden surprises, both apps
     '/js/shared/ui/share.js',   // K2: "Share this site" (Web Share, else copy the link), all three pages
+    '/js/shared/send/code.js', // S69: Send to another device, its code and lock
+    '/js/shared/send/device.js', // and its sheets, both apps
     '/js/shared/storage/keys.js',
     '/js/shared/storage/keyMigration.js', // 6B: old -> new key names, on load and in Restore
     '/js/shared/storage/keepStorage.js', // F55: asks the browser to keep the saved data
@@ -165,6 +168,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/helpers.js',
     '/js/mls/nav.js',
     '/js/mls/backup.js',
+    '/js/mls/sendDevice.js', // S69: what Send to another device sends and saves
     '/js/mls/init.js',
     '/js/mls/setupState.js',
     '/js/mls/startCard.js',
@@ -246,6 +250,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/render/lineupDetails.js', // what a Lineup row adds to his card: its badges' meanings, Lock (improvements S32)
     '/js/mls/render/dashboard.js',
     '/js/mls/render/leagueCards.js',
+    '/js/mls/render/leaguePanel.js',
     '/js/mls/week/supportAsk.js',     // the Final-week ask and the season thank-you (improvements K4)
     '/js/mls/scores.js',               // Q1: kickoffs and game states from Sleeper's scores
     '/js/mls/week/thisWeek.js',       // the Dashboard's This week card (improvements S21)

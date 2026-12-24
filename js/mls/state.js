@@ -5,7 +5,7 @@
 import { getNflState } from '../shared/api/sleeper.js';
 // readJSON is js/boot.js's window.readJSON (boot.js is a plain script, so it can't be imported).
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
-import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup, redrawForNewWeek } from './main.js';
+import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup, redrawForNewWeek, refreshLeaguePanel } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { saveLineupsAnd, saveSetting } from './save.js';
 import { showToast } from '../shared/ui/toast.js';
@@ -389,6 +389,7 @@ export function applyLineupSettingsToUI() {
                 // The Dashboard's to-dos and its "N lineups need you" leave out players whose game has started (F29):
                 // drawn before these arrived, they're drawn again.
                 if (activeTab && activeTab.id === 'setupTab') renderLeagueCards();
+                else refreshLeaguePanel();
             })
             .catch(() => { /* leave State.gameTimesByTeam as {}; see comment above */ })
             .finally(() => { if (gameTimesInFlight && gameTimesInFlight.promise === promise) gameTimesInFlight = null; });

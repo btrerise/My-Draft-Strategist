@@ -2122,7 +2122,7 @@ input[type="file"]::-webkit-file-upload-button:hover {
 .mds-toast {
   position: fixed;
   bottom: calc(24px + env(safe-area-inset-bottom));
-  left: calc(50% + var(--rail-inset, 0px) / 2);
+  left: calc(50% + (var(--rail-inset, 0px) - var(--panel-inset, 0px)) / 2); /* --panel-inset: All leagues, css/mls.css (M20) */
   translate: -50% 0;
   width: max-content;
   background-color: var(--card-bg, #131b2c); 
@@ -2142,7 +2142,7 @@ input[type="file"]::-webkit-file-upload-button:hover {
   transition: opacity var(--motion-snackbar-exit-ms) var(--motion-legacy-accelerate), scale 0s linear var(--motion-snackbar-exit-ms), visibility 0s linear var(--motion-snackbar-exit-ms);
   z-index: 1900;
   pointer-events: none;
-  max-width: min(672px, calc(100vw - 32px - var(--rail-inset, 0px)));
+  max-width: min(672px, calc(100vw - 32px - var(--rail-inset, 0px) - var(--panel-inset, 0px)));
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -3478,6 +3478,36 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
     100% { opacity: 1; transform: translate(105vw, 70vh) rotate(32deg); }
 }
 @keyframes egg-fade { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } }
+
+/* --- SEND TO ANOTHER DEVICE (improvements S69; js/shared/send/device.js) --- */
+.send-text { margin: 0 0 0.9rem; color: var(--text-muted); font-size: 0.9rem; line-height: 1.45; }
+.send-group { margin-top: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.send-group h4 { margin: 0 0 0.2rem; font-size: 0.95rem; }
+.send-group .btn { width: 100%; margin: 0; }
+.send-group .btn + .btn { margin-top: 0.5rem; }
+.send-sheet .btn { width: 100%; margin: 0.4rem 0 0; }
+.send-choices { margin: 0 0 0.4rem; padding: 0; border: 0; }
+.send-choice { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.6rem; padding: 0.8rem 0.9rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.send-choice:has(input:checked) { border-color: var(--primary-green); background: color-mix(in srgb, var(--primary-green) 8%, transparent); }
+.send-choice input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--primary-green); }
+.send-choice strong { display: block; font-size: 0.95rem; font-weight: 600; }
+.send-choice span span { display: block; margin-top: 2px; color: var(--text-muted); font-size: 0.85rem; line-height: 1.4; }
+.send-code, .send-input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.06em; }
+.send-code { margin: 0; padding: 1rem 0.5rem; border: 1px dashed var(--primary-green); border-radius: 10px; text-align: center; font-size: clamp(1.2rem, 6.6vw, 1.6rem); font-weight: 700; line-height: 1.2; white-space: nowrap; user-select: all; }
+.send-until { margin: 0.5rem 0 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
+.send-steps { margin: 0 0 0.9rem; padding-left: 1.25rem; font-size: 0.9rem; line-height: 1.6; }
+.send-foot { margin: 0.9rem 0 0; font-size: 0.85rem; }
+.send-copied { margin: 0.5rem 0 0; overflow-wrap: anywhere; user-select: text; }
+.send-copied:empty { margin: 0; }
+.send-label { display: block; margin-bottom: 0.35rem; font-size: 0.88rem; font-weight: 600; }
+.send-input.form-input { width: 100%; margin: 0; font-size: 1.15rem; font-weight: 600; text-transform: uppercase; }
+.send-error { margin: 0.45rem 0 0.3rem; color: var(--error-text); font-size: 0.88rem; line-height: 1.4; }
+.send-rows { margin: 0 0 0.9rem; border: 1px solid var(--border); border-radius: 10px; }
+.send-rows div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.65rem 0.9rem; font-size: 0.92rem; }
+.send-rows div + div { border-top: 1px solid var(--border); }
+.send-rows dt { color: var(--text-muted); }
+.send-rows dd { margin: 0; font-weight: 600; text-align: right; }
+.send-warning { margin: 0 0 0.5rem; padding: 0.7rem 0.9rem; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 10px; background: rgba(245, 158, 11, 0.1); font-size: 0.88rem; line-height: 1.45; }
 
 /* --- START CARD (improvements U2b, U2a) ---
    What a new visitor sees in place of the long Dashboard. When it shows is each app's own (css/mds.css, css/mls.css). */

@@ -6,6 +6,7 @@
 //   openSheet({ title, body, opener, scrollTo, footer, className, expanded })  -> Promise that resolves once it has closed
 //   (expanded: a bottom sheet opens at nearly full height instead of half, as a ranking set's view does, S30)
 //   closeSheet()                                          -> Promise that resolves once it has closed
+//   replaceSheet({ title, body })                         the open sheet's next step, in place (improvements S69)
 //
 // MODAL. A scrim covers the page, focus moves in (to the title, so a screen reader reads it) and is trapped
 // (js/shared/ui/focusTrap.js); closing gives focus back to `opener`. It closes with its close button, Escape, a tap on
@@ -105,6 +106,16 @@ export function openSheet({ title, body, opener = null, scrollTo = null, footer 
     if (reduceMotion()) host.classList.add('is-open');
     else requestAnimationFrame(() => requestAnimationFrame(() => host.classList.add('is-open')));
     return done;
+}
+
+/** The open sheet's next step: a new title and body in place, focus back on the title. Nothing without a sheet. */
+export function replaceSheet({ title, body }) {
+    if (!current || current.closing) return;
+    const heading = current.host.querySelector('.sheet-title');
+    heading.textContent = title;
+    current.body.innerHTML = body;
+    current.body.scrollTop = 0;
+    heading.focus({ preventScroll: true });
 }
 
 function setExpanded(expanded) {

@@ -64,6 +64,7 @@ import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestSta
 import { nextResult } from './leagues/manualRecord.js';
 import { renderManualResults, resultNow, setManualPlayoffStart, setManualResult } from './leagues/manualResults.js';
 import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, markActiveLeagueCard, renderLeagueCards, revealActiveLeagueCard, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
+import { initLeaguePanel, refreshLeaguePanel, toggleLeaguePanel } from './render/leaguePanel.js';
 import { dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisSeason, scoreboardThisWeek, setScoreboardSeason, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, tapTrophy, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
 import { leaveLineupWeek, lineupThisWeek, retryLineupWeek, stepLineupWeek } from './week/pastLineup.js';
 import { resetRecapLines, saveRecapLines } from './week/recapLines.js';
@@ -79,6 +80,8 @@ import { setLeagueCompeting } from './power/competingSettings.js';
 import { selectPastTrade } from './power/tradeLine.js';
 import './scout/waiverInsights.js';
 import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
+import { initSendDevice } from '../shared/send/device.js';
+import { sendConfig } from './sendDevice.js';
 import { delegate } from '../shared/ui/delegate.js';
 import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGuard.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
@@ -105,6 +108,7 @@ export { confirmRankingsPreview, createManualLeague, leaveLineupWeek, leaveScore
 export { setTradePlayers };
 export { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert }; // init.js, and the tests (mls-starter-alert.spec.mjs)
 export { fitRankBadges } from './render/lineup.js'; // the Roster tab's two-set badge (render/roster.js, S24)
+export { refreshLeaguePanel, openCompetingSwitch }; // render/leaguePanel.js (improvements M20)
 export { ensureMarketValues, marketBusyButton, leagueMarketFormat, marketFetchFailed, marketFormatWarning, useLeagueMarketSet };
 
 // The only window.* names left. Until refactor chunk 5D this block held every name something read
@@ -114,6 +118,9 @@ export { ensureMarketValues, marketBusyButton, leagueMarketFormat, marketFetchFa
 //   exportMlsSettings: js/boot.js (the rescue backup on a fatal boot error)
 //   onload: the browser (the page's startup handler, js/mls/init.js)
 window.exportMlsSettings = exportMlsSettings;
+
+// Send to another device and Have a code? (improvements S69): their own data-action listeners.
+initSendDevice(sendConfig);
 // Normally the page's startup runs at `load`. On a page change the head script (lineup/index.html) loads this module as
 // render-blocking and sets __vtEarly: startup runs now, so the page's first picture (the one a view transition fades
 // in) already has the Dashboard and the league's name (improvements S18). It runs once either way.
@@ -208,6 +215,7 @@ const clickActions = {
     startOpenLineup() { startOpenLineup(); },
     importAllSleeperLeagues() { importAllSleeperLeagues(this); },
     saveRequirements() { saveRequirements(this); },
+    toggleLeaguePanel() { toggleLeaguePanel(); }, // the header's All leagues (render/leaguePanel.js, improvements M20)
     // Command Center league cards (render/leagueCards.js, improvements S12; the table's rows before)
     switchActiveLeague() { switchActiveLeague(this.dataset.leagueId, { animate: true }); },
     // ▲ ▼ move the card into place (S16); moveLeague's redraw runs inside the transition.
@@ -489,6 +497,7 @@ const rankingsPreviewOverlay = document.getElementById('rankingsPreviewOverlay')
 
 initEasterEggs({ isBusy: startersPlaying }); // improvements E1: quiet around your starters' games
 for (const container of [drawerOverlay, drawer, header, mainApp, navBar, rankingsPreviewOverlay]) delegate(container, 'click', clickActions);
+initLeaguePanel({ manualResults: (id) => clickActions.goToManualResults.call({ dataset: { leagueId: id } }) }); // All leagues (improvements M20)
 wirePlayerNames(openPlayerCard); // a player's name, anywhere on the page or in a sheet, opens his card (U3a)
 delegate(header, 'change', changeActions);
 delegate(mainApp, 'change', changeActions);

@@ -15,6 +15,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
+  check what's coming, and tap Replace. Send everything, or only your rankings, which leaves the other device's drafts and
+  settings alone. The code works once and stops after an hour. Your data is locked with it first, so the site never holds a
+  copy it can read. There's a link to copy too.
 - **A faster first visit, and a proper app icon.** The logos were two large files (292 KB); they're now 33 KB and look the same,
   on the T-Score page too. Installed on Android, the icon fills its shape, where it could sit small inside a white circle, and the
   opening screen is the same near-black as the app.
@@ -311,6 +315,15 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
+  check what's coming, and tap Replace. Send everything, or only your rankings, which leaves the other device's leagues and
+  settings alone. The code works once and stops after an hour. Your data is locked with it first, so the site never holds a
+  copy it can read. There's a link to copy too.
+- **All your leagues beside the page, on a computer.** An All leagues button beside the league picker (or the L key) opens a
+  panel with every league's record and status, on any tab but the Dashboard. Leagues that need you come first and say what for,
+  and the button counts them. Click a league to switch to it on the tab you're on. In a wide window the panel stays open while
+  you go through them; in a narrower one it opens over the page and closes when you pick.
+- **The Guide's keyboard list is right again.** 4 is the Scoreboard, 5 is Scout and 6 is the Guide.
 - **A new visitor starts with one card.** Type your Sleeper username, tap Find my leagues, then Use market rankings, then Open
   my lineup: three taps, with no scrolling. A league that isn't on Sleeper, restoring a backup and the Guide are links on it.
   Nothing changes if you already have a league.

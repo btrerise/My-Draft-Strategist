@@ -642,13 +642,13 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
     }
 
     // "Start Ja'Marr Chase · Bench Garrett Wilson, Derrick Henry (Out)", names kept whole; a routine reason is muted.
-    export function sleeperChangesHTML(changes) {
+    export function sleeperChangesHTML(changes, { links = true } = {}) {
         const nb = (t) => escapeHtml(t).replace(/ /g, '&nbsp;');
         const notes = changes.benchNotes || [];
         const whys = changes.benchWhy || [];
         const noteHTML = (i) => notes[i] ? `&nbsp;<span class="mls-needs-hurt">(${nb(notes[i])})</span>`
             : whys[i] ? `&nbsp;<span class="mls-needs-why">(${nb(whys[i])})</span>` : '';
-        const names = (list, withNotes) => list.map((n, i) => playerNameHTML({ name: n }, nb(n)) + (withNotes ? noteHTML(i) : '')).join(', ');
+        const names = (list, withNotes) => list.map((n, i) => (links ? playerNameHTML({ name: n }, nb(n)) : nb(n)) + (withNotes ? noteHTML(i) : '')).join(', ');
         const parts = [];
         if (changes.start.length) parts.push(`Start ${names(changes.start, false)}`);
         if (changes.bench.length) parts.push(`Bench ${names(changes.bench, true)}`);

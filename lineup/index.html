@@ -227,6 +227,12 @@
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </button>
             </div>
+            <!-- All leagues in a side panel: computers only, with two leagues or more, not on the Dashboard (improvements M20; js/mls/render/leaguePanel.js) -->
+            <button type="button" id="allLeaguesBtn" class="btn-bare mls-all-leagues-btn" data-action="toggleLeaguePanel" aria-expanded="false" aria-controls="leaguePanel" title="All leagues (L)" data-umami-event="Tool" data-umami-event-tool="all-leagues" hidden>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                <span>All leagues</span>
+                <span class="mls-all-leagues-count" hidden></span>
+            </button>
             <!-- Ko-fi, computers only (840px and up, css/base.css "SUPPORT"; improvements K2) -->
             <a href="https://ko-fi.com/btrerise" target="_blank" rel="noopener noreferrer" class="header-kofi" aria-label="Support this site on Ko-fi" data-tip="Support this site on Ko-fi" data-umami-event="Ko-fi" data-umami-event-where="header">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>
@@ -370,6 +376,7 @@
             </div>
             <div class="start-links">
                 <a href="../" class="btn-link-inline start-link">Drafting? Draft Strategist</a>
+                <button type="button" class="btn-link-inline start-link" data-action="openHaveCode">Have a code from another device?</button>
                 <button type="button" class="btn-link-inline start-link" data-action="chooseBackupFile">Restore a backup</button>
                 <button type="button" class="btn-link-inline start-link" data-action="showTab" data-tab="guide">Read the Guide</button>
             </div>
@@ -1869,6 +1876,13 @@
                 <button class="btn btn-primary" data-action="exportMlsSettings">Export Backup</button>
                 <input type="file" id="mlsImportFileInput" accept="application/json,.json" style="display:none;" aria-label="Import backup file" data-action="importMlsSettings">
                 <button class="btn btn-secondary" data-action="chooseBackupFile">Import Backup</button>
+                <!-- SEND TO ANOTHER DEVICE (js/shared/send/device.js, improvements S69) -->
+                <div class="send-group">
+                    <h4>Moving to another phone or computer?</h4>
+                    <p class="send-text">A one-time code brings your leagues and rankings over. No file, no account.</p>
+                    <button type="button" class="btn btn-secondary" data-action="openSendDevice">Send to another device</button>
+                    <button type="button" class="btn btn-secondary" data-action="openHaveCode">Have a code?</button>
+                </div>
             </div>
         </div>
 
@@ -1902,7 +1916,7 @@
             <section class="about-project" aria-labelledby="aboutProjectTitle">
                 <h4 id="aboutProjectTitle" data-action="tapAbout">About this project</h4>
                 <p>I build My Draft Strategist and Lineup Strategist on my own, for fun, in my spare time.<br>
-                There are no ads, nothing is locked, and your leagues and rankings stay in this browser.<br>
+                There are no ads, nothing is locked, and your leagues and rankings stay in this browser unless you send them to another device.<br>
                 Tips pay for the domain and the odd late night, and sharing the site with your league helps just as much.<br>
                 Thanks for using it. I hope it helps you as much as it helps me!<br>
                 Once a season, after a week goes final, a small card may ask too.</p>
@@ -1932,7 +1946,7 @@
             <!-- Step 2 -->
             <div class="guide-step">
                 <h4 class="step-title" id="guideCommand" tabindex="-1"><span class="step-num blue-step">2</span> League Command Center & Requirements</h4>
-                <p class="step-desc">The <strong class="text-main">League Command Center</strong> on the Dashboard has one card per league, in your order (Edit moves, marks paid or removes them; the chevron folds a card to its header, and a card with nothing to do starts folded). Each card shows whether its Weekly rankings are fresh, whether its lineup matches the one on Sleeper (tap a chip for more), what it needs from you before kickoff, and its best available free agents. Tap a league's name to make it the active league.</p>
+                <p class="step-desc">The <strong class="text-main">League Command Center</strong> on the Dashboard has one card per league, in your order (Edit moves, marks paid or removes them; the chevron folds a card to its header, and a card with nothing to do starts folded). Each card shows whether its Weekly rankings are fresh, whether its lineup matches the one on Sleeper (tap a chip for more), what it needs from you before kickoff, and its best available free agents. Tap a league's name to make it the active league. On a computer, All leagues in the header (or the L key) lists them beside any other tab, the ones that need you first.</p>
                 <ul class="guide-list">
                     <li><strong class="text-main">Sync All Leagues:</strong> Refreshes rosters, waivers, and trades for all of your Sleeper leagues at once (manual leagues are skipped).</li>
                     <li><strong class="text-main">Optimize All Lineups:</strong> Re-runs the Lineup Optimizer for every league using your latest Weekly rankings.</li>
@@ -2069,6 +2083,7 @@
                 <h4 class="step-title"><span class="step-num blue-step">12</span> Backup, Restore & Reset</h4>
                 <p class="step-desc">Your leagues, rankings, and settings are stored in this browser only. Under <strong class="text-main">Settings</strong> in the menu, use <strong class="text-main">Export Backup</strong> to download everything as a file and <strong class="text-main">Import Backup</strong> to restore it on this or another device or browser. The <strong class="text-main">Danger Zone</strong> has a Factory Reset that erases all of your saved leagues, rankings, and settings, which is handy when starting a new season. My Draft Strategist data is not affected.</p>
                 <ul class="guide-list">
+                    <li><strong class="text-main">Send to another device</strong> gives you a 12-character code to type under <strong class="text-main">Have a code?</strong> on your other phone or computer, for everything or only your rankings. Your data is locked with the code before it leaves this browser, so the site keeps only a copy it can't read. That copy is deleted once it's used, or after an hour.</li>
                     <li><strong class="text-main">Visitor Counts:</strong> To see how many people use it, the site counts visits with <strong class="text-main">Umami</strong>, without cookies: the page opened, the site that linked to it, and the browser, device type, screen size, language and rough location (country and city). Nothing that identifies you is kept, and your leagues, rankings and Sleeper username are never sent. Taps on the Support on Ko-fi and Share buttons (and when the Final-week card is shown, with its buttons), the tabs and the main buttons (such as Sync, Optimize or Export) are counted too: only which one was tapped, and where, never anything from your leagues or drafts. <a href="?nocount=1" data-nocount-link>Don't count this device</a></li>
                 </ul>
             </div>
@@ -2102,12 +2117,14 @@
                     <li><strong class="text-main">1:</strong> Jump to Dashboard</li>
                     <li><strong class="text-main">2:</strong> Jump to Roster Tab</li>
                     <li><strong class="text-main">3:</strong> Jump to Lineup & Optimizer Tab</li>
-                    <li><strong class="text-main">4:</strong> Jump to Scout Tab</li>
-                    <li><strong class="text-main">5:</strong> Jump to Guide Tab</li>
+                    <li><strong class="text-main">4:</strong> Jump to Scoreboard Tab</li>
+                    <li><strong class="text-main">5:</strong> Jump to Scout Tab</li>
+                    <li><strong class="text-main">6:</strong> Jump to Guide Tab</li>
                     <li><strong class="text-main">Shift+Right/Left:</strong> Jump between leagues</li>
+                    <li><strong class="text-main">L:</strong> Open or close All leagues, a side panel on a computer (any tab but the Dashboard)</li>
                     <li><strong class="text-main">Ctrl+Z (Cmd+Z):</strong> Undo your last lineup edit</li>
                     <li><strong class="text-main">Ctrl+Y or Ctrl+Shift+Z (Cmd+Shift+Z):</strong> Redo</li>
-                    <li><strong class="text-main">Escape:</strong> Close the menu</li>
+                    <li><strong class="text-main">Escape:</strong> Close the menu or All leagues</li>
                 </ul>
             </div>
         </div>
@@ -2122,6 +2139,17 @@
         <button type="button" class="mls-swap-snackbar-action" data-action="cancelSwap">Cancel</button>
     </div>
 </main> <!-- Closes #mainApp -->
+
+<!-- All leagues beside the page, from 1200px (improvements M20); below that it opens in the shared sheet. Filled by js/mls/render/leaguePanel.js. -->
+<aside id="leaguePanel" class="mls-league-panel" aria-labelledby="leaguePanelTitle" inert>
+    <header class="mls-panel-head">
+        <h2 class="mls-panel-title" id="leaguePanelTitle" tabindex="-1">All leagues</h2>
+        <button type="button" class="mls-panel-close btn-bare" data-action="closeLeaguePanel" aria-label="Close all leagues">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+    </header>
+    <div id="leaguePanelBody" class="mls-panel-body"></div>
+</aside>
 
 
 <!-- Rankings Upload Preview Modal (shared by ROS & Weekly uploads) -->
