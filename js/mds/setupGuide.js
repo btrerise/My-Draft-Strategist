@@ -37,11 +37,59 @@ import { renderSetupStep, scrollToCard } from '../shared/ui/setupChecklist.js';
         };
     }
 
+    // --- START CARD (improvements U2b) ---
+    // What a new visitor sees in place of the whole Dashboard. On <html>, so the page's inline script can set it before
+    // the first paint; css/mds.css (START CARD) shows and hides by it.
+    //   mds-starting  nothing is set up, and the full forms weren't asked for
+    //   mds-ready     Quick-Start on the card has just loaded players: the way to the Tracker, once, until they leave
+    //   neither       today's Dashboard
+    let stage = null;
+    let formsAsked = false;
+    let readyPool = null; // the players it says are loaded: another upload or Quick-Start ends the card
+
+    function updateStartCard(s) {
+        const onSetup = !!document.getElementById('setupTab')?.classList.contains('active');
+        const isNew = !s.rankings && State.drafts.every(d => d.draftId === 'draft_default');
+        const was = stage;
+        if (isNew) stage = formsAsked ? null : 'starting';
+        else if (s.rankings && !s.draft && onSetup && (was === 'starting' || (was === 'ready' && State.players === readyPool))) stage = 'ready';
+        else stage = null;
+
+        const card = document.getElementById('startCard');
+        const hadFocus = !!card && card.contains(document.activeElement);
+        document.documentElement.classList.toggle('mds-starting', stage === 'starting');
+        document.documentElement.classList.toggle('mds-ready', stage === 'ready');
+        if (stage !== 'ready' || !card) return;
+        document.getElementById('startReadyTitle').textContent = `${s.playerCount} player${s.playerCount === 1 ? '' : 's'} loaded`;
+        if (was === 'ready') return;
+        readyPool = State.players;
+        const format = document.getElementById('startFormat');
+        document.getElementById('startReadyFrom').textContent = `${format.options[format.selectedIndex].text}, from Fantasy Football Calculator.`;
+        window.scrollTo(0, 0);
+        // The button just used is gone.
+        if (hadFocus) document.getElementById('startTrackerBtn').focus({ preventScroll: true });
+    }
+
+    // Swaps the start card for the full forms, for the rest of the visit. False when they were already showing.
+    export function showSetupForms() {
+        if (stage !== 'starting') return false;
+        formsAsked = true;
+        updateSetupGuidance();
+        return true;
+    }
+
+    // The card's "Upload or paste my own rankings"
+    export function startUpload() {
+        showSetupForms();
+        scrollToCard(document.getElementById('uploadOwn'), document.getElementById('fileInput'));
+    }
+
     // Takes the user to a step's card on the Setup tab: switches to Setup if needed, scrolls the
     // card into view and focuses its first control.
     export const goToSetupStep = function(step) {
         const cfg = SETUP_STEPS[step];
         if (!cfg) return;
+        showSetupForms();
         const setupTab = document.getElementById('setupTab');
         // After the tab switch has landed (it can animate, improvements S16), or its scroll to the top
         // would undo this one.
@@ -51,6 +99,7 @@ import { renderSetupStep, scrollToCard } from '../shared/ui/setupChecklist.js';
 
     export function updateSetupGuidance() {
         const s = getSetupState();
+        updateStartCard(s);
         const order = ['rankings', 'draft', 'adp'];
         const nextStep = order.find(step => !s[step]) || null;
 
