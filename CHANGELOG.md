@@ -15,6 +15,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Sleeper ADP is for the season you're drafting.** Fetch Market Value always used 2026's. A synced draft now gets its own
+  season's, and anything else next season's as soon as Sleeper opens it (2027 today). The ADP line says which season it is, and
+  players nobody drafts show no ADP, not 999.
+- **Rookie ADP is always this year's class.** From January until rookie mock drafts start, Fantasy Football Calculator has no new
+  rookie list. The app says so, where it could have shown last year's rookies, and Fetch Market Value keeps the values you have.
 - **Live Sync follows a draft more closely.** A pick undone in Sleeper goes back to the pool here too, and switching drafts
   while Live Sync is on no longer jumps you back. It rests while the page is hidden, and never asks Sleeper twice at once.
   When the draft is complete, it turns itself off and says so, and the Tracker reads "Draft complete" instead of naming one more
