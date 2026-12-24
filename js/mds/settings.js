@@ -9,6 +9,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
 import { showToast } from '../shared/ui/toast.js';
 import { escapeHtml } from '../shared/html.js';
 import { getFreshness } from '../shared/freshness.js';
+import { isLinearDraft } from '../shared/draftOrder.js';
 
     // --- INITIALIZE SETTINGS INPUTS ---
     export function initSettingsUI() {
@@ -28,6 +29,8 @@ import { getFreshness } from '../shared/freshness.js';
         
         let settings = draft ? draft.settings : { teams: 12, rounds: 15, is3RR: false };
         setCheck('thirdRoundReversalToggle', settings.is3RR || false);
+        setCheck('linearDraftToggle', isLinearDraft(draft || undefined));
+        updateOrderToggles();
         let limits = draft ? draft.limits : { QB: 1, RB: 2, WR: 3, TE: 1, FLEX: 1, SFLEX: 0, K: 1, DEF: 1, BENCH: 5, TOTAL: 15 };
 
         setVal('leagueTeams', settings.teams || 12);
@@ -89,6 +92,15 @@ import { getFreshness } from '../shared/freshness.js';
         }
     }
 
+    // Third-round reversal means nothing when every round runs the same way.
+    export function updateOrderToggles() {
+        const linear = document.getElementById('linearDraftToggle');
+        const reversal = document.getElementById('thirdRoundReversalToggle');
+        if (!linear || !reversal) return;
+        reversal.disabled = linear.checked;
+        if (linear.checked) reversal.checked = false;
+    }
+
     export const saveSettings = function(btnElement, skipRender = false) {
         const getVal = id => document.getElementById(id)?.value.trim() || "";
         const getCheck = id => document.getElementById(id)?.checked || false;
@@ -111,7 +123,8 @@ import { getFreshness } from '../shared/freshness.js';
                 teams: parseInt(getVal('leagueTeams')) || 12,
                 rounds: parseInt(getVal('leagueRounds')) || 15,
                 is3RR: getCheck('thirdRoundReversalToggle'),
-                type: draft.settings?.type // like limits.WT below: set by Sleeper sync, not editable here
+                // Sleeper's type, or this form's switch; one that isn't known stays unknown.
+                type: getCheck('linearDraftToggle') ? 'linear' : isLinearDraft(draft) ? 'snake' : draft.settings?.type
             };
             draft.limits = {
                 QB: parseInt(getVal('limitQB')) || 0,

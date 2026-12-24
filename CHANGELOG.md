@@ -18,6 +18,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **The Board is right for rookie drafts.** Rounds 2 and 4 were drawn back to front, as in a snake draft. A traded pick now names
   the team that has it, before and after it's made, in any league draft, and only your own column is highlighted as yours. Drafts
   you've already synced get the right order by themselves; tap Sync for the traded picks.
+- **Same Order Every Round, for manual drafts.** A switch in Roster Limits & Settings, for a rookie draft you track by hand.
+- **Your picks are easier to find on the Board.** The ones you have coming are highlighted, traded for or your own, and on a phone the
+  Board opens at your column.
 - **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
   check what's coming, and tap Replace. Send everything, or only your rankings, which leaves the other device's drafts and
   settings alone. The code works once and stops after an hour. Your data is locked with it first, so the site never holds a

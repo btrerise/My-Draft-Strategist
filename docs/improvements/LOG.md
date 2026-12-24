@@ -4338,9 +4338,15 @@ team that traded it away with nothing to say so.
 - Leftover third-round reversal on a linear draft is ignored. A draft synced before this gets its order from its second-round picks;
   its traded picks need a Sync.
 
+**User pass, Benton's picks (all four).** Team names in the Board's header are escaped (they went in as HTML); a manual draft has Same Order Every
+Round, which turns Third Round Reversal off; the Board opens at your column on a phone, each time you open it or switch drafts on it
+(`showMyColumn`), while a new pick leaves it where you scrolled; your picks to come are highlighted (`.my-next`).
+
 **Checked** on Benton's 22 drafts of 2026 (13 linear, 9 snake): every pick lands in its slot, and Sleeper's traded picks alone name the
 right team for every pick made.
 
-**Not changed, noted.** Auction drafts are still drawn as a snake by pick number, which means little there.
+**Not changed, noted.** Auction drafts are still drawn as a snake by pick number, which means little there. Total Rounds in Roster Limits
+& Settings goes back to the size of the roster whenever the form is filled in (`updateTotalRounds` in `initSettingsUI`), so saving that form again gives a
+4-round manual rookie draft 13 rounds or more. Benton was asked.
 
 **Tests.** `tests/unit/draftOrder.test.mjs`, `tests/mds-board-order.spec.mjs`.

@@ -537,6 +537,14 @@
     line-height: 1.2;
 }
 
+/* A pick you have coming, traded for or your own (improvements F65). */
+.draft-cell.my-next {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.draft-cell.my-next > span { opacity: 1 !important; color: var(--text-main); font-weight: 700; }
+.toggle-row:has(.toggle-switch:disabled) { opacity: 0.5; }
+
 /* A traded pick: who has it (js/mds/pickOwner.js, improvements F65). */
 .draft-cell-owner {
     display: flex;

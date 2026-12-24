@@ -114,4 +114,68 @@ test.describe('Draft Strategist: the Board\'s pick order (F65)', () => {
         expect((await rows(page))[1]).toEqual(['Allen', '2.02']);
         await expectClean(page, state);
     });
+
+    test('your picks to come are highlighted, traded ones too, and a team name is only ever text', async ({ page }) => {
+        const { state } = await syncDraft(page, {
+            picks: [pick(1, 1, 7, 9509)], trades: [trade(2, 7, 4), trade(3, 4, 7)],
+        });
+        await expect(page.locator('.draft-cell.my-next > span')).toHaveText(['3.01', '3.02', '4.01']);
+
+        await page.route(/\/v1\/league\/\d+\/users$/, (route) => route.fulfill({ json: [
+            { user_id: ME, display_name: 'me', metadata: {} }, { user_id: RIVAL, display_name: 'r', metadata: { team_name: '<b class="oops">"Bold"</b>' } }] }));
+        await page.click('#headerSyncBtn');
+        await expect(page.locator('.draft-col-header').nth(1)).toHaveText('<b class="oops">"Bold"</b>');
+        await expect(page.locator('.draft-col-header').nth(1)).toHaveAttribute('title', '<b class="oops">"Bold"</b>');
+        await expect(page.locator('.draft-cell-owner-name').first()).toHaveText('<b class="oops">"Bold"</b>');
+        await expect(page.locator('#boardTab .oops')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+
+    test('a manual draft can run the same way every round', async ({ page }) => {
+        const state = await openApp(page, '/');
+        await page.fill('#csvPasteArea', RANKINGS_CSV);
+        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await confirmMdsPreview(page);
+        await page.fill('#leagueTeams', '2');
+        await page.fill('#leagueRounds', '3');
+        const linear = page.locator('#linearDraftToggle'), reversal = page.locator('#thirdRoundReversalToggle');
+        await reversal.check();
+        await linear.check();
+        await expect(reversal).toBeDisabled();
+        await expect(reversal).not.toBeChecked();
+        const save = () => page.locator('[data-action="saveSettings"]').first().click();
+        await save();
+        await showTab(page, 'board');
+        expect(await rows(page)).toEqual([['1.01', '1.02'], ['2.01', '2.02'], ['3.01', '3.02']]);
+
+        await page.reload();
+        await showTab(page, 'setup');
+        await expect(linear).toBeChecked();
+        await expect(reversal).toBeDisabled();
+        await linear.uncheck();
+        await expect(reversal).toBeEnabled();
+        await save();
+        await showTab(page, 'board');
+        expect((await rows(page))[1]).toEqual(['2.02', '2.01']);
+        await expectClean(page, state);
+    });
+
+    test('on a phone the Board opens at your column, and a new pick leaves it where you scrolled', async ({ page }) => {
+        test.skip(page.viewportSize().width >= 840, 'the whole grid fits on a computer');
+        const { state, sleeper } = await syncDraft(page, {
+            settings: { teams: 12 }, picks: [pick(1, 1, 4, 9509)],
+            draft: { draft_order: { [RIVAL]: 1, [ME]: 8 }, slot_to_roster_id: { 1: 4, 8: 7 } },
+        });
+        const mine = page.locator('.draft-col-header.mine'), box = page.locator('#draftMatrixContainer');
+        await expect(mine).toBeInViewport({ ratio: 1 });
+        await box.evaluate((el) => el.scrollTo({ left: 30, behavior: 'instant' }));
+        sleeper['/picks'] = [...sleeper['/picks'], { ...pick(2, 2, 5, 4866), round: 1 }];
+        await page.click('#headerSyncBtn');
+        await expect(page.locator('#boardTab')).toContainText('Chase');
+        expect(await box.evaluate((el) => el.scrollLeft)).toBe(30);
+        await showTab(page, 'team');
+        await showTab(page, 'board');
+        await expect(mine).toBeInViewport({ ratio: 1 });
+        await expectClean(page, state);
+    });
 });

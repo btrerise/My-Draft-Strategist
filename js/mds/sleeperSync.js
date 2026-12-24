@@ -32,7 +32,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             settings: {
                 teams: parseInt(getVal('leagueTeams')) || 12,
                 rounds: parseInt(getVal('leagueRounds')) || 15,
-                is3RR: getCheck('thirdRoundReversalToggle')
+                is3RR: getCheck('thirdRoundReversalToggle'),
+                type: getCheck('linearDraftToggle') ? 'linear' : 'snake'
             },
             limits: {
                 QB: parseInt(getVal('limitQB')) || 1,
