@@ -3875,3 +3875,5 @@ The "Create Manual" failure itself didn't come up here; its 2 pixels did, in a l
 
 **Left over.** The app can do this too, if something jumps the page within about half a second of a tap that glides it. Not
 changed: adding a first league means typing its name first, so the glide is over by then.
+
+**/code-review.** No important findings.
