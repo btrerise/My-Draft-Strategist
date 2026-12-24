@@ -191,6 +191,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
+- F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 
 ## F23 — The flash when tapping things on phones
 
@@ -3928,3 +3929,26 @@ reads it by calendar year, so byes show "-" from January until then); T-Score's 
 
 **Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshot
 changes expected.
+
+## F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
+
+From S60's leftovers. All in `js/mls/week/thisWeek.js` and `shareImage.js`.
+
+**User-visible.** With manual leagues alone, the Scoreboard shows the week with its arrows, says when to come back, and has each
+league's Won / Lost / Tied tile once the week is Final (earlier weeks at once). The summary reads "Record 1–0 · 1 to enter". If the
+week's games don't load it says so and points to the Dashboard. Export Recap appears once a result is entered.
+
+**How.** `buildModel` has `manualOnly` and `manualLeagues`; the model is built for manual leagues alone too. `refreshThisWeek` then
+loads only the week's game states, and only while the Scoreboard shows. Left out for manual leagues alone: the Player Scoreboard, the
+(i) (all about Sleeper matchups) and the Dashboard's week line. The record's splits go under the tiles there: above them, the
+first result pushed the tiles down about 115px on a phone, just as you reach for the next league (found in the user pass).
+
+**The image, decided here, for Benton to confirm.** The card asked for manual tiles "as the Scoreboard does", but the image has had
+no tiles and named no leagues since S22 (his choice, round 3). So it shows "Manual leagues 2–1" beside the splits and counts them in
+the footer ("19 Sleeper leagues · 2 manual leagues"), with no names.
+
+**Tests.** `tests/mls-manual-record.spec.mjs` (only manual leagues: waiting, Final, an earlier week, games not loading, two leagues in
+a row; the image with and without a Sleeper league), `tests/unit/shareImage.test.mjs`. No screenshot changes expected.
+
+**Left over.** Beside Sleeper leagues on a computer, the tile's "Manual league: how did week 2 go?" is cut off in its narrow column
+(since S60).
