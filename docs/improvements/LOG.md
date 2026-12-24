@@ -192,6 +192,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
 - U2b | LOG.md | U2b — Draft Strategist's start card
+- F61 | LOG.md | F61 — The version line shows the real release
 - F58 | LOG.md | F58 — FAAB history no longer keeps an unplayed week
 
 ## F23 — The flash when tapping things on phones
@@ -3963,6 +3964,26 @@ error from an earlier try stayed beside the card.
 `mds-forms-setup` (the full forms, which `mds-empty-setup` used to cover).
 
 **Left over.** Quick-Start's count ships with the card, so there's no "before" number in Umami.
+
+## F61 — The version line shows the real release
+
+Benton, 2026-12-23, after an export failed on his phone: the version at the bottom "hasn't been updated for awhile (on either
+page)". The labels were typed by hand (Draft v2.7, Lineup v2.15.0), so they couldn't say what a phone was running. The ID is
+provisional.
+
+- `js/shared/ui/releaseLabel.js`, imported by `globals.js`, fills `[data-release]` in both apps' version line. It's `CACHE_NAME`, so
+  there's nothing new to bump. T-Score has no version line and still has none.
+- It names the release the page is **running**: it fetches `/sw.js` as the scripts are fetched, from the service worker's
+  cache (`sw.js` is in `PRECACHE_ASSETS` for this) and refreshed in the background with them. So the first load after a deploy
+  still says the old number, truthfully, and the next load says the new one. If it can't be read, just the app's name.
+- The easter egg taps on the line work as before. `openApp` in the tests gives the line a fixed v1.2.3.
+- Screenshots re-taken: `mds-empty-setup`, `mds-forms-setup`, `mls-empty-setup`, `mls-league-setup`, desktop and phone (the version line).
+
+**Benton's decisions.** 2026-12-23: one number on both apps, and `CACHE_NAME` jumps to v3.0.0 (his pick over carrying on from
+v2.10.x, given how much has changed). Not picked: the old numbers with the release beside them.
+
+**/code-review.** One finding, fixed: the label read the cache's name, but the old service worker can store newer files under it
+before the new one installs, so it could name the wrong release.
 
 ## F58 — FAAB history no longer keeps an unplayed week
 

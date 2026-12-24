@@ -446,8 +446,8 @@ shot and S10 took four runs for 14.)
   `export-numerals.spec.mjs` checks three exports' clones; the Scoreboard's Export (improvements S22) is checked in
   `mls-mvp-lvp.spec.mjs`, which needs the Scoreboard's live fixtures.
 - **User-visible changes** (8A): add a plain-language line under the app's **Unreleased** section in
-  `CHANGELOG.md`. Bumping an app's footer version (the `APP VERSION` comment in `index.html` or
-  `lineup/index.html`) turns those lines into that version's entry.
+  `CHANGELOG.md`. The version line on the Setup tab fills itself in from `CACHE_NAME` (F61); `openApp` gives it a fixed
+  release, so a deploy doesn't change the screenshots.
 
 ## Open follow-ups
 
