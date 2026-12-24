@@ -8,7 +8,7 @@ import { showToast } from '../../shared/ui/toast.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { flashButton } from '../../shared/ui/flashButton.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, exportOptions, fitClonedPseudoElements, shareOrSaveImage } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, fitClonedPseudoElements, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
 
 // The FLEX, SFLEX, W/T and W/R slot badges draw a blended border with two background layers: the dark fill
 // clipped to the padding box over the gradient clipped to the border box (css/mls.css, --*-blend in
@@ -219,7 +219,7 @@ export const exportTrade = async function() {
             backgroundColor: '#1c2541',
             scale: 2,
             ...exportOptions(out, { swapped: true }),
-            onclone: (clonedDoc) => {
+            onclone: async (clonedDoc) => {
                 const clone = clonedDoc.getElementById('tradeOutput');
                 if (!clone) return;
                 useProportionalDigits(clone); // no gaps after numbers in the image (S19, round 12)
@@ -254,6 +254,7 @@ export const exportTrade = async function() {
                 clone.style.borderRadius = '8px';
                 clone.style.background = '#1c2541';
                 clone.style.boxSizing = 'border-box';
+                await fontsReady(clonedDoc);
             }
         });
         shareOrSaveImage(canvas, exportFileName({ name: _tradeExport.league, week: State.currentNflWeek, thing: 'Trade', app: 'MLS' }));

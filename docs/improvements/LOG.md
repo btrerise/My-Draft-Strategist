@@ -3790,6 +3790,9 @@ drawing used it up, a toast offers Share. And Export Lineup leaves out "Next loc
 
 Before those, three images were identical to main's; Export Lineup's differed only at the FLEX badges' borders, by a fraction of a pixel.
 
+**/code-review.** Two findings, fixed: a finished image that couldn't be saved gave no message; Trade and Recap could be measured
+before the site's font was in their copy (`fontsReady`).
+
 **Tests.** `tests/export-hangs.spec.mjs`: photos that never answer, a second tap, the button afterwards. All four fail on main.
 `tests/export-share.spec.mjs`: the share sheet, closing it, a tap that ran out, a computer, and the lineup's notes.
 

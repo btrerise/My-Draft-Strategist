@@ -97,6 +97,42 @@ test('on a computer that could share files, the image is still saved', async ({ 
     await expectClean(page, state);
 });
 
+test("an image that can't be saved says so", async ({ page }) => {
+    const { downloads } = await openLineup(page, false);
+    await page.evaluate(() => { HTMLCanvasElement.prototype.toDataURL = () => { throw new Error('stub'); }; });
+    await page.click('#exportBtn');
+    await expect(page.locator('.toast-message')).toHaveText('Export failed. Please try again.');
+    await expect(page.locator('#exportBtn')).not.toContainText('Capturing');
+    expect(downloads).toEqual([]);
+});
+
+// Its text goes into html2canvas's copy at the last moment, so the copy has to wait for the site's font then.
+test('Export Trade is laid out in the site\'s font', async ({ page }) => {
+    const { state } = await openLineup(page, false);
+    await page.unroute(/^http:\/\/localhost(:\d+)?\/fonts\/[^/]+\.woff2$/);
+    await page.route(/\/fonts\/[^/]+\.woff2$/, async (route) => { await new Promise(r => setTimeout(r, 300)); await route.continue(); });
+    await showTab(page, 'scout');
+    await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
+    await callApp(page, 'setTradePlayers', 'give', ['Derrick Henry']);
+    await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
+    await page.evaluate(async () => {
+        const { ensureHtml2Canvas } = await import('/js/shared/ui/scriptLoader.js');
+        await ensureHtml2Canvas();
+        const draw = window.html2canvas;
+        window.html2canvas = (el, options) => draw(el, { ...options, onclone: async (doc) => {
+            await options.onclone(doc);
+            window.__fonts = [...doc.fonts].filter(f => /Outfit/.test(f.family)).map(f => f.status);
+        } });
+    });
+    const download = page.waitForEvent('download');
+    await page.click('#exportTradeBtn');
+    await download;
+    const fonts = await page.evaluate(() => window.__fonts);
+    expect(fonts).toContain('loaded');
+    expect(fonts).not.toContain('loading');
+    await expectClean(page, state);
+});
+
 test('Export Lineup leaves out Next lock and Bench in Sleeper; the page keeps them', async ({ page }) => {
     const { state } = await openLineup(page, false);
     const NOTES = '.lineup-lock-countdown, .lineup-lock-countdown-collapsible, .mls-sleeper-lineup-badge';

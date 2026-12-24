@@ -46,7 +46,8 @@ export function fitClonedPseudoElements(root) {
 // for good. Every export spreads this into its html2canvas options: only the exported element, the elements around it
 // (they carry the styles it inherits) and the page's styles are copied, without other sites' pictures (no export draws them).
 // The clone holds nothing else, so an export's onclone reads the live page for anything outside its element.
-// swapped: the export's onclone replaces what's inside the element, so that isn't copied either.
+// swapped: the export's onclone replaces what's inside the element, so that isn't copied either. It must then await
+// fontsReady() below.
 export function exportOptions(target, { swapped = false } = {}) {
     return {
         ...EXPORT_WINDOW,
@@ -56,6 +57,15 @@ export function exportOptions(target, { swapped = false } = {}) {
             return !document.head.contains(el) && !/^(STYLE|LINK)$/.test(el.tagName);
         },
     };
+}
+
+// html2canvas waits for the copy's fonts before onclone, but a swapped export's copy has no text yet, so its fonts haven't
+// been asked for: measured in the fallback font and drawn in the site's, the words would sit wrong. Await this from its
+// onclone once the text is in. At most 3 seconds: a font that never answers mustn't hang the export.
+export function fontsReady(clonedDoc) {
+    if (!clonedDoc.fonts) return Promise.resolve();
+    void clonedDoc.body.offsetHeight; // laying the text out asks for its fonts
+    return Promise.race([clonedDoc.fonts.ready, new Promise(done => setTimeout(done, 3000))]);
 }
 
 // --- IMAGE EXPORTS: THE SHARE SHEET ON PHONES, A FILE ON COMPUTERS (F60, owner's choice 2026-12-23) ---
@@ -78,8 +88,16 @@ export function saveImage(canvas, name) {
 // ends when the share sheet closes. navigator.share needs a recent tap (about 5 seconds in Chrome), which a slow phone or
 // a slow first download of html2canvas can use up; then a toast's Share button gives it a new one.
 export async function shareOrSaveImage(canvas, name) {
+    const save = () => {
+        try {
+            saveImage(canvas, name);
+        } catch (err) { // nobody awaits this, so it says so itself
+            console.error('Export failed:', err);
+            showToast('Export failed. Please try again.', { isError: true });
+        }
+    };
     const onPhone = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-    if (!onPhone || !canShareFiles()) { saveImage(canvas, name); return; }
+    if (!onPhone || !canShareFiles()) { save(); return; }
     let file = null;
     const share = async (onNoTap) => {
         try {
@@ -88,7 +106,7 @@ export async function shareOrSaveImage(canvas, name) {
         } catch (err) {
             if (err && err.name === 'AbortError') return; // closed without sharing
             if (err && err.name === 'NotAllowedError' && onNoTap) onNoTap();
-            else saveImage(canvas, name);
+            else save();
         }
     };
     await share(() => showToast('Your image is ready.', { duration: 20000, action: { label: 'Share', onClick: () => share() } }));
