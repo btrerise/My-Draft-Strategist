@@ -71,16 +71,17 @@ test('opens on In-Season and draws the sheet: WR, RB, TE, Move, Buy/Sell, the fi
         'Strong Starter', 'Quality Contributor', 'Quality Contributor', 'Quality Contributor']);
 
     // How it's projected: the formula, a row per position and the Buy/Sell lines.
-    const panel = page.locator('#inSeasonTab details');
-    await panel.locator('summary').click();
+    await page.getByRole('button', { name: "How it's projected" }).click();
+    const panel = page.getByRole('dialog');
     await expect(panel).toContainText('The weights were fit after week 9.');
-    expect(await page.locator('.tscore-weights-table tbody tr').first().locator('td').allInnerTexts())
-        .toEqual(['WR', '0.8756', '0.6627', '0.4165', '0.2121', '1.9888', '0.54', '48']);
+    expect(await page.locator('.tscore-weights-table thead th').allTextContents()).toEqual(['Weight', 'WR', 'RB', 'TE']);
+    expect(await page.locator('.tscore-weights-table tbody tr td:nth-child(2)').allTextContents())
+        .toEqual(['0.8756', '0.6627', '0.4165', '0.2121', '1.9888', '0.54', '48']);
     await expect(panel).toContainText('Lines: WR 48, RB 36, TE 18.');
     const labelRows = page.locator('.tscore-labels-table tbody tr');
     expect(await labelRows.first().locator('td').allTextContents()).toEqual(['Elite', '15.9+', '17.1+', '12.6+']);
     expect(await labelRows.nth(4).locator('td').allTextContents()).toEqual(['Flex Play', '8.2+', '8.8+', '6.3+']);
-    expect(await labelRows.nth(5).locator('td').allTextContents()).toEqual(['Depth Player', 'under 8.2', 'under 8.8', 'under 6.3']);
+    expect(await labelRows.nth(5).locator('td').allTextContents()).toEqual(['Depth Player', '< 8.2', '< 8.8', '< 6.3']);
     await expect(panel).toContainText('(2016–2025 projections after week 9)');
     await expect(page.locator('.tscore-credit')).toContainText('CC BY-SA 4.0');
 
@@ -207,7 +208,7 @@ test('without the cutoffs block in Model Weights, labels fall back to ROS rank',
     const labelOf = (name) => rows(page).filter({ hasText: name }).locator('td').nth(2);
     await expect(labelOf('Chris Olave')).toHaveText('High-End Starter'); // rank 6: High-End by rank (Elite by points)
     await expect(labelOf('Tyquan Thornton')).toHaveText('Depth Player'); // rank 49, past the WR line of 48
-    await page.locator('#inSeasonTab details summary').click();
+    await page.getByRole('button', { name: "How it's projected" }).click();
     expect(await page.locator('.tscore-labels-table tbody tr').first().locator('td').allTextContents()).toEqual(['Elite', '1–5', '1–4', '1–2']);
 });
 

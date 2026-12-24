@@ -26,9 +26,11 @@
 // content the Power Rankings cells use.
 (function initTooltips() {
   let tipSeq = 0;
-  // T-Score's column headers (.table-header-tooltip: the header text is the trigger, its tooltip a direct child) joined
-  // in improvements F16, round 4: before, they opened on hover only, so phones and the keyboard never saw them.
-  const TRIGGER = '.tooltip-icon, .tooltip-container[data-tt-self], .table-header-tooltip';
+  const TRIGGER = '.tooltip-icon, .tooltip-container[data-tt-self]';
+  // T-Score's column headers (.table-header-tooltip: a sort button, and its tooltip beside it). A mouse's hover and the
+  // keyboard's focus show it; a tap or click sorts and puts it away (improvements T4: the tap opened it before, F16), so
+  // phones read it in the page's "How it's projected" and "What the columns mean" sheets instead.
+  const HEADER = '.table-header-tooltip';
   const noop = () => {};
 
   const textFor = trigger => {
@@ -80,7 +82,15 @@
       if (!c.querySelector('.tooltip-icon') && c.querySelector(':scope > .tooltip-text')) c.setAttribute('data-tt-self', '');
       else c.setAttribute('data-tt-skip', '');
     });
-    document.querySelectorAll(`.tooltip-icon:not([data-tt]), .tooltip-container[data-tt-self]:not([data-tt]), .table-header-tooltip:not([data-tt])`).forEach(enhance);
+    document.querySelectorAll(`.tooltip-icon:not([data-tt]), .tooltip-container[data-tt-self]:not([data-tt])`).forEach(enhance);
+    document.querySelectorAll(`${HEADER}:not([data-tt])`).forEach(head => {
+      head.setAttribute('data-tt', '');
+      const text = textFor(head), button = head.querySelector('button');
+      if (!text || !button) return;
+      if (!text.id) text.id = `mds-tip-${++tipSeq}`;
+      text.setAttribute('role', 'tooltip');
+      button.setAttribute('aria-describedby', text.id);
+    });
   }
 
   // Slides a tooltip back inside the window. Measured with any earlier shift undone, once it's open: a closed tooltip
@@ -146,6 +156,10 @@
     const host = e.target.closest(HOVER_HOST);
     if (!host || (e.relatedTarget && host.contains(e.relatedTarget))) return;
     host.querySelectorAll(':scope > .tooltip-text, :scope > .tooltip-icon + .tooltip-text').forEach(t => {
+      if (host.matches(HEADER) && t.classList.contains('tt-dismissed')) { // put away by a click: the next hover shows it
+        if (!host.querySelector(':focus-visible')) t.classList.remove('tt-dismissed');
+        return;
+      }
       if (t.classList.contains('mobile-visible') || t.classList.contains('tt-dismissed')) return;
       if (getComputedStyle(t).visibility !== 'visible') return; // it wasn't showing (e.g. hidden by a narrow rule)
       clearTimeout(lingerTimers.get(t));
@@ -188,6 +202,12 @@
       return;
     }
     if (insideText && insideText.classList.contains('mobile-visible')) return;
+    const head = e.target.closest(HEADER);
+    if (head) { // it sorts (js/tscore/main.js); its tooltip would cover the first rows
+      closeAll(null);
+      textFor(head).classList.add('tt-dismissed');
+      return;
+    }
     const trigger = e.target.closest(TRIGGER);
     if (trigger) {
       e.stopPropagation(); // e.g. an icon inside a clickable card header shouldn't also toggle it
@@ -218,7 +238,8 @@
       const lingering = document.querySelector('.tooltip-text.tt-linger');
       endLinger(null);
       const open = document.querySelectorAll('.tooltip-text.mobile-visible');
-      const focusedText = onTrigger ? textFor(trigger) : null;
+      const head = e.target.closest && e.target.closest(HEADER);
+      const focusedText = onTrigger ? textFor(trigger) : head ? textFor(head) : null;
       if (open.length === 0 && !(focusedText && !focusedText.classList.contains('tt-dismissed'))) {
         if (lingering) e.stopPropagation();
         return;
@@ -238,6 +259,8 @@
     tipsOf(e.target).forEach(place);
   }, true);
   document.addEventListener('focusin', e => {
+    const head = e.target.closest && e.target.closest(HEADER);
+    if (head) { endLinger(null); place(textFor(head)); return; }
     if (e.target.matches && e.target.matches(TRIGGER)) {
       endLinger(null);
       const text = textFor(e.target);
@@ -256,8 +279,9 @@
       if (!to || (!kept.contains(to) && to !== kept.previousElementSibling && !(kept.parentElement && to === kept.parentElement.closest(TRIGGER)))) kept.classList.remove('tt-keep');
       return;
     }
-    if (!e.target.matches || !e.target.matches(TRIGGER)) return;
-    const text = textFor(e.target);
+    const head = e.target.closest && e.target.closest(HEADER);
+    if (!head && (!e.target.matches || !e.target.matches(TRIGGER))) return;
+    const text = textFor(head || e.target);
     if (!text) return;
     if (e.relatedTarget && text.classList.contains('tt-keep') && text.contains(e.relatedTarget)) return; // into its link
     text.classList.remove('tt-dismissed', 'mobile-visible', 'tt-keep');

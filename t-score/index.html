@@ -148,6 +148,8 @@
 </div>
 
 <main id="main" class="container" style="padding-top: 1rem;">
+    <!-- The arrow on the column a table is sorted by (improvements T4): down for high to low, turned over in css/tscore.css -->
+    <svg aria-hidden="true" width="0" height="0" style="position: absolute;"><symbol id="tscoreSortArrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></symbol></svg>
     
     <!-- TAB: IN-SEASON (improvements T1): js/tscore/inSeason.js fills it from the "T-Score In-Season (public)" sheet -->
 <div id="inSeasonTab" class="tab-content active">
@@ -156,85 +158,89 @@
         <p class="card-desc">Projected fantasy points per game for the rest of the season (full PPR), from each player's expected points, his points over expected and last season's scoring. <span id="inSeasonWeek"></span> <a href="#researchTab" data-action="readInSeasonModel">How it differs from the preseason T-Score</a></p>
 
         <div class="pos-toggle-wrapper">
+            <button class="pos-toggle-btn" data-pos="all" data-action="switchInSeasonPos" aria-pressed="false">All</button>
             <button class="pos-toggle-btn active" data-pos="wr" data-action="switchInSeasonPos" aria-pressed="true">WR</button>
             <button class="pos-toggle-btn" data-pos="rb" data-action="switchInSeasonPos" aria-pressed="false">RB</button>
             <button class="pos-toggle-btn" data-pos="te" data-action="switchInSeasonPos" aria-pressed="false">TE</button>
         </div>
 
-        <div class="tscore-inseason-tools">
-            <span id="inSeasonStatus" class="tscore-inseason-status" aria-live="polite"></span>
-            <button type="button" class="pos-toggle-btn tscore-buysell-btn" data-action="toggleBuySellOnly" aria-pressed="false">Buy &amp; Sell only</button>
+        <!-- Search, team and Buy & Sell only work together, on the position picked above (improvements T4) -->
+        <div class="tscore-filters" role="group" aria-label="Filter the players">
+            <div class="tscore-search">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="search" id="inSeasonSearch" class="form-input" data-action="searchInSeason" placeholder="Find a player" aria-label="Find a player" autocomplete="off" spellcheck="false" enterkeyhint="search">
+            </div>
+            <select id="inSeasonTeam" class="form-input" data-action="pickInSeasonTeam" aria-label="Team"><option value="">All teams</option></select>
+            <button type="button" id="inSeasonBuySell" class="pos-toggle-btn tscore-buysell-btn" data-action="toggleBuySellOnly" aria-pressed="false">Buy &amp; Sell only</button>
         </div>
 
-        <details class="sos-details-accordion" style="margin-top: 0; margin-bottom: 1.25rem;">
-            <summary class="sos-summary" style="display: flex; align-items: center; gap: 0.5rem; color: var(--primary-green);">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                How it's projected
-            </summary>
-            <div id="inSeasonWeights" style="margin-top: 1rem;"></div>
-        </details>
+        <div class="tscore-inseason-tools">
+            <span id="inSeasonStatus" class="tscore-inseason-status" aria-live="polite"></span>
+            <button type="button" class="btn-bare tscore-info-link" data-action="openInSeasonGuide" aria-haspopup="dialog"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>How it's projected</button>
+        </div>
 
+        <p id="inSeasonCount" class="sr-only" role="status"></p>
         <p id="inSeasonMessage" class="tscore-inseason-message" role="status" hidden></p>
 
         <div class="data-table-wrapper" id="inSeasonTableWrap" hidden>
-            <table class="data-table tscore-inseason-table">
+            <table class="data-table tscore-player-table tscore-inseason-table">
                 <thead>
                     <tr>
-                        <th class="tscore-wide-only">ROS</th>
-                        <th>Player</th>
+                        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rank" data-first="asc">ROS<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+                        <th><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="name" data-first="asc">Player<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
                         <th class="tscore-wide-only">
                             <div class="table-header-tooltip">
-                                Label
+                                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                                 <span class="tooltip-text">His tier, as on the preseason tabs, by projected points: each label has a ROS PPG cutoff (see How it's projected).</span>
                             </div>
                         </th>
-                        <th class="tscore-wide-only">Team</th>
-                        <th>
+                        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="team" data-first="asc">Team<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+                        <th aria-sort="descending">
                             <div class="table-header-tooltip">
-                                ROS PPG
+                                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rosPpg">ROS <span class="tscore-nowrap">PPG<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                                 <span class="tooltip-text">Projected fantasy points per game for the rest of the season (full PPR)</span>
                             </div>
                         </th>
                         <th>
                             <div class="table-header-tooltip">
-                                FP/G
+                                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="fpg">FP/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                                 <span class="tooltip-text">Fantasy points per game so far this season (full PPR)</span>
                             </div>
                         </th>
                         <th id="inSeasonXfpTh" hidden>
                             <div class="table-header-tooltip">
-                                XFP/G
+                                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="xfp">XFP/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                                 <span class="tooltip-text">Expected fantasy points per game: what an average player would score with his targets and carries</span>
                             </div>
                         </th>
                         <th id="inSeasonFpoeTh" hidden>
                             <div class="table-header-tooltip">
-                                FPOE/G
+                                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="fpoe">FPOE/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                                 <span class="tooltip-text">Fantasy points over expected per game: FP/G minus XFP/G</span>
                             </div>
                         </th>
                         <th>
                             <div class="table-header-tooltip">
-                                Tgt %
+                                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="targetShare">Tgt <span class="tscore-nowrap">%<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                                 <span class="tooltip-text">Share of his team's targets</span>
                             </div>
                         </th>
                         <th>
                             <div class="table-header-tooltip">
-                                Move
+                                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="move">Move<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                                 <span class="tooltip-text">ROS rank against his rank so far this season. Up means projected to finish higher.</span>
                             </div>
                         </th>
                         <th>
                             <div class="table-header-tooltip align-right">
-                                Buy/Sell
+                                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="buySell" data-first="asc">Buy/Sell<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                                 <span class="tooltip-text" id="inSeasonBuySellTip">Buy: ranked outside the top 48 WRs so far, projected inside them for the rest of the season. Sell: inside the top 48 now, projected to drop outside.</span>
                             </div>
                         </th>
                         <!-- On phones the Label column moves here, after the stats (improvements T3) -->
                         <th class="tscore-phone-only">
                             <div class="table-header-tooltip align-right">
-                                Label
+                                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                                 <span class="tooltip-text">His tier, as on the preseason tabs, by projected points: each label has a ROS PPG cutoff (see How it's projected).</span>
                             </div>
                         </th>
@@ -570,85 +576,87 @@
                 </div>
             </details>
 
+            <div class="tscore-columns-row"><button type="button" class="btn-bare tscore-info-link" data-action="openColumns" aria-haspopup="dialog"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>What the columns mean</button></div>
             <div class="data-table-wrapper">
-                <table class="data-table">
+                <table class="data-table tscore-player-table">
                     <thead>
                         <tr>
-                            <th>Rank</th>
-                            <th>Player</th>
-                            <th>Label</th>
-                            <th>T-Score</th>
+                            <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rank" data-first="asc">Rank<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+                            <th><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="name" data-first="asc">Player<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+                            <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+                            <th aria-sort="descending"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="score"><span class="tscore-nowrap">T-Score</span><svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
                             <th>
                                 <div class="table-header-tooltip">
-                                    Yds/G
+                                    <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="yards">Yds/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                                     <span class="tooltip-text">Receiving Yards Per Game</span>
                                 </div>
                             </th>
                             <th>
                                 <div class="table-header-tooltip">
-                                    1st D/G
+                                    <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="firstDowns">1st <span class="tscore-nowrap">D/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                                     <span class="tooltip-text">First Downs Per Game</span>
                                 </div>
                             </th>
                             <th>
                                 <div class="table-header-tooltip align-right">
-                                    RZ Tgts
+                                    <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="redZone">RZ <span class="tscore-nowrap">Tgts<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                                     <span class="tooltip-text">Red Zone Targets</span>
                                 </div>
                             </th>
+                            <th class="tscore-phone-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
                         </tr>
                     </thead>
                     <tbody id="top50WrBody">
-                        <tr><td>1</td><td><strong>Puka Nacua</strong></td><td><span class="label-elite">Elite</span></td><td>96.44</td><td>107.2</td><td>5.00</td><td>16</td></tr>
-                        <tr><td>2</td><td><strong>Jaxon Smith-Njigba</strong></td><td><span class="label-elite">Elite</span></td><td>94.51</td><td>105.5</td><td>4.65</td><td>17</td></tr>
-                        <tr><td>3</td><td><strong>Ja'Marr Chase</strong></td><td><span class="label-elite">Elite</span></td><td>87.21</td><td>88.3</td><td>4.56</td><td>21</td></tr>
-                        <tr><td>4</td><td><strong>Amon-Ra St. Brown</strong></td><td><span class="label-elite">Elite</span></td><td>86.42</td><td>82.4</td><td>4.12</td><td>34</td></tr>
-                        <tr><td>5</td><td><strong>George Pickens</strong></td><td><span class="label-elite">Elite</span></td><td>84.14</td><td>84.1</td><td>4.29</td><td>21</td></tr>
-                        <tr><td>6</td><td><strong>Drake London</strong></td><td><span class="label-elite">Elite</span></td><td>76.42</td><td>76.6</td><td>3.83</td><td>13</td></tr>
-                        <tr><td>7</td><td><strong>CeeDee Lamb</strong></td><td><span class="label-high">High-End Starter</span></td><td>74.66</td><td>76.9</td><td>3.07</td><td>17</td></tr>
-                        <tr><td>8</td><td><strong>Rashee Rice</strong></td><td><span class="label-high">High-End Starter</span></td><td>74.09</td><td>71.4</td><td>3.50</td><td>18</td></tr>
-                        <tr><td>9</td><td><strong>Nico Collins</strong></td><td><span class="label-high">High-End Starter</span></td><td>73.76</td><td>74.5</td><td>3.20</td><td>16</td></tr>
-                        <tr><td>10</td><td><strong>Chris Olave</strong></td><td><span class="label-high">High-End Starter</span></td><td>72.49</td><td>72.7</td><td>3.31</td><td>13</td></tr>
-                        <tr><td>11</td><td><strong>Davante Adams</strong></td><td><span class="label-high">High-End Starter</span></td><td>71.36</td><td>56.4</td><td>3.64</td><td>31</td></tr>
-                        <tr><td>12</td><td><strong>Zay Flowers</strong></td><td><span class="label-high">High-End Starter</span></td><td>68.93</td><td>71.2</td><td>2.82</td><td>10</td></tr>
-                        <tr><td>13</td><td><strong>A.J. Brown</strong></td><td><span class="label-strong">Strong Starter</span></td><td>68.49</td><td>66.9</td><td>3.07</td><td>12</td></tr>
-                        <tr><td>14</td><td><strong>Tetairoa McMillan</strong></td><td><span class="label-strong">Strong Starter</span></td><td>66.61</td><td>59.6</td><td>3.24</td><td>15</td></tr>
-                        <tr><td>15</td><td><strong>Courtland Sutton</strong></td><td><span class="label-strong">Strong Starter</span></td><td>66.56</td><td>59.8</td><td>3.06</td><td>17</td></tr>
-                        <tr><td>16</td><td><strong>Justin Jefferson</strong></td><td><span class="label-strong">Strong Starter</span></td><td>66.19</td><td>61.6</td><td>2.76</td><td>17</td></tr>
-                        <tr><td>17</td><td><strong>Alec Pierce</strong></td><td><span class="label-strong">Strong Starter</span></td><td>65.96</td><td>66.9</td><td>2.73</td><td>8</td></tr>
-                        <tr><td>18</td><td><strong>Jameson Williams</strong></td><td><span class="label-strong">Strong Starter</span></td><td>65.52</td><td>65.7</td><td>2.76</td><td>8</td></tr>
-                        <tr><td>19</td><td><strong>Michael Wilson</strong></td><td><span class="label-strong">Strong Starter</span></td><td>65.45</td><td>59.2</td><td>3.00</td><td>15</td></tr>
-                        <tr><td>20</td><td><strong>Stefon Diggs</strong></td><td><span class="label-strong">Strong Starter</span></td><td>64.77</td><td>59.6</td><td>3.00</td><td>12</td></tr>
-                        <tr><td>21</td><td><strong>Wan'Dale Robinson</strong></td><td><span class="label-strong">Strong Starter</span></td><td>64.01</td><td>63.4</td><td>2.44</td><td>11</td></tr>
-                        <tr><td>22</td><td><strong>Terry McLaurin</strong></td><td><span class="label-strong">Strong Starter</span></td><td>63.87</td><td>58.2</td><td>3.30</td><td>7</td></tr>
-                        <tr><td>23</td><td><strong>Jaylen Waddle</strong></td><td><span class="label-strong">Strong Starter</span></td><td>63.21</td><td>56.9</td><td>3.00</td><td>11</td></tr>
-                        <tr><td>24</td><td><strong>Rome Odunze</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>62.97</td><td>55.1</td><td>3.08</td><td>12</td></tr>
-                        <tr><td>25</td><td><strong>Christian Watson</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>62.93</td><td>61.1</td><td>2.80</td><td>6</td></tr>
-                        <tr><td>26</td><td><strong>Tee Higgins</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>62.75</td><td>56.4</td><td>2.73</td><td>14</td></tr>
-                        <tr><td>27</td><td><strong>Ricky Pearsall</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>62.47</td><td>58.7</td><td>3.11</td><td>4</td></tr>
-                        <tr><td>28</td><td><strong>DeVonta Smith</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>62.39</td><td>59.3</td><td>2.59</td><td>10</td></tr>
-                        <tr><td>29</td><td><strong>D.K. Metcalf</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>61.55</td><td>56.7</td><td>2.47</td><td>13</td></tr>
-                        <tr><td>30</td><td><strong>Jakobi Meyers</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>60.32</td><td>52.2</td><td>2.69</td><td>13</td></tr>
-                        <tr><td>31</td><td><strong>Parker Washington</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>58.83</td><td>52.9</td><td>2.31</td><td>12</td></tr>
-                        <tr><td>32</td><td><strong>Keenan Allen</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>58.61</td><td>45.7</td><td>2.88</td><td>15</td></tr>
-                        <tr><td>33</td><td><strong>Emeka Egbuka</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>58.37</td><td>55.2</td><td>2.00</td><td>11</td></tr>
-                        <tr><td>34</td><td><strong>Quentin Johnston</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>57.97</td><td>52.5</td><td>1.93</td><td>15</td></tr>
-                        <tr><td>35</td><td><strong>Romeo Doubs</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>57.71</td><td>45.3</td><td>2.56</td><td>17</td></tr>
-                        <tr><td>36</td><td><strong>Ladd McConkey</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>57.23</td><td>49.3</td><td>2.19</td><td>14</td></tr>
-                        <tr><td>37</td><td><strong>Mike Evans</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>56.72</td><td>46.0</td><td>2.88</td><td>8</td></tr>
-                        <tr><td>38</td><td><strong>Jauan Jennings</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>56.51</td><td>42.9</td><td>2.40</td><td>19</td></tr>
-                        <tr><td>39</td><td><strong>Brian Thomas</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>56.16</td><td>50.5</td><td>2.36</td><td>6</td></tr>
-                        <tr><td>40</td><td><strong>Marvin Harrison Jr.</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>55.08</td><td>50.7</td><td>2.50</td><td>0</td></tr>
-                        <tr><td>41</td><td><strong>Michael Pittman Jr.</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>53.96</td><td>46.1</td><td>2.76</td><td>0</td></tr>
-                        <tr><td>42</td><td><strong>Deebo Samuel</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>53.75</td><td>45.4</td><td>2.00</td><td>11</td></tr>
-                        <tr><td>43</td><td><strong>Troy Franklin</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>53.55</td><td>41.7</td><td>1.88</td><td>18</td></tr>
-                        <tr><td>44</td><td><strong>Khalil Shakir</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>53.09</td><td>44.9</td><td>1.75</td><td>13</td></tr>
-                        <tr><td>45</td><td><strong>Jordan Addison</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>52.92</td><td>43.6</td><td>1.86</td><td>13</td></tr>
-                        <tr><td>46</td><td><strong>Chris Godwin</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>51.38</td><td>40.0</td><td>2.33</td><td>7</td></tr>
-                        <tr><td>47</td><td><strong>Josh Downs</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>50.92</td><td>35.4</td><td>2.25</td><td>14</td></tr>
-                        <tr><td>48</td><td><strong>D.J. Moore</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>50.77</td><td>40.1</td><td>1.88</td><td>11</td></tr>
-                        <tr><td>49</td><td><strong>Tre Tucker</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>50.57</td><td>40.9</td><td>1.88</td><td>9</td></tr>
-                        <tr><td>50</td><td><strong>Luther Burden</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>50.02</td><td>43.5</td><td>1.80</td><td>4</td></tr>
+                        <tr><td class="tscore-wide-only">1</td><td><strong class="tscore-name-full">Puka Nacua</strong><strong class="tscore-name-short" aria-hidden="true">P. Nacua</strong><span class="tscore-name-sub">WR1</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>96.44</td><td>107.2</td><td>5.00</td><td>16</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">2</td><td><strong class="tscore-name-full">Jaxon Smith-Njigba</strong><strong class="tscore-name-short" aria-hidden="true">J. Smith-Njigba</strong><span class="tscore-name-sub">WR2</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>94.51</td><td>105.5</td><td>4.65</td><td>17</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">3</td><td><strong class="tscore-name-full">Ja'Marr Chase</strong><strong class="tscore-name-short" aria-hidden="true">J. Chase</strong><span class="tscore-name-sub">WR3</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>87.21</td><td>88.3</td><td>4.56</td><td>21</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">4</td><td><strong class="tscore-name-full">Amon-Ra St. Brown</strong><strong class="tscore-name-short" aria-hidden="true">A. St. Brown</strong><span class="tscore-name-sub">WR4</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>86.42</td><td>82.4</td><td>4.12</td><td>34</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">5</td><td><strong class="tscore-name-full">George Pickens</strong><strong class="tscore-name-short" aria-hidden="true">G. Pickens</strong><span class="tscore-name-sub">WR5</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>84.14</td><td>84.1</td><td>4.29</td><td>21</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">6</td><td><strong class="tscore-name-full">Drake London</strong><strong class="tscore-name-short" aria-hidden="true">D. London</strong><span class="tscore-name-sub">WR6</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>76.42</td><td>76.6</td><td>3.83</td><td>13</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">7</td><td><strong class="tscore-name-full">CeeDee Lamb</strong><strong class="tscore-name-short" aria-hidden="true">C. Lamb</strong><span class="tscore-name-sub">WR7</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>74.66</td><td>76.9</td><td>3.07</td><td>17</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">8</td><td><strong class="tscore-name-full">Rashee Rice</strong><strong class="tscore-name-short" aria-hidden="true">R. Rice</strong><span class="tscore-name-sub">WR8</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>74.09</td><td>71.4</td><td>3.50</td><td>18</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">9</td><td><strong class="tscore-name-full">Nico Collins</strong><strong class="tscore-name-short" aria-hidden="true">N. Collins</strong><span class="tscore-name-sub">WR9</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>73.76</td><td>74.5</td><td>3.20</td><td>16</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">10</td><td><strong class="tscore-name-full">Chris Olave</strong><strong class="tscore-name-short" aria-hidden="true">C. Olave</strong><span class="tscore-name-sub">WR10</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>72.49</td><td>72.7</td><td>3.31</td><td>13</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">11</td><td><strong class="tscore-name-full">Davante Adams</strong><strong class="tscore-name-short" aria-hidden="true">D. Adams</strong><span class="tscore-name-sub">WR11</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>71.36</td><td>56.4</td><td>3.64</td><td>31</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">12</td><td><strong class="tscore-name-full">Zay Flowers</strong><strong class="tscore-name-short" aria-hidden="true">Z. Flowers</strong><span class="tscore-name-sub">WR12</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>68.93</td><td>71.2</td><td>2.82</td><td>10</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">13</td><td><strong class="tscore-name-full">A.J. Brown</strong><strong class="tscore-name-short" aria-hidden="true">A.J. Brown</strong><span class="tscore-name-sub">WR13</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>68.49</td><td>66.9</td><td>3.07</td><td>12</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">14</td><td><strong class="tscore-name-full">Tetairoa McMillan</strong><strong class="tscore-name-short" aria-hidden="true">T. McMillan</strong><span class="tscore-name-sub">WR14</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>66.61</td><td>59.6</td><td>3.24</td><td>15</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">15</td><td><strong class="tscore-name-full">Courtland Sutton</strong><strong class="tscore-name-short" aria-hidden="true">C. Sutton</strong><span class="tscore-name-sub">WR15</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>66.56</td><td>59.8</td><td>3.06</td><td>17</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">16</td><td><strong class="tscore-name-full">Justin Jefferson</strong><strong class="tscore-name-short" aria-hidden="true">J. Jefferson</strong><span class="tscore-name-sub">WR16</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>66.19</td><td>61.6</td><td>2.76</td><td>17</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">17</td><td><strong class="tscore-name-full">Alec Pierce</strong><strong class="tscore-name-short" aria-hidden="true">A. Pierce</strong><span class="tscore-name-sub">WR17</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>65.96</td><td>66.9</td><td>2.73</td><td>8</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">18</td><td><strong class="tscore-name-full">Jameson Williams</strong><strong class="tscore-name-short" aria-hidden="true">J. Williams</strong><span class="tscore-name-sub">WR18</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>65.52</td><td>65.7</td><td>2.76</td><td>8</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">19</td><td><strong class="tscore-name-full">Michael Wilson</strong><strong class="tscore-name-short" aria-hidden="true">M. Wilson</strong><span class="tscore-name-sub">WR19</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>65.45</td><td>59.2</td><td>3.00</td><td>15</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">20</td><td><strong class="tscore-name-full">Stefon Diggs</strong><strong class="tscore-name-short" aria-hidden="true">S. Diggs</strong><span class="tscore-name-sub">WR20</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>64.77</td><td>59.6</td><td>3.00</td><td>12</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">21</td><td><strong class="tscore-name-full">Wan'Dale Robinson</strong><strong class="tscore-name-short" aria-hidden="true">W. Robinson</strong><span class="tscore-name-sub">WR21</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>64.01</td><td>63.4</td><td>2.44</td><td>11</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">22</td><td><strong class="tscore-name-full">Terry McLaurin</strong><strong class="tscore-name-short" aria-hidden="true">T. McLaurin</strong><span class="tscore-name-sub">WR22</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>63.87</td><td>58.2</td><td>3.30</td><td>7</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">23</td><td><strong class="tscore-name-full">Jaylen Waddle</strong><strong class="tscore-name-short" aria-hidden="true">J. Waddle</strong><span class="tscore-name-sub">WR23</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>63.21</td><td>56.9</td><td>3.00</td><td>11</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">24</td><td><strong class="tscore-name-full">Rome Odunze</strong><strong class="tscore-name-short" aria-hidden="true">R. Odunze</strong><span class="tscore-name-sub">WR24</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>62.97</td><td>55.1</td><td>3.08</td><td>12</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">25</td><td><strong class="tscore-name-full">Christian Watson</strong><strong class="tscore-name-short" aria-hidden="true">C. Watson</strong><span class="tscore-name-sub">WR25</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>62.93</td><td>61.1</td><td>2.80</td><td>6</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">26</td><td><strong class="tscore-name-full">Tee Higgins</strong><strong class="tscore-name-short" aria-hidden="true">T. Higgins</strong><span class="tscore-name-sub">WR26</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>62.75</td><td>56.4</td><td>2.73</td><td>14</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">27</td><td><strong class="tscore-name-full">Ricky Pearsall</strong><strong class="tscore-name-short" aria-hidden="true">R. Pearsall</strong><span class="tscore-name-sub">WR27</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>62.47</td><td>58.7</td><td>3.11</td><td>4</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">28</td><td><strong class="tscore-name-full">DeVonta Smith</strong><strong class="tscore-name-short" aria-hidden="true">D. Smith</strong><span class="tscore-name-sub">WR28</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>62.39</td><td>59.3</td><td>2.59</td><td>10</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">29</td><td><strong class="tscore-name-full">D.K. Metcalf</strong><strong class="tscore-name-short" aria-hidden="true">D.K. Metcalf</strong><span class="tscore-name-sub">WR29</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>61.55</td><td>56.7</td><td>2.47</td><td>13</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">30</td><td><strong class="tscore-name-full">Jakobi Meyers</strong><strong class="tscore-name-short" aria-hidden="true">J. Meyers</strong><span class="tscore-name-sub">WR30</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>60.32</td><td>52.2</td><td>2.69</td><td>13</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">31</td><td><strong class="tscore-name-full">Parker Washington</strong><strong class="tscore-name-short" aria-hidden="true">P. Washington</strong><span class="tscore-name-sub">WR31</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>58.83</td><td>52.9</td><td>2.31</td><td>12</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">32</td><td><strong class="tscore-name-full">Keenan Allen</strong><strong class="tscore-name-short" aria-hidden="true">K. Allen</strong><span class="tscore-name-sub">WR32</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>58.61</td><td>45.7</td><td>2.88</td><td>15</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">33</td><td><strong class="tscore-name-full">Emeka Egbuka</strong><strong class="tscore-name-short" aria-hidden="true">E. Egbuka</strong><span class="tscore-name-sub">WR33</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>58.37</td><td>55.2</td><td>2.00</td><td>11</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">34</td><td><strong class="tscore-name-full">Quentin Johnston</strong><strong class="tscore-name-short" aria-hidden="true">Q. Johnston</strong><span class="tscore-name-sub">WR34</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>57.97</td><td>52.5</td><td>1.93</td><td>15</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">35</td><td><strong class="tscore-name-full">Romeo Doubs</strong><strong class="tscore-name-short" aria-hidden="true">R. Doubs</strong><span class="tscore-name-sub">WR35</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>57.71</td><td>45.3</td><td>2.56</td><td>17</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">36</td><td><strong class="tscore-name-full">Ladd McConkey</strong><strong class="tscore-name-short" aria-hidden="true">L. McConkey</strong><span class="tscore-name-sub">WR36</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>57.23</td><td>49.3</td><td>2.19</td><td>14</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">37</td><td><strong class="tscore-name-full">Mike Evans</strong><strong class="tscore-name-short" aria-hidden="true">M. Evans</strong><span class="tscore-name-sub">WR37</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>56.72</td><td>46.0</td><td>2.88</td><td>8</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">38</td><td><strong class="tscore-name-full">Jauan Jennings</strong><strong class="tscore-name-short" aria-hidden="true">J. Jennings</strong><span class="tscore-name-sub">WR38</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>56.51</td><td>42.9</td><td>2.40</td><td>19</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">39</td><td><strong class="tscore-name-full">Brian Thomas</strong><strong class="tscore-name-short" aria-hidden="true">B. Thomas</strong><span class="tscore-name-sub">WR39</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>56.16</td><td>50.5</td><td>2.36</td><td>6</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">40</td><td><strong class="tscore-name-full">Marvin Harrison Jr.</strong><strong class="tscore-name-short" aria-hidden="true">M. Harrison Jr.</strong><span class="tscore-name-sub">WR40</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>55.08</td><td>50.7</td><td>2.50</td><td>0</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">41</td><td><strong class="tscore-name-full">Michael Pittman Jr.</strong><strong class="tscore-name-short" aria-hidden="true">M. Pittman Jr.</strong><span class="tscore-name-sub">WR41</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>53.96</td><td>46.1</td><td>2.76</td><td>0</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">42</td><td><strong class="tscore-name-full">Deebo Samuel</strong><strong class="tscore-name-short" aria-hidden="true">D. Samuel</strong><span class="tscore-name-sub">WR42</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>53.75</td><td>45.4</td><td>2.00</td><td>11</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">43</td><td><strong class="tscore-name-full">Troy Franklin</strong><strong class="tscore-name-short" aria-hidden="true">T. Franklin</strong><span class="tscore-name-sub">WR43</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>53.55</td><td>41.7</td><td>1.88</td><td>18</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">44</td><td><strong class="tscore-name-full">Khalil Shakir</strong><strong class="tscore-name-short" aria-hidden="true">K. Shakir</strong><span class="tscore-name-sub">WR44</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>53.09</td><td>44.9</td><td>1.75</td><td>13</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">45</td><td><strong class="tscore-name-full">Jordan Addison</strong><strong class="tscore-name-short" aria-hidden="true">J. Addison</strong><span class="tscore-name-sub">WR45</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>52.92</td><td>43.6</td><td>1.86</td><td>13</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">46</td><td><strong class="tscore-name-full">Chris Godwin</strong><strong class="tscore-name-short" aria-hidden="true">C. Godwin</strong><span class="tscore-name-sub">WR46</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>51.38</td><td>40.0</td><td>2.33</td><td>7</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">47</td><td><strong class="tscore-name-full">Josh Downs</strong><strong class="tscore-name-short" aria-hidden="true">J. Downs</strong><span class="tscore-name-sub">WR47</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>50.92</td><td>35.4</td><td>2.25</td><td>14</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">48</td><td><strong class="tscore-name-full">D.J. Moore</strong><strong class="tscore-name-short" aria-hidden="true">D.J. Moore</strong><span class="tscore-name-sub">WR48</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>50.77</td><td>40.1</td><td>1.88</td><td>11</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">49</td><td><strong class="tscore-name-full">Tre Tucker</strong><strong class="tscore-name-short" aria-hidden="true">T. Tucker</strong><span class="tscore-name-sub">WR49</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>50.57</td><td>40.9</td><td>1.88</td><td>9</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">50</td><td><strong class="tscore-name-full">Luther Burden</strong><strong class="tscore-name-short" aria-hidden="true">L. Burden</strong><span class="tscore-name-sub">WR50</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>50.02</td><td>43.5</td><td>1.80</td><td>4</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -678,79 +686,81 @@
                 </div>
             </details>
 
+            <div class="tscore-columns-row"><button type="button" class="btn-bare tscore-info-link" data-action="openColumns" aria-haspopup="dialog"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>What the columns mean</button></div>
             <div class="data-table-wrapper">
-                <table class="data-table">
+                <table class="data-table tscore-player-table">
                     <thead>
                         <tr>
-                            <th>Rank</th>
-                            <th>Player</th>
-                            <th>Label</th>
-                            <th>T-Score</th>
+                            <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rank" data-first="asc">Rank<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+                            <th><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="name" data-first="asc">Player<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+                            <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+                            <th aria-sort="descending"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="score"><span class="tscore-nowrap">T-Score</span><svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
                             <th>
                                 <div class="table-header-tooltip">
-                                    Scrimmage Yds/G
+                                    <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="yards">Scrimmage <span class="tscore-nowrap">Yds/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                                     <span class="tooltip-text">Scrimmage Yards Per Game</span>
                                 </div>
                             </th>
                             <th>
                                 <div class="table-header-tooltip align-right">
-                                    HVT/G
+                                    <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="touches">HVT/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                                     <span class="tooltip-text">High-Value Touches Per Game (Calculated by combining Targets and Red Zone Carries Per Game)</span>
                                 </div>
                             </th>
+                            <th class="tscore-phone-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
                         </tr>
                     </thead>
                     <tbody id="top50RbBody">
-                        <tr><td>1</td><td><strong>Christian McCaffrey</strong></td><td><span class="label-elite">Elite</span></td><td>90.94</td><td>125.1</td><td>11.77</td></tr>
-                        <tr><td>2</td><td><strong>Bijan Robinson</strong></td><td><span class="label-elite">Elite</span></td><td>87.38</td><td>135.1</td><td>7.94</td></tr>
-                        <tr><td>3</td><td><strong>Jonathan Taylor</strong></td><td><span class="label-elite">Elite</span></td><td>77.60</td><td>115.4</td><td>7.36</td></tr>
-                        <tr><td>4</td><td><strong>De'Von Achane</strong></td><td><span class="label-high">High-End Starter</span></td><td>76.88</td><td>114.9</td><td>7.12</td></tr>
-                        <tr><td>5</td><td><strong>Jahmyr Gibbs</strong></td><td><span class="label-high">High-End Starter</span></td><td>76.84</td><td>108.1</td><td>8.53</td></tr>
-                        <tr><td>6</td><td><strong>James Cook</strong></td><td><span class="label-high">High-End Starter</span></td><td>72.43</td><td>112.5</td><td>5.47</td></tr>
-                        <tr><td>7</td><td><strong>Derrick Henry</strong></td><td><span class="label-strong">Strong Starter</span></td><td>66.92</td><td>102.62</td><td>4.89</td></tr>
-                        <tr><td>8</td><td><strong>Chase Brown</strong></td><td><span class="label-strong">Strong Starter</span></td><td>64.24</td><td>85.6</td><td>7.18</td></tr>
-                        <tr><td>9</td><td><strong>Kyren Williams</strong></td><td><span class="label-strong">Strong Starter</span></td><td>63.64</td><td>90.1</td><td>5.94</td></tr>
-                        <tr><td>10</td><td><strong>Saquon Barkley</strong></td><td><span class="label-strong">Strong Starter</span></td><td>62.13</td><td>88.4</td><td>5.57</td></tr>
-                        <tr><td>11</td><td><strong>Javonte Williams</strong></td><td><span class="label-strong">Strong Starter</span></td><td>61.74</td><td>83.66</td><td>6.38</td></tr>
-                        <tr><td>12</td><td><strong>D'Andre Swift</strong></td><td><span class="label-strong">Strong Starter</span></td><td>61.20</td><td>86.6</td><td>5.50</td></tr>
-                        <tr><td>13</td><td><strong>Omarion Hampton</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>60.87</td><td>81.9</td><td>6.33</td></tr>
-                        <tr><td>14</td><td><strong>Travis Etienne</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>60.73</td><td>82.3</td><td>6.18</td></tr>
-                        <tr><td>15</td><td><strong>Bucky Irving</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>60.54</td><td>86.5</td><td>5.20</td></tr>
-                        <tr><td>16</td><td><strong>Cam Skattebo</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>59.96</td><td>77.2</td><td>6.88</td></tr>
-                        <tr><td>17</td><td><strong>Josh Jacobs</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>59.93</td><td>80.7</td><td>6.13</td></tr>
-                        <tr><td>18</td><td><strong>Breece Hall</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>59.57</td><td>88.5</td><td>4.31</td></tr>
-                        <tr><td>19</td><td><strong>Ashton Jeanty</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>58.63</td><td>77.8</td><td>6.11</td></tr>
-                        <tr><td>20</td><td><strong>Jaylen Warren</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>58.24</td><td>80.7</td><td>5.31</td></tr>
-                        <tr><td>21</td><td><strong>Rico Dowdle</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>57.02</td><td>80.8</td><td>4.70</td></tr>
-                        <tr><td>22</td><td><strong>J.K. Dobbins</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>54.17</td><td>80.9</td><td>3.30</td></tr>
-                        <tr><td>23</td><td><strong>Kenneth Walker</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>53.79</td><td>77.0</td><td>3.94</td></tr>
-                        <tr><td>24</td><td><strong>Quinshon Judkins</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>53.04</td><td>71.3</td><td>4.78</td></tr>
-                        <tr><td>25</td><td><strong>Tony Pollard</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>52.25</td><td>75.7</td><td>3.47</td></tr>
-                        <tr><td>26</td><td><strong>Tyrone Tracy</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>51.45</td><td>68.5</td><td>4.60</td></tr>
-                        <tr><td>27</td><td><strong>Kenneth Gainwell</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>51.22</td><td>60.2</td><td>6.24</td></tr>
-                        <tr><td>28</td><td><strong>Rhamondre Stevenson</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>50.90</td><td>67.7</td><td>4.50</td></tr>
-                        <tr><td>29</td><td><strong>TreVeyon Henderson</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>50.35</td><td>66.6</td><td>4.47</td></tr>
-                        <tr><td>30</td><td><strong>Aaron Jones</strong></td><td><span class="label-depth">Depth Player</span></td><td>48.73</td><td>62.3</td><td>4.59</td></tr>
-                        <tr><td>31</td><td><strong>Alvin Kamara</strong></td><td><span class="label-depth">Depth Player</span></td><td>47.88</td><td>59.7</td><td>4.73</td></tr>
-                        <tr><td>32</td><td><strong>Kimani Vidal</strong></td><td><span class="label-depth">Depth Player</span></td><td>45.70</td><td>60.0</td><td>3.61</td></tr>
-                        <tr><td>33</td><td><strong>Woody Marks</strong></td><td><span class="label-depth">Depth Player</span></td><td>45.67</td><td>56.9</td><td>4.25</td></tr>
-                        <tr><td>34</td><td><strong>Zach Charbonnet</strong></td><td><span class="label-depth">Depth Player</span></td><td>45.43</td><td>54.6</td><td>4.62</td></tr>
-                        <tr><td>35</td><td><strong>RJ Harvey</strong></td><td><span class="label-depth">Depth Player</span></td><td>45.27</td><td>52.7</td><td>4.94</td></tr>
-                        <tr><td>36</td><td><strong>Kyle Monangai</strong></td><td><span class="label-depth">Depth Player</span></td><td>44.03</td><td>55.75</td><td>3.70</td></tr>
-                        <tr><td>37</td><td><strong>David Montgomery</strong></td><td><span class="label-depth">Depth Player</span></td><td>42.91</td><td>53.4</td><td>3.65</td></tr>
-                        <tr><td>38</td><td><strong>Chuba Hubbard</strong></td><td><span class="label-depth">Depth Player</span></td><td>41.15</td><td>49.0</td><td>3.73</td></tr>
-                        <tr><td>39</td><td><strong>Michael Carter</strong></td><td><span class="label-depth">Depth Player</span></td><td>40.61</td><td>46.1</td><td>4.08</td></tr>
-                        <tr><td>40</td><td><strong>Tyjae Spears</strong></td><td><span class="label-depth">Depth Player</span></td><td>39.99</td><td>42.1</td><td>4.62</td></tr>
-                        <tr><td>41</td><td><strong>Jacory Croskey-Merritt</strong></td><td><span class="label-depth">Depth Player</span></td><td>39.82</td><td>51.4</td><td>2.58</td></tr>
-                        <tr><td>42</td><td><strong>Rachaad White</strong></td><td><span class="label-depth">Depth Player</span></td><td>39.73</td><td>46.4</td><td>3.59</td></tr>
-                        <tr><td>43</td><td><strong>Jordan Mason</strong></td><td><span class="label-depth">Depth Player</span></td><td>39.55</td><td>50.59</td><td>2.62</td></tr>
-                        <tr><td>44</td><td><strong>Kareem Hunt</strong></td><td><span class="label-depth">Depth Player</span></td><td>39.07</td><td>44.31</td><td>3.71</td></tr>
-                        <tr><td>45</td><td><strong>Isiah Pacheco</strong></td><td><span class="label-depth">Depth Player</span></td><td>37.93</td><td>43.27</td><td>3.38</td></tr>
-                        <tr><td>46</td><td><strong>Blake Corum</strong></td><td><span class="label-depth">Depth Player</span></td><td>37.00</td><td>46.02</td><td>2.35</td></tr>
-                        <tr><td>47</td><td><strong>Chris Rodriguez</strong></td><td><span class="label-depth">Depth Player</span></td><td>35.76</td><td>40.81</td><td>2.85</td></tr>
-                        <tr><td>48</td><td><strong>Bam Knight</strong></td><td><span class="label-depth">Depth Player</span></td><td>35.73</td><td>35.7</td><td>3.91</td></tr>
-                        <tr><td>49</td><td><strong>Tyler Allgeier</strong></td><td><span class="label-depth">Depth Player</span></td><td>33.42</td><td>35.85</td><td>2.76</td></tr>
-                        <tr><td>50</td><td><strong>Emanuel Wilson</strong></td><td><span class="label-depth">Depth Player</span></td><td>32.33</td><td>35.02</td><td>2.41</td></tr>
+                        <tr><td class="tscore-wide-only">1</td><td><strong class="tscore-name-full">Christian McCaffrey</strong><strong class="tscore-name-short" aria-hidden="true">C. McCaffrey</strong><span class="tscore-name-sub">RB1</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>90.94</td><td>125.1</td><td>11.77</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">2</td><td><strong class="tscore-name-full">Bijan Robinson</strong><strong class="tscore-name-short" aria-hidden="true">B. Robinson</strong><span class="tscore-name-sub">RB2</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>87.38</td><td>135.1</td><td>7.94</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">3</td><td><strong class="tscore-name-full">Jonathan Taylor</strong><strong class="tscore-name-short" aria-hidden="true">J. Taylor</strong><span class="tscore-name-sub">RB3</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>77.60</td><td>115.4</td><td>7.36</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">4</td><td><strong class="tscore-name-full">De'Von Achane</strong><strong class="tscore-name-short" aria-hidden="true">D. Achane</strong><span class="tscore-name-sub">RB4</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>76.88</td><td>114.9</td><td>7.12</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">5</td><td><strong class="tscore-name-full">Jahmyr Gibbs</strong><strong class="tscore-name-short" aria-hidden="true">J. Gibbs</strong><span class="tscore-name-sub">RB5</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>76.84</td><td>108.1</td><td>8.53</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">6</td><td><strong class="tscore-name-full">James Cook</strong><strong class="tscore-name-short" aria-hidden="true">J. Cook</strong><span class="tscore-name-sub">RB6</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>72.43</td><td>112.5</td><td>5.47</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">7</td><td><strong class="tscore-name-full">Derrick Henry</strong><strong class="tscore-name-short" aria-hidden="true">D. Henry</strong><span class="tscore-name-sub">RB7</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>66.92</td><td>102.62</td><td>4.89</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">8</td><td><strong class="tscore-name-full">Chase Brown</strong><strong class="tscore-name-short" aria-hidden="true">C. Brown</strong><span class="tscore-name-sub">RB8</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>64.24</td><td>85.6</td><td>7.18</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">9</td><td><strong class="tscore-name-full">Kyren Williams</strong><strong class="tscore-name-short" aria-hidden="true">K. Williams</strong><span class="tscore-name-sub">RB9</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>63.64</td><td>90.1</td><td>5.94</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">10</td><td><strong class="tscore-name-full">Saquon Barkley</strong><strong class="tscore-name-short" aria-hidden="true">S. Barkley</strong><span class="tscore-name-sub">RB10</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>62.13</td><td>88.4</td><td>5.57</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">11</td><td><strong class="tscore-name-full">Javonte Williams</strong><strong class="tscore-name-short" aria-hidden="true">J. Williams</strong><span class="tscore-name-sub">RB11</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>61.74</td><td>83.66</td><td>6.38</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">12</td><td><strong class="tscore-name-full">D'Andre Swift</strong><strong class="tscore-name-short" aria-hidden="true">D. Swift</strong><span class="tscore-name-sub">RB12</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>61.20</td><td>86.6</td><td>5.50</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">13</td><td><strong class="tscore-name-full">Omarion Hampton</strong><strong class="tscore-name-short" aria-hidden="true">O. Hampton</strong><span class="tscore-name-sub">RB13</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>60.87</td><td>81.9</td><td>6.33</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">14</td><td><strong class="tscore-name-full">Travis Etienne</strong><strong class="tscore-name-short" aria-hidden="true">T. Etienne</strong><span class="tscore-name-sub">RB14</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>60.73</td><td>82.3</td><td>6.18</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">15</td><td><strong class="tscore-name-full">Bucky Irving</strong><strong class="tscore-name-short" aria-hidden="true">B. Irving</strong><span class="tscore-name-sub">RB15</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>60.54</td><td>86.5</td><td>5.20</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">16</td><td><strong class="tscore-name-full">Cam Skattebo</strong><strong class="tscore-name-short" aria-hidden="true">C. Skattebo</strong><span class="tscore-name-sub">RB16</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>59.96</td><td>77.2</td><td>6.88</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">17</td><td><strong class="tscore-name-full">Josh Jacobs</strong><strong class="tscore-name-short" aria-hidden="true">J. Jacobs</strong><span class="tscore-name-sub">RB17</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>59.93</td><td>80.7</td><td>6.13</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">18</td><td><strong class="tscore-name-full">Breece Hall</strong><strong class="tscore-name-short" aria-hidden="true">B. Hall</strong><span class="tscore-name-sub">RB18</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>59.57</td><td>88.5</td><td>4.31</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">19</td><td><strong class="tscore-name-full">Ashton Jeanty</strong><strong class="tscore-name-short" aria-hidden="true">A. Jeanty</strong><span class="tscore-name-sub">RB19</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>58.63</td><td>77.8</td><td>6.11</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">20</td><td><strong class="tscore-name-full">Jaylen Warren</strong><strong class="tscore-name-short" aria-hidden="true">J. Warren</strong><span class="tscore-name-sub">RB20</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>58.24</td><td>80.7</td><td>5.31</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">21</td><td><strong class="tscore-name-full">Rico Dowdle</strong><strong class="tscore-name-short" aria-hidden="true">R. Dowdle</strong><span class="tscore-name-sub">RB21</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>57.02</td><td>80.8</td><td>4.70</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">22</td><td><strong class="tscore-name-full">J.K. Dobbins</strong><strong class="tscore-name-short" aria-hidden="true">J.K. Dobbins</strong><span class="tscore-name-sub">RB22</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>54.17</td><td>80.9</td><td>3.30</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">23</td><td><strong class="tscore-name-full">Kenneth Walker</strong><strong class="tscore-name-short" aria-hidden="true">K. Walker</strong><span class="tscore-name-sub">RB23</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>53.79</td><td>77.0</td><td>3.94</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">24</td><td><strong class="tscore-name-full">Quinshon Judkins</strong><strong class="tscore-name-short" aria-hidden="true">Q. Judkins</strong><span class="tscore-name-sub">RB24</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>53.04</td><td>71.3</td><td>4.78</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">25</td><td><strong class="tscore-name-full">Tony Pollard</strong><strong class="tscore-name-short" aria-hidden="true">T. Pollard</strong><span class="tscore-name-sub">RB25</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>52.25</td><td>75.7</td><td>3.47</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">26</td><td><strong class="tscore-name-full">Tyrone Tracy</strong><strong class="tscore-name-short" aria-hidden="true">T. Tracy</strong><span class="tscore-name-sub">RB26</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>51.45</td><td>68.5</td><td>4.60</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">27</td><td><strong class="tscore-name-full">Kenneth Gainwell</strong><strong class="tscore-name-short" aria-hidden="true">K. Gainwell</strong><span class="tscore-name-sub">RB27</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>51.22</td><td>60.2</td><td>6.24</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">28</td><td><strong class="tscore-name-full">Rhamondre Stevenson</strong><strong class="tscore-name-short" aria-hidden="true">R. Stevenson</strong><span class="tscore-name-sub">RB28</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>50.90</td><td>67.7</td><td>4.50</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">29</td><td><strong class="tscore-name-full">TreVeyon Henderson</strong><strong class="tscore-name-short" aria-hidden="true">T. Henderson</strong><span class="tscore-name-sub">RB29</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>50.35</td><td>66.6</td><td>4.47</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">30</td><td><strong class="tscore-name-full">Aaron Jones</strong><strong class="tscore-name-short" aria-hidden="true">A. Jones</strong><span class="tscore-name-sub">RB30</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>48.73</td><td>62.3</td><td>4.59</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">31</td><td><strong class="tscore-name-full">Alvin Kamara</strong><strong class="tscore-name-short" aria-hidden="true">A. Kamara</strong><span class="tscore-name-sub">RB31</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>47.88</td><td>59.7</td><td>4.73</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">32</td><td><strong class="tscore-name-full">Kimani Vidal</strong><strong class="tscore-name-short" aria-hidden="true">K. Vidal</strong><span class="tscore-name-sub">RB32</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>45.70</td><td>60.0</td><td>3.61</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">33</td><td><strong class="tscore-name-full">Woody Marks</strong><strong class="tscore-name-short" aria-hidden="true">W. Marks</strong><span class="tscore-name-sub">RB33</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>45.67</td><td>56.9</td><td>4.25</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">34</td><td><strong class="tscore-name-full">Zach Charbonnet</strong><strong class="tscore-name-short" aria-hidden="true">Z. Charbonnet</strong><span class="tscore-name-sub">RB34</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>45.43</td><td>54.6</td><td>4.62</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">35</td><td><strong class="tscore-name-full">RJ Harvey</strong><strong class="tscore-name-short" aria-hidden="true">R. Harvey</strong><span class="tscore-name-sub">RB35</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>45.27</td><td>52.7</td><td>4.94</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">36</td><td><strong class="tscore-name-full">Kyle Monangai</strong><strong class="tscore-name-short" aria-hidden="true">K. Monangai</strong><span class="tscore-name-sub">RB36</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>44.03</td><td>55.75</td><td>3.70</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">37</td><td><strong class="tscore-name-full">David Montgomery</strong><strong class="tscore-name-short" aria-hidden="true">D. Montgomery</strong><span class="tscore-name-sub">RB37</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>42.91</td><td>53.4</td><td>3.65</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">38</td><td><strong class="tscore-name-full">Chuba Hubbard</strong><strong class="tscore-name-short" aria-hidden="true">C. Hubbard</strong><span class="tscore-name-sub">RB38</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>41.15</td><td>49.0</td><td>3.73</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">39</td><td><strong class="tscore-name-full">Michael Carter</strong><strong class="tscore-name-short" aria-hidden="true">M. Carter</strong><span class="tscore-name-sub">RB39</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>40.61</td><td>46.1</td><td>4.08</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">40</td><td><strong class="tscore-name-full">Tyjae Spears</strong><strong class="tscore-name-short" aria-hidden="true">T. Spears</strong><span class="tscore-name-sub">RB40</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>39.99</td><td>42.1</td><td>4.62</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">41</td><td><strong class="tscore-name-full">Jacory Croskey-Merritt</strong><strong class="tscore-name-short" aria-hidden="true">J. Croskey-Merritt</strong><span class="tscore-name-sub">RB41</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>39.82</td><td>51.4</td><td>2.58</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">42</td><td><strong class="tscore-name-full">Rachaad White</strong><strong class="tscore-name-short" aria-hidden="true">R. White</strong><span class="tscore-name-sub">RB42</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>39.73</td><td>46.4</td><td>3.59</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">43</td><td><strong class="tscore-name-full">Jordan Mason</strong><strong class="tscore-name-short" aria-hidden="true">J. Mason</strong><span class="tscore-name-sub">RB43</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>39.55</td><td>50.59</td><td>2.62</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">44</td><td><strong class="tscore-name-full">Kareem Hunt</strong><strong class="tscore-name-short" aria-hidden="true">K. Hunt</strong><span class="tscore-name-sub">RB44</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>39.07</td><td>44.31</td><td>3.71</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">45</td><td><strong class="tscore-name-full">Isiah Pacheco</strong><strong class="tscore-name-short" aria-hidden="true">I. Pacheco</strong><span class="tscore-name-sub">RB45</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>37.93</td><td>43.27</td><td>3.38</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">46</td><td><strong class="tscore-name-full">Blake Corum</strong><strong class="tscore-name-short" aria-hidden="true">B. Corum</strong><span class="tscore-name-sub">RB46</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>37.00</td><td>46.02</td><td>2.35</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">47</td><td><strong class="tscore-name-full">Chris Rodriguez</strong><strong class="tscore-name-short" aria-hidden="true">C. Rodriguez</strong><span class="tscore-name-sub">RB47</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>35.76</td><td>40.81</td><td>2.85</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">48</td><td><strong class="tscore-name-full">Bam Knight</strong><strong class="tscore-name-short" aria-hidden="true">B. Knight</strong><span class="tscore-name-sub">RB48</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>35.73</td><td>35.7</td><td>3.91</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">49</td><td><strong class="tscore-name-full">Tyler Allgeier</strong><strong class="tscore-name-short" aria-hidden="true">T. Allgeier</strong><span class="tscore-name-sub">RB49</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>33.42</td><td>35.85</td><td>2.76</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">50</td><td><strong class="tscore-name-full">Emanuel Wilson</strong><strong class="tscore-name-short" aria-hidden="true">E. Wilson</strong><span class="tscore-name-sub">RB50</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>32.33</td><td>35.02</td><td>2.41</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -771,58 +781,60 @@
 
         <!-- WR CONTENT -->
         <div class="wr-content" style="display: block;">
+            <div class="tscore-columns-row"><button type="button" class="btn-bare tscore-info-link" data-action="openColumns" aria-haspopup="dialog"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>What the columns mean</button></div>
             <div class="data-table-wrapper">
-                <table class="data-table">
+                <table class="data-table tscore-player-table">
                     <thead>
     <tr>
-        <th>Rank</th>
-        <th>Player</th>
-        <th>Label</th>
-        <th>T-Score</th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rank" data-first="asc">Rank<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="name" data-first="asc">Player<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th aria-sort="descending"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="score"><span class="tscore-nowrap">T-Score</span><svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
         <th>
             <div class="table-header-tooltip">
-                Exp T-Score
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="exp">Exp <span class="tscore-nowrap">T-Score<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Expected T-Score based on market ADP trendline</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                T-Score Diff
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="diff"><span class="tscore-nowrap">T-Score</span> <span class="tscore-nowrap">Diff<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Difference between actual T-Score and Expected T-Score</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                ADP
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="adp" data-first="asc">ADP<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">Average Draft Position</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                Yds/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="yards">Yds/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">Receiving Yards Per Game</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                1st D/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="firstDowns">1st <span class="tscore-nowrap">D/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">First Downs Per Game</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip align-right">
-                RZ Tgts
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="redZone">RZ <span class="tscore-nowrap">Tgts<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Red Zone Targets</span>
             </div>
         </th>
+        <th class="tscore-phone-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
     </tr>
 </thead>
                     <tbody id="valuesWrBody">
-                        <tr><td>5</td><td><strong>George Pickens</strong></td><td><span class="label-elite">Elite</span></td><td>84.14</td><td>69.39</td><td><span class="val-badge val-fire">+14.74</span></td><td>27.0</td><td>84.1</td><td>4.29</td><td>21</td></tr>
-                        <tr><td>11</td><td><strong>Davante Adams</strong></td><td><span class="label-high">High-End Starter</span></td><td>71.36</td><td>62.59</td><td><span class="val-badge val-fire">+8.78</span></td><td>51.6</td><td>56.4</td><td>3.64</td><td>31</td></tr>
-                        <tr><td>15</td><td><strong>Courtland Sutton</strong></td><td><span class="label-strong">Strong Starter</span></td><td>66.56</td><td>57.23</td><td><span class="val-badge val-fire">+9.33</span></td><td>86.0</td><td>59.8</td><td>3.06</td><td>17</td></tr>
-                        <tr><td>17</td><td><strong>Alec Pierce</strong></td><td><span class="label-strong">Strong Starter</span></td><td>65.96</td><td>57.24</td><td><span class="val-badge val-fire">+8.72</span></td><td>85.9</td><td>66.9</td><td>2.73</td><td>8</td></tr>
-                        <tr><td>19</td><td><strong>Michael Wilson</strong></td><td><span class="label-strong">Strong Starter</span></td><td>65.45</td><td>56.28</td><td><span class="val-badge val-fire">+9.17</span></td><td>94.1</td><td>59.2</td><td>3.00</td><td>15</td></tr>
+                        <tr><td class="tscore-wide-only">5</td><td><strong class="tscore-name-full">George Pickens</strong><strong class="tscore-name-short" aria-hidden="true">G. Pickens</strong><span class="tscore-name-sub">WR5</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>84.14</td><td>69.39</td><td><span class="val-badge val-fire">+14.74</span></td><td>27.0</td><td>84.1</td><td>4.29</td><td>21</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">11</td><td><strong class="tscore-name-full">Davante Adams</strong><strong class="tscore-name-short" aria-hidden="true">D. Adams</strong><span class="tscore-name-sub">WR11</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>71.36</td><td>62.59</td><td><span class="val-badge val-fire">+8.78</span></td><td>51.6</td><td>56.4</td><td>3.64</td><td>31</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">15</td><td><strong class="tscore-name-full">Courtland Sutton</strong><strong class="tscore-name-short" aria-hidden="true">C. Sutton</strong><span class="tscore-name-sub">WR15</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>66.56</td><td>57.23</td><td><span class="val-badge val-fire">+9.33</span></td><td>86.0</td><td>59.8</td><td>3.06</td><td>17</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">17</td><td><strong class="tscore-name-full">Alec Pierce</strong><strong class="tscore-name-short" aria-hidden="true">A. Pierce</strong><span class="tscore-name-sub">WR17</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>65.96</td><td>57.24</td><td><span class="val-badge val-fire">+8.72</span></td><td>85.9</td><td>66.9</td><td>2.73</td><td>8</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">19</td><td><strong class="tscore-name-full">Michael Wilson</strong><strong class="tscore-name-short" aria-hidden="true">M. Wilson</strong><span class="tscore-name-sub">WR19</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>65.45</td><td>56.28</td><td><span class="val-badge val-fire">+9.17</span></td><td>94.1</td><td>59.2</td><td>3.00</td><td>15</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -830,52 +842,54 @@
 
         <!-- RB CONTENT -->
         <div class="rb-content" style="display: none;">
+            <div class="tscore-columns-row"><button type="button" class="btn-bare tscore-info-link" data-action="openColumns" aria-haspopup="dialog"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>What the columns mean</button></div>
             <div class="data-table-wrapper">
-                <table class="data-table">
+                <table class="data-table tscore-player-table">
                     <thead>
     <tr>
-        <th>Rank</th>
-        <th>Player</th>
-        <th>Label</th>
-        <th>T-Score</th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rank" data-first="asc">Rank<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="name" data-first="asc">Player<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th aria-sort="descending"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="score"><span class="tscore-nowrap">T-Score</span><svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
         <th>
             <div class="table-header-tooltip">
-                Exp T-Score
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="exp">Exp <span class="tscore-nowrap">T-Score<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Expected T-Score based on market ADP trendline</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                T-Score Diff
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="diff"><span class="tscore-nowrap">T-Score</span> <span class="tscore-nowrap">Diff<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Difference between actual T-Score and Expected T-Score</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                ADP
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="adp" data-first="asc">ADP<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">Average Draft Position</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                Scrimmage Yds/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="yards">Scrimmage <span class="tscore-nowrap">Yds/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Scrimmage Yards Per Game</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip align-right">
-                HVT/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="touches">HVT/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">High-Value Touches Per Game (Calculated by combining Targets and Red Zone Carries Per Game)</span>
             </div>
         </th>
+        <th class="tscore-phone-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
     </tr>
 </thead>
                     <tbody id="valuesRbBody">
-                        <tr><td>1</td><td><strong>Christian McCaffrey</strong></td><td><span class="label-elite">Elite</span></td><td>90.94</td><td>73.60</td><td><span class="val-badge val-fire">+17.34</span></td><td>5.8</td><td>125.1</td><td>11.77</td></tr>
-                        <tr><td>4</td><td><strong>De'Von Achane</strong></td><td><span class="label-high">High-End Starter</span></td><td>76.88</td><td>65.98</td><td><span class="val-badge val-fire">+10.90</span></td><td>13.4</td><td>114.9</td><td>7.12</td></tr>
-                        <tr><td>12</td><td><strong>D'Andre Swift</strong></td><td><span class="label-strong">Strong Starter</span></td><td>61.20</td><td>53.08</td><td><span class="val-badge val-fire">+8.12</span></td><td>55.3</td><td>86.6</td><td>5.50</td></tr>
-                        <tr><td>20</td><td><strong>Jaylen Warren</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>58.24</td><td>48.88</td><td><span class="val-badge val-fire">+9.35</span></td><td>87.7</td><td>80.7</td><td>5.31</td></tr>
-                        <tr><td>21</td><td><strong>Rico Dowdle</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>57.02</td><td>48.04</td><td><span class="val-badge val-fire">+8.98</span></td><td>96.3</td><td>80.8</td><td>4.70</td></tr>
+                        <tr><td class="tscore-wide-only">1</td><td><strong class="tscore-name-full">Christian McCaffrey</strong><strong class="tscore-name-short" aria-hidden="true">C. McCaffrey</strong><span class="tscore-name-sub">RB1</span></td><td class="tscore-wide-only"><span class="label-elite">Elite</span></td><td>90.94</td><td>73.60</td><td><span class="val-badge val-fire">+17.34</span></td><td>5.8</td><td>125.1</td><td>11.77</td><td class="tscore-phone-only"><span class="label-elite">Elite</span></td></tr>
+                        <tr><td class="tscore-wide-only">4</td><td><strong class="tscore-name-full">De'Von Achane</strong><strong class="tscore-name-short" aria-hidden="true">D. Achane</strong><span class="tscore-name-sub">RB4</span></td><td class="tscore-wide-only"><span class="label-high">High-End Starter</span></td><td>76.88</td><td>65.98</td><td><span class="val-badge val-fire">+10.90</span></td><td>13.4</td><td>114.9</td><td>7.12</td><td class="tscore-phone-only"><span class="label-high">High-End Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">12</td><td><strong class="tscore-name-full">D'Andre Swift</strong><strong class="tscore-name-short" aria-hidden="true">D. Swift</strong><span class="tscore-name-sub">RB12</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>61.20</td><td>53.08</td><td><span class="val-badge val-fire">+8.12</span></td><td>55.3</td><td>86.6</td><td>5.50</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">20</td><td><strong class="tscore-name-full">Jaylen Warren</strong><strong class="tscore-name-short" aria-hidden="true">J. Warren</strong><span class="tscore-name-sub">RB20</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>58.24</td><td>48.88</td><td><span class="val-badge val-fire">+9.35</span></td><td>87.7</td><td>80.7</td><td>5.31</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">21</td><td><strong class="tscore-name-full">Rico Dowdle</strong><strong class="tscore-name-short" aria-hidden="true">R. Dowdle</strong><span class="tscore-name-sub">RB21</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>57.02</td><td>48.04</td><td><span class="val-badge val-fire">+8.98</span></td><td>96.3</td><td>80.8</td><td>4.70</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -896,58 +910,60 @@
 
         <!-- WR CONTENT -->
         <div class="wr-content" style="display: block;">
+            <div class="tscore-columns-row"><button type="button" class="btn-bare tscore-info-link" data-action="openColumns" aria-haspopup="dialog"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>What the columns mean</button></div>
             <div class="data-table-wrapper">
-                <table class="data-table">
+                <table class="data-table tscore-player-table">
                     <thead>
     <tr>
-        <th>Rank</th>
-        <th>Player</th>
-        <th>Label</th>
-        <th>T-Score</th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rank" data-first="asc">Rank<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="name" data-first="asc">Player<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th aria-sort="descending"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="score"><span class="tscore-nowrap">T-Score</span><svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
         <th>
             <div class="table-header-tooltip">
-                Exp T-Score
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="exp">Exp <span class="tscore-nowrap">T-Score<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Expected T-Score based on market ADP trendline</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                T-Score Diff
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="diff"><span class="tscore-nowrap">T-Score</span> <span class="tscore-nowrap">Diff<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Difference between actual T-Score and Expected T-Score</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                ADP
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="adp" data-first="asc">ADP<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">Average Draft Position</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                Yds/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="yards">Yds/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">Receiving Yards Per Game</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                1st D/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="firstDowns">1st <span class="tscore-nowrap">D/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">First Downs Per Game</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip align-right">
-                RZ Tgts
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="redZone">RZ <span class="tscore-nowrap">Tgts<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Red Zone Targets</span>
             </div>
         </th>
+        <th class="tscore-phone-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
     </tr>
 </thead>
                     <tbody id="sleepersWrBody">
-                        <tr><td>20</td><td><strong>Stefon Diggs</strong></td><td><span class="label-strong">Strong Starter</span></td><td>64.77</td><td>53.09</td><td><span class="val-badge val-fire">+11.68</span></td><td>127.5</td><td>59.6</td><td>3.00</td><td>12</td></tr>
-                        <tr><td>21</td><td><strong>Wan'Dale Robinson</strong></td><td><span class="label-strong">Strong Starter</span></td><td>64.01</td><td>54.05</td><td><span class="val-badge val-fire">+9.96</span></td><td>116.4</td><td>63.4</td><td>2.44</td><td>11</td></tr>
-                        <tr><td>27</td><td><strong>Ricky Pearsall</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>62.47</td><td>49.46</td><td><span class="val-badge val-fire">+13.01</span></td><td>180.3</td><td>58.7</td><td>3.11</td><td>4</td></tr>
-                        <tr><td>38</td><td><strong>Jauan Jennings</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>56.51</td><td>48.18</td><td><span class="val-badge val-fire">+8.33</span></td><td>203.7</td><td>42.9</td><td>2.40</td><td>19</td></tr>
-                        <tr><td>43</td><td><strong>Troy Franklin</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>53.55</td><td>38.73</td><td><span class="val-badge val-fire">+14.82</span></td><td>500.6</td><td>41.7</td><td>1.88</td><td>18</td></tr>
+                        <tr><td class="tscore-wide-only">20</td><td><strong class="tscore-name-full">Stefon Diggs</strong><strong class="tscore-name-short" aria-hidden="true">S. Diggs</strong><span class="tscore-name-sub">WR20</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>64.77</td><td>53.09</td><td><span class="val-badge val-fire">+11.68</span></td><td>127.5</td><td>59.6</td><td>3.00</td><td>12</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">21</td><td><strong class="tscore-name-full">Wan'Dale Robinson</strong><strong class="tscore-name-short" aria-hidden="true">W. Robinson</strong><span class="tscore-name-sub">WR21</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>64.01</td><td>54.05</td><td><span class="val-badge val-fire">+9.96</span></td><td>116.4</td><td>63.4</td><td>2.44</td><td>11</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">27</td><td><strong class="tscore-name-full">Ricky Pearsall</strong><strong class="tscore-name-short" aria-hidden="true">R. Pearsall</strong><span class="tscore-name-sub">WR27</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>62.47</td><td>49.46</td><td><span class="val-badge val-fire">+13.01</span></td><td>180.3</td><td>58.7</td><td>3.11</td><td>4</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">38</td><td><strong class="tscore-name-full">Jauan Jennings</strong><strong class="tscore-name-short" aria-hidden="true">J. Jennings</strong><span class="tscore-name-sub">WR38</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>56.51</td><td>48.18</td><td><span class="val-badge val-fire">+8.33</span></td><td>203.7</td><td>42.9</td><td>2.40</td><td>19</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">43</td><td><strong class="tscore-name-full">Troy Franklin</strong><strong class="tscore-name-short" aria-hidden="true">T. Franklin</strong><span class="tscore-name-sub">WR43</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>53.55</td><td>38.73</td><td><span class="val-badge val-fire">+14.82</span></td><td>500.6</td><td>41.7</td><td>1.88</td><td>18</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -955,48 +971,50 @@
 
         <!-- RB CONTENT -->
         <div class="rb-content" style="display: none;">
+            <div class="tscore-columns-row"><button type="button" class="btn-bare tscore-info-link" data-action="openColumns" aria-haspopup="dialog"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>What the columns mean</button></div>
             <div class="data-table-wrapper">
-                <table class="data-table">
+                <table class="data-table tscore-player-table">
                     <thead>
     <tr>
-        <th>Rank</th>
-        <th>Player</th>
-        <th>Label</th>
-        <th>T-Score</th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rank" data-first="asc">Rank<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="name" data-first="asc">Player<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th aria-sort="descending"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="score"><span class="tscore-nowrap">T-Score</span><svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
         <th>
             <div class="table-header-tooltip">
-                Exp T-Score
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="exp">Exp <span class="tscore-nowrap">T-Score<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Expected T-Score based on market ADP trendline</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                T-Score Diff
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="diff"><span class="tscore-nowrap">T-Score</span> <span class="tscore-nowrap">Diff<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Difference between actual T-Score and Expected T-Score</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                ADP
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="adp" data-first="asc">ADP<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">Average Draft Position</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                Scrimmage Yds/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="yards">Scrimmage <span class="tscore-nowrap">Yds/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Scrimmage Yards Per Game</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip align-right">
-                HVT/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="touches">HVT/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">High-Value Touches Per Game (Calculated by combining Targets and Red Zone Carries Per Game)</span>
             </div>
         </th>
+        <th class="tscore-phone-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
     </tr>
 </thead>
                     <tbody id="sleepersRbBody">
-                        <tr><td>48</td><td><strong>Bam Knight</strong></td><td><span class="label-depth">Depth Player</span></td><td>35.73</td><td>24.81</td><td><span class="val-badge val-fire">+10.92</span></td><td>1236.5</td><td>35.7</td><td>3.91</td></tr>
+                        <tr><td class="tscore-wide-only">48</td><td><strong class="tscore-name-full">Bam Knight</strong><strong class="tscore-name-short" aria-hidden="true">B. Knight</strong><span class="tscore-name-sub">RB48</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>35.73</td><td>24.81</td><td><span class="val-badge val-fire">+10.92</span></td><td>1236.5</td><td>35.7</td><td>3.91</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1017,59 +1035,61 @@
 
         <!-- WR CONTENT -->
         <div class="wr-content" style="display: block;">
+            <div class="tscore-columns-row"><button type="button" class="btn-bare tscore-info-link" data-action="openColumns" aria-haspopup="dialog"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>What the columns mean</button></div>
             <div class="data-table-wrapper">
-                <table class="data-table">
+                <table class="data-table tscore-player-table">
                     <thead>
     <tr>
-        <th>Rank</th>
-        <th>Player</th>
-        <th>Label</th>
-        <th>T-Score</th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rank" data-first="asc">Rank<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="name" data-first="asc">Player<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th aria-sort="descending"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="score"><span class="tscore-nowrap">T-Score</span><svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
         <th>
             <div class="table-header-tooltip">
-                Exp T-Score
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="exp">Exp <span class="tscore-nowrap">T-Score<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Expected T-Score based on market ADP trendline</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                T-Score Diff
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="diff"><span class="tscore-nowrap">T-Score</span> <span class="tscore-nowrap">Diff<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Difference between actual T-Score and Expected T-Score</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                ADP
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="adp" data-first="asc">ADP<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">Average Draft Position</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                Yds/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="yards">Yds/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">Receiving Yards Per Game</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                1st D/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="firstDowns">1st <span class="tscore-nowrap">D/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">First Downs Per Game</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip align-right">
-                RZ Tgts
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="redZone">RZ <span class="tscore-nowrap">Tgts<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Red Zone Targets</span>
             </div>
         </th>
+        <th class="tscore-phone-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
     </tr>
 </thead>
                     <tbody id="avoidsWrBody">
-                        <tr><td>16</td><td><strong>Justin Jefferson</strong></td><td><span class="label-strong">Strong Starter</span></td><td>66.19</td><td>77.68</td><td><span class="val-badge val-warn">-11.48</span></td><td>12.3</td><td>61.6</td><td>2.76</td><td>17</td></tr>
-                        <tr><td>36</td><td><strong>Ladd McConkey</strong></td><td><span class="label-quality">Quality Contributor</span></td><td>57.23</td><td>64.35</td><td><span class="val-badge val-warn">-7.12</span></td><td>43.7</td><td>49.3</td><td>2.19</td><td>14</td></tr>
-                        <tr><td>48</td><td><strong>D.J. Moore</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>50.77</td><td>61.44</td><td><span class="val-badge val-warn">-10.67</span></td><td>57.6</td><td>40.1</td><td>1.88</td><td>11</td></tr>
-                        <tr><td>50</td><td><strong>Luther Burden</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>50.02</td><td>61.76</td><td><span class="val-badge val-warn">-11.74</span></td><td>55.9</td><td>43.5</td><td>1.80</td><td>4</td></tr>
-                        <tr><td>64</td><td><strong>Jayden Higgins</strong></td><td><span class="label-depth">Depth Player</span></td><td>44.34</td><td>52.36</td><td><span class="val-badge val-warn">-8.01</span></td><td>136.8</td><td>30.9</td><td>1.65</td><td>7</td></tr>
-                        <tr><td>80</td><td><strong>Matthew Golden</strong></td><td><span class="label-depth">Depth Player</span></td><td>38.43</td><td>54.29</td><td><span class="val-badge val-warn">-15.86</span></td><td>113.8</td><td>25.8</td><td>1.14</td><td>2</td></tr>
+                        <tr><td class="tscore-wide-only">16</td><td><strong class="tscore-name-full">Justin Jefferson</strong><strong class="tscore-name-short" aria-hidden="true">J. Jefferson</strong><span class="tscore-name-sub">WR16</span></td><td class="tscore-wide-only"><span class="label-strong">Strong Starter</span></td><td>66.19</td><td>77.68</td><td><span class="val-badge val-warn">-11.48</span></td><td>12.3</td><td>61.6</td><td>2.76</td><td>17</td><td class="tscore-phone-only"><span class="label-strong">Strong Starter</span></td></tr>
+                        <tr><td class="tscore-wide-only">36</td><td><strong class="tscore-name-full">Ladd McConkey</strong><strong class="tscore-name-short" aria-hidden="true">L. McConkey</strong><span class="tscore-name-sub">WR36</span></td><td class="tscore-wide-only"><span class="label-quality">Quality Contributor</span></td><td>57.23</td><td>64.35</td><td><span class="val-badge val-warn">-7.12</span></td><td>43.7</td><td>49.3</td><td>2.19</td><td>14</td><td class="tscore-phone-only"><span class="label-quality">Quality Contributor</span></td></tr>
+                        <tr><td class="tscore-wide-only">48</td><td><strong class="tscore-name-full">D.J. Moore</strong><strong class="tscore-name-short" aria-hidden="true">D.J. Moore</strong><span class="tscore-name-sub">WR48</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>50.77</td><td>61.44</td><td><span class="val-badge val-warn">-10.67</span></td><td>57.6</td><td>40.1</td><td>1.88</td><td>11</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">50</td><td><strong class="tscore-name-full">Luther Burden</strong><strong class="tscore-name-short" aria-hidden="true">L. Burden</strong><span class="tscore-name-sub">WR50</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>50.02</td><td>61.76</td><td><span class="val-badge val-warn">-11.74</span></td><td>55.9</td><td>43.5</td><td>1.80</td><td>4</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">64</td><td><strong class="tscore-name-full">Jayden Higgins</strong><strong class="tscore-name-short" aria-hidden="true">J. Higgins</strong><span class="tscore-name-sub">WR64</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>44.34</td><td>52.36</td><td><span class="val-badge val-warn">-8.01</span></td><td>136.8</td><td>30.9</td><td>1.65</td><td>7</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">80</td><td><strong class="tscore-name-full">Matthew Golden</strong><strong class="tscore-name-short" aria-hidden="true">M. Golden</strong><span class="tscore-name-sub">WR80</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>38.43</td><td>54.29</td><td><span class="val-badge val-warn">-15.86</span></td><td>113.8</td><td>25.8</td><td>1.14</td><td>2</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1077,53 +1097,55 @@
 
         <!-- RB CONTENT -->
         <div class="rb-content" style="display: none;">
+            <div class="tscore-columns-row"><button type="button" class="btn-bare tscore-info-link" data-action="openColumns" aria-haspopup="dialog"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>What the columns mean</button></div>
             <div class="data-table-wrapper">
-                <table class="data-table">
+                <table class="data-table tscore-player-table">
                     <thead>
     <tr>
-        <th>Rank</th>
-        <th>Player</th>
-        <th>Label</th>
-        <th>T-Score</th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="rank" data-first="asc">Rank<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="name" data-first="asc">Player<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th class="tscore-wide-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
+        <th aria-sort="descending"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="score"><span class="tscore-nowrap">T-Score</span><svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
         <th>
             <div class="table-header-tooltip">
-                Exp T-Score
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="exp">Exp <span class="tscore-nowrap">T-Score<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Expected T-Score based on market ADP trendline</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                T-Score Diff
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="diff"><span class="tscore-nowrap">T-Score</span> <span class="tscore-nowrap">Diff<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Difference between actual T-Score and Expected T-Score</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                ADP
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="adp" data-first="asc">ADP<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">Average Draft Position</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip">
-                Scrimmage Yds/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="yards">Scrimmage <span class="tscore-nowrap">Yds/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></span></button>
                 <span class="tooltip-text">Scrimmage Yards Per Game</span>
             </div>
         </th>
         <th>
             <div class="table-header-tooltip align-right">
-                HVT/G
+                <button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="touches">HVT/G<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button>
                 <span class="tooltip-text">High-Value Touches Per Game (Calculated by combining Targets and Red Zone Carries Per Game)</span>
             </div>
         </th>
+        <th class="tscore-phone-only"><button type="button" class="btn-bare tscore-sort" data-action="sortTable" data-sort="label">Label<svg class="tscore-sort-arrow" aria-hidden="true" width="12" height="12"><use href="#tscoreSortArrow"></use></svg></button></th>
     </tr>
 </thead>
                     <tbody id="avoidsRbBody">
-                        <tr><td>23</td><td><strong>Kenneth Walker</strong></td><td><span class="label-boom">Boom/Bust</span></td><td>53.79</td><td>63.06</td><td><span class="val-badge val-warn">-9.27</span></td><td>18.5</td><td>77.0</td><td>3.94</td></tr>
-                        <tr><td>37</td><td><strong>David Montgomery</strong></td><td><span class="label-depth">Depth Player</span></td><td>42.91</td><td>52.89</td><td><span class="val-badge val-warn">-9.99</span></td><td>56.5</td><td>53.4</td><td>3.65</td></tr>
-                        <tr><td>46</td><td><strong>Blake Corum</strong></td><td><span class="label-depth">Depth Player</span></td><td>37.00</td><td>46.43</td><td><span class="val-badge val-warn">-9.43</span></td><td>114.8</td><td>46.02</td><td>2.35</td></tr>
-                        <tr><td>47</td><td><strong>Chris Rodriguez</strong></td><td><span class="label-depth">Depth Player</span></td><td>35.76</td><td>44.91</td><td><span class="val-badge val-warn">-9.15</span></td><td>135.8</td><td>40.81</td><td>2.85</td></tr>
-                        <tr><td>49</td><td><strong>Tyler Allgeier</strong></td><td><span class="label-depth">Depth Player</span></td><td>33.42</td><td>44.23</td><td><span class="val-badge val-warn">-10.81</span></td><td>146.4</td><td>35.85</td><td>2.76</td></tr>
-                        <tr><td>55</td><td><strong>Bhayshul Tuten</strong></td><td><span class="label-depth">Depth Player</span></td><td>28.55</td><td>52.04</td><td><span class="val-badge val-warn">-23.50</span></td><td>62.0</td><td>25.77</td><td>2.53</td></tr>
+                        <tr><td class="tscore-wide-only">23</td><td><strong class="tscore-name-full">Kenneth Walker</strong><strong class="tscore-name-short" aria-hidden="true">K. Walker</strong><span class="tscore-name-sub">RB23</span></td><td class="tscore-wide-only"><span class="label-boom">Boom/Bust</span></td><td>53.79</td><td>63.06</td><td><span class="val-badge val-warn">-9.27</span></td><td>18.5</td><td>77.0</td><td>3.94</td><td class="tscore-phone-only"><span class="label-boom">Boom/Bust</span></td></tr>
+                        <tr><td class="tscore-wide-only">37</td><td><strong class="tscore-name-full">David Montgomery</strong><strong class="tscore-name-short" aria-hidden="true">D. Montgomery</strong><span class="tscore-name-sub">RB37</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>42.91</td><td>52.89</td><td><span class="val-badge val-warn">-9.99</span></td><td>56.5</td><td>53.4</td><td>3.65</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">46</td><td><strong class="tscore-name-full">Blake Corum</strong><strong class="tscore-name-short" aria-hidden="true">B. Corum</strong><span class="tscore-name-sub">RB46</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>37.00</td><td>46.43</td><td><span class="val-badge val-warn">-9.43</span></td><td>114.8</td><td>46.02</td><td>2.35</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">47</td><td><strong class="tscore-name-full">Chris Rodriguez</strong><strong class="tscore-name-short" aria-hidden="true">C. Rodriguez</strong><span class="tscore-name-sub">RB47</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>35.76</td><td>44.91</td><td><span class="val-badge val-warn">-9.15</span></td><td>135.8</td><td>40.81</td><td>2.85</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">49</td><td><strong class="tscore-name-full">Tyler Allgeier</strong><strong class="tscore-name-short" aria-hidden="true">T. Allgeier</strong><span class="tscore-name-sub">RB49</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>33.42</td><td>44.23</td><td><span class="val-badge val-warn">-10.81</span></td><td>146.4</td><td>35.85</td><td>2.76</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
+                        <tr><td class="tscore-wide-only">55</td><td><strong class="tscore-name-full">Bhayshul Tuten</strong><strong class="tscore-name-short" aria-hidden="true">B. Tuten</strong><span class="tscore-name-sub">RB55</span></td><td class="tscore-wide-only"><span class="label-depth">Depth Player</span></td><td>28.55</td><td>52.04</td><td><span class="val-badge val-warn">-23.50</span></td><td>62.0</td><td>25.77</td><td>2.53</td><td class="tscore-phone-only"><span class="label-depth">Depth Player</span></td></tr>
                     </tbody>
                 </table>
             </div>

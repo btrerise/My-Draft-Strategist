@@ -14,6 +14,10 @@ async function bodies(page) {
     return page.evaluate((ids) => Object.fromEntries(ids.map(id => [id, document.getElementById(id).innerHTML])), BODY_IDS);
 }
 
+// A row as js/tscore/main.js draws it: the rank and Label for wide windows, the short name, its line and a second Label for
+// phones (improvements T4).
+const row = (rank, pos, name, short, label, cells) => `<tr><td class="tscore-wide-only">${rank}</td><td><strong class="tscore-name-full">${name}</strong><strong class="tscore-name-short" aria-hidden="true">${short}</strong><span class="tscore-name-sub">${pos}${rank}</span></td><td class="tscore-wide-only">${label}</td>${cells.map(c => `<td>${c}</td>`).join('')}<td class="tscore-phone-only">${label}</td></tr>`;
+
 // What the Sync button saved, in its shape (the players of the old Refresh test).
 const player = (o) => ({ cleanName: '', adp: '', expScore: '', diff: '', stat1: '', stat2: '', stat3: '', ...o });
 const PAGE_CACHE = {
@@ -42,16 +46,16 @@ test('a copy saved by the old Sync button still draws, and no preseason sheet is
     });
     const after = await bodies(page);
     // Top 50 sorted by rank; the name is escaped.
+    const elite = '<span class="label-elite">Elite</span>', high = '<span class="label-high">High-End Starter</span>', mystery = '<span class="label-depth">Mystery Label</span>';
+    const chase = [2, 'WR', "Ja'Marr Chase", 'J. Chase', elite], sleeper = [3, 'WR', 'Test Sleeper', 'T. Sleeper', mystery];
     expect(after.top50WrBody).toBe(
-        '<tr><td>1</td><td><strong>Puka &lt;b&gt;Nacua&lt;/b&gt;</strong></td><td><span class="label-high">High-End Starter</span></td><td>95.25</td><td>101.3</td><td>5.2</td><td>19</td></tr>' +
-        "<tr><td>2</td><td><strong>Ja'Marr Chase</strong></td><td><span class=\"label-elite\">Elite</span></td><td>91.50</td><td>98.1</td><td>4.9</td><td>22</td></tr>" +
-        '<tr><td>3</td><td><strong>Test Sleeper</strong></td><td><span class="label-depth">Mystery Label</span></td><td>60.00</td><td>40</td><td>2.1</td><td></td></tr>');
-    expect(after.valuesWrBody).toBe(
-        "<tr><td>2</td><td><strong>Ja'Marr Chase</strong></td><td><span class=\"label-elite\">Elite</span></td><td>91.50</td><td>80.1</td><td><span class=\"val-badge val-fire\">+11.40</span></td><td>3.2</td><td>98.1</td><td>4.9</td><td>22</td></tr>");
-    expect(after.sleepersWrBody).toBe(
-        '<tr><td>3</td><td><strong>Test Sleeper</strong></td><td><span class="label-depth">Mystery Label</span></td><td>60.00</td><td></td><td><span class="val-badge val-warn">n/a</span></td><td></td><td>40</td><td>2.1</td><td></td></tr>');
+        row(1, 'WR', 'Puka &lt;b&gt;Nacua&lt;/b&gt;', 'P. &lt;b&gt;Nacua&lt;/b&gt;', high, ['95.25', '101.3', '5.2', '19']) +
+        row(...chase, ['91.50', '98.1', '4.9', '22']) +
+        row(...sleeper, ['60.00', '40', '2.1', '']));
+    expect(after.valuesWrBody).toBe(row(...chase, ['91.50', '80.1', '<span class="val-badge val-fire">+11.40</span>', '3.2', '98.1', '4.9', '22']));
+    expect(after.sleepersWrBody).toBe(row(...sleeper, ['60.00', '', '<span class="val-badge val-warn">n/a</span>', '', '40', '2.1', '']));
     expect(after.avoidsWrBody).toContain('<span class="val-badge val-warn">-0.75</span>');
-    expect(after.top50RbBody).toBe('<tr><td>1</td><td><strong>Bijan Robinson</strong></td><td><span class="label-strong">Strong Starter</span></td><td>88.80</td><td>120.4</td><td>6.1</td></tr>');
+    expect(after.top50RbBody).toBe(row(1, 'RB', 'Bijan Robinson', 'B. Robinson', '<span class="label-strong">Strong Starter</span>', ['88.80', '120.4', '6.1']));
     expect(after.sleepersRbBody).toBe('');
     expect(requested).toEqual([]);
 });
