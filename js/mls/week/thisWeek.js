@@ -891,9 +891,9 @@ const oldSeasonViews = new Map();
 function oldSeasonView(season) {
     if (!oldSeasonViews.has(season)) oldSeasonViews.set(season, createSeasonView({
         leagues: () => pastSeason(season)?.leagues || [],
-        week: () => lastWeekOf(season),
+        week: () => 18, // past the last of its weeks, so Full season is there too
         shownWeek: () => weekCtx().week,
-        liveWeek: () => lastWeekOf(season) + 1,
+        liveWeek: () => 19,
         weekFinal: () => true,
         over: true,
         season: () => season,

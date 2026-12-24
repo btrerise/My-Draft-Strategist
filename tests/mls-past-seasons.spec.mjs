@@ -47,7 +47,7 @@ async function setup(page, { renewed = true, second = true, listed2024 = false }
             '/winners_bracket': [{ r: 1, m: 1, t1: 1, t2: 3, w: 1, l: 3 }, { r: 2, m: 2, t1: 1, t2: 2, w: 1, l: 2, p: 1 }],
             '/losers_bracket': [],
         };
-        if (/^\/matchups\/\d+$/.test(what)) return route.fulfill({ json: Number(what.slice(10)) === 18 ? [] : read('league-matchups-final.json') });
+        if (/^\/matchups\/\d+$/.test(what)) return route.fulfill({ json: read('league-matchups-final.json') });
         return what in answers ? route.fulfill({ json: answers[what] }) : route.fulfill({ status: 404, json: null });
     });
     await seedMls(page);
@@ -113,10 +113,10 @@ test.describe('Past seasons on the Scoreboard', () => {
         await expect(past(page).locator('ul[aria-label="Starters"] > li').first()).toBeVisible();
         // Sleeper only knows today's teams, so none are shown.
         await expect(past(page).locator('.mls-player-row-meta .badge').filter({ hasText: /BUF|CIN|MIN/ })).toHaveCount(0);
-        await past(page).locator('.mls-week-step[data-step="1"]').click();
-        await expect(past(page).locator('.mls-week-title')).toHaveText('2025 Week 18 · final');
-        await expect(past(page).locator('.mls-past-note')).toHaveText('No matchups in week 18.');
+        // Nobody played in week 18, so the season ends at 17.
         await expect(past(page).locator('.mls-week-step[data-step="1"]')).toBeDisabled();
+        await past(page).locator('.mls-week-step[data-step="-1"]').click();
+        await expect(past(page).locator('.mls-week-title')).toHaveText('2025 Week 16 · final');
         // A league that wasn't there yet.
         await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE2_ID);
         await expect(past(page)).toContainText("You weren't in this league in 2025.");

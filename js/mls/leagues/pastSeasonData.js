@@ -13,7 +13,7 @@ import { findPastSeasons, leagueIdIn, pastLeagueFrom, previousLeagueId, seasonsK
 
 const PARALLEL = 5;
 const LAST_WEEK = 18;
-export const TITLE_WEEK = 17; // the week an earlier season opens on
+export const TITLE_WEEK = 17; // the week an earlier season opens on, and its last unless a league of yours played on
 
 const sleeperLeagues = () => (State.leagues || []).filter(l => l && l.leagueId && !isManualLeague(l));
 
@@ -31,9 +31,10 @@ export function pastYears() {
         .filter(({ season }) => season < now || (season === now && moved && lastWeekOf(season) >= 1))
         .sort((a, b) => b.season - a.season);
 }
-// The latest week to show of a season: all of an earlier one, and this one up to the week before Sleeper's.
+// The latest week to show of a season: an earlier one's last with a game, and this one up to the week before Sleeper's.
 export function lastWeekOf(season) {
-    return Number(season) < Number(State.currentNflSeason) ? LAST_WEEK : Math.min(LAST_WEEK, (State.currentNflWeek || 1) - 1);
+    const played = (pastSeason(season)?.leagues || []).map(l => l.lastWeek || 0);
+    return Number(season) < Number(State.currentNflSeason) ? Math.max(TITLE_WEEK, ...played) : Math.min(LAST_WEEK, (State.currentNflWeek || 1) - 1);
 }
 
 // Your user id, from the username each league was synced with.

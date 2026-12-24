@@ -3953,7 +3953,9 @@ the older copy's settings.
 - A manual league's results (S60) show under their year, to read.
 - `renewalPrompt.js`: the move window no longer says last season is lost; "Saved twice" follows it (`keptTwice` on the league
   after Not now).
-- Checked on 20 real leagues: 2025 to 2022 load, 2025 in about a second and its full season in about five.
+- Seasons of a league from before you joined are marked `away` (Sleeper's list of your leagues that year) and left out.
+- A season ends at its last final (`lastWeek`), so the arrows stop at 17 unless one of your leagues played week 18.
+- Checked on 20 real leagues: 2025 (15), 2024 (5) and 2023 (3). 2025 loads in about a second, its full season in about five.
 
 **Left over:** nothing waits. Which players were on IR or the taxi squad is as the season ended, so an old week's "Best
 possible" can be off by one of them.

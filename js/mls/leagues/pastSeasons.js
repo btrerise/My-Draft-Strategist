@@ -5,6 +5,7 @@
 // up once and carried by Backup with the league. An earlier season's league, teams and rosters are asked for when it opens.
 // Pure but for the functions passed in, for the unit tests.
 import { findUserRoster } from '../../shared/api/sleeper.js';
+import { seasonLastWeek } from '../scout/faab.js';
 import { isGuillotine, playsMedian, seasonRecord, teamNamesFrom } from '../week/scoreboard.js';
 
 const MAX_SEASONS = 15; // Sleeper's first leagues are 2017's; also stops a chain that loops
@@ -55,6 +56,15 @@ export function seasonsOf(leagues) {
     return [...counts].map(([season, count]) => ({ season, count })).sort((a, b) => b.season - a.season);
 }
 
+// The last week a league played: its final's, two-week rounds counted (playoff_round_type 1: the final, 2: every round). A
+// league with no playoffs can play to week 18.
+function lastWeekFrom(s) {
+    const start = Number(s.playoff_week_start) || 0;
+    if (!start || isGuillotine(s)) return 18;
+    const last = seasonLastWeek(s), type = Number(s.playoff_round_type) || 0;
+    return Math.min(18, last + (type === 2 ? last - start + 1 : type === 1 ? 1 : 0));
+}
+
 // An earlier season's league in the shape the week views read, from Sleeper's answers for its id. Your team is found by
 // your user id, not the saved rosterId. null when you weren't in the league that season. What's yours on the saved league
 // ($ Paid) comes along; its settings, slots and scoring are that season's own.
@@ -70,7 +80,7 @@ export function pastLeagueFrom(league, { data, users, rosters, userId }) {
         starterSlots: Array.isArray(data.roster_positions) ? data.roster_positions.filter(p => p !== 'BN') : null,
         teamNames: teamNamesFrom(users, rosters), medianMatch: playsMedian(s), guillotine: isGuillotine(s),
         playoffStart: Number(s.playoff_week_start) || 0, playoffRoundType: Number(s.playoff_round_type) || 0,
-        maxSubs: Number(s.max_subs) || 0, record: seasonRecord(rosters, mine.roster_id, data),
+        lastWeek: lastWeekFrom(s), maxSubs: Number(s.max_subs) || 0, record: seasonRecord(rosters, mine.roster_id, data),
         // Who ended the season on the taxi squad or IR: left out of "Best possible" (week/thisWeek.js, pastWeekModel).
         roster: [...(mine.taxi || []).map(id => ({ id, isTaxi: true })), ...(mine.reserve || []).map(id => ({ id, isReserve: true }))],
     };

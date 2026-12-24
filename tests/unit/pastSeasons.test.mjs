@@ -97,3 +97,13 @@ test('Not now to a league saved twice isn\'t asked about again', () => {
     assert.equal(savedTwice([old, copy]).length, 1);
     assert.equal(savedTwice([old, { ...copy, keptTwice: true }]).length, 0);
 });
+
+test('an old season\'s last week: its final, with two-week rounds, or 18 without playoffs', () => {
+    const last = (settings) => pastLeagueFrom({ leagueId: 'c' }, {
+        data: { league_id: 'b', season: '2025', settings }, users: [], rosters: [{ roster_id: 1, owner_id: 'me', settings: {} }], userId: 'me',
+    }).lastWeek;
+    assert.equal(last({ playoff_week_start: 15, playoff_teams: 6 }), 17);
+    assert.equal(last({ playoff_week_start: 15, playoff_teams: 6, playoff_round_type: 1 }), 18);
+    assert.equal(last({ playoff_week_start: 15, playoff_teams: 4, playoff_round_type: 2 }), 18);
+    assert.equal(last({}), 18);
+});
