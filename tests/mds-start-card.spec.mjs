@@ -118,6 +118,21 @@ test('the three format pickers list the same Quick-Start formats', async ({ page
     expect(await options('#startFormat option')).toEqual(await options('#adpFormatSelect option[value^="ffc|"]'));
 });
 
+for (const width of [375, 390, 430, 600, 1280]) test(`${width}px: the longest format fits in both pickers`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await openEmpty(page);
+    const room = (sel) => page.locator(sel).evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = cs.font;
+        const longest = Math.max(...[...el.options].map((o) => ctx.measureText(o.text).width));
+        return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - longest;
+    });
+    expect(await room('#startFormat')).toBeGreaterThanOrEqual(0);
+    await page.getByRole('button', { name: 'Upload or paste my own rankings' }).click();
+    expect(await room('#quickFormat')).toBeGreaterThanOrEqual(0);
+});
+
 test('a Quick-Start that fails says so and leaves the card to try again', async ({ page }) => {
     await openEmpty(page, (r) => r.fulfill({ json: { source: 'live', short: true, savedAt: null, liveCount: 0, meta: {}, players: [] } }));
     await page.getByRole('button', { name: 'Quick-Start', exact: true }).click();
