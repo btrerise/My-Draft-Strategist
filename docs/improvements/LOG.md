@@ -200,6 +200,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U2a | LOG.md | U2a — Lineup Strategist's start card
 - F59 | LOG.md | F59 — Draft Strategist says so when storage is full
 - F43 | LOG.md | F43 — Smaller logos, and Draft Strategist's app icon
+- D1 | LOG.md | D1 — Research: Draft Strategist for rookie drafts
 
 ## F23 — The flash when tapping things on phones
 
@@ -4205,3 +4206,25 @@ new files were made from: rendered large in Chromium, then scaled down (Lanczos)
 part 2, and every `tscore-*`; on phone `mds-empty-setup`, `mds-forms-setup` and every `tscore-*`.
 
 **Not tried on a real phone:** the Android icon was checked with a drawn circle and Chromium's manifest check only.
+
+## D1 — Research: Draft Strategist for rookie drafts
+
+From the owner, 2026-11-12. Research only; no app code, no `CACHE_NAME` bump. Branch `claude/project-thread-0zwvjq`.
+
+**Where.** [`rookie-drafts.md`](rookie-drafts.md): seven ideas ranked, the replay of 2026's drafts, data, overlaps; mock-ups in `rookie-drafts/`.
+
+**Findings (2026-12-24)**
+- Bug on main: the Board draws linear drafts as snake (`syncSleeperDraft` drops `type`), so every rookie draft's even rounds are reversed.
+  Traded picks (190 of 552) sit under the original team. Not fixed here; proposed as F65.
+- 12 superflex rookie drafts replayed: other teams' needs didn't improve guesses (28.8% exact either way; QB a slight exception). The chance of
+  a player lasting to your next pick can be estimated well from the list alone (error 0.163, against 0.240 for list order).
+- Up to eight rookie drafts ran at once. `/user/<id>/drafts/nfl/<season>` lists them all in one request, without the order.
+
+**Recommended:** F65 (Board fix), then S74 (your rookie drafts in one list) and S75 (who'll still be there) by late April; S76 (your team in a
+rookie draft) if there's room; S77 (recap) later. Trade up or down stays in S44; skip other teams' needs. IDs are provisional.
+
+**For S71:** put the draft-order rules in `js/shared/`, so S74 can show a projected slot before Sleeper has the order.
+
+**Owner's decision.** Waiting.
+
+**Not checked.** 1QB drafts, other rookie classes, and when FantasyCalc and Fantasy Football Calculator list a new class.
