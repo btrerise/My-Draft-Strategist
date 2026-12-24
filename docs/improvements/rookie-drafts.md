@@ -16,6 +16,8 @@ Written 2026-12-24. No app code changed.
 
 ## Your picks
 
+**You chose 1 to 4 on 2026-12-24.**
+
 Sizes are estimates in the runbook's terms. IDs are placeholders until the runbook gives them out.
 
 | | Idea | What it gives you | Value | Size | My suggestion |

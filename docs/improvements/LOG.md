@@ -4225,6 +4225,13 @@ rookie draft) if there's room; S77 (recap) later. Trade up or down stays in S44;
 
 **For S71:** put the draft-order rules in `js/shared/`, so S74 can show a projected slot before Sleeper has the order.
 
-**Owner's decision.** Waiting.
+**Owner's decision.** 2026-12-24: cards for F65, S74, S75 and S76 ("top three plus your team"). Not picked: S77, needs, trade up or down.
+
+**Proposed cards** (details in rookie-drafts.md; S74 to S76 ask him to confirm a sketch first)
+- F65, Board fix, ~5k: any time. Keep the draft's `type`; ignore third-round reversal when linear; show who made a traded pick. Test first.
+- S74, your rookie drafts, ~12k: after F65, March or April. Dashboard card; shares S44's slot step, and S42 builds on its rows.
+- S75, who'll still be there, ~10k: after F65, by late April. Chances from the player's place on your list and the picks in between.
+- S76, your team in a rookie draft, ~12k: if there's room before May. Moves Power Rankings' math to `js/shared/`; marks thin positions,
+  never reorders.
 
 **Not checked.** 1QB drafts, other rookie classes, and when FantasyCalc and Fantasy Football Calculator list a new class.
