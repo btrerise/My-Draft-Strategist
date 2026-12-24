@@ -4215,7 +4215,8 @@ background sync redraw it.
 
 **Tests.** `tests/mls-league-panel.spec.mjs`.
 
-**Screenshots.** The fixture has one league, so no button shows. The Guide's two new lines change some `mls-league-guide-part*` shots (to re-take on CI).
+**Screenshots.** The fixture has one league, so no button shows. Re-taken on CI for the Guide's
+new lines, which push the rest down: `desktop/mls-league-guide-part1` to `part3`, `phone/mls-league-guide-part1` to `part5`. The other 51 match main.
 
 **User pass, Benton's picks.** Fixed with this card: the Guide's keyboard list still had 4 as Scout and 5 as the Guide (they are 5 and 6;
 4 is the Scoreboard). Left out: remembering that the panel was open after a reload.
