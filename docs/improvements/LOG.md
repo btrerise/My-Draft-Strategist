@@ -4092,5 +4092,9 @@ the owner's username typed on the card didn't turn off visitor counting (`js/sha
 
 **Tests.** `tests/mls-start-card.spec.mjs`, `tests/unit/marketFormats.test.mjs`. `openMdsForms` is now `openForms`, for both apps.
 
-**Screenshots to re-take** (desktop and phone): `mls-empty-setup` (now the card), `mls-league-guide-part1` (the first step's
-sentence). New: `mls-forms-setup` (the full forms, which `mls-empty-setup` used to cover).
+**Screenshots re-taken on CI:** `mls-empty-setup` (now the card); `mls-league-guide` parts 1 to 3 on desktop and 1 to 5 on phone
+(the first step's text is two to four lines longer, and everything below moves down). New: `mls-forms-setup`, the full forms,
+pixel-identical to what `mls-empty-setup` showed.
+
+**Seen once.** `release-label.spec.mjs` ("/lineup/: the old release while its files are still showing") failed once in the full suite, then
+passed 30 of 30 here and on main: probably the suite's load, not this card.
