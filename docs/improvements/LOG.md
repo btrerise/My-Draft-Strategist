@@ -3966,7 +3966,10 @@ error from an earlier try stayed beside the card.
 
 ## F59 — Draft Strategist says so when storage is full
 
-**In progress: draft saves are done; the rest waits for Benton's answer (all saves, or drafts only; a way to delete a draft).**
+**In progress: every save warns; the Delete draft button waits for Benton's OK of the sketch (project files f59/).**
+
+**Benton's decision** (2026-12-23): warn everywhere (Draft Strategist's saves, both apps' settings, market values), and add a way to
+delete one draft.
 
 **On main it was worse than silent.** The save threw before the redraw: a tapped Pick or Taken changed nothing on screen, a new
 draft didn't open, and Live Sync left the board without the new pick.
@@ -3987,7 +3990,10 @@ Everything), so a second season like 2026 would about fill the storage.
 the redraw. A pick Live Sync found is mentioned once a visit. The message moved from `js/mls/save.js` to
 `js/shared/storage/notSaved.js` (new), each app with its own way to make room; Lineup Strategist's words are the same.
 
-**Still saves directly.** Rankings (they have an older message of their own), market value dates, settings, and the hand-off.
-Seen: a first visit with a full storage stops partway through starting up, on `mds_show_headshots`.
+Rankings are saved with their date and ADP source, all or none. Settings use `saveSetting` in each app's
+`save.js`; Save Settings reads Not Saved. A fetched market value is mentioned once a visit, since a trade fetches by itself. A first
+visit with a full storage used to stop partway through starting up.
 
-**Tests.** `tests/mds-storage-full.spec.mjs`, storage really filled; all four failed on main.
+**Still quiet, on purpose.** Folds, dismissed banners and "seen" flags.
+
+**Tests.** `tests/mds-storage-full.spec.mjs`, storage really filled; the four draft ones failed on main.

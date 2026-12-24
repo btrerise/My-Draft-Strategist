@@ -391,8 +391,7 @@ function parseExcel(file) {
         // has only the formatted date, and updateMetaDisplay keeps showing that.
         State.rankingsMeta = { count: State.players.length, date: dateString, updatedAt: now.getTime() };
 
-        localStorage.setItem(KEYS.mds.meta, JSON.stringify(State.rankingsMeta));
-        savePlayerPool();
+        savePlayerPool({ also: [[KEYS.mds.meta, JSON.stringify(State.rankingsMeta)]], lost: "these rankings weren't saved and will be gone when you reload." });
         setProcessingStatus(processingEl, false);
         updateMetaDisplay();
         showStatusFeedback(document.getElementById('rankingsSuccessMsg'), null, 3000);

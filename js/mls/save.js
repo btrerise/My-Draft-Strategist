@@ -22,7 +22,7 @@ const LINEUPS = ['manualStarters', 'manualBench', 'lineupRankingsStamps'];
 
 export const SYNC_LOST = "the leagues you just synced weren't saved and will be back to the last sync when you reload.";
 
-const sayNotSaved = createNotSaved("Delete a ranking set or a league you no longer use, then try again.");
+export const sayNotSaved = createNotSaved("Delete a ranking set or a league you no longer use, then try again.");
 
 // opts.silent: the caller deals with it.
 function write(entries, opts = {}) {
@@ -51,6 +51,8 @@ export function saveRankingSets(type, opts, names = []) {
     return note(names, write([[cfg.localStorageSetsKey, JSON.stringify(State.rankingSets[cfg.setsKey])], ...names.map(entry)], opts));
 }
 export const saveEntries = write;
+// A setting you changed (improvements F59).
+export const saveSetting = (key, value, opts) => write([[key, String(value)]], opts);
 
 // Small things the app remembers for itself (the open league, a "seen" flag): never worth a message, and never a reason
 // to stop what you were doing.

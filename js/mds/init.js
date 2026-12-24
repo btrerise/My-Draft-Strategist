@@ -23,6 +23,7 @@ import './import.js';
 import './market.js';
 import { renderBoard, toggleHeadshots } from './tracker.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { saveSetting } from './save.js';
 import './board.js';
 import './team.js';
 import './handoff.js';
@@ -151,14 +152,14 @@ import { updateSetupGuidance } from './setupGuide.js';
             applyCollapsePref(collapseCheckbox.checked);
             
             collapseCheckbox.addEventListener('change', (e) => {
-                localStorage.setItem(KEYS.mds.mobileCollapsePref, e.target.checked);
+                saveSetting(KEYS.mds.mobileCollapsePref, e.target.checked);
                 applyCollapsePref(e.target.checked);
             });
         }
         const showHeadshots = localStorage.getItem(KEYS.mds.showHeadshots) !== 'false';
         const toggleEl = document.getElementById('toggleHeadshots');
         if (toggleEl) toggleEl.checked = showHeadshots;
-        toggleHeadshots(showHeadshots);
+        toggleHeadshots(showHeadshots, { silent: true });
 
         // Deep link: open the tab named in the URL hash (a reload, or a shared #tracker link).
         // Runs after everything above so the board has its data before showTab renders it.

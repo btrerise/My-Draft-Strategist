@@ -16,6 +16,7 @@ import { isFullyMappedLeague } from './allLeaguesSearch.js';
 import { activeSeasonRankings, ensureLineupForThisWeek, optimizeLineup } from '../main.js';
 import { isDraftPickName } from '../trade/valueCurve.js';
 import { KEYS } from '../../shared/storage/keys.js';
+import { saveSetting } from '../save.js';
 import { normalizeName } from '../../shared/names.js';
 import { isPreferredSleeperEntry } from '../players.js';
 import { formatUnmatchedNames } from '../../shared/rankings/uploadPreview.js';
@@ -91,7 +92,7 @@ import { protectedText } from './droppable.js';
 
     export const updateWaiverScanSetting = function(key, value) {
         State.waiverScanSettings[key] = value;
-        localStorage.setItem(KEYS.mls.waiverScanSettings, JSON.stringify(State.waiverScanSettings));
+        saveSetting(KEYS.mls.waiverScanSettings, JSON.stringify(State.waiverScanSettings));
         applyWaiverScanSettingsToUI();
     };
 

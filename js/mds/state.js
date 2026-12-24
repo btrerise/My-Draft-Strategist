@@ -149,7 +149,8 @@ import { rollText } from '../shared/ui/viewTransition.js';
             // Persists under BOTH the global key and this draft's own key, which also means a
             // profile that fell through to the global fallback now has a pool of its own and
             // won't inherit whatever another profile loads next.
-            savePlayerPool();
+            // With a pool of its own already saved, a failure here loses nothing.
+            savePlayerPool({ silent: !!savedPool });
 
             initSettingsUI();
             if (draft.username === "Manual" && State.autoSyncTimer) {

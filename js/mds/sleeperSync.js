@@ -470,7 +470,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             
             // If we generated unranked players on the fly, save the updated master list
             if (State._needsPlayerSave) {
-                savePlayerPool();
+                savePlayerPool({ auto: isSilent });
                 delete State._needsPlayerSave;
             }
             

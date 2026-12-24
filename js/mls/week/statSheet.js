@@ -17,6 +17,7 @@ import { ensureLineupProjections, getLineupProjection, hasKickedOff } from '../l
 import { formatStatLine, hasBoxScore } from './statLine.js';
 import { REFRESH_ICON, autoSubOffer, lineupStatLine, refreshCurrentWeek, renderThisWeek, weekLoadedAt, weekStatsFor } from './thisWeek.js';
 import { setAutoSub } from './autoSubs.js';
+import { sayNotSaved } from '../save.js';
 import { schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { renderLineupUI } from '../main.js';
 
@@ -104,7 +105,8 @@ function wireAutoSub(body, p) {
         const input = e.target.closest('input[name^="mlsAutoSub-"]');
         const offer = input && autoSubOffer(p.id);
         if (!offer) return;
-        setAutoSub(offer.league.leagueId, offer.season, offer.week, offer.starterId, input.value || null);
+        const err = setAutoSub(offer.league.leagueId, offer.season, offer.week, offer.starterId, input.value || null);
+        if (err) sayNotSaved(err, { lost: "your auto-sub wasn't saved." });
         renderThisWeek();
         // The playoff chances count it too (F32).
         schedulePlayoffOdds();

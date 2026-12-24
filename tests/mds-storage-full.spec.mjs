@@ -1,7 +1,7 @@
 // A draft that doesn't fit in the browser's storage says so, and the board still shows it (improvements F59). Before, the
 // save threw ahead of the redraw: a tapped pick changed nothing on screen, and Live Sync left the board a pick behind.
 import { test, expect } from '@playwright/test';
-import { openApp, seedMds, showTab, FIXTURE_LEAGUE_ID, RANKINGS_CSV, confirmMdsPreview } from './helpers.mjs';
+import { openApp, seedMds, seedMls, showTab, FIXTURE_LEAGUE_ID, RANKINGS_CSV, confirmMdsPreview } from './helpers.mjs';
 
 const fullToast = (page) => page.locator('.toast-message').filter({ hasText: "browser's storage is full" });
 
@@ -94,5 +94,69 @@ test.describe('storage is full', () => {
         await page.locator('[data-action="createManualDraft"]').click();
         await expect(page.locator('#draftProfileLabel')).toHaveText('Office league');
         await expect(fullToast(page)).toBeVisible();
+    });
+});
+
+test.describe('storage is full: rankings, settings and the rest', () => {
+    test('Save Settings and a switch say they were not saved', async ({ page }) => {
+        await openApp(page, '/');
+        await seedMds(page);
+        await showTab(page, 'setup');
+        await fillStorage(page);
+        await page.fill('#targetList', 'Josh Allen, Bijan Robinson');
+        const button = page.locator('[data-action="saveSettings"]').last();
+        await button.click();
+        await expect(button).toHaveText('Not Saved');
+        await expect(fullToast(page)).toContainText("that change wasn't saved");
+        await page.locator('.toast-dismiss-btn').click();
+        await showTab(page, 'settings');
+        await makeRoom(page);
+        await page.evaluate(() => localStorage.removeItem('mds_show_headshots'));
+        await fillStorage(page);
+        await page.locator('#toggleHeadshots').click();
+        await expect(fullToast(page)).toBeVisible();
+    });
+
+    test('new rankings say they were not saved, and the old ones and their date are kept together', async ({ page }) => {
+        await openApp(page, '/');
+        await seedMds(page);
+        const stored = () => page.evaluate(() => ['mds_players', 'mds_players_draft_default', 'mds_meta'].map(k => localStorage.getItem(k)));
+        const before = await stored();
+        await showTab(page, 'setup');
+        await fillStorage(page);
+        const extra = Array.from({ length: 40 }, (_, i) => `${i + 1},Test Player${i},WR,CIN,10,1`).join('\n');
+        await page.fill('#csvPasteArea', 'Rank,Name,Pos,Team,Bye,Tier\n' + extra);
+        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await confirmMdsPreview(page);
+        await expect(fullToast(page)).toContainText("these rankings weren't saved");
+        expect(await stored()).toEqual(before);
+    });
+
+    test('a first visit with a full storage starts as usual, with no message', async ({ page }) => {
+        await openApp(page, '/lineup/');
+        await fillStorage(page);
+        const errors = uncaught(page);
+        await page.goto('/');
+        await showTab(page, 'tracker');
+        await expect(page.locator('#trackerTab')).toBeVisible();
+        await expect(page.locator('.mds-toast.show')).toHaveCount(0);
+        expect(errors).toEqual([]);
+    });
+
+    test("Lineup Strategist's settings and market values say so too", async ({ page }) => {
+        await openApp(page, '/lineup/');
+        await seedMls(page);
+        const errors = uncaught(page);
+        await page.evaluate(() => localStorage.removeItem('mls_show_headshots'));
+        await fillStorage(page);
+        await showTab(page, 'settings');
+        await page.locator('#mlsHeadshotsToggle').click();
+        await expect(fullToast(page)).toContainText("that change wasn't saved");
+        await page.locator('.toast-dismiss-btn').click();
+        await showTab(page, 'scout');
+        await page.setInputFiles('#marketFileInput', { name: 'market.csv', mimeType: 'text/csv', buffer: Buffer.from('Player,Overall Rank\nBijan Robinson,1\n') });
+        await expect(fullToast(page)).toContainText("these market values weren't saved");
+        expect(await page.evaluate(() => [localStorage.getItem('mls_market'), localStorage.getItem('mls_market_updated')])).toEqual([null, null]);
+        expect(errors).toEqual([]);
     });
 });

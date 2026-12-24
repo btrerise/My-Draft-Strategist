@@ -21,6 +21,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Quick-Start has its format picker beside it.** In Load Rankings it used the format picked further down, in Live Market Value.
 - **A draft that can't be saved says so.** When the browser's storage was full, tapping Pick or Taken did nothing you could see,
   and Live Sync left the board out of date. The board now follows every pick, and a message says it wasn't saved.
+  Rankings, market values, settings and Send to Lineup Strategist say so too.
 - **Sleeper ADP is for the season you're drafting.** Fetch Market Value always used 2026's. A synced draft now gets its own
   season's, and anything else next season's as soon as Sleeper opens it (2027 today). The ADP line says which season it is, and
   players nobody drafts show no ADP, not 999.
@@ -303,6 +304,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Settings and market values say when they can't be saved.** With the browser's storage full, they looked saved until the next
+  reload, as leagues and lineups once did.
 - **A counted auto-sub shows on this week's lineup.** Once a starter with an auto-sub you named is ruled out, his row on the
   Lineup tab names the sub and shows the sub's points, as past weeks do, instead of his own 0.0. Before that, his row says
   who you named, "if he sits".
