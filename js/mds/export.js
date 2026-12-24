@@ -1,7 +1,7 @@
 // Moved from js/mds/legacy.js (the second half of the old js/mds.js) in refactor chunk 2B:
 // TEAM EXPORT LOGIC.
 import { ensureHtml2Canvas } from '../shared/ui/scriptLoader.js';
-import { useProportionalDigits, exportOptions, fitClonedPseudoElements, shareOrSaveImage } from '../shared/ui/exportImage.js';
+import { useProportionalDigits, drawImage, fitClonedPseudoElements, shareOrSaveImage } from '../shared/ui/exportImage.js';
 import { showToast } from '../shared/ui/toast.js';
 import { exportFileName } from '../shared/exportName.js';
 import { getActiveDraft } from './state.js';
@@ -89,10 +89,9 @@ async function drawFlexLabelsOnCanvas(clonedDoc) {
         buttons.forEach(b => b.style.display = 'none');
         
                 try {
-            const canvas = await html2canvas(container, { 
+            const canvas = await drawImage(container, { 
                 backgroundColor: '#0a0e17', // Updated to match your true app background
                 scale: EXPORT_SCALE,
-                ...exportOptions(container),
                 onclone: async (clonedDoc) => {
                     const clonedContainer = clonedDoc.getElementById('exportableTeamContainer');
                     useProportionalDigits(clonedContainer); // no gaps after numbers in the image (improvements S19, round 12)
