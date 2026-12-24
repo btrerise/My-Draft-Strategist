@@ -10,6 +10,7 @@ import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { delegate } from '../shared/ui/delegate.js';
 import { shareSite } from '../shared/ui/share.js';
+import { loadScriptOnce } from '../shared/ui/scriptLoader.js';
 import { migrateKeyNames, deleteOldKeyNames, removeRetiredKeys } from '../shared/storage/keyMigration.js';
 import { initInSeason, switchInSeasonPos, toggleBuySellOnly } from './inSeason.js';
 
@@ -171,6 +172,16 @@ function switchPosition(pos, tabId) {
         if (rbContent) rbContent.style.display = 'block';
     }
 }
+
+// MathJax draws the one equation on the page, inside The Research's folded Appendix. It's over 1 MB and held the page up for most
+// of a second on a phone, so it loads when the equation is about two screens away, not with the page (improvements T2). In a
+// closed tab or fold the observer never fires, so nothing loads. MathJax draws the equation by itself once loaded; if it can't
+// load, the equation stays as typed, and coming back to it tries again.
+const MATHJAX_URL = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
+new IntersectionObserver((entries, observer) => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    loadScriptOnce(MATHJAX_URL).then(() => observer.disconnect(), () => {});
+}, { rootMargin: '200% 0px' }).observe(document.querySelector('#researchTab .math-block'));
 
 window.addEventListener('popstate', (e) => {
     if (e.state && e.state.tab) {

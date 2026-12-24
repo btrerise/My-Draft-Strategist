@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The T-Score page responds sooner.** On a phone it ignored taps for about a second while it opened, and downloaded over 1 MB
+  for one equation in The Research's Appendix. That now loads only when you scroll near the equation.
 - **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
   check what's coming, and tap Replace. Send everything, or only your rankings, which leaves the other device's drafts and
   settings alone. The code works once and stops after an hour. Your data is locked with it first, so the site never holds a

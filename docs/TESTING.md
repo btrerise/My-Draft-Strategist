@@ -304,7 +304,7 @@ shot and S10 took four runs for 14.)
   cold visit (real throttling, with the filmstrip) and a repeat visit (service worker in control), served like
   tests/serve.mjs and like Cloudflare (brotli, its default caching, the repo's `_headers` if any). `--ref <git ref>` or
   `--root <dir>` measures something other than the working tree; `--server`, `--visit`, `--pages` and `--runs` narrow
-  it. Prints the median per page. **`npm run perf:tabs`** (`tests/tools/tab-switch.tool.mjs`): the fixture league cloned
+  it; `--mathjax` answers MathJax too, which is blocked otherwise (T2). Prints the median per page. **`npm run perf:tabs`** (`tests/tools/tab-switch.tool.mjs`): the fixture league cloned
   to 21, the CPU slowed 4x, each tab switch timed five times; `PERF_REF=<ref>` for another commit, `PERF_PROFILE=1` for
   the functions that took the time. **`npm run perf:leagues`** (`tests/tools/league-switch.tool.mjs`, improvements F22):
   the same setup, the header's arrow on each tab five times, with the elements each switch adds by tab (what it
@@ -552,8 +552,6 @@ The card named does the item in its own session; remove the line when it's done.
   12 seconds after you're back on the page.
 
 **Speed (improvements S17, details in docs/improvements/performance.md)**
-- T-Score blocks the main thread for about 1.1 s on every load (Total Blocking Time 1,102 ms on a 4x-slowed CPU, cached
-  or not), which caps its PageSpeed score near 77. Worth a profile of `js/tscore/main.js`'s start-up.
 - On a slow first visit Draft Strategist's setup page shifts its layout (0.20 with real throttling): the "Load Rankings"
   card moves down when the app draws what's above it. Reserving that space would end it, but changes the first frame.
 - What's left of a Dashboard switch with 21 leagues (~100 ms on a slow phone) is the browser laying out cards that

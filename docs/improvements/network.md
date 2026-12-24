@@ -42,7 +42,7 @@ Count = requests in the recorded step. "Per league" scales with the number of le
 | Sleeper `draft/<id>`, `/picks`, user, league, users | `mds/sleeperSync.js` live sync | **picks every 3 s while Live Sync is on** (1,200 an hour), the rest once (session cache) | picks: grows with the draft | memory (metadata only) | Picks: seconds, during a draft only |
 | Google Sheets CSV ×4 | `tscore/inSeason.js` | 4 per T-Score visit | small | localStorage (first draw) | Weekly (owner's sheet). T3 chose every visit |
 | cdnjs PapaParse 5.4.1 | `<script>` on all three pages | 1 per load (browser cache) | ~7 KB gzip | browser cache only: **not in the service worker** | Never changes (pinned version) |
-| jsDelivr MathJax 3 | `<script>` on T-Score | 1 per load (browser cache) | not measured (large) | browser cache only | Never changes |
+| jsDelivr MathJax 3 | `tscore/main.js` | 1 when The Research's equation is near (T2; was every load) | 1.1 MB, unzipped | browser cache only | Never changes |
 | The site's own files | service worker, stale-while-revalidate | **every file re-asked on every load**: 165 on `/lineup/`, 72 on `/`, 26 on `/t-score/` | 304s from Cloudflare (`max-age=0, must-revalidate`) | Cache Storage | Only when `CACHE_NAME` moves (every served change bumps it) |
 | Umami `script.js` | `shared/analytics.js` | 1 per load (not on localhost) | small | browser cache | n/a |
 
@@ -70,7 +70,7 @@ the week check after an hour away are the only background calls.
 5. **The simulator re-asks what the page has.** `sim/matchup.js` fetches `state/nfl` and this week's matchups, both
    already loaded by the page (State, and This week's per-league matchups).
 6. **Third-party scripts outside the service worker.** PapaParse (all pages) is a pinned file from cdnjs: an extra
-   origin's DNS and TLS on a first visit, and CSV import fails offline. MathJax loads on every T-Score visit.
+   origin's DNS and TLS on a first visit, and CSV import fails offline. MathJax loaded on every T-Score visit until T2.
 
 Not waste (checked): ESPN once per load (F26's correction stands); the player file (F26); FantasyCalc and FFC (shared
 edge copies); trending (1 h); finished weeks' stats (IndexedDB); Sync All's per-league league/users/rosters (owner's
