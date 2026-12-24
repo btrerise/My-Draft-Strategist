@@ -438,6 +438,8 @@ shot and S10 took four runs for 14.)
   Media queries use Material's window sizes, `max-width: 599.98px` / `min-width: 600px` and `839.98px` / `840px`, plus
   the few content tweaks listed in `tests/unit/motionTokens.test.mjs`, which fails on anything else. Material values
   come from `docs/improvements/material3-review-3.md`, which names the source files.
+- **A new image export** spreads `exportOptions(element)` (`js/shared/ui/exportImage.js`, improvements F60) into html2canvas's
+  options: without it the whole page is copied and every player photo waited for. Its `onclone` finds nothing outside the element.
 - **Image exports** (improvements S19, round 12): html2canvas draws text without the page's `tabular-nums`, so a new
   export calls `useProportionalDigits(clonedRoot)` (`js/shared/ui/exportImage.js`) in its `onclone`;
   `export-numerals.spec.mjs` checks three exports' clones; the Scoreboard's Export (improvements S22) is checked in
