@@ -3980,3 +3980,5 @@ once more after the update. A league last synced before E1 (no `season`) keeps n
 
 **Tests.** `tests/mls-finished-weeks.spec.mjs`, "FAAB history keeps only weeks that were played": the preseason and renewed-league
 tests fail on main; the third checks that finished weeks are still asked for once. No screenshots changed.
+
+**/code-review:** one finding, the jump to v3.0.1; not changed, because v3.0.0 (Benton's choice) merges first.
