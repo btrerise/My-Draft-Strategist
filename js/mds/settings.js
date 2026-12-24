@@ -138,6 +138,7 @@ import { getFreshness } from '../shared/freshness.js';
             draft.myTeam = [];
             draft.rawDraftPicks = [];
             draft.totalPicks = 0;
+            draft.complete = false;
             saveAndRenderDraftState();
             
             // The timeout ensures the heavy DOM render doesn't swallow the animation

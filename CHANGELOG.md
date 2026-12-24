@@ -15,6 +15,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Live Sync follows a draft more closely.** A pick undone in Sleeper goes back to the pool here too, and switching drafts
+  while Live Sync is on no longer jumps you back. It rests while the page is hidden, and never asks Sleeper twice at once.
+  When the draft is complete, it turns itself off and says so, and the Tracker reads "Draft complete" instead of naming one more
+  pick.
 - **Export draws its image right away and no longer gets stuck.** It could take many seconds on a phone, and stay at
   "Capturing…" for good when a player photo didn't load. The button also keeps its camera icon afterwards.
 - **On a phone, Export opens your share sheet.** Send the image straight to a chat. Computers still save a file.
