@@ -3767,19 +3767,26 @@ From U2's option C ([`onboarding.md`](onboarding.md)). A new visitor's Dashboard
   (no players, no draft added: the card and the foot only), `mds-ready` (its Quick-Start just loaded players: Open the Tracker and
   Add my draft, above the full forms, until you leave the Dashboard), or neither (the Dashboard as before). CSS: START CARD in
   `css/mds.css`. No storage key.
-- A small inline script in the head sets `mds-starting` when the browser holds none of this app's keys, so a first visit never
-  flashes the long Dashboard. Its hash is in `_headers`.
-- Upload or paste my own rankings opens the full forms for that visit. So does Sync in the header with nothing entered, which asks
-  for fields the card was hiding.
+- A small inline script in the head sets `mds-starting` when no players are saved and no draft was added, so the long Dashboard
+  never flashes first. Its hash is in `_headers`; it must agree with `updateStartCard`.
+- Upload or paste my own rankings opens the full forms for that visit, at the file picker. So do Sync in the header and Live Sync
+  with nothing entered, which ask for fields the card was hiding.
+- Load Rankings has its own format picker beside Quick-Start (`#quickFormat`); it used Live Market Value's, in Step 3.
 - Umami: Quick-Start counts as Tool `quick-start`, with `where=start` from the card.
 
 **Benton's choices (2026-12-23), from mock-ups of both steps.** Built as drawn, with that wording: the full forms hidden until
-something loads, and the In-Season banner as a link on the card.
+something loads, and the In-Season banner as a link on the card. After the user pass, all three fixes offered: no pop-up when the
+card already says what loaded (a short or old list, or an error still showing, keeps it); the picker beside Quick-Start; Upload or
+paste at the file picker.
+
+**/code-review.** Five findings, all fixed with tests: a second tap on Quick-Start ended the card; changing the format while it
+loaded named the wrong one; Live Sync asked for hidden fields; a later visit with nothing set up flashed the long Dashboard; an
+error from an earlier try stayed beside the card.
 
 **Tests.** `tests/mds-start-card.spec.mjs`. Specs that need the forms on an empty browser get them from `openApp` and `seedMds`
 (`openMdsForms`, `tests/helpers.mjs`); `{ setupFolds: 'default' }` keeps the card.
 
-**Screenshots, to re-take on CI before the pull request** (desktop and phone): `mds-empty-setup` (now the card); new:
+**Screenshots re-taken** (desktop and phone): `mds-empty-setup` (now the card), `mds-empty-guide-part1` (Quick-Start's sentence). New:
 `mds-forms-setup` (the full forms, which `mds-empty-setup` used to cover).
 
 **Left over.** Quick-Start's count ships with the card, so there's no "before" number in Umami.
