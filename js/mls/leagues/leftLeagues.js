@@ -1,6 +1,6 @@
 // --- LEAGUES YOU'VE LEFT, IN PAST SEASONS (improvements S78) ---
 // The Scoreboard's year menu (S63) follows your saved leagues back, so a league you left isn't in any year. "Add leagues
-// you've left", at the foot of an earlier season, lists every other league Sleeper has for you, one row for all its
+// you've left", last in that menu and at the foot of an earlier season, lists every other league Sleeper has for you, one row for all its
 // seasons; the checked ones are kept (State.pastLeagues) and show in their years, read-only like the rest.
 // The owner's choice (2026-12-24): you pick, because Sleeper also lists old mock drafts and one-off leagues.
 import { escapeHtml } from '../../shared/html.js';
@@ -17,11 +17,15 @@ import { groupLeftLeagues } from './pastSeasons.js';
 const FIRST_SEASON = 2017; // Sleeper's first
 const PARALLEL = 5;
 
+const syncedLeagues = () => (State.leagues || []).filter(l => l && l.leagueId && !isManualLeague(l));
+// Whether there's a Sleeper username to look with, and Sleeper's season is known.
+export const canAddLeft = () => !!Number(State.currentNflSeason) && syncedLeagues().some(l => l.username);
+
 // Every league Sleeper has for you before this season that isn't one of your saved leagues' own. Rejects when Sleeper
 // doesn't answer: a list with a year missing would split a league in two.
 async function findLeft() {
     await lookUpPastSeasons(); // your saved leagues' own earlier seasons, to leave out
-    const saved = State.leagues.filter(l => l && l.leagueId && !isManualLeague(l));
+    const saved = syncedLeagues();
     const usernames = [...new Map(saved.filter(l => l.username).map(l => [l.username.toLowerCase(), l.username])).values()];
     const now = Number(State.currentNflSeason);
     const asks = usernames.flatMap(username => Array.from({ length: Math.max(0, now - FIRST_SEASON) }, (_, i) => ({ username, season: now - 1 - i })));

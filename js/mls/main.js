@@ -65,7 +65,7 @@ import { nextResult } from './leagues/manualRecord.js';
 import { renderManualResults, resultNow, setManualPlayoffStart, setManualResult } from './leagues/manualResults.js';
 import { applyDefaultFolds, foldAllLeagueCards, jumpToLeagueNeeds, markActiveLeagueCard, renderLeagueCards, revealActiveLeagueCard, toggleLeagueCard, toggleLeaguePaid, toggleLeagueReorder, withCardsTransition } from './render/leagueCards.js';
 import { initLeaguePanel, refreshLeaguePanel, toggleLeaguePanel } from './render/leaguePanel.js';
-import { addLeftLeagues, dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisSeason, scoreboardThisWeek, setScoreboardSeason, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, tapTrophy, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
+import { addLeftLeagues, dismissPaidHint, exportScoreboard, openClinchWatch, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, scoreboardThisSeason, scoreboardThisWeek, pickYear, showAllFinal, toggleFinalLines, toggleFinalPlayers, toggleFinalWhatIf, showAllRecap, showAllRoot, showAllSwings, showAllSeason, setScoreboardMode, tapTrophy, toggleSeasonPlayer, stepScoreboardWeek, toggleRootFinished, toggleRootPlayer, toggleRootWindow, toggleWeekFold } from './week/thisWeek.js';
 import { leaveLineupWeek, lineupThisWeek, retryLineupWeek, stepLineupWeek } from './week/pastLineup.js';
 import { resetRecapLines, saveRecapLines } from './week/recapLines.js';
 import './shortcuts.js';
@@ -441,7 +441,7 @@ const changeActions = {
     onRankingSetSelectChange() { onRankingSetSelectChange(this.dataset.type, this); },
     onSeasonSetChange() { onSeasonSetChange(this); },
     setLeagueStyle() { setLeagueStyle(this.value); },
-    setScoreboardSeason() { setScoreboardSeason(this.value); }, // the Scoreboard's year menu (improvements S63)
+    setScoreboardSeason() { pickYear(this); }, // the Scoreboard's year menu (improvements S63)
     setLeagueType() { setLeagueType(this.value); },
     setManualScoring() { setManualScoring(); },
     setManualPlayoffStart() { const l = getActiveLeague(); if (setManualPlayoffStart(l, this.value)) afterManualResult(l); },

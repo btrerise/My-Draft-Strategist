@@ -333,7 +333,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **See your leagues' earlier seasons.** When a league was renewed on Sleeper, the Scoreboard has a year menu under the
   week's title, as far back as Sleeper goes. It shows that year's matchups, past lineups and MVP recaps, to look at only.
   Moving a league to its new season no longer hides last season.
-- **Add leagues you've left to past seasons.** Under an earlier season's matchups, Add leagues you've left lists the other
+- **Add leagues you've left to past seasons.** Add leagues you've left, in the Scoreboard's year menu, lists the other
   leagues Sleeper has for you. Check one and it shows in every year you were in it.
 - **A league saved for two seasons can be one again.** After a sync the app asks once whether to keep one, on the new season,
   with your older copy's rankings, $ Paid and League style.

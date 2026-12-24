@@ -15,6 +15,7 @@ const read = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${nam
 const LEAGUE = read('league.json'), USERS = read('league-users.json'), ROSTERS = read('league-rosters.json');
 const card = (page) => page.locator('#thisWeekCard');
 const year = (page) => card(page).locator('.mls-year-select');
+const ADD = "Add leagues you've left…"; // last in the menu (S78)
 const title = (page) => card(page).locator('.mls-week-title');
 const past = (page) => page.locator('#lineupPastWeek');
 
@@ -65,7 +66,7 @@ test.describe('Past seasons on the Scoreboard', () => {
     test('the year menu opens last season on week 17, read-only, and Back returns to this week', async ({ page }) => {
         const { state, asked } = await setup(page);
         await showTab(page, 'scoreboard');
-        await expect(year(page).locator('option')).toHaveText(['2026', '2025 (1 league)']);
+        await expect(year(page).locator('option')).toHaveText(['2026', '2025 (1 league)', ADD]);
         // Only the chain was asked for: no old matchups, teams or rosters until you open a season.
         expect(asked).toEqual([OLD_2025, OLD_2024]);
         const league = (await saved(page)).find(l => l.leagueId === FIXTURE_LEAGUE_ID);
@@ -157,7 +158,7 @@ test.describe('Past seasons on the Scoreboard', () => {
     test('offline: a plain message, and Try again loads it', async ({ page }) => {
         const { offline } = await setup(page);
         await showTab(page, 'scoreboard');
-        await expect(year(page).locator('option')).toHaveCount(2);
+        await expect(year(page).locator('option')).toHaveCount(3);
         offline.on = true;
         await year(page).selectOption('2025');
         await expect(card(page)).toContainText("The 2025 season didn't load from Sleeper. Check your connection and try again.");
@@ -180,12 +181,12 @@ test.describe('Past seasons on the Scoreboard', () => {
         await expect(card(page).locator('.mls-week-tile-pts')).toHaveText(['110.0', '118.0']);
     });
 
-    test('no earlier season: no menu', async ({ page }) => {
+    test('no earlier season: only this year, and leagues you\'ve left', async ({ page }) => {
         const { state } = await setup(page, { renewed: false });
         await showTab(page, 'scoreboard');
         await page.waitForLoadState('networkidle');
         await expect(title(page)).toHaveText(/^Week 2 /);
-        await expect(card(page).locator('.mls-year')).toHaveCount(0);
+        await expect(year(page).locator('option')).toHaveText(['2026', ADD]);
         await expectClean(page, state);
     });
 
@@ -305,7 +306,7 @@ test.describe("Add leagues you've left", () => {
         await rows.nth(0).locator('input').check();
         await dialog(page).getByRole('button', { name: 'Save' }).click();
         await expect(toast(page, 'Added Left League, 2023 to 2024.')).toBeVisible();
-        await expect(year(page).locator('option')).toHaveText(['2026', '2025 (1 league)', '2024 (1 league)', '2023 (1 league)']);
+        await expect(year(page).locator('option')).toHaveText(['2026', '2025 (1 league)', '2024 (1 league)', '2023 (1 league)', ADD]);
         await expect(link(page)).toBeFocused();
 
         await year(page).selectOption('2023');
@@ -334,7 +335,7 @@ test.describe("Add leagues you've left", () => {
         await dialog(page).getByRole('button', { name: 'Save' }).click();
         await expect(toast(page, 'Removed Left League.')).toBeVisible();
         await expect(title(page)).toHaveText(/^Week 2 /);
-        await expect(year(page).locator('option')).toHaveText(['2026', '2025 (1 league)']);
+        await expect(year(page).locator('option')).toHaveText(['2026', '2025 (1 league)', ADD]);
         await expectClean(page, state);
     });
 
@@ -343,12 +344,27 @@ test.describe("Add leagues you've left", () => {
         await link(page).click();
         await dialog(page).locator('input').first().check();
         await dialog(page).getByRole('button', { name: 'Cancel' }).click();
-        await expect(year(page).locator('option')).toHaveCount(2);
+        await expect(year(page).locator('option')).toHaveCount(3);
         expect(await page.evaluate(() => localStorage.getItem('mls_past_leagues'))).toBeNull();
         sleeper.down = true;
         await link(page).click();
         await expect(toast(page, "Your old leagues didn't load from Sleeper.")).toBeVisible();
         await expect(link(page)).toBeEnabled();
+    });
+
+    test('from the year menu, on this season: the menu gets the years, and this week stays', async ({ page }) => {
+        const { state } = await open(page);
+        await card(page).getByRole('button', { name: 'Back to 2026' }).click();
+        await expect(title(page)).toHaveText(/^Week 2 /);
+        await year(page).selectOption({ label: ADD });
+        await dialog(page).locator('input').first().check();
+        await dialog(page).getByRole('button', { name: 'Save' }).click();
+        await expect(year(page).locator('option')).toHaveText(['2026', '2025 (1 league)', '2024 (1 league)', '2023 (1 league)', ADD]);
+        await expect(year(page)).toHaveValue('');
+        await expect(year(page)).toBeFocused();
+        await expect(card(page).locator('.mls-year-face')).toHaveText('2026');
+        await expect(title(page)).toHaveText(/^Week 2 /);
+        await expectClean(page, state);
     });
 
     test('nothing left to add says so', async ({ page }) => {
@@ -390,7 +406,7 @@ test.describe('A league saved twice', () => {
         expect(await ids(page)).toEqual([[FIXTURE_LEAGUE_ID, true]]);
         await expect(page.locator('#headerLeagueSelect option')).toHaveCount(1);
         await showTab(page, 'scoreboard');
-        await expect(year(page).locator('option')).toHaveCount(2);
+        await expect(year(page).locator('option')).toHaveCount(3);
         await expectClean(page, state);
     });
 

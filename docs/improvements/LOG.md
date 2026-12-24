@@ -4330,7 +4330,8 @@ saved leagues back. The ID is provisional.
 **Owner's decision** (decision card): pick which ones to add, rather than all (Sleeper also lists mock drafts and one-off
 leagues: 4 in 2025, 6 in 2024) or none.
 
-- `leagues/leftLeagues.js`: "Add leagues you've left", at the foot of an earlier season's League Scoreboard, asks Sleeper for
+- `leagues/leftLeagues.js`: "Add leagues you've left", last in the year menu (his pick after the user pass, so the menu now shows
+  for anyone with a Sleeper league) and at the foot of an earlier season's League Scoreboard, asks Sleeper for
   your leagues in every season back to 2017 (one request a season), leaves out your saved leagues' own, and joins the rest into
   one row a league (`groupLeftLeagues`, `pastSeasons.js`), with an old name when it was renamed. It lists the added ones checked,
   so that's also where to take one out.
@@ -4338,5 +4339,3 @@ leagues: 4 in 2025, 6 in 2024) or none.
   loading take them as they are. One you join again and save is dropped by `stillLeft`, not counted twice.
 - Its past lineup opens on the Lineup tab with the league's name over it; the header stays on the league you were on.
 - With four views, the Scoreboard's buttons are as wide as their words: S63's "Reg. season" still wrapped at 375 px.
-
-**Left over:** someone with no renewed league has no year menu, so no way to this list.
