@@ -2,7 +2,7 @@
 // Scoreboard once a week is Final, and the record where a Sleeper league's shows: the Dashboard card, the Roster tab,
 // the Scoreboard's Record and its paid / free split. Playoff weeks don't count. Backup carries the results.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, openForms, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8');
@@ -17,6 +17,7 @@ const cell = (page, wk) => page.locator(`#manualResultsGrid [data-week="${wk}"]`
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues')).find(l => l.leagueId.startsWith('manual_')));
 
 async function makeManual(page) {
+    await openForms(page); // past the start card, after a reload (U2a)
     await page.fill('#newLeagueName', 'Hand League');
     await page.getByRole('button', { name: 'Create Manual' }).click();
     await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText('Hand League');
@@ -223,9 +224,9 @@ test('only manual leagues: the Scoreboard waits for Final, then takes the result
     const state = await openApp(page, '/lineup/');
     await routeScoreboard(page, route => route.fulfill({ json: scoreboard(final) }));
     await reloadAt(page, SUNDAY);
-    // No league at all: the note stays.
+    // No league at all: the button to add some (U2a).
     await showTab(page, 'scoreboard');
-    await expect(card(page)).toContainText('Sync a Sleeper league on the Dashboard to see your matchups here, or create a manual league');
+    await expect(card(page)).toContainText('Add your leagues to see every matchup here');
     await showTab(page, 'setup');
     await makeManual(page);
     asked.length = 0;

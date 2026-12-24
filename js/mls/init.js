@@ -19,7 +19,7 @@ import { syncByeCrunchToggles } from './lineup/gameInfo.js';
 import { syncEarlyFromScheduleToggles } from './lineup/earlyGames.js';
 import { applySimSettingsToUI, applyTradeSettingsToUI, applyMarketSettingsToUI } from './settings.js';
 import { applyRecapLinesToUI } from './week/recapLines.js';
-import { checkForDraftStrategistHandoff, matchNewManualPlayers, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts } from './main.js';
+import { checkForDraftStrategistHandoff, matchNewManualPlayers, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts, goToStartCard, isStarting, updateStartCard } from './main.js';
 import { updateSeasonBackup } from './seasonBackup.js';
 import { initWeekWatch } from './week/weekWatch.js';
 import { KEYS, RETIRED_KEYS } from '../shared/storage/keys.js';
@@ -51,6 +51,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         // After the tab switch has landed (it can animate, improvements S16), or its scroll to the top
         // would undo this one.
         if (step !== 'leagues') setRankingsCardExpanded(cfg.cardId, true);
+        if (step === 'leagues' && isStarting()) { shown.then(goToStartCard); return; } // the forms are behind the start card (U2a)
         shown.then(() => scrollToCard(document.getElementById(cfg.cardId), document.getElementById(cfg.focusId)));
     };
 
@@ -75,6 +76,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         const activeLeague = getActiveLeague();
         const { leagues: hasLeagues, ros: hasRos, weekly: hasWeekly, weeklyNotNeeded } = setupState();
 
+        const startCardShows = updateStartCard({ ros: hasRos }); // a new visitor's Dashboard, in place of the checklist (U2a)
+
         // Setup Checklist. A league and ROS rankings are the two steps it counts; Weekly rankings are
         // optional (the lineup uses ROS without them), so they're listed but not counted (improvements F56).
         // Dashboard shows it until both are in place; Roster shows its own step (ROS), and Lineup the
@@ -87,7 +90,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
             const needed = [hasLeagues, hasRos];
             const allDone = needed.every(Boolean);
             let visibleSteps = [];
-            if (activeTabId === 'setupTab') visibleSteps = allDone ? [] : ['leagues', 'ros', 'weekly'];
+            if (activeTabId === 'setupTab') visibleSteps = allDone || startCardShows ? [] : ['leagues', 'ros', 'weekly'];
             else if (activeTabId === 'rosterTab') visibleSteps = !hasLeagues ? ['leagues'] : (!hasRos ? ['ros'] : []);
             else if (activeTabId === 'lineupTab') visibleSteps = !hasLeagues ? ['leagues'] : (!hasRos && !hasWeekly ? ['ros', 'weekly'] : []);
             checklist.style.display = visibleSteps.length > 0 ? '' : 'none';
@@ -125,12 +128,13 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         // Add/Sync League and Active League Requirements fold once a league exists (U4).
         renderSetupFolds();
 
-        // Scout's Sleeper Sync banner: only while no Sleeper league is synced; dismissing it still hides it for good (U4).
+        // Scout's Sleeper Sync banner: only while there are leagues and none is a synced Sleeper one (with
+        // none at all, Top Available has the button: U2a); dismissing it still hides it for good (U4).
         const syncBanner = document.getElementById('sleeperSyncBanner');
         if (syncBanner) {
             let dismissed = false;
             try { dismissed = localStorage.getItem(KEYS.mls.hideSleeperSyncBanner) === 'true'; } catch (e) { /* shown */ }
-            syncBanner.style.display = dismissed || State.leagues.some(isFullyMappedLeague) ? 'none' : 'flex';
+            syncBanner.style.display = dismissed || !hasLeagues || State.leagues.some(isFullyMappedLeague) ? 'none' : 'flex';
         }
 
         // The restore card (S45): only while nothing is added yet.

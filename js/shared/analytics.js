@@ -141,7 +141,7 @@ async function checkOwnerUsername(name) {
     setOptOut(true);
 }
 function onUsernameChange(e) {
-    if (e.target instanceof Element && e.target.id === 'sleeperUsername') checkOwnerUsername(e.target.value);
+    if (e.target instanceof Element && ['sleeperUsername', 'startUsername'].includes(e.target.id)) checkOwnerUsername(e.target.value);
 }
 
 // Umami asks this before every send (data-before-send), so an opt-out made on this very page stops events at once,

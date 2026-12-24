@@ -9,7 +9,7 @@
 //   "Fetched: <format> on <date>").
 // Imports show a spinner line under the status box while they run, then a green success line.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, FIXED_NOW, RANKINGS_CSV, confirmMdsPreview, openMdsForms } from './helpers.mjs';
+import { openApp, expectClean, FIXED_NOW, RANKINGS_CSV, confirmMdsPreview, openForms } from './helpers.mjs';
 
 // The status lines show the time of day ("Updated today at 4:00 PM"), so pin the zone and the locale.
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
@@ -30,7 +30,7 @@ async function openWithMeta(page, { rankings, adp }) {
     }, [rankings, adp]);
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await openMdsForms(page); // the age without the players: only a spec does that
+    await openForms(page); // the age without the players: only a spec does that
 }
 
 /** The status box's text, and its age label's text, class and colour (null when it has none). */

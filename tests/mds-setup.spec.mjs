@@ -8,7 +8,7 @@
 // another tab is open; the checklist hides once all three are done.
 // Each test runs with reduced motion off and on: the cues animate, or show a static highlight.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, RANKINGS_CSV, confirmMdsPreview, openMdsForms } from './helpers.mjs';
+import { openApp, expectClean, showTab, RANKINGS_CSV, confirmMdsPreview, openForms } from './helpers.mjs';
 
 const CARDS = { rankings: '#setupRankingsCard', draft: '#setupDraftCard', adp: '#setupAdpCard' };
 const STEPS = { rankings: '#setupStepRankings', draft: '#setupStepDraft', adp: '#setupStepAdp' };
@@ -161,15 +161,19 @@ test('each app\'s guide banner stays dismissed by its own key', async ({ page })
     expect(await page.evaluate(() => localStorage.getItem('mds_hide_guide_banner'))).toBe('true');
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await openMdsForms(page);
+    await openForms(page);
     await expect(page.locator('#setupChecklist')).toBeVisible(); // the page has initialized
     await expect(banner).toBeHidden();
 
     // Lineup Strategist's guide banner has its own key, so it still shows...
     await page.goto('/lineup/');
+    await page.waitForLoadState('networkidle');
+    await openForms(page);
     await expect(banner).toBeVisible();
     await banner.getByRole('button', { name: 'Dismiss Banner' }).click();
     await page.reload();
+    await page.waitForLoadState('networkidle');
+    await openForms(page);
     await expect(page.locator('#setupTab')).toBeVisible();
     await expect(banner).toBeHidden();
 
@@ -177,7 +181,7 @@ test('each app\'s guide banner stays dismissed by its own key', async ({ page })
     await page.evaluate(() => localStorage.removeItem('mds_hide_guide_banner'));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    await openMdsForms(page);
+    await openForms(page);
     await expect(page.locator('#setupChecklist')).toBeVisible();
     await expect(banner).toBeVisible();
 
