@@ -1,7 +1,7 @@
 // --- FAAB HISTORY, FOR A SUGGESTED BID (improvements S35) ---
 // Each FAAB league's winning claims this season (weeks 1 to now), for scout/faab.js. Sleeper's transactions are about
 // 10 KB per league-week in the owner's leagues (1.6 MB for 15 FAAB leagues over 10 weeks), so:
-//   - weeks that are over (two or more back) are kept in IndexedDB, as just the winning bids (a few hundred bytes a
+//   - finished weeks (leagues/finishedWeeks.js: two or more back, in the league's own season) are kept in IndexedDB, as just the winning bids (a few hundred bytes a
 //     week): they don't change, and a later visit reads only the recent weeks;
 //   - this week's and last week's come from the drops fetch (scout/recentDrops.js), which already reads them;
 //   - each team's FAAB left is re-read from the rosters with it (round 5: the last sync can be from before the last run);
@@ -13,6 +13,7 @@ import { cacheData, getCachedData } from '../../shared/storage/idb.js';
 import { recentDropsFor, recentTransactionList } from './recentDrops.js';
 import { faabLeftFrom, suggestBid, winningBids } from './faab.js';
 import { faabBidsOn, faabStyle } from './faabSettings.js';
+import { isFinishedWeek } from '../leagues/finishedWeeks.js';
 
 const PARALLEL = 6; // requests at once, across leagues
 const cache = new Map(); // leagueId -> { key, promise }
@@ -23,8 +24,8 @@ export const isFaabLeague = (l) => !!(l && l.waivers && l.waivers.type === 'faab
     && l.leagueId && !String(l.leagueId).startsWith('manual_'));
 
 // The IndexedDB entry for a finished week's winning bids (the LineupStrategistDB cache, js/shared/storage/idb.js).
-// v2 (round 4): each bid also carries how many others bid on him ({ p, b, r }); v1 entries ({ p, b }) are left unread.
-export const faabWeekCacheKey = (leagueId, week) => `faab_bids2_${leagueId}_${week}`;
+// v3 (F58): by season too. Older entries are left unread: v2 could hold a preseason week, or a renewed league's, as empty.
+export const faabWeekCacheKey = (league, week) => `faab_bids3_${league.season}_${week}_${league.leagueId}`;
 
 let active = 0;
 const waiting = [];
@@ -42,8 +43,8 @@ function limited(fn) {
 }
 
 async function weekBids(league, w, week) {
-    const key = faabWeekCacheKey(league.leagueId, w);
-    const settled = w <= week - 2;
+    const key = faabWeekCacheKey(league, w);
+    const settled = isFinishedWeek(league, w);
     if (settled) {
         try {
             const hit = await getCachedData(key);
