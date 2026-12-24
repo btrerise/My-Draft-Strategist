@@ -198,6 +198,9 @@ test('a code nobody made', async ({ page }) => {
     await button(page, 'Have a code?').last().click();
     await typeCode(page, 'K7QM-2XRP-9DFT');
     await expect(sheet(page).getByRole('alert')).toContainText('Nothing found for that code.');
+    // It's about the last code, so it goes when the next one is typed.
+    await sheet(page).getByLabel('Code').fill('K7QM');
+    await expect(sheet(page).getByRole('alert')).toHaveCount(0);
 });
 
 test('storage full: the data here stays, and the code still works', async ({ page }) => {

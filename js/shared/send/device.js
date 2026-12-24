@@ -238,7 +238,7 @@ export function initSendDevice(config) {
         saveSentData() { save(this); },
         cancelSentData() { closeSheet(); },
     });
-    delegate(document, 'input', { typeSendCode(event) { addDashes(this, event); } });
+    delegate(document, 'input', { typeSendCode(event) { say(''); addDashes(this, event); } });
     delegate(document, 'submit', { findSentData(event) { event.preventDefault(); find(this); } });
     if (document.readyState === 'complete') sayDone();
     else document.addEventListener('DOMContentLoaded', sayDone);
