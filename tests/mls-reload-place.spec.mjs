@@ -41,6 +41,8 @@ for (const [tab, sel] of [['setup', '#leagueCards > .mls-lc-card'], ['lineup', '
     test(`a page dropped in the background comes back to your place on the ${tab} tab`, async ({ page }) => {
         const state = await openDroppable(page);
         await showTab(page, tab);
+        // The week's bar fills in a moment after the tab shows, and pushes the lineup down.
+        if (tab === 'lineup') await expect(page.locator('.mls-lineup-weekbar')).toBeVisible();
         await scrollDown(page);
         // By what's on screen, not the offset: parts above can come back a little taller, and the page moves with them.
         const top = () => page.evaluate((s) => Math.round(document.querySelector(s)?.getBoundingClientRect().top ?? 9999), sel);
