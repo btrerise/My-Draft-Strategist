@@ -2122,7 +2122,7 @@ input[type="file"]::-webkit-file-upload-button:hover {
 .mds-toast {
   position: fixed;
   bottom: calc(24px + env(safe-area-inset-bottom));
-  left: calc(50% + var(--rail-inset, 0px) / 2);
+  left: calc(50% + (var(--rail-inset, 0px) - var(--panel-inset, 0px)) / 2); /* --panel-inset: All leagues, css/mls.css (M20) */
   translate: -50% 0;
   width: max-content;
   background-color: var(--card-bg, #131b2c); 
@@ -2142,7 +2142,7 @@ input[type="file"]::-webkit-file-upload-button:hover {
   transition: opacity var(--motion-snackbar-exit-ms) var(--motion-legacy-accelerate), scale 0s linear var(--motion-snackbar-exit-ms), visibility 0s linear var(--motion-snackbar-exit-ms);
   z-index: 1900;
   pointer-events: none;
-  max-width: min(672px, calc(100vw - 32px - var(--rail-inset, 0px)));
+  max-width: min(672px, calc(100vw - 32px - var(--rail-inset, 0px) - var(--panel-inset, 0px)));
   display: flex;
   align-items: flex-start;
   gap: 10px;

@@ -199,6 +199,8 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 - U2a | LOG.md | U2a — Lineup Strategist's start card
 - F59 | LOG.md | F59 — Draft Strategist says so when storage is full
+- F43 | LOG.md | F43 — Smaller logos, and Draft Strategist's app icon
+- M20 | LOG.md | M20 — All leagues in a side panel, from any tab
 - S69 | LOG.md | S69 — Send to another device with a one-time code
 
 ## F23 — The flash when tapping things on phones
@@ -4184,6 +4186,65 @@ way; picks made after an upload that didn't fit would have landed on the old lis
 `tests/mds-saved-drafts.spec.mjs`; one in `mds-live-sync.spec.mjs`. Screenshots re-taken for the Guide's new line:
 `desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1` and `-part2`.
 
+## F43 — Smaller logos, and Draft Strategist's app icon
+
+**What changed.**
+- `images/mds-mark.png` (144px, 3 KB) replaces `5775.svg` (125 KB) in the header, menu, Guide and browser tab of Draft Strategist and
+  T-Score, and on the 404 page's tab. `images/mds-logo.webp` (1000 by 250, 29 KB) replaces `logo.svg` (160 KB) on the Dashboard and the 404 page.
+- `manifest.json`: real 192 and 512px icons and a maskable 512 (`images/mds-app-icon-*.png`), where one 1250px file claimed both sizes.
+  In the maskable one the drawing sits inside the middle 80% circle, which Android never crops.
+- The Dashboard logo's `width` and `height` said 3:1 for a 4:1 picture; they're right now, so its space is held correctly.
+
+**Benton's choices (2026-12-24).** Made from the existing files, not new Canva exports (the copies are as sharp, compared side by
+side); the theme color is the pages' `#0a0e17`, not the manifest's old navy `#0b132b`.
+
+**Kept.** `5775.svg` (structured data in all three pages), `logo.svg` (`tests/tools/og-images.mjs`) and `appicon.png` are the originals the
+new files were made from: rendered large in Chromium, then scaled down (Lanczos). No page loads them as a picture.
+
+**Tests.** `tests/unit/appIcons.test.mjs`: each icon's real size, the maskable icon, manifest and page colors, and no logo over 40 KB.
+
+**Screenshots re-taken on CI:** the 26 that show either logo (edge pixels of the logo only): on desktop every `mds-*` but the Guide's
+part 2, and every `tscore-*`; on phone `mds-empty-setup`, `mds-forms-setup` and every `tscore-*`.
+
+**Not tried on a real phone:** the Android icon was checked with a drawn circle and Chromium's manifest check only.
+
+## M20 — All leagues in a side panel, from any tab
+
+On a computer, an All leagues button in Lineup Strategist's header (or L) lists every league with its record and status beside any
+tab but the Dashboard. A pick switches the league on the tab you're on. Nothing changes below 840px.
+
+**What changed**
+- `js/mls/render/leaguePanel.js`. From 1200px the panel (`#leaguePanel`) is Material's standard side sheet, detached: 16px margins and
+  corners, 384px wide, the page narrowed beside it (`body.has-league-panel`, `--panel-inset`; toasts centre on what's left). From 840 to
+  1199px the same list opens in the shared modal sheet and closes on a pick. The button needs two leagues or more.
+- `compactCardHTML` (`leagueCards.js`) shares the Dashboard card's name, second line and status, split out of `cardHTML`.
+  `leagueFlagsHTML` (`dashboard.js`) lists only what `leagueNeeds` counts, so notes such as "set an auto-sub" stay on the Dashboard.
+  The Dashboard's ✕ on the to-dos hides them here too.
+- `refreshLeaguePanel` runs after a lineup or Dashboard redraw, a switch and a tab change, once per turn. The order (leagues that need you
+  first, then the Dashboard's) is set on opening and on a tab change, so a league you've just fixed doesn't move under the pointer.
+- No storage key: it starts closed on every visit. Umami: a Tool, `all-leagues`.
+
+**Benton's choices (2026-12-24), from mock-ups.** The button with its amber count, plus L; every tab but the Dashboard, from 840px. He
+liked the look of the panel over the page and the use of the one beside it, so: detached, rounded, and it stays open. A flagged league
+says why; the others stay short. Leagues that need you first (our addition, he said yes).
+
+**With M12 (two panes, from 1200px).** Open, the panel takes the second pane's room: M12 should lay its panes out by the page's own
+width (`#mainApp`), or stay at one pane while `body.has-league-panel` is set.
+
+**Review before the pull request (4 findings, all fixed).** Only the Dashboard prepared what the panel reads, so on a visit that
+never showed it: lineups for another week or before a kickoff are now rebuilt first (`reoptimizeKickedOffLeagues`, leaving the league
+on the Lineup tab alone), and playoff brackets asked for (`catchUp`, `leaguePanel.js`). The active mark follows the header's league
+(`shownLeagueId`), as Sync All makes each league active in turn. Rankings given to other leagues, a deleted set and a league's
+background sync redraw it.
+
+**Tests.** `tests/mls-league-panel.spec.mjs`.
+
+**Screenshots.** The fixture has one league, so no button shows. Re-taken on CI for the Guide's
+new lines, which push the rest down: `desktop/mls-league-guide-part1` to `part3`, `phone/mls-league-guide-part1` to `part5`. The other 51 match main.
+
+**User pass, Benton's picks.** Fixed with this card: the Guide's keyboard list still had 4 as Scout and 5 as the Guide (they are 5 and 6;
+4 is the Scoreboard). Left out: remembering that the panel was open after a reload.
+
 ## S69 — Send to another device with a one-time code
 
 From L1 ([`sign-in.md`](sign-in.md), card 1). Settings in both apps has Send to another device and Have a code? (also a link on both
@@ -4220,8 +4281,8 @@ ranking sets added", with the "New here?" banner gone), dashes put in as the cod
 **Left over.** The rule covers mydraftstrategist.com, not the `pages.dev` addresses; there only KV's daily limit applies. If codes run out the
 day's 1,000 writes, new codes fail until midnight UTC and the ADP lists keep their last saved copy.
 
-**Tried on Cloudflare** (the branch's preview, made-up data): both apps, the code gone after one use, 254 KB there and back unchanged. Benton sent his own from computer
-to phone. The rule works on the live site: 25 quick requests, 10 through.
+**Tried on Cloudflare** (the branch's preview, made-up data): both apps, the code gone after one use, 254 KB there and back unchanged.
+Benton sent his own from computer to phone. The rule works on the live site: of 25 quick requests, 10 got through.
 
 **Tests.** `tests/unit/sendDevice.test.mjs`, `tests/send-device.spec.mjs` (two browsers through the real Function, storage in memory).
 Re-taken (19): both start cards (`*-empty-setup`, the new link), both Settings pages (`mds-empty-settings`,

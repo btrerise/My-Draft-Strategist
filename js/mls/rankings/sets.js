@@ -9,7 +9,7 @@ import { saveEntries, saveLeagues, saveRankingSets } from '../save.js';
 import { writeAll } from '../../shared/storage/writeAll.js';
 import { saveActiveLeagueState } from '../leagues/sync.js';
 import { setRankingsCardExpanded, updateRankingsMetaDisplay } from './engine.js';
-import { loadRosterTab, optimizeLineup } from '../main.js';
+import { loadRosterTab, optimizeLineup, refreshLeaguePanel } from '../main.js';
 import { createFocusTrap } from '../../shared/ui/focusTrap.js';
 import { watchModal } from '../../shared/ui/modalLayout.js';
 import { showToast } from '../../shared/ui/toast.js';
@@ -429,6 +429,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         });
         saveLeagues();
         updateSetLeaguesRow(type);
+        refreshLeaguePanel(); // the leagues' Rankings chips (improvements M20)
         if (isSeason) populateSeasonPicker();
     }
 
@@ -545,6 +546,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
 
         showToast(`Deleted "${set.name}".`);
         updateRankingsMetaDisplay();
+        refreshLeaguePanel();
         if (type === 'ros' && asSeason) refreshAfterSeasonChange();
         // A league with no players shows a welcome list that ticks this step (improvements F42): untick it.
         if (clearsActive && !(activeBefore.roster || []).length) {

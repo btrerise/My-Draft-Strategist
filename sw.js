@@ -250,6 +250,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/render/lineupDetails.js', // what a Lineup row adds to his card: its badges' meanings, Lock (improvements S32)
     '/js/mls/render/dashboard.js',
     '/js/mls/render/leagueCards.js',
+    '/js/mls/render/leaguePanel.js',
     '/js/mls/week/supportAsk.js',     // the Final-week ask and the season thank-you (improvements K4)
     '/js/mls/scores.js',               // Q1: kickoffs and game states from Sleeper's scores
     '/js/mls/week/thisWeek.js',       // the Dashboard's This week card (improvements S21)
