@@ -65,6 +65,7 @@ const PRECACHE_ASSETS = [
     '/js/mds/migrateKeys.js',        // first import: the 6B storage-key rename
     '/js/mds/init.js',
     '/js/mds/storage.js',
+    '/js/mds/savedDrafts.js', // F59: the Saved drafts list, and deleting one
     '/js/mds/save.js', // F59: draft saves, and the full-storage message
     '/js/mds/state.js',
     '/js/mds/pwa.js',

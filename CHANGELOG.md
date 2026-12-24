@@ -24,6 +24,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **A draft that can't be saved says so.** When the browser's storage was full, tapping Pick or Taken did nothing you could see,
   and Live Sync left the board out of date. The board now follows every pick, and a message says it wasn't saved.
   Rankings, market values, settings and Send to Lineup Strategist say so too.
+- **Delete drafts you're done with.** Saved drafts, under Add / Sync Draft on the Dashboard, lists every draft you've added with a
+  delete button. Old drafts are most of what Draft Strategist keeps in your browser's storage.
 - **Sleeper ADP is for the season you're drafting.** Fetch Market Value always used 2026's. A synced draft now gets its own
   season's, and anything else next season's as soon as Sleeper opens it (2027 today). The ADP line says which season it is, and
   players nobody drafts show no ADP, not 999.

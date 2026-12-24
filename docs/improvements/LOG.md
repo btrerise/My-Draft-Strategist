@@ -4009,10 +4009,8 @@ changed: adding a first league means typing its name first, so the glide is over
 
 ## F59 — Draft Strategist says so when storage is full
 
-**In progress: every save warns; the Delete draft button waits for Benton's OK of the sketch (project files f59/).**
-
-**Benton's decision** (2026-12-23): warn everywhere (Draft Strategist's saves, both apps' settings, market values), and add a way to
-delete one draft.
+**Benton's decisions** (2026-12-23/24): warn everywhere (Draft Strategist's saves, both apps' settings, market values), and delete
+one draft from a folded Saved drafts list under Add / Sync Draft, as sketched (not in Settings, not only the open draft).
 
 **On main it was worse than silent.** The save threw before the redraw: a tapped Pick or Taken changed nothing on screen, a new
 draft didn't open, and Live Sync left the board without the new pick.
@@ -4026,8 +4024,8 @@ characters), against the 5.24 million Chrome gives the site. A 12-team, 29-round
 | 9 longest | 1.30 / 1.57 million | 52 / 57% |
 | all 22 | 1.89 / 2.31 million | 63 / 71% |
 
-Each draft keeps its picks as Sleeper sent them, and its own copy of the rankings. Nothing deletes one draft (only Reset
-Everything), so a second season like 2026 would about fill the storage.
+Each draft keeps its picks as Sleeper sent them, and its own copy of the rankings. Nothing deleted one draft (only Reset
+Everything), so a second season like 2026 would about have filled the storage.
 
 **Done.** `js/mds/save.js` (new): drafts and the open draft's id are saved together or not at all, and a failed save doesn't stop
 the redraw. A pick Live Sync found is mentioned once a visit. The message moved from `js/mls/save.js` to
@@ -4037,6 +4035,11 @@ Rankings are saved with their date and ADP source, all or none. Settings use `sa
 `save.js`; Save Settings reads Not Saved. A fetched market value is mentioned once a visit, since a trade fetches by itself. A first
 visit with a full storage used to stop partway through starting up.
 
+**Saved drafts.** `js/mds/savedDrafts.js` (new), drawn with every board redraw; hidden until a draft is added. Deleting the open draft
+turns Live Sync off and opens the next one; deleting the last leaves an empty Main Draft and your rankings. The full-storage message
+in Draft Strategist points there. A line in the Guide.
+
 **Still quiet, on purpose.** Folds, dismissed banners and "seen" flags.
 
-**Tests.** `tests/mds-storage-full.spec.mjs`, storage really filled; the four draft ones failed on main.
+**Tests.** `tests/mds-storage-full.spec.mjs`, storage really filled; the four draft ones failed on main;
+`tests/mds-saved-drafts.spec.mjs`; one in `mds-live-sync.spec.mjs`. Screenshots to re-take on CI: the Draft Strategist Guide, both sizes.

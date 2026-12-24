@@ -4,7 +4,7 @@ import { KEYS } from '../shared/storage/keys.js';
 import { createNotSaved } from '../shared/storage/notSaved.js';
 import { writeAll } from '../shared/storage/writeAll.js';
 
-const sayNotSaved = createNotSaved("Make room in Lineup Strategist: delete a ranking set or a league you no longer use.");
+const sayNotSaved = createNotSaved("Delete an old draft under Saved drafts on the Dashboard, then try again.");
 
 // entries: [[key, string]], all saved or none. opts: see notSaved.js; silent: the caller deals with it.
 export function saveEntries(entries, opts = {}) {

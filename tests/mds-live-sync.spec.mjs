@@ -292,4 +292,19 @@ test.describe('Live Sync (improvements Q2a)', () => {
         await ticks(page, 1);
         await expect.poll(async () => (await board(page)).taken).toContain('Josh Allen');
     });
+
+    test('deleting the draft it follows turns it off, and the draft stays gone', async ({ page }) => {
+        const { state, sleeper } = await startLive(page);
+        await page.locator('#savedDrafts summary').click();
+        await page.locator(`.saved-draft-delete[data-draft-id="${DRAFT_ID}"]`).click();
+        await page.locator('#mds-confirm-overlay').getByRole('button', { name: 'Delete Draft' }).click();
+        await expect(page.locator('#draftProfileLabel')).toHaveText('Main Draft');
+        await expect(page.locator('#autoSyncToggle')).not.toBeChecked();
+        const asked = sleeper.asked;
+        await ticks(page, 2);
+        expect(sleeper.asked).toBe(asked);
+        await expect(page.locator('#draftProfileSelect option')).toHaveText(['Main Draft']);
+        await expect(page.locator('#sleeperDraftId')).toHaveValue('');
+        await expectClean(page, state);
+    });
 });
