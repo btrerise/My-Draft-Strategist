@@ -125,6 +125,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/tips.js',             // one-time tips (improvements U3c)
     '/js/shared/ui/tooltips.js',
     '/js/shared/ui/releaseLabel.js', // F61: the running release, in both apps' version line
+    '/sw.js',                         // read by releaseLabel.js, so the number is as old as the scripts
     '/js/shared/ui/viewTransition.js', // S16: tab and league transitions, both apps
     '/js/shared/ui/navMenu.js', // S26: Back closes the menu, arrow keys between tab-bar and menu items, both apps
     '/js/shared/ui/playerCard.js', // the player card's shell, and names as buttons (improvements U3a)

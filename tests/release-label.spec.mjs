@@ -33,10 +33,12 @@ for (const app of APPS) {
 
 // The site with a sw.js that can change, as a deploy does. Playwright can't stub the service worker's own script.
 async function deployableSite(baseURL) {
-    const site = { release: RELEASE };
+    const site = { release: RELEASE, installs: true };
     const server = createServer(async (req, res) => {
         const from = await fetch(baseURL + req.url);
-        const body = req.url === '/sw.js' ? SW.replace(`draft-strategist-${RELEASE}`, `draft-strategist-${site.release}`) : Buffer.from(await from.arrayBuffer());
+        // `installs: false`: the browser's check for a new service worker still finds the old one.
+        const release = req.headers['service-worker'] && !site.installs ? RELEASE : site.release;
+        const body = req.url === '/sw.js' ? SW.replace(`draft-strategist-${RELEASE}`, `draft-strategist-${release}`) : Buffer.from(await from.arrayBuffer());
         res.writeHead(from.status, { 'content-type': from.headers.get('content-type'), 'cache-control': 'no-store' }).end(body);
     });
     await new Promise((done) => server.listen(0, 'localhost', done));
@@ -71,6 +73,20 @@ test.describe('with the service worker', () => {
             await expect(line(page)).toHaveText(`${app.name} ${RELEASE}`);
             await page.reload();
             await expect(line(page)).toHaveText(`${app.name} v99.0.1`);
+        });
+
+        // /code-review: closing the page before the new service worker installs leaves the new scripts in the old cache.
+        test(`${app.path}: new scripts stored by the old service worker say the new release`, async ({ page }) => {
+            await preparePage(page);
+            await page.goto(site.url + app.path);
+            await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+            Object.assign(site, { release: 'v99.0.1', installs: false });
+            await page.reload();
+            await expect(line(page)).toHaveText(`${app.name} ${RELEASE}`);
+            await page.waitForLoadState('networkidle');
+            await page.reload();
+            await expect(line(page)).toHaveText(`${app.name} v99.0.1`);
+            expect(await page.evaluate(() => caches.keys())).toEqual([`draft-strategist-${RELEASE}`]);
         });
     }
 });

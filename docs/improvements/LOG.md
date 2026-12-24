@@ -3837,11 +3837,14 @@ provisional.
 
 - `js/shared/ui/releaseLabel.js`, imported by `globals.js`, fills `[data-release]` in both apps' version line. It's `CACHE_NAME`, so
   there's nothing new to bump. T-Score has no version line and still has none.
-- It names the release the page is **running**: with the service worker, the oldest cache's name (what `caches.match` looks in
-  first); without it (first visit, hard refresh, cleared cache), the one in the site's `sw.js`. So the first load after a deploy
+- It names the release the page is **running**: it fetches `/sw.js` as the scripts are fetched, from the service worker's
+  cache (`sw.js` is in `PRECACHE_ASSETS` for this) and refreshed in the background with them. So the first load after a deploy
   still says the old number, truthfully, and the next load says the new one. If neither can be read, just the app's name.
 - The easter egg taps on the line work as before. `openApp` in the tests gives the line a fixed v1.2.3.
 - Screenshots to re-take: `mds-empty-setup`, `mls-empty-setup`, `mls-league-setup`, desktop and phone (the version line).
 
 **Benton's decisions.** 2026-12-23: one number on both apps, and `CACHE_NAME` jumps to v3.0.0 (his pick over carrying on from
 v2.10.x, given how much has changed). Not picked: the old numbers with the release beside them.
+
+**/code-review.** One finding, fixed: the label read the cache's name, but the old service worker can store newer files under it
+before the new one installs, so it could name the wrong release.
