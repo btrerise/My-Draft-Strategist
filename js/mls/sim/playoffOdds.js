@@ -461,7 +461,8 @@ export const anyOddsPending = () => (State.leagues || []).some(isPending);
 // Once a week (mls_clinch_week_end). Only proofs count before the season's end; after it, the final seeding.
 function weekEndPopUp() {
     const now = State.currentNflWeek;
-    if (now == null || typeof document === 'undefined') return;
+    // Not before the season is known (F63): a league without its own has no numbers yet, and the stamp names the season.
+    if (now == null || !State.currentNflSeason || typeof document === 'undefined') return;
     const done = now - 1;
     const stamp = `${State.currentNflSeason || ''}:${done}`;
     let seen = null;

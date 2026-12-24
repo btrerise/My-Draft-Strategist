@@ -4365,5 +4365,11 @@ would end that and drop MathJax altogether, but it would need redrawing if the e
 **Years typed in `js/` and `functions/`, checked again:** nothing new. `byes.js`'s table and T-Score's 2026 text are by design, and
 `askRules.js`'s 2027 is a rule about when to ask for support, not a request.
 
+**From `/code-review`** (both fixed): without the default, the Matchup Simulator ran with nothing to go on when Sleeper named no
+season; it now uses the league's, or says why it didn't run. The week-end pop-up could leave out a league with no season saved and
+show twice; it now waits for Sleeper's season.
+
+**Benton's decision.** 2026-12-24: pull request yes, and we merge it once green.
+
 **Tests.** `tests/mls-playoff-odds.spec.mjs` (a 2027 league with no season from Sleeper asked for 2026 on main; no season anywhere)
 and `tests/unit/projectionSeason.test.mjs`. No screenshot changes.
