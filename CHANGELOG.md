@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Live Sync follows a draft more closely.** A pick undone in Sleeper goes back to the pool here too, and switching drafts
+  while Live Sync is on no longer jumps you back. It rests while the page is hidden, and never asks Sleeper twice at once.
 - **Tap a player's name for his card.** On the Tracker, Team tab and Board, a name opens his age, depth chart and injury, your
   rank beside ADP and his T-Score, whether he's a value or a reach at this pick, and his last season: points a game, finish, a
   bar for each week and his totals. Pick, Taken and Queue work from the card, during a live draft too. A rookie shows a tag and
