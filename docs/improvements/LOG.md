@@ -187,6 +187,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
 - F60 | LOG.md | F60 — Image exports: slow, and stuck when a player photo never loads
+- Q3 | LOG.md | Q3 — Research: commissioner tools
 
 ## F23 — The flash when tapping things on phones
 
@@ -3805,3 +3806,32 @@ on main); `tests/unit/imageExports.test.mjs`: nothing else calls `html2canvas()`
 `tests/export-share.spec.mjs`: the share sheet, closing it, a tap that ran out, a computer, and the lineup's notes.
 
 **Left over.** Not tried on a real phone. Safari's engine runs the spec once there's a pull request.
+
+## Q3 — Research: commissioner tools
+
+From the owner's notes of 2026-11-21. Research only; no app code, no `CACHE_NAME` bump.
+
+**Where.** [`commish.md`](commish.md): ten ideas with value, size and home, what Sleeper and others already have, sources.
+
+**Findings (2026-12-23)**
+- Sleeper already has league history, weekly awards in chat, a dues tracker and payments, so those are a skip. No sign in search
+  results of a bad-lineup list or a Max PF draft order.
+- Lineup check, tried on seven leagues, weeks 1 to 15: 93 starts on bye or empty, from 23 of 74 teams, and 110 inactive
+  starters (no `gms_active` in the week's stats). The API doesn't say when he was ruled out or whether an auto-sub covered him (F32).
+- Draft order from `ppts` and the bracket matched 36 of 36 slots in three real 2026 rookie drafts.
+- `is_owner` in a league's users marks its commissioners. `latest_league_winner_roster_id` is last season's until the season ends.
+
+**Recommended:** S70 lineup check and S71 rookie draft order, on a Commissioner page only commissioners see; S72 head-to-head
+records after S63; S73 settings comparison only if S70 or S71 is built. IDs are provisional.
+
+**Owner's decision.** 2026-12-23: build the lineup check and the draft order (as recommended). Not picked: S72 and S73.
+
+**Proposed cards** (one builds the Commissioner page, the other adds to it; both ask him to confirm a sketch first)
+- S71, rookie draft order, ~10k: January, after S20. Three rules (all but the finalists by Max PF; only non-playoff teams by Max PF;
+  reverse standings), traded picks, extra picks and moves by hand, provisional until the final, copy or image. Builds the page.
+- S70, lineup check, ~10k: after S71, before week 1 of 2027. Every league you run, by week, a count per team, dismiss, Copy post.
+  Byes and empty slots count; inactive starters in a league with auto-subs go in a separate "check in Sleeper" list.
+
+**Not checked.** Sleeper's help pages and the history sites, which this session couldn't open (read through search results).
+
+**/code-review.** One finding, fixed: the lineup check ignored auto-subs, which all seven leagues use (it had counted 203).
