@@ -4011,3 +4011,6 @@ a row; the image with and without a Sleeper league), `tests/unit/shareImage.test
 
 **From `/code-review`** (all fixed, manual leagues alone): the off-season showed "Week 0 Matchups" and a load error; in the preseason
 the arrows offered results for weeks not yet played; on a Tuesday when the scores fail, last week wasn't counted as over.
+
+**Also here: a CI fix.** `tests/release-label.spec.mjs` (F61) failed now and then, on main too: it "deployed" before the service worker had
+finished re-reading `sw.js`. It now waits for that.
