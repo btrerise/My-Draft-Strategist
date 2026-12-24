@@ -5,7 +5,7 @@
 // test puts on them, which a redraw drops.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, seedMls, showTab, transitionsDone, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, seedMls, showTab, afterGlide, transitionsDone, FIXTURE_LEAGUE_ID } from './helpers.mjs';
 
 const SECOND_LEAGUE_ID = '1000000000000000002';
 const THIRD_LEAGUE_ID = '1000000000000000003';
@@ -159,11 +159,6 @@ test.describe('A league switch changes only what belongs to the league', () => {
     }
     const lastCardName = (page) => page.locator(`#leagueCards > .mls-lc-card[data-league-id="${THIRD_LEAGUE_ID}"] .mls-lc-name-btn`);
     const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
-    // Waits for a smooth scroll to finish (the same position over a few frames).
-    const scrollSettled = (page) => page.evaluate(async () => {
-        let last = -1, same = 0;
-        while (same < 5) { await new Promise(r => requestAnimationFrame(r)); same = scrollY === last ? same + 1 : 0; last = scrollY; }
-    });
 
     // Where a card's name is on screen (its top, in the window): "where you left it" means the same thing in the same place
     // (the browser's scroll anchoring keeps it there when a section above fills in after the Dashboard shows).
@@ -173,8 +168,7 @@ test.describe('A league switch changes only what belongs to the league', () => {
     test('back on the Dashboard from another tab: where you left it', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await tallDashboard(page);
-        await page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID);
-        await scrollSettled(page);
+        await afterGlide(page, () => page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID));
         await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`).scrollIntoView(), SECOND_LEAGUE_ID);
         const before = await nameTop(page, SECOND_LEAGUE_ID);
         await showTab(page, 'lineup');
@@ -192,8 +186,7 @@ test.describe('A league switch changes only what belongs to the league', () => {
     test('back on the Dashboard, a scroll to somewhere else stays there while parts above fill in', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await tallDashboard(page);
-        await page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID);
-        await scrollSettled(page);
+        await afterGlide(page, () => page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID));
         await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`).scrollIntoView(), SECOND_LEAGUE_ID);
         const before = await nameTop(page, SECOND_LEAGUE_ID);
         const fillIn = () => page.evaluate(async () => {
@@ -214,7 +207,7 @@ test.describe('A league switch changes only what belongs to the league', () => {
     test('back on the Dashboard after switching league elsewhere: the new league\'s card comes into view', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await tallDashboard(page);
-        await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID);
+        await afterGlide(page, () => page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID));
         await page.evaluate(() => window.scrollTo(0, 0));
         await showTab(page, 'lineup');
         await page.selectOption('#headerLeagueSelect', THIRD_LEAGUE_ID);
@@ -232,12 +225,11 @@ test.describe('A league switch changes only what belongs to the league', () => {
     test('a switch made on the Dashboard brings the new league\'s card into view; one on screen doesn\'t scroll', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await tallDashboard(page);
-        await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID);
+        await afterGlide(page, () => page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID));
         await page.evaluate(() => window.scrollTo(0, 0));
         await expect(lastCardName(page)).not.toBeInViewport();
-        await page.selectOption('#headerLeagueSelect', THIRD_LEAGUE_ID);
-        await expect(lastCardName(page)).toBeInViewport(); // smooth, so polled
-        await scrollSettled(page);
+        await afterGlide(page, () => page.selectOption('#headerLeagueSelect', THIRD_LEAGUE_ID));
+        await expect(lastCardName(page)).toBeInViewport();
         // A card's name tapped where it is, on screen: nothing moves. (A click from code: Playwright's would scroll first.)
         await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`).scrollIntoView(), SECOND_LEAGUE_ID);
         const y = await scrollY(page);

@@ -193,6 +193,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
 - U2b | LOG.md | U2b — Draft Strategist's start card
 - F61 | LOG.md | F61 — The version line shows the real release
+- F62 | LOG.md | F62 — Two unsteady scroll tests
 
 ## F23 — The flash when tapping things on phones
 
@@ -3983,3 +3984,24 @@ v2.10.x, given how much has changed). Not picked: the old numbers with the relea
 
 **/code-review.** One finding, fixed: the label read the cache's name, but the old service worker can store newer files under it
 before the new one installs, so it could name the wrong release.
+
+## F62 — Two unsteady scroll tests
+
+Branch `claude/project-thread-tr35t1`, tests and docs only: no `CACHE_NAME`, no visible change. F62 is a provisional ID.
+Two Lineup Strategist tests now and then ended a few pixels off: "back on the Dashboard from another tab"
+(`league-switch.spec.mjs`; 87 instead of 89 on PR 349) and "Create Manual: the first league leaves the page at the top"
+(`mls-first-league.spec.mjs`; 2 instead of 0, seen on PR 354).
+
+**Cause, the same for both.** The test scrolled while the page was still gliding (a smooth scroll). In Chrome, one more step
+of the glide can land after a jump: `scrollTo` reads 0, then the page sits at 2, or further down later in the glide. The first
+test's own wait (the same position for five frames) also passed before a glide had started or while it was slowing down.
+
+**Fix.** `afterGlide(page, action)` in `tests/helpers.mjs` waits for the browser's `scrollend`; noted in `docs/TESTING.md`.
+
+**Checked** with the browser slowed 3 times: the old specs failed 2 of 50, the new ones 0 of 50 (and 0 of 168 at normal speed).
+The "Create Manual" failure itself didn't come up here; its 2 pixels did, in a loop that jumps to the top mid-glide.
+
+**Left over.** The app can do this too, if something jumps the page within about half a second of a tap that glides it. Not
+changed: adding a first league means typing its name first, so the glide is over by then.
+
+**/code-review.** No important findings.
