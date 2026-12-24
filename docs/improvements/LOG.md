@@ -203,6 +203,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M20 | LOG.md | M20 — All leagues in a side panel, from any tab
 - S69 | LOG.md | S69 — Send to another device with a one-time code
 - D1 | LOG.md | D1 — Research: Draft Strategist for rookie drafts
+- F65 | LOG.md | F65 — The Board for rookie drafts and traded picks
 
 ## F23 — The flash when tapping things on phones
 
@@ -4320,3 +4321,26 @@ rookie draft) if there's room; S77 (recap) later. Trade up or down stays in S44;
 **Not checked.** 1QB drafts, other rookie classes, and when FantasyCalc and Fantasy Football Calculator list a new class.
 
 **/code-review.** No findings.
+
+## F65 — The Board for rookie drafts and traded picks
+
+From D1. The Board drew every synced draft as a snake, so a rookie draft's even rounds were back to front, and a traded pick sat under the
+team that traded it away with nothing to say so.
+
+**What changed**
+- `js/shared/draftOrder.js` (pure): pick order for linear, snake and third-round reversal, and who has each traded pick. S44, S74 and S75 can
+  use it as it is.
+- `js/mds/sleeperSync.js` keeps the draft's `type`, your slot (`mySlot`) and `tradedPicks` ({ overall pick: slot }) on the saved draft. A made
+  pick goes by who made it; one to come by Sleeper's `/draft/<id>/traded_picks`: one more request per sync, and one a minute in Live Sync, so a
+  trade made during the draft shows up. No answer keeps what was known.
+- `js/mds/board.js`: a traded cell has a line with an arrow and the team that has the pick ("You" when it's yours). Only your own slot's
+  column is highlighted; it used to be every column with a player of yours. The Guide's legend has the line (`js/mds/pickOwner.js`).
+- Leftover third-round reversal on a linear draft is ignored. A draft synced before this gets its order from its second-round picks;
+  its traded picks need a Sync.
+
+**Checked** on Benton's 22 drafts of 2026 (13 linear, 9 snake): every pick lands in its slot, and Sleeper's traded picks alone name the
+right team for every pick made.
+
+**Not changed, noted.** Auction drafts are still drawn as a snake by pick number, which means little there.
+
+**Tests.** `tests/unit/draftOrder.test.mjs`, `tests/mds-board-order.spec.mjs`.

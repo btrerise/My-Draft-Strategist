@@ -227,6 +227,15 @@ export async function getSleeperDraftPicks(draftId) {
     return res.json();
 }
 
+/**
+ * The draft's picks that have changed hands ({ season, round, roster_id (whose pick it was), owner_id (whose it is) }),
+ * trades made during the draft too. null on a non-ok response: the Board works without it (improvements F65).
+ */
+export async function getSleeperDraftTradedPicks(draftId) {
+    const res = await mdsFetch(`${sleeperDraftUrl(draftId)}/traded_picks`);
+    return res.ok ? res.json() : null;
+}
+
 // --- SEASON ADP ---
 /**
  * Season-long projections for QB/RB/WR/TE, one row per player ({ player_id, stats, ... }),

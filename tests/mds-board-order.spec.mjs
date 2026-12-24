@@ -1,0 +1,117 @@
+// The Board's pick order and traded picks (improvements F65): a rookie draft is linear, so every round runs the same way,
+// and a pick that was traded says who has it. Snake drafts keep turning around.
+import { test, expect } from '@playwright/test';
+import { openApp, expectClean, showTab, RANKINGS_CSV, FIXTURE_LEAGUE_ID, confirmMdsPreview } from './helpers.mjs';
+
+const DRAFT_ID = '1100000000000000001';
+const ME = '900001', RIVAL = '900002';
+const NAMES = { 9509: ['Bijan', 'Robinson', 'RB', 'ATL'], 4866: ["Ja'Marr", 'Chase', 'WR', 'CIN'], 4984: ['Josh', 'Allen', 'QB', 'BUF'] };
+// Slot 1 is roster 7 (me), slot 2 is roster 4 (Rival Team): a roster's number says nothing about its slot.
+const pick = (pick_no, draft_slot, roster_id, player_id) => {
+    const [first_name, last_name, position, team] = NAMES[player_id];
+    return { pick_no, round: Math.ceil(pick_no / 2), draft_slot, roster_id, picked_by: roster_id === 7 ? ME : RIVAL, player_id: String(player_id), metadata: { first_name, last_name, position, team } };
+};
+const trade = (round, roster_id, owner_id, season = '2026') => ({ round, roster_id, owner_id, previous_owner_id: roster_id, season });
+
+async function syncDraft(page, { type = 'linear', settings = {}, picks = [], trades = [], draft = {} } = {}) {
+    const state = await openApp(page, '/');
+    await page.fill('#csvPasteArea', RANKINGS_CSV);
+    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await confirmMdsPreview(page);
+    await page.waitForLoadState('networkidle');
+    const sleeper = {
+        '': { draft_id: DRAFT_ID, league_id: FIXTURE_LEAGUE_ID, status: 'drafting', season: '2026', type, settings: { teams: 2, rounds: 4, ...settings },
+            draft_order: { [ME]: 1, [RIVAL]: 2 }, slot_to_roster_id: { 1: 7, 2: 4 }, metadata: {}, ...draft },
+        '/picks': picks, '/traded_picks': trades,
+    };
+    await page.route(new RegExp(`api\\.sleeper\\.app/v1/draft/${DRAFT_ID}(/[a-z_]+)?$`), (route) => {
+        const body = sleeper[new URL(route.request().url()).pathname.split(DRAFT_ID)[1]];
+        return body === null ? route.fulfill({ status: 500, json: null }) : route.fulfill({ json: body });
+    });
+    await page.fill('#sleeperUsername', 'mds_test');
+    await page.fill('#sleeperDraftId', DRAFT_ID);
+    await page.click('#syncBtn');
+    await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+    await showTab(page, 'board');
+    return { state, sleeper };
+}
+
+/** Each round's cells, left to right: the pick's number or the player's last name, then who has it if it was traded. */
+const rows = (page) => page.locator('#draftMatrixContainer').evaluate((el) => {
+    const cells = [...el.querySelectorAll('.draft-cell')].map((c) => {
+        const owner = c.querySelector('.draft-cell-owner');
+        const what = c.querySelector('.draft-cell-last') || c.querySelector('span');
+        return what.textContent.trim() + (owner ? ` > ${owner.textContent.replace('Traded to', '').trim()}` : '');
+    });
+    const n = el.querySelectorAll('.draft-col-header').length;
+    return Array.from({ length: cells.length / n }, (_, r) => cells.slice(r * n, (r + 1) * n));
+});
+
+test.describe('Draft Strategist: the Board\'s pick order (F65)', () => {
+    test('a rookie draft runs the same way every round, whatever its leftover third-round reversal says', async ({ page }) => {
+        const { state } = await syncDraft(page, { settings: { reversal_round: 3 }, picks: [pick(1, 1, 7, 9509), pick(2, 2, 4, 4866), pick(3, 1, 7, 4984)] });
+        expect(await rows(page)).toEqual([['Robinson', 'Chase'], ['Allen', '2.02'], ['3.01', '3.02'], ['4.01', '4.02']]);
+        // Saving the settings form, which has no draft type, keeps it.
+        await showTab(page, 'setup');
+        await page.getByRole('button', { name: 'Save Settings' }).first().click();
+        await showTab(page, 'board');
+        expect((await rows(page))[1]).toEqual(['Allen', '2.02']);
+        await expectClean(page, state);
+    });
+
+    test('a snake draft still turns around, and with third-round reversal', async ({ page }) => {
+        const { state, sleeper } = await syncDraft(page, { type: 'snake' });
+        expect(await rows(page)).toEqual([['1.01', '1.02'], ['2.02', '2.01'], ['3.01', '3.02'], ['4.02', '4.01']]);
+        sleeper[''].settings.reversal_round = 3;
+        await page.click('#headerSyncBtn');
+        await expect.poll(() => rows(page)).toEqual([['1.01', '1.02'], ['2.02', '2.01'], ['3.02', '3.01'], ['4.01', '4.02']]);
+        await expectClean(page, state);
+    });
+
+    test('a traded pick says who made it, or who will', async ({ page }) => {
+        const { state, sleeper } = await syncDraft(page, {
+            picks: [pick(1, 1, 4, 9509), pick(2, 2, 4, 4866)], // my first was Rival Team's
+            trades: [trade(1, 7, 4), trade(3, 4, 7), trade(2, 7, 4, '2027')], // and I have their third; 2027's isn't this draft
+        });
+        const expected = [['Robinson > Rival Team', 'Chase'], ['2.01', '2.02'], ['3.01', '3.02 > You'], ['4.01', '4.02']];
+        expect(await rows(page)).toEqual(expected);
+        // Your column is your slot, not any column you picked in.
+        await expect(page.locator('.draft-col-header.mine')).toHaveText(['mds_test Team']);
+
+        // Sleeper not answering for the trades keeps the ones we knew.
+        sleeper['/traded_picks'] = null;
+        sleeper['/picks'] = [...sleeper['/picks'], pick(3, 1, 7, 4984)];
+        await page.click('#headerSyncBtn');
+        expected[1][0] = 'Allen';
+        await expect.poll(() => rows(page)).toEqual(expected);
+        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('500')));
+        await expectClean(page, state);
+    });
+
+    test('a pick traded during the draft shows up on its own while Live Sync is on', async ({ page }) => {
+        const { state, sleeper } = await syncDraft(page, { picks: [pick(1, 1, 7, 9509)] });
+        await page.clock.install();
+        await page.evaluate(() => {
+            const el = document.getElementById('autoSyncToggle');
+            el.checked = true;
+            el.dispatchEvent(new Event('change'));
+        });
+        await expect(page.locator('#headerSyncBtn')).toHaveClass(/is-live/);
+        sleeper['/traded_picks'] = [trade(2, 4, 7)];
+        await expect.poll(async () => { await page.clock.runFor(30000); return (await rows(page))[1]; }, { timeout: 15000 }).toEqual(['2.01', '2.02 > You']);
+        await expectClean(page, state);
+    });
+
+    test('a rookie draft synced before this fix is right without syncing again', async ({ page }) => {
+        const { state } = await syncDraft(page, { picks: [pick(1, 1, 7, 9509), pick(2, 2, 4, 4866), pick(3, 1, 7, 4984)] });
+        await page.evaluate(() => {
+            const drafts = JSON.parse(localStorage.getItem('mds_drafts'));
+            drafts.forEach((d) => { delete d.settings.type; delete d.tradedPicks; delete d.mySlot; });
+            localStorage.setItem('mds_drafts', JSON.stringify(drafts));
+        });
+        await page.reload();
+        await showTab(page, 'board');
+        expect((await rows(page))[1]).toEqual(['Allen', '2.02']);
+        await expectClean(page, state);
+    });
+});

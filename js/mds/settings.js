@@ -110,7 +110,8 @@ import { getFreshness } from '../shared/freshness.js';
             draft.settings = {
                 teams: parseInt(getVal('leagueTeams')) || 12,
                 rounds: parseInt(getVal('leagueRounds')) || 15,
-                is3RR: getCheck('thirdRoundReversalToggle')
+                is3RR: getCheck('thirdRoundReversalToggle'),
+                type: draft.settings?.type // like limits.WT below: set by Sleeper sync, not editable here
             };
             draft.limits = {
                 QB: parseInt(getVal('limitQB')) || 0,

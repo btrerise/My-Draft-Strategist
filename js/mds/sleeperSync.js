@@ -6,8 +6,9 @@ import { State, getActiveDraft, refreshDraftDropdown, saveActiveDraftState, save
 import { getByeWeek } from '../shared/data/byes.js';
 import { initSettingsUI, saveSettings } from './settings.js';
 import { renderBoard } from './tracker.js';
-import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
+import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperDraftTradedPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
+import { tradedPickSlots } from '../shared/draftOrder.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
 import { showToast } from '../shared/ui/toast.js';
@@ -144,10 +145,16 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
     let followedDraftId = null;
     const cacheableDraft = (d) => !!(d && d.draft_order); // see fetchSleeperMeta's call for the draft, below
 
+    // The draft's traded picks, or null. No answer is cached too, so the 3s checks don't ask over and over: the next look
+    // is a minute on, with the draft's status.
+    const fetchTradedPicks = (draftId, force) => fetchSleeperMeta(`draft/${draftId}/traded_picks`,
+        () => getSleeperDraftTradedPicks(draftId).then(d => (Array.isArray(d) ? d : null)).catch(() => null), { force });
+
     function refreshDraftStatus(draftId) {
         if (Date.now() - draftStatusAt < DRAFT_STATUS_EVERY_MS) return;
         draftStatusAt = Date.now();
         fetchSleeperMeta(`draft/${draftId}`, () => getSleeperDraft(draftId), { force: true, shouldCache: cacheableDraft })
+            .then((d) => { if (d?.league_id && d.slot_to_roster_id) return fetchTradedPicks(draftId, true); })
             .catch(() => { /* asked again in a minute; the picks have their own missed-check count */ });
     }
 
@@ -193,6 +200,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 // later and is what draftSlotNames (the grid's column headers) is built from.
                 shouldCache: cacheableDraft
             });
+            // Asked now, beside the league's requests, and read with the picks below.
+            const tradesAsked = dInfo.league_id && dInfo.slot_to_roster_id ? fetchTradedPicks(draftId, forceMeta) : null;
             let draftName = document.getElementById('newDraftName')?.value.trim() || "";
             let fetchedLeague = null;
             let draftSlotNames = {}; // NEW: Store our mapped team names
@@ -243,7 +252,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             let draftSettings = {
                 teams: dInfo.settings?.teams || 12,
                 rounds: dInfo.settings?.rounds || 15,
-                is3RR: dInfo.settings?.reversal_round === 3
+                is3RR: dInfo.type !== 'linear' && dInfo.settings?.reversal_round === 3, // some linear drafts carry a leftover one
+                type: dInfo.type
             };
 
             // WT = W/T (WR/TE only), WRRB = W/R (WR/RB only): Sleeper's restricted flex slots.
@@ -288,7 +298,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             }
             draftLimits.TOTAL = draftLimits.QB + draftLimits.RB + draftLimits.WR + draftLimits.TE + draftLimits.WT + draftLimits.WRRB + draftLimits.FLEX + draftLimits.SFLEX + draftLimits.K + draftLimits.DEF + draftLimits.BENCH;
 
-            const picksData = await getSleeperDraftPicks(draftId);
+            const [picksData, trades] = await Promise.all([getSleeperDraftPicks(draftId), tradesAsked]);
             // Deleted from Saved drafts while Sleeper was answering: it stays deleted (F59).
             if (hadDraft && !State.drafts.some(d => d.draftId === draftId)) {
                 if (!isSilent && btn) {
@@ -432,6 +442,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // (non-Sleeper) pick made in this tool between ticks renders through its own draftPlayer() call, not this one.
             const picksChanged = !existingDraft || !samePicks(lastPicks, picksData);
             const complete = isDraftComplete(dInfo, picksData);
+            const tradedPicks = tradedPickSlots(dInfo, picksData, trades, existingDraft?.tradedPicks);
+            const tradesChanged = JSON.stringify(tradedPicks) !== JSON.stringify(existingDraft?.tradedPicks || {});
 
             // Nothing new on a silent tick: stop here, before rebuilding draftObj, replacing
             // this draft in State.drafts, saving and repainting. Everything below would
@@ -446,7 +458,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // leave a player who exists in memory but not on disk, so let the full path run
             // and flush him. In practice this is rare -- the tick that first sees his pick has
             // a changed pick list anyway -- but it costs one comparison to be certain.
-            if (!picksChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
+            if (!picksChanged && !tradesChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
                 stopIfDraftComplete(draftId, complete);
                 return;
             }
@@ -470,6 +482,9 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 totalPicks: picksData.length,
                 complete,
                 draftSlotNames: draftSlotNames,
+                // Your slot, and the traded picks: { overall pick: the slot of the team that has it } (improvements F65).
+                mySlot: mySlot ?? (Number(Object.entries(dInfo.slot_to_roster_id || {}).find(([, r]) => myRosterId != null && String(r) === String(myRosterId))?.[0]) || null),
+                tradedPicks,
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };
 

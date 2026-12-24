@@ -12,6 +12,7 @@
 // tests/unit/badgeLegend.test.mjs fails when a badge class used in js/mds or index.html isn't in the HTML
 // this builds. Imports only modules with no app state, so that test can load it in Node.
 import { STACK_BADGE_HTML, byeWarningMarkup, slotLabelMarkup, tScoreBadgeMarkup, tierChipMarkup, valueBadgeMarkup } from './badges.js';
+import { pickOwnerHTML } from './pickOwner.js';
 import { openSheet } from '../shared/ui/sheet.js';
 import { openGuideSection } from '../shared/ui/guideToc.js';
 
@@ -35,6 +36,8 @@ const GROUPS = [
             'A flex spot, in a blend of the colors of the positions it takes: W/R a WR or RB, W/T a WR or TE, FLX an RB, WR or TE, and SFLX also a QB.'],
         [boardCell('RB', false) + boardCell('WR', true),
             'On the Board: each pick in its position\'s color. Your own picks are highlighted.'],
+        [`<div class="draft-cell"><span style="opacity:0.35; font-size:0.58rem;">2.05</span>${pickOwnerHTML('You', { isYou: true })}</div>`,
+            'On the Board: a traded pick. The name after the arrow is the team that has it now.'],
     ]],
     ['Ranks and tiers', [
         ['<div class="tier-divider">Tier 3</div>', 'In the Tracker\'s list: where the next tier of your rankings starts.'],

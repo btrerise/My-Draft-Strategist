@@ -4,6 +4,9 @@ import { escapeHtml } from '../shared/html.js';
 import { State, getActiveDraft } from './state.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { headshotHTML } from './headshots.js';
+import { isLinearDraft, pickNumberAt } from '../shared/draftOrder.js';
+import { pickText } from './cardFacts.js';
+import { pickOwnerHTML } from './pickOwner.js';
 
     // --- RENDER DRAFT MATRIX ---
     export function renderDraftMatrix() {
@@ -26,7 +29,7 @@ import { headshotHTML } from './headshots.js';
 
         let totalTeams = draft.settings?.teams || 12;
         let totalRounds = draft.settings?.rounds || 15;
-        let is3RR = draft.settings?.is3RR || false;
+        const order = { teams: totalTeams, linear: isLinearDraft(draft), is3RR: draft.settings?.is3RR || false };
 
         // Three indexes built once for the whole grid. Both loops below visit every cell
         // (teams x rounds, e.g. 180), and each cell previously ran rawDraftPicks.find() by
@@ -49,15 +52,11 @@ import { headshotHTML } from './headshots.js';
 
         let gridHTML = `<div class="draft-grid" style="--num-teams: ${totalTeams}; grid-template-columns: repeat(${totalTeams}, minmax(64px, 1fr));">`;
 
-            for (let t = 1; t <= totalTeams; t++) {
-            let isMyCol = false;
-            for (let r = 1; r <= totalRounds; r++) {
-                // --- 3RR MATH FIX START ---
-                let isOddLogic = (r % 2 !== 0);
-                if (is3RR && r >= 3) { isOddLogic = !isOddLogic; }
-                let pNum = isOddLogic ? ((r - 1) * totalTeams) + t : (r * totalTeams) - (t - 1);
-                // --- 3RR MATH FIX END ---
-
+        for (let t = 1; t <= totalTeams; t++) {
+            // Your slot when Sleeper said which. Else any column with a player of yours, which a traded pick would get wrong.
+            let isMyCol = t === draft.mySlot;
+            for (let r = 1; r <= totalRounds && !draft.mySlot; r++) {
+                let pNum = pickNumberAt(r, t, order);
                 if (hasRawPicks) {
                     let matched = pickByNumber.get(pNum);
                     if (matched) {
@@ -78,14 +77,8 @@ import { headshotHTML } from './headshots.js';
 
 
         for (let r = 1; r <= totalRounds; r++) {
-            // --- 3RR MATH FIX START ---
-            let isOddLogic = (r % 2 !== 0);
-            if (is3RR && r >= 3) { isOddLogic = !isOddLogic; }
-
             for (let t = 1; t <= totalTeams; t++) {
-                let pickNum = isOddLogic ? ((r - 1) * totalTeams) + t : (r * totalTeams) - (t - 1);
-                let displayTeamNum = isOddLogic ? t : (totalTeams - t + 1);
-            // --- 3RR MATH FIX END ---
+                let pickNum = pickNumberAt(r, t, order);
 
                 let pObj = null;
                 let pName = "";
@@ -107,7 +100,7 @@ import { headshotHTML } from './headshots.js';
                 }
 
                 let cellClass = "draft-cell";
-                let cellContent = `<span style="opacity:0.35; font-size:0.58rem;">${r}.${displayTeamNum < 10 ? '0'+displayTeamNum : displayTeamNum}</span>`;
+                let cellContent = `<span style="opacity:0.35; font-size:0.58rem;">${pickText(pickNum, totalTeams)}</span>`;
 
                 if (pName) {
                     let nameParts = pName.split(' ');
@@ -134,6 +127,13 @@ import { headshotHTML } from './headshots.js';
                         ${imgHTML}
                         ${pObj ? playerNameHTML({ id: pObj.id, name: pName }, nameHTML) : nameHTML}
                     `;
+                }
+
+                // A traded pick: who made it, or who will.
+                const ownerSlot = draft.tradedPicks?.[pickNum];
+                if (ownerSlot) {
+                    const isYou = ownerSlot === draft.mySlot;
+                    cellContent += pickOwnerHTML(isYou ? 'You' : draft.draftSlotNames?.[ownerSlot] || `T${ownerSlot}`, { isYou });
                 }
 
                 gridHTML += `<div class="${cellClass}">${cellContent}</div>`;

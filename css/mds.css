@@ -537,6 +537,21 @@
     line-height: 1.2;
 }
 
+/* A traded pick: who has it (js/mds/pickOwner.js, improvements F65). */
+.draft-cell-owner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    max-width: 100%;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    color: var(--text-muted);
+}
+.draft-cell-owner svg { flex: none; }
+.draft-cell-owner-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.draft-cell-owner.is-you { color: var(--text-main); font-weight: 700; }
+
 /* His name opens his card (improvements U3c): a tap anywhere on a filled cell does. */
 .draft-cell .player-name-btn { position: static; max-width: 100%; }
 .draft-cell .player-name-btn::after { inset: 0; }
