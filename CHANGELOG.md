@@ -292,6 +292,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A counted auto-sub shows on this week's lineup.** Once a starter with an auto-sub you named is ruled out, his row on the
+  Lineup tab names the sub and shows the sub's points, as past weeks do, instead of his own 0.0. Before that, his row says
+  who you named, "if he sits".
 - **Share any team's roster.** Each team in Power Rankings (Roster tab) has a share icon that sends that team's roster as
   the same image or text as your own, fresh from Sleeper. Your ranks stay out unless you switch on Show my ranks.
 - **Every image is drawn right away and no longer gets stuck.** Share roster, Export Lineup, Export Trade and Export Recap could

@@ -14,7 +14,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { State } from '../state.js';
 import { getActiveLeague } from '../helpers.js';
 import { slotDisplayName } from '../constants.js';
-import { autoSubBadgeMarkup, weekResultMarkup } from '../badges.js';
+import { autoSubBadgeMarkup, autoSubForMarkup, weekResultMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
 import { ordinal } from './scoreboard.js';
 import { NEXT_ICON, PREV_ICON, leagueWeekLoaded, loadLeagueWeek, pastWeekModel } from './thisWeek.js';
@@ -170,7 +170,7 @@ function rowHTML(p, slotType, sub) {
     const pos = String(p.pos || '').toLowerCase();
     // A starter you named an auto-sub for (F32): his slot counts the sub's points, as Sleeper's app scores it.
     const subLine = sub ? `<div class="mls-past-sub">${autoSubBadgeMarkup({ text: `${sub.name} for ${p.name}` })} ${escapeHtml(sub.name)} played for him: ${fmt(sub.points)}</div>` : '';
-    const forLine = p.subFor ? `<div class="mls-past-sub">Counted for ${escapeHtml(p.subFor)} (auto-sub)</div>` : '';
+    const forLine = p.subFor ? autoSubForMarkup(p.subFor) : '';
     const points = sub ? sub.points : p.points;
     return `<li class="lineup-slot mls-past-row${p.subFor ? ' is-subbed-in' : ''}">
         <div class="mls-player-row-info">

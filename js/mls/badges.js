@@ -207,6 +207,8 @@ export const paidBadgeMarkup = ({ sample = false } = {}) =>
 // title) names who.
 export const autoSubBadgeMarkup = ({ sample = false, text = '' } = {}) =>
     `<span class="badge mls-autosub-badge"${sample || !text ? '' : ` title="${escapeHtml(text)}"`}>AUTO-SUB${sample || !text ? '' : `<span class="sr-only">: ${escapeHtml(text)}</span>`}</span>`;
+// The line on the bench row of an auto-sub who counts (F32), on a past week's lineup (S41) and this week's (S65).
+export const autoSubForMarkup = (starterName) => `<div class="mls-past-sub">Counted for ${escapeHtml(starterName)} (auto-sub)</div>`;
 // Competing / Rebuilding on a dynasty or keeper league's Dashboard card (improvements S51): your own "I'm competing this
 // year" switch (Roster tab). On a card it's a button that opens that switch; the legend's sample is a plain span.
 export const directionBadgeMarkup = (direction, { sample = false, leagueId = '', name = '' } = {}) => {
