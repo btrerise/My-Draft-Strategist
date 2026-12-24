@@ -62,7 +62,7 @@ import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { openPlayerCard } from '../playerCard.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, exportOptions, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, drawImage, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
 import { canViewTransition, withViewTransition } from '../../shared/ui/viewTransition.js';
 import { showToast } from '../../shared/ui/toast.js';
 import {
@@ -1861,10 +1861,9 @@ export async function exportScoreboard() {
     if (btn) btn.disabled = true;
     if (label) label.textContent = 'Capturing…';
     try {
-        const canvas = await html2canvas(card, {
+        const canvas = await drawImage(card, {
             backgroundColor: '#1c2541',
-            scale: 2,
-            ...exportOptions(card, { swapped: true }),
+            swapped: true,
             onclone: async (clonedDoc) => {
                 const clone = clonedDoc.getElementById('thisWeekCard');
                 if (!clone) return;
