@@ -55,6 +55,13 @@
             document.head.appendChild(early);
         })();
     </script>
+    <!-- A first visit draws the start card (improvements U2b) from the first paint, not today's long Dashboard and then the
+         card once the app has loaded. js/mds/setupGuide.js keeps the class right from there. -->
+    <script>
+        try {
+            if (!Object.keys(localStorage).some(function (k) { return /^(mds|ds)_/.test(k); })) document.documentElement.classList.add('mds-starting');
+        } catch (e) { /* storage blocked: the app decides */ }
+    </script>
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/mds.css">
     <meta property="og:title" content="My Draft Strategist - Lineup & Draft Tools">
@@ -272,6 +279,64 @@
     <div class="setup-hero" data-action="tapLogo">
         <img src="images/logo.svg" alt="My Draft Strategist" class="hero-logo" fetchpriority="high" width="1200" height="400" data-action="hideImage">
     </div>
+
+    <!-- START CARD (improvements U2b): all a new visitor sees here until something is set up, then, right after its
+         Quick-Start, the way to the Tracker. js/mds/setupGuide.js (updateStartCard) picks the part; the rest of this tab
+         hides meanwhile (css/mds.css, START CARD). -->
+    <section id="startCard" class="settings-card start-card" aria-label="Get started">
+        <div class="start-load">
+            <h2 class="start-title">Your draft-day board</h2>
+            <p class="start-text">See who's left, by your own rankings or the market's, and follow your Sleeper draft pick by pick.</p>
+            <div class="start-step">
+                <span class="start-num" aria-hidden="true">1</span>
+                <div class="start-body">
+                    <h3 class="start-label">Load players</h3>
+                    <p class="start-text">Start from where players go in mock drafts (ADP).</p>
+                    <div class="start-row">
+                        <select id="startFormat" class="form-input" aria-label="Your league's format">
+                            <option value="ffc|ppr">Redraft - 1QB (PPR)</option>
+                            <option value="ffc|half-ppr">Redraft - 1QB (Half-PPR)</option>
+                            <option value="ffc|standard">Redraft - 1QB (Standard)</option>
+                            <option value="ffc|2qb">Redraft - 2QB/Superflex</option>
+                            <option value="ffc|rookie">Dynasty - Rookie Draft</option>
+                        </select>
+                        <button type="button" id="startQuickBtn" class="btn btn-primary" data-action="startQuickStart" data-umami-event="Tool" data-umami-event-tool="quick-start" data-umami-event-where="start">Quick-Start</button>
+                    </div>
+                    <button type="button" class="btn-link-inline start-link" data-action="startUpload">Upload or paste my own rankings</button>
+                </div>
+            </div>
+            <div class="start-step is-later">
+                <span class="start-num" aria-hidden="true">2</span>
+                <div class="start-body">
+                    <h3 class="start-label">Connect your draft</h3>
+                    <p class="start-text">Optional. Follow a Sleeper draft live, or track picks by hand.</p>
+                </div>
+            </div>
+            <div class="start-links">
+                <a href="./lineup/" class="btn-link-inline start-link">In season? Lineup Strategist</a>
+                <button type="button" class="btn-link-inline start-link" data-action="chooseBackupFile">Restore a backup</button>
+                <button type="button" class="btn-link-inline start-link" data-action="showTab" data-tab="guide">Read the Guide</button>
+            </div>
+        </div>
+        <div class="start-ready">
+            <div class="start-step">
+                <span class="start-num" aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                <div class="start-body">
+                    <h2 id="startReadyTitle" class="start-label">Players loaded</h2>
+                    <p id="startReadyFrom" class="start-text"></p>
+                    <div class="start-row"><button type="button" id="startTrackerBtn" class="btn btn-primary" data-action="showTab" data-tab="tracker">Open the Tracker</button></div>
+                </div>
+            </div>
+            <div class="start-step is-later">
+                <span class="start-num" aria-hidden="true">2</span>
+                <div class="start-body">
+                    <h2 class="start-label">Connect your draft</h2>
+                    <p class="start-text">Optional. Follow a Sleeper draft live, or track picks by hand.</p>
+                    <div class="start-row"><button type="button" class="btn btn-secondary" data-action="goToSetupStep" data-step="draft">Add my draft</button></div>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- Cross-App Navigation Banner -->
     <div class="guide-banner" id="mlsBanner" style="display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg, rgba(139, 92, 246, 0.15), rgba(19, 27, 44, 0.9)); border-color: rgba(139, 92, 246, 0.4); padding: 0.75rem 1rem;">

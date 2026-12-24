@@ -30,13 +30,13 @@ import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
 import { shareSite } from '../shared/ui/share.js';
 import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { dismissBanner } from '../shared/ui/banners.js';
-import { goToSetupStep } from './setupGuide.js';
+import { goToSetupStep, showSetupForms, startUpload } from './setupGuide.js';
 
 // toggleAutoSync: state.js imports it from here. sleeperSync.js evaluates after state.js, so a direct
 // import would evaluate it (and its imports) early; main.js is the entry module, always mid-evaluation
 // while the others run, so importing from it never triggers an evaluation. showTab: for the
-// Playwright tests (`import('/js/mds/main.js')` in the page returns this same instance).
-export { showTab, toggleAutoSync };
+// Playwright tests (`import('/js/mds/main.js')` in the page returns this same instance); showSetupForms too.
+export { showSetupForms, showTab, toggleAutoSync };
 
 // The only window.* name left. Until refactor chunk 5D this block held every name something read
 // through window (originally the inline onclick="..." handlers); 5A replaced the handlers with the
@@ -65,6 +65,12 @@ const clickActions = {
     dismissBanner() { dismissBanner(this.dataset.banner, this.dataset.storageKey); },
     // The Setup Progress checklist's "Show me ↓" links (setupGuide.js, 8A)
     goToSetupStep() { goToSetupStep(this.dataset.step); },
+    // The start card (setupGuide.js, improvements U2b): its Quick-Start is Load Rankings' own, in the format picked beside it.
+    startQuickStart() {
+        document.getElementById('adpFormatSelect').value = document.getElementById('startFormat').value;
+        quickStartFfc(this);
+    },
+    startUpload() { startUpload(); },
     quickStartFfc() { quickStartFfc(this); },
     processPaste() { processPaste(this); },
     // The rankings upload preview's two buttons (uploadPreview.js, 8C)

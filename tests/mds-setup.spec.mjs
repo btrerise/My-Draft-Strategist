@@ -8,7 +8,7 @@
 // another tab is open; the checklist hides once all three are done.
 // Each test runs with reduced motion off and on: the cues animate, or show a static highlight.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, RANKINGS_CSV, confirmMdsPreview } from './helpers.mjs';
+import { openApp, expectClean, showTab, RANKINGS_CSV, confirmMdsPreview, openMdsForms } from './helpers.mjs';
 
 const CARDS = { rankings: '#setupRankingsCard', draft: '#setupDraftCard', adp: '#setupAdpCard' };
 const STEPS = { rankings: '#setupStepRankings', draft: '#setupStepDraft', adp: '#setupStepAdp' };
@@ -160,6 +160,8 @@ test('each app\'s guide banner stays dismissed by its own key', async ({ page })
     await expect(banner).toBeHidden();
     expect(await page.evaluate(() => localStorage.getItem('mds_hide_guide_banner'))).toBe('true');
     await page.reload();
+    await page.waitForLoadState('networkidle');
+    await openMdsForms(page);
     await expect(page.locator('#setupChecklist')).toBeVisible(); // the page has initialized
     await expect(banner).toBeHidden();
 
@@ -174,6 +176,8 @@ test('each app\'s guide banner stays dismissed by its own key', async ({ page })
     // ...and dismissing it doesn't hide Draft Strategist's.
     await page.evaluate(() => localStorage.removeItem('mds_hide_guide_banner'));
     await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await openMdsForms(page);
     await expect(page.locator('#setupChecklist')).toBeVisible();
     await expect(banner).toBeVisible();
 

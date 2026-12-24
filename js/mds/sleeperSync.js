@@ -11,6 +11,7 @@ import { normalizeName } from '../shared/names.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
+import { goToSetupStep, showSetupForms } from './setupGuide.js';
 
     // --- SLEEPER & MANUAL DRAFT CREATION LOGIC ---
     export const createManualDraft = function() {
@@ -479,6 +480,7 @@ import { loadingShape } from '../shared/ui/statusFeedback.js';
 
             if (!targetUser || targetUser === "Manual" || !targetDraftId) {
                 showToast("Please enter your Sleeper Username and Draft ID on the Dashboard first.", { isError: true });
+                if (showSetupForms()) goToSetupStep('draft'); // the start card was hiding the fields (U2b)
                 return;
             }
 

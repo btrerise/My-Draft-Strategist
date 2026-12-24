@@ -186,6 +186,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F55 | LOG.md | F55 — Keep saved data from being cleared (Safari's seven-day rule)
 - U3c | LOG.md | U3c — Player card in Draft Strategist: last season, ADP and the T-Score
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
+- U2b | LOG.md | U2b — Draft Strategist's start card
 
 ## F23 — The flash when tapping things on phones
 
@@ -3756,3 +3757,29 @@ players; there the team is found by its players.
 
 **Left over.** The other exports (`js/mls/trade/export.js`, `js/mls/week/thisWeek.js`, `js/mds/export.js`) copy the whole page the
 same way: F60.
+
+## U2b — Draft Strategist's start card
+
+From U2's option C ([`onboarding.md`](onboarding.md)). A new visitor's Dashboard is one card: two taps to the Tracker, no scrolling.
+
+**What changed**
+- `#startCard` in `index.html`; `updateStartCard` in `js/mds/setupGuide.js` picks what shows, as a class on `<html>`: `mds-starting`
+  (no players, no draft added: the card and the foot only), `mds-ready` (its Quick-Start just loaded players: Open the Tracker and
+  Add my draft, above the full forms, until you leave the Dashboard), or neither (the Dashboard as before). CSS: START CARD in
+  `css/mds.css`. No storage key.
+- A small inline script in the head sets `mds-starting` when the browser holds none of this app's keys, so a first visit never
+  flashes the long Dashboard. Its hash is in `_headers`.
+- Upload or paste my own rankings opens the full forms for that visit. So does Sync in the header with nothing entered, which asks
+  for fields the card was hiding.
+- Umami: Quick-Start counts as Tool `quick-start`, with `where=start` from the card.
+
+**Benton's choices (2026-12-23), from mock-ups of both steps.** Built as drawn, with that wording: the full forms hidden until
+something loads, and the In-Season banner as a link on the card.
+
+**Tests.** `tests/mds-start-card.spec.mjs`. Specs that need the forms on an empty browser get them from `openApp` and `seedMds`
+(`openMdsForms`, `tests/helpers.mjs`); `{ setupFolds: 'default' }` keeps the card.
+
+**Screenshots, to re-take on CI before the pull request** (desktop and phone): `mds-empty-setup` (now the card); new:
+`mds-forms-setup` (the full forms, which `mds-empty-setup` used to cover).
+
+**Left over.** Quick-Start's count ships with the card, so there's no "before" number in Umami.
