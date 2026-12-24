@@ -3767,8 +3767,8 @@ From the owner's notes of 2026-11-21. Research only; no app code, no `CACHE_NAME
 **Findings (2026-12-23)**
 - Sleeper already has league history, weekly awards in chat, a dues tracker and payments, so those are a skip. No sign in search
   results of a bad-lineup list or a Max PF draft order.
-- Lineup check, tried on seven leagues, weeks 1 to 15: 203 starts on bye, inactive or empty, from 40 of 74 teams. A player with no
-  `gms_active` in the week's stats was inactive; the API doesn't say when he was ruled out.
+- Lineup check, tried on seven leagues, weeks 1 to 15: 93 starts on bye or empty, from 23 of 74 teams, and 110 inactive
+  starters (no `gms_active` in the week's stats). The API doesn't say when he was ruled out or whether an auto-sub covered him (F32).
 - Draft order from `ppts` and the bracket matched 36 of 36 slots in three real 2026 rookie drafts.
 - `is_owner` in a league's users marks its commissioners. `latest_league_winner_roster_id` is last season's until the season ends.
 
@@ -3781,5 +3781,8 @@ records after S63; S73 settings comparison only if S70 or S71 is built. IDs are 
 - S71, rookie draft order, ~10k: January, after S20. Three rules (all but the finalists by Max PF; only non-playoff teams by Max PF;
   reverse standings), traded picks, extra picks and moves by hand, provisional until the final, copy or image. Builds the page.
 - S70, lineup check, ~10k: after S71, before week 1 of 2027. Every league you run, by week, a count per team, dismiss, Copy post.
+  Byes and empty slots count; inactive starters in a league with auto-subs go in a separate "check in Sleeper" list.
 
 **Not checked.** Sleeper's help pages and the history sites, which this session couldn't open (read through search results).
+
+**/code-review.** One finding, fixed: the lineup check ignored auto-subs, which all seven leagues use (it had counted 203).

@@ -41,14 +41,18 @@ I tried it on seven real leagues (74 teams), weeks 1 to 15 of 2026:
 
 | | Starts |
 |---|---|
-| Players listed inactive for their game | 110 |
 | Players or defenses on bye | 59 |
 | Empty slots | 34 |
-| **Total, from 40 of the 74 teams** | **203** |
+| **Clear mistakes, from 23 of the 74 teams** | **93** |
+| Players listed inactive for their game (some were covered by an auto-sub, see below) | 110 |
 | Active but never got on the field (not a mistake, so left out) | 56 |
 
-**What it can't know:** when a player was ruled out. Sleeper's week stats say who was inactive, not whether the news came on Friday or 90
-minutes before kickoff. So it should say "worth a look", never "penalty", and let you dismiss one. Byes and empty slots are certain, with one gap:
+**It can't see auto-subs.** All seven leagues have them on. When a manager's named sub steps in, Sleeper's public data still shows the
+inactive starter, and nothing public names the sub (F32, `js/mls/week/autoSubs.js`). So in a league with auto-subs (`max_subs` above 0),
+an inactive starter may be no mistake at all. Those belong in a separate "check in Sleeper" list, out of the team counts and out of Copy post.
+
+**It also can't know** when a player was ruled out. Sleeper's week stats say who was inactive, not whether the news came on Friday or 90
+minutes before kickoff. So it should say "worth a look", never "penalty", and let you dismiss one. Byes and empty slots are the reliable part, with one gap:
 a bye is read from a player's team today, so someone who changed teams midseason can be wrong.
 
 **Cost:** one request per league for the week, plus the week's stats file.
@@ -125,7 +129,7 @@ recommended way to order rookie drafts, because benching your best players doesn
 | Lineups, scores, brackets, trades and rosters, by week and season | Yes, back through each renewed league |
 | Who the commissioner is | Yes |
 | Max PF | Yes (`ppts` on each roster) |
-| When a player was ruled out | No |
+| When a player was ruled out, or whether an auto-sub covered him | No |
 | Who paid, league chat, polls | No (not in its documentation) |
 | Changing anything: lineups, draft order, chat posts | No, it's read-only [20] |
 | Seasons played on another platform | No |
