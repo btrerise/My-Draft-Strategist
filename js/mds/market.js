@@ -107,13 +107,12 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             if (!loaded) return;
             for (const id of ['quickFormat', 'startFormat', 'adpFormatSelect']) document.getElementById(id).value = value;
             State.players.forEach(p => { if (p.adp !== '-') p.adpFrom = 'ffc'; }); // his card says whose ADP it is (playerCard.js)
-            savePlayerPool();
 
             let now = new Date();
             let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
             const listDate = res.source === 'saved' ? ` (list from ${formatFfcDate(res.savedAt)})` : '';
             State.adpMeta = { format: "FFC: " + formatText + listDate, date: dateString, updatedAt: now.getTime() };
-            localStorage.setItem(KEYS.mds.adpMeta, JSON.stringify(State.adpMeta));
+            savePlayerPool({ also: adpMetaEntry(), lost: "these rankings weren't saved and will be gone when you reload." });
             updateMetaDisplay();
         } catch(err) {
             console.error(err);
@@ -124,6 +123,9 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             formatSelect.disabled = false;
         }
     };
+
+    // The line saying where the ADP came from, saved with the players that carry it.
+    const adpMetaEntry = () => [[KEYS.mds.adpMeta, JSON.stringify(State.adpMeta)]];
 
     // For an empty list, thrown before anything changes.
     const VALUES_KEPT = "Your market values haven't changed.";
@@ -226,13 +228,11 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             }
         });
 
-        savePlayerPool();
-        renderBoard();
-
         let now = new Date();
         let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
         State.adpMeta = { format: `${sourceLabel}: ${formatText}${listDate}`, date: dateString, updatedAt: now.getTime() };
-        localStorage.setItem(KEYS.mds.adpMeta, JSON.stringify(State.adpMeta));
+        savePlayerPool({ also: adpMetaEntry(), lost: "these market values weren't saved and will be gone when you reload." });
+        renderBoard();
         setProcessingStatus(processingEl, false);
         updateMetaDisplay();
         showStatusFeedback(document.getElementById('adpSuccessMsg'), null, 3000);

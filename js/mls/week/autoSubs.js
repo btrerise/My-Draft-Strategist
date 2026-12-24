@@ -87,7 +87,8 @@ export function autoSubsFor(leagueId, season, week) {
     return w && typeof w === 'object' ? { ...w } : {};
 }
 
-// Names (subId) or clears (null) a starter's sub for that week. Weeks of other seasons are dropped as it saves.
+// Names (subId) or clears (null) a starter's sub for that week. Weeks of other seasons are dropped as it saves. Returns null, or
+// the error when the pick wasn't saved.
 export function setAutoSub(leagueId, season, week, starterId, subId) {
     const all = readAll();
     const prefix = `${season}-`;
@@ -109,5 +110,6 @@ export function setAutoSub(leagueId, season, week, starterId, subId) {
     try {
         if (Object.keys(all).length) localStorage.setItem(KEYS.mls.autoSubs, JSON.stringify(all));
         else localStorage.removeItem(KEYS.mls.autoSubs);
-    } catch (e) { /* storage blocked or full: the pick isn't saved */ }
+        return null;
+    } catch (e) { return e; }
 }

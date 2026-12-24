@@ -198,6 +198,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F58 | LOG.md | F58 — FAAB history no longer keeps an unplayed week
 - F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 - U2a | LOG.md | U2a — Lineup Strategist's start card
+- F59 | LOG.md | F59 — Draft Strategist says so when storage is full
 
 ## F23 — The flash when tapping things on phones
 
@@ -4135,3 +4136,49 @@ pixel-identical to what `mls-empty-setup` showed. The Guide's were taken again a
 
 **Seen once.** `release-label.spec.mjs` ("/lineup/: the old release while its files are still showing") failed once in the full suite, then
 passed 30 of 30 here and on main: probably the suite's load, not this card.
+
+## F59 — Draft Strategist says so when storage is full
+
+**Benton's decisions** (2026-12-23/24): warn everywhere (Draft Strategist's saves, both apps' settings, market values), and delete
+one draft from a folded Saved drafts list under Add / Sync Draft, as sketched (not in Settings, not only the open draft).
+
+**On main it was worse than silent.** The save threw before the redraw: a tapped Pick or Taken changed nothing on screen, a new
+draft didn't open, and Live Sync left the board without the new pick.
+
+**Measured** (2026-12-23) with his 22 Sleeper drafts of 2026 synced beside his Lineup Strategist backup (1.44 million
+characters), against the 5.24 million Chrome gives the site. A 12-team, 29-round startup is about 0.15 million of picks.
+
+| Drafts synced | Draft Strategist, 200 / 500 ranked | Both apps |
+|---|---|---|
+| 5 longest | 0.87 / 1.07 million | 44 / 48% |
+| 9 longest | 1.30 / 1.57 million | 52 / 57% |
+| all 22 | 1.89 / 2.31 million | 63 / 71% |
+
+Each draft keeps its picks as Sleeper sent them, and its own copy of the rankings. Nothing deleted one draft (only Reset
+Everything), so a second season like 2026 would about have filled the storage.
+
+**Done.** `js/mds/save.js` (new): drafts and the open draft's id are saved together or not at all, and a failed save doesn't stop
+the redraw. A pick Live Sync found is mentioned once a visit. The message moved from `js/mls/save.js` to
+`js/shared/storage/notSaved.js` (new), each app with its own way to make room; Lineup Strategist's words are the same.
+
+Rankings are saved with their date and ADP source, all or none. Settings use `saveSetting` in each app's
+`save.js`; Save Settings reads Not Saved. A fetched market value is mentioned once a visit, since a trade fetches by itself. A first
+visit with a full storage used to stop partway through starting up.
+
+**Saved drafts.** `js/mds/savedDrafts.js` (new), drawn with every board redraw; hidden until a draft is added. Deleting the open draft
+turns Live Sync off and opens the next one; deleting the last leaves an empty Main Draft and your rankings. The full-storage message
+in Draft Strategist has a button that opens the list (with no draft to delete, it names Lineup Strategist's ways to make room). A
+line in the Guide.
+
+**After the user pass**, both fixes offered: that button, and the season beside a Sleeper draft (`season`, saved at each sync, so
+older drafts show it after their next one), since a renewed league's drafts share a name.
+
+**Still quiet, on purpose.** Folds, dismissed banners and "seen" flags.
+
+**From `/code-review`** (all fixed): a draft opened with a full storage could show the last draft's rankings after a reload (a load
+now reads the open draft's own copy first); a deleted Sleeper draft came back with the next Sync, or with an answer already on its
+way; picks made after an upload that didn't fit would have landed on the old list's players (the upload is undone, as in F40).
+
+**Tests.** `tests/mds-storage-full.spec.mjs`, storage really filled; the four draft ones failed on main;
+`tests/mds-saved-drafts.spec.mjs`; one in `mds-live-sync.spec.mjs`. Screenshots re-taken for the Guide's new line:
+`desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1` and `-part2`.

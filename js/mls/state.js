@@ -7,7 +7,7 @@ import { getNflState } from '../shared/api/sleeper.js';
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
 import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup, redrawForNewWeek } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
-import { saveLineupsAnd } from './save.js';
+import { saveLineupsAnd, saveSetting } from './save.js';
 import { showToast } from '../shared/ui/toast.js';
 import { fetchSleeperScores } from './scores.js';
 import { recentDropsFor } from './scout/recentDrops.js';
@@ -193,7 +193,7 @@ import { noteEarlyKickoffs, noteEarlyWeek } from './lineup/earlyGames.js';
 // waiting for the next sync or manual "Optimize" click.
 export const updateLineupSetting = function(key, value) {
     State.lineupSettings[key] = value;
-    localStorage.setItem(KEYS.mls.lineupSettings, JSON.stringify(State.lineupSettings));
+    saveSetting(KEYS.mls.lineupSettings, JSON.stringify(State.lineupSettings));
     applyLineupSettingsToUI();
     if (State.manualStartersMap[State.activeLeagueId]) {
         optimizeLineup(false);

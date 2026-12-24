@@ -330,9 +330,11 @@ function parseExcel(file) {
     // The second half of processData until refactor 8C, unchanged apart from the indent and the
     // processingEl lookup: loads the parsed players into the pool (replacing it, or blending with
     // it when the Aggregate toggle is on), saves, and reports. Runs on the preview's confirm, or
-    // straight from processData for Quick-Start. Returns true.
+    // straight from processData for Quick-Start. Returns whether they're loaded.
     function applyRankings(newPlayers, btn, source, originalBtnText) {
         const processingEl = document.getElementById('rankingsProcessingStatus');
+        // To go back to if the new ones don't fit. A copy, since blending changes the players in place.
+        const before = State.players.length ? { players: JSON.stringify(State.players), meta: State.rankingsMeta } : null;
         const isAggregate = !source.replace && document.getElementById('aggregateToggle')?.checked;
         
         if (isAggregate && State.players.length > 0) {
@@ -391,9 +393,17 @@ function parseExcel(file) {
         // has only the formatted date, and updateMetaDisplay keeps showing that.
         State.rankingsMeta = { count: State.players.length, date: dateString, updatedAt: now.getTime() };
 
-        localStorage.setItem(KEYS.mds.meta, JSON.stringify(State.rankingsMeta));
-        savePlayerPool();
+        // Undone when they don't fit: picks are saved by a player's place in the list, so after a reload the next ones would
+        // land on the old list's players. With no rankings before, they stay for this visit.
+        const lost = before ? "these rankings weren't saved and nothing was changed." : "these rankings weren't saved and will be gone when you reload.";
+        const saved = savePlayerPool({ also: [[KEYS.mds.meta, JSON.stringify(State.rankingsMeta)]], lost });
         setProcessingStatus(processingEl, false);
+        if (!saved && before) {
+            State.players = JSON.parse(before.players);
+            State.rankingsMeta = before.meta;
+            if (btn) flashButton(btn, "Not Saved", true, originalBtnText);
+            return false;
+        }
         updateMetaDisplay();
         showStatusFeedback(document.getElementById('rankingsSuccessMsg'), null, 3000);
         saveAndRenderDraftState();
