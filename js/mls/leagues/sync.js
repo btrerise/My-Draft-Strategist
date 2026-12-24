@@ -938,6 +938,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             const background = isRefresh && !skipSave && !!existingLeague && !!State.activeLeagueId && State.activeLeagueId !== leagueId;
             if (background) {
                 saveLeagues();
+                refreshLeaguePanel(); // its record, status and to-dos (improvements M20)
                 if (btn) { btn.innerText = 'Sync Sleeper Waivers & Trades'; btn.disabled = false; }
                 if (rosterDiff && (rosterDiff.added.length || rosterDiff.dropped.length || rosterDiff.newlyOut.length)) {
                     showToast(`${leagueName}: ${toastPrefix}${rosterChangeText(rosterDiff)}`);

@@ -4160,9 +4160,15 @@ says why; the others stay short. Leagues that need you first (our addition, he s
 **With M12 (two panes, from 1200px).** Open, the panel takes the second pane's room: M12 should lay its panes out by the page's own
 width (`#mainApp`), or stay at one pane while `body.has-league-panel` is set.
 
+**Review before the pull request (4 findings, all fixed).** Only the Dashboard prepared what the panel reads, so on a visit that
+never showed it: lineups for another week or before a kickoff are now rebuilt first (`reoptimizeKickedOffLeagues`, leaving the league
+on the Lineup tab alone), and playoff brackets asked for (`catchUp`, `leaguePanel.js`). The active mark follows the header's league
+(`shownLeagueId`), as Sync All makes each league active in turn. Rankings given to other leagues, a deleted set and a league's
+background sync redraw it.
+
 **Tests.** `tests/mls-league-panel.spec.mjs`.
 
 **Screenshots.** The fixture has one league, so no button shows. The Guide's two new lines change some `mls-league-guide-part*` shots (to re-take on CI).
 
-**Seen, not changed.** The Guide's keyboard list says 4 is Scout and 5 is the Guide; since the Scoreboard tab they are 5 and 6, and 4 is the
-Scoreboard.
+**User pass, Benton's picks.** Fixed with this card: the Guide's keyboard list still had 4 as Scout and 5 as the Guide (they are 5 and 6;
+4 is the Scoreboard). Left out: remembering that the panel was open after a reload.

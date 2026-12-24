@@ -53,7 +53,7 @@ import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/viewTransition.js';
 
     const CHEVRON = `<svg class="chevron mls-lc-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
-    const isOffSleeper = (l) => /^(manual|handoff)_/.test(l.leagueId);
+    export const isOffSleeper = (l) => /^(manual|handoff)_/.test(l.leagueId);
 
     // --- Folded cards: your own choices, remembered: { folded: [leagueId], open: [leagueId] } ---
     // A card you haven't folded or unfolded yourself follows the default: folded when it has nothing to do.

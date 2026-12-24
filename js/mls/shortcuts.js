@@ -50,7 +50,7 @@ document.addEventListener('keydown', (e) => {
     }
 
     // L opens and closes All leagues (improvements M20).
-    if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key?.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         toggleLeaguePanel();
         return;
     }

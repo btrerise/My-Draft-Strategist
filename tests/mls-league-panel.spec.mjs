@@ -122,6 +122,79 @@ test.describe('beside the page (1280px)', () => {
         await expectClean(page, state);
     });
 
+    // Found in the review before the pull request: only the Dashboard rebuilt lineups saved for another week and asked for the
+    // playoff brackets, and the panel read them on a visit that never showed it.
+    test('without the Dashboard: a lineup saved for another week is rebuilt, and playoff brackets are asked for', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await twoLeagues(page, { flagged: false });
+        const asked = [];
+        page.on('request', (r) => { if (r.url().includes('/winners_bracket')) asked.push(r.url()); });
+        const stamps = () => page.evaluate(async (ids) => {
+            const { State } = await import('/js/mls/state.js');
+            return ids.map(id => State.lineupRankingsStamps[id].split('#')[1]);
+        }, [FIXTURE_LEAGUE_ID, SECOND]);
+        const age = () => page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            State.gameTimesFetchedForWeek = 2; // the kickoffs are in (none in this fixture week)
+            Object.keys(State.lineupRankingsStamps).forEach(id => { State.lineupRankingsStamps[id] = State.lineupRankingsStamps[id].replace(/#.*/, '#2026-1'); });
+        });
+        await age();
+        await showTab(page, 'roster');
+        await expect.poll(stamps).toEqual(['2026-2', '2026-2']);
+        // The Lineup tab rebuilds the league it shows itself.
+        await age();
+        await showTab(page, 'lineup');
+        await expect.poll(stamps).toEqual(['2026-2', '2026-2']);
+        expect(asked).toEqual([]); // week 2
+
+        await page.route(/projections\/nfl\/regular\/2026\/15$/, (r) => r.fulfill({ json: fixture('projections-2026-2.json') }));
+        await page.evaluate(async () => { const { State } = await import('/js/mls/state.js'); State.currentNflWeek = 15; });
+        await showTab(page, 'roster');
+        await expect.poll(() => asked.length).toBe(2);
+        await expectClean(page, state);
+    });
+
+    test('Sync All passing through another league: the panel marks the one in the header, and a pick of any other works', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await twoLeagues(page, { flagged: false });
+        await showTab(page, 'lineup');
+        await button(page).click();
+        const card = (id) => panel(page).locator(`.mls-lc-card[data-league-id="${id}"]`);
+        await page.evaluate(async (id) => {
+            const { State } = await import('/js/mls/state.js');
+            const { refreshLeaguePanel } = await import('/js/mls/main.js');
+            State.activeLeagueId = id; // as processSleeperData does for each league in turn
+            refreshLeaguePanel();
+        }, SECOND);
+        await expect(card(FIXTURE_LEAGUE_ID)).toHaveClass(/\bis-active\b/);
+        await expect(card(SECOND)).not.toHaveClass(/\bis-active\b/);
+        await card(SECOND).locator('.mls-lc-name-btn').click();
+        await expect(page.locator('#headerLeagueLabel')).toHaveText('Second League');
+        await expectClean(page, state);
+    });
+
+    test('rankings given to another league show on its card at once', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await twoLeagues(page, { flagged: false });
+        await showTab(page, 'lineup');
+        await button(page).click();
+        const chip = panel(page).locator(`.mls-lc-card[data-league-id="${SECOND}"] .mls-lc-chip`, { hasText: 'Rankings' });
+        await expect(chip).toHaveClass(/\bis-good\b/);
+        const change = (kind) => page.evaluate(async ([id, how]) => {
+            const { State } = await import('/js/mls/state.js');
+            const { assignSetToLeagues } = await import('/js/mls/rankings/sets.js');
+            const l = State.leagues.find(x => x.leagueId === id);
+            window.weeklySet ||= l.weeklyRankingSetId;
+            l.weeklyRankings = null; // no older upload to fall back to
+            assignSetToLeagues('weekly', window.weeklySet, { [how]: [id] });
+        }, [SECOND, kind]);
+        await change('remove');
+        await expect(chip).not.toHaveClass(/\bis-good\b/);
+        await change('add');
+        await expect(chip).toHaveClass(/\bis-good\b/);
+        await expectClean(page, state);
+    });
+
     test('one league or none: no button', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await showTab(page, 'lineup');

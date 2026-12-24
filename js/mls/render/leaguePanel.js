@@ -12,10 +12,10 @@
 // - Leagues that need you come first, the rest in the Dashboard's order. The order is set when the panel opens and on a
 //   change of tab, not on every redraw: a league you've just dealt with mustn't jump away from under the pointer.
 import { State } from '../state.js';
-import { collectLineupNeeds, lineupNeedsHidden } from './dashboard.js';
-import { cardOrder, compactCardHTML } from './leagueCards.js';
+import { collectLineupNeeds, lineupNeedsHidden, reoptimizeKickedOffLeagues, shownLeagueId } from './dashboard.js';
+import { cardOrder, compactCardHTML, isOffSleeper } from './leagueCards.js';
 import { openCompetingSwitch, switchActiveLeague } from '../main.js';
-import { PLAYOFF_EVENT } from '../week/playoffBrackets.js';
+import { PLAYOFF_EVENT, loadAllPlayoffBrackets } from '../week/playoffBrackets.js';
 import { closeSheet, openSheet } from '../../shared/ui/sheet.js';
 import { delegate } from '../../shared/ui/delegate.js';
 
@@ -68,8 +68,9 @@ import { delegate } from '../../shared/ui/delegate.js';
     }
 
     function markActive(root) {
+        const shown = shownLeagueId();
         root.querySelectorAll('.mls-lc-card').forEach(card => {
-            const active = card.dataset.leagueId === String(State.activeLeagueId);
+            const active = card.dataset.leagueId === shown;
             card.classList.toggle('is-active', active);
             const btn = card.querySelector('.mls-lc-name-btn');
             if (active) btn.setAttribute('aria-current', 'true');
@@ -109,8 +110,21 @@ import { delegate } from '../../shared/ui/delegate.js';
         return on;
     }
 
+    // What the Dashboard sees to before its cards are drawn, for a visit that never shows it: lineups saved for another week
+    // or before a kickoff are rebuilt, and in playoff weeks the brackets say where you have a bye or your season is over.
+    // The brackets are asked for at most every 30 seconds (they're cached for longer); PLAYOFF_EVENT redraws.
+    let bracketsAsked = { week: null, at: 0 };
+    function catchUp() {
+        reoptimizeKickedOffLeagues();
+        const week = State.currentNflWeek;
+        if (week == null || (bracketsAsked.week === week && Date.now() - bracketsAsked.at < 30000)) return;
+        bracketsAsked = { week, at: Date.now() };
+        loadAllPlayoffBrackets(State.leagues.filter(l => !isOffSleeper(l)), week);
+    }
+
     function update() {
         if (!layout()) return;
+        catchUp();
         const btn = byId('allLeaguesBtn');
         const now = read();
         const badge = btn.querySelector('.mls-all-leagues-count');
@@ -177,7 +191,7 @@ import { delegate } from '../../shared/ui/delegate.js';
         switchActiveLeague() { // the name button sits inside the card's own tap area: the second call finds it done
             const id = this.dataset.leagueId;
             if (sheetBody) closeLeaguePanel();
-            if (id !== String(State.activeLeagueId)) switchActiveLeague(id, { animate: true });
+            if (id !== shownLeagueId()) switchActiveLeague(id, { animate: true });
         },
         openCompetingSwitch() { const id = this.dataset.leagueId; afterSheet(() => openCompetingSwitch(id)); },
     };
