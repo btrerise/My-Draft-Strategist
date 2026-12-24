@@ -202,6 +202,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F43 | LOG.md | F43 — Smaller logos, and Draft Strategist's app icon
 - M20 | LOG.md | M20 — All leagues in a side panel, from any tab
 - S69 | LOG.md | S69 — Send to another device with a one-time code
+- D1 | LOG.md | D1 — Research: Draft Strategist for rookie drafts
 - T2 | LOG.md | T2 — T-Score: a faster start-up
 
 ## F23 — The flash when tapping things on phones
@@ -4290,6 +4291,37 @@ Re-taken (19): both start cards (`*-empty-setup`, the new link), both Settings p
 `mls-league-settings`, the new block) and every part of both Guides (`mds-empty-guide-*`, `mls-league-guide-*`, one sentence and one bullet push the rest down).
 The 12 that F43 or M20 also changed were taken again on top of theirs.
 
+## D1 — Research: Draft Strategist for rookie drafts
+
+From the owner, 2026-11-12. Research only; no app code, no `CACHE_NAME` bump. Branch `claude/project-thread-0zwvjq`.
+
+**Where.** [`rookie-drafts.md`](rookie-drafts.md): seven ideas ranked, the replay of 2026's drafts, data, overlaps; mock-ups in `rookie-drafts/`.
+
+**Findings (2026-12-24)**
+- Bug on main: the Board draws linear drafts as snake (`syncSleeperDraft` drops `type`), so every rookie draft's even rounds are reversed.
+  Traded picks (190 of 552) sit under the original team. Not fixed here; proposed as F65.
+- 12 superflex rookie drafts replayed: other teams' needs didn't improve guesses (28.8% exact either way; QB a slight exception). The chance of
+  a player lasting to your next pick can be estimated well from the list alone (error 0.163, against 0.240 for list order).
+- Up to eight rookie drafts ran at once. `/user/<id>/drafts/nfl/<season>` lists them all in one request, without the order.
+
+**Recommended:** F65 (Board fix), then S74 (your rookie drafts in one list) and S75 (who'll still be there) by late April; S76 (your team in a
+rookie draft) if there's room; S77 (recap) later. Trade up or down stays in S44; skip other teams' needs. IDs are provisional.
+
+**For S71:** put the draft-order rules in `js/shared/`, so S74 can show a projected slot before Sleeper has the order.
+
+**Owner's decision.** 2026-12-24: cards for F65, S74, S75 and S76 ("top three plus your team"). Not picked: S77, needs, trade up or down.
+
+**Proposed cards** (details in rookie-drafts.md; S74 to S76 ask him to confirm a sketch first)
+- F65, Board fix, ~5k: any time. Keep the draft's `type`; ignore third-round reversal when linear; show who made a traded pick. Test first.
+- S74, your rookie drafts, ~12k: after F65, March or April. Dashboard card; shares S44's slot step, and S42 builds on its rows.
+- S75, who'll still be there, ~10k: after F65, by late April. Chances from the player's place on your list and the picks in between.
+- S76, your team in a rookie draft, ~12k: if there's room before May. Moves Power Rankings' math to `js/shared/`; marks thin positions,
+  never reorders.
+
+**Not checked.** 1QB drafts, other rookie classes, and when FantasyCalc and Fantasy Football Calculator list a new class.
+
+**/code-review.** No findings.
+
 ## T2 — T-Score: a faster start-up
 
 **The cause.** MathJax, 1.1 MB, loaded and run on every visit for the page's one equation, which sits in The Research's folded
@@ -4309,6 +4341,8 @@ Lighthouse score 54 → 99 and 75 → 100.
 
 **Tests.** `tests/tscore-startup.spec.mjs`; all three failed on main. The 14 T-Score screenshots are identical to main's, rendered
 in the same container.
+
+**From `/code-review`:** no findings.
 
 **Left over.** The first scroll to the equation still costs a slow phone about half a second. A ready-made picture of the equation
 would end that and drop MathJax altogether, but it would need redrawing if the equation ever changes.
