@@ -15,6 +15,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A new visitor starts with one card.** What the app does, your format beside Quick-Start, then a button to the Tracker: two
+  taps, with no scrolling. Uploading your own rankings, restoring a backup and the Guide are links on it. The full setup forms
+  come back once something is loaded, and nothing changes if you already have rankings or a draft.
+- **Quick-Start has its format picker beside it.** In Load Rankings it used the format picked further down, in Live Market Value.
 - **A draft that can't be saved says so.** When the browser's storage was full, tapping Pick or Taken did nothing you could see,
   and Live Sync left the board out of date. The board now follows every pick, and a message says it wasn't saved.
 - **Sleeper ADP is for the season you're drafting.** Fetch Market Value always used 2026's. A synced draft now gets its own
