@@ -3791,7 +3791,8 @@ drawing used it up, a toast offers Share. And Export Lineup leaves out "Next loc
 Before those, three images were identical to main's; Export Lineup's differed only at the FLEX badges' borders, by a fraction of a pixel.
 
 **/code-review.** Two findings, fixed: a finished image that couldn't be saved gave no message; Trade and Recap could be measured
-before the site's font was in their copy (`fontsReady`).
+before the site's font was in their copy (`fontsReady`). Round 2: one, fixed: the colors are rewritten from the
+copy's `body`, not from the element html2canvas passes, which ten specs' wrappers leave out.
 
 **Round 2: "Export failed" on Benton's phone** (Dec 23, right after the first pull request went live; on any device). html2canvas throws
 on a computed `color-mix()` anywhere in the element, even hidden. The dotted line under a ranked opponent ("vs CIN 8", S31) is one, so

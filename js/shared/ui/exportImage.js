@@ -103,9 +103,9 @@ export function drawImage(target, { swapped = false, onclone, ...options }) {
         scale: 2,
         ...options,
         ...exportOptions(target, { swapped }),
-        onclone: async (clonedDoc, clone) => {
+        onclone: async (clonedDoc) => {
             if (onclone) await onclone(clonedDoc);
-            plainColors(clone);
+            plainColors(clonedDoc.body); // the copy holds only the element and what's around it
         },
     });
 }
