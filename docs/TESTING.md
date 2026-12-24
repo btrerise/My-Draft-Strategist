@@ -146,6 +146,8 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   `shot()` call it; call it yourself before reading the DOM synchronously (an `evaluate`, not an auto-waiting
   `expect`) after a tap or key that switches. Don't turn transitions off for a spec to get around it.
   `view-transitions.spec.mjs` covers the transitions themselves.
+- **Smooth scrolls** (improvements F62): when a tap makes the page glide, wrap it in `afterGlide(page, action)`
+  (`helpers.mjs`) before you scroll, tap or measure. In Chrome a jump made mid-glide can end a few pixels off.
 - **Page changes** (improvements S18): `/`, `/lineup/` and `/t-score/` fade into each other (cross-document view
   transitions). Three things to keep: (1) the opt-in, `@view-transition { navigation: auto; }`, is an **inline
   `<style>` in each page's head**, not in `css/base.css`: in Chromium a stylesheet's opt-in was lost on pages that load
