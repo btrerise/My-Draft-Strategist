@@ -4220,7 +4220,8 @@ ranking sets added", with the "New here?" banner gone), dashes put in as the cod
 **Left over.** The rule covers mydraftstrategist.com, not the `pages.dev` addresses; there only KV's daily limit applies. If codes run out the
 day's 1,000 writes, new codes fail until midnight UTC and the ADP lists keep their last saved copy.
 
-**Tried on Cloudflare** (the branch's preview, made-up data): both apps, the code gone after one use, 254 KB there and back unchanged.
+**Tried on Cloudflare** (the branch's preview, made-up data): both apps, the code gone after one use, 254 KB there and back unchanged. Benton sent his own from computer
+to phone. The rule works on the live site: 25 quick requests, 10 through.
 
 **Tests.** `tests/unit/sendDevice.test.mjs`, `tests/send-device.spec.mjs` (two browsers through the real Function, storage in memory).
 Re-taken (19): both start cards (`*-empty-setup`, the new link), both Settings pages (`mds-empty-settings`,
