@@ -83,6 +83,13 @@ export function contents(parcel) {
     return parcel.what === 'all' ? [['Drafts', String(draftsIn(data))], players, ['Settings', 'Included']] : [players, ['Targets, avoids, darts', 'Included']];
 }
 
+export function summary(parcel) {
+    const data = sentData(parcel);
+    const drafts = parcel.what === 'all' ? draftsIn(data) : 0;
+    const players = playersIn(data);
+    return [drafts && plural(drafts, 'draft'), players && plural(players, 'ranked player')].filter(Boolean).join(' and ');
+}
+
 export function replaces(parcel, here = readOwned()) {
     const drafts = draftsIn(here);
     const players = playersIn(here);
@@ -107,4 +114,4 @@ export function save(parcel, storage = localStorage) {
 }
 
 // beforeSave: stops what could write over it before the reload (Live Sync's timer, in main.js).
-export const sendConfig = (beforeSave) => ({ app: 'MDS', name: 'Draft Strategist', path: '/', choices: () => choices(), pack: (what) => pack(what), contents, replaces: (p) => replaces(p), note: (p) => note(p), save: (p) => { beforeSave(); return save(p); } });
+export const sendConfig = (beforeSave) => ({ app: 'MDS', name: 'Draft Strategist', path: '/', choices: () => choices(), pack: (what) => pack(what), contents, summary, keys: { done: K.sendDone, guide: K.hideGuideBanner }, replaces: (p) => replaces(p), note: (p) => note(p), save: (p) => { beforeSave(); return save(p); } });

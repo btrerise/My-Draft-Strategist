@@ -4,7 +4,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CODE_LENGTH, lock, makeCode, openerFor, readCode, showCode, unlock } from '../../js/shared/send/code.js';
+import { CODE_LENGTH, dashCode, lock, makeCode, openerFor, readCode, showCode, unlock } from '../../js/shared/send/code.js';
 import { KEEP_SECONDS, MAX_BYTES, onRequest } from '../../functions/api/send.js';
 import * as mls from '../../js/mls/sendDevice.js';
 import * as mds from '../../js/mds/sendDevice.js';
@@ -201,4 +201,17 @@ describe('Draft Strategist', () => {
         assert.equal(mds.replaces(parcel('all'), {}), '');
         assert.equal(mds.note(parcel('rankings'), HERE), 'Your other drafts keep their own rankings.');
     });
+});
+
+test('dashes go in as a code is typed; anything else is left alone', () => {
+    for (const [typed, shown] of [['', ''], ['K7QM', 'K7QM'], ['K7QM2', 'K7QM-2'], ['k7qm 2xrp 9dft', 'k7qm-2xrp-9dft'], ['K7QM2XRP9DFT', 'K7QM-2XRP-9DFT'],
+        ['K7QM-2XRP-9DFT1', 'K7QM-2XRP-9DFT1'], ['https://x.test/#code=K7QM', 'https://x.test/#code=K7QM']]) assert.equal(dashCode(typed), shown);
+});
+
+test('the message after saving counts only what came', () => {
+    const data = { mls_leagues: '[{"leagueId":"1"},{"leagueId":"2"}]', mls_ranking_sets_ros: '[{"id":"a"}]' };
+    assert.equal(mls.summary({ what: 'all', data }), '2 leagues and 1 ranking set');
+    assert.equal(mls.summary({ what: 'rankings', data }), '1 ranking set');
+    assert.equal(mls.summary({ what: 'all', data: { mls_leagues: data.mls_leagues } }), '2 leagues');
+    assert.equal(mds.summary({ what: 'rankings', data: { mds_players: '[{"id":1}]', mds_drafts: '[{"draftId":"x"}]' } }), '1 ranked player');
 });

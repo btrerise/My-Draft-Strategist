@@ -90,6 +90,12 @@ export function contents(parcel) {
     return rows;
 }
 
+export function summary(parcel) {
+    const data = sentData(parcel);
+    const leagues = parcel.what === 'all' ? listIn(data, K.leagues).length : 0;
+    return [leagues && plural(leagues, 'league'), rankingsText(data).replace('your rankings', leagues ? 'rankings' : 'Rankings')].filter(Boolean).join(' and ');
+}
+
 export function replaces(parcel, here = readOwned()) {
     const sets = countSets(here);
     if (parcel.what === 'all') {
@@ -120,4 +126,4 @@ export function save(parcel, storage = localStorage) {
     return replaceOwnedKeys('mls', data, k => keys.includes(k), storage);
 }
 
-export const sendConfig = { app: 'MLS', name: 'Lineup Strategist', path: '/lineup/', choices: () => choices(), pack: (what) => pack(what), contents, replaces: (p) => replaces(p), note: (p) => note(p), save: (p) => save(p) };
+export const sendConfig = { app: 'MLS', name: 'Lineup Strategist', path: '/lineup/', choices: () => choices(), pack: (what) => pack(what), contents, summary, keys: { done: K.sendDone, guide: K.hideGuideBanner }, replaces: (p) => replaces(p), note: (p) => note(p), save: (p) => save(p) };

@@ -4140,7 +4140,7 @@ passed 30 of 30 here and on main: probably the suite's load, not this card.
 ## S69 — Send to another device with a one-time code
 
 From L1 ([`sign-in.md`](sign-in.md), card 1). Settings in both apps has Send to another device and Have a code? (also a link on both
-start cards). The other device types the code or opens a link, sees what's coming, and taps Replace.
+start cards, as "Have a code from another device?"). The other device types the code or opens a link, sees what's coming, and taps Replace.
 
 **How it's built**
 - `js/shared/send/code.js`: the code (12 characters, no look-alikes; a typed O, I or L is read as 0 or 1) and its lock (PBKDF2, AES-GCM, gzip).
@@ -4162,10 +4162,13 @@ start cards). The other device types the code or opens a link, sees what's comin
 **Sizes.** Benton's Lineup data (19 leagues, 14 sets, 1.7 MB) is 250 KB locked; his rankings alone, 123 KB. About a second to make or open.
 
 **Benton's decisions (2026-12-24).** Built as sketched, with both Everything and Rankings only. He adds the Cloudflare rule himself: URI Path
-equals `/api/send`, 10 requests in 10 seconds by IP, Block.
+equals `/api/send`, 10 requests in 10 seconds by IP, Block. After the user pass, all three fixes: a message after the reload ("19 leagues and 14
+ranking sets added", with the "New here?" banner gone), dashes put in as the code is typed, and the start cards' longer link.
 
 **Left over.** The rule covers mydraftstrategist.com, not the `pages.dev` addresses; there only KV's daily limit applies. If codes run out the
 day's 1,000 writes, new codes fail until midnight UTC and the ADP lists keep their last saved copy.
+
+**Tried on Cloudflare** (the branch's preview, made-up data): both apps, the code gone after one use, 254 KB there and back unchanged.
 
 **Tests.** `tests/unit/sendDevice.test.mjs`, `tests/send-device.spec.mjs` (two browsers through the real Function, storage in memory).
 Screenshots will change for both start cards, Settings pages and Guides; not re-taken yet.

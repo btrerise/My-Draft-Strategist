@@ -6,13 +6,16 @@
 //   contents(parcel)       the preview's rows: [[label, value]]
 //   replaces(parcel)       a sentence on what this device loses, or '' when it has nothing
 //   note(parcel)           anything else worth saying first, or ''
+//   summary(parcel)        what arrived, for the message after the reload: '19 leagues and 14 ranking sets'
+//   keys                   { done, guide }: where that message waits, and the "New here?" banner's dismissal
 //   save(parcel)           'restored', 'kept' or 'lost', as replaceOwnedKeys (js/shared/storage/restoreBackup.js)
 // The parcel is locked before it leaves (code.js); functions/api/send.js keeps it for an hour at most.
 import { escapeHtml } from '../html.js';
 import { delegate } from '../ui/delegate.js';
+import { dismissBanner } from '../ui/banners.js';
 import { closeSheet, openSheet, replaceSheet } from '../ui/sheet.js';
 import { showToast } from '../ui/toast.js';
-import { lock, makeCode, openerFor, readCode, showCode, unlock } from './code.js';
+import { dashCode, lock, makeCode, openerFor, readCode, showCode, unlock } from './code.js';
 
 const URL_PATH = '/api/send';
 const LASTS_MS = 60 * 60 * 1000; // KEEP_SECONDS in functions/api/send.js
@@ -107,7 +110,7 @@ export function openReceive(opener, typed = '') {
     open('Have a code?', `<p class="send-text">On the device that has your data, open Settings and tap <strong>Send to another device</strong>.</p>
 <form data-action="findSentData">
 <label class="send-label" for="sendCode">Code</label>
-<input type="text" id="sendCode" class="form-input send-input" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" value="${escapeHtml(typed)}">
+<input type="text" id="sendCode" data-action="typeSendCode" class="form-input send-input" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" value="${escapeHtml(typed)}">
 ${errorLine}
 <button type="submit" class="btn btn-primary">Find my data</button>
 </form>`, opener);
@@ -181,7 +184,28 @@ async function save(button) {
     }
     // Used: the copy goes now rather than when its hour is up. Its hour ends it anyway if this fails.
     await Promise.race([call('DELETE', id).catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
+    try { sessionStorage.setItem(app.keys.done, `${app.summary(parcel)} added.`); } catch { /* only the message is lost */ }
     location.reload();
+}
+
+// After that reload: say what arrived. Someone who has just brought their data over isn't new here, so the Guide banner
+// goes; Lineup Strategist's other banner, which takes its place, waits for the next visit (js/shared/ui/banners.js).
+function sayDone() {
+    let message = null;
+    try {
+        message = sessionStorage.getItem(app.keys.done);
+        sessionStorage.removeItem(app.keys.done);
+    } catch { /* storage is blocked */ }
+    if (!message) return;
+    try { dismissBanner('guideBanner', app.keys.guide); } catch { /* storage is full: hidden for this visit only */ }
+    showToast(message);
+}
+
+// Only while typing at the end: a dash put in anywhere else, or while deleting, would move what's being edited.
+function addDashes(input, event) {
+    if (!event.inputType?.startsWith('insert') || input.selectionEnd !== input.value.length) return;
+    const dashed = dashCode(input.value);
+    if (dashed !== input.value) input.value = dashed;
 }
 
 // --- WIRING ---
@@ -214,7 +238,10 @@ export function initSendDevice(config) {
         saveSentData() { save(this); },
         cancelSentData() { closeSheet(); },
     });
+    delegate(document, 'input', { typeSendCode(event) { addDashes(this, event); } });
     delegate(document, 'submit', { findSentData(event) { event.preventDefault(); find(this); } });
+    if (document.readyState === 'complete') sayDone();
+    else document.addEventListener('DOMContentLoaded', sayDone);
     const typed = takeLinkCode();
     // After the page's own start-up, which sets the address and the first history entry.
     if (typed !== null) window.addEventListener('load', () => setTimeout(() => openReceive(null, typed), 0));

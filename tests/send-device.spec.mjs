@@ -57,7 +57,7 @@ test('Lineup Strategist: everything, to a first visit, once', async ({ page, bro
     expect(Buffer.from(kept).toString('latin1')).not.toContain('Fixture');
 
     const other = await device(browser, info, '/lineup/', kv, { setupFolds: 'default' });
-    await button(other.page, 'Have a code?').first().click();
+    await button(other.page, 'Have a code from another device?').click();
     await expect(sheet(other.page).getByLabel('Code')).toBeFocused();
     await typeCode(other.page, code.toLowerCase().replace(/-/g, ' '));
     await expect(sheet(other.page)).toContainText('Ready to add');
@@ -69,6 +69,14 @@ test('Lineup Strategist: everything, to a first visit, once', async ({ page, bro
     await expect(other.page.locator('#headerLeagueSelect')).toContainText('Fixture League');
     expect(await stored(other.page, 'mls_leagues')).toBe(await stored(page, 'mls_leagues'));
     expect(kv.data.size).toBe(0);
+    // Said once, and nobody who just brought their leagues over is asked if they're new.
+    await expect(other.page.locator('.toast-message')).toHaveText(/^1 league and \d ranking sets? added\.$/);
+    await expect(other.page.locator('#guideBanner')).toBeHidden();
+    await expect(other.page.locator('#draftBanner')).toBeHidden();
+    await other.page.reload();
+    await expect(other.page.locator('#headerLeagueSelect')).toContainText('Fixture League');
+    await expect(other.page.locator('#guideBanner')).toBeHidden();
+    await expect(other.page.locator('.toast-message')).toHaveCount(0);
     await expectClean(other.page, other.state);
     await other.context.close();
     await expectClean(page, state);
@@ -113,7 +121,7 @@ test('Draft Strategist: everything replaces what is here; its code in Lineup Str
     const code = await getCode(page);
 
     const other = await device(browser, info, '/lineup/', kv, { setupFolds: 'default' });
-    await button(other.page, 'Have a code?').first().click();
+    await button(other.page, 'Have a code from another device?').click();
     await typeCode(other.page, code);
     await expect(sheet(other.page)).toContainText("That's from Draft Strategist");
     await other.page.getByRole('link', { name: 'Open Draft Strategist' }).click();
@@ -121,6 +129,8 @@ test('Draft Strategist: everything replaces what is here; its code in Lineup Str
     await expect(other.page).toHaveURL(/\/$/);
     await saveAndReload(other.page, 'Add to this device');
     expect(await stored(other.page, 'mds_drafts')).toBe(await stored(page, 'mds_drafts'));
+    await expect(other.page.locator('.toast-message')).toHaveText(/ranked players added\.$/);
+    await expect(other.page.locator('#guideBanner')).toBeHidden();
     await showTab(other.page, 'tracker');
     await expectClean(other.page, other.state);
 
@@ -159,6 +169,26 @@ test('what goes wrong is said in the sheet', async ({ page }) => {
     await expect(sheet(page).getByRole('alert')).toContainText("Found it, but this browser couldn't open it.");
     await expect(button(page, 'Find my data')).toBeEnabled();
     await expectClean(page, state);
+});
+
+test('the code box puts its dashes in', async ({ page }) => {
+    await openApp(page, '/lineup/', { setupFolds: 'default' });
+    await button(page, 'Have a code from another device?').click();
+    const box = sheet(page).getByLabel('Code');
+    await box.pressSequentially('k7qm2');
+    await expect(box).toHaveValue('k7qm-2');
+    // Deleting goes back through a dash without a fight, and one typed by hand isn't doubled.
+    await box.press('Backspace');
+    await box.press('Backspace');
+    await expect(box).toHaveValue('k7qm');
+    await box.pressSequentially('-2xrp9dft');
+    await expect(box).toHaveValue('k7qm-2xrp-9dft');
+    // A fix in the middle leaves the cursor where it was.
+    await box.press('Home');
+    await box.press('Delete');
+    await box.pressSequentially('a');
+    await expect(box).toHaveValue('a7qm-2xrp-9dft');
+    expect(await box.evaluate((el) => el.selectionStart)).toBe(1);
 });
 
 test('a code nobody made', async ({ page }) => {

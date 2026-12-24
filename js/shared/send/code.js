@@ -23,6 +23,13 @@ export function readCode(text) {
     return code.length === CODE_LENGTH && [...code].every((c) => ALPHABET.includes(c)) ? code : null;
 }
 
+/** The code box's text with its dashes put in as you type. Anything that can't be the start of a code stays as it is. */
+export function dashCode(text) {
+    const typed = text.replace(/[\s-]/g, '');
+    if (!/^[0-9a-z]*$/i.test(typed) || typed.length > CODE_LENGTH) return text;
+    return typed.replace(/.{4}(?=.)/g, '$&-');
+}
+
 export const showCode = (code) => code.match(/.{4}/g).join('-');
 
 /** { id, key } for a code. Slow on purpose (guessing codes has to be), so do it once per code. */
