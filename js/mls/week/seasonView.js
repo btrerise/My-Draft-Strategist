@@ -59,7 +59,10 @@ export function createSeasonView(host) {
     // A week still being played (or not yet): the app's live week or later. Earlier ones are over, whatever the scores feed says.
     const isOpen = (week) => week >= host.liveWeek();
 
-    const modes = () => [['week', 'Week'], ['season', 'Regular season'], ['playoffs', 'Playoffs'], ...(host.week() >= FULL_FROM ? [['full', 'Full season']] : [])];
+    // Four views don't fit on one line with the long name.
+    const modes = () => (host.week() >= FULL_FROM
+        ? [['week', 'Week'], ['season', 'Reg. season'], ['playoffs', 'Playoffs'], ['full', 'Full season']]
+        : [['week', 'Week'], ['season', 'Regular season'], ['playoffs', 'Playoffs']]);
     // Weeks 12 to 14, until week 14 is Final: nothing to open yet, so say when it opens (a user out of the playoffs has no other reason to come back).
     const notice = () => (host.week() != null && host.week() >= SOON_FROM && !opened() && host.leagues().length
         ? `<p class="text-helper mls-season-soon">Regular season and Playoffs recaps (MVPs, LVPs, steals of your drafts) open here after week ${SEASON_FROM - 1}'s games.</p>` : '');

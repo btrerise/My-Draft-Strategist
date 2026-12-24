@@ -134,7 +134,7 @@ test.describe('Past seasons on the Scoreboard', () => {
         const { state } = await setup(page);
         await showTab(page, 'scoreboard');
         await year(page).selectOption('2025');
-        await card(page).getByRole('button', { name: 'Regular season' }).click();
+        await card(page).getByRole('button', { name: 'Reg. season' }).click();
         await expect(card(page).locator('.mls-week-summary').first()).toHaveText('1 league · 14 weeks');
         await expect(card(page).locator('.mls-recap-table').first()).toBeVisible();
         await expect(year(page)).toHaveValue('2025');
