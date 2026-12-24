@@ -1,7 +1,7 @@
 // Moved from js/mds/legacy.js (the second half of the old js/mds.js) in refactor chunk 2B:
 // TEAM EXPORT LOGIC.
 import { ensureHtml2Canvas } from '../shared/ui/scriptLoader.js';
-import { useProportionalDigits, EXPORT_WINDOW, fitClonedPseudoElements } from '../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, fitClonedPseudoElements, shareOrSaveImage } from '../shared/ui/exportImage.js';
 import { showToast } from '../shared/ui/toast.js';
 import { exportFileName } from '../shared/exportName.js';
 import { getActiveDraft } from './state.js';
@@ -76,8 +76,14 @@ async function drawFlexLabelsOnCanvas(clonedDoc) {
         
         if (!container) return;
 
-        const origText = exportBtn ? exportBtn.innerText : "Export";
-        if (exportBtn) exportBtn.innerText = "Capturing…";
+        // A second tap while one is being made would save "Capturing…" as the label to put back (improvements F60).
+        if (exportBtn && exportBtn.getAttribute('aria-busy') === 'true') return;
+        const label = exportBtn && exportBtn.lastChild; // the text after the camera, which stays
+        const origText = label && label.textContent;
+        if (exportBtn) {
+            label.textContent = ' Capturing…';
+            exportBtn.setAttribute('aria-busy', 'true');
+        }
         
         const buttons = container.querySelectorAll('.btn-draft, #toggleRecapMathBtn');
         buttons.forEach(b => b.style.display = 'none');
@@ -86,14 +92,12 @@ async function drawFlexLabelsOnCanvas(clonedDoc) {
             const canvas = await html2canvas(container, { 
                 backgroundColor: '#0a0e17', // Updated to match your true app background
                 scale: EXPORT_SCALE,
-                ...EXPORT_WINDOW, // the computer layout, so a phone's image matches (improvements M17)
-                useCORS: true,     
-                allowTaint: true,
+                ...exportOptions(container),
                 onclone: async (clonedDoc) => {
                     const clonedContainer = clonedDoc.getElementById('exportableTeamContainer');
                     useProportionalDigits(clonedContainer); // no gaps after numbers in the image (improvements S19, round 12)
                     fitClonedPseudoElements(clonedContainer); // a stretched pseudo-element spans the image, not a phone's width (M17)
-                    const includeRecap = clonedDoc.getElementById('includeRecapInExport')?.checked;
+                    const includeRecap = document.getElementById('includeRecapInExport')?.checked;
                     const branding = clonedDoc.getElementById('exportBranding');
                     
                     // NEW: Hide all roster avatars in the clone so we don't get blank circles in the export
@@ -123,15 +127,15 @@ async function drawFlexLabelsOnCanvas(clonedDoc) {
                 }
             });
 
-            const link = document.createElement('a');
-            link.download = exportFileName({ name: (getActiveDraft() || {}).name, thing: 'Team', app: 'MDS' }); 
-            link.href = canvas.toDataURL('image/png'); 
-            link.click();
+            shareOrSaveImage(canvas, exportFileName({ name: (getActiveDraft() || {}).name, thing: 'Team', app: 'MDS' }));
         } catch (err) {
             console.error("Export failed:", err); 
             showToast("Export failed. Please try again.", { isError: true });
         } finally {
             buttons.forEach(b => b.style.display = '');
-            if (exportBtn) exportBtn.innerText = origText;
+            if (exportBtn) {
+                label.textContent = origText;
+                exportBtn.removeAttribute('aria-busy');
+            }
         }
     };

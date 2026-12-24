@@ -8,7 +8,7 @@ import { showToast } from '../../shared/ui/toast.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { flashButton } from '../../shared/ui/flashButton.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, EXPORT_WINDOW, fitClonedPseudoElements } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, exportOptions, fitClonedPseudoElements, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
 
 // The FLEX, SFLEX, W/T and W/R slot badges draw a blended border with two background layers: the dark fill
 // clipped to the padding box over the gradient clipped to the border box (css/mls.css, --*-blend in
@@ -90,6 +90,8 @@ function splitBlendedBorders(root) {
     const container = document.getElementById('optimalLineupContainer');
     const exportBtn = document.getElementById('exportBtn');
     if (!container || !exportBtn) return;
+    // A second tap while one is being made would save "Capturing…" as the label to put back (F60).
+    if (exportBtn.getAttribute('aria-busy') === 'true') return;
 
     // The camera stays and the label (hidden on phones, where the button is an icon: S41 round 5) says what's happening.
     const origHTML = exportBtn.innerHTML;
@@ -107,7 +109,7 @@ function splitBlendedBorders(root) {
         const canvas = await html2canvas(container, { 
             backgroundColor: '#1c2541', 
             scale: 2,
-            ...EXPORT_WINDOW, // the computer layout, so a phone's image matches (improvements M17)
+            ...exportOptions(container),
             onclone: (clonedDoc) => {
                 const clonedContainer = clonedDoc.getElementById('optimalLineupContainer');
                 if (clonedContainer) {
@@ -123,6 +125,9 @@ function splitBlendedBorders(root) {
                     // the Sleeper differences; improvements S9 round 7, S11 round 4) is a to-do list for you, not
                     // for the league chat this image gets posted in (owner's decision). The rows' badges stay.
                     clonedContainer.querySelectorAll('.lineup-needs-box, .mls-lineup-source, .one-tip').forEach(el => el.remove());
+                    // The same for the "Next lock" countdown (old by the time it's read) and the "Bench in Sleeper"
+                    // badges (F60, owner's choice).
+                    clonedContainer.querySelectorAll('.lineup-lock-countdown, .lineup-lock-countdown-collapsible, .mls-sleeper-lineup-badge').forEach(el => el.remove());
                     // A swap in progress is a state of the page, not of the lineup: no amber row in the image (S32 round 7).
                     clonedContainer.querySelectorAll('.lineup-slot.swapping').forEach(el => el.classList.remove('swapping'));
                     splitBlendedBorders(clonedContainer);
@@ -137,10 +142,7 @@ function splitBlendedBorders(root) {
             }
         });
 
-        const link = document.createElement('a');
-        link.download = exportFileName({ name: (getActiveLeague() || {}).name && !getActiveLeague().name.includes('Manual') ? getActiveLeague().name : '', week: State.currentNflWeek, thing: 'Lineup', app: 'MLS' }); 
-        link.href = canvas.toDataURL('image/png'); 
-        link.click();
+        shareOrSaveImage(canvas, exportFileName({ name: (getActiveLeague() || {}).name && !getActiveLeague().name.includes('Manual') ? getActiveLeague().name : '', week: State.currentNflWeek, thing: 'Lineup', app: 'MLS' }));
     } catch (err) {
         console.error("Export failed:", err); 
         showToast("Export failed. Please try again.", { isError: true });
@@ -207,6 +209,8 @@ export const exportTrade = async function() {
     const powerHTML = State.tradeSettings.exportPower ? pick(':scope > [data-trade-impact]') : '';
     const imageHTML = tradeExportHTML(_tradeExport, verdictHTML, powerHTML);
 
+    if (btn.getAttribute('aria-busy') === 'true') return; // a second tap, as in exportLineup
+    btn.setAttribute('aria-busy', 'true');
     const label = btn.lastChild;
     const origText = label.textContent;
     label.textContent = ' Capturing…';
@@ -214,8 +218,8 @@ export const exportTrade = async function() {
         const canvas = await html2canvas(out, {
             backgroundColor: '#1c2541',
             scale: 2,
-            ...EXPORT_WINDOW, // the computer layout, so a phone's image matches (improvements M17)
-            onclone: (clonedDoc) => {
+            ...exportOptions(out, { swapped: true }),
+            onclone: async (clonedDoc) => {
                 const clone = clonedDoc.getElementById('tradeOutput');
                 if (!clone) return;
                 useProportionalDigits(clone); // no gaps after numbers in the image (S19, round 12)
@@ -250,16 +254,15 @@ export const exportTrade = async function() {
                 clone.style.borderRadius = '8px';
                 clone.style.background = '#1c2541';
                 clone.style.boxSizing = 'border-box';
+                await fontsReady(clonedDoc);
             }
         });
-        const link = document.createElement('a');
-        link.download = exportFileName({ name: _tradeExport.league, week: State.currentNflWeek, thing: 'Trade', app: 'MLS' });
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        shareOrSaveImage(canvas, exportFileName({ name: _tradeExport.league, week: State.currentNflWeek, thing: 'Trade', app: 'MLS' }));
     } catch (err) {
         console.error('Export failed:', err);
         showToast('Export failed. Please try again.', { isError: true });
     } finally {
         label.textContent = origText;
+        btn.removeAttribute('aria-busy');
     }
 };
