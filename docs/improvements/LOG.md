@@ -188,6 +188,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S66 | LOG.md | S66 — Share any team's roster from Power Rankings
 - F60 | LOG.md | F60 — Image exports: slow, and stuck when a player photo never loads
 - Q3 | LOG.md | Q3 — Research: commissioner tools
+- S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
 
 ## F23 — The flash when tapping things on phones
 
@@ -3835,3 +3836,30 @@ records after S63; S73 settings comparison only if S70 or S71 is built. IDs are 
 **Not checked.** Sleeper's help pages and the history sites, which this session couldn't open (read through search results).
 
 **/code-review.** One finding, fixed: the lineup check ignored auto-subs, which all seven leagues use (it had counted 203).
+
+## S65 — This week's lineup shows an auto-sub who counts
+
+Branch `claude/project-thread-q32vlm`, `CACHE_NAME` v2.10.123. F32's and S41's leftover: a ruled-out starter's row on the
+Lineup tab showed Sleeper's 0.0 while the Scoreboard counted the sub you named.
+
+**User-visible.** Once a named auto-sub counts, the starter keeps his slot (and his lock and swap) with "AUTO-SUB" and the sub's
+name under him, and the slot shows the sub's points: his projection until his game is final, as every row does. The sub's bench
+row says "Counted for CeeDee Lamb (auto-sub)" with a blue edge. His points still open the starter's card, where the sub is changed.
+Before that, a starter who may still play has "Auto-sub: Puka Nacua, if he sits" and keeps his own points.
+
+**Benton's choice (2026-12-23), from sketches.** Like past weeks (S41), not the sub moved into the slot (the card's suggestion).
+After the user pass: yes to the early "if he sits" line.
+
+**Where.** `lineupAutoSubs` (`js/mls/week/thisWeek.js`) reads the matchup and rule the Scoreboard uses (`autoSubbedEntry`);
+`js/mls/render/lineup.js` draws it; `redrawLineupForStats` also redraws when the week's stats decide who counts.
+`.mls-past-sub` lines up with the name now, on past weeks too. Legend line updated.
+
+**Not shown** when this lineup already starts the sub in another slot (he'd be there twice), or doesn't start the ruled-out player.
+
+**Tests.** Two in `tests/mls-auto-sub-pick.spec.mjs`; the first failed on main.
+
+**/code-review.** Four findings, all fixed: the export image showed your auto-subs (now left out, as the points are); a swap's
+amber edge lost to the sub's blue one; naming a sub early in the week, before the matchup loads, showed nothing on the row (now from
+the last sync); a sub on his bye read "proj".
+
+**Screenshots re-taken** (the legend's longer line): `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part5.png`.
