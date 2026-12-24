@@ -2,7 +2,7 @@
 // the shorter page used to end up at its bottom, on the Ko-fi buttons, with the leagues and the next step out of sight. And
 // the checklist said Weekly rankings were "needed for the Lineup tab", which uses the ROS rankings without them.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, callApp, RANKINGS_CSV, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, callApp, afterGlide, RANKINGS_CSV, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
 
 const WAYS = {
     'Import All My Leagues': async (page) => {
@@ -24,7 +24,7 @@ const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
 for (const [name, add] of Object.entries(WAYS)) {
     test(`${name}: the first league leaves the page at the top, on the next step`, async ({ page }) => {
         const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
-        await page.locator('#setupStepLeagues .setup-step-go').click(); // "Show me"
+        await afterGlide(page, () => page.locator('#setupStepLeagues .setup-step-go').click()); // "Show me"
         await add(page);
         await expect(page.locator('#setupSyncCard')).toHaveClass(/is-folded/);
         await page.waitForLoadState('networkidle');

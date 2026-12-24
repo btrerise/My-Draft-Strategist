@@ -31,15 +31,14 @@
 // VERSIONING CACHE_NAME (owner's decision, refactor chunk 8A): it versions this service worker, not
 // either app. One cache serves all three pages, and any new name clears the old cache equally.
 //   * Last number (v2.8.70 -> v2.8.71): every deploy. Each branch bumps it once, above main's.
+//   * First number (v2.10.x -> v3.0.0): the owner's call. v3 (F61, 2026-12-23) is when both apps began showing this
+//     number, in place of their own (Draft v2.7, Lineup v2.15.0).
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
-//     change above. App features don't move it; they go in CHANGELOG.md and the apps' footer versions.
-const CACHE_NAME = 'draft-strategist-v2.10.128';  // Update this version on EVERY deploy - see note above
-// While you're here: if this deploy includes a change users will notice, also bump the
-// visible version label for whichever app it touched - "Draft Strategist vX.X" in /index.html
-// and/or "My Lineup Strategist vX.X" in /lineup/index.html (look for the APP VERSION comment
-// above each label for the rule). Those are separate from this cache number and don't
-// change on bug-fix-only deploys.
+//     change above. App features don't move it; they go in CHANGELOG.md.
+const CACHE_NAME = 'draft-strategist-v3.0.1';  // Update this version on EVERY deploy - see note above
+// Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
+// running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
 // Core assets to pre-cache immediately on install.
 //
@@ -127,6 +126,8 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/toast.js',
     '/js/shared/ui/tips.js',             // one-time tips (improvements U3c)
     '/js/shared/ui/tooltips.js',
+    '/js/shared/ui/releaseLabel.js', // F61: the running release, in both apps' version line
+    '/sw.js',                         // read by releaseLabel.js, so the number is as old as the scripts
     '/js/shared/ui/viewTransition.js', // S16: tab and league transitions, both apps
     '/js/shared/ui/navMenu.js', // S26: Back closes the menu, arrow keys between tab-bar and menu items, both apps
     '/js/shared/ui/playerCard.js', // the player card's shell, and names as buttons (improvements U3a)
