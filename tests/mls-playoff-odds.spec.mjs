@@ -275,6 +275,45 @@ test.describe('Playoff chances', () => {
         await expectClean(page, state);
     });
 
+    // Sleeper's answer with the week but no season (improvements F63). `season`: the league's own, or null when it has none.
+    async function openWithoutASeason(page, season) {
+        const asked = [];
+        const state = await openApp(page, '/lineup/', { beforeGoto: async (p) => {
+            await routeLeague(p);
+            const { season: _s, league_season: _l, ...nfl } = fixture('state-nfl.json');
+            await p.route(/sleeper\.app\/v1\/state\/nfl$/, r => r.fulfill({ json: { ...nfl, week: 14, leg: 14, display_week: 14 } }));
+            const league = fixture('league.json');
+            await p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), r => r.fulfill({ json: { ...league, season,
+                settings: { ...league.settings, playoff_week_start: 15, playoff_teams: 3 } } }));
+            await p.route(/sleeper\.app\/v1\/projections\/nfl\/regular\//, r => {
+                asked.push(new URL(r.request().url()).pathname.split('/').slice(-2).join(' week '));
+                return r.fulfill({ json: fixture('projections-2026-2.json') });
+            });
+        } });
+        await seedMls(page);
+        await showTab(page, 'setup');
+        return { state, asked };
+    }
+
+    test('Sleeper doesn\'t say the season: a 2027 league asks for 2027\'s projections (F63)', async ({ page }) => {
+        const { state, asked } = await openWithoutASeason(page, '2027');
+        await expect(card(page).locator('.mls-lc-odds')).toHaveText(/^Playoffs \d{1,2}%/);
+        expect([...new Set(asked)]).toEqual(['2027 week 14']);
+        await expectClean(page, state);
+    });
+
+    test('nobody says the season: no chances, and no projections asked for (F63)', async ({ page }) => {
+        const { state, asked } = await openWithoutASeason(page, null);
+        await expect(card(page)).toBeVisible();
+        await showTab(page, 'roster');
+        await expect(page.locator('#rosterRecord')).toBeVisible();
+        await page.waitForTimeout(1500); // a run starts after the paint and takes about 0.1 s
+        await expect(page.locator('#playoffPicture')).toBeHidden();
+        await expect(page.locator('#rosterRecord .mls-roster-record-odds')).toHaveCount(0);
+        expect(asked).toEqual([]);
+        await expectClean(page, state);
+    });
+
     test('nothing shown when the schedule didn\'t load, or too many weeks are left', async ({ page }) => {
         const state = await open(page, { schedule: false });
         await expect(card(page)).toBeVisible();

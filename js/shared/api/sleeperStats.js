@@ -159,6 +159,7 @@ export async function getPlayerWeeklyScoreHistory(playerIds, season, throughWeek
  * posted, but a projection is live data that Sleeper updates through the week as inactives,
  * injury designations, and depth-chart news come in. Caching it the same way would mean a
  * projection fetched Tuesday morning never refreshing by kickoff.
+ * Nothing is asked for without a season (null): never a year typed here, which would be the wrong one next year (F63).
  * A failure, or an answer with no numbers (a week Sleeper hasn't projected yet), isn't kept: the next ask tries again.
  */
 export const PROJECTION_TTL_MS = 5 * 60 * 1000;
@@ -166,7 +167,8 @@ const weekProjections = new Map();     // "season_week" -> { data, at }
 const projectionRequests = new Map();  // "season_week" -> the request under way
 const projectionTimes = new WeakMap(); // an answer -> when it arrived
 
-export function getWeeklyProjections(season = '2026', week) {
+export function getWeeklyProjections(season, week) {
+    if (!season) return Promise.resolve(null);
     const key = `${season}_${week}`;
     const kept = weekProjections.get(key);
     if (kept && Date.now() - kept.at <= PROJECTION_TTL_MS) return Promise.resolve(kept.data);
