@@ -132,6 +132,7 @@ test('the headline: before round 1, then once it is played', () => {
     const mid = DONE.map(g => (g.r >= 2 ? { ...g, w: null, l: null } : g));
     assert.equal(pictureHeadline([at(7, mid), at(3, mid), at(5, mid)]), 'Alive in 1 of 2 playoff leagues');
     assert.equal(pictureHeadline([at(2, DONE), at(5, DONE)]), 'Alive in 0 of 1 playoff league · Champion in 1');
+    assert.equal(pictureHeadline([at(2, DONE), at(5, DONE)], { over: true }), 'Made the playoffs in 1 of 2 leagues · Champion in 1');
 });
 
 // The owner's 2025 seven-team league, as Sleeper sent it: game 6 is round 2's losers' game, with no place on it.

@@ -4,7 +4,15 @@ import { KEYS } from '../shared/storage/keys.js';
 import { createNotSaved } from '../shared/storage/notSaved.js';
 import { writeAll } from '../shared/storage/writeAll.js';
 
-const sayNotSaved = createNotSaved("Delete an old draft under Saved drafts on the Dashboard, then try again.");
+// The button on the message, or null while there's no draft of yours to delete. savedDrafts.js sets it: it imports the
+// state, which imports this file.
+let savedDraftsAction = () => null;
+export const setSavedDraftsAction = (fn) => { savedDraftsAction = fn; };
+const sayNotSaved = createNotSaved(() => {
+    const action = savedDraftsAction();
+    return action ? { text: 'Delete an old draft to make room, then try again.', action }
+        : { text: 'Make room in Lineup Strategist: delete a ranking set or a league you no longer use.' };
+});
 
 // entries: [[key, string]], all saved or none. opts: see notSaved.js; silent: the caller deals with it.
 export function saveEntries(entries, opts = {}) {

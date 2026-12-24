@@ -93,10 +93,11 @@ test.describe('Saved drafts', () => {
         await showTab(page, 'tracker');
         await page.locator('#trackerTab .btn-draft').first().click();
         const full = page.locator('.toast-message').filter({ hasText: "browser's storage is full" });
-        await expect(full).toContainText('Delete an old draft under Saved drafts');
-        await page.locator('.toast-dismiss-btn').click();
-        await showTab(page, 'setup');
-        await box(page).locator('summary').click();
+        await expect(full).toContainText('Delete an old draft to make room');
+        await page.locator('.toast-action-btn').click();
+        await expect(page.locator('#setupTab')).toBeVisible();
+        await expect(box(page).locator('summary')).toBeFocused();
+        await expect(box(page).locator('summary')).toBeInViewport();
         await remove(page, 'Main Draft');
         await expect(page.locator('.toast-message')).toHaveText('Main Draft deleted');
         await page.reload();

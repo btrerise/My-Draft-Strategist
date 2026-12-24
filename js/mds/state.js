@@ -31,6 +31,9 @@ import { rollText } from '../shared/ui/viewTransition.js';
         touchEndX: 0
     };
 
+    // The open draft's own pool comes first: with storage full, the shared copy can still be the last draft's (F59).
+    State.players = readDraftPlayerPool(State.drafts.find(d => d.draftId === State.activeDraftId)) || State.players;
+
     // --- INITIALIZE DEFAULT DRAFT FALLBACK ---
     export function ensureDefaultDraft() {
         if (State.drafts.length === 0) {
@@ -149,7 +152,7 @@ import { rollText } from '../shared/ui/viewTransition.js';
             // Persists under BOTH the global key and this draft's own key, which also means a
             // profile that fell through to the global fallback now has a pool of its own and
             // won't inherit whatever another profile loads next.
-            // With a pool of its own already saved, a failure here loses nothing.
+            // With a pool of its own already saved, a failure here loses nothing: a reload reads that one first.
             savePlayerPool({ silent: !!savedPool });
 
             initSettingsUI();

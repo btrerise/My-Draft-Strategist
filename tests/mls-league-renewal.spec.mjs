@@ -60,7 +60,7 @@ test.describe('A renewed Sleeper league', () => {
         await syncRoster(page);
         await expect(dialog(page)).toBeVisible();
         await expect(dialog(page).locator('h3')).toHaveText('League renewed for 2027');
-        await expect(dialog(page)).toContainText("After a move, last season's weeks can't be viewed here.");
+        await expect(dialog(page)).toContainText("Last season's weeks stay on the Scoreboard, under 2026.");
         await expect(dialog(page).locator('.mls-league-picker-name')).toHaveText(['Fixture League']);
         await expect(dialog(page).locator('.mls-league-picker-note')).toHaveText(['2026 to 2027']);
         // One league: no Select all.

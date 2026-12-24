@@ -25,7 +25,7 @@ What changed for users in each version of the two apps, in plain language. Newes
   and Live Sync left the board out of date. The board now follows every pick, and a message says it wasn't saved.
   Rankings, market values, settings and Send to Lineup Strategist say so too.
 - **Delete drafts you're done with.** Saved drafts, under Add / Sync Draft on the Dashboard, lists every draft you've added with a
-  delete button. Old drafts are most of what Draft Strategist keeps in your browser's storage.
+  delete button, and a Sleeper draft's season. Old drafts are most of what Draft Strategist keeps in your browser's storage.
 - **Sleeper ADP is for the season you're drafting.** Fetch Market Value always used 2026's. A synced draft now gets its own
   season's, and anything else next season's as soon as Sleeper opens it (2027 today). The ADP line says which season it is, and
   players nobody drafts show no ADP, not 999.
@@ -308,6 +308,18 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **See your leagues' earlier seasons.** When a league was renewed on Sleeper, the Scoreboard has a year menu under the
+  week's title, as far back as Sleeper goes. It shows that year's matchups, past lineups and MVP recaps, to look at only.
+  Moving a league to its new season no longer hides last season.
+- **A league saved for two seasons can be one again.** After a sync the app asks once whether to keep one, on the new season,
+  with your older copy's rankings, $ Paid and League style.
+- **The Scoreboard works with only manual leagues.** It used to ask you to sync a Sleeper league. Now each manual league has
+  Won / Lost / Tied there once the week's games are final, and the arrows step back to earlier weeks. The
+  Dashboard's week line shows too, with how many results are left to enter.
+- **Export Recap shows your manual leagues.** Their record sits beside the others and the last line counts them. As before, the
+  image names none of your leagues. With only manual leagues you can export a recap too.
+- **Suggested FAAB bids count every week of the season.** Opening the app in the preseason, or with a league already renewed for
+  next year, could leave its first weeks' winning bids out of the suggestions all season.
 - **The version at the bottom of the Dashboard is the real one.** It's the update your browser is running, it changes with
   every update, and both apps show the same number, starting at v3.0.0. It used to stay at v2.15.0.
 - **Settings and market values say when they can't be saved.** With the browser's storage full, they looked saved until the next

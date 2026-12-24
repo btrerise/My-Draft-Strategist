@@ -15,7 +15,7 @@ const pick = (pick_no, player_id, picked_by) => {
 async function stubDraft(page) {
     const sleeper = {
         picks: [pick(1, 9509, ME), pick(2, 4866, RIVAL)],
-        draft: { draft_id: DRAFT_ID, league_id: FIXTURE_LEAGUE_ID, status: 'drafting', settings: { teams: 2, rounds: 15 }, draft_order: { [ME]: 1, [RIVAL]: 2 }, metadata: {} },
+        draft: { draft_id: DRAFT_ID, league_id: FIXTURE_LEAGUE_ID, status: 'drafting', season: '2026', settings: { teams: 2, rounds: 15 }, draft_order: { [ME]: 1, [RIVAL]: 2 }, metadata: {} },
         hold: null, status: 200, asked: 0, draftAsked: 0,
     };
     await page.route(new RegExp(`api\\.sleeper\\.app/v1/draft/${DRAFT_ID}(/picks)?$`), async (route) => {
@@ -296,6 +296,7 @@ test.describe('Live Sync (improvements Q2a)', () => {
     test('deleting the draft it follows turns it off, and the draft stays gone', async ({ page }) => {
         const { state, sleeper } = await startLive(page);
         await page.locator('#savedDrafts summary').click();
+        await expect(page.locator('#savedDraftsList')).toContainText('Sleeper 2026, 2 of 30 picks, open now');
         await page.locator(`.saved-draft-delete[data-draft-id="${DRAFT_ID}"]`).click();
         await page.locator('#mds-confirm-overlay').getByRole('button', { name: 'Delete Draft' }).click();
         await expect(page.locator('#draftProfileLabel')).toHaveText('Main Draft');
@@ -305,6 +306,39 @@ test.describe('Live Sync (improvements Q2a)', () => {
         expect(sleeper.asked).toBe(asked);
         await expect(page.locator('#draftProfileSelect option')).toHaveText(['Main Draft']);
         await expect(page.locator('#sleeperDraftId')).toHaveValue('');
+        await expectClean(page, state);
+    });
+
+    test('a deleted draft does not come back with Sync, or with an answer that was on its way', async ({ page }) => {
+        const { state, sleeper } = await startLive(page);
+        await setLive(page, false);
+        const syncBtn = page.locator('#syncBtn');
+        const deleteIt = async () => {
+            await page.locator(`.saved-draft-delete[data-draft-id="${DRAFT_ID}"]`).click();
+            await page.locator('#mds-confirm-overlay').getByRole('button', { name: 'Delete Draft' }).click();
+            await expect(page.locator('#draftProfileSelect option')).toHaveCount(2);
+        };
+        await page.locator('[data-action="createManualDraft"]').click();
+        await page.locator('#savedDrafts summary').click();
+        await deleteIt();
+        await expect(page.locator('#sleeperDraftId')).toHaveValue('');
+
+        await page.fill('#sleeperUsername', 'mds_test');
+        await page.fill('#sleeperDraftId', DRAFT_ID);
+        await syncBtn.click();
+        await expect(page.locator('#draftProfileSelect option')).toHaveCount(3);
+        await page.clock.runFor(3000);
+        let release;
+        sleeper.hold = new Promise((r) => { release = r; });
+        const asked = sleeper.asked;
+        await page.fill('#sleeperDraftId', DRAFT_ID);
+        await syncBtn.click();
+        await expect.poll(() => sleeper.asked).toBe(asked + 1);
+        await deleteIt();
+        release();
+        await expect(syncBtn).toHaveText('Sync Sleeper Draft');
+        await page.waitForTimeout(300);
+        await expect(page.locator('#draftProfileSelect option')).toHaveCount(2);
         await expectClean(page, state);
     });
 });

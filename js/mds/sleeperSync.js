@@ -167,6 +167,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
 
     async function syncSleeperDraft(username, draftId, btn, isSilent, { live, id }) {
         const activeAtStart = State.activeDraftId;
+        const hadDraft = State.drafts.some(d => d.draftId === draftId);
         const hiddenAtStart = timesHidden;
         let originalBtnHTML = null;
         // A silent call is the 3s poll; anything else is the person asking for a sync.
@@ -288,6 +289,15 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             draftLimits.TOTAL = draftLimits.QB + draftLimits.RB + draftLimits.WR + draftLimits.TE + draftLimits.WT + draftLimits.WRRB + draftLimits.FLEX + draftLimits.SFLEX + draftLimits.K + draftLimits.DEF + draftLimits.BENCH;
 
             const picksData = await getSleeperDraftPicks(draftId);
+            // Deleted from Saved drafts while Sleeper was answering: it stays deleted (F59).
+            if (hadDraft && !State.drafts.some(d => d.draftId === draftId)) {
+                if (!isSilent && btn) {
+                    btn.style.pointerEvents = 'auto';
+                    btn.style.opacity = '1';
+                    btn.innerHTML = originalBtnHTML;
+                }
+                return;
+            }
             if (live && (id !== latestSync || State.activeDraftId !== activeAtStart)) return;
 
             const existingDraft = State.drafts.find(d => d.draftId === draftId);
@@ -444,6 +454,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                         let draftObj = {
                 draftId: draftId,
                 leagueId: dInfo.league_id || null,
+                season: dInfo.season || null, // the Saved drafts list names it (F59)
                 name: draftName,
                 username: username,
                 settings: draftSettings,

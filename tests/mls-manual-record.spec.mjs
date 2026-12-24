@@ -108,7 +108,9 @@ test('the Scoreboard: Won / Lost / Tied once the week is Final, in the Record an
     await expect(card.locator('.mls-week-head .mls-week-status')).toHaveText('Final');
     const tile = card.locator('.mls-week-manual');
     await expect(tile).toContainText('Hand League');
-    await expect(tile).toContainText('how did week 2 go?');
+    await expect(tile).toContainText('How did week 2 go?');
+    // Not cut off in the tile's narrow column on a computer.
+    expect(await tile.locator('.mls-week-tile-who').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(tile.locator('[aria-pressed="true"]')).toHaveCount(0);
     await expect(card.locator('.mls-week-head')).toContainText('Record 2–0');
     await expect(card).not.toContainText('enter its result here');
@@ -202,3 +204,186 @@ test('the links to Results: the card\'s record and the tile\'s Past weeks open t
     await expectClean(page, state);
 });
 
+
+// Improvements F37: with only manual leagues the Scoreboard showed "Sync a Sleeper league", so results went in the grid only.
+const SUNDAY = '2026-09-20T22:00:00Z', MONDAY_NIGHT = '2026-09-21T04:00:00Z';
+const card = (page) => page.locator('#thisWeekCard');
+// openApp has loaded the week's games by the time a test routes its own: read them again, at the test's time.
+async function reloadAt(page, time) {
+    await page.clock.setFixedTime(new Date(time));
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+}
+
+test('only manual leagues: the Scoreboard waits for Final, then takes the result; earlier weeks too', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    let final = false;
+    const asked = [];
+    page.on('request', r => { if (/sleeper\.(app|com)\/.*(matchups|projections|stats)/.test(r.url())) asked.push(r.url()); });
+    const state = await openApp(page, '/lineup/');
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard(final) }));
+    await reloadAt(page, SUNDAY);
+    // No league at all: the note stays.
+    await showTab(page, 'scoreboard');
+    await expect(card(page)).toContainText('Sync a Sleeper league on the Dashboard to see your matchups here, or create a manual league');
+    await showTab(page, 'setup');
+    await makeManual(page);
+    asked.length = 0;
+
+    // While games are on: when to come back, and none of what only Sleeper leagues have.
+    await showTab(page, 'scoreboard');
+    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Recap'); // games are on
+    await expect(card(page)).toContainText("Once week 2's last game is final, say here how Hand League went.");
+    await expect(card(page)).not.toContainText('Sync a Sleeper league');
+    await expect(card(page)).not.toContainText('Player Scoreboard');
+    await expect(card(page).locator('.mls-week-manual')).toHaveCount(0);
+    await expect(page.locator('#exportScoreboardBtn')).toHaveCount(0);
+
+    final = true;
+    await page.clock.setFixedTime(new Date(MONDAY_NIGHT));
+    await card(page).locator('[data-action="refreshThisWeek"]').click();
+    await expect(card(page).locator('.mls-week-head .mls-week-status')).toHaveText('Final');
+    await expect(card(page).locator('.mls-week-head')).toContainText('Record 0–0 · 1 to enter');
+    const tile = card(page).locator('.mls-week-manual');
+    await tile.getByRole('button', { name: 'Won' }).click();
+    await expect(card(page).locator('.mls-week-head')).toContainText('Record 1–0');
+    await expect(card(page).locator('.mls-week-head')).not.toContainText('to enter');
+    await expect(page.locator('#exportScoreboardBtn')).toBeVisible();
+
+    // Last week's, with the arrow.
+    await card(page).getByRole('button', { name: 'Previous week' }).click();
+    await expect(tile).toContainText('How did week 1 go?');
+    await tile.getByRole('button', { name: 'Lost' }).click();
+    await expect(tile).toContainText('Season 1–1');
+    expect(Object.values((await stored(page)).manualResults)[0]).toEqual({ 1: 'L', 2: 'W' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    expect(asked).toEqual([]); // nothing to ask Sleeper for but the games
+    await expectClean(page, state);
+});
+
+test('only manual leagues: entering one result leaves the next league where it was', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const state = await openApp(page, '/lineup/');
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard(true) }));
+    await reloadAt(page, MONDAY_NIGHT);
+    await makeManual(page);
+    await page.clock.setFixedTime(new Date(Date.parse(MONDAY_NIGHT) + 1000)); // a manual league's id is the time it was made
+    await page.fill('#newLeagueName', 'Second Hand');
+    await page.getByRole('button', { name: 'Create Manual' }).click();
+    await showTab(page, 'scoreboard');
+    const tiles = card(page).locator('.mls-week-manual');
+    await expect(tiles).toHaveCount(2);
+    const top = () => tiles.nth(1).evaluate(el => Math.round(el.getBoundingClientRect().top + scrollY));
+    const before = await top();
+    await tiles.nth(0).getByRole('button', { name: 'Won' }).click();
+    await expect(card(page).locator('.mls-week-splits-row')).toContainText('Redraft 1–0');
+    expect(await top()).toBe(before);
+    await tiles.nth(1).getByRole('button', { name: 'Lost' }).click();
+    await expect(card(page).locator('.mls-week-head')).toContainText('Record 1–1');
+    await expectClean(page, state);
+});
+
+test("only manual leagues: the Dashboard's week line says what's left to enter and opens the Scoreboard", async ({ page }) => {
+    let final = false;
+    const state = await openApp(page, '/lineup/');
+    await routeScoreboard(page, route => route.fulfill({ json: scoreboard(final) }));
+    const line = page.locator('#weekSummaryLine');
+    await expect(line).toBeHidden(); // no league at all
+    await makeManual(page);
+    await reloadAt(page, SUNDAY);
+    await expect(line).toContainText("Week 2 Recapenter results once it's Final");
+    final = true;
+    await reloadAt(page, MONDAY_NIGHT);
+    await expect(line).toContainText('Record 0–0 · 1 to enter');
+    await expect(line.locator('.mls-week-status')).toHaveText('Final');
+    await line.click();
+    await card(page).locator('.mls-week-manual').getByRole('button', { name: 'Won' }).click();
+    await showTab(page, 'setup');
+    await expect(line).toContainText('Record 1–0');
+    await expect(line).not.toContainText('to enter');
+    await expectClean(page, state);
+});
+
+const nflState = (page, over) => page.route(/sleeper\.app\/v1\/state\/nfl$/, route =>
+    route.fulfill({ json: { week: 2, display_week: 2, season: '2026', league_season: '2026', season_type: 'regular', ...over } }));
+
+for (const [name, over] of [['off-season', { week: 0, display_week: 0, season_type: 'off' }], ['preseason', { week: 3, display_week: 3, season_type: 'pre' }]]) {
+    test(`only manual leagues in the ${name}: no week to enter, and where any week's results are`, async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        await makeManual(page);
+        await nflState(page, over);
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('#weekSummaryLine')).toBeHidden();
+        await showTab(page, 'scoreboard');
+        await expect(card(page)).toContainText("The regular season isn't on.");
+        await expect(card(page).locator('.mls-week-step, .mls-week-manual')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+}
+
+test("only manual leagues, on a Tuesday the scores don't load: last week is over anyway, since Sleeper is on the next", async ({ page }) => {
+    await openApp(page, '/lineup/');
+    await makeManual(page);
+    await nflState(page, { week: 3, display_week: 2 });
+    await routeScoreboard(page, route => route.abort());
+    await reloadAt(page, '2026-09-22T17:00:00Z');
+    await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 Recap');
+    await showTab(page, 'scoreboard');
+    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Recap');
+    await card(page).locator('.mls-week-manual').getByRole('button', { name: 'Won' }).click();
+    await expect(card(page).locator('.mls-week-head')).toContainText('Record 1–0');
+});
+
+test("only manual leagues, and the games don't load: it says so, and Refresh recovers", async ({ page }) => {
+    let down = true;
+    await openApp(page, '/lineup/');
+    await routeScoreboard(page, route => down ? route.abort() : route.fulfill({ json: scoreboard(true) }));
+    await makeManual(page);
+    await reloadAt(page, MONDAY_NIGHT);
+    await showTab(page, 'scoreboard');
+    await expect(card(page)).toContainText("Couldn't load this week's games");
+    await expect(card(page).locator('.mls-week-manual')).toHaveCount(0);
+    down = false;
+    await card(page).locator('[data-action="refreshThisWeek"]').click();
+    await expect(card(page).locator('.mls-week-manual')).toHaveCount(1);
+    await expect(card(page)).not.toContainText("Couldn't load");
+});
+
+// The image's words, read from html2canvas's copy of the page (as mls-mvp-lvp.spec.mjs does).
+async function recapText(page) {
+    await page.route(/html2canvas\.min\.js$/, route => route.fulfill({
+        contentType: 'text/javascript', body: readFileSync(new URL('./node_modules/html2canvas/dist/html2canvas.min.js', import.meta.url), 'utf8') + `
+;(() => {
+    const original = window.html2canvas;
+    window.html2canvas = (element, options = {}) => original(element, { ...options, onclone: async (doc) => {
+        if (options.onclone) await options.onclone(doc);
+        window.__shareText = doc.getElementById(element.id).innerText;
+    } });
+})();` }));
+    const download = page.waitForEvent('download');
+    await page.locator('#exportScoreboardBtn').click();
+    expect((await download).suggestedFilename()).toBe('Week_2_Recap_MLS.png');
+    return (await page.evaluate(() => window.__shareText)).replace(/\s+/g, ' ');
+}
+
+for (const withSleeper of [true, false]) {
+    test(`Export Recap shows the manual leagues' results, ${withSleeper ? 'beside Sleeper leagues' : 'with no Sleeper league'}`, async ({ page }) => {
+        test.skip(test.info().project.name === 'phone', 'a phone shares the image; the picture is the same');
+        const state = await openApp(page, '/lineup/');
+        await routeScoreboard(page, route => route.fulfill({ json: scoreboard(true) }));
+        await page.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}/matchups/\\d+$`), route =>
+            route.fulfill({ contentType: 'application/json', body: fixture('league-matchups-final.json') }));
+        await reloadAt(page, MONDAY_NIGHT);
+        if (withSleeper) await seedMls(page);
+        await makeManual(page);
+        await showTab(page, 'scoreboard');
+        await card(page).locator('.mls-week-manual').getByRole('button', { name: 'Lost' }).click();
+        const text = await recapText(page);
+        expect(text).toContain(withSleeper ? 'Manual leagues 0–1' : 'Record 0–1');
+        expect(text).toContain(withSleeper ? '1 Sleeper league · 1 manual league · ' : '1 manual league · mydraftstrategist.com');
+        if (!withSleeper) expect(text).not.toMatch(/Sleeper|Boom|MVPs/);
+        expect(text).not.toContain('Hand League'); // the image never names a league (S22)
+        await expectClean(page, state);
+    });
+}

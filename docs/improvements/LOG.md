@@ -191,9 +191,12 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S65 | LOG.md | S65 — This week's lineup shows an auto-sub who counts
 - Q2a | LOG.md | Q2a — Live Sync rests while hidden, stops at the draft's end, and follows undone picks
 - F38 | LOG.md | F38 — Next season's Sleeper ADP, and FFC lists kept by year
+- S63 | LOG.md | S63 — Renewed leagues: earlier seasons on the Scoreboard
 - U2b | LOG.md | U2b — Draft Strategist's start card
 - F61 | LOG.md | F61 — The version line shows the real release
 - F62 | LOG.md | F62 — Two unsteady scroll tests
+- F58 | LOG.md | F58 — FAAB history no longer keeps an unplayed week
+- F37 | LOG.md | F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
 - F59 | LOG.md | F59 — Draft Strategist says so when storage is full
 
 ## F23 — The flash when tapping things on phones
@@ -3933,6 +3936,42 @@ reads it by calendar year, so byes show "-" from January until then); T-Score's 
 **Tests.** `tests/unit/adpSeason.test.mjs`, `tests/unit/ffc.test.mjs` (a January 2027 clock), `tests/mds-sync.spec.mjs`. No screenshot
 changes expected.
 
+## S63 — Renewed leagues: earlier seasons on the Scoreboard
+
+**Benton's decisions** (2026-12-23, "Go with your suggestions" on the sketches in project files `s63/`): a year menu under the
+Scoreboard's week title, for all leagues at once; as far back as Sleeper goes; read-only results, past lineups and recaps,
+opening on week 17, without Who to root for, lineup tools or playoff chances; ask once to merge a league saved twice, keeping
+the older copy's settings.
+
+- `leagues/pastSeasons.js` (rules, unit-tested): the chain of old ids on the league object (`previousId`, `pastSeasons`; no new
+  key, Backup carries it), the id in a given season, and an old season's league from Sleeper's answers, your team found by your
+  user id. `previousId` is `null` when Sleeper says none and undefined before the first sync with S63.
+- `leagues/pastSeasonData.js`: looks the chain up when the Scoreboard opens (once per league, then saved) and loads a season
+  when you pick it. League, teams and rosters are kept in IndexedDB as `finished_<season>_league_<id>`, beside its weeks.
+- `week/thisWeek.js`: an old season's leagues go through the same drawing. They carry `currentId`; `weekCtx()` has `old`, and
+  week data is stored under `slot` ("2025|17"), so week 17 of two seasons can't mix. `seasonView.js` runs once per season.
+- `week/pastLineup.js` takes a season. The header stays on the current league.
+- Sleeper only knows a player's team **today**: an old season shows no team, uses no byes, and leaves a benched player with no
+  game that week out of the recap.
+- While Sleeper is still on 2026 and a league has moved to 2027, 2026 is in the menu too and the current one is called Now.
+- A manual league's results (S60) show under their year, to read.
+- `renewalPrompt.js`: the move window no longer says last season is lost; "Saved twice" follows it (`keptTwice` on the league
+  after Not now).
+- After the user pass (his picks): `Reg. season` when all four views show, this season's week 18 too; a player tapped in an old
+  lineup still opens today's card.
+- Seasons of a league from before you joined are marked `away` (Sleeper's list of your leagues that year) and left out.
+- A season ends at its last final (`lastWeek`), so the arrows stop at 17 unless one of your leagues played week 18.
+- Code review, six fixed: a season open while its leagues are still being found, or after a league moved, loads again
+  (`pastSeasonStale`); 2026 stays whole in the menu once Sleeper is past its regular season (`seasonOver`); seasons before 2021
+  open on week 16; Keep one takes the newer copy's data first, in case its sync fails (`takeSyncedData`); a league not renewed
+  yet doesn't keep its trades as finished.
+- Checked on 20 real leagues: 2025 (15), 2024 (5) and 2023 (3). 2025 loads in about a second, its full season in about five.
+
+**Screenshots re-taken:** the Guide's parts only (desktop 1 to 3, phone 1 to 5), for its new "Earlier seasons" line.
+
+**Left over:** nothing waits. Which players were on IR or the taxi squad is as the season ended, so an old week's "Best
+possible" can be off by one of them.
+
 ## U2b — Draft Strategist's start card
 
 From U2's option C ([`onboarding.md`](onboarding.md)). A new visitor's Dashboard is one card: two taps to the Tracker, no scrolling.
@@ -4007,6 +4046,55 @@ changed: adding a first league means typing its name first, so the glide is over
 
 **/code-review.** No important findings.
 
+## F58 — FAAB history no longer keeps an unplayed week
+
+From Q2b's leftovers. The winning bids behind the suggested FAAB bids (S35) were kept in IndexedDB once a week was two back,
+whatever the season. A visit in preseason week 4 kept weeks 1 and 2 as empty for good, and so did a league renewed while this
+NFL season was still on (every week so far), so next season's suggestions missed those weeks. Last season's own bids
+couldn't leak in: a renewed league has a new Sleeper id.
+
+**Benton (2026-12-23):** fix it now, rather than drop it while FAAB Bids is off by default.
+
+**What changed.** `js/mls/scout/faabHistory.js` keeps a week only when `isFinishedWeek` (`leagues/finishedWeeks.js`, Q2b) says
+so: the league's own season, regular season or playoffs, two weeks back. Entries are `faab_bids3_<season>_<week>_<league id>`;
+`faab_bids2_` ones are left unread, not deleted, so a bad week kept before this is ignored too. Finished weeks are asked for
+once more after the update. A league last synced before E1 (no `season`) keeps nothing until its next sync.
+
+**Tests.** `tests/mls-finished-weeks.spec.mjs`, "FAAB history keeps only weeks that were played": the preseason and renewed-league
+tests fail on main; the third checks that finished weeks are still asked for once. No screenshots changed.
+
+**/code-review:** one finding, the jump to v3.0.1; not changed, because v3.0.0 (Benton's choice) merges first.
+
+## F37 — Manual leagues: the Scoreboard with no Sleeper league, and results on the Export Recap image
+
+From S60's leftovers. All in `js/mls/week/thisWeek.js` and `shareImage.js`.
+
+**User-visible.** With manual leagues alone, the Scoreboard shows the week with its arrows, says when to come back, and has each
+league's Won / Lost / Tied tile once the week is Final (earlier weeks at once). The summary reads "Record 1–0 · 1 to enter". If the
+week's games don't load it says so and points to the Dashboard. Export Recap appears once a result is entered.
+
+**How.** `buildModel` has `manualOnly` and `manualLeagues`; the model is built for manual leagues alone too. `refreshThisWeek` then
+loads only the week's game states, while the Scoreboard or Dashboard shows. Left out for manual leagues alone: the Player Scoreboard and
+the (i) (all about Sleeper matchups). The record's splits go under the tiles there: above them, the
+first result pushed the tiles down about 115px on a phone, just as you reach for the next league (found in the user pass).
+
+**Benton's choices (2026-12-23, after the user pass, all as suggested).** (1) No league names on the image; (2) the tile asks "How did
+week 2 go?", which no longer cuts off beside Sleeper leagues on a computer; (3) a Dashboard week line for manual leagues alone
+("Week 2 Recap · Record 0–0 · 2 to enter").
+
+**The image.** The card asked for manual tiles "as the Scoreboard does", but the image has had
+no tiles and named no leagues since S22 (round 3). So it shows "Manual leagues 2–1" beside the splits and counts them in
+the footer ("19 Sleeper leagues · 2 manual leagues"), with no names.
+
+**Tests.** `tests/mls-manual-record.spec.mjs` (only manual leagues: waiting, Final, an earlier week, games not loading, two leagues in
+a row; the image with and without a Sleeper league), `tests/unit/shareImage.test.mjs`. No screenshot changes expected.
+
+**From `/code-review`** (all fixed, manual leagues alone): the off-season showed "Week 0 Matchups" and a load error; in the preseason
+the arrows offered results for weeks not yet played; on a Tuesday when the scores fail, last week wasn't counted as over.
+
+**Also here: a CI fix.** `tests/release-label.spec.mjs` (F61) failed now and then, on main too: it "deployed" before the service worker had
+finished re-reading `sw.js`. It now waits for that.
+
 ## F59 — Draft Strategist says so when storage is full
 
 **Benton's decisions** (2026-12-23/24): warn everywhere (Draft Strategist's saves, both apps' settings, market values), and delete
@@ -4037,9 +4125,17 @@ visit with a full storage used to stop partway through starting up.
 
 **Saved drafts.** `js/mds/savedDrafts.js` (new), drawn with every board redraw; hidden until a draft is added. Deleting the open draft
 turns Live Sync off and opens the next one; deleting the last leaves an empty Main Draft and your rankings. The full-storage message
-in Draft Strategist points there. A line in the Guide.
+in Draft Strategist has a button that opens the list (with no draft to delete, it names Lineup Strategist's ways to make room). A
+line in the Guide.
+
+**After the user pass**, both fixes offered: that button, and the season beside a Sleeper draft (`season`, saved at each sync, so
+older drafts show it after their next one), since a renewed league's drafts share a name.
 
 **Still quiet, on purpose.** Folds, dismissed banners and "seen" flags.
+
+**From `/code-review`** (all fixed): a draft opened with a full storage could show the last draft's rankings after a reload (a load
+now reads the open draft's own copy first); a deleted Sleeper draft came back with the next Sync, or with an answer already on its
+way; picks made after an upload that didn't fit would have landed on the old list's players (the upload is undone, as in F40).
 
 **Tests.** `tests/mds-storage-full.spec.mjs`, storage really filled; the four draft ones failed on main;
 `tests/mds-saved-drafts.spec.mjs`; one in `mds-live-sync.spec.mjs`. Screenshots to re-take on CI: the Draft Strategist Guide, both sizes.

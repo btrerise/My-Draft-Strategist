@@ -96,12 +96,13 @@ export async function getSleeperUser(username, { notFoundMessage = "User not fou
 
 /**
  * Throws "League ID not found." on a non-ok response. `nullIfNotOk` returns null instead:
- * Draft Strategist's draft sync treats the league as optional (a mock draft has none).
+ * Draft Strategist's draft sync treats the league as optional (a mock draft has none). `nullIfGone`
+ * returns null only for a 404, a league deleted on Sleeper; anything else might work next time.
  */
-export async function getSleeperLeague(leagueId, { nullIfNotOk = false } = {}) {
+export async function getSleeperLeague(leagueId, { nullIfNotOk = false, nullIfGone = false } = {}) {
     const res = await sleeperFetch(sleeperLeagueUrl(leagueId));
     if (!res.ok) {
-        if (nullIfNotOk) return null;
+        if (nullIfNotOk || (nullIfGone && res.status === 404)) return null;
         throw new Error("League ID not found.");
     }
     return res.json();

@@ -28,6 +28,9 @@ test.describe('storage is full', () => {
         const id = await first.getAttribute('data-id');
         await first.click();
         await expect(fullToast(page)).toContainText("that change wasn't saved");
+        // No draft to delete yet, so no button for it.
+        await expect(fullToast(page)).toContainText('Make room in Lineup Strategist');
+        await expect(page.locator('.toast-action-btn')).toBeHidden();
         await expect(page.locator(`#trackerTab .btn-mine[data-id="${id}"]`)).toHaveCount(0);
         expect(await savedDrafts(page), 'what was saved is still whole').toBe(before);
         expect(errors).toEqual([]);
@@ -128,8 +131,33 @@ test.describe('storage is full: rankings, settings and the rest', () => {
         await page.fill('#csvPasteArea', 'Rank,Name,Pos,Team,Bye,Tier\n' + extra);
         await page.getByRole('button', { name: 'Process Pasted Data' }).click();
         await confirmMdsPreview(page);
-        await expect(fullToast(page)).toContainText("these rankings weren't saved");
+        await expect(fullToast(page)).toContainText("these rankings weren't saved and nothing was changed");
         expect(await stored()).toEqual(before);
+        // Picks are saved by a player's place in the list, so the list on screen has to be the saved one.
+        await showTab(page, 'tracker');
+        await expect(page.locator('#trackerTab')).not.toContainText('Test Player1');
+        await expect(page.locator('#trackerTab')).toContainText('Puka Nacua');
+    });
+
+    test("a draft opened with a full storage keeps its own rankings after a reload", async ({ page }) => {
+        await openApp(page, '/');
+        await seedMds(page);
+        await showTab(page, 'setup');
+        await page.locator('[data-action="createManualDraft"]').click();
+        await page.evaluate(() => {
+            // The new draft's list is shorter than Main Draft's.
+            const short = JSON.stringify(JSON.parse(localStorage.getItem('mds_players')).slice(0, 5));
+            localStorage.setItem('mds_players', short);
+            localStorage.setItem('mds_players_' + localStorage.getItem('mds_active_draft_id'), short);
+        });
+        await page.reload();
+        await fillStorage(page);
+        await page.selectOption('#draftProfileSelect', 'draft_default');
+        await expect(page.locator('#draftProfileLabel')).toHaveText('Main Draft');
+        await page.reload();
+        await showTab(page, 'tracker');
+        await expect(page.locator('#draftProfileLabel')).toHaveText('Main Draft');
+        await expect(page.locator('#trackerTab')).toContainText('Malik Nabers');
     });
 
     test('a first visit with a full storage starts as usual, with no message', async ({ page }) => {
