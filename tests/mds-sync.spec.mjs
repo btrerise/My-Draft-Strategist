@@ -243,7 +243,7 @@ test.describe('Draft Strategist network features', () => {
         await stubFfc(page, { short: true, players: [] });
         await page.selectOption('#adpFormatSelect', 'ffc|rookie');
         await page.click('#fetchMarketValueBtn');
-        await expect(toast(page, 'Failed to fetch live Market Value.')).toContainText("Fantasy Football Calculator's Dynasty Rookie list is empty right now because few mock drafts happen this time of year.");
+        await expect(toast(page, 'Failed to fetch live Market Value.')).toContainText("Fantasy Football Calculator's Dynasty Rookie list is empty right now because few mock drafts happen this time of year. Your market values haven't changed.");
         expect(byName((await savedDraft(page)).pool)['Bijan Robinson'].adp).toBe('1.4');
         const meta = await page.evaluate(() => JSON.parse(localStorage.getItem('mds_adp_meta')));
         expect(meta.format).toBe('FFC: Redraft - 1QB (PPR)');
@@ -272,7 +272,7 @@ test.describe('Draft Strategist network features', () => {
         const players = byName((await savedDraft(page)).pool);
         expect([players['Bijan Robinson'].adp, players["Ja'Marr Chase"].adp, players['Josh Allen'].adp]).toEqual(['1.9', '3.3', '-']);
         const meta = await page.evaluate(() => JSON.parse(localStorage.getItem('mds_adp_meta')));
-        expect(meta.format).toBe('SLEEPER 2026: Redraft - 1QB (Half-PPR)');
+        expect(meta.format).toBe('Sleeper 2026 ADP: Redraft - 1QB (Half-PPR)');
 
         adpStatus = 400;
         await page.click('#fetchMarketValueBtn');
@@ -305,14 +305,14 @@ test.describe('Draft Strategist network features', () => {
             const format = await page.evaluate(() => JSON.parse(localStorage.getItem('mds_adp_meta')).format);
             return [asked.join(), byName((await savedDraft(page)).pool)['Bijan Robinson'].adp, format.split(':')[0]];
         };
-        expect(await fetched()).toEqual(['2027', '2.5', 'SLEEPER 2027']);
+        expect(await fetched()).toEqual(['2027', '2.5', 'Sleeper 2027 ADP']);
 
         answers[2027] = rows(999, 0);
-        expect(await fetched(), '2027 has no ADP yet').toEqual(['2027,2026', '1.5', 'SLEEPER 2026']);
+        expect(await fetched(), '2027 has no ADP yet').toEqual(['2027,2026', '1.5', 'Sleeper 2026 ADP']);
 
         answers[2026] = rows(999, 0);
         await page.click('#fetchMarketValueBtn');
-        await expect(toast(page, 'Failed to fetch live Market Value.')).toContainText('Sleeper has no 2027 ADP for this format yet.');
+        await expect(toast(page, 'Failed to fetch live Market Value.')).toContainText("Sleeper has no 2027 ADP for this format yet. Your market values haven't changed.");
         expect(byName((await savedDraft(page)).pool)['Bijan Robinson'].adp, 'the values you had stay').toBe('1.5');
         state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Sleeper has no 2027 ADP')));
 
@@ -328,7 +328,7 @@ test.describe('Draft Strategist network features', () => {
         }, DRAFT_ID);
         await page.reload();
         await page.selectOption('#adpFormatSelect', 'sleeper|adp_ppr');
-        expect(await fetched()).toEqual(['2026', '1.7', 'SLEEPER 2026']);
+        expect(await fetched()).toEqual(['2026', '1.7', 'Sleeper 2026 ADP']);
         await expectClean(page, state);
     });
 

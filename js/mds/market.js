@@ -125,6 +125,9 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         }
     };
 
+    // For an empty list, thrown before anything changes.
+    const VALUES_KEPT = "Your market values haven't changed.";
+
     // Sleeper's ADP for the season you're drafting (adpSeason.js): { season, map }. The season is asked for here, not kept
     // with the draft, so drafts synced before F38 have one too; if Sleeper can't say, the next best answer is used.
     async function fetchSleeperAdp(profileKey) {
@@ -142,8 +145,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             if (count >= ADP_MIN_PLAYERS) return { season, map };
             if (count > 0) last = { season, map };
         }
-        // Before anything changes: the values you have stay.
-        if (!last) throw new Error(`Sleeper has no ${seasons[0]} ADP for this format yet.`);
+        if (!last) throw new Error(`Sleeper has no ${seasons[0]} ADP for this format yet. ${VALUES_KEPT}`);
         return last;
     }
 
@@ -172,7 +174,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         let adpMap = {}; // Key: SleeperID, 'name_' + normalized name, or 'def_' + team; Value: ADP
         let ffcNote = '';
         let listDate = '';
-        let adpSeason = ''; // " 2027", for Sleeper's
+        let sourceLabel = source.toUpperCase(); // the ADP line's: "FFC", or "Sleeper 2027 ADP"
 
         // --- 1. FANTASY FOOTBALL CALCULATOR ---
         // FFC rows carry no Sleeper ID, so they're matched by name (normalizeName, which also
@@ -180,7 +182,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         if (source === 'ffc') {
             const res = await fetchFfcAdp(profileKey, { errorPrefix: 'Fantasy Football Calculator Error' });
             const label = FFC_FORMAT_LABELS[profileKey] || profileKey;
-            if (res.players.length === 0) throw new Error(emptyFfcMessage(label)); // before anything changes: the values you have stay
+            if (res.players.length === 0) throw new Error(`${emptyFfcMessage(label)} ${VALUES_KEPT}`);
             res.players.forEach(item => {
                 if (!item || !item.name) return;
                 if (String(item.position).toUpperCase() === 'DEF' && item.team) adpMap['def_' + String(item.team).toUpperCase()] = item.adp;
@@ -195,7 +197,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         else if (source === 'sleeper') {
             const res = await fetchSleeperAdp(profileKey);
             adpMap = res.map;
-            adpSeason = ` ${res.season}`;
+            sourceLabel = `Sleeper ${res.season} ADP`;
         } 
 
         // --- APPLY TO STATE ---
@@ -220,7 +222,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
         let now = new Date();
         let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-        State.adpMeta = { format: `${source.toUpperCase()}${adpSeason}: ${formatText}${listDate}`, date: dateString, updatedAt: now.getTime() };
+        State.adpMeta = { format: `${sourceLabel}: ${formatText}${listDate}`, date: dateString, updatedAt: now.getTime() };
         localStorage.setItem(KEYS.mds.adpMeta, JSON.stringify(State.adpMeta));
         setProcessingStatus(processingEl, false);
         updateMetaDisplay();

@@ -13,6 +13,7 @@ test('the points follow the ADP format, PPR without one', () => {
     const key = (format) => scoringOf({ format }).key;
     assert.equal(key('FFC: Redraft - 1QB (Half-PPR)'), 'pts_half_ppr');
     assert.equal(key('SLEEPER: Redraft - 1QB (Standard)'), 'pts_std');
+    assert.equal(key('Sleeper 2027 ADP: Redraft - 1QB (Standard)'), 'pts_std'); // since improvements F38
     assert.equal(key('FFC: Redraft - 1QB (PPR)'), 'pts_ppr');
     assert.equal(scoringOf(null).key, 'pts_ppr');
 });

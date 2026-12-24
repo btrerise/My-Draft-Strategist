@@ -3761,12 +3761,13 @@ same way: F60.
 ## F38 — Next season's Sleeper ADP, and FFC lists kept by year
 
 **User-visible.** Fetch Market Value with a Sleeper format asks for the season you're drafting, and the ADP line names it
-("SLEEPER 2027: ..."). Players nobody drafts show no ADP (Sleeper writes 999, which used to show). An empty list, from
+("Sleeper 2027 ADP: ..."). Players nobody drafts show no ADP (Sleeper writes 999, which used to show). An empty list, from
 Sleeper or Fantasy Football Calculator (FFC), is an error that leaves the market values you have; it used to clear them all.
 
 **Benton's choice (2026-12-23).** Without a synced draft: the season Sleeper is opening leagues for (`league_create_season`),
 not the one being played (the card's suggestion). Live that day: `league_season` 2026, `league_create_season` 2027, and 2027's
-ADP already there for 245 players. A synced draft uses its own season.
+ADP already there for 245 players. A synced draft uses its own season. After the user pass, both wordings offered: "Your market
+values haven't changed" when a list is empty, and "Sleeper 2027 ADP", not "SLEEPER 2027".
 
 **Sleeper.** `js/mds/adpSeason.js` (new, pure) picks the seasons to try; `fetchSleeperAdp` in `js/mds/market.js` asks. Under 100
 players with an ADP counts as a season Sleeper has hardly started on, and the season being played is tried next. The draft's
