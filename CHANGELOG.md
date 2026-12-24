@@ -19,6 +19,15 @@ What changed for users in each version of the two apps, in plain language. Newes
   taps, with no scrolling. Uploading your own rankings, restoring a backup and the Guide are links on it. The full setup forms
   come back once something is loaded, and nothing changes if you already have rankings or a draft.
 - **Quick-Start has its format picker beside it.** In Load Rankings it used the format picked further down, in Live Market Value.
+- **Sleeper ADP is for the season you're drafting.** Fetch Market Value always used 2026's. A synced draft now gets its own
+  season's, and anything else next season's as soon as Sleeper opens it (2027 today). The ADP line says which season it is, and
+  players nobody drafts show no ADP, not 999.
+- **Rookie ADP is always this year's class.** From January until rookie mock drafts start, Fantasy Football Calculator has no new
+  rookie list. The app says so, where it could have shown last year's rookies, and Fetch Market Value keeps the values you have.
+- **Live Sync follows a draft more closely.** A pick undone in Sleeper goes back to the pool here too, and switching drafts
+  while Live Sync is on no longer jumps you back. It rests while the page is hidden, and never asks Sleeper twice at once.
+  When the draft is complete, it turns itself off and says so, and the Tracker reads "Draft complete" instead of naming one more
+  pick.
 - **Export draws its image right away and no longer gets stuck.** It could take many seconds on a phone, and stay at
   "Capturing…" for good when a player photo didn't load. The button also keeps its camera icon afterwards.
 - **On a phone, Export opens your share sheet.** Send the image straight to a chat. Computers still save a file.

@@ -18,7 +18,7 @@ import { closeSheet, isSheetOpen } from '../shared/ui/sheet.js';
 import { NAME_TIP, oneTimeTip } from '../shared/ui/tips.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { valueBadgeMarkup } from './badges.js';
-import { adpInfo, lastSeason, pickOnClock, pickText, scoringOf } from './cardFacts.js';
+import { adpInfo, isDraftOver, lastSeason, pickOnClock, pickText, scoringOf } from './cardFacts.js';
 import { headshotHTML } from './headshots.js';
 import { toggleQueue } from './queue.js';
 import { buildPickNumberIndex } from './recap.js';
@@ -67,9 +67,10 @@ function pickOf(p, draft) {
 const pickLabel = (pick, draft) => pickText(pick, draft.settings?.teams || 12);
 
 // The Tracker's Value or Reach badge: at the pick on the clock, or once he's drafted at the pick he went with.
+// Nothing for a player nobody took in a full draft: no pick is on the clock.
 function valueHTML(p, draft) {
     const drafted = draft.draftedPlayers.includes(p.id);
-    const pick = drafted ? pickOf(p, draft) : pickOnClock(draft);
+    const pick = drafted ? pickOf(p, draft) : isDraftOver(draft) ? null : pickOnClock(draft);
     return pick ? `<span>${drafted ? 'Went' : 'Now'} ${pickLabel(pick, draft)}</span>${valueBadgeMarkup(pick - p.rank)}` : '';
 }
 
