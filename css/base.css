@@ -1463,7 +1463,7 @@ label.toggle-title,
     transition: background-color var(--motion-effects-fast-ms) var(--motion-effects-fast);
     gap: 1rem;
 }
-.lineup-slot + .lineup-slot, .roster-item + .roster-item { border-top: 1px solid var(--divider); }
+.lineup-slot + .lineup-slot, .lineup-slot + .one-tip + .lineup-slot, .roster-item + .roster-item { border-top: 1px solid var(--divider); }
 
 @media (hover: hover) {
     .lineup-slot:hover, .roster-item:hover { background-color: rgba(255, 255, 255, 0.08); }
