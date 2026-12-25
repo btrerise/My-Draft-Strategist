@@ -18,7 +18,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **The Board shows auction drafts as auctions.** A synced Sleeper auction was drawn as a snake draft, with players under the wrong
   teams. Each team's column now has the players it bought, what each one cost, the money it has left and the most it can bid, with
   names and money in view as you scroll. The Tracker shows your money and max bid in place of the pick number, and the Team tab what
-  each player cost. Value, Reach and the Draft Recap, which go by pick number, are off in auctions. Tap Sync on an auction you've already synced to see the money left.
+  each player cost. Value, Reach and the Draft Recap, which go by pick number, are off in auctions. Tap Sync on an auction you've
+  already synced to see the money left.
+- **New rankings keep your picks.** Loading rankings in the middle of a draft marked the wrong players as taken, and could put the
+  wrong ones on your team and in your queue. The same players now stay taken, on your team and in your queue. A picked player the new
+  list doesn't have goes on the end of it.
 - **Your rookie drafts, in one list.** While your Sleeper dynasty leagues have rookie drafts coming or running, the Dashboard
   lists them all, the ones waiting on you first: the time left, how many picks until yours, and your picks, traded ones
   included. Open syncs one without its draft ID.

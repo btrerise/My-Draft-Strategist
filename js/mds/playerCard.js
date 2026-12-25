@@ -6,6 +6,7 @@
 //
 // Pick and Taken close it, as you're done with him; Queue and Undo leave it open. renderBoard() calls refreshOpenCard(), so
 // a pick that Live Sync brings in while it's open shows on it.
+import { isUnranked } from './moveRankings.js';
 import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGuard.js';
 import { getSleeperPlayerMap } from '../shared/api/sleeper.js';
 import { getPlayerSeason } from '../shared/api/sleeperStats.js';
@@ -73,7 +74,7 @@ function valueHTML(p, draft) {
     if (isAuction(draft)) return '';
     const drafted = draft.draftedPlayers.includes(p.id);
     const pick = drafted ? pickOf(p, draft) : isDraftOver(draft) ? null : pickOnClock(draft);
-    return pick ? `<span>${drafted ? 'Went' : 'Now'} ${pickLabel(pick, draft)}</span>${valueBadgeMarkup(pick - p.rank)}` : '';
+    return pick ? `<span>${drafted ? 'Went' : 'Now'} ${pickLabel(pick, draft)}</span>${isUnranked(p) ? '' : valueBadgeMarkup(pick - p.rank)}` : '';
 }
 
 // --- Your rank, the market and the T-Score ---
