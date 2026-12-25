@@ -4621,3 +4621,5 @@ another draft open also matched its picks to the list on screen.
 **Not undone.** A draft without a copy whose shared list has already changed: nothing saved says which list it had.
 
 **Tests.** `tests/mds-pasted-draft.spec.mjs`; both failed before.
+
+**/code-review.** One finding, fixed: with the browser's storage full, the copy failed without a word. It now says so.

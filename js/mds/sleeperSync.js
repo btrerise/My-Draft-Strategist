@@ -522,9 +522,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 savePlayerPool({ auto: isSilent });
                 delete State._needsPlayerSave;
             } else if (!existingDraft && State.players.length) {
-                // A copy of the rankings of its own, so going back to it later never finds another draft's list. If it doesn't
-                // fit, the shared one is the same list for now.
-                savePlayerPool({ silent: true });
+                // A copy of the rankings of its own, so going back to it later never finds another draft's list.
+                savePlayerPool({ lost: "this draft has no copy of your rankings, so it may show another draft's later." });
             }
             
             // Reached only when there's genuinely something new, or when the person asked for

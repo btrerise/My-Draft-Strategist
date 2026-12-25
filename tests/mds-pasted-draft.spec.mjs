@@ -70,4 +70,20 @@ test.describe('Drafts added by their ID (F70)', () => {
         expect(await saved(page, A)).toEqual({ first: "Ja'Marr Chase", taken: ["Ja'Marr Chase"] });
         await expectClean(page, state);
     });
+
+    test("says so when its copy of the rankings doesn't fit in the browser's storage", async ({ page }) => {
+        await start(page);
+        await load(page, RANKINGS_CSV);
+        // Room for the draft, and not for another list.
+        await page.evaluate(() => {
+            let filler = '';
+            for (let step = 1 << 22; step >= 1; step >>= 1) {
+                try { while (true) { localStorage.setItem('zz_filler', filler + 'x'.repeat(step)); filler += 'x'.repeat(step); } } catch { /* a smaller step */ }
+            }
+            localStorage.setItem('zz_filler', filler.slice(Math.floor(localStorage.mds_players.length * 0.6)));
+        });
+        await paste(page, A, 'Draft A');
+        await expect(page.locator('.toast-message').filter({ hasText: 'this draft has no copy of your rankings' })).toBeVisible();
+        expect(await page.evaluate((id) => [localStorage.getItem(`mds_players_${id}`), JSON.parse(localStorage.mds_drafts).some(d => d.draftId === id)], A)).toEqual([null, true]);
+    });
 });
