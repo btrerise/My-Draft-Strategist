@@ -8,6 +8,8 @@
 //   - It helps your plan: Competing wants a better starting lineup, Rebuilding wants more future value.
 //   - It helps theirs. Their plan is read from their roster (Power Rankings' labels): a Contender wants lineup, a
 //     Rebuild wants future value, and anyone in between either one, as long as the other doesn't suffer much.
+// A lineup is judged on this season (In-Season rankings) for a team that's contending and still in it, and on next season
+// (dynasty rankings) for everyone else: rebuilding, or out of the playoffs (Benton's rule, 2026-12-25).
 // Lineup is Power Rankings' Start score and future its Future score, each as a percent of the league's average, so the
 // reasons an idea gives match the "after the trade" table the Trade Analyzer then shows.
 import { POWER_POSITIONS, POWER_STARTER_CARRY_CAP, pickPowerStarters, powerRankFor, powerValueForRank, powerAgeFactor } from '../../shared/power.js';
@@ -31,6 +33,10 @@ const OTHER_WEIGHT = 0.25;
 // makes that pick an early one, which its plain value doesn't show.
 const BUILD_MAX_AGE = { QB: 30, RB: 25, WR: 27, TE: 28 };
 
+// An In-Season list leaves out players hurt for the season, so a team judged on this season would hand one over as if he
+// were worth nothing. It never gives up one your dynasty rankings have in the top this many.
+const HURT_STAR_RANK = 100;
+
 export const planOf = (label) => (label === 'Contender' ? 'win' : label === 'Rebuild' ? 'build' : 'either');
 
 // How well a change suits a plan: { ok, gain }. lineup / future: the change in points of league average.
@@ -48,51 +54,66 @@ const buildAllows = (gives, gets, nextDraft) =>
 
 const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
 
-// teams: computePositionalPower's teams for the league (labelled by assignPowerLabels).
+// lenses: { now, next }, each { teams, rankings }: the league's Power Rankings (computePositionalPower, labelled by
+// assignPowerLabels) with Start by the In-Season rankings and by the dynasty rankings. A redraft league passes the same
+// one twice. alive(owner): whether that team can still win this season.
 // value(asset) -> your value; market(asset) -> the market's. asset: { cleanName, name, pos, isPick }.
-// start / futureRankings: the lists Power Rankings' Start and Future read. ages: clean name -> age. picks: league.picks;
-// pickRank(pick): the rank a pick counts like. skip: clean names never offered (yours, locked).
-export function tradeIdeas({ league, teams, competing, startRankings, futureRankings, ages = {}, pickRank = null, value, market, waiver, skip = new Set(), limit = 5 }) {
-    const you = teams.find(t => t.owner === 'You');
-    if (!you) return [];
-    const startIdx = rankingIndex(startRankings), futureIdx = rankingIndex(futureRankings);
+// futureRankings: the list Power Rankings' Future reads. ages: clean name -> age. pickRank(pick, league): the rank a pick
+// counts like. skip: clean names never offered (yours, locked).
+export function tradeIdeas({ league, lenses, competing, alive = () => true, futureRankings, ages = {}, pickRank = null, value, market, waiver, skip = new Set(), limit = 5 }) {
+    if (!lenses.now.teams.some(t => t.owner === 'You')) return [];
+    const find = (lens, owner) => lenses[lens].teams.find(t => t.owner === owner);
+    // Which season a team plays for. The others' plan is their label in the season they're judged on.
+    const lensOf = (owner) => (alive(owner) && (owner === 'You' ? competing : find('now', owner).label === 'Contender') ? 'now' : 'next');
+    const futureIdx = rankingIndex(futureRankings);
+    const owners = lenses.now.teams.map(t => t.owner);
 
     // Everything each team could trade, with what it's worth to you, to the market, to a lineup and to a future.
-    const assetsOf = (team) => {
+    const idx = { now: rankingIndex(lenses.now.rankings), next: rankingIndex(lenses.next.rankings) };
+    // A player missing from the In-Season list has only his clean name there, so read the dynasty list's first.
+    const nameOf = (p) => (idx.next.get(p.cleanName) || idx.now.get(p.cleanName) || p).name || p.name;
+    const assetsOf = (owner) => {
+        const team = find('now', owner);
         const players = POWER_POSITIONS.flatMap(pos => team.players[pos]).map(p => {
-            const s = powerRankFor(startIdx, p.cleanName);
             const age = ages[p.cleanName];
-            return { cleanName: p.cleanName, name: p.name, pos: p.pos, age: Number.isFinite(age) ? age : null, isPick: false,
-                rank: s.rank, value: powerValueForRank(s.rank), // pickPowerStarters' own fields
+            const next = powerRankFor(idx.next, p.cleanName).rank;
+            return { cleanName: p.cleanName, name: nameOf(p), pos: p.pos, age: Number.isFinite(age) ? age : null, isPick: false,
+                rank: { now: powerRankFor(idx.now, p.cleanName).rank, next },
+                hurtStar: !idx.now.get(p.cleanName) && next <= HURT_STAR_RANK,
                 future: Math.round(powerValueForRank(powerRankFor(futureIdx, p.cleanName).rank) * powerAgeFactor(p.pos, age)) };
         });
-        const picks = !pickRank ? [] : ((league.picks || {})[team.owner] || []).map((pk, i) => {
+        const picks = !pickRank ? [] : ((league.picks || {})[owner] || []).map((pk, i) => {
             const r = pickRank(pk, league);
             return { cleanName: `${pk.name}#${i}`, name: pk.name, pos: 'Pick', isPick: true, from: pk.from, season: pk.season,
-                rank: 999, value: 0, future: r && r.rank > 0 ? powerValueForRank(r.rank) : 0 };
+                future: r && r.rank > 0 ? powerValueForRank(r.rank) : 0 };
         });
         return players.concat(picks).map(a => ({ ...a, mine: value(a) || 0, theirs: market(a) || 0 }));
     };
+    const sides = new Map(owners.map(o => [o, { lens: lensOf(o), assets: assetsOf(o) }]));
     // The league averages stay put: one trade barely moves them, and the finished ideas are scored again in full.
-    const avg = {}, weight = {};
-    POWER_POSITIONS.forEach(pos => {
-        avg[pos] = sum(teams, t => t.starterByPos[pos]) / teams.length;
-        weight[pos] = sum(teams, t => t.starterCountByPos[pos]) / teams.length;
-    });
-    const totalWeight = sum(POWER_POSITIONS, pos => weight[pos]) || 1;
-    const lineupScore = (assets) => {
-        const by = { QB: 0, RB: 0, WR: 0, TE: 0 };
-        pickPowerStarters(assets.filter(a => !a.isPick), league.reqs).starters.forEach(p => { by[p.pos] += p.value; });
-        return 100 * sum(POWER_POSITIONS, pos => weight[pos] * Math.min(avg[pos] > 0 ? by[pos] / avg[pos] : 1, POWER_STARTER_CARRY_CAP)) / totalWeight;
+    const scale = Object.fromEntries(['now', 'next'].map(lens => {
+        const teams = lenses[lens].teams;
+        const avg = {}, weight = {};
+        POWER_POSITIONS.forEach(pos => {
+            avg[pos] = sum(teams, t => t.starterByPos[pos]) / teams.length;
+            weight[pos] = sum(teams, t => t.starterCountByPos[pos]) / teams.length;
+        });
+        return [lens, { avg, weight, total: sum(POWER_POSITIONS, pos => weight[pos]) || 1 }];
+    }));
+    const lineupScore = (assets, lens) => {
+        const by = { QB: 0, RB: 0, WR: 0, TE: 0 }, { avg, weight, total } = scale[lens];
+        const players = assets.filter(a => !a.isPick).map(a => ({ pos: a.pos, rank: a.rank[lens], value: powerValueForRank(a.rank[lens]) }));
+        pickPowerStarters(players, league.reqs).starters.forEach(p => { by[p.pos] += p.value; });
+        return 100 * sum(POWER_POSITIONS, pos => weight[pos] * Math.min(avg[pos] > 0 ? by[pos] / avg[pos] : 1, POWER_STARTER_CARRY_CAP)) / total;
     };
-    const all = new Map(teams.map(t => [t.owner, assetsOf(t)]));
-    const futureAvg = sum([...all.values()], list => sum(list, a => a.future)) / teams.length || 1;
-    const before = new Map(teams.map(t => [t.owner, lineupScore(all.get(t.owner))]));
+    const futureAvg = sum([...sides.values()], s => sum(s.assets, a => a.future)) / owners.length || 1;
+    sides.forEach(s => { s.before = lineupScore(s.assets, s.lens); });
     const change = (owner, out, inn) => {
-        const gone = new Set(out);
-        const after = all.get(owner).filter(a => !gone.has(a)).concat(inn);
-        return { lineup: lineupScore(after) - before.get(owner), future: 100 * (sum(inn, a => a.future) - sum(out, a => a.future)) / futureAvg };
+        const s = sides.get(owner), gone = new Set(out);
+        const after = s.assets.filter(a => !gone.has(a)).concat(inn);
+        return { lineup: lineupScore(after, s.lens) - s.before, future: 100 * (sum(inn, a => a.future) - sum(out, a => a.future)) / futureAvg };
     };
+    const canGive = (owner) => (a) => !(a.hurtStar && sides.get(owner).lens === 'now');
 
     const plan = competing ? 'win' : 'build';
     const nextDraft = Math.min(...Object.values(league.picks || {}).flat().map(p => Number(p.season)));
@@ -108,11 +129,12 @@ export function tradeIdeas({ league, teams, competing, startRankings, futureRank
         return { singles, pairs };
     };
     // Your lineup is never made better by the same thing you gave, so a trade of picks for picks is no idea.
-    const mine = offers(all.get('You').filter(a => !skip.has(a.cleanName)));
+    const mine = offers(sides.get('You').assets.filter(a => !skip.has(a.cleanName)).filter(canGive('You')));
     const ideas = [];
-    teams.filter(t => t.owner !== 'You').forEach(team => {
-        const theirPlan = planOf(team.label);
-        const theirs = offers(all.get(team.owner).filter(a => a.isPick || a.mine > 0));
+    owners.filter(o => o !== 'You').forEach(owner => {
+        const theirLens = sides.get(owner).lens;
+        const theirPlan = planOf(find(theirLens, owner).label);
+        const theirs = offers(sides.get(owner).assets.filter(a => a.isPick || a.mine > 0).filter(canGive(owner)));
         const consider = (give, get) => {
             if (give.every(a => a.isPick) && get.every(a => a.isPick)) return;
             if (plan === 'build' && !buildAllows(give, get, nextDraft)) return;
@@ -124,13 +146,13 @@ export function tradeIdeas({ league, teams, competing, startRankings, futureRank
             const youChange = change('You', give, get);
             const forYou = planGain(plan, youChange.lineup, youChange.future);
             if (!forYou.ok) return;
-            const theirChange = change(team.owner, get, give);
+            const theirChange = change(owner, get, give);
             const forThem = planGain(theirPlan, theirChange.lineup, theirChange.future);
             if (!forThem.ok) return;
             // Both sides have to want it: the smaller gain counts most. Your own ranking edge breaks close calls.
             const a = Math.min(forYou.gain, 25), b = Math.min(forThem.gain, 25);
             const edge = Math.max(-10, Math.min(25, own.diff > 0 ? own.swingPct : -own.swingPct));
-            ideas.push({ partner: team.owner, theirPlan, give, get, own, market: mkt, you: youChange, them: theirChange,
+            ideas.push({ partner: owner, theirPlan, theirLens, yourLens: sides.get('You').lens, give, get, own, market: mkt, you: youChange, them: theirChange,
                 score: 2 * Math.min(a, b) + 0.5 * Math.max(a, b) + 0.3 * edge - 1.5 * (give.length + get.length - 2) });
         };
         mine.singles.forEach(g => { theirs.singles.forEach(r => consider(g, r)); theirs.pairs.forEach(r => consider(g, r)); });
