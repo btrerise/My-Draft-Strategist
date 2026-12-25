@@ -43,7 +43,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.1.0';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.1.1';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -240,6 +240,9 @@ const PRECACHE_ASSETS = [
     '/js/mls/trade/entries.js',
     '/js/mls/trade/picker.js',
     '/js/mls/scout/marketSets.js',
+    '/js/mls/scout/marketSince.js',
+    '/js/mls/rankings/marketMoves.js',
+    '/js/mls/trade/rankValue.js',
     '/js/mls/scout/engine.js',
     '/js/mls/scout/waivers.js',
     '/js/mls/scout/droppable.js',

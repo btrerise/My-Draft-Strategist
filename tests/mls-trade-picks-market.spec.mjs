@@ -323,20 +323,22 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         const meta = page.locator('#marketMetaDisplay');
         const format = () => page.evaluate(async () => (await import('/js/mls/state.js')).State.marketFormat.type);
 
+        // The dynasty league's market came when its dynasty rankings were saved (improvements S25, the Mkt chips).
+        const dynasty = expect.stringMatching(/^\?isDynasty=true&/);
+        await expect.poll(() => asked).toEqual([dynasty]);
+
         // The redraft league first.
         await setTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase"]);
         await analyze(page);
         await expect(marketBanner(page)).toHaveCount(1);
-        expect(asked).toEqual(['?isDynasty=false&numQbs=1&numTeams=12&ppr=1&tep=none']);
+        expect(asked).toEqual([dynasty, '?isDynasty=false&numQbs=1&numTeams=12&ppr=1&tep=none']);
 
-        // The dynasty league: the redraft values are still what's loaded (Trade Finder says so) until Analyze brings its own.
+        // The dynasty league: its own values come with the switch, with nothing new to ask.
         await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE2_ID);
-        await expect(meta.locator('.mls-market-format-warning')).toContainText('Fetched for redraft; this league is dynasty.');
         await setTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase"]);
         await analyze(page);
         await expect(out(page)).toContainText('You Receive');
-        await expect.poll(() => asked.length).toBe(2);
-        expect(asked[1]).toMatch(/^\?isDynasty=true&/);
+        expect(asked.length).toBe(2);
         await expect(meta.locator('.mls-market-format-warning')).toHaveCount(0);
         await expect(out(page).locator('.mls-trade-market-age.is-stale')).toHaveCount(0);
         await expect.poll(format).toBe('dynasty');
