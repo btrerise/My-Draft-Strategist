@@ -176,6 +176,20 @@ test('"How it\'s projected" opens as a sheet, and closes with Escape back to its
     await expectClean(page, state);
 });
 
+test('"How it\'s projected" reopened while it slides out still has its text', async ({ page }) => {
+    const state = await open(page);
+    const button = page.getByRole('button', { name: "How it's projected" });
+    await button.click();
+    await expect(page.locator('.sheet-host.is-open')).toHaveCount(1);
+    await page.evaluate(() => {
+        document.querySelector('.sheet-close').click();
+        document.querySelector('[data-action="openInSeasonGuide"]').click();
+    });
+    await expect(page.locator('.sheet-host')).toHaveCount(1); // the first one is gone
+    await expect(page.locator('.sheet .tscore-weights-table tbody tr')).toHaveCount(7);
+    await expectClean(page, state);
+});
+
 test('a preseason table sorts too, and "What the columns mean" lists its columns', async ({ page }) => {
     const state = await open(page, '/t-score/#valuesTab');
     const table = '#valuesTab .wr-content .data-table-wrapper';

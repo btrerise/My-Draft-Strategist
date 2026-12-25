@@ -175,6 +175,8 @@ test('a Label column in the sheet overrides the computed label', async ({ page }
     await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p, { wr }) });
     await expect(rows(page).first().locator('td').nth(2)).toHaveText('Strong Starter');
     await expect(rows(page).nth(1).locator('td').nth(2)).toHaveText('Elite'); // an unknown name: the computed label
+    await expect(rows(page).first().locator('.tscore-name-sub')).toHaveText('WR1 · LA');
+    await expect(rows(page).first().locator('td.tscore-phone-only')).toHaveText('Strong Starter');
 });
 
 test('"How it differs from the preseason T-Score" opens The Research at its In-Season section', async ({ page }) => {

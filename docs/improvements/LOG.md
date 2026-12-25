@@ -4377,4 +4377,7 @@ position), since eight columns ran off the sheet. The 2024 tab's table has seaso
 T-Score specs. `touch-targets` now measures the In-Season table too (it was hidden, with no data), with
 the sort headers allowlisted: a column of two-digit numbers is about 40px wide.
 
-**Screenshots.** To re-take before the pull request: `tscore-` inSeasonTab, top50Tab, valuesTab, avoidsTab and sleepersTab, both widths.
+**Review (`/code-review`),** both fixed, each with a test: a label set by hand in the sheet showed as "[object Object]" under the
+name on phones; How it's projected reopened while it slid out came up blank.
+
+**Screenshots.** Re-taken by CI: `tscore-` inSeasonTab, top50Tab, valuesTab, avoidsTab and sleepersTab, both widths.

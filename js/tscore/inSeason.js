@@ -122,7 +122,7 @@ function rowHTML(p, pos, expected) {
     const { label, cls } = labelFor(p, { cutoffs: cutoffsFor(pos), line: lineFor(pos) });
     const labelHTML = `<span class="${cls}">${escapeHtml(label)}</span>`;
     const xCells = expected ? `<td>${num(p.xfp)}</td><td>${signed(p.fpoe)}</td>` : '';
-    return `<tr><td class="tscore-wide-only">${state.pos === 'all' ? POS_LABEL[pos] : ''}${p.rank}</td>${nameCellHTML(p, POS_LABEL[pos])}<td class="tscore-wide-only">${labelHTML}</td><td class="tscore-wide-only">${escapeHtml(p.team)}</td><td>${num(p.rosPpg)}</td><td>${num(p.fpg)}</td>${xCells}<td>${escapeHtml(p.targetShare)}</td><td>${moveHTML(p.move)}</td><td>${buySellHTML(p.buySell)}</td><td class="tscore-phone-only">${phoneLabelHTML(label, cls)}</td></tr>`;
+    return `<tr><td class="tscore-wide-only">${state.pos === 'all' ? POS_LABEL[pos] : ''}${p.rank}</td>${nameCellHTML({ name: p.name, rank: p.rank, team: p.team }, POS_LABEL[pos])}<td class="tscore-wide-only">${labelHTML}</td><td class="tscore-wide-only">${escapeHtml(p.team)}</td><td>${num(p.rosPpg)}</td><td>${num(p.fpg)}</td>${xCells}<td>${escapeHtml(p.targetShare)}</td><td>${moveHTML(p.move)}</td><td>${buySellHTML(p.buySell)}</td><td class="tscore-phone-only">${phoneLabelHTML(label, cls)}</td></tr>`;
 }
 
 // The Buy/Sell header's tooltip, for the position on screen: what the sheet's Buy/Sell column is decided by (its YTD
@@ -201,9 +201,7 @@ function weightsHTML() {
 
 /** Opens "How it's projected" over the table. render() keeps it current if the sheet's answer arrives meanwhile. */
 export function openInSeasonGuide(opener) {
-    const closed = openSheet({ title: 'How it’s projected', body: '<div id="inSeasonGuide"></div>', opener, expanded: true });
-    setHTML($('inSeasonGuide'), guideHTML());
-    return closed;
+    return openSheet({ title: 'How it’s projected', body: `<div class="tscore-guide">${guideHTML()}</div>`, opener, expanded: true });
 }
 
 const num4 = (n) => (n === null || n === undefined ? '–' : Number(n).toFixed(4));
@@ -298,8 +296,8 @@ function render() {
     const tip = $('inSeasonBuySellTip');
     if (tip) tip.textContent = buySellTip(state.pos);
 
-    const guide = $('inSeasonGuide'); // only while its sheet is open
-    if (guide) setHTML(guide, guideHTML());
+    // Only while its sheet is open: two for a moment, when it's reopened as it slides out.
+    document.querySelectorAll('.tscore-guide').forEach(guide => setHTML(guide, guideHTML()));
 }
 
 export function switchInSeasonPos(pos) {
