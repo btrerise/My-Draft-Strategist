@@ -10,6 +10,7 @@ import { showToast } from '../shared/ui/toast.js';
 import { escapeHtml } from '../shared/html.js';
 import { getFreshness } from '../shared/freshness.js';
 import { isLinearDraft } from '../shared/draftOrder.js';
+import { isAuction } from './auction.js';
 
     // --- INITIALIZE SETTINGS INPUTS ---
     export function initSettingsUI() {
@@ -130,8 +131,8 @@ import { isLinearDraft } from '../shared/draftOrder.js';
                 teams: parseInt(getVal('leagueTeams')) || 12,
                 rounds: parseInt(getVal('leagueRounds')) || 15,
                 is3RR: getCheck('thirdRoundReversalToggle'),
-                // Sleeper's type, or this form's switch; one that isn't known stays unknown.
-                type: getCheck('linearDraftToggle') ? 'linear' : isLinearDraft(draft) ? 'snake' : draft.settings?.type
+                // Sleeper's type, or this form's switch; one that isn't known stays unknown. An auction has no order to switch.
+                type: isAuction(draft) ? 'auction' : getCheck('linearDraftToggle') ? 'linear' : isLinearDraft(draft) ? 'snake' : draft.settings?.type
             };
             draft.limits = {
                 QB: parseInt(getVal('limitQB')) || 0,
@@ -157,7 +158,8 @@ import { isLinearDraft } from '../shared/draftOrder.js';
     export const resetPicksOnly = async function() {
         let draft = getActiveDraft();
         if (!draft) return;
-        if (await showConfirm(`This puts '${draft.name}' back at pick 1.01. Your rankings and settings aren't affected.`, { title: 'Reset draft picks?', confirmText: 'Reset Picks', danger: true })) {
+        const what = isAuction(draft) ? `This clears every player bought in '${draft.name}'.` : `This puts '${draft.name}' back at pick 1.01.`;
+        if (await showConfirm(`${what} Your rankings and settings aren't affected.`, { title: 'Reset draft picks?', confirmText: 'Reset Picks', danger: true })) {
             draft.draftedPlayers = [];
             draft.myTeam = [];
             draft.rawDraftPicks = [];
@@ -167,7 +169,7 @@ import { isLinearDraft } from '../shared/draftOrder.js';
             
             // The timeout ensures the heavy DOM render doesn't swallow the animation
             setTimeout(() => {
-                showToast("Draft picks reset to 1.01");
+                showToast(isAuction(draft) ? 'Draft picks reset' : 'Draft picks reset to 1.01');
             }, 100);
         }
     };

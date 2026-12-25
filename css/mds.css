@@ -159,6 +159,9 @@
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
 }
 
+/* In an auction: the most you can bid, where it fits beside Live Sync and Reset Picks (improvements F67). */
+@media (max-width: 599.98px) { .pick-badge-max { display: none; } }
+
 /* Search Bar Wrapper */
 .search-wrapper {
     position: relative;
@@ -544,6 +547,13 @@
 }
 .draft-cell.my-next > span { opacity: 1 !important; color: var(--text-main); font-weight: 700; }
 .toggle-row:has(.toggle-switch:disabled) { opacity: 0.5; }
+
+/* An auction (js/mds/auctionCells.js, improvements F67): each team's money under its name, each player's price under his. */
+.draft-col-header > div { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.draft-col-money { margin-top: 2px; font-size: 0.85rem; letter-spacing: 0; color: var(--text-main); }
+.draft-col-max { font-size: 0.7rem; font-weight: 500; letter-spacing: 0; }
+.badge-legend-sample .draft-col-header { width: auto; padding: 0.35rem 0.6rem; background: var(--bg-color); }
+.draft-cell-price { font-size: 0.8rem; font-weight: 700; line-height: 1.2; color: var(--text-main); }
 
 /* A traded pick: who has it (js/mds/pickOwner.js, improvements F65). */
 .draft-cell-owner {
@@ -1048,6 +1058,10 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
         font-size: 0.85rem;
         font-weight: 700;
     }
+
+    .draft-col-money { font-size: 0.9rem; }
+    .draft-col-max { font-size: 0.8rem; }
+    .draft-cell-price { font-size: 0.95rem; }
 
     .draft-col-header {
         font-size: 0.9rem;

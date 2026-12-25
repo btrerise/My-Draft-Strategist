@@ -6,6 +6,8 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { headshotHTML } from './headshots.js';
 import { isLinearDraft, pickNumberAt } from '../shared/draftOrder.js';
 import { isDraftOver, pickText } from './cardFacts.js';
+import { auctionTeams, isAuction, moneyText, priceOf } from './auction.js';
+import { auctionHeaderHTML, priceHTML } from './auctionCells.js';
 import { pickOwnerHTML } from './pickOwner.js';
 
     // On a phone the grid is wider than the screen: it opens with your column in the middle (improvements F65), each time
@@ -39,6 +41,65 @@ import { pickOwnerHTML } from './pickOwner.js';
             return;
         }
 
+        container.innerHTML = isAuction(draft) ? auctionHTML(draft) : gridHTML(draft);
+
+        if (draft.draftId !== placedDraftId) { showMyColumn(); return; }
+
+        const newGrid = container.querySelector('.draft-grid');
+        if (newGrid && currentScroll > 0) {
+            newGrid.scrollLeft = currentScroll;
+        } else if (currentScroll > 0) {
+            container.scrollLeft = currentScroll;
+        }
+    }
+
+    const pickedClass = (pos, mine) => ` picked ${escapeHtml(pos)}${mine ? ' mine' : ''}`;
+
+    // A drafted player: his photo, and his name, which opens his card (playerCard.js); its tap area is the whole cell
+    // (css/mds.css). player: his entry in your rankings, if he has one.
+    function playerHTML(player, name, pos) {
+        const [first, ...rest] = name.split(' ');
+        const nameHTML = `<div class="draft-cell-name">
+                            <div class="draft-cell-first" title="${escapeHtml(name)}">${escapeHtml(first)}</div>
+                            <div class="draft-cell-last" title="${escapeHtml(name)}">${escapeHtml(rest.join(' '))}</div>
+                        </div>`;
+        return `
+                        ${headshotHTML({ id: player ? (player.sleeperId || player.id) : null, name, pos, team: player?.team }, 'draft-cell-img')}
+                        ${player ? playerNameHTML({ id: player.id, name }, nameHTML) : nameHTML}
+                    `;
+    }
+
+    const pickedName = (pick, player) => (player ? player.name : `${pick.metadata?.first_name || ''} ${pick.metadata?.last_name || ''}`.trim() || 'Player');
+
+    const columnsHTML = (teams, minWidth) => `<div class="draft-grid" style="--num-teams: ${teams}; grid-template-columns: repeat(${teams}, minmax(${minWidth}px, 1fr));">`;
+
+    // --- AN AUCTION (improvements F67) ---
+    // A column per team: its money, then its players in the order it bought them, each with his price.
+    function auctionHTML(draft) {
+        const teams = auctionTeams(draft);
+        const playerBySleeperId = new Map();
+        State.players.forEach(p => { if (p.sleeperId && !playerBySleeperId.has(p.sleeperId)) playerBySleeperId.set(p.sleeperId, p); });
+        const over = isDraftOver(draft);
+        let html = columnsHTML(teams.length, 72);
+        teams.forEach(t => {
+            const name = escapeHtml(draft.draftSlotNames?.[t.slot] || `T${t.slot}`);
+            html += `<div class="draft-col-header${t.slot === draft.mySlot ? ' mine' : ''}">${auctionHeaderHTML(name, moneyText(t), over || t.left === null ? '' : t.open ? `Max $${t.max}` : 'Full')}</div>`;
+        });
+        const rows = Math.max(draft.settings?.rounds || 15, ...teams.map(t => t.picks.length));
+        for (let r = 0; r < rows; r++) {
+            teams.forEach(t => {
+                const pick = t.picks[r];
+                if (!pick) { html += '<div class="draft-cell"></div>'; return; }
+                const player = playerBySleeperId.get(pick.player_id);
+                const pos = player ? player.posGroup : pick.metadata?.position || '';
+                html += `<div class="draft-cell${pickedClass(pos, t.slot === draft.mySlot)}">${playerHTML(player, pickedName(pick, player), pos)}${priceHTML(priceOf(pick))}</div>`;
+            });
+        }
+        return `${html}</div>`;
+    }
+
+    // --- EVERY OTHER DRAFT: rounds down, teams across ---
+    function gridHTML(draft) {
         let totalTeams = draft.settings?.teams || 12;
         let totalRounds = draft.settings?.rounds || 15;
         const order = { teams: totalTeams, linear: isLinearDraft(draft), is3RR: draft.settings?.is3RR || false };
@@ -62,7 +123,7 @@ import { pickOwnerHTML } from './pickOwner.js';
         });
         const myTeamSet = new Set(draft.myTeam || []);
 
-        let gridHTML = `<div class="draft-grid" style="--num-teams: ${totalTeams}; grid-template-columns: repeat(${totalTeams}, minmax(64px, 1fr));">`;
+        let html = columnsHTML(totalTeams, 64);
 
         // Your column: your slot when Sleeper said which. Else any column with a player of yours, which a traded pick would get wrong.
         const isMyCol = (t) => {
@@ -90,7 +151,7 @@ import { pickOwnerHTML } from './pickOwner.js';
             // Apply custom team name if we fetched it, otherwise fallback gracefully to T1, T2
             let headerText = escapeHtml((draft.draftSlotNames && draft.draftSlotNames[t]) || `T${t}`);
             
-            gridHTML += `<div class="draft-col-header ${myCols.includes(t) ? 'mine' : ''}" title="${headerText}">${headerText}</div>`;
+            html += `<div class="draft-col-header ${myCols.includes(t) ? 'mine' : ''}" title="${headerText}">${headerText}</div>`;
         }
 
 
@@ -121,30 +182,8 @@ import { pickOwnerHTML } from './pickOwner.js';
                 let cellContent = `<span style="opacity:0.35; font-size:0.58rem;">${pickText(pickNum, totalTeams)}</span>`;
 
                 if (pName) {
-                    let nameParts = pName.split(' ');
-                    let firstName = nameParts[0];
-                    let lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : "";
-
-                    cellClass += ` picked ${escapeHtml(pPos)}`;
-                    if (pObj && myTeamSet.has(pObj.id)) cellClass += " mine";
-
-                    // 1. Grab the exact Sleeper ID safely (removing the undefined matchedPick variable)
-                    let playerId = pObj ? (pObj.sleeperId || pObj.id) : null;
-                    
-                    // 2. The headshot: initials, with the photo on top when there's a Sleeper id (headshots.js)
-                    let imgHTML = headshotHTML({ id: playerId, name: pName, pos: pPos, team: pObj?.team }, 'draft-cell-img');
-
-                    // 3. The name, which opens his card (playerCard.js); its tap area is the whole cell (css/mds.css)
-                    const nameHTML = `<div class="draft-cell-name">
-                            <div class="draft-cell-first" title="${escapeHtml(pName)}">${escapeHtml(firstName)}</div>
-                            <div class="draft-cell-last" title="${escapeHtml(pName)}">${escapeHtml(lastName)}</div>
-                        </div>`;
-
-                    // 4. Inject into the cell
-                    cellContent = `
-                        ${imgHTML}
-                        ${pObj ? playerNameHTML({ id: pObj.id, name: pName }, nameHTML) : nameHTML}
-                    `;
+                    cellClass += pickedClass(pPos, pObj && myTeamSet.has(pObj.id));
+                    cellContent = playerHTML(pObj, pName, pPos);
                 }
 
                 // A traded pick: who made it, or who will.
@@ -155,19 +194,9 @@ import { pickOwnerHTML } from './pickOwner.js';
                     cellContent += pickOwnerHTML(isYou ? 'You' : draft.draftSlotNames?.[ownerSlot] || `T${ownerSlot}`, { isYou });
                 }
 
-                gridHTML += `<div class="${cellClass}">${cellContent}</div>`;
+                html += `<div class="${cellClass}">${cellContent}</div>`;
             }
         }
 
-        gridHTML += `</div>`;
-        container.innerHTML = gridHTML;
-
-        if (draft.draftId !== placedDraftId) { showMyColumn(); return; }
-
-        const newGrid = container.querySelector('.draft-grid');
-        if (newGrid && currentScroll > 0) {
-            newGrid.scrollLeft = currentScroll;
-        } else if (currentScroll > 0) {
-            container.scrollLeft = currentScroll;
-        }
+        return `${html}</div>`;
     }

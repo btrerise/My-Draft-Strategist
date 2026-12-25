@@ -11,6 +11,7 @@ import { renderBoard } from './tracker.js';
 import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperDraftTradedPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
 import { isLinearDraft, tradedPickSlots } from '../shared/draftOrder.js';
+import { auctionBudgets } from './auction.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
 import { placeTips, tips } from './tips.js';
@@ -141,10 +142,10 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
     }
 
     // The same picks, in the same places, by the same teams? The count alone misses an undone pick made again as another
-    // player between two checks, and a commissioner's edit.
+    // player between two checks, and a commissioner's edit (an auction's price is in the metadata).
     const samePicks = (a, b) => a.length === b.length && a.every((p, i) =>
         p.pick_no === b[i].pick_no && p.player_id === b[i].player_id && p.picked_by === b[i].picked_by
-        && p.roster_id === b[i].roster_id && p.draft_slot === b[i].draft_slot);
+        && p.roster_id === b[i].roster_id && p.draft_slot === b[i].draft_slot && p.metadata?.amount === b[i].metadata?.amount);
 
     // --- THE DRAFT'S END (improvements Q2a) ---
     // The draft itself is in the session cache, so its status is asked for again once a minute, beside a check rather than
@@ -456,9 +457,11 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             const mySlotNow = mySlot ?? (Number(Object.entries(dInfo.slot_to_roster_id || {})
                 .find(([, r]) => myRosterId != null && String(r) === String(myRosterId))?.[0]) || null);
             const tradedPicks = tradedPickSlots(dInfo, picksData, trades, existingDraft?.tradedPicks);
-            // The commissioner set or changed the draft order, or its type, since the last check.
+            const budgets = auctionBudgets(dInfo);
+            // The commissioner set or changed the draft order, its type, or an auction's budgets since the last check.
             const orderChanged = !!existingDraft && (mySlotNow !== (existingDraft.mySlot ?? null)
                 || ['teams', 'type', 'is3RR'].some(k => draftSettings[k] !== existingDraft.settings?.[k])
+                || JSON.stringify(budgets) !== JSON.stringify(existingDraft.budgets ?? null)
                 || (Object.keys(draftSlotNames).length > 0 && JSON.stringify(draftSlotNames) !== JSON.stringify(existingDraft.draftSlotNames)));
             const tradesChanged = JSON.stringify(tradedPicks) !== JSON.stringify(existingDraft?.tradedPicks || {});
 
@@ -502,6 +505,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 // Your slot, and the traded picks: { overall pick: the slot of the team that has it } (improvements F65).
                 mySlot: mySlotNow,
                 tradedPicks,
+                budgets, // an auction's, by slot (auction.js); else null
                 rankedFor: existingDraft?.rankedFor, // rookieRankings.js
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };

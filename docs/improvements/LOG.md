@@ -212,6 +212,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F66 | LOG.md | F66 — The unsteady league switch scroll test
 - U2c | LOG.md | U2c — One-time tips in both apps
 - S74 | LOG.md | S74 — Your rookie drafts in one list
+- F67 | LOG.md | F67 — Auction drafts on the Board
 
 ## F23 — The flash when tapping things on phones
 
@@ -4588,3 +4589,29 @@ kept for an hour; a row that stopped loading looked current (it now says since w
 
 **Screenshots.** Re-taken for the Guide's new bullet in step 2 and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+## F67 — Auction drafts on the Board
+
+F65's leftover. A Sleeper auction was laid out as a snake by the order players were sold, so they sat under teams that hadn't bought them.
+
+**What changed**
+- `js/mds/auction.js` (pure): who bought whom, prices, money left, the most a team can bid. `js/mds/auctionCells.js` draws a header and a price,
+  shared with the Guide's legend. `board.js` draws an auction on its own (`auctionHTML`); every other draft goes through `gridHTML` as before.
+- `sleeperSync.js` saves `budgets` ({ slot: dollars }) on the draft, and a changed price or budget now counts as something new.
+- The Tracker's pick badge shows your money, with the most you can bid from 600px up. No Value, Reach or Draft Recap in an auction. A player's
+  card says what he cost.
+
+**Sleeper's data, checked on 11 finished public auctions.** `draft_slot` is the team that bought him. `round` only counts players sold, so it isn't
+that team's nth player. `metadata.amount` is the price, as text, and only auctions have it. `settings.budget` is everyone's; `budget_7` is slot 7's own
+(a slot, not a roster). Spending can pass the budget after a commissioner's edit: "$12 over".
+
+**Benton's decision (2026-12-24).** As sketched: teams across, players in the order bought, money left and max bid on top. Not picked: priciest
+first, no max bid, the Board only. Manual drafts don't get an auction type.
+
+**Rules worth knowing.** An auction synced before this shows prices at once and "$149 spent" until the next Sync brings the budgets. A player
+marked by hand (Pick or Taken) has no price and isn't on an auction's Board until Sleeper has him.
+
+**Tests.** `tests/unit/auction.test.mjs`, `tests/mds-auction.spec.mjs`.
+
+**Screenshots.** The Guide's new sentences and legend row change its baselines; CI re-takes them before the pull request (expected:
+`desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1`, `phone/mds-empty-guide-part2`).

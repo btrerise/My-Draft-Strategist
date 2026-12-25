@@ -15,6 +15,7 @@ import { tScoreData } from '../shared/data/tscore.js';
 import { updateSetupGuidance } from './setupGuide.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { isDraftOver, pickOnClock } from './cardFacts.js';
+import { auctionTeams, isAuction, moneyText } from './auction.js';
 import { refreshOpenCard } from './playerCard.js';
 import { placeTips } from './tips.js';
 import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
@@ -107,7 +108,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
     function buildPlayerCardHTML(p, currentOverallPick, showStacks, myQbs, myPassCatchers, draft, ctx) {
         let customStyle = getCallOutStyle(p.name, ctx.callOutLists);
         let diff = currentOverallPick - p.rank;
-        let valueBadgeHTML = ` | ${valueBadgeMarkup(diff)}`;
+        let valueBadgeHTML = isAuction(draft) ? '' : ` | ${valueBadgeMarkup(diff)}`;
         
         if (['WR', 'RB'].includes(p.posGroup) && ctx.showTScore) {
             const normFunc = normalizeName;
@@ -292,6 +293,14 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         }
     };
 
+    // In an auction no pick is on the clock (improvements F67): your money instead, or how many are sold when Sleeper
+    // hasn't said which team is yours. The most you can bid only where there's room beside the buttons (css/mds.css).
+    function auctionPickHTML(draft) {
+        const mine = draft.mySlot && auctionTeams(draft)[draft.mySlot - 1];
+        if (!mine) return `${(draft.rawDraftPicks || []).length} sold`;
+        return `<span>${moneyText(mine)}${mine.max === null ? '' : `<span class="pick-badge-max">, max $${mine.max}</span>`}</span>`;
+    }
+
     export function renderBoard() {
         // Setup tab's checklist and pulses (8A): every change to the rankings, the active draft or
         // the ADP ends in a renderBoard, so this keeps them current. Before the early return below.
@@ -350,7 +359,10 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         let pickInRound = currentOverallPick - ((round - 1) * teamsInLeague);
         
         const pickTrackerEl = document.getElementById('pickTracker');
-        if (pickTrackerEl) pickTrackerEl.innerText = isDraftOver(draft) ? 'Draft complete' : `Pick: ${round}.${pickInRound.toString().padStart(2, '0')}`;
+        if (pickTrackerEl) {
+            if (isAuction(draft) && !isDraftOver(draft)) pickTrackerEl.innerHTML = auctionPickHTML(draft);
+            else pickTrackerEl.innerText = isDraftOver(draft) ? 'Draft complete' : `Pick: ${round}.${pickInRound.toString().padStart(2, '0')}`;
+        }
 
         const trackers = getTierTrackerData(draftedSet);
         let isAllActive = !Array.isArray(State.activePosFilter) || State.activePosFilter.length === 0;
@@ -596,7 +608,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
 
         const exportRecapContainer = document.getElementById('exportRecapContainer');
         if (exportRecapContainer) {
-            exportRecapContainer.style.display = (myTeam.length >= limits.TOTAL) ? 'flex' : 'none';
+            exportRecapContainer.style.display = (myTeam.length >= limits.TOTAL && !isAuction(draft)) ? 'flex' : 'none';
         }
 
         renderDraftMatrix();

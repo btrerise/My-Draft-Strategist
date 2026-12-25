@@ -17,6 +17,7 @@ import { seasonAverage, seasonBarsHTML, seasonLog, seasonTiles, withTeamTargets 
 import { closeSheet, isSheetOpen } from '../shared/ui/sheet.js';
 import { NAME_TIP } from '../shared/ui/tips.js';
 import { tips } from './tips.js';
+import { isAuction, priceOf } from './auction.js';
 import { valueBadgeMarkup } from './badges.js';
 import { adpInfo, isDraftOver, lastSeason, pickOnClock, pickText, scoringOf } from './cardFacts.js';
 import { headshotHTML } from './headshots.js';
@@ -67,8 +68,9 @@ function pickOf(p, draft) {
 const pickLabel = (pick, draft) => pickText(pick, draft.settings?.teams || 12);
 
 // The Tracker's Value or Reach badge: at the pick on the clock, or once he's drafted at the pick he went with.
-// Nothing for a player nobody took in a full draft: no pick is on the clock.
+// Nothing for a player nobody took in a full draft: no pick is on the clock. Nor in an auction, which has no picks to wait for.
 function valueHTML(p, draft) {
+    if (isAuction(draft)) return '';
     const drafted = draft.draftedPlayers.includes(p.id);
     const pick = drafted ? pickOf(p, draft) : isDraftOver(draft) ? null : pickOnClock(draft);
     return pick ? `<span>${drafted ? 'Went' : 'Now'} ${pickLabel(pick, draft)}</span>${valueBadgeMarkup(pick - p.rank)}` : '';
@@ -96,8 +98,9 @@ function draftHTML(p) {
         return `<div class="pcard-acts">${btn('pick', 'Pick', CHECK, 'btn-primary', ' data-umami-event="Tool" data-umami-event-tool="pick"')}${btn('taken', 'Taken')}${btn('queue', queued ? 'Queued' : 'Queue', svg(STAR, queued ? 'currentColor' : 'none'), 'btn-secondary', ` aria-pressed="${queued}"`)}</div>`;
     }
     const mine = draft.myTeam.includes(p.id);
-    const at = pickLabel(pickOf(p, draft), draft);
-    return `<div class="pcard-acts pcard-drafted"><p class="${mine ? 'is-mine' : ''}">${CHECK}<span>${mine ? 'On your team' : 'Taken'}, pick ${at}</span></p>${btn('undo', 'Undo')}</div>`;
+    const price = isAuction(draft) ? priceOf((draft.rawDraftPicks || []).find(r => r.player_id === p.sleeperId)) : null;
+    const at = !isAuction(draft) ? `, pick ${pickLabel(pickOf(p, draft), draft)}` : price === null ? '' : `, $${price}`;
+    return `<div class="pcard-acts pcard-drafted"><p class="${mine ? 'is-mine' : ''}">${CHECK}<span>${mine ? 'On your team' : 'Taken'}${at}</span></p>${btn('undo', 'Undo')}</div>`;
 }
 
 // --- His last season ---
