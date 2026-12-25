@@ -4641,5 +4641,8 @@ counted; a draft whose kind isn't known (synced before this, or its league didn'
 sync says, Live Sync's included; editing roster limits changed the number of rounds (`draftRounds` keeps Sleeper's); a long list loaded without
 Sleeper's rookie marks.
 
+**Screenshots.** Re-taken for the Guide's new Tracker line and legend line: `desktop/mds-empty-guide-part1.png`,
+`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
 **Left over.** Four redrafts is few, and the ADP was the end of preseason's: check again after the first 2027 rookie drafts (late April) and
 2027's redrafts.
