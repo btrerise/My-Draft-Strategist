@@ -4804,5 +4804,6 @@ the roster is on the page twice.
 leave an RB or TE on the bench with a spot open (the Team tab had this too, and its order changes with it); a redraw could drop the keyboard's
 place to the top of the page.
 
-**Screenshots to re-take before the pull request:** `desktop/mds-draft-tracker.png` (the pane, Reset Picks),
-`desktop/mds-empty-tracker.png` (Reset Picks) and the Guide's first part at both widths (a new line).
+**Screenshots,** re-taken by CI: `desktop/mds-draft-tracker.png` (the pane, Reset Picks),
+`desktop/mds-empty-tracker.png` (Reset Picks); for the Guide's new line,
+`desktop/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part1.png` and `phone/mds-empty-guide-part2.png`.
