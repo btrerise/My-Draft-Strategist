@@ -17,7 +17,7 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { isDraftOver, pickOnClock } from './cardFacts.js';
 import { refreshOpenCard } from './playerCard.js';
 import { placeTips } from './tips.js';
-import { chancesByPlayer, hasChances, likelyOrder, myNextPicks } from './stillThere.js';
+import { chancesByPlayer, countsAdp, hasChances, likelyOrder, myNextPicks } from './stillThere.js';
 import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
     // Reads and parses the three call-out lists ONCE, for a caller that is about to style many
@@ -311,9 +311,11 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         const then = rest.slice(0, MOST_SHOWN).map((p, i) => named(p) + (onClock && i === 0 ? ` ${p.in === 1 ? 'right after' : wait(p)}` : ''));
         if (rest.length > MOST_SHOWN) then.push(`${rest.length - MOST_SHOWN} more`);
         const list = then.length > 1 ? `${then.slice(0, -1).join(', ')} and ${then.at(-1)}` : then[0];
+        // What they're from, so you know when fetching ADP would help. It never does in a rookie draft, hence no "only" there.
+        const from = countsAdp(State.players, draft) ? 'your list and ADP' : draft.rookie ? 'your list' : 'your list only';
         el.innerHTML = `<strong>${onClock ? `${draft.rawDraftPicks?.length ? "You're on the clock at" : 'You pick first, at'} ${named(first)}` : `Your next pick: ${named(first)}, ${wait(first)}`}</strong>
             <span>${list ? `Then ${list}` : 'Your last pick'}</span>
-            ${target ? `<span>% = chance he's still there at ${target.pick}</span>` : ''}`;
+            ${target ? `<span>% = chance he's still there at ${target.pick}, from ${from}</span>` : ''}`;
     }
 
     export function renderBoard() {

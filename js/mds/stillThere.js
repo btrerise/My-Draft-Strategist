@@ -53,14 +53,18 @@ export function likelyOrder(players, draft) {
         const rookies = players.filter(p => p.isRookie);
         return rookies.length && rookies.length < players.length / 2 ? rookies : players;
     }
-    const priced = players.filter(p => p.adpFrom && p.adp > 0 && p.adp < 999);
-    if (priced.length < ENOUGH_ADP) return players;
+    if (!countsAdp(players, draft)) return players;
+    const priced = players.filter(hasAdp);
     const adpPlace = new Map([...priced].sort((a, b) => a.adp - b.adp).map((p, i) => [p.id, i]));
     const last = players.length + priced.length; // one with no ADP is rarely drafted
     const place = new Map(players.map((p, i) => [p.id, i + (adpPlace.get(p.id) ?? last)]));
     return [...players].sort((a, b) => place.get(a.id) - place.get(b.id));
 }
+const hasAdp = (p) => !!p.adpFrom && p.adp > 0 && p.adp < 999;
 const ENOUGH_ADP = 100; // fewer is a list that hasn't filled up yet
+
+/** Whether ADP counts in this draft's chances. */
+export const countsAdp = (players, draft) => !draft?.rookie && players.filter(hasAdp).length >= ENOUGH_ADP;
 
 /** Whether the chances fit this draft: not an auction, nor a dynasty startup, where they didn't hold up. */
 export const hasChances = (draft) => !!draft && draft.settings?.type !== 'auction' && !draft.startup;

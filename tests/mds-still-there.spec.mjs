@@ -28,7 +28,8 @@ test.describe('Who will still be there (S75)', () => {
         await showTab(page, 'tracker');
         await expect(line(page)).toContainText('Your next pick: 2.02, in 2 picks');
         await expect(line(page)).toContainText('Then 2.04 (from Tin <Roof>) and 3.02');
-        await expect(line(page)).toContainText("% = chance he's still there at 2.02");
+        await expect(line(page)).toContainText("% = chance he's still there at 2.02, from your list");
+        await expect(line(page)).not.toContainText('only');
         await expect(chance(page, 'Di Dunn')).toHaveText('Chance he lasts: 39% at 2.02');
         await expect(chance(page, 'Di Dunn')).toHaveClass(/is-even/);
         await expect(page.locator('#playerPool .last-chance-badge')).toHaveCount(12);
@@ -81,12 +82,14 @@ test.describe('Who will still be there (S75)', () => {
         await expect(line(page)).toContainText('Your next pick: 2.03, in 3 picks');
         await expect(chance(page, 'Flo Ford')).toContainText('at 2.03');
         await expect(page.locator('#playerPool .last-chance-badge')).toHaveCount(117); // veterans too
+        await expect(line(page)).toContainText('from your list only');
         const pct = async (name) => parseInt((await chance(page, name).locator('b').textContent()), 10);
         const [before, gus] = [await pct('Flo Ford'), await pct('Gus Gray')];
         await page.evaluate(() => localStorage.setItem('mds_players', JSON.stringify(JSON.parse(localStorage.mds_players)
             .map(p => ({ ...p, adp: String(p.id === 6 ? 100 : p.id), adpFrom: 'sleeper' })))));
         await page.reload();
         await showTab(page, 'tracker');
+        await expect(line(page)).toContainText('from your list and ADP');
         await expect.poll(() => pct('Flo Ford')).toBeGreaterThan(before);
         expect(await pct('Gus Gray')).toBeLessThan(gus);
         await expect(page.locator('#playerPool .player-card').first()).toContainText('Di Dunn'); // the list stays in your order

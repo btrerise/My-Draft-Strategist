@@ -4607,6 +4607,7 @@ next one. On the clock, it's for the pick after this one.
 - "25% at 2.07" right of the name, the bar under the words: the look of one first sketch, the clarity of the other. Not picked: colored words with
   no bar, the bar beside the words.
 - Redrafts too, in every round, with ADP. Later rounds spread wider was his point: managers care less about cost as a draft goes on.
+- From the user pass: the line says what the chances are from, your list or your list and ADP. Not picked: the chance on his card.
 
 **Checked on his 2026 drafts** (scripts in project files s75/source/; error: 0 is perfect)
 - One fixed spread (D1's 1.09 and 25): fine in 12 rookie drafts (0.165), but in four 1QB redrafts players given under 20% lasted 18% of the time
