@@ -22,8 +22,7 @@
 //   * repeat: the page loaded once first (service worker installed and in control), then measured with
 //             Lighthouse's applied throttling ("devtools"), since the simulation can't model a warm cache.
 // Third-party files are answered locally so every run sees the same bytes: Google Fonts (the CSS and woff2
-// files, fetched once through the network into tests/tools/.perf-cache/, then reused), PapaParse from
-// tests/node_modules (as the specs do). Ko-fi's image, MathJax and headshots are aborted, as in the specs.
+// files, fetched once through the network into tests/tools/.perf-cache/, then reused). Ko-fi's image, MathJax and headshots are aborted, as in the specs.
 // `--mathjax` answers MathJax as well (improvements T2: blocked, it hid most of T-Score's start-up). Behind a proxy, run it
 // with NODE_USE_ENV_PROXY=1 the first time. The In-Season sheet is always aborted.
 // The printed table is the median of the runs. A run takes about 15 s.
@@ -137,7 +136,6 @@ function startServer(kind) {
 // ---------------------------------------------------------------- third parties, answered locally
 
 const MOBILE_UA = 'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36';
-const PAPA = readFileSync(join(HERE, '../node_modules/papaparse/papaparse.min.js'));
 
 async function cachedFetch(url) {
     mkdirSync(CACHE_DIR, { recursive: true });
@@ -160,9 +158,7 @@ async function answerThirdParties(page) {
                 await cdp.send('Fetch.continueRequest', { requestId }); return;
             }
             let reply = null;
-            if (url.hostname === 'cdnjs.cloudflare.com' && url.pathname.includes('/PapaParse/')) {
-                reply = { type: 'application/javascript; charset=utf-8', cacheControl: 'public, max-age=30672000', body: PAPA.toString('base64') };
-            } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+            if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
                 reply = await cachedFetch(request.url).catch(() => null);
             } else if (MATHJAX && url.hostname === 'cdn.jsdelivr.net') {
                 reply = await cachedFetch(request.url).catch((e) => { console.error(`not answered: ${e.message}`); return null; });

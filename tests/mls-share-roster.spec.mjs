@@ -11,7 +11,7 @@ import { openApp, expectClean, showTab, seedMls, loadMlsRankings } from './helpe
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const HTML2CANVAS = readFileSync(here('./node_modules/html2canvas/dist/html2canvas.min.js'), 'utf8');
-const serveHtml2Canvas = (page) => page.route(/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/html2canvas\/1\.4\.1\/html2canvas\.min\.js$/,
+const serveHtml2Canvas = (page) => page.route(/\/js\/vendor\/html2canvas\.min\.js$/,
     (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: HTML2CANVAS }));
 
 // A share sheet that takes files and text, recording what it was given; or none at all. The clipboard records too.
@@ -145,7 +145,8 @@ test.describe('Share roster', () => {
     });
 
     test("when the image can't be drawn, says so and the text still shares", async ({ page }) => {
-        const state = await open(page, WITH_SHARE); // helpers.mjs aborts the html2canvas request
+        const state = await open(page, WITH_SHARE);
+        await page.route(/\/js\/vendor\/html2canvas\.min\.js$/, (route) => route.abort());
         await seedMls(page);
         await showTab(page, 'roster');
         await page.locator('#shareRosterBtn').click();

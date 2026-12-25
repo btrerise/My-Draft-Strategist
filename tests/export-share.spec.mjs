@@ -144,7 +144,7 @@ test('Export Lineup leaves out Next lock and Bench in Sleeper; the page keeps th
         const box = document.getElementById('optimalLineupContainer');
         box.insertAdjacentHTML('afterbegin', '<div class="lineup-lock-countdown">Next lock</div><div class="lineup-lock-countdown-collapsible">Next lock</div>');
         box.querySelector('.lineup-slot .mls-row-name-line').insertAdjacentHTML('afterend', sleeperLineupBadgeMarkup(false));
-        await new Promise((resolve, reject) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; s.onload = resolve; s.onerror = reject; document.head.append(s); });
+        await new Promise((resolve, reject) => { const s = document.createElement('script'); s.src = '/js/vendor/html2canvas.min.js'; s.onload = resolve; s.onerror = reject; document.head.append(s); });
         const draw = window.html2canvas;
         window.html2canvas = (el, options) => draw(el, { ...options, onclone: async (doc) => { await options.onclone(doc); window.__copy = doc.getElementById(el.id).innerHTML; } });
     });

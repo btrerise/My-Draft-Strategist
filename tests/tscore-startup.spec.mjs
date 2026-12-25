@@ -7,12 +7,15 @@ const equation = (page) => page.locator('#researchTab .math-block');
 const appendix = (page) => page.locator('#researchTab details').filter({ has: page.locator('.math-block') }).locator('> summary');
 
 // Answers MathJax with a script that draws the equation as "drawn", or refuses it while `down`.
+// The page only takes the exact file its hash names (Q2e), so the stand-in is let through by dropping the hash, which is kept
+// for the test to look at.
 async function stubMathJax(page) {
+    await page.addInitScript(() => Object.defineProperty(HTMLScriptElement.prototype, 'integrity', { set(hash) { window.__hash = hash; } }));
     const mathjax = { asked: 0, down: false };
     await page.route(/cdn\.jsdelivr\.net\/npm\/mathjax/, (route) => {
         mathjax.asked++;
         if (mathjax.down) return route.abort();
-        return route.fulfill({ contentType: 'text/javascript', body: "window.MathJax = {}; document.querySelector('.math-block').textContent = 'drawn';" });
+        return route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: "window.MathJax = {}; document.querySelector('.math-block').textContent = 'drawn';" });
     });
     return mathjax;
 }
@@ -38,6 +41,7 @@ test('MathJax loads when the equation is near, once, and not with the page', asy
     await page.evaluate(() => window.scrollTo(0, 0));
     await equation(page).scrollIntoViewIfNeeded();
     expect(mathjax.asked).toBe(1);
+    expect(await page.evaluate(() => window.__hash)).toMatch(/^sha384-\S{64}$/);
     await expectClean(page, state);
 });
 

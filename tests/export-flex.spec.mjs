@@ -9,7 +9,7 @@
 //     fill over a border-box gradient, css/mls.css). html2canvas painted the fill over the border too, so Export
 //     Lineup's FLEX badge lost its border. js/mls/trade/export.js now splits the two layers in its clone.
 //
-// html2canvas comes from cdnjs on first use (js/shared/ui/scriptLoader.js); helpers.mjs aborts that request, so
+// html2canvas loads on first use (js/shared/ui/scriptLoader.js);
 // this spec serves the same 1.4.1 build from tests/node_modules, with a small wrapper that records where things
 // sit in the clone html2canvas draws from.
 import { readFileSync } from 'node:fs';
@@ -116,7 +116,7 @@ test.describe('Exported images', () => {
     test('Draft Strategist Export Team: flex slot labels are readable', async ({ page }, testInfo) => {
         const state = await openApp(page, '/');
         // Registered after helpers.mjs's catch-all, so it runs first for this script.
-        await page.route(/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/html2canvas\/1\.4\.1\/html2canvas\.min\.js$/,
+        await page.route(/\/js\/vendor\/html2canvas\.min\.js$/,
             (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: HTML2CANVAS }));
         await seedMds(page); // my picks so far: Ja'Marr Chase (WR), Jahmyr Gibbs (RB)
         await showTab(page, 'tracker');
@@ -172,7 +172,7 @@ test.describe('Exported images', () => {
 
     test("Lineup Strategist Export Lineup: the FLEX slot badge keeps its blended border", async ({ page }) => {
         const state = await openApp(page, '/lineup/');
-        await page.route(/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/html2canvas\/1\.4\.1\/html2canvas\.min\.js$/,
+        await page.route(/\/js\/vendor\/html2canvas\.min\.js$/,
             (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: HTML2CANVAS }));
         await seedMls(page);
         await loadMlsRankings(page);

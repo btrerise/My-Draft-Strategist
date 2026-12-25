@@ -41,7 +41,7 @@ if (fileInput) {
             );
         } else if (ext === 'xlsx' || ext === 'xls') {
             // Fetches SheetJS on first use. The onError path matters: with an ad blocker, an
-            // offline phone or a cdnjs outage the script never loads, and without this the
+            // offline phone or a failed request the script never loads, and without this the
             // upload used to dead-end with nothing on screen at all.
             loadSheetJS(() => parseExcel(file), () => {
                 console.error("Failed to load SheetJS library");

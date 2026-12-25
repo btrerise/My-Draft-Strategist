@@ -280,7 +280,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
     test('Export Recap saves a summary image: record, splits, MVPs and LVPs, no league names; the page is unchanged', async ({ page }) => {
         const state = await setup(page, { jefferson: 12.5 });
         await expect(page.locator('#thisWeekCard .mls-week-swing .mls-week-chance')).toHaveText(/^\d+% to win$/, { timeout: 15000 });
-        await page.route(/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/html2canvas\/1\.4\.1\/html2canvas\.min\.js$/, (route) => route.fulfill({
+        await page.route(/\/js\/vendor\/html2canvas\.min\.js$/, (route) => route.fulfill({
             status: 200, contentType: 'text/javascript', body: readFileSync(new URL('./node_modules/html2canvas/dist/html2canvas.min.js', import.meta.url), 'utf8') + `
 ;(() => {
     const original = window.html2canvas;

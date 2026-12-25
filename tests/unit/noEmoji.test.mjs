@@ -16,6 +16,7 @@ const EMOJI = /\p{Emoji_Presentation}|️/u;
 function walk(dir, out = []) {
     for (const name of readdirSync(dir)) {
         const p = join(dir, name);
+        if (name === 'vendor') continue; // libraries as published (js/vendor/README.md): html2canvas has one in a code table
         if (statSync(p).isDirectory()) walk(p, out);
         else if (/\.(js|mjs|css|html)$/.test(name)) out.push(p);
     }
