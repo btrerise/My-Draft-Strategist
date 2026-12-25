@@ -105,4 +105,4 @@ export function save(parcel, storage = localStorage) {
     return replaceOwnedKeys('mds', data, k => keys.includes(k), storage);
 }
 
-export const sendConfig = { app: 'MDS', name: 'Draft Strategist', path: '/', choices: () => choices(), pack: (what) => pack(what), contents, summary, keys: { done: K.sendDone, guide: K.hideGuideBanner }, replaces: (p) => replaces(p), note: (p) => note(p), save: (p) => save(p) };
+export const sendConfig = { app: 'MDS', name: 'Draft Strategist', path: '/', choices: () => choices(), pack: (what) => pack(what), contents, summary, keys: { done: K.sendDone, guide: K.hideGuideBanner, tips: K.tipsSeen }, replaces: (p) => replaces(p), note: (p) => note(p), save: (p) => save(p) };

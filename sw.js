@@ -68,6 +68,7 @@ const PRECACHE_ASSETS = [
     '/js/mds/savedDrafts.js', // F59: the Saved drafts list, and deleting one
     '/js/mds/save.js', // F59: draft saves, and the full-storage message
     '/js/mds/state.js',
+    '/js/mds/tips.js',
     '/js/mds/pwa.js',
     '/js/mds/ui.js',
     '/js/mds/gestures.js',
@@ -91,7 +92,7 @@ const PRECACHE_ASSETS = [
     '/js/mds/recap.js',
     '/js/mds/export.js',
     '/js/mds/affinity.js',
-    '/js/mds/playerCard.js',          // a player's card: tap his name (improvements U3c)
+    '/js/mds/playerCard.js',          // a player's card: tap his name (improvements U3c, U2c)
     '/js/mds/cardFacts.js',
     '/js/mds/setupGuide.js',
     '/js/mds/uploadPreview.js',       // 8C: rankings upload preview
@@ -173,6 +174,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/seasonBackupRule.js',
     '/js/mls/scoring.js',
     '/js/mls/state.js',
+    '/js/mls/tips.js',
     '/js/mls/helpers.js',
     '/js/mls/nav.js',
     '/js/mls/backup.js',

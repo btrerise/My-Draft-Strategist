@@ -51,7 +51,7 @@ test("the Tracker's position filter comes back on a reload, not on a fresh visit
     await seedMds(page);
     for (const pos of ['RB', 'WR']) await page.locator(`#trackerTab .pos-filter[data-pos="${pos}"]`).click();
     // textContent: a card that was just drawn, or is off screen, has an empty innerText (content-visibility in css/mds.css).
-    const names = () => page.locator('#trackerTab .player-card').evaluateAll(els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+    const names = () => page.locator('#trackerTab .player-card').evaluateAll(els => els.map(e => { const c = e.cloneNode(true); c.querySelector('.one-tip')?.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); }));
     const before = await names();
     expect(before[0]).toContain('Saquon Barkley');
     await page.reload();

@@ -21,6 +21,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **One list of rankings for all your rookie drafts of a kind.** Load rankings with a rookie draft open and you can use them for
   your others with the same quarterbacks, Superflex or 1QB, picks and queues kept. A rookie draft you open for the first time
   takes the list of one of its kind.
+- **One-time tips for new users.** The Tracker says what Pick and Taken do, and the Board, in a Sleeper draft, points at Auto-Sync.
+  Each shows until you tap Got it or do what it says, one at a time, never during Live Sync. If you already have rankings or a
+  draft, they stay off. Settings can show them again.
 - **T-Score's tables sort, and the In-Season one filters.** Tap any column's header to sort by it, highest or best first, and
   again to reverse it. In-Season adds All positions, a player search and a team menu, which work together with Buy & Sell
   only. How it's projected opens as a panel that starts with what each column means; on a phone a tap on a header now sorts
@@ -336,6 +339,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **One-time tips for new users.** The Lineup tab says how to swap two players, and Scout points at Auto-Find. Each shows until you tap
+  Got it or do what it says. If you already have leagues, they stay off. Settings can show them again.
 - **Your place is kept when a phone drops the page.** Phones, iPhones above all, often unload a page you've left in the background.
   Coming back then opened the tab you were on at its top; it now opens where you were. Reloading the Lineup tab on an
   iPhone no longer lands a little further down, either.

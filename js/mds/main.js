@@ -34,6 +34,8 @@ import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { dismissBanner } from '../shared/ui/banners.js';
 import { deleteDraft } from './savedDrafts.js';
 import { openRookieDraft, toggleRookieDrafts, watchRookieDrafts } from './rookieDraftsCard.js';
+import { tips } from './tips.js';
+import { showToast } from '../shared/ui/toast.js';
 import { goToSetupStep, showSetupForms, startUpload } from './setupGuide.js';
 
 // toggleAutoSync: state.js imports it from here. sleeperSync.js evaluates after state.js, so a direct
@@ -94,13 +96,14 @@ const clickActions = {
     chooseBackupFile() { document.getElementById('mdsImportFileInput').click(); },
     resetPicksOnly() { resetPicksOnly(); },
     hardReset() { hardReset(); },
+    showTipsAgain() { tips.again(); showToast('Tips are back on. Each shows as you open its tab.'); },
     exportTeam() { exportTeam(); },
     sendRosterToLineupStrategist() { sendRosterToLineupStrategist(); },
     toggleRecapMath() { toggleRecapMath(); },
     // Player cards, the queue and the position filters (tracker.js), the Team tab (team.js)
     toggleQueue() { toggleQueue(Number(this.dataset.id)); },
     cycleAffinity(event) { cycleAffinity(event, Number(this.dataset.id)); },
-    draftPlayer() { draftPlayer(Number(this.dataset.id), this.dataset.mine === 'true'); },
+    draftPlayer() { tips.done('pick'); draftPlayer(Number(this.dataset.id), this.dataset.mine === 'true'); },
     toggleCardDetails(event) { toggleCardDetails(event, Number(this.dataset.id), this); },
     toggleEditBar() { toggleEditBar(Number(this.dataset.id)); },
     saveInlineEdit() { saveInlineEdit(Number(this.dataset.id)); },

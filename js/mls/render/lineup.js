@@ -1,7 +1,7 @@
 // Moved from js/mls/legacy.js in refactor chunk 3E: the Lineup tab part of RENDERERS. Locks, swaps, the
 // optimizer (optimizeLineup) and the lineup renderer (renderLineupUI).
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
-import { NAME_TIP, oneTimeTip } from '../../shared/ui/tips.js';
+import { placeTips } from '../tips.js';
 import { escapeHtml } from '../../shared/html.js';
 import { seasonSetFor } from '../rankings/season.js';
 import { SLOT_POSITIONS, slotDisplayName, tierTag } from '../constants.js';
@@ -329,7 +329,8 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         return (bench || []).slice().sort((a, b) => benchGroup(a) - benchGroup(b));
     }
 
-    export const initiateSwap = function(playerId) {
+    export const initiateSwap = function(playerId) { // true once two players have traded places
+        let done = false;
         if (State.swapSourceId === null) { State.swapSourceId = playerId; } 
         else if (State.swapSourceId === playerId) { State.swapSourceId = null; } 
         else {
@@ -356,7 +357,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
                 showToast(`Can't swap ${p1Obj.name} (${p1Obj.pos}) with ${p2Obj.name} (${p2Obj.pos}); that position doesn't fit that slot.`, { isError: true });
                 State.swapSourceId = null;
                 renderLineupUI();
-                return;
+                return false;
             }
 
             pushLineupUndoSnapshot(State.activeLeagueId);
@@ -384,8 +385,10 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
             });
 
             State.swapSourceId = null;
+            done = true;
         }
         renderLineupUI();
+        return done;
     };
 
     // "Swap in CeeDee Lamb" in the injured-starter warning (gameInfo.js, improvements S11): the ordinary
@@ -735,9 +738,6 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         const shift = first.getBoundingClientRect().top - before;
         if (Math.abs(shift) >= 1) window.scrollBy(0, shift);
     }
-
-    // Under the first starter's name, once (improvements U3c); any name's card puts it away (js/mls/playerCard.js).
-    export const nameTip = oneTimeTip({ id: NAME_TIP, key: KEYS.mls.tipsSeen, text: 'Tap a name for his stats' });
 
     // While you swap, the swap button shows an ✕ on a phone, at the ⇄'s size so the points above it don't move, and the word
     // "Cancel" on wider screens, as before (css/mls.css hides one of them). Its name stays "Cancel swap of …".
@@ -1099,7 +1099,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         renderHTMLInto(benchContainer, benchHTML);
         fitRankBadges([container, benchContainer]);
         watchRankBadgeWidths([container, benchContainer]);
-        nameTip.place(container.querySelector('.mls-row-name-line'));
+        placeTips();
         keepLineupAnchor(container, anchorTop);
         restoreLineupFocus(focusSpot);
         // The week: the ‹ beside the strip, or a past week's lineup in place of this one (improvements S41).

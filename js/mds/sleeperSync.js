@@ -13,6 +13,7 @@ import { normalizeName } from '../shared/names.js';
 import { isLinearDraft, tradedPickSlots } from '../shared/draftOrder.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
+import { placeTips, tips } from './tips.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
 import { goToSetupStep, showSetupForms } from './setupGuide.js';
@@ -797,6 +798,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 return;
             }
 
+            tips.done('autosync');
             // Lock in settings (which also grabs the visual input values we just cleaned)
             saveSettings(null, true);
 
@@ -818,6 +820,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             if (!State.autoSyncTimer) startLiveTimer();
             // After the timer exists, so the pill reads as live rather than idle.
             renderLiveSyncStatus();
+            placeTips(); // none while it's on
 
         } else {
             // Stop Sync & Revert UI

@@ -15,8 +15,8 @@ import { delegate } from '../shared/ui/delegate.js';
 import { INJURY_STATUS, cardHeadHTML, cardHeadingHTML, cardInjuryHTML, cardTilesHTML, injuryWords, openCard, ordinal, updateCard } from '../shared/ui/playerCard.js';
 import { seasonAverage, seasonBarsHTML, seasonLog, seasonTiles, withTeamTargets } from '../shared/ui/seasonStats.js';
 import { closeSheet, isSheetOpen } from '../shared/ui/sheet.js';
-import { NAME_TIP, oneTimeTip } from '../shared/ui/tips.js';
-import { KEYS } from '../shared/storage/keys.js';
+import { NAME_TIP } from '../shared/ui/tips.js';
+import { tips } from './tips.js';
 import { valueBadgeMarkup } from './badges.js';
 import { adpInfo, isDraftOver, lastSeason, pickOnClock, pickText, scoringOf } from './cardFacts.js';
 import { headshotHTML } from './headshots.js';
@@ -127,8 +127,6 @@ async function teamSeasons(weeks, season) {
     return Object.fromEntries(await Promise.all(teams.map(async t => [t, ((await getPlayerSeason(`TEAM_${t}`, season, { totals: false })) || {}).weeks || []])));
 }
 
-export const nameTip = oneTimeTip({ id: NAME_TIP, key: KEYS.mds.tipsSeen, text: 'Tap a name for his stats' });
-
 let open = null; // the open card: { root, id, opener }
 
 const playerOf = (id) => State.players.find(p => p.id === id);
@@ -158,6 +156,7 @@ function onTap(e) {
     const back = opener.isConnected ? opener : nameOnPage(id);
     closeSheet({ restoreFocus: false });
     if (back) back.focus({ preventScroll: true });
+    tips.done('pick');
     draftPlayer(id, what === 'pick');
 }
 
@@ -166,7 +165,7 @@ export function openPlayerCard(el) {
     const id = Number(el.dataset.id);
     const p = playerOf(id);
     if (!p || isSheetOpen()) return;
-    nameTip.done();
+    tips.done(NAME_TIP);
     const sid = sleeperId(p), season = lastSeason(), scoring = scoringOf(State.adpMeta);
     const adp = adpInfo(p);
     const { root, closed } = openCard({
