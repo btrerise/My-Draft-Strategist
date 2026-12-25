@@ -1,6 +1,7 @@
 // A return visit uses the site's saved files without asking the network about each one (improvements Q2d). It used to ask
 // for every file on every load, 211 on /lineup/. Now a file is checked once a day (owner's choice); a deploy still
-// arrives through the new service worker (release-label.spec.mjs).
+// arrives through the new service worker (release-label.spec.mjs), and its files are checked on every load until one
+// check comes 10 minutes after it installed.
 import { test, expect } from '@playwright/test';
 import { ageSavedFiles, preparePage, expectClean } from './helpers.mjs';
 
@@ -30,13 +31,12 @@ async function askedDuring(page, action) {
 }
 
 for (const path of ['/', '/lineup/', '/t-score/']) {
-    test(`${path}: a reload asks only for the page, and once a day for its files`, async ({ page }) => {
+    test(`${path}: files are asked for until the install has settled, then once a day`, async ({ page }) => {
         const state = await visit(page, path);
         const reload = () => askedDuring(page, () => page.reload());
 
-        const first = await reload();
-        expect(first).toContain(path); // the page itself always comes fresh
-        expect(first.filter((p) => CODE.test(p))).toEqual([]);
+        // Just installed: an old file from an edge still on the previous deploy must be replaced on the next load.
+        for (let i = 0; i < 2; i++) expect(await reload()).toContain('/css/base.css');
 
         await ageSavedFiles(page);
         const daily = (await reload()).filter((p) => CODE.test(p));
@@ -44,7 +44,9 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
         expect(daily).toContain('/js/shared/globals.js');
         expect(new Set(daily).size).toBe(daily.length); // each once
 
-        expect((await reload()).filter((p) => CODE.test(p))).toEqual([]);
+        const settled = await reload();
+        expect(settled).toContain(path); // the page itself always comes fresh
+        expect(settled.filter((p) => CODE.test(p))).toEqual([]);
         await expectClean(page, state);
     });
 }

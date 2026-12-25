@@ -9,11 +9,12 @@ const SW = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8');
 const HOUR = 60 * 60 * 1000;
 
 /** Whether the network is asked for `path` when its saved copy was dated `hoursAgo` (null: no date). */
-async function asks(path, hoursAgo, origin = 'https://mydraftstrategist.com') {
+async function asks(path, hoursAgo, { origin = 'https://mydraftstrategist.com', installedHoursAgo = 100 } = {}) {
     const listeners = {};
     let asked = 0;
-    const headers = hoursAgo === null ? {} : { date: new Date(Date.now() - hoursAgo * HOUR).toUTCString() };
-    const caches = { match: async () => new Response('saved', { headers }), open: async () => ({ put: async () => {} }) };
+    const dated = (hours) => (hours === null ? {} : { date: new Date(Date.now() - hours * HOUR).toUTCString() });
+    const caches = { match: async () => new Response('saved', { headers: dated(hoursAgo) }),
+        open: async () => ({ put: async () => {}, match: async () => new Response('', { headers: dated(installedHoursAgo) }) }) };
     const self = { location: new URL(origin), addEventListener: (type, fn) => { listeners[type] = fn; } };
     vm.runInNewContext(SW, { self, caches, console, URL, Request, Response, fetch: async () => { asked++; return new Response('new'); } });
     let answer;
@@ -40,5 +41,12 @@ test('a file the list doesn\'t have, or an address with a query string, is asked
 });
 
 test('a branch preview asks every time, so a second push shows without a new CACHE_NAME', async () => {
-    assert.equal(await asks('/css/base.css', 1, 'https://my-branch.my-draft-strategist.pages.dev'), true);
+    assert.equal(await asks('/css/base.css', 1, { origin: 'https://my-branch.my-draft-strategist.pages.dev' }), true);
+});
+
+test('a copy from the install, or from minutes after it, is asked for: a deploy may still have been going out', async () => {
+    assert.equal(await asks('/css/base.css', 2, { installedHoursAgo: 2 }), true);
+    assert.equal(await asks('/css/base.css', 2, { installedHoursAgo: 2.1 }), true);
+    assert.equal(await asks('/css/base.css', 2, { installedHoursAgo: 2.2 }), false);
+    assert.equal(await asks('/css/base.css', 2, { installedHoursAgo: null }), true); // no install time saved
 });

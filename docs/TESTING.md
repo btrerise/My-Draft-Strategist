@@ -341,7 +341,8 @@ shot and S10 took four runs for 14.)
     branch and above `main`'s (update to the latest main right before pushing); middle number only when the service
     worker's own behavior changes. A change only to tests, docs or tooling needs no bump. CI checks it
     ("CI, CACHE_NAME" above).
-  - A precached file is asked for again only once a day (improvements Q2d), so a served change without a bump can take a day to
+  - A precached file is asked for again only once a day (improvements Q2d; on every load for the first 10 minutes
+    after a release installs), so a served change without a bump can take a day to
     reach someone who has been before. Branch previews (`*.pages.dev`) still check on every load. In a spec, `ageSavedFiles`
     (`helpers.mjs`) makes the daily check due.
   - `sw.js` stays at the site root, and the public URLs `/`, `/lineup/` and `/t-score/` don't change.

@@ -20,7 +20,8 @@
 //   * Files in PRECACHE_ASSETS are CACHE-FIRST, checked again at most ONCE A DAY (improvements Q2d; it was
 //     every load, 211 requests on /lineup/). A deploy doesn't wait for that check: it raises CACHE_NAME,
 //     and installing the new worker downloads them all. The daily check is a safety net (owner's choice)
-//     for a file that installed wrong, e.g. from an edge still on the previous deploy. It serves the
+//     for a file that was saved wrong. Until 10 minutes after an install every load checks, since an edge
+//     still on the previous deploy can hand the new worker an old file. A check serves the
 //     cached copy and fetches in the background, like the next group.
 //
 //   * Other static assets (images, or a file this worker's list doesn't have) are STALE-WHILE-REVALIDATE.
@@ -349,12 +350,25 @@ const RECHECK_MS = 24 * 60 * 60 * 1000;
 // A branch preview gets several pushes under one CACHE_NAME, so there every load checks, as it did everywhere before.
 const IS_PREVIEW = self.location.hostname.endsWith('.pages.dev');
 
+// A release can install while some edges still answer with the previous one, so the copies it installs aren't trusted: a
+// file is checked on every load until one check comes this long after the install (/code-review). INSTALLED_KEY keeps
+// this worker's own sw.js as it was installed, for that moment's Date; without it (a failed install) every load checks.
+const SETTLE_MS = 10 * 60 * 1000;
+const INSTALLED_KEY = '/installed-sw.js';
+let installedAt;
+function installTime() {
+    installedAt ??= caches.open(CACHE_NAME).then((cache) => cache.match(INSTALLED_KEY))
+        .then((res) => Date.parse(res?.headers.get('date')), () => NaN);
+    return installedAt;
+}
+
 // Whether a saved copy can be used without checking it. Its age comes from the server's Date header, which a check
 // renews even when the file hasn't changed. No date, or one ahead of this device's clock: check.
-function isSettled(url, cached) {
+async function isSettled(url, cached) {
     if (IS_PREVIEW || url.search || !PRECACHED_PATHS.has(url.pathname)) return false;
-    const age = Date.now() - Date.parse(cached.headers.get('date'));
-    return age >= 0 && age < RECHECK_MS;
+    const checked = Date.parse(cached.headers.get('date'));
+    const age = Date.now() - checked;
+    return age >= 0 && age < RECHECK_MS && checked - await installTime() >= SETTLE_MS;
 }
 
 self.addEventListener('install', (event) => {
@@ -366,6 +380,8 @@ self.addEventListener('install', (event) => {
                 .then(() => cache.keys())
                 .then((requests) => Promise.all(requests.map((req) => cache.match(req).then((res) =>
                     (res && isHtmlForAsset(req, res)) ? cache.delete(req) : null))))
+                .then(() => cache.match('/sw.js'))
+                .then((res) => res && cache.put(INSTALLED_KEY, res))
                 .catch(err => console.log('Precache partial failure (ignoring offline-only resources):', err));
         })
     );
@@ -418,10 +434,11 @@ function pageKey(request) {
 }
 
 // The page an address belongs to, for a navigation that can't be served from the network or its own cache entry --
-// e.g. a deep link opened offline that was never visited before.
+// e.g. a deep link opened offline that was never visited before. The folder, not its index.html: Pages redirects that
+// one (308), and a browser refuses a redirected response as the answer to a navigation.
 function shellFor(pathname) {
     const app = pathname.match(/^\/(lineup|t-score)(\/|$)/);
-    return app ? `/${app[1]}/index.html` : '/index.html';
+    return app ? `/${app[1]}/` : '/';
 }
 
 self.addEventListener('fetch', (event) => {
@@ -443,8 +460,8 @@ self.addEventListener('fetch', (event) => {
     if (isStaticAsset) {
         // --- CACHE-FIRST while settled, else STALE-WHILE-REVALIDATE ---
         event.respondWith(
-            caches.match(event.request).then((cached) => {
-                if (cached && isSettled(url, cached)) return cached;
+            caches.match(event.request).then(async (cached) => {
+                if (cached && await isSettled(url, cached)) return cached;
                 // 'no-cache': ask the server, never the browser's own copy, or a check could prove nothing.
                 const networkFetch = fetch(event.request, { cache: 'no-cache' })
                     .then((response) => {

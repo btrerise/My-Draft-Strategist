@@ -4785,7 +4785,7 @@ team; a pick Sleeper sends without a roster going missing.
 
 **What changed.** All in `sw.js`:
 - A file in `PRECACHE_ASSETS` is used from the cache, and asked for again only once its copy is a day old (`isSettled`). The age is the
-  server's `Date` header, which an "unchanged" answer renews. Measured before on the live site, a repeat visit's worker made 213 requests
+  server's `Date` header, which an "unchanged" answer renews. Until one check comes 10 minutes after an install, every load checks. Measured before on the live site, a repeat visit's worker made 213 requests
   on `/lineup/`, 113 on `/` and 31 on `/t-score/`. Now it's the page alone, counted on the test server (the live site adds Cloudflare's
   own `/cdn-cgi/speculation`).
 - Offline, a page is saved and found without its query string, and an address never saved opens the page it's under. `/lineup/?ref=share`
@@ -4800,5 +4800,9 @@ wrong (an edge still on the previous deploy, as in the A1 bug). v3.1.0, since `s
 - A release arrives as before: a new `CACHE_NAME` installs every file, and the visit after that shows it (release-label.spec.mjs).
 - `*.pages.dev` previews still check on every load, since a branch is pushed many times under one `CACHE_NAME`.
 - `sw-html-for-asset.spec.mjs` ages the saved files (`ageSavedFiles`), or it would pass without asking the network.
+
+**/code-review.** Two findings, both fixed: an old file installed mid-release would have stayed a day (hence the 10 minutes); and the offline
+fallback used `/lineup/index.html`, which Pages redirects, so browsers refuse it (true of `/index.html` before Q2d too). `tests/serve.mjs` now
+redirects `index.html` as Pages does.
 
 **Not checked.** The count on the live site after the release, and a real iPhone.

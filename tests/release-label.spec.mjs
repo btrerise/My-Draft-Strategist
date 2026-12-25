@@ -78,7 +78,8 @@ test.describe('with the service worker', () => {
 
         // /code-review: when the new service worker doesn't install, the old one's daily check (Q2d) still brings the new
         // scripts, into the old cache.
-        test(`${app.path}: new scripts stored by the old service worker's daily check say the new release`, async ({ page }) => {
+        test(`${app.path}: new scripts stored by the old service worker's daily check say the new release`, async ({ page, browserName }) => {
+            test.skip(browserName === 'webkit', 'ageSavedFiles stops the service worker with DevTools');
             await preparePage(page);
             await page.goto(site.url + app.path);
             await page.evaluate(async () => { await navigator.serviceWorker.ready; });
