@@ -212,6 +212,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F66 | LOG.md | F66 — The unsteady league switch scroll test
 - U2c | LOG.md | U2c — One-time tips in both apps
 - S74 | LOG.md | S74 — Your rookie drafts in one list
+- Q2f | LOG.md | Q2f — T-Score downloads its sheets only when the saved copy is old
 
 ## F23 — The flash when tapping things on phones
 
@@ -4588,3 +4589,20 @@ kept for an hour; a row that stopped loading looked current (it now says since w
 
 **Screenshots.** Re-taken for the Guide's new bullet in step 2 and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+## Q2f — T-Score downloads its sheets only when the saved copy is old
+
+**User-visible effect.** Opening T-Score again within 12 hours shows the rankings saved in your browser, with the time they were
+updated, and downloads nothing (it was four sheets on every visit, with "Checking for newer rankings…" each time). Reloading the
+page always gets the latest.
+
+**Benton's decision (2026-12-24).** Twelve hours, over one hour (suggested) and every visit (T3's choice). He was told a returning
+visitor can see last week's rankings for up to 12 hours after the sheet is updated, unless they reload.
+
+**What changed.** `savedCopyWillDo()` in `js/tscore/inSeason.js`. The saved copy (`tscore_inseason_cache`, no new key) gains
+`complete`: a copy where any of the four tabs failed isn't kept for 12 hours, and copies saved before this card fetch once more.
+
+**Tests.** `tscore-inseason.spec.mjs`: 11 hours old, 12 hours old, a reload, a time in the future, a failed tab. The tests' fixed clock
+hides whether a page was reloaded, so `preparePage` (`tests/helpers.mjs`) now passes the browser's own answer through.
+
+**Left over.** Nothing.

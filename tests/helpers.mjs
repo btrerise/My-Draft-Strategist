@@ -124,7 +124,14 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
     }
     const unmocked = [];
 
+    // The fixed clock swaps `performance` for one with no entries, which hides that a page was reloaded (T-Score asks,
+    // improvements Q2f): keep the browser's own answer.
+    await page.addInitScript(() => { window.realPerformance = window.performance; });
     await page.clock.setFixedTime(FIXED_NOW);
+    await page.addInitScript(() => {
+        const real = window.realPerformance;
+        window.performance.getEntriesByType = (type) => real.getEntriesByType(type);
+    });
 
     await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => {
         const url = new URL(route.request().url());
