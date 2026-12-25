@@ -15,6 +15,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Your dynasty team, beside the rookies.** In a synced Sleeper rookie draft, the Team tab shows your whole roster by position with
+  the rookies you've picked, which also have a card of their own at the top. It ranks your QBs, RBs, WRs and TEs in the league,
+  using your dynasty rankings from Lineup Strategist, else FantasyCalc's; tap a rank to see those players. A position in the
+  bottom third is marked Thin, on the Tracker's position buttons too.
 - **Who'll still be there at your next pick.** In a synced rookie draft or redraft the Tracker shows your next picks above the list,
   traded ones included, and on each player the chance he lasts until then ("25% at 2.07"), from his place on your list and the
   picks in between. In a redraft, ADP counts too once you fetch Market Value. On the clock, it's for the pick after this one.

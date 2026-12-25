@@ -7,6 +7,7 @@ import { turnChevronAcrossRedraw } from '../shared/ui/chevron.js';
 import { State, getActiveDraft } from './state.js';
 import { renderDraftMatrix } from './board.js';
 import { renderFantasyRoster } from './team.js';
+import { drawRookieStanding, rookieTeam } from './rookieTeamView.js';
 import { renderDraftRecap } from './recap.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { saveSetting } from './save.js';
@@ -347,6 +348,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         // both tabs render through this same function, so both need to be handled here or
         // an early return leaves the Team tab silently blank with no guidance.
         if (State.players.length === 0) {
+            drawRookieStanding(null);
             if (tierTrackerElEarly) tierTrackerElEarly.innerHTML = '';
             renderNextPicks(null, null);
             if (poolEl) {
@@ -394,6 +396,8 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         }
 
         const trackers = getTierTrackerData(draftedSet);
+        const team = rookieTeam(draft); // null unless it's a rookie draft (improvements S76)
+        drawRookieStanding(team);
         let isAllActive = !Array.isArray(State.activePosFilter) || State.activePosFilter.length === 0;
         let trackerHTML = `<button type="button" class="badge badge-all pos-filter ${isAllActive ? 'active-filter' : ''}" data-action="setPosFilter" data-pos="ALL" aria-pressed="${isAllActive}" aria-label="Show all positions"><span>ALL</span></button>`;
 
@@ -405,7 +409,8 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
             // none of them is individually "on".
             const isPicked = !isAllActive && State.activePosFilter.includes(pos);
             const tLabel = trackers[pos] ? `top available tier ${trackers[pos].tier}, ${trackers[pos].count} left` : 'none left';
-            trackerHTML += tierChipMarkup(pos, tText, isActive, { pressed: isPicked, label: `Filter ${pos}, ${tLabel}` });
+            const thin = !!team?.positions?.[pos].thin;
+            trackerHTML += tierChipMarkup(pos, tText, isActive, { pressed: isPicked, thin, label: `Filter ${pos}, ${tLabel}${thin ? ', your team is thin here' : ''}` });
         });
         const tierTrackerEl = document.getElementById('tierTracker');
         if (tierTrackerEl) tierTrackerEl.innerHTML = trackerHTML;

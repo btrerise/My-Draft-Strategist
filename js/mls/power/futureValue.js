@@ -1,31 +1,11 @@
-// Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3F: FUTURE VALUE (the age
-// curves), plus the Sleeper age index and resolvePowerFuture, which sat under TEAM DIRECTION LABELS
-// but feed the Future column.
+// Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3F: FUTURE VALUE: the
+// Sleeper age index and resolvePowerFuture, which feed the Future column. The age curves are in js/shared/power.js (S76).
 import { State } from '../state.js';
 import { getSleeperMetaByName } from '../scout/waivers.js';
 import { refreshPowerRankings } from './rosterCard.js';
 import { tablePickRank } from '../leagues/picks.js';
 import { getMarketValue } from '../trade/valueCurve.js';
 import { leagueDraftYears } from '../trade/makeFair.js';
-
-// --- FUTURE VALUE (dynasty / keeper) ---
-// Rough positional age curves: a multiplier on each player's rankings value, >1 before a
-// position's typical peak and falling off after it (RBs earliest, QBs latest). Custom dynasty
-// rankings usually price age in already, so these are deliberately gentle -- they tilt a
-// roster's future score toward youth rather than overriding the board. A heuristic, and the
-// guide says so; not a projection model. Each row is [max age, multiplier]; unknown age = 1.
-const POWER_AGE_CURVES = {
-    QB: [[26, 1.10], [30, 1.05], [32, 1.00], [33, 0.90], [34, 0.80], [35, 0.70], [Infinity, 0.55]],
-    RB: [[24, 1.15], [25, 1.05], [26, 0.95], [27, 0.80], [28, 0.65], [29, 0.50], [Infinity, 0.35]],
-    WR: [[24, 1.15], [26, 1.05], [27, 1.00], [28, 0.90], [29, 0.75], [30, 0.60], [31, 0.45], [Infinity, 0.35]],
-    TE: [[25, 1.10], [27, 1.05], [28, 1.00], [29, 0.90], [30, 0.75], [31, 0.60], [Infinity, 0.45]]
-};
-export function powerAgeFactor(pos, age) {
-    const curve = POWER_AGE_CURVES[pos];
-    if (!curve || !Number.isFinite(age) || age <= 0) return 1;
-    for (const [maxAge, factor] of curve) if (age <= maxAge) return factor;
-    return 1;
-}
 
 // Clean name -> age, from the same day-cached Sleeper player map everything else uses. The card
 // renders without the Future column until this resolves, then re-renders once; a failed load

@@ -32,6 +32,8 @@ const GROUPS = [
         ['<span class="badge">KC</span>', 'His NFL team.'],
         [`<span class="badge badge-all pos-filter active-filter"><span>ALL</span></span>${tierChipMarkup('RB', 'T2 (4)', 'active-filter', { sample: true })}`,
             'Above the Tracker\'s list: the best tier still available at each position, and how many players are left in it. Tap one to show only that position.'],
+        [tierChipMarkup('RB', 'T2 (4)', 'active-filter', { sample: true, thin: true }),
+            'In a Sleeper rookie draft: your team is thin there, in the bottom third of your league. The Team tab has every position.'],
         [slotLabelMarkup('RB1', 'var(--pos-rb-border)') + slotLabelMarkup('BN', 'var(--text-muted)'),
             'On the Team tab: a starting spot in its position\'s color, or a bench spot.'],
         [[['W/R', 'wr-blend-text'], ['W/T', 'wt-blend-text'], ['FLX', 'flex-blend-text'], ['SFLX', 'sflex-blend-text']].map(([l, c]) => slotLabelMarkup(l, null, c)).join(''),

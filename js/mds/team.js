@@ -5,6 +5,7 @@ import { State, getActiveDraft } from './state.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { headshotHTML } from './headshots.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { rookieRosterHTML, rookieTeam } from './rookieTeamView.js';
 import { pricePaid } from './auction.js';
 import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
 
@@ -18,6 +19,13 @@ import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
 
         let draft = getActiveDraft();
         if (!draft) return `<div style="text-align:center; color:var(--text-muted);">Select or add a draft first.</div>`;
+
+        const rookies = rookieTeam(draft); // your whole team, in a rookie draft (improvements S76)
+        if (rookies) {
+            const byes = document.getElementById('byeWarningContainer');
+            if (byes) byes.innerHTML = ''; // next season's byes, for a team that isn't a lineup yet
+            return rookieRosterHTML(draft, rookies);
+        }
 
         let byId = playerById;
         if (!byId) {

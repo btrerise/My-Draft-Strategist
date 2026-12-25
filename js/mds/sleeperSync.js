@@ -11,6 +11,7 @@ import { renderBoard } from './tracker.js';
 import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperDraftTradedPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
 import { isLinearDraft, tradedPickSlots } from '../shared/draftOrder.js';
+import { forgetRookieTeam } from './rookieTeamView.js';
 import { auctionBudgets } from './auction.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
@@ -263,6 +264,16 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
 
             if (!draftName) draftName = dInfo.metadata?.name || `Sleeper Draft ${draftId}`;
 
+            // A rookie draft's Team tab shows your whole team (improvements S76), from the league's rosters: who you are, and
+            // how the league scores for the veterans' values. Kept as it was when the league didn't load.
+            const known = State.drafts.find(d => d.draftId === draftId);
+            const rookie = fetchedLeague ? isRookieDraft(dInfo, fetchedLeague) : !!known?.rookie;
+            const rookieLeague = !rookie ? undefined : !fetchedLeague ? known.rookieLeague : {
+                userId, previousId: fetchedLeague.previous_league_id || null,
+                ppr: fetchedLeague.scoring_settings?.rec ?? 1, tep: (fetchedLeague.scoring_settings?.bonus_rec_te || 0) > 0,
+            };
+            if (forceMeta) forgetRookieTeam(dInfo.league_id);
+
             let draftSettings = {
                 teams: dInfo.settings?.teams || 12,
                 rounds: dInfo.settings?.rounds || 15,
@@ -493,7 +504,9 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // leave a player who exists in memory but not on disk, so let the full path run
             // and flush him. In practice this is rare -- the tick that first sees his pick has
             // a changed pick list anyway -- but it costs one comparison to be certain.
-            if (!picksChanged && !tradesChanged && !orderChanged && !kindChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
+            // The same for who you are in its league and how that scores (improvements S76).
+            const rookieChanged = JSON.stringify(existingDraft?.rookieLeague) !== JSON.stringify(rookieLeague);
+            if (!picksChanged && !tradesChanged && !orderChanged && !kindChanged && !rookieChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
                 stopIfDraftComplete(draftId, complete);
                 return;
             }
@@ -525,6 +538,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 budgets, // an auction's, by slot (auction.js); else null
                 spots, // an auction's roster spots per team, by Sleeper; else null
                 rankedFor: existingDraft?.rankedFor, // rookieRankings.js
+                rookieLeague, // rookieTeamView.js
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };
 
