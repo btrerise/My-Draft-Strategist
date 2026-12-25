@@ -219,6 +219,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F67 | LOG.md | F67 — Auction drafts on the Board
 - S75 | LOG.md | S75 — Who'll still be there at your next pick
 - S76 | LOG.md | S76 — Your team in a rookie draft
+- Q2d | LOG.md | Q2d — The site's saved files are checked once a day
 - S25 | LOG.md | S25 — What the dynasty market did since your rankings
 
 ## F23 — The flash when tapping things on phones
@@ -4779,6 +4780,34 @@ team; a pick Sleeper sends without a roster going missing.
 **Screenshots.** Re-taken by CI. The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
 
+## Q2d — The site's saved files are checked once a day
+
+2026-12-25, branch `claude/project-thread-95wxi8`, v3.1.0. From Q2's research (network.md, card 4) and the Dec 18 code review (bug 8).
+
+**What changed.** All in `sw.js`:
+- A file in `PRECACHE_ASSETS` is used from the cache, and asked for again only once its copy is a day old (`isSettled`). The age is the
+  server's `Date` header, which an "unchanged" answer renews. Until one check comes 10 minutes after an install, every load checks. Measured before on the live site, a repeat visit's worker made 213 requests
+  on `/lineup/`, 113 on `/` and 31 on `/t-score/`. Now it's the page alone, counted on the test server (the live site adds Cloudflare's
+  own `/cdn-cgi/speculation`).
+- Offline, a page is saved and found without its query string, and an address never saved opens the page it's under. `/lineup/?ref=share`
+  used to open Draft Strategist.
+- The four logos are precached (46 KB, once per release): offline they were broken pictures on a page never opened before. check-precache
+  now covers `<img>` too.
+
+**Benton's decisions (2026-12-25).** Once a day, over only at a release or every visit; the check is a safety net for a file that installed
+wrong (an edge still on the previous deploy, as in the A1 bug). v3.1.0, since `sw.js`'s own behavior changed. Yes to the offline logos.
+
+**Worth knowing.**
+- A release arrives as before: a new `CACHE_NAME` installs every file, and the visit after that shows it (release-label.spec.mjs).
+- `*.pages.dev` previews still check on every load, since a branch is pushed many times under one `CACHE_NAME`.
+- `sw-html-for-asset.spec.mjs` ages the saved files (`ageSavedFiles`), or it would pass without asking the network.
+
+**/code-review.** Two findings, both fixed: an old file installed mid-release would have stayed a day (hence the 10 minutes); and the offline
+fallback used `/lineup/index.html`, which Pages redirects, so browsers refuse it (true of `/index.html` before Q2d too). `tests/serve.mjs` now
+redirects `index.html` as Pages does.
+
+**Not checked.** The count on the live site after the release, and a real iPhone.
+
 ## S25 — What the dynasty market did since your rankings
 
 2026-12-25, branch `claude/project-thread-6srqfs`, v3.1.1. In dynasty and keeper leagues, a player whose FantasyCalc dynasty rank has
@@ -4791,10 +4820,10 @@ to where, and since when. Your rankings never change.
   9 KB each. It carries the set's `updatedAt`, so replacing or deleting a set drops it with no hook.
 - A format with no snapshot gets one at the next visit, with its own date, and the chip's text says that day.
 - It fills `mls_market_sets`, never the values in use (they may be an uploaded file). So a dynasty league's market is now often there before
-  Analyze is tapped; two older specs say so. "Auto-fetch market values" off: nothing is asked.
+  Analyze is tapped; two older specs say so, and badge-legend counts these chips apart. "Auto-fetch market values" off: nothing is asked.
 
 **Benton's decisions (2026-12-25).** Spots moved, not percent (percent passes 2,500% for deep players). At least 25% of the trade value and 500 points:
-1 to 4 players on each of his 14 dynasty rosters over the last 30 days. Roster tab and Trade Analyzer, not Power Rankings. Only the day the
+1 to 4 players on each of Benton's 14 dynasty rosters over the last 30 days. Roster tab and Trade Analyzer, not Power Rankings. Only the day the
 rankings were saved, no weekly history.
 
 **User pass.** Both picked: a "Market moves" line above the roster list naming who has a chip, and the trade chip on the name line.

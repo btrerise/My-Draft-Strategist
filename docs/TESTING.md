@@ -334,19 +334,22 @@ shot and S10 took four runs for 14.)
 ## Conventions
 
 - **Service worker cache** (`sw.js`, its header has the rules):
-  - Every JS and CSS file the pages load must be in `PRECACHE_ASSETS`. Adding, renaming or deleting one means
+  - Every JS and CSS file and picture (`<img>`) the pages load must be in `PRECACHE_ASSETS`. Adding, renaming or deleting one means
     updating the list in the same commit; `cache.addAll` fails all-or-nothing and silently. check-precache catches
     a mismatch.
   - Bump `CACHE_NAME` on every deploy that changes a file the site serves. Last number for every deploy, once per
     branch and above `main`'s (update to the latest main right before pushing); middle number only when the service
     worker's own behavior changes. A change only to tests, docs or tooling needs no bump. CI checks it
     ("CI, CACHE_NAME" above).
+  - A precached file is asked for again only once a day (improvements Q2d; on every load for the first 10 minutes
+    after a release installs), so a served change without a bump can take a day to
+    reach someone who has been before. Branch previews (`*.pages.dev`) still check on every load. In a spec, `ageSavedFiles`
+    (`helpers.mjs`) makes the daily check due.
   - `sw.js` stays at the site root, and the public URLs `/`, `/lineup/` and `/t-score/` don't change.
   - The service worker never stores or serves an HTML page as a script, stylesheet, image or font (`isHtmlForAsset`,
-    improvements A1 follow-up). With no `404.html`, Cloudflare Pages answers a path it doesn't have (a new file
-    requested mid-deploy) with `index.html` and status 200, and Cloudflare's default Browser Cache TTL (4 hours on the
-    Free plan) keeps that in the browser. `sw-html-for-asset.spec.mjs` is the one spec that runs with service workers
-    allowed; `playwright.config.mjs` sets `PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS` so `context.route()` sees
+    improvements A1 follow-up). Before the site had a `404.html`, Cloudflare Pages answered a path it didn't have (a new file
+    requested mid-deploy) with `index.html` and status 200, and the browser kept that for hours. The specs that run with
+    service workers allowed are the `sw-*.spec.mjs` ones and part of `release-label.spec.mjs`; `playwright.config.mjs` sets `PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS` so `context.route()` sees
     the service worker's own requests.
 - **Response headers** (`_headers` at the root, improvements W9): Cloudflare Pages adds these to every static file (not to
   Pages Functions) and doesn't serve the file itself. Security headers only, no caching. `tests/serve.mjs` sends them too;
