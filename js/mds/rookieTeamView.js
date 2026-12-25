@@ -161,6 +161,18 @@ function sourceText({ source, positions }) {
 
 const retryHTML = '<button type="button" class="btn btn-secondary" data-action="retryRookieTeam">Try again</button>';
 
+const DOWN_SVG = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+/** A tap on a rank: that position's players in the roster below, its heading lit for a moment. */
+export function showRookiePosition(pos) {
+    const heading = document.querySelector(`#myTeamList .rookie-group[data-pos="${pos}"]`);
+    if (!heading) return;
+    heading.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    heading.focus({ preventScroll: true }); // a keyboard or screen reader carries on from there
+    heading.classList.add('is-lit');
+    setTimeout(() => heading.classList.remove('is-lit'), 1600);
+}
+
 /** The card in place of Roster Limits. Called with every redraw; `team`: rookieTeam()'s answer. */
 export function drawRookieStanding(team) {
     const card = document.getElementById('rookieTeamCard');
@@ -174,8 +186,8 @@ export function drawRookieStanding(team) {
         const rooms = !team.source.ranked ? '' : `<ul class="rookie-rooms">${POWER_POSITIONS.map(pos => {
             const p = team.positions[pos];
             const under = p.thin ? THIN_TAG_HTML : p.was ? `<small>was ${ordinal(p.was)}</small>` : '';
-            return `<li class="${p.thin ? 'is-thin' : ''}"><span class="badge pos-badge ${pos}">${pos}</span><strong>${ordinal(p.rank)}</strong>${under}</li>`;
-        }).join('')}</ul>`;
+            return `<li><button type="button" class="${p.thin ? 'is-thin' : ''}" data-action="showRookiePosition" data-pos="${pos}"><span class="badge pos-badge ${pos}">${pos}</span><strong>${ordinal(p.rank)}</strong>${under}${DOWN_SVG}</button></li>`;
+        }).join('')}</ul><p class="card-desc rookie-rooms-hint">Tap a position to see its players.</p>`;
         html = `${rooms}<p class="card-desc">${team.source.ranked ? `Out of ${team.teams} teams, with every pick made so far. ` : ''}${sourceText(team)}</p>${team.source.ranked || team.source.asking ? '' : retryHTML}`;
     } else if (team.state === 'loading') {
         html = '<p class="card-desc">Loading your team from Sleeper…</p>';
@@ -217,7 +229,7 @@ export function rookieRosterHTML(draft, team) {
         return `<li><span class="rookie-row-name">${name}${p.rookie ? ' <span class="badge badge-rookie">R</span>' : ''}</span>${how}<span class="badge">${escapeHtml(p.team || 'FA')}</span>${ranked && 'thin' in (team.positions[p.pos] || {}) ? `<span class="rookie-row-rank">${p.rank ? `#${escapeHtml(p.rank)}` : 'unranked'}</span>` : ''}</li>`;
     };
     return `<div class="rookie-roster">${groups.map(g => `<section>
-        <h4 class="rookie-group"><span class="badge pos-badge ${escapeHtml(g.pos)}">${escapeHtml(g.pos)}</span>${g.rank ? `<span>${rankText(g, team.teams)}</span>` : ''}${g.thin ? THIN_TAG_HTML : ''}<span class="rookie-group-count">${g.players.length} player${g.players.length === 1 ? '' : 's'}</span></h4>
+        <h4 class="rookie-group" data-pos="${escapeHtml(g.pos)}" tabindex="-1"><span class="badge pos-badge ${escapeHtml(g.pos)}">${escapeHtml(g.pos)}</span>${g.rank ? `<span>${rankText(g, team.teams)}</span>` : ''}${g.thin ? THIN_TAG_HTML : ''}<span class="rookie-group-count">${g.players.length} player${g.players.length === 1 ? '' : 's'}</span></h4>
         <ul>${g.players.map(row).join('')}</ul>
     </section>`).join('')}</div>`;
 }

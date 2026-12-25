@@ -33,7 +33,7 @@ import { shareSite } from '../shared/ui/share.js';
 import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { dismissBanner } from '../shared/ui/banners.js';
 import { deleteDraft } from './savedDrafts.js';
-import { retryRookieTeam } from './rookieTeamView.js';
+import { retryRookieTeam, showRookiePosition } from './rookieTeamView.js';
 import { openRookieDraft, toggleRookieDrafts, watchRookieDrafts } from './rookieDraftsCard.js';
 import { tips } from './tips.js';
 import { showToast } from '../shared/ui/toast.js';
@@ -90,6 +90,7 @@ const clickActions = {
     openRookieDraft() { openRookieDraft(this.dataset.draftId, this); },
     toggleRookieDrafts() { toggleRookieDrafts(); },
     retryRookieTeam() { retryRookieTeam(); },
+    showRookiePosition() { showRookiePosition(this.dataset.pos); },
     deleteDraft() { deleteDraft(this.dataset.draftId); },
     fetchMarketValue() { fetchMarketValue(this); },
     processManualADP() { processManualADP(this); },

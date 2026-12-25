@@ -52,7 +52,7 @@ async function sync(page) {
     await page.click('#syncBtn');
     await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
 }
-const rooms = (page) => page.locator('.rookie-rooms li').evaluateAll(els => els.map(li => [...li.children].map(e => e.textContent).join(' ')));
+const rooms = (page) => page.locator('.rookie-rooms button').evaluateAll(els => els.map(b => [...b.children].map(e => e.textContent).join(' ').trim()));
 const roster = (page) => page.locator('#myTeamList section').evaluateAll(els => els.map(s => [[...s.querySelector('h4').children].map(e => e.textContent).join(' '),
     ...[...s.querySelectorAll('li')].map(li => [...li.children].map(e => e.textContent.trim()).join(' | '))]));
 const chip = (page, pos) => page.locator(`#tierTracker [data-pos="${pos}"]`);
@@ -65,11 +65,18 @@ test.describe('Your team in a rookie draft (S76)', () => {
         expect(await rooms(page)).toEqual(['QB 1st', 'RB 2nd Thin', 'WR 1st', 'TE 1st']);
         await expect(page.locator('#rosterLimitsCard')).toBeHidden();
         await expect(page.locator('#myTeamTitle')).toHaveText('Your roster');
-        await expect(page.locator('#rookieTeamBody .card-desc')).toHaveText('Out of 2 teams, with every pick made so far. Players are valued by your Dynasty <SF> rankings from Lineup Strategist. Thin is the bottom third of the league.');
+        await expect(page.locator('#rookieTeamBody .card-desc:not(.rookie-rooms-hint)')).toHaveText('Out of 2 teams, with every pick made so far. Players are valued by your Dynasty <SF> rankings from Lineup Strategist. Thin is the bottom third of the league.');
         expect(await roster(page)).toEqual([
             ['QB 1st of 2 1 player', 'Josh Allen | BUF | #1'], ['RB 2nd of 2 Thin 0 players'], ['WR 1st of 2 1 player', "Ja'Marr Chase | CIN | #5"],
             ['TE 1st of 2 1 player', 'George Kittle | SF | #50'], ['K 1 player', 'Justin Tucker | BAL'],
         ]);
+        // A tap on a rank goes to that position's players.
+        await page.locator('.rookie-rooms button', { hasText: 'TE' }).click();
+        const te = page.locator('.rookie-group[data-pos="TE"]');
+        await expect(te).toBeFocused();
+        await expect(te).toHaveClass(/is-lit/);
+        await expect(te).toBeInViewport();
+        await expect(te).not.toHaveClass(/is-lit/);
         await showTab(page, 'tracker');
         await expect(chip(page, 'RB')).toContainText('Thin');
         await expect(chip(page, 'RB')).toHaveAttribute('aria-label', /your team is thin here$/);
