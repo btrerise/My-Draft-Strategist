@@ -161,15 +161,18 @@ function sourceText({ source, positions }) {
     return `${by}${rookies}${thin}`;
 }
 
-const retryHTML = '<button type="button" class="btn btn-secondary" data-action="retryRookieTeam">Try again</button>';
+export const retryHTML = '<button type="button" class="btn btn-secondary" data-action="retryRookieTeam">Try again</button>';
 
 const DOWN_SVG = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 
-/** A tap on a rank: that position's players in the roster below, its heading lit for a moment. */
-export function showRookiePosition(pos) {
-    const heading = document.querySelector(`#myTeamList .rookie-group[data-pos="${pos}"]`);
+/** A tap on a rank: that position's players in the roster below, its heading lit for a moment. pane: the Tracker's (M13). */
+export function showRookiePosition(pos, pane) {
+    const heading = (pane || document.getElementById('myTeamList')).querySelector(`.rookie-group[data-pos="${pos}"]`);
     if (!heading) return;
-    heading.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    // The pane alone: scrollIntoView would scroll the Tracker's list with it.
+    if (pane) pane.scrollTo({ top: pane.scrollTop + heading.getBoundingClientRect().top - pane.getBoundingClientRect().top - 12, behavior });
+    else heading.scrollIntoView({ behavior, block: 'start' });
     heading.focus({ preventScroll: true }); // a keyboard or screen reader carries on from there
     heading.classList.add('is-lit');
     setTimeout(() => heading.classList.remove('is-lit'), 1600);
@@ -190,13 +193,15 @@ function poolFinder() {
 }
 const pickNumber = (no, teams) => `${Math.ceil(no / teams)}.${String((no - 1) % teams + 1).padStart(2, '0')}`;
 
+const yourPicks = (team) => (team?.state !== 'ready' ? [] : [...POWER_POSITIONS.flatMap(pos => team.positions[pos].players), ...team.others.flatMap(g => g.players)]
+    .filter(p => p.pick).sort((a, b) => (a.pick.pick_no || 1e9) - (b.pick.pick_no || 1e9)));
+
 // Your picks, first on the tab and apart from the rest: a block each in its position's color, in the order you made them.
 function drawRookiePicks(team) {
-    const mine = team?.state === 'ready' ? [...POWER_POSITIONS.flatMap(pos => team.positions[pos].players), ...team.others.flatMap(g => g.players)].filter(p => p.pick) : [];
+    const mine = yourPicks(team);
     document.getElementById('rookiePicksCard').hidden = !mine.length;
     if (!mine.length) return;
     const nameOf = poolFinder(), teams = getActiveDraft()?.settings?.teams || 12;
-    mine.sort((a, b) => (a.pick.pick_no || 1e9) - (b.pick.pick_no || 1e9));
     document.getElementById('rookiePicksCount').textContent = `${mine.length} pick${mine.length === 1 ? '' : 's'}`;
     document.getElementById('rookiePicksList').innerHTML = mine.map(p => `<li class="${escapeHtml(p.pos)}"><small><span class="badge pos-badge ${escapeHtml(p.pos)}">${escapeHtml(p.pos)}</span>${p.pick.pick_no ? pickNumber(p.pick.pick_no, teams) : ''}</small><span>${nameOf(p)}</span></li>`).join('');
 }
@@ -230,10 +235,27 @@ export function drawRookieStanding(team) {
     body.innerHTML = html;
 }
 
+// A player's row. withPos: his position in front instead of the R after his name, where the rows aren't under one.
+function rosterRow(draft, team, { withPos = false } = {}) {
+    const teams = draft.settings?.teams || 12, nameOf = poolFinder();
+    const ranked = team.state === 'ready' && team.source.ranked;
+    return (p) => {
+        const no = p.pick?.pick_no;
+        const how = no ? `<span class="rookie-pick">Picked ${pickNumber(no, teams)}</span>`
+            : p.pick?.poolId != null ? `<button type="button" class="mds-btn-sm btn-draft" data-action="undoDraft" data-id="${p.pick.poolId}" aria-label="Undo ${escapeHtml(p.name)}">Undo</button>` : '';
+        const badge = withPos ? `<span class="badge pos-badge ${escapeHtml(p.pos)}">${escapeHtml(p.pos)}</span>` : '';
+        return `<li${p.pick ? ' class="is-picked"' : ''}>${badge}<span class="rookie-row-name">${nameOf(p)}${p.rookie && !withPos ? ' <span class="badge badge-rookie">R</span>' : ''}</span>${how}<span class="badge">${escapeHtml(p.team || 'FA')}</span>${ranked && 'thin' in (team.positions[p.pos] || {}) ? `<span class="rookie-row-rank">${p.rank ? `#${escapeHtml(p.rank)}` : 'unranked'}</span>` : ''}</li>`;
+    };
+}
+
+/** Your picks in this draft, for the top of the Tracker's pane (improvements M13). */
+export function rookiePicksHTML(draft, team) {
+    const mine = yourPicks(team);
+    return mine.length ? `<section class="team-pane-picks rookie-roster"><h4 class="rookie-group">Your picks</h4><ul>${mine.map(rosterRow(draft, team, { withPos: true })).join('')}</ul></section>` : '';
+}
+
 /** Your whole roster by position, in place of the lineup slots. */
 export function rookieRosterHTML(draft, team) {
-    const teams = draft.settings?.teams || 12;
-    const nameOf = poolFinder();
     const ready = team.state === 'ready';
     const ranked = ready && team.source.ranked;
     // Until Sleeper answers: the players you've picked.
@@ -245,12 +267,7 @@ export function rookieRosterHTML(draft, team) {
     ].filter(g => g.players.length || ranked);
     if (!groups.length) return `<p class="card-desc">${ready ? 'Sleeper has no players on your team yet.' : 'Your picks show here.'}</p>`;
 
-    const row = (p) => {
-        const no = p.pick?.pick_no;
-        const how = no ? `<span class="rookie-pick">Picked ${pickNumber(no, teams)}</span>`
-            : p.pick?.poolId != null ? `<button type="button" class="mds-btn-sm btn-draft" data-action="undoDraft" data-id="${p.pick.poolId}" aria-label="Undo ${escapeHtml(p.name)}">Undo</button>` : '';
-        return `<li${p.pick ? ' class="is-picked"' : ''}><span class="rookie-row-name">${nameOf(p)}${p.rookie ? ' <span class="badge badge-rookie">R</span>' : ''}</span>${how}<span class="badge">${escapeHtml(p.team || 'FA')}</span>${ranked && 'thin' in (team.positions[p.pos] || {}) ? `<span class="rookie-row-rank">${p.rank ? `#${escapeHtml(p.rank)}` : 'unranked'}</span>` : ''}</li>`;
-    };
+    const row = rosterRow(draft, team);
     return `<div class="rookie-roster">${groups.map(g => `<section>
         <h4 class="rookie-group" data-pos="${escapeHtml(g.pos)}" tabindex="-1"><span class="badge pos-badge ${escapeHtml(g.pos)}">${escapeHtml(g.pos)}</span>${g.rank ? `<span>${rankText(g, team.teams)}</span>` : ''}${g.thin ? THIN_TAG_HTML : ''}<span class="rookie-group-count">${g.players.length} player${g.players.length === 1 ? '' : 's'}</span></h4>
         <ul>${g.players.map(row).join('')}</ul>

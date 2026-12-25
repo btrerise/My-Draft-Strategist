@@ -15,6 +15,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Your team beside the Tracker.** On a computer (windows 1,200 pixels and wider), your lineup now stays in view next to the player
+  list and fills in with every pick. Counts at the top outline the starting spots you still need, and each player has an Undo. In a
+  rookie draft it shows your picks, then your whole dynasty roster with its league ranks, and in an auction what each player cost.
+  Phones and the Team tab are unchanged. Reset Picks is a normal button on wider screens, not a bar across the Tracker.
+- **W/R and W/T spots fill up properly.** In leagues with those spots, an extra receiver could take one and leave a running back or
+  tight end on the bench with a spot open. The Team tab now fits both in.
 - **Lighter on your phone's data, and better offline.** The site re-checks its own files once a day instead of on every visit; updates
   still arrive right away. With no connection, a shared link opens the page it's for (it could only open Draft Strategist), and the logos show.
 - **Your dynasty team, beside the rookies.** In a synced Sleeper rookie draft, the Team tab shows your whole roster by position with

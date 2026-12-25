@@ -73,7 +73,7 @@ test.describe('Your team in a rookie draft (S76)', () => {
         ]);
         // A tap on a rank goes to that position's players.
         await page.locator('.rookie-rooms button', { hasText: 'TE' }).click();
-        const te = page.locator('.rookie-group[data-pos="TE"]');
+        const te = page.locator('#myTeamList .rookie-group[data-pos="TE"]');
         await expect(te).toBeFocused();
         await expect(te).toHaveClass(/is-lit/);
         await expect(te).toBeInViewport();
@@ -94,7 +94,7 @@ test.describe('Your team in a rookie draft (S76)', () => {
         // Your picks have a card of their own, and are marked in the roster.
         await expect(page.locator('#rookiePicksCount')).toHaveText('1 pick');
         await expect(page.locator('#rookiePicksList li')).toHaveText([/^RB1\.01Bijan Robinson$/]);
-        await expect(page.locator('.rookie-roster li.is-picked')).toHaveCount(1);
+        await expect(page.locator('#myTeamList .rookie-roster li.is-picked')).toHaveCount(1);
         // Export draws the card 480px wide whatever the window: one column there, and nothing overlaps.
         const drawn = await page.locator('#exportableTeamContainer').evaluate((el) => {
             el.style.width = '480px';
@@ -197,7 +197,7 @@ test.describe('Your team in a rookie draft (S76)', () => {
         await sync(page);
         await showTab(page, 'team');
         await expect(page.locator('#rookieTeamBody')).toContainText("Drafted rookies not in it use FantasyCalc's values.");
-        await expect(page.locator('.rookie-roster li.is-picked')).toContainText('#2');
+        await expect(page.locator('#myTeamList .rookie-roster li.is-picked')).toContainText('#2');
     });
 
     test('the league didn\'t answer at first: Live Sync shows your team once it does, with no new pick', async ({ page }) => {

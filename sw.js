@@ -43,7 +43,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.1.1';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.1.2';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -94,6 +94,8 @@ const PRECACHE_ASSETS = [
     '/js/mds/board.js',
     '/js/mds/pickOwner.js',           // F65: who has a traded pick, on the Board and in the legend
     '/js/mds/team.js',
+    '/js/mds/lineupSlots.js',
+    '/js/mds/teamPane.js',            // M13: your team beside the Tracker
     '/js/mds/rookieDrafts.js',        // S74: your rookie drafts, the rules
     '/js/mds/moveRankings.js',        // S69, S74: another list for a draft, with its picks kept
     '/js/mds/rookieRankings.js',      // S74: one list for your rookie drafts of a kind

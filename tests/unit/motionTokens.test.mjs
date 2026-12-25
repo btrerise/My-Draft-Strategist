@@ -76,9 +76,9 @@ test('every transition and animation uses the motion tokens', () => {
 
 // Material 3's window sizes: compact under 600, medium 600–839, expanded from 840. 599.98 / 839.98 so a window exactly
 // 600 or 840 wide gets one set of rules, not both. 480 and 520 tune very narrow phones inside compact; 900 and 1024
-// widen grids inside expanded.
+// widen grids inside expanded; from 1200 a pane fits beside the page, wider from 1600 (material3-review-3.md, M12 / M13).
 const ALLOWED_WIDTHS = ['max-width: 599.98px', 'min-width: 600px', 'max-width: 839.98px', 'min-width: 840px',
-    'max-width: 480px', 'max-width: 520px', 'min-width: 900px', 'min-width: 1024px'];
+    'max-width: 480px', 'max-width: 520px', 'min-width: 900px', 'min-width: 1024px', 'min-width: 1200px', 'min-width: 1600px'];
 
 test('media queries use Material 3\'s window sizes', () => {
     const bad = [];

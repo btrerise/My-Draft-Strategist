@@ -221,6 +221,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S76 | LOG.md | S76 — Your team in a rookie draft
 - Q2d | LOG.md | Q2d — The site's saved files are checked once a day
 - S25 | LOG.md | S25 — What the dynasty market did since your rankings
+- M13 | LOG.md | M13 — Your team beside the Tracker
 
 ## F23 — The flash when tapping things on phones
 
@@ -4841,3 +4842,32 @@ the market didn't list then, or doesn't now, counts as just below its last playe
 
 **Screenshots.** Re-taken by CI. The Guide's new legend line and Roster sentence, and the lines they push down:
 `desktop/mls-league-guide-part1.png` to `part3.png`, `phone/mls-league-guide-part2.png` to `part5.png`.
+
+## M13 — Your team beside the Tracker
+
+2026-12-25, branch `claude/project-thread-dnsubo`, v3.1.2. From 1200px wide the Tracker has a second pane with your team, in view while the list
+scrolls and redrawn with every pick. Below 1200px, and with no rankings or no draft, the Tracker is one column as before.
+
+- `js/mds/teamPane.js` draws it: starting spots with counts on top and the bench below; prices in an auction (F67); in a rookie draft S76's
+  roster and league ranks, where a rank scrolls the pane alone.
+- `js/mds/lineupSlots.js` (pure): who fills which spot, moved out of `team.js` so the pane and the Team tab can't disagree.
+- `css/mds.css`: a grid on `#trackerTab`. Its last row takes the slack, or a pane taller than a short list would push the cards apart.
+
+**Sizes.** 360px, 412px from 1600px, a 24px gap (M18's review). 1200 and not Material's 840, which leaves 744px beside the rail, too little
+for two panes. `motionTokens.test.mjs` now allows 1200 and 1600.
+
+**Benton's decisions (2026-12-25).** 1A, lineup slots with counts on top. Not picked: 1B, grouped by position. Told, with no objection: the Board
+stays as it is, and the Dashboard waits for S42. From the user pass he picked all three fixes: an Undo on each player in the pane (in an
+auction the price takes the bye's place), Reset Picks its own size from 600px up instead of a bar across the Tracker, and your picks above
+the roster in a rookie draft.
+
+**Tests.** `tests/mds-team-pane.spec.mjs`, `tests/unit/lineupSlots.test.mjs`. `mds-rookie-team.spec.mjs` now looks in the Team tab only, since
+the roster is on the page twice.
+
+**/code-review.** Three findings, all fixed: after rankings went away and came back the pane was empty; an extra WR could take W/R or W/T and
+leave an RB or TE on the bench with a spot open (the Team tab had this too, and its order changes with it); a redraw could drop the keyboard's
+place to the top of the page.
+
+**Screenshots,** re-taken by CI: `desktop/mds-draft-tracker.png` (the pane, Reset Picks),
+`desktop/mds-empty-tracker.png` (Reset Picks); for the Guide's new line,
+`desktop/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part1.png` and `phone/mds-empty-guide-part2.png`.

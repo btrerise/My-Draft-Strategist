@@ -111,7 +111,7 @@ test.describe('Restricted flex slots (W/T, W/R)', () => {
         await expect(page.locator('#limitsBody td').nth(4)).toHaveText('2 / 2');
         const wr = page.locator('.roster-slot').filter({ has: page.locator('.roster-label', { hasText: /^W\/R$/ }) });
         await expect(wr).toHaveCount(1);
-        await expect(wr).toContainText("Ja'Marr Chase");
+        await expect(wr).toContainText('Jahmyr Gibbs'); // the RB goes in ahead of the WR, who also fits W/T (M13)
         await expect(wr.locator('.roster-label')).toHaveClass(/\bwr-blend-text\b/);
 
         await page.click('#sendToLineupBtn');
