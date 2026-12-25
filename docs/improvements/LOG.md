@@ -4672,7 +4672,7 @@ buttons. It never reorders anything. Any other draft keeps Roster Limits and the
 
 - `js/mds/rookieTeam.js` (the rules, no page), `js/mds/rookieTeamView.js` (asking, drawing). Every team's picks count, whether or not
   Sleeper's rosters have them yet. "was 12th" is the rank without this draft's picks.
-- `sleeperSync.js` saves `rookie` and `rookieLeague` on the draft. No new storage keys: rosters are kept for the visit, asked again after
+- `sleeperSync.js` saves `rookieLeague` on the draft, beside S75's `rookie`. No new storage keys: rosters are kept for the visit, asked again after
   10 minutes or a Sync.
 - Power Rankings' math moved to `js/shared/power.js` (with `rankings/rankingIndex.js` and `pickKey.js`), unchanged; the old files re-export it.
 - The roster's columns follow the card's own width, not the window's: Export draws the card 480px wide on any window.
@@ -4697,5 +4697,5 @@ the roster; tapping a rank jumps to its players. Not picked: folding unranked pl
 Lineup Strategist; Live Sync never noticing a rookie draft when the league hadn't answered at first; a pick keeping its draft-day position and
 team; a pick Sleeper sends without a roster going missing.
 
-**Screenshots, to be re-taken by CI before the pull request.** The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
-`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png` (predicted, not compared yet).
+**Screenshots.** Re-taken by CI. The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
+`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
