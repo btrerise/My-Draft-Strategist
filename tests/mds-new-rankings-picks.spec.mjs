@@ -66,4 +66,37 @@ test.describe('New rankings in a draft with picks (F69)', () => {
         expect(after.list[0]).toBe('Josh Allen');
         await expectClean(page, state);
     });
+
+    test('a queued player the new list lacks has no rank: no 999, no Reach, no grade, and a blend ranks him afresh', async ({ page }) => {
+        const state = await draftWithPicks(page);
+        await page.getByRole('button', { name: 'Queue Puka Nacua' }).first().click();
+        await load(page, NEW_CSV);
+        await showTab(page, 'tracker');
+        const card = page.locator('#playerPool').getByRole('group', { name: 'Not ranked. Puka Nacua' });
+        await expect(card).toBeVisible();
+        await expect(page.locator('#playerPool')).not.toContainText('999');
+        await expect(card.locator('.badge-reach')).toHaveCount(0);
+
+        // First on a list blended half and half with one that lacks him: ahead of the rest that only one list has.
+        await showTab(page, 'setup');
+        await page.locator('#aggregateToggle').check();
+        await load(page, 'Rank,Player,Pos,Team\n1,Puka Nacua,WR,LAR\n2,Malik Nabers,WR,NYG\n');
+        const { list } = await saved(page);
+        expect(list.indexOf('Puka Nacua')).toBeLessThan(list.indexOf('Malik Nabers'));
+        await expectClean(page, state);
+    });
+
+    test('the Recap leaves a player off your new list out of the grades', async ({ page }) => {
+        await openApp(page, '/');
+        await load(page, RANKINGS_CSV);
+        await showTab(page, 'tracker');
+        await page.getByRole('button', { name: "Pick Ja'Marr Chase for my team" }).first().click();
+        // A roster of one is full, which shows the Recap.
+        await page.evaluate(() => localStorage.setItem('mds_drafts', JSON.stringify(JSON.parse(localStorage.mds_drafts).map(d => ({ ...d, limits: { ...d.limits, TOTAL: 1 } })))));
+        await page.reload();
+        await load(page, NEW_CSV);
+        await expect(page.locator('#recapMathBreakdown')).toContainText('Not on your list');
+        await expect(page.locator('#recapMathBreakdown')).not.toContainText('999');
+        await expect(page.locator('.recap-grade-box').filter({ hasText: 'WR' })).toContainText('—');
+    });
 });

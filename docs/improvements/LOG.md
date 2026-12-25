@@ -4599,6 +4599,10 @@ unranked, as for a list sent from another device; "Loaded N players" doesn't cou
 
 **Not undone.** A draft that already has wrong players marked keeps them: nothing saved says which are wrong. Undo puts them back.
 
-**Tests.** `tests/mds-new-rankings-picks.spec.mjs` (both failed on main). `mds-storage-full.spec.mjs` also checks the drafts stay as they were.
+**Tests.** `tests/mds-new-rankings-picks.spec.mjs` (the first two failed on main), `tests/unit/moveRankings.test.mjs`. `mds-storage-full.spec.mjs` also checks the drafts stay as they were.
+
+**/code-review.** Seven findings, all fixed. In `moveRankings.js`: a player listed twice (the first row, as Live Sync), a defense under another
+name (its team), a list with no positions (the name alone). Elsewhere, a player kept off the end of the list (999) no longer shows as 999 with
+a big Reach on the Tracker, gets no Recap grade, isn't blended as if ranked 999th, and isn't said to have FFC's ADP. `isUnranked` says which.
 
 **Left over.** S74's other bug: a draft added by pasting its ID gets no list of its own.

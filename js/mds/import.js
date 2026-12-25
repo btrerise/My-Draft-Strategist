@@ -3,7 +3,7 @@
 import { findCsvQuoteProblem, formatRankingsDiagnostic } from '../shared/rankings/diagnostics.js';
 import { savePlayerPool } from './storage.js';
 import { offerToOtherRookieDrafts } from './rookieRankings.js';
-import { movePicks } from './moveRankings.js';
+import { movePicks, rankedOnly } from './moveRankings.js';
 import { State, getActiveDraft, saveAndRenderDraftState } from './state.js';
 import { getByeWeek } from '../shared/data/byes.js';
 import { updateMetaDisplay } from './settings.js';
@@ -339,14 +339,15 @@ function parseExcel(file) {
         const before = State.players.length ? { players: JSON.stringify(State.players), meta: State.rankingsMeta } : null;
         const isAggregate = !source.replace && document.getElementById('aggregateToggle')?.checked;
         
-        if (isAggregate && State.players.length > 0) {
+        const ranked = rankedOnly(State.players); // a pick your list didn't have has no rank to blend
+        if (isAggregate && ranked.length > 0) {
             let combinedMap = new Map();
-            let maxRankA = State.players.length;
+            let maxRankA = ranked.length;
             let maxRankB = newPlayers.length;
             let penaltyRank = maxRankA + maxRankB; // Safe fallback for a player missing from one of the lists
 
             // 1. Add existing players to the map
-            State.players.forEach(p => {
+            ranked.forEach(p => {
                 let key = p.sleeperId && !p.sleeperId.toString().startsWith('custom_') ? p.sleeperId : p.name.toLowerCase();
                 combinedMap.set(key, { player: p, rankA: p.rank, rankB: penaltyRank });
             });
