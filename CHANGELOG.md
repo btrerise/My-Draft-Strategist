@@ -21,6 +21,13 @@ What changed for users in each version of the two apps, in plain language. Newes
   instead of explaining it.
 - **The preseason T-Score tables fit phones.** Top-50, Values, Avoids and Sleepers show short names with the rank and label
   under them ("P. Nacua, WR1 · Elite"), so the numbers show without swiping, as the In-Season table does.
+- **The Board is right for rookie drafts.** Rounds 2 and 4 were drawn back to front, as in a snake draft. A traded pick now names
+  the team that has it, before and after it's made, in any league draft, and only your own column is highlighted as yours. Drafts
+  you've already synced get the right order by themselves; tap Sync for the traded picks.
+- **Same Order Every Round, for manual drafts.** A switch in Roster Limits & Settings, for a rookie draft you track by hand.
+- **Total Rounds stays as you saved it.** It went back to your roster size on every reload.
+- **Your picks are easier to find on the Board.** The ones you have coming are highlighted, traded for or your own, and on a phone the
+  Board opens at your column.
 - **The T-Score page responds sooner.** On a phone it ignored taps for about a second while it opened, and downloaded over 1 MB
   for one equation in The Research's Appendix. That now loads only when you scroll near the equation.
 - **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
@@ -341,6 +348,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **See your leagues' earlier seasons.** When a league was renewed on Sleeper, the Scoreboard has a year menu under the
   week's title, as far back as Sleeper goes. It shows that year's matchups, past lineups and MVP recaps, to look at only.
   Moving a league to its new season no longer hides last season.
+- **Add leagues you've left to past seasons.** Add leagues you've left, in the Scoreboard's year menu, lists the other
+  leagues Sleeper has for you. Check one and it shows in every year you were in it.
 - **A league saved for two seasons can be one again.** After a sync the app asks once whether to keep one, on the new season,
   with your older copy's rankings, $ Paid and League style.
 - **The Scoreboard works with only manual leagues.** It used to ask you to sync a Sleeper league. Now each manual league has

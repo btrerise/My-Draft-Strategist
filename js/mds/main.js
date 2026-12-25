@@ -10,7 +10,7 @@ import './init.js';
 import { State, draftPlayer, switchDraftProfile, undoDraft } from './state.js';
 import { saveInlineEdit, setPosFilter, showTab, toggleCardDetails, toggleEditBar, toggleMenu } from './ui.js';
 import { focusBadgeLegend, openBadgeLegendSheet } from './legend.js';
-import { resetPicksOnly, saveSettings } from './settings.js';
+import { resetPicksOnly, saveSettings, updateOrderToggles } from './settings.js';
 import { exportMdsSettings, hardReset, importMdsSettings } from './backup.js';
 import { addAndSyncSleeperDraft, createManualDraft, handleSmartSync, renderLiveSyncStatus, toggleAutoSync } from './sleeperSync.js';
 import { handleQueueDragEnd, handleQueueDragOver, handleQueueDragStart, handleQueueDrop, moveQueueItem, toggleQueue } from './queue.js';
@@ -110,6 +110,7 @@ const changeActions = {
     switchDraftProfile() { switchDraftProfile(this.value, { animate: true }); },
     toggleWeightSlider() { document.getElementById('weightSliderContainer').style.display = this.checked ? 'block' : 'none'; },
     toggleAutoSync() { toggleAutoSync(this.checked, this); },
+    updateOrderToggles,
     autoSaveSettings() { saveSettings(); },
     toggleHeadshots() { toggleHeadshots(this.checked); },
     importMdsSettings() { importMdsSettings(this); },

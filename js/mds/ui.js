@@ -6,6 +6,7 @@ import { savePlayerPool } from './storage.js';
 import { State, refreshDraftDropdown } from './state.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { renderBoard } from './tracker.js';
+import { showMyColumn } from './board.js';
 import { updateSetupGuidance } from './setupGuide.js';
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
@@ -159,6 +160,7 @@ closeMenuOnBack(() => {
     if (tabId === 'setup') refreshDraftDropdown();
     // The Guide's badge legend is built the first time the Guide is shown (improvements S10).
     if (tabId === 'guide') { renderBadgeLegend(); renderGuideToc(); }
+    if (tabId === 'board') showMyColumn();
     if (!returnAfterReload(tabId)) window.scrollTo(0, 0);
     // An address that names a Guide section (#guide-the-tracker, improvements G1) lands on it.
     if (tabId === 'guide') revealGuideHash();
