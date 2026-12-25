@@ -13,7 +13,7 @@ import { isFullyMappedLeague } from './allLeaguesSearch.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { showStatusFeedback, SPINNER_SVG } from '../../shared/ui/statusFeedback.js';
 import { KEYS } from '../../shared/storage/keys.js';
-import { saveEntries } from '../save.js';
+import { saveEntries, saveQuietly } from '../save.js';
 import { normalizeName } from '../../shared/names.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { loadSheetJS } from '../../shared/ui/scriptLoader.js';
@@ -152,6 +152,16 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         const done = () => { if (_marketFetch && _marketFetch.promise === promise) _marketFetch = null; };
         promise.then(done, done);
         return promise;
+    }
+
+    // A dynasty market fetched for the Mkt chips (improvements S25, ./marketSince.js): kept for the Trade Analyzer too, and
+    // in use at once when an older copy of the same format is. Quietly: nobody asked for it.
+    export function keepMarketSet(format, rows, updatedAt) {
+        State.marketSets = putMarketSet(State.marketSets, format, rows, updatedAt);
+        saveQuietly(KEYS.mls.marketSets, JSON.stringify(State.marketSets));
+        if (State.marketRankings.length > 0 && State.marketFormat && marketFormatKey(State.marketFormat) === marketFormatKey(format)) {
+            useMarketSet(rows, format, updatedAt);
+        }
     }
 
     // The active league's stored set, put in use when another format's is loaded: on a league switch and when a

@@ -9,7 +9,7 @@ import { saveEntries, saveLeagues, saveRankingSets } from '../save.js';
 import { writeAll } from '../../shared/storage/writeAll.js';
 import { saveActiveLeagueState } from '../leagues/sync.js';
 import { setRankingsCardExpanded, updateRankingsMetaDisplay } from './engine.js';
-import { loadRosterTab, optimizeLineup, refreshLeaguePanel } from '../main.js';
+import { ensureMarketMoves, loadRosterTab, optimizeLineup, refreshLeaguePanel } from '../main.js';
 import { createFocusTrap } from '../../shared/ui/focusTrap.js';
 import { watchModal } from '../../shared/ui/modalLayout.js';
 import { showToast } from '../../shared/ui/toast.js';
@@ -140,6 +140,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         if (league) writeAll(fallback); else saveEntries(fallback); // with a league, the set above is the copy that counts
 
         updateRankingsMetaDisplay();
+        if (type === 'ros') ensureMarketMoves({ activeToo: false }); // the day's market, beside a dynasty set (improvements S25)
         return setId;
     }
 
@@ -431,6 +432,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         updateSetLeaguesRow(type);
         refreshLeaguePanel(); // the leagues' Rankings chips (improvements M20)
         if (isSeason) populateSeasonPicker();
+        else if (type === 'ros') ensureMarketMoves({ activeToo: false }); // a dynasty league may bring a new format (S25)
     }
 
     // Standalone picker dialog. Resolves { add, remove } on Save, or null on Cancel / Escape /

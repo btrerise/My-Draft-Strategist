@@ -359,6 +359,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **What the dynasty market did since your rankings.** In dynasty and keeper leagues, a player whose FantasyCalc market rank has moved
+  far since you saved your dynasty rankings gets a chip on the Roster tab and in the Trade Analyzer ("Mkt" with an arrow and how many
+  spots). Tap it for from where to where. Only big moves show, and your rankings never change. Rankings you'd already saved count from
+  the first time you open this version.
 - **One-time tips for new users.** The Lineup tab says how to swap two players, and Scout points at Auto-Find. Each shows until you tap
   Got it or do what it says. If you already have leagues, they stay off. Settings can show them again.
 - **Your place is kept when a phone drops the page.** Phones, iPhones above all, often unload a page you've left in the background.

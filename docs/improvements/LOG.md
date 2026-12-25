@@ -219,6 +219,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F67 | LOG.md | F67 — Auction drafts on the Board
 - S75 | LOG.md | S75 — Who'll still be there at your next pick
 - S76 | LOG.md | S76 — Your team in a rookie draft
+- S25 | LOG.md | S25 — What the dynasty market did since your rankings
 
 ## F23 — The flash when tapping things on phones
 
@@ -4777,3 +4778,26 @@ team; a pick Sleeper sends without a roster going missing.
 
 **Screenshots.** Re-taken by CI. The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+## S25 — What the dynasty market did since your rankings
+
+2026-12-25, branch `claude/project-thread-6srqfs`, planned v3.0.24. In dynasty and keeper leagues, a player whose FantasyCalc dynasty rank has
+moved far since the dynasty rankings were saved gets a "Mkt" chip (arrow and spots) on the Roster tab and in the Trade Analyzer. Tap: from where
+to where, and since when. Your rankings never change.
+
+- `js/mls/rankings/marketMoves.js` (the rules, no page), `js/mls/scout/marketSince.js` (asking, keeping, the chip). The value curve moved to
+  `js/mls/trade/rankValue.js`, unchanged.
+- New key `mls_market_snapshots`: the market's ranks per ranking set and format (a set can serve leagues with different PPR or TE premium), about
+  9 KB each. It carries the set's `updatedAt`, so replacing or deleting a set drops it with no hook.
+- A format with no snapshot gets one at the next visit, with its own date, and the chip's text says that day.
+- It fills `mls_market_sets`, never the values in use (they may be an uploaded file). So a dynasty league's market is now often there before
+  Analyze is tapped; two older specs say so. "Auto-fetch market values" off: nothing is asked.
+
+**Benton's decisions (2026-12-25).** Spots moved, not percent (percent passes 2,500% for deep players). At least 25% of the trade value and 500 points:
+1 to 4 players on each of his 14 dynasty rosters over the last 30 days. Roster tab and Trade Analyzer, not Power Rankings. Only the day the
+rankings were saved, no weekly history.
+
+**Worth knowing.** The app still doesn't read FantasyCalc's own value, only its rank (K8), so the threshold uses the Trade Analyzer's curve. A player
+the market didn't list then, or doesn't now, counts as just below its last player, and his chip has no number.
+
+**Found, not fixed.** Market values are always asked for 12 teams: the code reads `league.settings.teams`, which a sync never saves.

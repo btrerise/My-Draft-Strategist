@@ -14,7 +14,7 @@ import { isFullyMappedLeague, runAllLeaguesSearch } from './allLeaguesSearch.js'
 import { getMarketValue, isDraftPickName, rankToTradeValue } from '../trade/valueCurve.js';
 import { getDynamicWaiverAdjustmentValue } from '../trade/waiverValue.js';
 import { buildTradeVerdictHTML, tradeSeasonSet } from '../trade/verdict.js';
-import { activeOwnRankings, ensureMarketValues, marketBusyButton } from '../main.js';
+import { activeOwnRankings, ensureMarketMoves, ensureMarketValues, marketBusyButton, marketMoveChip, marketMovesCredit } from '../main.js';
 import { buildTradeImpactHTML } from '../trade/lineupSection.js';
 import { buildMakeFairHTML, moreAnalysisHTML, placeFairFocus } from '../trade/fairSection.js';
 import { pickCount, pickHolders } from '../leagues/picks.js';
@@ -338,7 +338,7 @@ import { normalizeName } from '../../shared/names.js';
                     ${isPick ? PICK_BADGE_HTML : `<span class="badge pos-badge ${badgeClass} mls-pos-badge-sizing">${displayPos}</span>`}
                     <div class="mls-trade-row-main">
                         <div class="mls-trade-row-name">${isPick ? escapeHtml(displayName) : playerNameHTML({ name: displayName, pos })}${tradeMeta && tradeMeta[clean] && tradeMeta[clean].inj ? injuryBadgeMarkup(tradeMeta[clean].inj) : ''}${sosBadge}</div>
-                        <div class="mls-trade-row-meta">${rankBits.map(b => `<span>${b}</span>`).join('')}<span class="${owns.cls}">${escapeHtml(owns.text)}</span></div>
+                        <div class="mls-trade-row-meta">${rankBits.map(b => `<span>${b}</span>`).join('')}<span class="${owns.cls}">${escapeHtml(owns.text)}</span>${isPick ? '' : marketMoveChip(clean)}</div>
                         ${suggestHTML}
                     </div>
                     <div class="mls-trade-row-value"><span class="mls-stat-value">${valueText}</span>${now}${mkt}</div>
@@ -447,6 +447,8 @@ import { normalizeName } from '../../shared/names.js';
                 html += `</div>`;
             }
             html += `</div>`;
+            // The Mkt chips' credit (improvements S25), unless the line under the verdicts already names FantasyCalc.
+            if (isOneSided || !State.marketFormat) html += marketMovesCredit(html);
             // Picks valued by the market (round 18): said once, under the two sides.
             if (getResults.concat(giveResults).some(r => r.exportRow && r.exportRow.valueFromMarket)) {
                 html += `<div class="mls-trade-pick-note" data-pick-note>Picks are valued by Market Consensus: your rankings don't rank picks.</div>`;
@@ -479,6 +481,11 @@ import { normalizeName } from '../../shared/names.js';
 
             outputEl.innerHTML = html;
             placeFairFocus(outputEl);
+            // The Mkt chips' market, when the values above were another format's or your own file: drawn again if it came.
+            const shown = [inputEl.value, sellEl ? sellEl.value : ''].join('|');
+            ensureMarketMoves().then(changed => {
+                if (changed && outputEl.querySelector('.mls-trade-row') && [inputEl.value, sellEl ? sellEl.value : ''].join('|') === shown) runScout(type);
+            });
             return;
         }
 

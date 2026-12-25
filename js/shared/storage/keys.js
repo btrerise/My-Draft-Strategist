@@ -92,6 +92,9 @@ export const KEYS = {
         marketFormat: 'mls_market_format', // what the loaded market values were fetched for, { type, qbs, ppr, tep, teams }; gone after a file upload (S23 follow-up)
         // Fetched market values by format, { [format]: { format, rows, updatedAt } }, so each league reads its own (improvements S38; js/mls/scout/marketSets.js).
         marketSets: 'mls_market_sets',
+        // The dynasty market of the day each dynasty set was saved (improvements S25; js/mls/rankings/marketMoves.js has the shape):
+        // ranks by name, about 9 KB per set and format.
+        marketSnapshots: 'mls_market_snapshots',
         ros: 'mls_ros',
         rosUpdated: 'mls_ros_updated',
         sos: 'mls_sos',

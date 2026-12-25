@@ -13,7 +13,7 @@ import { renderManualAddLog } from '../leagues/addPlayer.js';
 import { getSoSBadgeHTML } from '../sos.js';
 import { setupState, welcomeListHTML } from '../setupState.js';
 import { _rookieIndex, getRookieIndex, isRookiePlayer } from './rookies.js';
-import { activeOwnRankings, fitRankBadges, refreshPowerRankings } from '../main.js';
+import { activeOwnRankings, ensureMarketMoves, fitRankBadges, marketMoveChip, marketMovesCredit, refreshPowerRankings } from '../main.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
 import { posCountChipMarkup, rankBadgeParts, rankGapChipMarkup } from '../badges.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
@@ -338,7 +338,7 @@ import { dropBadgeMarkup } from '../badges.js';
                         <div class="player-name-wrap">${playerNameHTML(p)}${byeStr}${statusBadges ? ` <span class="mls-name-badges">${statusBadges}</span>` : ''}</div>
                         <div class="mls-player-row-meta">
                             <span class="badge">${escapeHtml(p.team)}</span>${ranksHTML}
-                            ${sosBadge}${dualHTML}
+                            ${sosBadge}${dualHTML}${marketMoveChip(p.cleanName)}
                         </div>
                     </div>
                 </div>
@@ -347,7 +347,11 @@ import { dropBadgeMarkup } from '../badges.js';
                 </div>
             </div>`;
         });
-        rosterListEl.innerHTML = html;
+        rosterListEl.innerHTML = html + marketMovesCredit(html);
+        // Today's dynasty market for the Mkt chips (improvements S25): drawn now with what's stored, again if it changed.
+        ensureMarketMoves().then(changed => {
+            if (changed && document.getElementById('rosterTab')?.classList.contains('active')) loadRosterTab();
+        });
         if (seasonSet) fitRosterRankBadges(rosterListEl);
     }
 

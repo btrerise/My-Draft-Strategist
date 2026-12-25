@@ -90,6 +90,15 @@ test.describe('Scout tab: a league switch made on the tab', () => {
 
     test('market values fetched for another format than the league say so', async ({ page }) => {
         const state = await setUp(page);
+        // As if the dynasty market kept when the dynasty rankings were saved (improvements S25) hadn't loaded: with it, the
+        // switch brings the right values and there's nothing to warn about.
+        await page.evaluate(async () => {
+            const { ensureMarketMoves } = await import('/js/mls/main.js');
+            const { State } = await import('/js/mls/state.js');
+            await ensureMarketMoves();
+            State.tradeSettings.autoMarket = false;
+            State.marketSets = {};
+        });
         const meta = page.locator('#marketMetaDisplay');
         await fetchMarketValue(page); // in the redraft league
         await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled Successfully');
