@@ -8,6 +8,7 @@ import { KEYS } from '../shared/storage/keys.js';
 import { renderBoard } from './tracker.js';
 import { showMyColumn } from './board.js';
 import { updateSetupGuidance } from './setupGuide.js';
+import { placeTips, tips } from './tips.js';
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { renderBadgeLegend } from './legend.js';
@@ -145,6 +146,7 @@ closeMenuOnBack(() => {
     }
 
     function applyTab(tabId, skipHistory) {
+    if (document.querySelector('.tab-content.active')?.id !== tabId + 'Tab') tips.newVisit(); // one tip a visit
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     const targetTab = document.getElementById(tabId + 'Tab');
     if (targetTab) targetTab.classList.add('active');

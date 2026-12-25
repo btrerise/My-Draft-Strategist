@@ -124,9 +124,9 @@ async function restoreOldBackup(page, state, { app, inputId }) {
     for (const [k, v] of Object.entries(oldData)) expect(after[renamed(k)], `${k} restored as ${renamed(k)}`).toBe(v);
     const owned = Object.keys(after).filter(OWNED[app]).sort();
     // Only the restored keys, plus the rename marker (the old file has none, so the rename ran
-    // again on the reload and found no old keys to copy).
+    // again on the reload and found no old keys to copy) and the one-time tips' (it knows the app already, U2c).
     const markerKey = app === 'mds' ? 'mds_key_names_version' : 'mls_key_names_version';
-    expect(owned).toEqual([...Object.keys(oldData).map(renamed), markerKey].sort());
+    expect(owned).toEqual([...Object.keys(oldData).map(renamed), markerKey, `${app}_tips_seen`].sort());
     // Restore writes new names only. (Writing the old ones would pass the checks above too: the
     // rename on the reload would copy them.)
     expect(Object.keys(after).filter(k => k.startsWith(app === 'mds' ? 'ds_' : 'mds_season_')), 'no old names left').toEqual([]);

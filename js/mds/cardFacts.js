@@ -53,6 +53,9 @@ export function isDraftOver(draft) {
     return !!draft && (draft.complete ?? picksAreFull(draft.settings, draft.rawDraftPicks));
 }
 
+/** Not one started here, whose id is manual_… or draft_default. */
+export const isSleeperDraft = (draft) => !/^(manual|draft)_/.test(draft.draftId);
+
 /** Overall pick 28 of a 12-team draft: "3.04". */
 export function pickText(pick, teams) {
     const round = Math.ceil(pick / teams);

@@ -22,6 +22,7 @@
 // most adds first, each with your position rank or UR. Rank order never changes. The fetch runs in the
 // background after the list draws, so a slow Sleeper never holds the list up; when it fails (offline,
 // an outage) the icon and the toggle simply don't show. The view choice is in memory only.
+import { tips } from '../tips.js';
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { getSleeperPlayerMap, getSleeperTrendingAdds } from '../../shared/api/sleeper.js';
@@ -142,6 +143,7 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
     // Mode switch. Each mode answers a different question, so the results area is cleared;
     // Top Available draws straight away (the tap is the request).
     export function setWaiverMode(mode) {
+        if (mode === 'auto') tips.done('autofind');
         updateWaiverScanSetting('mode', WAIVER_MODES.includes(mode) ? mode : 'top');
         const out = outputEl();
         if (out) out.innerHTML = '';

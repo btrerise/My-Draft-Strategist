@@ -3511,11 +3511,11 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 }
 /* The divider stays at the content's width, in line with the card header's rule above the list, rather than reaching
    into the padding with the row: a line drawn 12px in from each side of the row. */
-.lineup-slot + .lineup-slot, .roster-item + .roster-item, .scout-result-card + .scout-result-card, .mls-lc-card + .mls-lc-card {
+.lineup-slot + .lineup-slot, .lineup-slot + .one-tip + .lineup-slot, .roster-item + .roster-item, .scout-result-card + .scout-result-card, .mls-lc-card + .mls-lc-card {
     border-top: 0;
     position: relative;
 }
-:is(.lineup-slot + .lineup-slot, .roster-item + .roster-item, .scout-result-card + .scout-result-card, .mls-lc-card + .mls-lc-card)::before {
+:is(.lineup-slot + .lineup-slot, .lineup-slot + .one-tip + .lineup-slot, .roster-item + .roster-item, .scout-result-card + .scout-result-card, .mls-lc-card + .mls-lc-card)::before {
     content: '';
     position: absolute;
     top: 0;
