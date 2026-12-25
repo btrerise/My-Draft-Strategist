@@ -21,6 +21,9 @@ export const hasClock = (draft) => !!draft && isSleeperDraft(draft) && draft.use
  */
 export const hiddenCheckEvery = (pickTimer) => (pickTimer === 0 || pickTimer >= 600 ? 60000 : 3000);
 
+/** Your picks to come, by Sleeper's picks alone: players you marked before the first one aren't picks. */
+const picksToCome = (draft) => myNextPicks(draft.rawDraftPicks?.length ? draft : { ...draft, draftedPlayers: [] });
+
 /**
  * The alert this moment calls for, or null: { kind: 'near' or 'now', key, next }. key names the pick, so each is given once.
  * status: Sleeper's. A draft that hasn't started has pick 1 "on the clock" too, and a paused one isn't waiting for you.
@@ -29,7 +32,7 @@ export function dueAlert(draft, status, { ahead }) {
     if (!hasClock(draft)) return null;
     // Sleeper's status is up to a minute old, so picks say sooner that the draft has started.
     if (status !== 'drafting' && !(status === 'pre_draft' && draft.rawDraftPicks?.length)) return null;
-    const next = myNextPicks(draft);
+    const next = picksToCome(draft);
     if (!next) return null;
     const [{ pick, in: away }] = next.picks;
     const kind = away === 0 ? 'now' : away <= ahead ? 'near' : null;
@@ -69,7 +72,7 @@ export function watchText(draft, live) {
     if (isAuction(draft)) return "Auctions don't have alerts: there's no pick order to follow.";
     if (isDraftOver(draft)) return `${draft.name} is complete.`;
     if (!live) return `Turn on Live Sync when ${draft.name} starts. Alerts need it.`;
-    const next = myNextPicks(draft);
+    const next = picksToCome(draft);
     if (!next) return draft.mySlot ? `You have no picks left in ${draft.name}.` : `Watching ${draft.name}. Sleeper hasn't said which pick is yours yet.`;
     const [{ pick, in: away }] = next.picks;
     return `Watching ${draft.name}. Your next pick is ${pick}, ${away === 0 ? 'on the clock' : away === 1 ? 'next up' : `in ${away} picks`}.`;

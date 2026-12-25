@@ -30,6 +30,7 @@ test('nothing before the draft starts, while it is paused, once it is over, by h
     assert.equal(due(first, 2, 'pre_draft'), null);
     assert.equal(due(first), 'now 1.01');
     assert.equal(due(draft(2), 2, 'pre_draft'), 'now 1.03', 'picks say it has started before the status does');
+    assert.equal(due(draft(0, { draftedPlayers: [1, 2] })), 'near 1.03', 'players marked before the first pick are not picks');
     assert.equal(due(draft(2), 2, 'paused'), null);
     assert.equal(due(draft(2, { complete: true })), null);
     assert.equal(due(draft(2, { draftId: 'manual_1' })), null);

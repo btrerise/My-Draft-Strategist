@@ -33,16 +33,20 @@ const looks = () => ({
 });
 const given = new Set(); // the picks you've been told of, or saw for yourself
 let showing = null;      // the key of the alert that's up
-let pickTimer;           // the draft's, in seconds
+let clock = {};          // { draftId, timer }: that draft's seconds a pick
+let awaitingStart = false;
 
 /** How often to check while the page is hidden, in ms; 0 for not at all. */
-export const hiddenEvery = () => (settingsNow().on && hasClock(getActiveDraft()) ? hiddenCheckEvery(pickTimer) : 0);
+export const hiddenEvery = () => (settingsNow().on && hasClock(getActiveDraft()) ? hiddenCheckEvery(clock.draftId === State.activeDraftId ? clock.timer : undefined) : 0);
+
+/** Whether an alert waits only for the draft to start or go on, so its status is worth asking for more often. */
+export const isAwaitingStart = () => awaitingStart;
 
 /** Takes down an alert whose moment has passed. */
-export function clearClockAlert() {
+export async function clearClockAlert() {
     if (!showing) return;
     showing = null;
-    clearAlert(TAG);
+    await clearAlert(TAG);
 }
 
 function topOfQueue(draft) {
@@ -56,21 +60,28 @@ function topOfQueue(draft) {
  * the time left on the clock.
  */
 export async function checkClock(draft, dInfo, askAgain) {
-    pickTimer = dInfo.settings?.pick_timer;
+    const timer = dInfo.settings?.pick_timer;
+    clock = { draftId: draft.draftId, timer };
     const { on, ahead } = settingsNow();
     const due = on ? dueAlert(draft, dInfo.status, { ahead }) : null;
-    if (due?.key !== showing) clearClockAlert();
+    awaitingStart = on && !due && dInfo.status !== 'drafting' && !!dueAlert(draft, 'drafting', { ahead });
+    let cleared = null;
+    if (showing && due?.key !== showing) {
+        given.delete(showing); // paused, or a pick was undone: told again if it comes back
+        cleared = clearClockAlert();
+    }
     if (!due || given.has(due.key)) return;
     given.add(due.key);
     if (isLooking()) return;
     let left = null;
-    if (due.kind === 'now' && pickTimer > 0) {
+    if (due.kind === 'now' && timer > 0) {
         const fresh = await askAgain().catch(() => null);
-        // While it was on its way: you came back, stopped Live Sync, or the pick was made.
-        if (!State.autoSyncTimer || isLooking() || dueAlert(getActiveDraft(), 'drafting', settingsNow())?.key !== due.key) return;
         if (fresh?.status === 'paused') { given.delete(due.key); return; } // told when it goes on
         left = clockLeft(fresh, notifyNow());
     }
+    await cleared; // it has the same tag, so closing it late would close the new one
+    // Meanwhile: you came back, stopped Live Sync, or the pick was made.
+    if (!State.autoSyncTimer || isLooking() || dueAlert(getActiveDraft(), 'drafting', settingsNow())?.key !== due.key) return;
     showing = due.key;
     await notify({ ...alertText(due, { name: draft.name, queued: topOfQueue(draft), left }), ...looks() });
 }

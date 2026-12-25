@@ -4,7 +4,7 @@
 let worker = null;
 
 export function startHiddenTimer(onTick) {
-    stopHiddenTimer();
+    if (worker) return;
     try {
         worker = new Worker(new URL('./hiddenTimerWorker.js', import.meta.url));
         worker.onmessage = onTick;

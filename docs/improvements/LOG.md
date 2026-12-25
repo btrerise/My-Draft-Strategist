@@ -4803,6 +4803,11 @@ Chromium under xvfb. Not tried: Safari, Firefox, a real live draft, a browser th
 **From the user pass**, both picked: no "Alert me" on phones and tablets, which pause a page you leave (the switch stays in Settings); no "Open
 the Tracker" button on the alert when you're on the Tracker.
 
+**/code-review.** Eight findings, all fixed: a pause took an alert down for good; a start or resume was noticed up to a minute late (now 9
+seconds when it matters); players marked before pick 1 counted as picks; leaving before a new draft's first sync got no hidden timer; a hidden
+tab saved over another tab's drafts (it now saves when you're back); closing the early notification could close the next; the
+"Draft complete" toast went unseen; the last draft's pace was used for a new one.
+
 **For N7.** `dueAlert` is the shared rule: it takes a saved draft and Sleeper's status.
 
 **Tests.** `tests/unit/clockAlertRules.test.mjs`, `tests/mds-clock-alerts.spec.mjs` (real worker, so a few real seconds each).

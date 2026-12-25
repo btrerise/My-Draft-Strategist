@@ -154,6 +154,38 @@ test.describe('On-the-clock alerts (improvements N4)', () => {
         await expectClean(page, state);
     });
 
+    test('a pause takes the alert down, and it comes back when the draft goes on', async ({ page }) => {
+        const { state, sleeper } = await open(page, { settings: ON, over: { status: 'paused' }, made: 3 });
+        await live(page, sleeper);
+        await go(page, 'hidden');
+        await page.waitForTimeout(3500);
+        expect(await notes(page), 'paused').toEqual([]);
+        sleeper.draft.status = 'drafting';
+        await expect.poll(() => notes(page), { timeout: 16000 }).toEqual(["You're on the clock (1.04)"]); // well under a minute
+        sleeper.draft.status = 'paused';
+        await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 60000; }); // the next look at the status
+        await expect(card(page)).toHaveCount(0, { timeout: 10000 });
+        sleeper.draft.status = 'drafting';
+        await expect.poll(() => notes(page), { timeout: 16000 }).toHaveLength(2);
+        await expectClean(page, state);
+    });
+
+    test('picks seen while hidden are saved when you are back, and so is the word that the draft is over', async ({ page }) => {
+        const { state, sleeper } = await open(page, { settings: ON, made: 6 });
+        await live(page, sleeper);
+        const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('mds_drafts'))[0].rawDraftPicks.length);
+        await expect.poll(saved).toBe(6);
+        await go(page, 'hidden');
+        sleeper.made = 12;
+        await expect(page.locator('#headerSyncBtn')).not.toHaveClass(/is-live/, { timeout: 10000 });
+        expect(await saved(), 'another tab may have changed the saved drafts').toBe(6);
+        await expect(page.locator('#mds-toast.show')).toHaveCount(0);
+        await go(page, 'here');
+        await expect(page.locator('#mds-toast.show')).toContainText('Draft complete. Live Sync is off.');
+        expect(await saved()).toBe(12);
+        await expectClean(page, state);
+    });
+
     test('"Alert me" on the Tracker turns on alerts and Live Sync, and a second tap only the alerts off; phones don\'t have it', async ({ page, hasTouch }) => {
         const { state } = await open(page, { permission: 'default' });
         await showTab(page, 'tracker');
