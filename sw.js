@@ -14,19 +14,26 @@
 //
 //   * Navigations (HTML documents) stay NETWORK-FIRST. The document is the thing that
 //     references everything else, so fetching it fresh is how a deploy gets picked up at all.
-//     It's also the smallest of these requests. Falls back to cache, then to the app shell.
+//     It's also the smallest of these requests. Offline, the saved copy of that page answers whatever
+//     its query string, and an address never saved gets the page it's under (improvements Q2d).
 //
-//   * Static assets (CSS, JS, images, fonts) are STALE-WHILE-REVALIDATE. The cached copy is
-//     returned immediately -- no network wait on the render-blocking path -- while a fresh
-//     copy is fetched in the background and stored for next time. A returning visitor gets an
-//     instant paint; a deploy is picked up on the following load at the latest.
+//   * Files in PRECACHE_ASSETS are CACHE-FIRST, checked again at most ONCE A DAY (improvements Q2d; it was
+//     every load, 211 requests on /lineup/). A deploy doesn't wait for that check: it raises CACHE_NAME,
+//     and installing the new worker downloads them all. The daily check is a safety net (owner's choice)
+//     for a file that was saved wrong. Until 10 minutes after an install every load checks, since an edge
+//     still on the previous deploy can hand the new worker an old file. A check serves the
+//     cached copy and fetches in the background, like the next group.
+//
+//   * Other static assets (images, or a file this worker's list doesn't have) are STALE-WHILE-REVALIDATE.
+//     The cached copy is returned immediately -- no network wait on the render-blocking path -- while a
+//     fresh copy is fetched in the background and stored for next time.
 //
 //   * Anything else same-origin keeps the old network-first behavior.
 //
 // DEPLOY NOTE: because assets are served from cache first, bumping CACHE_NAME on every deploy
 // is now load-bearing rather than optional. The activate handler deletes every cache whose key
-// doesn't match, so a bump forces all clients onto the new files on their next load instead of
-// letting stale-while-revalidate take an extra visit to catch up.
+// doesn't match, so a bump forces all clients onto the new files on their next load. Without one, a
+// changed file can take a day to reach a returning visitor.
 //
 // VERSIONING CACHE_NAME (owner's decision, refactor chunk 8A): it versions this service worker, not
 // either app. One cache serves all three pages, and any new name clears the old cache equally.
@@ -36,7 +43,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.0.23';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.1.0';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -60,6 +67,10 @@ const PRECACHE_ASSETS = [
     '/css/tscore.css',
     '/fonts/outfit-latin.woff2',      // improvements S17: the site's font, self-hosted (css/base.css)
     '/fonts/outfit-latin-ext.woff2',
+    '/images/mds-mark.png',           // the logos in the pages' headers, menus and heroes (improvements Q2d)
+    '/images/mds-logo.webp',
+    '/images/mls-favicon.svg',
+    '/images/mls-logo.svg',
     '/js/mds/main.js',               // the root page's app script (a module)
     // main.js's static imports (one missing file and the whole module graph fails):
     '/js/mds/migrateKeys.js',        // first import: the 6B storage-key rename
@@ -333,6 +344,33 @@ const PRECACHE_ASSETS = [
 // excludes .html (see the navigation branch below) and anything that could be a data endpoint.
 const STATIC_ASSET_RE = /\.(css|js|mjs|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|otf)$/i;
 
+// Precached files, by path: served without asking the network while their copy is under a day old.
+const PRECACHED_PATHS = new Set(PRECACHE_ASSETS);
+const RECHECK_MS = 24 * 60 * 60 * 1000;
+// A branch preview gets several pushes under one CACHE_NAME, so there every load checks, as it did everywhere before.
+const IS_PREVIEW = self.location.hostname.endsWith('.pages.dev');
+
+// A release can install while some edges still answer with the previous one, so the copies it installs aren't trusted: a
+// file is checked on every load until one check comes this long after the install (/code-review). INSTALLED_KEY keeps
+// this worker's own sw.js as it was installed, for that moment's Date; without it (a failed install) every load checks.
+const SETTLE_MS = 10 * 60 * 1000;
+const INSTALLED_KEY = '/installed-sw.js';
+let installedAt;
+function installTime() {
+    installedAt ??= caches.open(CACHE_NAME).then((cache) => cache.match(INSTALLED_KEY))
+        .then((res) => Date.parse(res?.headers.get('date')), () => NaN);
+    return installedAt;
+}
+
+// Whether a saved copy can be used without checking it. Its age comes from the server's Date header, which a check
+// renews even when the file hasn't changed. No date, or one ahead of this device's clock: check.
+async function isSettled(url, cached) {
+    if (IS_PREVIEW || url.search || !PRECACHED_PATHS.has(url.pathname)) return false;
+    const checked = Date.parse(cached.headers.get('date'));
+    const age = Date.now() - checked;
+    return age >= 0 && age < RECHECK_MS && checked - await installTime() >= SETTLE_MS;
+}
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
@@ -342,6 +380,8 @@ self.addEventListener('install', (event) => {
                 .then(() => cache.keys())
                 .then((requests) => Promise.all(requests.map((req) => cache.match(req).then((res) =>
                     (res && isHtmlForAsset(req, res)) ? cache.delete(req) : null))))
+                .then(() => cache.match('/sw.js'))
+                .then((res) => res && cache.put(INSTALLED_KEY, res))
                 .catch(err => console.log('Precache partial failure (ignoring offline-only resources):', err));
         })
     );
@@ -374,27 +414,31 @@ function cachePut(request, response) {
 }
 
 // An HTML page where a script, stylesheet, image or font belongs (owner's bug report after improvements A1,
-// 2026-11-03). Cloudflare Pages has no 404.html here, so it answers any path it doesn't have -- a file added by a
-// deploy that hasn't reached this visitor's edge yet -- with index.html and status 200, and Cloudflare's default
-// Browser Cache TTL keeps that in the browser for hours. Stale-while-revalidate then stored it as the script and
-// served it on every load: js/shared/analytics.js "failed to load" until the phone's cache was cleared. Such a
-// response is never stored, and never preferred over a cached copy.
+// 2026-11-03). Cloudflare Pages then had no 404.html, so it answered any path it didn't have -- a file added by a
+// deploy that hadn't reached this visitor's edge yet -- with index.html and status 200, and Cloudflare's default
+// Browser Cache TTL kept that in the browser for hours. Stale-while-revalidate then stored it as the script and
+// served it on every load: js/shared/analytics.js "failed to load" until the phone's cache was cleared. The site
+// has a 404.html now, so a missing file is a real 404, which is never stored; this still guards against a page sent
+// with status 200 by anything in between. Such a response is never stored, and never preferred over a cached copy.
 function isHtmlForAsset(request, response) {
     const path = new URL(request.url).pathname;
     if (!STATIC_ASSET_RE.test(path)) return false;
     return /^text\/html/i.test(response.headers.get('content-type') || '');
 }
 
-// Last-resort HTML fallback when a navigation can't be served from network or its own cache
-// entry -- e.g. a deep link opened offline that was never visited before. `accept` can be
-// absent on some requests, hence the guard (the previous code called .includes() on it
-// directly and would throw on a null header).
-function htmlFallback(request) {
-    const accept = request.headers.get('accept') || '';
-    if (request.mode === 'navigate' || accept.includes('text/html')) {
-        return caches.match('/index.html');
-    }
-    return undefined;
+// The key a page is saved under, and looked up by offline: its address without the query string, so a shared link
+// (/lineup/?ref=share) is the same page as /lineup/, not a second copy that ages on its own (improvements Q2d).
+function pageKey(request) {
+    const url = new URL(request.url);
+    return new Request(url.origin + url.pathname);
+}
+
+// The page an address belongs to, for a navigation that can't be served from the network or its own cache entry --
+// e.g. a deep link opened offline that was never visited before. The folder, not its index.html: Pages redirects that
+// one (308), and a browser refuses a redirected response as the answer to a navigation.
+function shellFor(pathname) {
+    const app = pathname.match(/^\/(lineup|t-score)(\/|$)/);
+    return app ? `/${app[1]}/` : '/';
 }
 
 self.addEventListener('fetch', (event) => {
@@ -414,10 +458,12 @@ self.addEventListener('fetch', (event) => {
     const isStaticAsset = !isNavigation && STATIC_ASSET_RE.test(url.pathname);
 
     if (isStaticAsset) {
-        // --- STALE-WHILE-REVALIDATE ---
+        // --- CACHE-FIRST while settled, else STALE-WHILE-REVALIDATE ---
         event.respondWith(
-            caches.match(event.request).then((cached) => {
-                const networkFetch = fetch(event.request)
+            caches.match(event.request).then(async (cached) => {
+                if (cached && await isSettled(url, cached)) return cached;
+                // 'no-cache': ask the server, never the browser's own copy, or a check could prove nothing.
+                const networkFetch = fetch(event.request, { cache: 'no-cache' })
                     .then((response) => {
                         // A page where the asset should be: keep the cached copy if there is one.
                         if (isHtmlForAsset(event.request, response)) return cached || response;
@@ -435,17 +481,18 @@ self.addEventListener('fetch', (event) => {
     }
 
     // --- NETWORK-FIRST (navigations, and anything not recognised as a static asset) ---
+    const key = isNavigation ? pageKey(event.request) : event.request;
     event.respondWith(
         fetch(event.request)
             .then((response) => {
-                cachePut(event.request, response);
+                cachePut(key, response);
                 return response;
             })
-            .catch(() => {
+            .catch(async () => {
                 // Fallback to cache if network fails (offline mode)
-                return caches.match(event.request).then((cachedResponse) => {
-                    return cachedResponse || htmlFallback(event.request);
-                });
+                const cached = await caches.match(key)
+                    || (isNavigation && await caches.match(shellFor(url.pathname)));
+                return cached || Response.error();
             })
     );
 });

@@ -7,7 +7,7 @@
 // The service worker must never store, or serve, an HTML page as a script or stylesheet.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { preparePage, expectClean } from './helpers.mjs';
+import { ageSavedFiles, preparePage, expectClean } from './helpers.mjs';
 
 test.use({ serviceWorkers: 'allow' });
 test.skip(({ browserName }) => browserName === 'webkit', "Playwright can stub a service worker's own requests only in Chromium");
@@ -38,7 +38,10 @@ test('a script answered with an HTML page (Pages\' fallback) is never cached or 
         route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: INDEX }));
 
     for (let i = 0; i < 3; i++) {
+        await ageSavedFiles(page); // the script is asked for again only once a day (Q2d)
+        const asked = page.context().waitForEvent('request', (r) => r.serviceWorker() && r.url().endsWith('/js/shared/analytics.js'));
         await page.reload();
+        await asked;
         await page.waitForLoadState('networkidle');
     }
     // The cached copy is still the script, and the page still ran it (its link text is set by the script).
@@ -55,7 +58,13 @@ test('a stylesheet answered with HTML is not cached either', async ({ page }) =>
     await page.waitForLoadState('networkidle');
     await page.context().route(/\/css\/tscore\.css$/, (route) =>
         route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: INDEX }));
-    for (let i = 0; i < 2; i++) { await page.reload(); await page.waitForLoadState('networkidle'); }
+    for (let i = 0; i < 2; i++) {
+        await ageSavedFiles(page);
+        const asked = page.context().waitForEvent('request', (r) => r.serviceWorker() && r.url().endsWith('/css/tscore.css'));
+        await page.reload();
+        await asked;
+        await page.waitForLoadState('networkidle');
+    }
     const cached = await cachedType(page, '/css/tscore.css');
     expect(cached.type).not.toContain('text/html');
     await expectClean(page, state);

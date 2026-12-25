@@ -24,6 +24,11 @@ const HEADERS = Object.fromEntries((await readFile(join(ROOT, '_headers'), 'utf8
 createServer(async (req, res) => {
     try {
         let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+        // Like Cloudflare Pages: a folder's index.html is only served at the folder.
+        if (path.endsWith('/index.html')) {
+            res.writeHead(308, { ...HEADERS, Location: path.slice(0, -'index.html'.length) + new URL(req.url, 'http://x').search }).end();
+            return;
+        }
         let file = normalize(join(ROOT, path));
         if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
         if ((await stat(file).catch(() => null))?.isDirectory()) file = join(file, 'index.html');

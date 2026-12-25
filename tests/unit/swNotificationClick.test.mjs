@@ -16,7 +16,7 @@ function loadSw(windows) {
         openWindow: async (url) => { calls.opened.push(url); },
         claim: async () => {},
     };
-    const self = { addEventListener: (type, fn) => { listeners[type] = fn; }, clients, skipWaiting() {} };
+    const self = { location: new URL('http://localhost/'), addEventListener: (type, fn) => { listeners[type] = fn; }, clients, skipWaiting() {} };
     vm.runInNewContext(SW, { self, caches: {}, console, URL, Request: class {}, fetch: () => {} });
     const click = async (data) => {
         let closed = false;
