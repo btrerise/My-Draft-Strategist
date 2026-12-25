@@ -12,7 +12,7 @@ import { KEYS } from '../shared/storage/keys.js';
 import { mdsFetch } from '../shared/net.js';
 import { getFreshness } from '../shared/freshness.js';
 import { IN_SEASON_POSITIONS, parseInSeasonPlayers, parseInSeasonWeights, labelFor, labelCutoffs, LABEL_BANDS, DEFAULT_LINES, DEPTH_LABEL } from './inSeasonParse.js';
-import { sortBy, nextSort, markSort, nameMatches, numberIn, tierOf, nameCellHTML } from './table.js';
+import { sortBy, nextSort, markSort, nameMatches, numberIn, tierOf, nameCellHTML, phoneLabelHTML } from './table.js';
 import { openSheet } from '../shared/ui/sheet.js';
 
 const SHEET = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRr7BzWeODc_BSDvhRfj2h53ETFKgtoeQKKWSvUVrX7jPEei5ctHVKX7Coqx9apmBAhKEkzkNZpCe_M/pub';
@@ -122,7 +122,7 @@ function rowHTML(p, pos, expected) {
     const { label, cls } = labelFor(p, { cutoffs: cutoffsFor(pos), line: lineFor(pos) });
     const labelHTML = `<span class="${cls}">${escapeHtml(label)}</span>`;
     const xCells = expected ? `<td>${num(p.xfp)}</td><td>${signed(p.fpoe)}</td>` : '';
-    return `<tr><td class="tscore-wide-only">${state.pos === 'all' ? POS_LABEL[pos] : ''}${p.rank}</td>${nameCellHTML(p, POS_LABEL[pos])}<td class="tscore-wide-only">${labelHTML}</td><td class="tscore-wide-only">${escapeHtml(p.team)}</td><td>${num(p.rosPpg)}</td><td>${num(p.fpg)}</td>${xCells}<td>${escapeHtml(p.targetShare)}</td><td>${moveHTML(p.move)}</td><td>${buySellHTML(p.buySell)}</td><td class="tscore-phone-only">${labelHTML}</td></tr>`;
+    return `<tr><td class="tscore-wide-only">${state.pos === 'all' ? POS_LABEL[pos] : ''}${p.rank}</td>${nameCellHTML(p, POS_LABEL[pos])}<td class="tscore-wide-only">${labelHTML}</td><td class="tscore-wide-only">${escapeHtml(p.team)}</td><td>${num(p.rosPpg)}</td><td>${num(p.fpg)}</td>${xCells}<td>${escapeHtml(p.targetShare)}</td><td>${moveHTML(p.move)}</td><td>${buySellHTML(p.buySell)}</td><td class="tscore-phone-only">${phoneLabelHTML(label, cls)}</td></tr>`;
 }
 
 // The Buy/Sell header's tooltip, for the position on screen: what the sheet's Buy/Sell column is decided by (its YTD
@@ -201,7 +201,7 @@ function weightsHTML() {
 
 /** Opens "How it's projected" over the table. render() keeps it current if the sheet's answer arrives meanwhile. */
 export function openInSeasonGuide(opener) {
-    const closed = openSheet({ title: 'How it’s projected', body: '<div id="inSeasonGuide"></div>', opener });
+    const closed = openSheet({ title: 'How it’s projected', body: '<div id="inSeasonGuide"></div>', opener, expanded: true });
     setHTML($('inSeasonGuide'), guideHTML());
     return closed;
 }

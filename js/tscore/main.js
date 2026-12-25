@@ -44,11 +44,11 @@ const TSCORE_STAT_COLUMNS = {
     ]
 };
 
-// A row's cells around its stats: on phones the rank goes under the name and the Label to the end (improvements T4, as
-// the In-Season table since T3; css/tscore.css). The rows that ship in t-score/index.html have the same markup.
+// A row's cells around its stats: on phones the rank and Label go under the name (improvements T4, after the In-Season
+// table's layout, T3; css/tscore.css). The rows that ship in t-score/index.html have the same markup.
 function tscoreRowHTML(p, pos, cells) {
     const label = `<span class="${p.cssClass}">${escapeHtml(p.label)}</span>`;
-    return `<tr><td class="tscore-wide-only">${p.rank}</td>${nameCellHTML({ name: p.name, rank: p.rank }, pos.toUpperCase())}<td class="tscore-wide-only">${label}</td><td>${p.score.toFixed(2)}</td>${cells}<td class="tscore-phone-only">${label}</td></tr>`;
+    return `<tr><td class="tscore-wide-only">${p.rank}</td>${nameCellHTML({ name: p.name, rank: p.rank, label: p.label, cls: p.cssClass }, pos.toUpperCase())}<td class="tscore-wide-only">${label}</td><td>${p.score.toFixed(2)}</td>${cells}</tr>`;
 }
 
 function tscoreTop50RowHTML(p, pos) {

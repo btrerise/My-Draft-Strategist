@@ -4366,10 +4366,15 @@ table (built from the tooltips).
 **Owner's decisions (2026-12-24).** "Yes, as sketched" (sketches in the thread): sorting on every table, default ROS PPG high to
 low; filters on In-Season only, with a team menu rather than one box for names and teams; a tap on a header sorts on phones.
 
+**After the user pass (2026-12-24)** he picked all three fixes, for phones: the search and team menu share a row; labels show their
+first word ("High-End"; `phoneLabelHTML`, the rest for screen readers), and as that still ran off the Top-50 at 375px, the preseason
+tables show it under the name ("WR7 · High-End") with no Label column on phones (it sorts as T-Score does); How it's projected opens at full height.
+
 **Not asked for, added:** "What the columns mean" on the preseason tabs; the model's weights turned on their side (a column per
 position), since eight columns ran off the sheet. The 2024 tab's table has seasons, not players, so it's unchanged.
 
 **Tests.** `tscore-sort-filter.spec.mjs`, `unit/tscoreTable.test.mjs`; header taps, folds and row markup updated in the other
-T-Score specs. `touch-targets` now measures the In-Season table too (it was hidden, with no data).
+T-Score specs. `touch-targets` now measures the In-Season table too (it was hidden, with no data), with
+the sort headers allowlisted: a column of two-digit numbers is about 40px wide.
 
 **Screenshots.** To re-take before the pull request: `tscore-` inSeasonTab, top50Tab, valuesTab, avoidsTab and sleepersTab, both widths.

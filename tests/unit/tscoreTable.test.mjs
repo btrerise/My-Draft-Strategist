@@ -1,7 +1,7 @@
 // js/tscore/table.js: the T-Score tables' sorting and name search (improvements T4).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sortBy, nextSort, nameMatches, numberIn, tierOf, nameCellHTML } from '../../js/tscore/table.js';
+import { sortBy, nextSort, nameMatches, numberIn, tierOf, nameCellHTML, phoneLabelHTML } from '../../js/tscore/table.js';
 
 test('sortBy: both ways, ties as they came, blanks last either way, the list itself untouched', () => {
     const list = [{ n: 'a', v: 2 }, { n: 'b', v: null }, { n: 'c', v: 5 }, { n: 'd', v: 2 }, { n: 'e', v: 0 }];
@@ -39,4 +39,10 @@ test('nameCellHTML escapes, and leaves the team out when there is none', () => {
     const html = nameCellHTML({ name: 'Al <b>Bo</b>', rank: 3 }, 'RB');
     assert.ok(html.includes('Al &lt;b&gt;Bo') && html.includes('>RB3</span>'));
     assert.ok(nameCellHTML({ name: 'A B', rank: 3, team: 'LA' }, 'WR').includes('WR3 · LA'));
+});
+
+test('phoneLabelHTML: a tier shows its first word and keeps the rest for screen readers; any other label shows whole', () => {
+    assert.equal(phoneLabelHTML('High-End Starter', 'label-high'), '<span class="label-high">High-End <span class="sr-only">Starter</span></span>');
+    assert.equal(phoneLabelHTML('Elite', 'label-elite'), '<span class="label-elite">Elite</span>');
+    assert.equal(phoneLabelHTML('My <b> Label', 'label-depth'), '<span class="label-depth">My &lt;b&gt; Label</span>');
 });

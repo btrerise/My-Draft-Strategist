@@ -14,9 +14,9 @@ async function bodies(page) {
     return page.evaluate((ids) => Object.fromEntries(ids.map(id => [id, document.getElementById(id).innerHTML])), BODY_IDS);
 }
 
-// A row as js/tscore/main.js draws it: the rank and Label for wide windows, the short name, its line and a second Label for
-// phones (improvements T4).
-const row = (rank, pos, name, short, label, cells) => `<tr><td class="tscore-wide-only">${rank}</td><td><strong class="tscore-name-full">${name}</strong><strong class="tscore-name-short" aria-hidden="true">${short}</strong><span class="tscore-name-sub">${pos}${rank}</span></td><td class="tscore-wide-only">${label}</td>${cells.map(c => `<td>${c}</td>`).join('')}<td class="tscore-phone-only">${label}</td></tr>`;
+// A row as js/tscore/main.js draws it: the rank and Label for wide windows, the short name and its line, the
+// label's first word in it, for phones (improvements T4).
+const row = (rank, pos, name, short, label, cells) => `<tr><td class="tscore-wide-only">${rank}</td><td><strong class="tscore-name-full">${name}</strong><strong class="tscore-name-short" aria-hidden="true">${short}</strong><span class="tscore-name-sub">${pos}${rank} · ${label.replace(/ (Starter)</, ' <span class="sr-only">$1</span><')}</span></td><td class="tscore-wide-only">${label}</td>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
 
 // What the Sync button saved, in its shape (the players of the old Refresh test).
 const player = (o) => ({ cleanName: '', adp: '', expScore: '', diff: '', stat1: '', stat2: '', stat3: '', ...o });

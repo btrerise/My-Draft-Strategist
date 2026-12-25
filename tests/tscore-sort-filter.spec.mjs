@@ -115,6 +115,17 @@ test('search, team and Buy & Sell only narrow the table together', async ({ page
     await expectClean(page, state);
 });
 
+test('on a phone the search and the team menu share a row', async ({ page }) => {
+    test.skip(!isPhone(), 'the phone layout');
+    for (const width of [320, 360, 412]) {
+        await page.setViewportSize({ width, height: 780 });
+        if (width === 320) await open(page);
+        const search = await page.locator('#inSeasonSearch').boundingBox(), team = await page.locator('#inSeasonTeam').boundingBox();
+        expect(Math.abs(search.y + search.height / 2 - team.y - team.height / 2), `${width}`).toBeLessThanOrEqual(2);
+        expect(team.x + team.width, `${width}`).toBeLessThanOrEqual(width - 15);
+    }
+});
+
 test('an empty result says so, offers the other positions when he is there, and clears', async ({ page }) => {
     const state = await open(page);
     const search = page.getByRole('searchbox', { name: 'Find a player' });
@@ -151,6 +162,7 @@ test('"How it\'s projected" opens as a sheet, and closes with Escape back to its
     await page.keyboard.press('Enter');
     const sheet = page.getByRole('dialog', { name: 'How it’s projected' });
     await expect(sheet).toBeVisible();
+    if (isPhone()) await expect.poll(() => sheet.evaluate(s => s.getBoundingClientRect().top)).toBeLessThanOrEqual(60); // full height
     // Every column the table shows is explained, since a tap on its header sorts.
     const columns = await page.locator('#inSeasonTableWrap th .table-header-tooltip [data-sort]').allTextContents();
     for (const name of new Set(columns)) await expect(sheet.locator('.tscore-inseason-terms strong').filter({ hasText: new RegExp(`^${name.replace('/S', ' / S')}:$`) })).toHaveCount(1);
@@ -200,10 +212,10 @@ test('every preseason table ships sorted by T-Score, its rows marked up as the b
             for (const r of body.rows) {
                 if (r.cells.length !== heads) out.push(`${body.id}: ${r.cells.length} cells, ${heads} headers`);
                 const name = r.querySelector('.tscore-name-full').textContent;
+                const badge = r.cells[2].firstElementChild;
                 const want = document.createElement('table');
-                want.innerHTML = `<tr>${nameCellHTML({ name, rank: r.cells[0].textContent }, body.id.endsWith('WrBody') ? 'WR' : 'RB')}</tr>`;
+                want.innerHTML = `<tr>${nameCellHTML({ name, rank: r.cells[0].textContent, label: badge.textContent, cls: badge.className }, body.id.endsWith('WrBody') ? 'WR' : 'RB')}</tr>`;
                 if (want.querySelector('td').innerHTML !== r.cells[1].innerHTML) out.push(`${body.id}: ${name}`);
-                if (r.cells[2].innerHTML !== r.lastElementChild.innerHTML) out.push(`${body.id}: ${name}'s label`);
             }
         }
         return out;
@@ -220,10 +232,14 @@ test('at 360px the preseason tables show the short name, its rank under it, and 
         const wrap = page.locator(`#${tab} .wr-content .data-table-wrapper:not(details *)`);
         const first = wrap.locator('tbody tr').first();
         await expect(first.locator('.tscore-name-short')).toBeVisible();
-        await expect(first.locator('.tscore-name-sub')).toHaveText(/^WR\d+$/);
+        await expect(first.locator('.tscore-name-sub')).toHaveText(/^WR\d+ · \S/);
         await expect(first.locator('td').first()).toBeHidden();
         const whole = await first.locator('td:visible').evaluateAll(tds => tds.filter(td => td.getBoundingClientRect().right <= innerWidth + 0.5).length);
         expect(whole, tab).toBeGreaterThanOrEqual(4); // the name and three numbers
+        if (tab === 'top50Tab') { // its label is under the name: its first word shows, the rest is for screen readers
+            await expect(wrap.locator('.tscore-name-sub .label-high').first()).toHaveText('High-End Starter');
+            expect(await wrap.evaluate(w => w.scrollWidth - w.clientWidth)).toBe(0); // the whole table fits
+        }
     }
     await expectClean(page, state);
 });

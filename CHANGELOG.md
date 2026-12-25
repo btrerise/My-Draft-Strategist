@@ -19,8 +19,8 @@ What changed for users in each version of the two apps, in plain language. Newes
   again to reverse it. In-Season adds All positions, a player search and a team menu, which work together with Buy & Sell
   only. How it's projected opens as a panel that starts with what each column means; on a phone a tap on a header now sorts
   instead of explaining it.
-- **The preseason T-Score tables fit phones.** Top-50, Values, Avoids and Sleepers show short names with the rank under them
-  ("P. Nacua, WR1"), so the numbers show without swiping, as the In-Season table does.
+- **The preseason T-Score tables fit phones.** Top-50, Values, Avoids and Sleepers show short names with the rank and label
+  under them ("P. Nacua, WR1 · Elite"), so the numbers show without swiping, as the In-Season table does.
 - **The T-Score page responds sooner.** On a phone it ignored taps for about a second while it opened, and downloaded over 1 MB
   for one equation in The Research's Appendix. That now loads only when you scroll near the equation.
 - **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,

@@ -72,10 +72,20 @@ export function sortTableRows(btn) {
 /**
  * The Player cell. Wide windows show the full name; phones (css/tscore.css, improvements T3 and T4) show the short name
  * with the position rank, and the team when there is one, under it ("WR1 · LA"), in place of the rank and Team columns,
- * and keep the full name for screen readers.
+ * and keep the full name for screen readers. A preseason row's label goes there too ("WR7 · High-End"), so its table has no
+ * Label column on phones; it sorts as T-Score does.
  */
-export function nameCellHTML({ name, rank, team }, posLabel) {
-    return `<td><strong class="tscore-name-full">${escapeHtml(name)}</strong><strong class="tscore-name-short" aria-hidden="true">${escapeHtml(shortName(name))}</strong><span class="tscore-name-sub">${posLabel}${rank}${team ? ` · ${escapeHtml(team)}` : ''}</span></td>`;
+export function nameCellHTML({ name, rank, team, label, cls }, posLabel) {
+    return `<td><strong class="tscore-name-full">${escapeHtml(name)}</strong><strong class="tscore-name-short" aria-hidden="true">${escapeHtml(shortName(name))}</strong><span class="tscore-name-sub">${posLabel}${rank}${team ? ` · ${escapeHtml(team)}` : ''}${label ? ` · ${phoneLabelHTML(label, cls)}` : ''}</span></td>`;
+}
+
+/**
+ * A label as phones show it: its first word ("High-End"), the rest, which ran off the screen, staying for screen readers.
+ * A label of the sheet's own that isn't one of the tiers shows whole.
+ */
+export function phoneLabelHTML(label, cls) {
+    const [, short, rest] = /^(High-End|Strong|Quality|Flex|Depth) (Starter|Contributor|Play|Player)$/.exec(label) || [];
+    return `<span class="${cls}">${short ? `${short} <span class="sr-only">${rest}</span>` : escapeHtml(label)}</span>`;
 }
 
 /** "What the columns mean" for a preseason table: each header's name and its tooltip's words, as a list. */
