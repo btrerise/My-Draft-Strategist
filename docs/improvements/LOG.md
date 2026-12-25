@@ -4806,3 +4806,6 @@ market kept after an In-Season upload to a set another league uses as dynasty; a
 the market didn't list then, or doesn't now, counts as just below its last player, and his chip has no number.
 
 **Found, not fixed.** Market values are always asked for 12 teams: the code reads `league.settings.teams`, which a sync never saves (card F71).
+
+**Screenshots.** Re-taken by CI. The Guide's new legend line and Roster sentence, and the lines they push down:
+`desktop/mls-league-guide-part1.png` to `part3.png`, `phone/mls-league-guide-part2.png` to `part5.png`.
