@@ -60,7 +60,7 @@ const ordinal = (n) => {
     const tens = n % 100;
     return n + (tens >= 11 && tens <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 };
-const day = (ms, now) => {
+export const moveDay = (ms, now = Date.now()) => {
     const d = new Date(ms);
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }) });
 };
@@ -68,7 +68,7 @@ const day = (ms, now) => {
 // The chip's explanation. at: the snapshot's time; rankedAt: the set's. A set saved before its market was (before this
 // shipped, or offline) says which day it counts from.
 export function moveText(move, at, rankedAt, now = Date.now()) {
-    const rankedDay = day(rankedAt, now), atDay = day(at, now);
+    const rankedDay = moveDay(rankedAt, now), atDay = moveDay(at, now);
     const since = rankedDay === atDay ? `your dynasty rankings (${rankedDay})`
         : `${atDay}, the first market saved for your dynasty rankings (${rankedDay})`;
     const where = !move.from ? `not on its list then, ${ordinal(move.to)} overall now`

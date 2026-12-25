@@ -13,7 +13,7 @@ import { renderManualAddLog } from '../leagues/addPlayer.js';
 import { getSoSBadgeHTML } from '../sos.js';
 import { setupState, welcomeListHTML } from '../setupState.js';
 import { _rookieIndex, getRookieIndex, isRookiePlayer } from './rookies.js';
-import { activeOwnRankings, ensureMarketMoves, fitRankBadges, marketMoveChip, marketMovesCredit, refreshPowerRankings } from '../main.js';
+import { activeOwnRankings, ensureMarketMoves, fitRankBadges, marketMoveChip, marketMovesLine, refreshPowerRankings } from '../main.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
 import { posCountChipMarkup, rankBadgeParts, rankGapChipMarkup } from '../badges.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
@@ -253,6 +253,7 @@ import { dropBadgeMarkup } from '../badges.js';
         if (picked && !posCounts.some(c => c.pos === picked && c.count > 0)) picked = null;
         rosterPosFilter = { leagueId: league.leagueId, pos: picked };
         if (posCountsEl) renderRosterPosCounts(posCountsEl, posCounts, league.roster.length, picked);
+        const moversLine = marketMovesLine(displayRoster); // the whole roster's, whatever position is picked
         if (picked) displayRoster = displayRoster.filter(p => p.pos === picked);
 
         // Your three most droppable players (improvements S54): "Drop 1" to "Drop 3" on their name lines.
@@ -287,6 +288,7 @@ import { dropBadgeMarkup } from '../badges.js';
                     : `Choose <span class="mls-nowrap">In-Season</span> rankings in the card above to see this season's ranks beside them.`)
                 + `</div>`;
         }
+        html += moversLine;
         displayRoster.forEach(p => {
             let ovrStr = p.rosRank !== 999 ? `#${p.rosRank}${tierTag(p.rosTier)}` : "-";
             let posStr = p.posRank !== 999 ? `#${p.posRank}${tierTag(p.posTier)}` : "-";
@@ -347,7 +349,7 @@ import { dropBadgeMarkup } from '../badges.js';
                 </div>
             </div>`;
         });
-        rosterListEl.innerHTML = html + marketMovesCredit(html);
+        rosterListEl.innerHTML = html;
         // Today's dynasty market for the Mkt chips (improvements S25): drawn now with what's stored, again if it changed.
         ensureMarketMoves().then(changed => {
             if (changed && document.getElementById('rosterTab')?.classList.contains('active')) loadRosterTab();

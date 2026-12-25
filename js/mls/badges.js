@@ -64,10 +64,10 @@ export function moveChipMarkup(kind, n, label, since, text, { sample = false } =
 }
 
 // "Mkt", up or down and how many spots (scout/marketSince.js, improvements S25). spots: null when he was or is off the
-// market's list. text: the tip (plain, escaped here).
-export function marketMoveChipMarkup(up, spots, text, { sample = false } = {}) {
+// market's list. text: the tip (plain, escaped here). word: false where the line already says it's the market.
+export function marketMoveChipMarkup(up, spots, text, { sample = false, word = true } = {}) {
     const cls = `badge mls-move-chip mls-mkt-chip ${up ? 'is-up' : 'is-down'}`;
-    const inner = `<span aria-hidden="true">Mkt</span>${up ? CHIP_UP_ICON : CHIP_DOWN_ICON}<span class="sr-only">Market ${up ? 'up' : 'down'} </span>${spots ?? ''}${spots ? '<span class="sr-only"> spots</span>' : ''}`;
+    const inner = `${word ? '<span class="mls-mkt-word" aria-hidden="true">Mkt</span>' : ''}${up ? CHIP_UP_ICON : CHIP_DOWN_ICON}<span class="sr-only">Market ${up ? 'up' : 'down'} </span>${spots ?? ''}${spots ? '<span class="sr-only"> spots</span>' : ''}`;
     if (sample) return `<span class="${cls}">${inner}</span>`;
     return `<button type="button" class="${cls}" data-action="explainRankMove" data-tip="${escapeHtml(text)}" title="${escapeHtml(text)}">${inner}</button>`;
 }

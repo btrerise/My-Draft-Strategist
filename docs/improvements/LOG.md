@@ -4781,7 +4781,7 @@ team; a pick Sleeper sends without a roster going missing.
 
 ## S25 — What the dynasty market did since your rankings
 
-2026-12-25, branch `claude/project-thread-6srqfs`, planned v3.0.24. In dynasty and keeper leagues, a player whose FantasyCalc dynasty rank has
+2026-12-25, branch `claude/project-thread-6srqfs`, v3.1.1. In dynasty and keeper leagues, a player whose FantasyCalc dynasty rank has
 moved far since the dynasty rankings were saved gets a "Mkt" chip (arrow and spots) on the Roster tab and in the Trade Analyzer. Tap: from where
 to where, and since when. Your rankings never change.
 
@@ -4797,7 +4797,12 @@ to where, and since when. Your rankings never change.
 1 to 4 players on each of his 14 dynasty rosters over the last 30 days. Roster tab and Trade Analyzer, not Power Rankings. Only the day the
 rankings were saved, no weekly history.
 
+**User pass.** Both picked: a "Market moves" line above the roster list naming who has a chip, and the trade chip on the name line.
+
+**/code-review.** Four findings, all fixed: chips not drawn when another call had fetched the market; a storage-full message nobody asked for; no
+market kept after an In-Season upload to a set another league uses as dynasty; a stored market shown as today's however old (now a day at most).
+
 **Worth knowing.** The app still doesn't read FantasyCalc's own value, only its rank (K8), so the threshold uses the Trade Analyzer's curve. A player
 the market didn't list then, or doesn't now, counts as just below its last player, and his chip has no number.
 
-**Found, not fixed.** Market values are always asked for 12 teams: the code reads `league.settings.teams`, which a sync never saves.
+**Found, not fixed.** Market values are always asked for 12 teams: the code reads `league.settings.teams`, which a sync never saves (card F71).

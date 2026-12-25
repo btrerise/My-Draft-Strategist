@@ -121,13 +121,13 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
     }
     const MARKET_LOST = "these market values weren't saved and will be gone when you reload.";
     // Makes a set the one in use (State.marketRankings and its three keys, so a reload starts with it).
-    function useMarketSet(rows, format, updatedAt) {
+    function useMarketSet(rows, format, updatedAt, { silent = false } = {}) {
         State.marketRankings = rows;
         State.marketUpdatedAt = updatedAt;
         State.marketFormat = format;
         // State.marketRankings is read back from these on load. auto: a trade fetches values by itself too.
         saveEntries([[KEYS.mls.market, JSON.stringify(rows)], [KEYS.mls.marketUpdated, String(updatedAt)], [KEYS.mls.marketFormat, JSON.stringify(format)]],
-            { lost: MARKET_LOST, auto: true });
+            { lost: MARKET_LOST, auto: true, silent });
         updateMarketMetaDisplay();
     }
     // Fetches the active league's format (through /api/fantasycalc), keeps it under that format and puts it in use.
@@ -160,7 +160,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         State.marketSets = putMarketSet(State.marketSets, format, rows, updatedAt);
         saveQuietly(KEYS.mls.marketSets, JSON.stringify(State.marketSets));
         if (State.marketRankings.length > 0 && State.marketFormat && marketFormatKey(State.marketFormat) === marketFormatKey(format)) {
-            useMarketSet(rows, format, updatedAt);
+            useMarketSet(rows, format, updatedAt, { silent: true });
         }
     }
 

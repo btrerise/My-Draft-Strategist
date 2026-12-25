@@ -64,6 +64,10 @@ import { normalizeName } from '../../shared/names.js';
             if (targetNames.length === 0 && sellNames.length === 0) { outputEl.innerHTML = ''; return; }
         }
 
+        // The Mkt chips' market (improvements S25), when the values above are another format's or your own file: asked now, drawn
+        // with what's stored, and drawn again below if it came.
+        const moves = type === 'trade' ? ensureMarketMoves() : null;
+
         let league = getActiveLeague();
         let rosterMap = league ? (league.globalRosterMap || {}) : {};
         // Manual / handoff leagues only know YOUR players, so "not in rosterMap" can't mean
@@ -337,8 +341,8 @@ import { normalizeName } from '../../shared/names.js';
                 <div class="mls-trade-row">
                     ${isPick ? PICK_BADGE_HTML : `<span class="badge pos-badge ${badgeClass} mls-pos-badge-sizing">${displayPos}</span>`}
                     <div class="mls-trade-row-main">
-                        <div class="mls-trade-row-name">${isPick ? escapeHtml(displayName) : playerNameHTML({ name: displayName, pos })}${tradeMeta && tradeMeta[clean] && tradeMeta[clean].inj ? injuryBadgeMarkup(tradeMeta[clean].inj) : ''}${sosBadge}</div>
-                        <div class="mls-trade-row-meta">${rankBits.map(b => `<span>${b}</span>`).join('')}<span class="${owns.cls}">${escapeHtml(owns.text)}</span>${isPick ? '' : marketMoveChip(clean)}</div>
+                        <div class="mls-trade-row-name">${isPick ? escapeHtml(displayName) : playerNameHTML({ name: displayName, pos })}${tradeMeta && tradeMeta[clean] && tradeMeta[clean].inj ? injuryBadgeMarkup(tradeMeta[clean].inj) : ''}${sosBadge}${isPick ? '' : marketMoveChip(clean)}</div>
+                        <div class="mls-trade-row-meta">${rankBits.map(b => `<span>${b}</span>`).join('')}<span class="${owns.cls}">${escapeHtml(owns.text)}</span></div>
                         ${suggestHTML}
                     </div>
                     <div class="mls-trade-row-value"><span class="mls-stat-value">${valueText}</span>${now}${mkt}</div>
@@ -481,9 +485,8 @@ import { normalizeName } from '../../shared/names.js';
 
             outputEl.innerHTML = html;
             placeFairFocus(outputEl);
-            // The Mkt chips' market, when the values above were another format's or your own file: drawn again if it came.
             const shown = [inputEl.value, sellEl ? sellEl.value : ''].join('|');
-            ensureMarketMoves().then(changed => {
+            moves.then(changed => {
                 if (changed && outputEl.querySelector('.mls-trade-row') && [inputEl.value, sellEl ? sellEl.value : ''].join('|') === shown) runScout(type);
             });
             return;

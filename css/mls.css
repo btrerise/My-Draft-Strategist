@@ -1184,7 +1184,7 @@ button.close-chip {
 .mls-trade-row .badge { flex: 0 0 auto; min-width: 3.3em; justify-content: center; text-align: center; margin-top: 2px; }
 .mls-trade-row-main { flex: 1 1 auto; min-width: 0; }
 .mls-trade-row-name { font-weight: 700; font-size: 0.92rem; color: var(--text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.mls-trade-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 0.75rem; color: var(--text-muted); margin-top: 1px; }
+.mls-trade-row-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.75rem; color: var(--text-muted); margin-top: 1px; }
 .mls-trade-row-warn { color: #fca5a5; font-weight: 600; }
 .mls-trade-row-value { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; }
 .mls-trade-row-mkt { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }
@@ -2868,9 +2868,13 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 
 /* The market's move since your dynasty rankings (improvements S25): the same chip, saying Mkt. */
 .mls-mkt-chip { white-space: nowrap; }
-.mls-mkt-chip > :first-child { margin-right: 2px; }
+.mls-mkt-word { margin-right: 2px; }
+.mls-trade-row-name .mls-mkt-chip { margin-left: 8px; }
+/* "Market moves since Dec 4" above the roster: who has a chip below. */
+.mls-mkt-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 0.6rem; font-size: 0.8rem; color: var(--text-muted); }
+.mls-mkt-mover { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--text-main); font-weight: 600; }
 .mls-mkt-credit { margin-top: 0.6rem; font-size: 0.75rem; color: var(--text-muted); }
-.mls-mkt-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+:is(.mls-mkt-credit, .mls-mkt-line) .mls-mkt-source { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* The header's league picker: css/base.css, "HEADER PICKER" (shared with Draft Strategist's draft picker since
    improvements M2). */

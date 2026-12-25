@@ -749,6 +749,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         }
         rosUploadSlot = 'dynasty';
         updateRankingsMetaDisplay();
+        ensureMarketMoves({ activeToo: false }); // it can be another league's dynasty set too (S25)
         return set.id;
     }
 

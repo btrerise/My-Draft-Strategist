@@ -58,8 +58,15 @@ test('a big market move since the dynasty rankings shows on the Roster tab and i
     await later(page, 2 * DAY);
     const chip = row(page, "Ja'Marr Chase").locator('.mls-mkt-chip');
     await expect(chip).toHaveText(/^MktMarket down \d+ spots$/);
-    await expect(page.locator('#rosterList .mls-mkt-chip')).toHaveCount(1);
-    await expect(page.locator('#rosterList .mls-mkt-credit a')).toHaveAttribute('href', 'https://fantasycalc.com');
+    await expect(page.locator('#rosterList .roster-item .mls-mkt-chip')).toHaveCount(1);
+    // The line above the list names him, whatever position is picked, and credits FantasyCalc.
+    const line = page.locator('#rosterList .mls-mkt-line');
+    await expect(line).toHaveText(/^Market moves since Sep 15, by FantasyCalc:Ja'Marr ChaseMarket down \d+ spots$/);
+    await expect(line.locator('a')).toHaveAttribute('href', 'https://fantasycalc.com');
+    await page.locator('#rosterPosCounts').getByRole('button', { name: /QB/ }).click();
+    await expect(chip).toHaveCount(0);
+    await expect(line).toContainText("Ja'Marr Chase");
+    await page.locator('#rosterPosCounts').getByRole('button', { name: /All/ }).click();
     await chip.click();
     await expect(page.locator('.toast-message').filter({ hasText: /^Market down \d+ spots since your dynasty rankings \(Sep 15\): \w+ to 60th overall, by FantasyCalc\.$/ })).toBeVisible();
 
@@ -127,6 +134,30 @@ test('values from your own file stay in use, and the chips still come', async ({
     await expect(page.locator('#tradeOutput .mls-mkt-chip')).toHaveCount(1);
     await expect(page.locator('#tradeOutput .mls-mkt-credit a')).toHaveText('FantasyCalc');
     expect(await page.evaluate(async () => (await import('/js/mls/state.js')).State.marketRankings.length)).toBe(1);
+    await expectClean(page, state);
+});
+
+test('opened while its market is still loading, the Roster tab redraws once it lands; a day-old market shows nothing', async ({ page }) => {
+    const { feed, state } = await setUp(page, market());
+    await expect.poll(() => saved(page)).toEqual([200]);
+    await showTab(page, 'scout');
+    feed.rows = market({ "Ja'Marr Chase": 60 });
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await page.route(/\/api\/fantasycalc\?/, async (route) => { await held; await route.fallback(); });
+    // Asked with the tab hidden (as on a page load), then opened: the fetch is the first call's.
+    await later(page, 2 * DAY);
+    await showTab(page, 'roster');
+    const chips = page.locator('#rosterList .roster-item .mls-mkt-chip');
+    await expect(chips).toHaveCount(0);
+    release();
+    await expect(chips).toHaveCount(1);
+
+    feed.rows = null;
+    await later(page, 2.5 * DAY);
+    await expect(chips).toHaveCount(1);
+    await later(page, 4 * DAY);
+    await expect(chips).toHaveCount(0);
     await expectClean(page, state);
 });
 
