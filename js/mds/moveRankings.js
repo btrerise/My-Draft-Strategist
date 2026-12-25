@@ -7,18 +7,27 @@ const UNRANKED = 999; // as Live Sync marks a pick the rankings don't have (slee
 const sleeperIdOf = (p) => (p.sleeperId && !String(p.sleeperId).startsWith('custom_') ? String(p.sleeperId) : '');
 const nameOf = (p) => `${normalizeName(p.name)}|${p.posGroup}`;
 
-// Finds a player in a list: by Sleeper ID, else by name when either side has no ID (a list uploaded offline has none).
+const teamOf = (p) => (p.posGroup === 'DEF' && p.team && !['FA', '-'].includes(p.team) ? String(p.team).toUpperCase() : '');
+
+// Finds a player in a list, the first row if he's there twice, as Live Sync does: by Sleeper ID, else by name when either
+// side has no ID (a list uploaded offline has none). A defense goes by its team too, since lists spell its name differently, and
+// a row with no position (filed as FLEX) by the name alone.
 function finder(players) {
-    const byId = new Map();
-    const byName = new Map();
+    const byId = new Map(), byName = new Map(), byTeam = new Map(), sameName = new Map();
+    const first = (map, key, p) => { if (key && !map.has(key)) map.set(key, p); };
     const add = (p) => {
-        if (sleeperIdOf(p)) byId.set(sleeperIdOf(p), p);
-        if (!byName.has(nameOf(p))) byName.set(nameOf(p), p);
+        first(byId, sleeperIdOf(p), p);
+        first(byName, nameOf(p), p);
+        first(byTeam, teamOf(p), p);
+        const name = normalizeName(p.name);
+        sameName.set(name, [...(sameName.get(name) || []), p]);
     };
     players.forEach(add);
     const find = (p) => {
-        const named = byName.get(nameOf(p));
-        return byId.get(sleeperIdOf(p)) || (named && !(sleeperIdOf(p) && sleeperIdOf(named)) ? named : null);
+        const mayBe = (q) => (q && !(sleeperIdOf(p) && sleeperIdOf(q)) ? q : null);
+        const named = sameName.get(normalizeName(p.name)) || [];
+        const noPosition = named.length === 1 && (p.posGroup === 'FLEX' || named[0].posGroup === 'FLEX');
+        return byId.get(sleeperIdOf(p)) || mayBe(byName.get(nameOf(p))) || mayBe(byTeam.get(teamOf(p))) || (noPosition ? mayBe(named[0]) : null);
     };
     return { add, find };
 }
@@ -49,5 +58,8 @@ export function movePicks(draft, before, list) {
     return { draft: moved, players };
 }
 
-/** A list without the picks one draft added to it (an uploaded player's id is his rank). */
-export const rankedOnly = (players) => players.filter(p => !(p.rank === UNRANKED && p.id !== UNRANKED));
+/** On the list only because he was picked or queued: 999 isn't his rank (an uploaded player's id is his rank). */
+export const isUnranked = (p) => p.rank === UNRANKED && p.id !== UNRANKED;
+
+/** A list without the players one draft added to it. */
+export const rankedOnly = (players) => players.filter(p => !isUnranked(p));

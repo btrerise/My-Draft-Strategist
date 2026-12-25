@@ -17,6 +17,7 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { isDraftOver, pickOnClock } from './cardFacts.js';
 import { refreshOpenCard } from './playerCard.js';
 import { placeTips } from './tips.js';
+import { isUnranked } from './moveRankings.js';
 import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
     // Reads and parses the three call-out lists ONCE, for a caller that is about to style many
@@ -107,7 +108,8 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
     function buildPlayerCardHTML(p, currentOverallPick, showStacks, myQbs, myPassCatchers, draft, ctx) {
         let customStyle = getCallOutStyle(p.name, ctx.callOutLists);
         let diff = currentOverallPick - p.rank;
-        let valueBadgeHTML = ` | ${valueBadgeMarkup(diff)}`;
+        const unranked = isUnranked(p); // queued, or put back, and not on your list
+        let valueBadgeHTML = unranked ? '' : ` | ${valueBadgeMarkup(diff)}`;
         
         if (['WR', 'RB'].includes(p.posGroup) && ctx.showTScore) {
             const normFunc = normalizeName;
@@ -146,13 +148,13 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         let queueStarColor = isQueued ? "#f59e0b" : "var(--text-muted)";
 
         return `
-            <div class="player-card${expandedClass}" data-player-id="${p.id}" style="${customStyle}" role="group" aria-label="${escapeHtml(p.rank)}. ${escapeHtml(p.name)}">
+            <div class="player-card${expandedClass}" data-player-id="${p.id}" style="${customStyle}" role="group" aria-label="${unranked ? 'Not ranked' : escapeHtml(p.rank)}. ${escapeHtml(p.name)}">
                 
                 <div class="card-grid" style="display: flex; flex-direction: column; gap: 0.6rem; width: 100%; align-items: stretch; text-align: left;">
                     
                     <!-- TOP ROW: Rank & Name -->
                     <div class="card-top-row">
-                        <span style="color: var(--text-muted); font-weight: 500; font-size: 1rem; flex-shrink: 0;">${p.rank}.</span> 
+                        <span style="color: var(--text-muted); font-weight: 500; font-size: 1rem; flex-shrink: 0;">${unranked ? '–' : `${p.rank}.`}</span> 
                         <h4 class="card-name">
                             ${playerNameHTML(cardOf(p))}
                         </h4>
