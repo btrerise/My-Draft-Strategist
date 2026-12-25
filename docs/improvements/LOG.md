@@ -207,6 +207,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F65 | LOG.md | F65 — The Board for rookie drafts and traded picks
 - S78 | LOG.md | S78 — Leagues you've left, in past seasons
 - F63 | LOG.md | F63 — Playoff chances never ask for a year typed in the code
+- F64 | LOG.md | F64 — Lineup Strategist keeps your place when a phone drops the page
 
 ## F23 — The flash when tapping things on phones
 
@@ -4433,3 +4434,26 @@ show twice; it now waits for Sleeper's season.
 
 **Tests.** `tests/mls-playoff-odds.spec.mjs` (a 2027 league with no season from Sleeper asked for 2026 on main; no season anywhere)
 and `tests/unit/projectionSeason.test.mjs`. No screenshot changes.
+
+## F64 — Lineup Strategist keeps your place when a phone drops the page
+
+F57's leftover; Benton's yes, 2026-12-24.
+
+**What.** The place was saved on `pagehide` only. A phone can drop a background page without one, so coming back opened the tab at
+its top. It's now saved when the page is hidden (`visibilitychange`) too, as Draft Strategist does.
+
+**Where.** `saveSpot` in `js/mls/nav.js`. `mls_reload_spot` now names its tab, and is used only on that tab: with a save that isn't
+the page's last moment, you can have changed tabs since. Not shared with `js/mds/ui.js`: each app finds its place its own way
+(F57's entry says why), and what's left in common is two lines.
+
+Also found in WebKit: the Lineup tab came back 61px too far down, on any reload. The week's bar fills in a moment later, and Safari moves
+the page by its height. `returnAfterReload` now goes back to the saved offset when that bar fills in. W7's spec allows 70px, so it hid this.
+
+**Tests.** `tests/mls-reload-place.spec.mjs`, with `pagehide` kept from the app and the browser's own scroll restore off, as in
+Safari. The two "comes back to your place" tests failed on main, in Chromium and in WebKit; with the fix they pass in both (WebKit in
+a temporary workflow, removed). No screenshots changed.
+
+**/code-review.** Two findings, one cause, fixed: the 61px fix first went back to the saved offset after any height change, which would
+have moved the rows when a new line appeared above them, and undone a tap on the iPhone's status bar.
+
+**Left over.** Not tried on a real iPhone.

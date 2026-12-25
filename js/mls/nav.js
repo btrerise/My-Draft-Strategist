@@ -209,30 +209,42 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
     // Reloading the page keeps your place in it. Chrome puts it back by itself once the page has loaded; Safari does so
     // before the app draws anything, and then lost it to the first tab's scroll to the top (improvements W7). So the app
     // keeps the place itself, in this browser tab's own storage, and uses it only when the page's history entry
-    // is one it has shown before (history.state is empty on a fresh visit).
+    // is one it has shown before (history.state is empty on a fresh visit). Also saved when the page is hidden: a phone can
+    // drop a page in the background without a pagehide, and load it again later (improvements F64). It names its tab, as
+    // you may have changed tabs since then.
     // On the Dashboard it's kept as dashboardSpot is, by what was just under the header.
     let reloadedAt = null;
     try {
         if (history.state?.tab) reloadedAt = JSON.parse(sessionStorage.getItem(KEYS.mls.reloadSpot));
         sessionStorage.removeItem(KEYS.mls.reloadSpot);
     } catch { /* storage blocked: a reload starts at the top */ }
-    window.addEventListener('pagehide', () => {
+    const saveSpot = () => {
         const y = Math.round(window.scrollY);
-        const item = y > 0 && document.body.dataset.tab === 'setup' ? dashboardTopItem() : null;
-        const spot = { y, cardId: item?.cardId, id: item?.el?.id, top: item?.top };
+        const tab = document.body.dataset.tab;
+        const item = y > 0 && tab === 'setup' ? dashboardTopItem() : null;
+        const spot = { tab, y, cardId: item?.cardId, id: item?.el?.id, top: item?.top };
         try { sessionStorage.setItem(KEYS.mls.reloadSpot, JSON.stringify(spot)); } catch { /* as above */ }
-    });
+    };
+    window.addEventListener('pagehide', saveSpot);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSpot(); });
     function returnAfterReload(tab, tabId) {
-        const spot = reloadedAt;
+        const spot = reloadedAt?.tab === tabId ? reloadedAt : null;
         reloadedAt = null;
         window.scrollTo(0, spot?.y || 0);
         if (!spot?.y) return;
         const item = tabId === 'setup' && (spot.cardId || spot.id) ? { ...spot, el: document.getElementById(spot.id) } : null;
+        const barHeight = () => tab.querySelector('.mls-lineup-weekbar')?.offsetHeight || 0;
+        let bar = barHeight();
         let reached = false; // a tab still filling in (the Scoreboard's games) can be too short at first: tried again as it grows
         holdSpot(tab, () => {
             if (item) return offBy(dashboardItemNow(item), spot.top);
-            if (!reached) window.scrollTo(0, spot.y);
-            reached ||= Math.abs(window.scrollY - spot.y) <= 1;
+            // The Lineup tab's week bar fills in a moment later, and Safari moves the page down by its height, though it was
+            // there when the place was saved (F64). Only for that: whatever else is added above you leaves you where you are.
+            const barFilledIn = barHeight() > bar;
+            bar = barHeight();
+            if (reached) return barFilledIn ? spot.y - window.scrollY : 0;
+            window.scrollTo(0, spot.y);
+            reached = Math.abs(window.scrollY - spot.y) <= 1;
             return 0;
         });
     }
