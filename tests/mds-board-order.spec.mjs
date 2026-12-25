@@ -47,6 +47,24 @@ const rows = (page) => page.locator('#draftMatrixContainer').evaluate((el) => {
     return Array.from({ length: cells.length / n }, (_, r) => cells.slice(r * n, (r + 1) * n));
 });
 
+/**
+ * Runs the page's clock on, a Live Sync check at a time, until `read()` gives `expected` (Sleeper's draft is asked for again
+ * once a minute). Each check's answers are in before the next 3 seconds: the clock also runs the 12-second limit on a
+ * request (js/shared/net.js), so one long jump cuts off whatever is still on its way.
+ */
+async function checksUntil(page, read, expected) {
+    let waiting = 0;
+    const isSleeper = (req) => req.url().includes('api.sleeper.app');
+    page.on('request', (req) => { if (isSleeper(req)) waiting++; });
+    for (const done of ['requestfinished', 'requestfailed']) page.on(done, (req) => { if (isSleeper(req)) waiting--; });
+    for (let i = 0; i < 25 && JSON.stringify(await read()) !== JSON.stringify(expected); i++) {
+        await page.clock.runFor(3000);
+        await page.waitForTimeout(50);
+        await expect.poll(() => waiting).toBeLessThanOrEqual(0);
+    }
+    expect(await read()).toEqual(expected);
+}
+
 test.describe('Draft Strategist: the Board\'s pick order (F65)', () => {
     test('a rookie draft runs the same way every round, whatever its leftover third-round reversal says', async ({ page }) => {
         const { state } = await syncDraft(page, { settings: { reversal_round: 3 }, picks: [pick(1, 1, 7, 9509), pick(2, 2, 4, 4866), pick(3, 1, 7, 4984)] });
@@ -98,7 +116,7 @@ test.describe('Draft Strategist: the Board\'s pick order (F65)', () => {
         });
         await expect(page.locator('#headerSyncBtn')).toHaveClass(/is-live/);
         sleeper['/traded_picks'] = [trade(2, 4, 7)];
-        await expect.poll(async () => { await page.clock.runFor(30000); return (await rows(page))[1]; }, { timeout: 15000 }).toEqual(['2.01', '2.02 > You']);
+        await checksUntil(page, async () => (await rows(page))[1], ['2.01', '2.02 > You']);
         await expectClean(page, state);
     });
 
@@ -114,7 +132,7 @@ test.describe('Draft Strategist: the Board\'s pick order (F65)', () => {
         await expect(page.locator('#headerSyncBtn')).toHaveClass(/is-live/);
         Object.assign(sleeper[''], { type: 'linear', draft_order: { [ME]: 2, [RIVAL]: 1 }, slot_to_roster_id: { 1: 4, 2: 7 } });
         const headers = page.locator('.draft-col-header');
-        await expect.poll(async () => { await page.clock.runFor(30000); return headers.allTextContents(); }, { timeout: 15000 }).toEqual(['Rival Team', 'mds_test Team']);
+        await checksUntil(page, () => headers.allTextContents(), ['Rival Team', 'mds_test Team']);
         await expect(headers.nth(1)).toHaveClass(/mine/);
         await page.evaluate(() => { // any switch on the Settings page saves the whole form
             const el = document.getElementById('stackToggle');
