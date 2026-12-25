@@ -4931,5 +4931,5 @@ open the equation on that visit, the console reports cdnjs or `mathjax@3/`. That
 
 **MathJax when a formula shows** (the card's question): T2 already did it, so no card.
 
-**Found, not fixed.** When the Excel reader can't load, Draft Strategist and the market upload say to try again but keep the file picked, so
-picking the same file does nothing (the browser sees no change). Clearing the picker, as the CSV path does, fixes it.
+**Fixed on the way** (Benton's yes, 2026-12-25). When the Excel reader couldn't load, Draft Strategist and the market upload said to try again
+but kept the file picked, so picking the same one did nothing (the browser sees no change). Both now clear the picker, as the CSV path does.

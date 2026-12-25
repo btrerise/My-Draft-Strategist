@@ -47,7 +47,19 @@ test.describe('uploads', () => {
         await expect(toast(page, "Couldn't load the Excel file reader")).toBeVisible();
         await expect(page.locator('#mds-boot-error')).toHaveCount(0);
         await page.unroute(reader);
-        await uploadToDraft(page, FILES['.xls']); // and the next upload asks for it again
+        await uploadToDraft(page, FILES['.xlsx']); // the message says to try again: the same file counts as a new pick
+    });
+
+    test('a market file whose Excel reader fails to load can be picked again', async ({ page }) => {
+        await openApp(page, '/lineup/');
+        await showTab(page, 'scout');
+        const reader = /\/js\/vendor\/xlsx\.full\.min\.js$/;
+        await page.route(reader, (route) => route.abort());
+        await page.setInputFiles('#marketFileInput', FILES['.xlsx']);
+        await expect(toast(page, "Couldn't load the Excel file reader")).toBeVisible();
+        await page.unroute(reader);
+        await page.setInputFiles('#marketFileInput', FILES['.xlsx']);
+        await expect.poll(() => page.evaluate(() => typeof window.XLSX)).toBe('object');
     });
 });
 
