@@ -212,6 +212,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F66 | LOG.md | F66 — The unsteady league switch scroll test
 - U2c | LOG.md | U2c — One-time tips in both apps
 - S74 | LOG.md | S74 — Your rookie drafts in one list
+- F69 | LOG.md | F69 — New rankings in a draft with picks
 
 ## F23 — The flash when tapping things on phones
 
@@ -4577,9 +4578,7 @@ and 1QB rank rookies differently); four drafts on phones, then Show all. Not pic
 **Not checked.** A rookie draft that's really running: none exist until about April 27, 2027. Look at the time left overnight then.
 
 **Separate bugs, on main too, not fixed.**
-- Loading rankings into a draft that has picks marks the wrong players taken: picks are saved by place in the list, and the open draft's
-  aren't moved. A sync adds the right ones back but keeps the wrong ones. Tried here: Allen was marked taken in Chase's place. `movePicks`
-  would fix it.
+- Loading rankings into a draft that has picks marks the wrong players taken. Fixed in F69.
 - A draft added by pasting its ID gets no list of its own until you load one (seen in the code), so it can come back with another draft's.
 
 **/code-review.** Six findings, all fixed: a draft under way with no order broke the card; a copy of another kind's list, or an empty one, could
@@ -4588,3 +4587,18 @@ kept for an hour; a row that stopped loading looked current (it now says since w
 
 **Screenshots.** Re-taken for the Guide's new bullet in step 2 and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+## F69 — New rankings in a draft with picks
+
+Found in S74. Picks, your team and the queue are saved by a player's place in the list, and loading another list left them where they
+were: with a list that starts with Allen, Allen was marked taken for Chase. A sync added the right players back but kept the wrong ones.
+
+**What changed.** `applyRankings` (`js/mds/import.js`) moves the open draft's picks, team and queue with `movePicks` (S69, S74), for a new
+list and for a blend. List and draft are saved together or not at all. A picked or queued player the new list doesn't have goes on the end,
+unranked, as for a list sent from another device; "Loaded N players" doesn't count him.
+
+**Not undone.** A draft that already has wrong players marked keeps them: nothing saved says which are wrong. Undo puts them back.
+
+**Tests.** `tests/mds-new-rankings-picks.spec.mjs` (both failed on main). `mds-storage-full.spec.mjs` also checks the drafts stay as they were.
+
+**Left over.** S74's other bug: a draft added by pasting its ID gets no list of its own.

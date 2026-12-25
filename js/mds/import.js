@@ -3,7 +3,8 @@
 import { findCsvQuoteProblem, formatRankingsDiagnostic } from '../shared/rankings/diagnostics.js';
 import { savePlayerPool } from './storage.js';
 import { offerToOtherRookieDrafts } from './rookieRankings.js';
-import { State, saveAndRenderDraftState } from './state.js';
+import { movePicks } from './moveRankings.js';
+import { State, getActiveDraft, saveAndRenderDraftState } from './state.js';
 import { getByeWeek } from '../shared/data/byes.js';
 import { updateMetaDisplay } from './settings.js';
 import { getSleeperPlayerMap } from '../shared/api/sleeper.js';
@@ -388,16 +389,23 @@ function parseExcel(file) {
             State.players = newPlayers;
         }
 
+        // The draft's picks, team and queue move to the same players in the new list, saved with it (improvements F69).
+        const count = State.players.length; // without the picks it doesn't have, which go on the end
+        const draft = getActiveDraft();
+        const moved = before && movePicks(draft, JSON.parse(before.players), State.players);
+        const drafts = moved && State.drafts.map(d => (d === draft ? moved.draft : d));
+        if (moved) State.players = moved.players;
+
         let now = new Date();
         let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
         // updatedAt (refactor 8B) drives the "Updated 3 days ago" label; meta saved before 8B
         // has only the formatted date, and updateMetaDisplay keeps showing that.
-        State.rankingsMeta = { count: State.players.length, date: dateString, updatedAt: now.getTime() };
+        State.rankingsMeta = { count, date: dateString, updatedAt: now.getTime() };
 
-        // Undone when they don't fit: picks are saved by a player's place in the list, so after a reload the next ones would
-        // land on the old list's players. With no rankings before, they stay for this visit.
+        // Undone when they don't fit: picks are saved by a player's place in the list, so after a reload they'd be on the
+        // old list's players. With no rankings before, they stay for this visit.
         const lost = before ? "these rankings weren't saved and nothing was changed." : "these rankings weren't saved and will be gone when you reload.";
-        const saved = savePlayerPool({ also: [[KEYS.mds.meta, JSON.stringify(State.rankingsMeta)]], lost });
+        const saved = savePlayerPool({ also: [[KEYS.mds.meta, JSON.stringify(State.rankingsMeta)], ...(moved ? [[KEYS.mds.drafts, JSON.stringify(drafts)]] : [])], lost });
         setProcessingStatus(processingEl, false);
         if (!saved && before) {
             State.players = JSON.parse(before.players);
@@ -405,21 +413,22 @@ function parseExcel(file) {
             if (btn) flashButton(btn, "Not Saved", true, originalBtnText);
             return false;
         }
+        if (moved) State.drafts = drafts;
         updateMetaDisplay();
         showStatusFeedback(document.getElementById('rankingsSuccessMsg'), null, 3000);
         saveAndRenderDraftState();
 
         if (btn) flashButton(btn, source.successLabel || "Loaded Successfully", false, originalBtnText);
         if (source.successToast) {
-            if (!source.successToast.quiet?.()) showToast(source.successToast.text.replace('{count}', State.players.length), source.successToast.opts);
+            if (!source.successToast.quiet?.()) showToast(source.successToast.text.replace('{count}', count), source.successToast.opts);
         } else {
             // Loaded, but an unclosed quote swallowed rows (see findCsvQuoteProblem in
             // js/shared/rankings/diagnostics.js). Shown as an error: the list is missing players the user expects.
             if (source.quoteProblem) {
                 const q = { fileName: source.fileName || null, reason: 'unclosed-quote', row: source.quoteProblem.row, rowsLost: source.quoteProblem.rowsLost, headersFound: [], missing: [] };
-                showToast(`Loaded ${State.players.length} players, but some are missing.\n${formatRankingsDiagnostic(q)}`, { isError: true, duration: 12000 });
+                showToast(`Loaded ${count} players, but some are missing.\n${formatRankingsDiagnostic(q)}`, { isError: true, duration: 12000 });
             } else {
-                showToast(`Loaded ${State.players.length} players`);
+                showToast(`Loaded ${count} players`);
             }
         }
         offerToOtherRookieDrafts(); // asks; nobody waits for the answer
