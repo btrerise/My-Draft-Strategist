@@ -1,7 +1,7 @@
 // Moved from js/mds.js in refactor chunk 2A:
 // SLEEPER & MANUAL DRAFT CREATION LOGIC, the session cache for
 // Sleeper's draft metadata, and the live-sync status pill and toggle.
-import { savePlayerPool } from './storage.js';
+import { keepOpenPool, savePlayerPool } from './storage.js';
 import { saveEntries } from './save.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { State, getActiveDraft, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState, switchDraftProfile } from './state.js';
@@ -72,6 +72,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         };
 
         State.drafts.push(newDraft);
+        keepOpenPool();
         State.activeDraftId = newId;
         // After activeDraftId is set, so the pool lands under the NEW draft's key.
         savePlayerPool();
@@ -329,6 +330,10 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 throw new Error("Sleeper didn't send this draft's picks.");
             }
 
+            // Its picks are matched to the list on screen, so that has to be its own (improvements F70).
+            if (existingDraft && State.activeDraftId !== draftId) switchDraftProfile(draftId);
+            else if (!existingDraft) keepOpenPool();
+
             // Sleeper answered, so this tick is healthy -- a tick that finds no new picks
             // still means we're hearing from them, which is exactly what the LIVE pill is
             // claiming. Stamped here rather than at the end of the try because the common
@@ -516,6 +521,9 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             if (State._needsPlayerSave) {
                 savePlayerPool({ auto: isSilent });
                 delete State._needsPlayerSave;
+            } else if (!existingDraft && State.players.length) {
+                // A copy of the rankings of its own, so going back to it later never finds another draft's list.
+                savePlayerPool({ lost: "this draft has no copy of your rankings, so it may show another draft's later." });
             }
             
             // Reached only when there's genuinely something new, or when the person asked for
@@ -605,10 +613,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         saveEntries([[KEYS.mds.username, username], [KEYS.mds.draftId, draftId]]);
         const nickname = document.getElementById('newDraftName');
         if (nickname) nickname.value = ''; // meant for the draft typed beside it
-        if (!await processSleeperDraftData(username, draftId, btn, false)) return false;
-        // A copy of the rankings of its own, so going back to it later never finds another draft's list.
-        if (!isSaved && State.activeDraftId === draftId && State.players.length) savePlayerPool();
-        return true;
+        return await processSleeperDraftData(username, draftId, btn, false) === true;
     }
 
     export const handleSmartSync = function() {

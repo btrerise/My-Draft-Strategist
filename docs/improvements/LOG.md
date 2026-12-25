@@ -213,6 +213,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U2c | LOG.md | U2c — One-time tips in both apps
 - S74 | LOG.md | S74 — Your rookie drafts in one list
 - F69 | LOG.md | F69 — New rankings in a draft with picks
+- F70 | LOG.md | F70 — Rankings for drafts added by their ID
 - F68 | LOG.md | F68 — The unsteady tap-feedback test
 - Q2f | LOG.md | Q2f — T-Score downloads its sheets only when the saved copy is old
 
@@ -4607,7 +4608,7 @@ unranked, as for a list sent from another device; "Loaded N players" doesn't cou
 name (its team), a list with no positions (the name alone). Elsewhere, a player kept off the end of the list (999) no longer shows as 999 with
 a big Reach on the Tracker, gets no Recap grade, isn't blended as if ranked 999th, and isn't said to have FFC's ADP. `isUnranked` says which.
 
-**Left over.** S74's other bug: a draft added by pasting its ID gets no list of its own.
+**Left over.** S74's other bug, now F70.
 
 ## F68 — The unsteady tap-feedback test
 
@@ -4623,6 +4624,22 @@ fixture's week 2). Noted in `docs/TESTING.md`, "How the tests work".
 
 **Checked** under load on 4 cores. As is: 1 of 120 failed before, 0 of 80 after. With the scores held back until around the press:
 10 of 160 before, all with CI's error, and 0 of 160 after. The whole spec passed 10 times over, desktop and phone.
+
+## F70 — Rankings for drafts added by their ID
+
+Found in S74. A draft added by its ID saved no list of its own unless a pick was missing from the rankings, so it used the shared list:
+whichever was loaded last, in any draft. Its picks go by place in the list, so they named other players. Pasting a saved draft's ID with
+another draft open also matched its picks to the list on screen.
+
+**What changed**
+- `syncSleeperDraft` gives a new draft its own copy (as S74's Open did), and opens a saved one's own list before matching its picks.
+- `keepOpenPool` (`js/mds/storage.js`): a draft that's open without a copy, from before this, gets one when another draft opens.
+
+**Not undone.** A draft without a copy whose shared list has already changed: nothing saved says which list it had.
+
+**Tests.** `tests/mds-pasted-draft.spec.mjs`; both failed before.
+
+**/code-review.** One finding, fixed: with the browser's storage full, the copy failed without a word. It now says so.
 
 ## Q2f — T-Score downloads its sheets only when the saved copy is old
 

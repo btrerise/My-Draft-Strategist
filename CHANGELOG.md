@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Drafts you add by their ID keep their own rankings.** Loading other rankings in another draft could change the list in one you had
+  added by its ID, and show the wrong players as taken there. Each now has its own copy.
 - **New rankings keep your picks.** Loading rankings in the middle of a draft marked the wrong players as taken, and could put the
   wrong ones on your team and in your queue. The same players now stay taken, on your team and in your queue. A picked player the new
   list doesn't have goes on the end of it.
