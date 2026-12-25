@@ -44,6 +44,9 @@ export const KEYS = {
         myTeam: 'mds_myTeam',
         players: 'mds_players',
         rawPicks: 'mds_raw_picks',
+        // Your rookie drafts as Sleeper last had them (improvements S74, js/mds/rookieDraftsCard.js): { username, at, rows }, drawn
+        // at once on the next visit. Gone when you have none.
+        rookieDrafts: 'mds_rookie_drafts',
         reloadSpot: 'mds_reload_spot', // sessionStorage, not localStorage: where the page was when it was reloaded, { tab, y, pos: the Tracker's position filter, playerId?, top? } (improvements F57)
         sendDone: 'mds_send_done', // sessionStorage, not localStorage: what "Have a code?" just saved, said once after the reload (improvements S69)
         stacks: 'mds_stacks',
@@ -266,7 +269,7 @@ export function isMlsOwnedKey(k) {
 // key travels unless it's added here.
 const DEVICE_KEYS = {
     mds: ['draftsPremigrationBackup', 'hideGuideBanner', 'hideInstallBanner', 'hideMlsBanner', 'mobileCollapsePref', 'reloadSpot',
-        'sendDone', 'tipsSeen', 'keyNamesVersion'],
+        'rookieDrafts', 'sendDone', 'tipsSeen', 'keyNamesVersion'],
     mls: ['autoSubTipShown', 'clinchWeekEnd', 'dontStartHint', 'hasOptimized', 'hasSeenRankingsToast', 'hideDraftBanner', 'hideGuideBanner',
         'hideSleeperSyncBanner', 'keyNamesVersion', 'kickoffs', 'leagueCardsCollapsed', 'lineupNeedsCollapsed', 'paidHintDismissed',
         'playerRecapOpen', 'reloadSpot', 'scoreboardFolds', 'seasonBackup', 'sendDone', 'setupFolds', 'starterAlerts', 'starterAlertsSent',

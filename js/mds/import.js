@@ -2,6 +2,7 @@
 // FILE PARSING & DATA IMPORT.
 import { findCsvQuoteProblem, formatRankingsDiagnostic } from '../shared/rankings/diagnostics.js';
 import { savePlayerPool } from './storage.js';
+import { offerToOtherRookieDrafts } from './rookieRankings.js';
 import { State, saveAndRenderDraftState } from './state.js';
 import { getByeWeek } from '../shared/data/byes.js';
 import { updateMetaDisplay } from './settings.js';
@@ -421,5 +422,6 @@ function parseExcel(file) {
                 showToast(`Loaded ${State.players.length} players`);
             }
         }
+        offerToOtherRookieDrafts(); // asks; nobody waits for the answer
         return true;
     }

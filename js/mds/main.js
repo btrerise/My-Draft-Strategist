@@ -33,6 +33,7 @@ import { shareSite } from '../shared/ui/share.js';
 import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { dismissBanner } from '../shared/ui/banners.js';
 import { deleteDraft } from './savedDrafts.js';
+import { openRookieDraft, toggleRookieDrafts, watchRookieDrafts } from './rookieDraftsCard.js';
 import { tips } from './tips.js';
 import { showToast } from '../shared/ui/toast.js';
 import { goToSetupStep, showSetupForms, startUpload } from './setupGuide.js';
@@ -51,6 +52,8 @@ window.exportMdsSettings = exportMdsSettings;
 
 // Send to another device and Have a code? (improvements S69): their own data-action listeners.
 initSendDevice(sendConfig);
+
+watchRookieDrafts();
 
 // --- DATA-ACTION EVENT DELEGATION ---
 // Refactor chunk 5A: each table maps a data-action name (in index.html and in the HTML
@@ -83,6 +86,8 @@ const clickActions = {
     confirmRankingsPreview() { confirmRankingsPreview(); },
     addAndSyncSleeperDraft() { addAndSyncSleeperDraft(this); },
     createManualDraft() { createManualDraft(); },
+    openRookieDraft() { openRookieDraft(this.dataset.draftId, this); },
+    toggleRookieDrafts() { toggleRookieDrafts(); },
     deleteDraft() { deleteDraft(this.dataset.draftId); },
     fetchMarketValue() { fetchMarketValue(this); },
     processManualADP() { processManualADP(this); },

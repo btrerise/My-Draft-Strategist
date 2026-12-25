@@ -342,7 +342,10 @@ for (const app of APPS) {
         await find();
         await expect(coach(page)).toHaveText('You found the octopus. Eight taps, eight arms, three trophies. League titles: 2024, 2025\u00a0×2');
         // The seasons answered in full aren't asked about again; 2024 was open, and this year always is.
-        expect(asked.filter(a => a.startsWith('leagues')).sort()).toEqual(['leagues 2024', `leagues ${NOW_SEASON}`]);
+        // The Dashboard's rookie drafts (S74) ask for this year's leagues too, so those can be there twice.
+        const thisYear = `leagues ${NOW_SEASON}`;
+        expect(asked).toContain(thisYear);
+        expect(asked.filter(a => a.startsWith('leagues') && a !== thisYear)).toEqual(['leagues 2024']);
         expect(asked).not.toContain('winners_bracket won25');
     });
 }

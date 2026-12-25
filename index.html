@@ -281,6 +281,14 @@
 <div id="setupTab" class="tab-content active">
     <h2 class="sr-only">Dashboard</h2>
     
+    <!-- YOUR ROOKIE DRAFTS (improvements S74): only while one is coming or running (js/mds/rookieDraftsCard.js). -->
+    <section id="rookieDrafts" class="settings-card rookie-drafts" aria-labelledby="rookieDraftsTitle" hidden>
+        <header class="card-header"><h3 id="rookieDraftsTitle">Your rookie drafts</h3></header>
+        <p id="rookieDraftsFrom" class="card-desc"></p>
+        <ul id="rookieDraftsList"></ul>
+        <button type="button" id="rookieDraftsMore" class="btn-link-inline rookie-drafts-more" data-action="toggleRookieDrafts" aria-expanded="false" aria-controls="rookieDraftsList" hidden></button>
+    </section>
+
     <!-- LARGE HERO LOGO -->
     <div class="setup-hero" data-action="tapLogo">
         <img src="images/mds-logo.webp" alt="My Draft Strategist" class="hero-logo" fetchpriority="high" width="1000" height="250" data-action="hideImage">
@@ -1025,6 +1033,7 @@
                 <p class="step-desc">You can maintain multiple draft profiles at once and swap between them using the header dropdown.</p>
                 <ul class="guide-list">
                     <li><strong class="text-main">Live Sync:</strong> Users drafting on Sleeper can enter their Username and Draft ID (or paste the full draft URL) to sync live draft picks. The app also pulls in the league's team count, rounds, roster slots, and Third Round Reversal setting. You can hit the Sync button manually or toggle "Live Auto-Sync" to have the board update automatically every 3 seconds.</li>
+                    <li><strong class="text-main">Your Rookie Drafts:</strong> While any of your Sleeper dynasty leagues has a rookie draft coming or running, the Dashboard lists them all: whose turn it is, the time left, and your picks. Tap Open to sync one, no Draft ID needed. Load rankings with one of them open and you can use them for the others too: Superflex lists for your Superflex drafts, 1QB lists for the rest. It uses the Sleeper username you entered here, or the one in Lineup Strategist.</li>
                     <li><strong class="text-main">Manual Drafts:</strong> Users of other platforms can click "Create Manual Draft" and manually input pick selections on the Tracker tab.</li>
                     <li><strong class="text-main">Saved Drafts:</strong> Once you've added a draft, the list under Add / Sync Draft shows each one with a delete button. Deleting old drafts makes room in your browser's storage, which both apps share.</li>
                 </ul>

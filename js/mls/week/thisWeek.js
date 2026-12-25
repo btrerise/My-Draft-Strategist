@@ -33,7 +33,7 @@ import { closeCallLine } from '../../shared/ui/easterEggs.js';
 import { leagueSeason } from '../../shared/titles.js';
 import { octopusSVG } from '../../shared/ui/easterEggArt.js';
 import { refreshManualRecord, resultFor, seasonKey } from '../leagues/manualRecord.js';
-import { eachLimited } from '../leagues/eachLimited.js';
+import { eachLimited } from '../../shared/eachLimited.js';
 import { leagueMatchups } from '../leagues/finishedWeeks.js';
 import { canAddLeft, chooseLeftLeagues } from '../leagues/leftLeagues.js';
 import { lastWeekOf, loadPastSeason, lookUpPastSeasons, pastSeason, pastSeasonStale, pastYears, seasonOver, titleWeekOf } from '../leagues/pastSeasonData.js';

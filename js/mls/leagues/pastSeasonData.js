@@ -7,7 +7,7 @@ import { getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSl
 import { cacheData, getCachedData } from '../../shared/storage/idb.js';
 import { State } from '../state.js';
 import { saveLeagues } from '../save.js';
-import { eachLimited } from './eachLimited.js';
+import { eachLimited } from '../../shared/eachLimited.js';
 import { isManualLeague, seasonResults } from './manualRecord.js';
 import { findPastSeasons, leagueIdIn, pastLeagueFrom, previousLeagueId, seasonsKnown, seasonsOf, stillLeft } from './pastSeasons.js';
 

@@ -8,6 +8,7 @@
 import { State, getActiveDraft } from './state.js';
 import { showTab } from './main.js';
 import { renderSavedDrafts } from './savedDrafts.js';
+import { showRookieDrafts } from './rookieDraftsCard.js';
 import { renderSetupStep, scrollToCard } from '../shared/ui/setupChecklist.js';
 
     // --- SETUP GUIDANCE ---
@@ -102,6 +103,7 @@ import { renderSetupStep, scrollToCard } from '../shared/ui/setupChecklist.js';
         const s = getSetupState();
         updateStartCard(s);
         renderSavedDrafts();
+        showRookieDrafts();
         const order = ['rankings', 'draft', 'adp'];
         const nextStep = order.find(step => !s[step]) || null;
 

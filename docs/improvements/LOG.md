@@ -211,6 +211,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - T4 | LOG.md | T4 — T-Score tables: sort, filter, and How it's projected as a sheet
 - F66 | LOG.md | F66 — The unsteady league switch scroll test
 - U2c | LOG.md | U2c — One-time tips in both apps
+- S74 | LOG.md | S74 — Your rookie drafts in one list
 
 ## F23 — The flash when tapping things on phones
 
@@ -4547,3 +4548,43 @@ Tracker's open in a desktop row.
 Tracker, onto Pick); the Board's tip showed for a draft started here once a username was saved (`isSleeperDraft`, now in `cardFacts.js`).
 
 **Left over.** Not tried with a screen reader or on a real iPhone.
+
+## S74 — Your rookie drafts in one list
+
+From D1. Every rookie draft had to be added by pasting its ID, and up to eight ran at once.
+
+**What changed**
+- `js/mds/rookieDrafts.js` (pure): which drafts are rookie drafts, whose turn it is, the time left, your picks, the list's order.
+  `js/mds/rookieDraftsCard.js` asks Sleeper and draws the card at the top of the Dashboard. S42 should build its card per draft on these rows.
+- Requests: your drafts, then three or four per rookie draft; again every 2 minutes while the Dashboard is on screen (30 with none listed).
+  You, the season, leagues, teams and rosters are asked for once an hour. The last answer is saved (`mds_rookie_drafts`, stays on its device).
+- `openSleeperDraft` (`sleeperSync.js`): Open switches to a saved draft's own rankings before syncing, and gives a new one its own copy.
+- `eachLimited.js` moved from `js/mls/leagues/` to `js/shared/`.
+
+**Rules worth knowing.** Rookie draft: a dynasty league, 8 rounds or fewer, linear (or snake with Sleeper's rookies-only setting). Sleeper's
+overnight pause (`autopause_*`) is in minutes after midnight UTC, inferred from its default, 300 to 1020: 1 AM to 1 PM in New York. A
+commissioner's pause isn't in the data once it ends, so a clock past its end shows no time.
+
+**Benton's decision (2026-12-24).** As sketched: Draft Strategist's username, else Lineup Strategist's; before the order is set, only the rounds
+you hold. S71's projected slot can go there once it's merged.
+
+**User pass, his picks.** Built: one list for all rookie drafts, but only between drafts with the same quarterbacks (his point: Superflex
+and 1QB rank rookies differently); four drafts on phones, then Show all. Not picked: Live Sync turned on by Open.
+- `js/mds/rookieRankings.js`: loading rankings offers them to your other opened rookie drafts of the kind; a first Open takes the list
+  loaded for one of its kind (`rankedFor` on the draft), or says the list on screen may not fit. Superflex or two QB spots count as Superflex.
+- `js/mds/moveRankings.js`, from S69's `sendDevice.js`: gives a draft another list and keeps its picks and queue on the same players.
+
+**Not checked.** A rookie draft that's really running: none exist until about April 27, 2027. Look at the time left overnight then.
+
+**Separate bugs, on main too, not fixed.**
+- Loading rankings into a draft that has picks marks the wrong players taken: picks are saved by place in the list, and the open draft's
+  aren't moved. A sync adds the right ones back but keeps the wrong ones. Tried here: Allen was marked taken in Chase's place. `movePicks`
+  would fix it.
+- A draft added by pasting its ID gets no list of its own until you load one (seen in the code), so it can come back with another draft's.
+
+**/code-review.** Six findings, all fixed: a draft under way with no order broke the card; a copy of another kind's list, or an empty one, could
+be passed on as "your 1QB rankings" (hence `rankedFor`); drafts added by ID could lose their queue (now left out); a failed rosters answer was
+kept for an hour; a row that stopped loading looked current (it now says since when).
+
+**Screenshots.** Re-taken for the Guide's new bullet in step 2 and legend line: `desktop/mds-empty-guide-part1.png`,
+`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.

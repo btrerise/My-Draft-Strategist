@@ -15,6 +15,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Your rookie drafts, in one list.** While your Sleeper dynasty leagues have rookie drafts coming or running, the Dashboard
+  lists them all, the ones waiting on you first: the time left, how many picks until yours, and your picks, traded ones
+  included. Open syncs one without its draft ID.
+- **One list of rankings for all your rookie drafts of a kind.** Load rankings with a rookie draft open and you can use them for
+  your others with the same quarterbacks, Superflex or 1QB, picks and queues kept. A rookie draft you open for the first time
+  takes the list of one of its kind.
 - **One-time tips for new users.** The Tracker says what Pick and Taken do, and the Board, in a Sleeper draft, points at Auto-Sync.
   Each shows until you tap Got it or do what it says, one at a time, never during Live Sync. If you already have rankings or a
   draft, they stay off. Settings can show them again.

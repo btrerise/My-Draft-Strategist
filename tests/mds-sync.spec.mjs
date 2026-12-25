@@ -388,7 +388,7 @@ test.describe('Draft Strategist network features', () => {
         expect(saved.draft.draftedPlayers).toHaveLength(2);
         expect(saved.draft.myTeam).toHaveLength(1);
         expect(saved.draft.draftSlotNames).toEqual({ 1: 'mds_test Team', 2: 'Rival Team' });
-        expect(metaHits).toHaveLength(4); // user, draft, league, league users
+        expect(metaHits).toHaveLength(5); // user, draft, league, league users; and the rookie drafts' own look at the user (S74)
 
         // Live sync: the toggle forces one full sync, then the 3s poll is silent.
         await page.evaluate(() => {
@@ -397,7 +397,7 @@ test.describe('Draft Strategist network features', () => {
             el.dispatchEvent(new Event('change'));
         });
         await expect(page.locator('#headerSyncBtn')).toHaveClass(/is-live/);
-        await expect.poll(() => metaHits.length).toBe(8);
+        await expect.poll(() => metaHits.length).toBe(9);
 
         // A pick for a player who isn't in the rankings arrives; the poll adds him unranked.
         picks.push(pick(3, '17', '900002', 'Justin', 'Tucker', 'K', 'BAL'));
@@ -405,7 +405,7 @@ test.describe('Draft Strategist network features', () => {
         saved = await savedDraft(page);
         expect(saved.draft.myTeam).toHaveLength(1);
         expect(byName(saved.pool)['Justin Tucker']).toMatchObject({ rank: 999, sleeperId: '17' });
-        expect(metaHits, 'silent ticks reuse the cached user/draft/league').toHaveLength(8);
+        expect(metaHits, 'silent ticks reuse the cached user/draft/league').toHaveLength(9);
 
         await page.evaluate(() => {
             const el = document.getElementById('autoSyncToggle');

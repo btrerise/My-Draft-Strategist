@@ -47,3 +47,7 @@ export function tierChipMarkup(pos, tierText, activeCls, { pressed = false, labe
     if (sample) return `<span class="badge pos-badge ${pos} pos-filter ${activeCls}">${inner}</span>`;
     return `<button type="button" class="badge pos-badge ${pos} pos-filter ${activeCls}" data-action="setPosFilter" data-pos="${pos}" aria-pressed="${pressed}" aria-label="${label}">${inner}</button>`;
 }
+
+// Whose turn it is in one of your rookie drafts (improvements S74). kind: 'now' you're on the clock, 'soon' within a few
+// picks, '' anything else.
+export const turnBadgeMarkup = (text, kind = '') => `<span class="turn-badge${kind ? ` is-${kind}` : ''}">${text}</span>`;

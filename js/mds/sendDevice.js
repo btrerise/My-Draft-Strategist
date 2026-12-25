@@ -1,7 +1,7 @@
 // Draft Strategist's side of "Send to another device" (improvements S69; the sheets are js/shared/send/device.js): what
 // goes in a parcel, and how it's saved here without touching anything that wasn't sent.
 import { KEYS, isDeviceKey, isMdsOwnedKey, isMdsOwnedOrLegacyKey, mdsDraftPoolKey } from '../shared/storage/keys.js';
-import { normalizeName } from '../shared/names.js';
+import { movePicks } from './moveRankings.js';
 import { ownBackupData, replaceOwnedKeys } from '../shared/storage/restoreBackup.js';
 
 const K = KEYS.mds;
@@ -45,29 +45,8 @@ const openDraft = (here) => {
     const drafts = listIn(here, K.drafts);
     return drafts.find(d => d.draftId === here[K.activeDraftId]) || drafts[0] || null;
 };
-const sleeperIdOf = (p) => (p.sleeperId && !String(p.sleeperId).startsWith('custom_') ? String(p.sleeperId) : '');
-const nameOf = (p) => `${normalizeName(p.name)}|${p.posGroup}`;
-const UNRANKED = 999; // as Live Sync marks a pick the rankings don't have (sleeperSync.js)
-
-// Finds a player in a list: by Sleeper ID, else by name when either side has no ID (a list uploaded offline has none).
-function finder(players) {
-    const byId = new Map();
-    const byName = new Map();
-    const add = (p) => {
-        if (sleeperIdOf(p)) byId.set(sleeperIdOf(p), p);
-        if (!byName.has(nameOf(p))) byName.set(nameOf(p), p);
-    };
-    players.forEach(add);
-    const find = (p) => {
-        const named = byName.get(nameOf(p));
-        return byId.get(sleeperIdOf(p)) || (named && !(sleeperIdOf(p) && sleeperIdOf(named)) ? named : null);
-    };
-    return { add, find };
-}
-
-// "Rankings only" goes to the draft that's open, as an upload does; the other drafts keep their own lists. A draft knows
-// its players by their place in the list, so its picks and queue move to the same players' new places. A picked or queued
-// player the new list doesn't have goes on the end of it, unranked.
+// "Rankings only" goes to the draft that's open, as an upload does; the other drafts keep their own lists. Its picks
+// and queue move to the same players in the new one (moveRankings.js).
 export function rankingsPlan(parcel, here) {
     const data = pick(sentData(parcel), RANKINGS);
     const draft = openDraft(here);
@@ -75,23 +54,9 @@ export function rankingsPlan(parcel, here) {
     if (!draft) return { data, keys };
 
     const poolKey = mdsDraftPoolKey(draft.draftId);
-    const before = new Map((listIn(here, poolKey).length ? listIn(here, poolKey) : listIn(here, K.players)).map(p => [p.id, p]));
-    const players = listIn(data, K.players);
-    const list = finder(players);
-    let last = players.reduce((n, p) => Math.max(n, p.id), 0);
-    const move = (id) => {
-        const p = before.get(id);
-        if (!p) return id;
-        const there = list.find(p);
-        if (there) return there.id;
-        last += 1;
-        const added = { ...p, id: last, rank: UNRANKED, tier: '-' };
-        players.push(added);
-        list.add(added);
-        return last;
-    };
-    const moved = { ...draft };
-    ['draftedPlayers', 'myTeam', 'queue'].forEach(f => { if (Array.isArray(draft[f])) moved[f] = draft[f].map(move); });
+    const before = listIn(here, poolKey).length ? listIn(here, poolKey) : listIn(here, K.players);
+    const { draft: moved, players } = movePicks(draft, before, listIn(data, K.players));
+    delete moved.rankedFor; // whatever this list was made for (rookieRankings.js)
     data[K.players] = data[poolKey] = JSON.stringify(players);
     data[K.drafts] = JSON.stringify(listIn(here, K.drafts).map(d => (d === draft || d.draftId === draft.draftId ? moved : d)));
     return { data, keys: [...keys, poolKey, K.drafts] };
