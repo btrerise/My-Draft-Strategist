@@ -4,6 +4,21 @@ import { escapeHtml } from '../shared/html.js';
 import { State, getActiveDraft } from './state.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { headshotHTML } from './headshots.js';
+import { isLinearDraft, pickNumberAt } from '../shared/draftOrder.js';
+import { isDraftOver, pickText } from './cardFacts.js';
+import { pickOwnerHTML } from './pickOwner.js';
+
+    // On a phone the grid is wider than the screen: it opens with your column in the middle (improvements F65), each time
+    // you open the Board (ui.js) and when you switch drafts on it. A new pick leaves it where you scrolled.
+    let placedDraftId = null;
+    export function showMyColumn() {
+        const container = document.getElementById('draftMatrixContainer');
+        const header = container?.querySelector('.draft-col-header.mine');
+        if (!container?.clientWidth) return; // another tab is showing
+        placedDraftId = getActiveDraft()?.draftId;
+        const box = container.getBoundingClientRect(), col = header?.getBoundingClientRect();
+        container.scrollTo({ left: col ? container.scrollLeft + col.left - box.left - (box.width - col.width) / 2 : 0, behavior: 'instant' });
+    }
 
     // --- RENDER DRAFT MATRIX ---
     export function renderDraftMatrix() {
@@ -26,7 +41,7 @@ import { headshotHTML } from './headshots.js';
 
         let totalTeams = draft.settings?.teams || 12;
         let totalRounds = draft.settings?.rounds || 15;
-        let is3RR = draft.settings?.is3RR || false;
+        const order = { teams: totalTeams, linear: isLinearDraft(draft), is3RR: draft.settings?.is3RR || false };
 
         // Three indexes built once for the whole grid. Both loops below visit every cell
         // (teams x rounds, e.g. 180), and each cell previously ran rawDraftPicks.find() by
@@ -49,43 +64,39 @@ import { headshotHTML } from './headshots.js';
 
         let gridHTML = `<div class="draft-grid" style="--num-teams: ${totalTeams}; grid-template-columns: repeat(${totalTeams}, minmax(64px, 1fr));">`;
 
-            for (let t = 1; t <= totalTeams; t++) {
-            let isMyCol = false;
+        // Your column: your slot when Sleeper said which. Else any column with a player of yours, which a traded pick would get wrong.
+        const isMyCol = (t) => {
+            if (draft.mySlot) return t === draft.mySlot;
             for (let r = 1; r <= totalRounds; r++) {
-                // --- 3RR MATH FIX START ---
-                let isOddLogic = (r % 2 !== 0);
-                if (is3RR && r >= 3) { isOddLogic = !isOddLogic; }
-                let pNum = isOddLogic ? ((r - 1) * totalTeams) + t : (r * totalTeams) - (t - 1);
-                // --- 3RR MATH FIX END ---
-
+                let pNum = pickNumberAt(r, t, order);
                 if (hasRawPicks) {
                     let matched = pickByNumber.get(pNum);
                     if (matched) {
                         let pl = playerBySleeperId.get(matched.player_id);
-                        if (pl && myTeamSet.has(pl.id)) { isMyCol = true; break; }
+                        if (pl && myTeamSet.has(pl.id)) return true;
                     }
                 } else {
                     let manualPId = draft.draftedPlayers[pNum - 1];
-                    if (manualPId && myTeamSet.has(manualPId)) { isMyCol = true; break; }
+                    if (manualPId && myTeamSet.has(manualPId)) return true;
                 }
             }
-            
+            return false;
+        };
+        const myCols = Array.from({ length: totalTeams }, (_, i) => i + 1).filter(isMyCol);
+        // Whose picks to come are highlighted. A manual draft with your players in two columns doesn't say which is yours.
+        const mySlot = myCols.length === 1 && !isDraftOver(draft) ? myCols[0] : null;
+
+        for (let t = 1; t <= totalTeams; t++) {
             // Apply custom team name if we fetched it, otherwise fallback gracefully to T1, T2
-            let headerText = (draft.draftSlotNames && draft.draftSlotNames[t]) ? draft.draftSlotNames[t] : `T${t}`;
+            let headerText = escapeHtml((draft.draftSlotNames && draft.draftSlotNames[t]) || `T${t}`);
             
-            gridHTML += `<div class="draft-col-header ${isMyCol ? 'mine' : ''}" title="${headerText}">${headerText}</div>`;
+            gridHTML += `<div class="draft-col-header ${myCols.includes(t) ? 'mine' : ''}" title="${headerText}">${headerText}</div>`;
         }
 
 
         for (let r = 1; r <= totalRounds; r++) {
-            // --- 3RR MATH FIX START ---
-            let isOddLogic = (r % 2 !== 0);
-            if (is3RR && r >= 3) { isOddLogic = !isOddLogic; }
-
             for (let t = 1; t <= totalTeams; t++) {
-                let pickNum = isOddLogic ? ((r - 1) * totalTeams) + t : (r * totalTeams) - (t - 1);
-                let displayTeamNum = isOddLogic ? t : (totalTeams - t + 1);
-            // --- 3RR MATH FIX END ---
+                let pickNum = pickNumberAt(r, t, order);
 
                 let pObj = null;
                 let pName = "";
@@ -107,7 +118,7 @@ import { headshotHTML } from './headshots.js';
                 }
 
                 let cellClass = "draft-cell";
-                let cellContent = `<span style="opacity:0.35; font-size:0.58rem;">${r}.${displayTeamNum < 10 ? '0'+displayTeamNum : displayTeamNum}</span>`;
+                let cellContent = `<span style="opacity:0.35; font-size:0.58rem;">${pickText(pickNum, totalTeams)}</span>`;
 
                 if (pName) {
                     let nameParts = pName.split(' ');
@@ -136,12 +147,22 @@ import { headshotHTML } from './headshots.js';
                     `;
                 }
 
+                // A traded pick: who made it, or who will.
+                const ownerSlot = draft.tradedPicks?.[pickNum];
+                if (!pName && mySlot && (ownerSlot || t) === mySlot) cellClass += " my-next";
+                if (ownerSlot) {
+                    const isYou = ownerSlot === draft.mySlot;
+                    cellContent += pickOwnerHTML(isYou ? 'You' : draft.draftSlotNames?.[ownerSlot] || `T${ownerSlot}`, { isYou });
+                }
+
                 gridHTML += `<div class="${cellClass}">${cellContent}</div>`;
             }
         }
 
         gridHTML += `</div>`;
         container.innerHTML = gridHTML;
+
+        if (draft.draftId !== placedDraftId) { showMyColumn(); return; }
 
         const newGrid = container.querySelector('.draft-grid');
         if (newGrid && currentScroll > 0) {
