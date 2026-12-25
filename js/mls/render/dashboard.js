@@ -312,9 +312,11 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
     // week (a past week's Scoreboard tile, improvements S41): that week's lineup, read-only; otherwise this week's.
     // season: an earlier season's week (S63).
     export function openLeagueLineup(leagueId, week = null, season = null) {
-        if (!(State.leagues || []).some(l => l.leagueId === leagueId)) return;
-        if (leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
-        setLineupWeek(week, season);
+        const saved = (State.leagues || []).some(l => l.leagueId === leagueId);
+        // A league you've left (S78) has only its past lineups: the header stays on the league you were on.
+        if (!saved && !(season && (State.pastLeagues || []).some(l => l.leagueId === leagueId))) return;
+        if (saved && leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
+        setLineupWeek(week, season, saved ? null : leagueId);
         showTab('lineup');
         updateDrawerActiveState('lineup');
     }

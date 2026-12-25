@@ -90,7 +90,7 @@ export async function getSleeperUser(username, { notFoundMessage = "User not fou
     const res = await sleeperFetch(sleeperUserUrl(username));
     if (!res.ok && res.status !== 404) throw new Error(notFoundMessage);
     const user = res.ok ? await res.json() : null;
-    if (!user || !user.user_id) throw new Error(`No Sleeper user named "${username}".`);
+    if (!user || !user.user_id) throw Object.assign(new Error(`No Sleeper user named "${username}".`), { noSuchUser: true });
     return user;
 }
 
@@ -225,6 +225,15 @@ export async function getSleeperDraftPicks(draftId) {
     const res = await mdsFetch(`${sleeperDraftUrl(draftId)}/picks`);
     if (!res.ok) throw new Error("Could not fetch Draft ID picks.");
     return res.json();
+}
+
+/**
+ * The draft's picks that have changed hands ({ season, round, roster_id (whose pick it was), owner_id (whose it is) }),
+ * trades made during the draft too. null on a non-ok response: the Board works without it (improvements F65).
+ */
+export async function getSleeperDraftTradedPicks(draftId) {
+    const res = await mdsFetch(`${sleeperDraftUrl(draftId)}/traded_picks`);
+    return res.ok ? res.json() : null;
 }
 
 // --- SEASON ADP ---
