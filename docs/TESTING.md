@@ -151,6 +151,9 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 - **Waiting for a layout** (improvements F66): don't count `requestAnimationFrame` calls. On a busy computer Chrome can run
   five before it lays the page out, so a `ResizeObserver` in the app hasn't run yet. Wait for one of your own on the same
   element (`fillIn` in `league-switch.spec.mjs`), or poll.
+- **Holding on to an element after a sync** (improvements F68): `seedMls()` can return before the week's scores are in, and
+  they redraw the League Command Center once. Locators find the new element by themselves; a DevTools node id or an
+  element handle doesn't. Wait for `mls:playoff-brackets` first, as `tap-feedback.spec.mjs` does.
 - **Page changes** (improvements S18): `/`, `/lineup/` and `/t-score/` fade into each other (cross-document view
   transitions). Three things to keep: (1) the opt-in, `@view-transition { navigation: auto; }`, is an **inline
   `<style>` in each page's head**, not in `css/base.css`: in Chromium a stylesheet's opt-in was lost on pages that load
