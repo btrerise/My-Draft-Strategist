@@ -7,7 +7,7 @@ import { pricePaid } from './auction.js';
 import { THIN_TAG_HTML, slotLabelMarkup } from './badges.js';
 import { lineupSlots, slotCounts } from './lineupSlots.js';
 import { ordinal } from './rookieTeam.js';
-import { rookieRosterHTML, retryHTML } from './rookieTeamView.js';
+import { retryHTML, rookiePicksHTML, rookieRosterHTML } from './rookieTeamView.js';
 
 const paneEl = () => document.getElementById('teamPane');
 
@@ -16,9 +16,9 @@ const chip = (group) => `<span class="badge${['FLX', 'SFLX'].includes(group) ? '
 function slotRow(draft, { label, color, textClass, player: p }, alone) {
     const name = slotLabelMarkup(alone ? label.replace(/\d+$/, '') : label, p ? color : 'var(--text-muted)', p ? textClass : '');
     if (!p) return `<li class="is-open">${name}<span class="team-pane-name">Empty</span></li>`;
-    const price = pricePaid(draft, p);
-    const facts = [price === null ? '' : `<b>$${price}</b>`, escapeHtml(p.team), p.bye && p.bye !== '-' ? `bye ${escapeHtml(p.bye)}` : ''].filter(Boolean);
-    return `<li>${name}<span class="team-pane-name">${playerNameHTML({ id: p.id, name: p.name })}</span><span class="team-pane-facts">${facts.join(' · ')}</span></li>`;
+    const price = pricePaid(draft, p); // it takes the bye's room
+    const facts = [price === null ? '' : `<b>$${price}</b>`, escapeHtml(p.team), price === null && p.bye && p.bye !== '-' ? `bye ${escapeHtml(p.bye)}` : ''].filter(Boolean);
+    return `<li>${name}<span class="team-pane-name">${playerNameHTML({ id: p.id, name: p.name })}</span><span class="team-pane-facts">${facts.join(' · ')}</span><button type="button" class="mds-btn-sm btn-draft" data-action="undoDraft" data-id="${p.id}" aria-label="Undo ${escapeHtml(p.name)}">Undo</button></li>`;
 }
 
 function lineupHTML(draft, playerById) {
@@ -35,12 +35,13 @@ function rookieHTML(draft, team) {
     const roster = rookieRosterHTML(draft, team);
     if (team.state === 'loading') return `<p class="card-desc">Loading your team from Sleeper…</p>${roster}`;
     if (team.state === 'failed') return `<p class="card-desc">Couldn't load your team from Sleeper.</p>${retryHTML}${roster}`;
-    if (!team.source.ranked || team.positions.QB.rank == null) return roster;
+    const picks = rookiePicksHTML(draft, team);
+    if (!team.source.ranked || team.positions.QB.rank == null) return picks + roster;
     const ranks = POWER_POSITIONS.map(pos => {
         const { rank, thin } = team.positions[pos];
         return `<li><button type="button" class="${thin ? 'is-open' : ''}" data-action="showRookiePosition" data-pos="${pos}">${chip(pos)}<b>${ordinal(rank)}</b>${thin ? THIN_TAG_HTML : ''}</button></li>`;
     }).join('');
-    return `<ul class="team-pane-counts is-ranks" aria-label="Your ranks in this league">${ranks}</ul>${roster}`;
+    return `<ul class="team-pane-counts is-ranks" aria-label="Your ranks in this league">${ranks}</ul>${picks}${roster}`;
 }
 
 /** team: rookieTeam()'s answer. Without a draft or rankings the Tracker stays one column. */
@@ -54,11 +55,14 @@ export function drawTeamPane(draft, team, playerById) {
     document.getElementById('teamPaneCount').textContent = team ? `${n} picked` : `${n} of ${draft.limits?.TOTAL || 0} spots`;
     const html = team ? rookieHTML(draft, team) : lineupHTML(draft, playerById);
     if (body.dataset.drawn === html) return; // keeps focus and any selected text
-    // A pick landing redraws it: focus goes back to the same name or button.
+    // A pick landing redraws it: focus goes back to the same name or button, or after an Undo to the next one.
     const { id, pos, action } = body.contains(document.activeElement) ? document.activeElement.dataset : {};
+    const like = () => (action ? [...body.querySelectorAll(`[data-action="${action}"]`)] : []);
+    const at = like().indexOf(document.activeElement);
     body.dataset.drawn = html;
     body.innerHTML = html;
-    if (action) [...body.querySelectorAll(`[data-action="${action}"]`)].find(el => el.dataset.id === id && el.dataset.pos === pos)?.focus({ preventScroll: true });
+    const now = like();
+    (now.find(el => el.dataset.id === id && el.dataset.pos === pos) || now[Math.min(at, now.length - 1)])?.focus({ preventScroll: true });
 }
 
 let headerWatched = false;

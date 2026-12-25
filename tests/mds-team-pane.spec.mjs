@@ -40,10 +40,15 @@ test.describe('Your team beside the Tracker (M13)', () => {
         await expect.poll(async () => Math.round((await box('#teamPane')).width)).toBe(412);
         await wide(page);
 
-        await showTab(page, 'team');
-        await page.locator('#myTeamList .roster-slot', { hasText: name }).getByRole('button', { name: 'Undo' }).click();
-        await showTab(page, 'tracker');
+        // Undo right here: focus moves to the next Undo (the fixture draft has two picks), not to the top of the page.
+        await pane(page).getByRole('button', { name: `Undo ${name}` }).click();
+        await expect(pane(page).getByRole('button', { name: `Undo ${name}` })).toHaveCount(0);
+        expect(await page.evaluate(() => document.activeElement.matches('#teamPane [data-action="undoDraft"]'))).toBe(true);
         await expect.poll(() => counts(page)).toEqual(before);
+        // Reset Picks is a button at the end of the row, not a bar across it.
+        const reset = await box('#trackerTab [data-action="resetPicksOnly"]');
+        expect(reset.width).toBeLessThan(180);
+        expect((await box('.tracker-header-actions')).right - reset.right).toBeLessThan(2);
         await expectClean(page, state);
     });
 
@@ -109,7 +114,7 @@ test.describe('Your team beside the Tracker (M13)', () => {
 
     test('an auction shows what each player cost', async ({ page }) => {
         const state = await sync(page, { type: 'auction', picks: [pick('71')], rosters: [] });
-        await expect(pane(page).locator('.team-pane-facts')).toHaveText(/^\$71 · ATL/);
+        await expect(pane(page).locator('.team-pane-facts')).toHaveText('$71 · ATL');
         expect(await counts(page)).toEqual(['QB 0/1 open', 'RB 1/1', 'WR 0/1 open', 'TE 0/1 open', 'SFLX 0/1 open']);
         expect((await rows(page))[0]).toBe('QB | Empty');
         await expectClean(page, state);
@@ -121,7 +126,9 @@ test.describe('Your team beside the Tracker (M13)', () => {
             { roster_id: 7, owner_id: ME, players: vets }, { roster_id: 4, owner_id: RIVAL, players: ['6770', '9226', '6794', '8138'] }] });
         await expect(pane(page).locator('.team-pane-counts button')).toHaveCount(4);
         await expect(pane(page).locator('#teamPaneCount')).toHaveText('1 picked');
-        await expect(pane(page).locator('li.is-picked')).toContainText('Bijan Robinson');
+        await expect(pane(page).locator('.team-pane-picks li')).toHaveText(/^RB\s*Bijan Robinson\s*Picked 1\.01/);
+        await expect(pane(page).locator('li.is-picked')).toHaveCount(2); // and with the other RBs
+        expect(await pane(page).evaluate(e => e.querySelector('.team-pane-picks').compareDocumentPosition(e.querySelector('.rookie-group[data-pos="QB"]')) & 4)).toBe(4);
         await expect(pane(page)).toContainText('Josh Allen');
         await page.setViewportSize({ width: 1280, height: 420 }); // so the pane itself scrolls
         await pane(page).locator('.team-pane-counts button', { hasText: 'TE' }).click();

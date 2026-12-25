@@ -4793,9 +4793,12 @@ scrolls and redrawn with every pick. Below 1200px, and with no rankings or no dr
 for two panes. `motionTokens.test.mjs` now allows 1200 and 1600.
 
 **Benton's decisions (2026-12-25).** 1A, lineup slots with counts on top. Not picked: 1B, grouped by position. Told, with no objection: the Board
-stays as it is, and the Dashboard waits for S42.
+stays as it is, and the Dashboard waits for S42. From the user pass he picked all three fixes: an Undo on each player in the pane (in an
+auction the price takes the bye's place), Reset Picks its own size from 600px up instead of a bar across the Tracker, and your picks above
+the roster in a rookie draft.
 
 **Tests.** `tests/mds-team-pane.spec.mjs`, `tests/unit/lineupSlots.test.mjs`. `mds-rookie-team.spec.mjs` now looks in the Team tab only, since
 the roster is on the page twice.
 
-**Screenshots to re-take before the pull request:** `desktop/mds-draft-tracker.png` (the pane) and the Guide's first part at both widths (a new line).
+**Screenshots to re-take before the pull request:** `desktop/mds-draft-tracker.png` (the pane, Reset Picks),
+`desktop/mds-empty-tracker.png` (Reset Picks) and the Guide's first part at both widths (a new line).
