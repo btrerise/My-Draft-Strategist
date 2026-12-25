@@ -1,7 +1,7 @@
 // The rules behind Draft Strategist's "Your rookie drafts" (improvements S74): js/mds/rookieDrafts.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clockLeft, holdsText, isOpenRookieDraft, rookieDraftRow, sortRookieDrafts, timeText } from '../../js/mds/rookieDrafts.js';
+import { clockLeft, holdsText, isOpenRookieDraft, isRookieDraft, rookieDraftRow, sortRookieDrafts, timeText } from '../../js/mds/rookieDrafts.js';
 
 const HOUR = 3600000;
 const dynasty = { settings: { type: 2 } };
@@ -11,6 +11,7 @@ test('which drafts are rookie drafts', () => {
     assert.equal(isOpenRookieDraft(listed(), dynasty), true, "Sleeper's rookies-only setting isn't needed");
     assert.equal(isOpenRookieDraft(listed({ status: 'drafting' }), dynasty), true);
     assert.equal(isOpenRookieDraft(listed({ status: 'complete' }), dynasty), false);
+    assert.equal(isRookieDraft(listed({ status: 'complete' }), dynasty), true, 'over, but still one');
     assert.equal(isOpenRookieDraft(listed(), { settings: { type: 0 } }), false, 'redraft');
     assert.equal(isOpenRookieDraft(listed(), undefined), false, 'a mock draft');
     assert.equal(isOpenRookieDraft(listed({}, { rounds: 25 }), dynasty), false, 'a startup');

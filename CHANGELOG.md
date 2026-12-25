@@ -15,6 +15,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Who'll still be there at your next pick.** In a synced rookie draft or redraft the Tracker shows your next picks above the list,
+  traded ones included, and on each player the chance he lasts until then ("25% at 2.07"), from his place on your list and the
+  picks in between. In a redraft, ADP counts too once you fetch Market Value. On the clock, it's for the pick after this one.
+  It never reorders your list. Dynasty startups and auctions don't have it.
 - **Drafts you add by their ID keep their own rankings.** Loading other rankings in another draft could change the list in one you had
   added by its ID, and show the wrong players as taken there. Each now has its own copy.
 - **The Board shows auction drafts as auctions.** A synced Sleeper auction was drawn as a snake draft, with players under the wrong

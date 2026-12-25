@@ -14,6 +14,7 @@ import { isLinearDraft, tradedPickSlots } from '../shared/draftOrder.js';
 import { auctionBudgets } from './auction.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
+import { DYNASTY, isRookieDraft } from './rookieDrafts.js';
 import { placeTips, tips } from './tips.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
@@ -472,6 +473,13 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 || (Object.keys(draftSlotNames).length > 0 && JSON.stringify(draftSlotNames) !== JSON.stringify(existingDraft.draftSlotNames)));
             const tradesChanged = JSON.stringify(tradedPicks) !== JSON.stringify(existingDraft?.tradedPicks || {});
 
+            // Whether it's a rookie draft, or a dynasty league's other kind (improvements S75); what was known, when the league
+            // didn't load, and unknown (null) if it never has.
+            const kind = fetchedLeague
+                ? { rookie: isRookieDraft(dInfo, fetchedLeague), startup: fetchedLeague.settings?.type === DYNASTY && !isRookieDraft(dInfo, fetchedLeague) }
+                : { rookie: existingDraft?.rookie ?? null, startup: existingDraft?.startup ?? null };
+            const kindChanged = !!existingDraft && (kind.rookie !== (existingDraft.rookie ?? null) || kind.startup !== (existingDraft.startup ?? null));
+
             // Nothing new on a silent tick: stop here, before rebuilding draftObj, replacing
             // this draft in State.drafts, saving and repainting. Everything below would
             // reproduce what State already holds, by definition of picksChanged. A
@@ -485,7 +493,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // leave a player who exists in memory but not on disk, so let the full path run
             // and flush him. In practice this is rare -- the tick that first sees his pick has
             // a changed pick list anyway -- but it costs one comparison to be certain.
-            if (!picksChanged && !tradesChanged && !orderChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
+            if (!picksChanged && !tradesChanged && !orderChanged && !kindChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
                 stopIfDraftComplete(draftId, complete);
                 return;
             }
@@ -512,6 +520,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 // Your slot, and the traded picks: { overall pick: the slot of the team that has it } (improvements F65).
                 mySlot: mySlotNow,
                 tradedPicks,
+                ...kind,
+                draftRounds: dInfo.settings?.rounds || null, // Sleeper's own; settings.rounds can be edited
                 budgets, // an auction's, by slot (auction.js); else null
                 spots, // an auction's roster spots per team, by Sleeper; else null
                 rankedFor: existingDraft?.rankedFor, // rookieRankings.js
