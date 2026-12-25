@@ -438,7 +438,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
             ? [poolEl, queueEl].find(el => el && el.contains(activeEl)) : null;
         if (focusList) {
             const card = activeEl.closest('.player-card[data-player-id]');
-            if (card) {
+            if (card && !activeEl.closest('.one-tip')) { // a tip keeps its own (js/shared/ui/tips.js)
                 const collectIds = (start, dir) => {
                     const ids = [];
                     let sib = start[dir];

@@ -329,7 +329,8 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         return (bench || []).slice().sort((a, b) => benchGroup(a) - benchGroup(b));
     }
 
-    export const initiateSwap = function(playerId) {
+    export const initiateSwap = function(playerId) { // true once two players have traded places
+        let done = false;
         if (State.swapSourceId === null) { State.swapSourceId = playerId; } 
         else if (State.swapSourceId === playerId) { State.swapSourceId = null; } 
         else {
@@ -356,7 +357,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
                 showToast(`Can't swap ${p1Obj.name} (${p1Obj.pos}) with ${p2Obj.name} (${p2Obj.pos}); that position doesn't fit that slot.`, { isError: true });
                 State.swapSourceId = null;
                 renderLineupUI();
-                return;
+                return false;
             }
 
             pushLineupUndoSnapshot(State.activeLeagueId);
@@ -384,8 +385,10 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
             });
 
             State.swapSourceId = null;
+            done = true;
         }
         renderLineupUI();
+        return done;
     };
 
     // "Swap in CeeDee Lamb" in the injured-starter warning (gameInfo.js, improvements S11): the ordinary

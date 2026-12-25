@@ -4543,4 +4543,7 @@ Tracker's open in a desktop row.
 
 **Screenshots to re-take** (the new Settings row), both widths: `mds-empty-settings`, `mls-league-settings`.
 
+**/code-review,** all three fixed, each tested: a refused swap put the Lineup tip away; a redraw took a keyboard's focus off the tip (on the
+Tracker, onto Pick); the Board's tip showed for a draft started here once a username was saved (`isSleeperDraft`, now in `cardFacts.js`).
+
 **Left over.** Not tried with a screen reader or on a real iPhone.

@@ -370,8 +370,7 @@ const clickActions = {
     toggleLock() { toggleLock(this.dataset.id); },
     cancelSwap() { cancelSwap(); },
     initiateSwap() {
-        if (State.swapSourceId !== null && State.swapSourceId !== this.dataset.id) tips.done('swap'); // the second tap
-        initiateSwap(this.dataset.id);
+        if (initiateSwap(this.dataset.id)) tips.done('swap');
     },
     swapInSuggested() { swapInSuggested(this.dataset.out, this.dataset.in); },
     toggleLineupNeeds() { toggleLineupNeeds(); },

@@ -38,7 +38,7 @@ const dialogOpen = () => [...document.querySelectorAll('[aria-modal="true"]')].s
  * when the tab changes.
  */
 export function createTips(key, texts) {
-    let ids = null, turn = null;
+    let ids = null, turn = null, held = null;
     const said = new Set();
     const seen = () => (ids ??= new Set(read(key)));
     const isDone = (id) => seen().has(OFF) || seen().has(id) || (id !== NAME_TIP && !seen().has(NEW));
@@ -85,6 +85,9 @@ export function createTips(key, texts) {
             e.stopPropagation();
             close(tip, spot, () => done(id));
         });
+        // Which of its buttons has the focus, for a redraw. A redraw can fire focusout too, but takes the tip off the page.
+        tip.addEventListener('focusin', (e) => { held = e.target.dataset.tipAct || 'tip'; });
+        tip.addEventListener('focusout', () => queueMicrotask(() => { if (tip.isConnected && !tip.contains(document.activeElement)) held = null; }));
         if (inside) at.append(tip); else at.after(tip);
         if (!oneLine) aim(tip, spot);
         return tip;
@@ -119,13 +122,18 @@ export function createTips(key, texts) {
     window.addEventListener('resize', () => { if (shown?.tip.isConnected && shown.spot.point?.isConnected) aim(shown.tip, shown.spot); });
 
     function place(spots) {
+        const focus = held;
         hide();
+        held = null;
         const ready = spots.filter(s => !isDone(s.id) && s.at && onPage(s.point));
         // One that's out stays out as its list is drawn again; a new one waits while a dialog or a sheet is open.
         const spot = turn ? ready.find(s => s.id === turn) : !dialogOpen() && ready[0];
         if (!spot) return;
         turn = spot.id;
         shown = { spot, tip: draw(spot) };
+        if (focus && (!document.activeElement || document.activeElement === document.body)) {
+            (shown.tip.querySelector(`[data-tip-act="${focus}"]`) || shown.tip).focus({ preventScroll: true });
+        }
         if (spot.id === NAME_TIP) shown = null;
         say(spot.id);
     }

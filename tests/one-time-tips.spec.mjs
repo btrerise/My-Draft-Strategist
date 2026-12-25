@@ -150,13 +150,16 @@ test('Tracker: it moves with the list, and none shows during Live Sync', async (
     await openApp(page, '/', { tips: true });
     await loadMds(page);
     await showTab(page, 'tracker');
-    await expect(box(page, 'pick')).toBeVisible();
+    const gotIt = box(page, 'pick').getByRole('button', { name: 'Got it' });
+    await gotIt.focus();
     const draw = (live) => page.evaluate(async (on) => {
         const { State } = await import('/js/mds/state.js');
         State.autoSyncTimer = on ? 1 : null;
         (await import('/js/mds/tracker.js')).renderBoard();
         State.autoSyncTimer = null;
     }, live);
+    await draw(false);
+    await expect(gotIt).toBeFocused(); // not the card's Pick
     await draw(true);
     await expect(anyTip(page)).toHaveCount(0);
     await draw(false);
@@ -169,11 +172,15 @@ test('Board: Auto-Sync, only for a Sleeper draft that is still on', async ({ pag
     await showTab(page, 'board');
     await expect(page.locator('.draft-cell').first()).toBeVisible();
     await expect(anyTip(page)).toHaveCount(0); // a draft by hand
-    const sleeper = (complete) => page.evaluate(async (over) => {
+    const sleeper = (complete, draftId = '123') => page.evaluate(async ([over, id]) => {
         const d = (await import('/js/mds/state.js')).getActiveDraft();
-        Object.assign(d, { username: 'mds_test', draftId: '123', complete: over });
-        (await import('/js/mds/state.js')).State.activeDraftId = '123';
-    }, complete);
+        Object.assign(d, { username: 'mds_test', draftId: id, complete: over });
+        (await import('/js/mds/state.js')).State.activeDraftId = id;
+    }, [complete, draftId]);
+    await sleeper(false, 'draft_default'); // a username saved, but no Sleeper draft
+    await showTab(page, 'team');
+    await showTab(page, 'board');
+    await expect(anyTip(page)).toHaveCount(0);
     await sleeper(true);
     await showTab(page, 'team');
     await showTab(page, 'board');
@@ -198,8 +205,18 @@ test('Lineup: the arrows, put away by a finished swap', async ({ page }) => {
     await expect(tip).toBeVisible(); // halfway there: it says what's next
     await arrows.first().click(); // cancelled
     await expect(tip).toBeVisible();
+    // A swap that doesn't fit (an RB in the QB's slot) isn't one.
+    await arrows.first().click();
     await arrows.nth(1).click();
+    await expect(page.locator('.toast-message').filter({ hasText: "Can't swap" })).toBeVisible();
+    await expect(tip).toBeVisible();
+    // Drawn again while a keyboard is on Turn off tips: it stays there.
+    const off = tip.getByRole('button', { name: 'Turn off tips' });
+    await off.focus();
+    await page.evaluate(async () => (await import('/js/mls/render/lineup.js')).renderLineupUI());
+    await expect(off).toBeFocused();
     await arrows.nth(2).click();
+    await arrows.nth(3).click();
     await expect(anyTip(page)).toHaveCount(0);
     expect(await seen(page, 'mls_tips_seen')).toEqual(['new', 'swap']);
     await expectClean(page, state);

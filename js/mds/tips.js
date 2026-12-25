@@ -2,7 +2,7 @@
 import { NAME_TIP, createTips } from '../shared/ui/tips.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { State, getActiveDraft } from './state.js';
-import { isDraftOver } from './cardFacts.js';
+import { isDraftOver, isSleeperDraft } from './cardFacts.js';
 
 export const tips = createTips(KEYS.mds.tipsSeen, {
     pick: '**Pick** puts a player on your team. **Taken** crosses off someone another team drafted.',
@@ -20,7 +20,7 @@ const spots = {
     // Only for a Sleeper draft that's still on: without one, Auto-Sync has nothing to follow.
     board() {
         const draft = getActiveDraft();
-        if (!draft || !draft.username || draft.username === 'Manual' || !draft.draftId || isDraftOver(draft)) return [];
+        if (!draft || !draft.username || draft.username === 'Manual' || !draft.draftId || !isSleeperDraft(draft) || isDraftOver(draft)) return [];
         if (!document.querySelector('#draftMatrixContainer .draft-cell, #draftMatrixContainer table')) return [];
         return [{ id: 'autosync', at: document.querySelector('#boardTab .board-header-group'), point: document.getElementById('boardSyncToggle') }];
     },
