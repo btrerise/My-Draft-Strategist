@@ -233,12 +233,16 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         window.scrollTo(0, spot?.y || 0);
         if (!spot?.y) return;
         const item = tabId === 'setup' && (spot.cardId || spot.id) ? { ...spot, el: document.getElementById(spot.id) } : null;
+        const barHeight = () => tab.querySelector('.mls-lineup-weekbar')?.offsetHeight || 0;
+        let bar = barHeight();
         let reached = false; // a tab still filling in (the Scoreboard's games) can be too short at first: tried again as it grows
         holdSpot(tab, () => {
             if (item) return offBy(dashboardItemNow(item), spot.top);
-            // Once there, back to the same offset: the parts still filling in above were there when it was saved, but Safari
-            // moves the page down by each one's height (F64: the Lineup tab's week bar, 61px).
-            if (reached) return spot.y - window.scrollY;
+            // The Lineup tab's week bar fills in a moment later, and Safari moves the page down by its height, though it was
+            // there when the place was saved (F64). Only for that: whatever else is added above you leaves you where you are.
+            const barFilledIn = barHeight() > bar;
+            bar = barHeight();
+            if (reached) return barFilledIn ? spot.y - window.scrollY : 0;
             window.scrollTo(0, spot.y);
             reached = Math.abs(window.scrollY - spot.y) <= 1;
             return 0;

@@ -68,3 +68,31 @@ test("the place saved on one tab isn't used on another", async ({ page }) => {
     expect(await scrollY(page)).toBe(0);
     await expectClean(page, state);
 });
+
+test('back on the Lineup tab, a line added above the rows, or a jump to the top, is left alone', async ({ page }) => {
+    const state = await openDroppable(page);
+    await showTab(page, 'lineup');
+    await expect(page.locator('.mls-lineup-weekbar')).toBeVisible();
+    await scrollDown(page);
+    const row = () => page.evaluate(() => Math.round(document.querySelector('#optimalLineupContainer .lineup-slot').getBoundingClientRect().top));
+    const before = await row();
+    await setVisibility(page, 'hidden');
+    await dropAndReload(page);
+    await expect.poll(async () => Math.abs(await row() - before)).toBeLessThanOrEqual(1);
+    const addAbove = (px) => page.evaluate(async (h) => {
+        const el = document.createElement('div');
+        el.style.height = `${h}px`;
+        // As the app does when it redraws the lineup (keepLineupAnchor, js/mls/render/lineup.js): the rows stay put.
+        const first = document.querySelector('#optimalLineupContainer .lineup-slot');
+        const was = first.getBoundingClientRect().top;
+        document.getElementById('optimalLineupContainer').before(el);
+        if (window.scrollY > 0) window.scrollBy(0, first.getBoundingClientRect().top - was);
+        for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r));
+    }, px);
+    await addAbove(40);
+    expect(Math.abs(await row() - before)).toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await addAbove(600);
+    expect(await scrollY(page)).toBe(0);
+    await expectClean(page, state);
+});
