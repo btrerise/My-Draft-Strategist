@@ -206,6 +206,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - T2 | LOG.md | T2 — T-Score: a faster start-up
 - F65 | LOG.md | F65 — The Board for rookie drafts and traded picks
 - S78 | LOG.md | S78 — Leagues you've left, in past seasons
+- F63 | LOG.md | F63 — Playoff chances never ask for a year typed in the code
 
 ## F23 — The flash when tapping things on phones
 
@@ -4406,3 +4407,29 @@ leagues: 4 in 2025, 6 in 2024) or none.
 
 **Screenshots re-taken:** the Lineup Strategist Guide's parts (desktop 1 to 3, phone 1 to 5) for its line, and the Scoreboard (both), which
 now has the year menu for everyone.
+
+## F63 — Playoff chances never ask for a year typed in the code
+
+**Visible effect.** None this season, so no CHANGELOG line. From next season, playoff chances always use next season's projections.
+
+**The cause.** `getWeeklyProjections` (`js/shared/api/sleeperStats.js`) fell back to `'2026'` when it wasn't given a season, and
+`js/mls/sim/playoffOdds.js` gave it none until Sleeper had said which season it is.
+
+**What changed.**
+- `getWeeklyProjections` has no default: without a season it asks for nothing and answers null. The Matchup Simulator could reach
+  the default too (a Sleeper answer with a week but no season), which F38's note missed.
+- `playoffOdds.js` uses the league's own season (saved at sync), else Sleeper's. With neither, its chances are left out, with no
+  console error, until one is known. Downloads are kept by season and week, so leagues from two seasons can't share a week.
+- The past scores behind this week's live chances use the same season; they asked for season "undefined" before.
+
+**Years typed in `js/` and `functions/`, checked again:** nothing new. `byes.js`'s table and T-Score's 2026 text are by design, and
+`askRules.js`'s 2027 is a rule about when to ask for support, not a request.
+
+**From `/code-review`** (both fixed): without the default, the Matchup Simulator ran with nothing to go on when Sleeper named no
+season; it now uses the league's, or says why it didn't run. The week-end pop-up could leave out a league with no season saved and
+show twice; it now waits for Sleeper's season.
+
+**Benton's decision.** 2026-12-24: pull request yes, and we merge it once green.
+
+**Tests.** `tests/mls-playoff-odds.spec.mjs` (a 2027 league with no season from Sleeper asked for 2026 on main; no season anywhere)
+and `tests/unit/projectionSeason.test.mjs`. No screenshot changes.
