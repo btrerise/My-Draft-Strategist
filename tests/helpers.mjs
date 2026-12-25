@@ -125,14 +125,11 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
     const unmocked = [];
 
     // The fixed clock swaps `performance` for one with no entries, which hides that a page was reloaded (T-Score asks,
-    // improvements Q2f): keep the browser's own answer.
-    // (??=: a spec may open two pages, and the second time around `performance` is already the swapped one.)
-    await page.addInitScript(() => { window.realPerformance ??= window.performance; });
+    // improvements Q2f): keep the browser's own answer. The function is kept, not the object: Safari's engine keeps the
+    // same object, which would then call itself. (??=: a spec may open two pages.)
+    await page.addInitScript(() => { window.realEntriesByType ??= window.performance.getEntriesByType.bind(window.performance); });
     await page.clock.setFixedTime(FIXED_NOW);
-    await page.addInitScript(() => {
-        const real = window.realPerformance;
-        window.performance.getEntriesByType = (type) => real.getEntriesByType(type);
-    });
+    await page.addInitScript(() => { window.performance.getEntriesByType = window.realEntriesByType; });
 
     await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => {
         const url = new URL(route.request().url());
