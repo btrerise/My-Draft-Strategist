@@ -4805,4 +4805,7 @@ wrong (an edge still on the previous deploy, as in the A1 bug). v3.1.0, since `s
 fallback used `/lineup/index.html`, which Pages redirects, so browsers refuse it (true of `/index.html` before Q2d too). `tests/serve.mjs` now
 redirects `index.html` as Pages does.
 
-**Not checked.** The count on the live site after the release, and a real iPhone.
+**After the release (PR 384).** Counted on the live site: 2 requests on a repeat visit to any page. `release-label.spec.mjs` failed now and
+then: Q2d dropped its wait for the background check of `sw.js`, which still runs for 10 minutes after an install. The wait is back.
+
+**Not checked.** A real iPhone.
