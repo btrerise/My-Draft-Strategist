@@ -4905,3 +4905,6 @@ tab saved over another tab's drafts (it now saves when you're back); closing the
 **For N7.** `dueAlert` is the shared rule: it takes a saved draft and Sleeper's status.
 
 **Tests.** `tests/unit/clockAlertRules.test.mjs`, `tests/mds-clock-alerts.spec.mjs` (real worker, so a few real seconds each).
+
+**Screenshots,** re-taken by CI: `desktop/mds-empty-settings.png` and `phone/mds-empty-settings.png` (the new Notifications section); for the
+Guide's new line, `desktop/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part1.png` and `phone/mds-empty-guide-part2.png`.
