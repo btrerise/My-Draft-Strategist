@@ -212,6 +212,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F66 | LOG.md | F66 — The unsteady league switch scroll test
 - U2c | LOG.md | U2c — One-time tips in both apps
 - S74 | LOG.md | S74 — Your rookie drafts in one list
+- S76 | LOG.md | S76 — Your team in a rookie draft
 
 ## F23 — The flash when tapping things on phones
 
@@ -4588,3 +4589,34 @@ kept for an hour; a row that stopped loading looked current (it now says since w
 
 **Screenshots.** Re-taken for the Guide's new bullet in step 2 and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+## S76 — Your team in a rookie draft
+
+2026-12-24, branch `claude/project-thread-6t6vwm`, v3.0.22. In a synced rookie draft of a league you're in, the Team tab shows your whole
+roster by position with the rookies you've picked, and each position's league rank. Bottom third = Thin, also on the Tracker's position
+buttons. It never reorders anything. Any other draft keeps Roster Limits and the lineup slots.
+
+- `js/mds/rookieTeam.js` (the rules, no page), `js/mds/rookieTeamView.js` (asking, drawing). Every team's picks count, whether or not
+  Sleeper's rosters have them yet. "was 12th" is the rank without this draft's picks.
+- `sleeperSync.js` saves `rookie` and `rookieLeague` on the draft. No new storage keys: rosters are kept for the visit, asked again after
+  10 minutes or a Sync.
+- Power Rankings' math moved to `js/shared/power.js` (with `rankings/rankingIndex.js` and `pickKey.js`), unchanged; the old files re-export it.
+- The roster's columns follow the card's own width, not the window's: Export draws the card 480px wide on any window.
+
+**Benton's decisions (2026-12-24).** The mark goes on the Tracker's position buttons, not on players. Veterans are valued by the dynasty
+rankings that league uses in Lineup Strategist, else FantasyCalc's.
+
+**Added while building.** A drafted rookie your rankings don't have uses FantasyCalc's value, and the card says so.
+
+**Worth knowing.**
+- Ranks can differ a little from Power Rankings: its quarterback market prices and "I'm competing" aren't applied here.
+- This doesn't make Draft Recap show in rookie drafts: it still waits for a full roster (D1's S77, not picked).
+
+**Not checked.** A rookie draft that's really running (none until about April 27, 2027), and whether Sleeper adds picks to rosters during one.
+Tried on a finished 2026 draft replayed to pick 15.
+
+**User pass.** Fixed: the exported image squeezed the roster into two overlapping columns. Offered, waiting on Benton: your picks in one line
+above the ranks; tapping a rank to jump to that position; folding unranked players.
+
+**Screenshots, to be re-taken by CI before the pull request.** The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
+`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png` (predicted, not compared yet).

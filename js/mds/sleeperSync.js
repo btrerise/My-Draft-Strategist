@@ -11,6 +11,8 @@ import { renderBoard } from './tracker.js';
 import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperDraftTradedPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
 import { isLinearDraft, tradedPickSlots } from '../shared/draftOrder.js';
+import { isRookieDraft } from './rookieDrafts.js';
+import { forgetRookieTeam } from './rookieTeamView.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
 import { placeTips, tips } from './tips.js';
@@ -260,6 +262,16 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
 
             if (!draftName) draftName = dInfo.metadata?.name || `Sleeper Draft ${draftId}`;
 
+            // A rookie draft's Team tab shows your whole team (improvements S76), from the league's rosters: who you are, and
+            // how the league scores for the veterans' values. Kept as it was when the league didn't load.
+            const known = State.drafts.find(d => d.draftId === draftId);
+            const rookie = fetchedLeague ? isRookieDraft(dInfo, fetchedLeague) : !!known?.rookie;
+            const rookieLeague = !rookie ? undefined : !fetchedLeague ? known.rookieLeague : {
+                userId, previousId: fetchedLeague.previous_league_id || null,
+                ppr: fetchedLeague.scoring_settings?.rec ?? 1, tep: (fetchedLeague.scoring_settings?.bonus_rec_te || 0) > 0,
+            };
+            if (forceMeta) forgetRookieTeam(dInfo.league_id);
+
             let draftSettings = {
                 teams: dInfo.settings?.teams || 12,
                 rounds: dInfo.settings?.rounds || 15,
@@ -503,6 +515,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 mySlot: mySlotNow,
                 tradedPicks,
                 rankedFor: existingDraft?.rankedFor, // rookieRankings.js
+                rookie, rookieLeague, // rookieTeamView.js
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };
 

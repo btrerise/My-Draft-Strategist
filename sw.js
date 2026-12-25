@@ -36,7 +36,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.0.17';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.0.22';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -92,6 +92,8 @@ const PRECACHE_ASSETS = [
     '/js/mds/recap.js',
     '/js/mds/export.js',
     '/js/mds/affinity.js',
+    '/js/mds/rookieTeam.js',          // S76 (improvements): your team in a rookie draft
+    '/js/mds/rookieTeamView.js',
     '/js/mds/playerCard.js',          // a player's card: tap his name (improvements U3c, U2c)
     '/js/mds/cardFacts.js',
     '/js/mds/setupGuide.js',
@@ -105,6 +107,9 @@ const PRECACHE_ASSETS = [
     // globals.js's static imports (a module graph like mls.js's -- one missing file and the
     // module fails as a whole, taking every window.* helper with it):
     '/js/shared/draftOrder.js',
+    '/js/shared/pickKey.js',
+    '/js/shared/power.js',             // S76 (improvements): Power Rankings' math, in both apps
+    '/js/shared/rankings/rankingIndex.js',
     '/js/shared/eachLimited.js',
     '/js/shared/names.js',
     '/js/shared/headshotGuard.js',    // improvements H1a: no more photo requests after a block
