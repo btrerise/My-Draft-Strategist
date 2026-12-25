@@ -2866,6 +2866,16 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-move-chip.is-down { color: var(--error-text); border-color: rgba(252, 165, 165, 0.45); }
 .mls-move-chip.is-new { color: var(--text-main); }
 
+/* The market's move since your dynasty rankings (improvements S25): the same chip, saying Mkt. */
+.mls-mkt-chip { white-space: nowrap; }
+.mls-mkt-word { margin-right: 2px; }
+.mls-trade-row-name .mls-mkt-chip { margin-left: 8px; }
+/* "Market moves since Dec 4" above the roster: who has a chip below. */
+.mls-mkt-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 0.6rem; font-size: 0.8rem; color: var(--text-muted); }
+.mls-mkt-mover { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--text-main); font-weight: 600; }
+.mls-mkt-credit { margin-top: 0.6rem; font-size: 0.75rem; color: var(--text-muted); }
+:is(.mls-mkt-credit, .mls-mkt-line) .mls-mkt-source { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
 /* The header's league picker: css/base.css, "HEADER PICKER" (shared with Draft Strategist's draft picker since
    improvements M2). */
 

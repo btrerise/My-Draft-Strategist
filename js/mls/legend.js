@@ -15,7 +15,7 @@
 import {
     BYE_BADGE_HTML, DISMISS_ICON, PICK_BADGE_HTML, STARTS_ICON, UPGRADE_ICON,
     WARNING_ICON, bestBallBadgeMarkup, edgeBadgeMarkup, injuryBadgeMarkup, irSlotBadgeMarkup, kickoffBadgeMarkup, leagueStatusChipMarkup,
-    ROOT_ICONS, autoSubBadgeMarkup, moveChipMarkup, directionBadgeMarkup, paidBadgeMarkup, posCountChipMarkup, rankBadgeParts, rankGapChipMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, finalChanceMarkup, swingWinsMarkup, scoutPillMarkup, clinchBadgeMarkup,
+    ROOT_ICONS, autoSubBadgeMarkup, marketMoveChipMarkup, moveChipMarkup, directionBadgeMarkup, paidBadgeMarkup, posCountChipMarkup, rankBadgeParts, rankGapChipMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, finalChanceMarkup, swingWinsMarkup, scoutPillMarkup, clinchBadgeMarkup,
     DIVISION_LEADER_MARK, lockDotMarkup, opponentBadgeMarkup, rowMoreMarkup, sleeperLineupBadgeMarkup, sosBadgeMarkup, tierGapMarkup, trendBadgeMarkup, waiverChipMarkup, faabBidMarkup, dropBadgeMarkup, weekResultMarkup, weekStatusMarkup, playoffChipMarkup
 } from './badges.js';
 import { FANTASY_POSITIONS, slotDisplayName, tierTag } from './constants.js';
@@ -98,6 +98,8 @@ const GROUPS = [
             + moveChipMarkup('down', 4, 'Weekly rankings', moveSince, '', SAMPLE)
             + moveChipMarkup('new', 0, 'Weekly rankings', moveSince, '', SAMPLE),
             MEANING.moveChip],
+        [marketMoveChipMarkup(true, 26, '', SAMPLE) + marketMoveChipMarkup(false, 42, '', SAMPLE),
+            'Roster tab and Trade Analyzer, dynasty and keeper leagues: how many spots his dynasty market rank (FantasyCalc) has moved since you saved your dynasty rankings. Only big moves show: at least a quarter of his trade value, and 500 points. Tap for more.'],
         [`<span class="mls-change-tier">T3 → T2</span>`,
             'In What changed, after you replace a ranking set: his tier moved.'],
         [trendBadgeMarkup('Added in 4,210 Sleeper leagues in the last 24 hours'),
