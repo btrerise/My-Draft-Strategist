@@ -189,10 +189,15 @@ test.describe('A league switch changes only what belongs to the league', () => {
         await afterGlide(page, () => page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID));
         await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`).scrollIntoView(), SECOND_LEAGUE_ID);
         const before = await nameTop(page, SECOND_LEAGUE_ID);
-        const fillIn = () => page.evaluate(async () => {
-            document.getElementById('setupTab').insertAdjacentHTML('afterbegin', '<div style="height: 120px"></div>');
-            for (let i = 0; i < 5; i++) await new Promise(r => requestAnimationFrame(r));
-        });
+        // Waits for the browser to report the tab's new height, which it does before it draws it and which is when the app
+        // puts the place back. Counting animation frames isn't enough: on a busy computer Chrome can run several before it
+        // lays the page out (improvements F66).
+        const fillIn = () => page.evaluate(() => new Promise((done) => {
+            const tab = document.getElementById('setupTab');
+            const seen = new ResizeObserver(() => { seen.disconnect(); done(); });
+            seen.observe(tab);
+            tab.insertAdjacentHTML('afterbegin', '<div style="height: 120px"></div>');
+        }));
         await showTab(page, 'lineup');
         await showTab(page, 'setup');
         await fillIn();
