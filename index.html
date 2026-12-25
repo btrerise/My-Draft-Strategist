@@ -713,7 +713,10 @@
     <div id="tierTracker" class="tier-grid"></div>
 
     <!-- Your next picks in a synced draft (improvements S75; js/mds/tracker.js, renderNextPicks). -->
-    <div id="nextPicks" class="next-picks" hidden></div>
+    <div id="nextPicks" class="next-picks" hidden>
+        <div id="nextPicksText" class="next-picks-text"></div>
+        <button type="button" id="alertMe" class="btn-bare next-picks-alert" data-action="alertMe" aria-pressed="false"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span>Alert me</span></button>
+    </div>
     
     <!-- Pinned Queue -->
     <div id="queueContainer"></div>
@@ -968,6 +971,41 @@
         </div>
     </section>
 
+    <!-- NOTIFICATIONS (improvements N4, js/mds/clockAlerts.js): off until turned on; its options open under it. -->
+    <section class="settings-card clock-alerts starter-alerts">
+        <header class="card-header">
+            <h3>Notifications</h3>
+        </header>
+        <div class="toggle-row">
+            <div class="toggle-info">
+                <label class="toggle-title" for="clockAlertsToggle">
+                    <svg class="starter-alerts-bell" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    On-the-Clock Alerts
+                </label>
+                <span class="toggle-desc">Get an alert when your pick is close and when you're up, during a Sleeper draft with Live Sync on. Works while this page is open on a computer.</span>
+            </div>
+            <input type="checkbox" id="clockAlertsToggle" class="toggle-switch" data-action="toggleClockAlerts">
+        </div>
+        <div id="clockAlertsOptions" class="starter-alerts-options" hidden>
+            <p id="clockAlertsNow" class="starter-alerts-next" hidden></p>
+            <div class="starter-alerts-lead">
+                <label for="clockAlertsAhead">Alert me</label>
+                <select id="clockAlertsAhead" class="form-input" data-action="setClockAlertsAhead" aria-describedby="clockAlertsHint">
+                    <option value="0">only when I'm on the clock</option>
+                    <option value="1">1 pick before mine, and at mine</option>
+                    <option value="2" selected>2 picks before mine, and at mine</option>
+                    <option value="3">3 picks before mine, and at mine</option>
+                </select>
+            </div>
+            <small id="clockAlertsHint" class="text-helper">Only while you're in another tab or window. Phones pause pages in the background, so use Sleeper's own alerts there.</small>
+            <p id="clockAlertsStatus" class="text-helper starter-alerts-status" role="status" aria-live="polite" hidden></p>
+            <div class="starter-alerts-test">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="sendTestClockAlert">Send a test alert</button>
+                <span id="clockAlertsTestStatus" class="text-helper" role="status" aria-live="polite"></span>
+            </div>
+        </div>
+    </section>
+
     <!-- BACKUP & RESTORE -->
     <section class="settings-card">
         <header class="card-header">
@@ -1072,6 +1110,7 @@
                     <li><strong class="text-main">T-Score Analytics:</strong> Toggle this on to overlay predictive WR and RB scoring models, labeling players as Elite, High-End Starter, Strong Starter, Quality Contributor, Boom/Bust, or Depth Player. Tap "Read Methodology" to see how scores are calculated.</li>
                     <li><strong class="text-main">Same Order Every Round:</strong> Turn this on for a rookie draft you track by hand, where round 2 starts with the first team again. A draft synced from Sleeper sets it for you.</li>
                     <li><strong class="text-main">Third Round Reversal (3RR):</strong> Turn this on if your league flips the draft order at the start of Round 3, so the Draft Board and pick numbers stay accurate.</li>
+                    <li><strong class="text-main">On-the-Clock Alerts:</strong> With Live Sync on and this page open on a computer, get an alert a few picks before yours and when you're up, while you're in another tab or window. Turn them on under <strong class="text-main">Settings</strong>, or with "Alert me" on the Tracker.</li>
                     <li><strong class="text-main">UI Controls:</strong> Also on the <strong class="text-main">Settings</strong> page: show player headshots on the Draft Board, or turn on "Collapse Player Cards" to save screen space on mobile devices.</li>
                 </ul>
             </div>

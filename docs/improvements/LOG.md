@@ -219,6 +219,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F67 | LOG.md | F67 — Auction drafts on the Board
 - S75 | LOG.md | S75 — Who'll still be there at your next pick
 - S76 | LOG.md | S76 — Your team in a rookie draft
+- N4 | LOG.md | N4 — You're on the clock
 
 ## F23 — The flash when tapping things on phones
 
@@ -4777,3 +4778,28 @@ team; a pick Sleeper sends without a roster going missing.
 
 **Screenshots.** Re-taken by CI. The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+## N4 — You're on the clock
+
+2026-12-25, branch `claude/project-thread-gddt5q`, v3.0.26. During Live Sync, Draft Strategist alerts you 2 picks before yours and again at yours, once
+each, while you're elsewhere. Off until turned on, in Settings (Notifications) or with "Alert me" on the Tracker, which also starts Live Sync.
+
+- `js/mds/clockAlertRules.js` (pure: when, the words), `js/mds/clockAlerts.js` (settings, the check), on S75's `myNextPicks` and N2's `notify.js`.
+  `mds_clock_alerts` holds `{ on, ahead }` and stays on its device. An alert is taken back once its pick is made (`clearAlert`).
+- `sleeperSync.js`: `afterLiveCheck` runs after every good Live Sync check. `liveTick` goes on while hidden only if `hiddenEvery()` says so.
+- Seeing the page at that moment counts as told: coming and going doesn't bring the alert later.
+- The time left comes from `last_picked` and `pick_timer`, asked fresh for that alert. Left out with an overnight pause on (most of
+  Benton's slow drafts), since the pause stops the clock.
+- Alerts work in dynasty startups too, from Settings: the box with "Alert me" doesn't show there (S75).
+- Lineup Strategist's alert settings styles moved from mls.css to base.css, and its permission wording to `notify.js`; nothing changes there.
+
+**Benton's decisions (2026-12-25), all four as suggested.** 2 picks early by default (0 to 3 in Settings); nothing while you're looking at the page; "Alert me"
+in the next-pick box; hidden checks every 3 seconds, once a minute in slow drafts (10 minutes a pick or more, or no clock).
+
+**Tested on Chromium 153, a tab really hidden for 8 minutes.** The page's own 3-second timer fell to once a minute after 5 minutes. A worker's, with
+the page doing the fetch, stayed at 3 seconds, so `hiddenTimer.js` uses one. Playwright's pages never count as hidden, so that ran plain
+Chromium under xvfb. Not tried: Safari, Firefox, a real live draft, a browser that puts idle tabs to sleep.
+
+**For N7.** `dueAlert` is the shared rule: it takes a saved draft and Sleeper's status.
+
+**Tests.** `tests/unit/clockAlertRules.test.mjs`, `tests/mds-clock-alerts.spec.mjs` (real worker, so a few real seconds each).

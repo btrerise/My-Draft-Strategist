@@ -3339,32 +3339,6 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 .faab-style-label { font-size: 0.8rem; font-weight: 600; color: var(--text-main); margin-top: 0.25rem; }
 .faab-bids-status { margin: 0; }
 .faab-style-options .mls-segmented { justify-self: start; }
-.starter-alerts > .toggle-row { margin: 0; padding: 0; border: 0; background: none; }
-.starter-alerts-bell { color: var(--primary-green); } /* stroke="currentColor": green like the Headshots icon */
-.starter-alerts-options {
-    display: grid;
-    gap: var(--space-2);
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border);
-}
-.starter-alerts-options[hidden] { display: none; }
-.starter-alerts-next { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--primary-green); }
-.starter-alerts-next[hidden] { display: none; }
-.starter-alerts-lead {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    font-size: 0.9rem;
-}
-.starter-alerts-lead select { width: auto; min-width: 0; flex: 0 1 auto; }
-.starter-alerts-options .toggle-row-flush { margin: 0.25rem 0 0; }
-.starter-alerts-status { margin: 0; color: #f59e0b; } /* the stale-label amber (.freshness-stale) */
-.starter-alerts-test { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin-top: 0.25rem; }
-.starter-alerts-test .btn { width: auto; flex: none; }
-.starter-alerts-test .text-helper:empty { display: none; }
-
 /* --- The Final Window (improvements S36, week/thisWeek.js finalHTML): the Scoreboard's section when only the last night
    window is left. Tiles two across on phones, four from 900px; matchups one column, two from 900px. --- */
 .mls-fw .mls-week-section-title { display: inline-flex; align-items: center; gap: 0.4rem; }

@@ -21,6 +21,7 @@ import { refreshOpenCard } from './playerCard.js';
 import { placeTips } from './tips.js';
 import { isUnranked, rankedOnly } from './moveRankings.js';
 import { chancesByPlayer, countsAdp, hasChances, likelyOrder, myNextPicks } from './stillThere.js';
+import { renderClockAlerts } from './clockAlerts.js';
 import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
     // Reads and parses the three call-out lists ONCE, for a caller that is about to style many
@@ -308,7 +309,8 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         const el = document.getElementById('nextPicks');
         if (!el) return;
         el.hidden = !next;
-        if (!next) { el.innerHTML = ''; return; }
+        const text = document.getElementById('nextPicksText');
+        if (!next) { text.innerHTML = ''; return; }
         const { picks: [first, ...rest], onClock, target } = next;
         const named = (p) => `${p.pick}${p.from ? ` (from ${escapeHtml(draft.draftSlotNames?.[p.from] || `Team ${p.from}`)})` : ''}`;
         const wait = (p) => (p.in === 1 ? "you're next" : `in ${p.in} picks`);
@@ -317,7 +319,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         const list = then.length > 1 ? `${then.slice(0, -1).join(', ')} and ${then.at(-1)}` : then[0];
         // What they're from, so you know when fetching ADP would help. It never does in a rookie draft, hence no "only" there.
         const from = countsAdp(rankedOnly(State.players), draft) ? 'your list and ADP' : draft.rookie ? 'your list' : 'your list only';
-        el.innerHTML = `<strong>${onClock ? `${draft.rawDraftPicks?.length ? "You're on the clock at" : 'You pick first, at'} ${named(first)}` : `Your next pick: ${named(first)}, ${wait(first)}`}</strong>
+        text.innerHTML = `<strong>${onClock ? `${draft.rawDraftPicks?.length ? "You're on the clock at" : 'You pick first, at'} ${named(first)}` : `Your next pick: ${named(first)}, ${wait(first)}`}</strong>
             <span>${list ? `Then ${list}` : 'Your last pick'}</span>
             ${target && hasAny ? `<span>% = chance he's still there at ${target.pick}, from ${from}</span>` : ''}`;
     }
@@ -334,6 +336,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         // Setup tab's checklist and pulses (8A): every change to the rankings, the active draft or
         // the ADP ends in a renderBoard, so this keeps them current. Before the early return below.
         updateSetupGuidance();
+        renderClockAlerts();
 
         const poolEl = document.getElementById('playerPool');
         const myTeamEl = document.getElementById('myTeamList');

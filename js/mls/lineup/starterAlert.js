@@ -12,7 +12,7 @@ import { KEYS } from '../../shared/storage/keys.js';
 import { saveSetting } from '../save.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { getByeWeek } from '../../shared/data/byes.js';
-import { notify, notifyAt, notifyNow, notifyPermission, requestNotifyPermission } from '../../shared/ui/notify.js';
+import { notify, notifyAt, notifyNow, notifyPermission, permissionNote, requestNotifyPermission } from '../../shared/ui/notify.js';
 import { refreshGameTimes, State } from '../state.js';
 import { isBestBallLeague } from '../helpers.js';
 import { getLineupIssues, hasKickedOff } from './gameInfo.js';
@@ -198,13 +198,6 @@ function renderNextCheck() {
     el.hidden = !text;
 }
 
-const STATUS_TEXT = {
-    unsupported: "This browser can't show notifications. Alerts show on this page, and your browser tab's name flashes while you're elsewhere.",
-    denied: "Notifications are blocked for this site (allow them in your browser's site settings). Until then alerts show on this page, and your browser tab's name flashes while you're elsewhere.",
-    default: "Notifications aren't allowed yet: turn this off and on to be asked again. Until then alerts show on this page.",
-    granted: '',
-};
-
 export function renderStarterAlertSettings() {
     const s = settingsNow();
     const toggle = document.getElementById('starterAlertsToggle');
@@ -218,7 +211,7 @@ export function renderStarterAlertSettings() {
     if (stale) stale.checked = s.staleRankings;
     const status = document.getElementById('starterAlertsStatus');
     if (status) {
-        const text = s.on ? STATUS_TEXT[notifyPermission()] || '' : '';
+        const text = s.on ? permissionNote(notifyPermission()) : '';
         status.textContent = text;
         status.hidden = !text;
     }

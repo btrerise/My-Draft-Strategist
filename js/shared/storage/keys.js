@@ -29,6 +29,7 @@ export const KEYS = {
         adpMeta: 'mds_adp_meta',
         avoids: 'mds_avoids',
         byeWarnings: 'mds_bye_warnings',
+        clockAlerts: 'mds_clock_alerts', // { on, ahead }: the on-the-clock alerts (improvements N4, js/mds/clockAlerts.js)
         darts: 'mds_darts',
         draftId: 'mds_draftId',
         draftSettings: 'mds_draft_settings',
@@ -268,7 +269,7 @@ export function isMlsOwnedKey(k) {
 // banners and tips you closed, logs, alerts, bookkeeping), not your data. Export Backup still carries all of it. A new
 // key travels unless it's added here.
 const DEVICE_KEYS = {
-    mds: ['draftsPremigrationBackup', 'hideGuideBanner', 'hideInstallBanner', 'hideMlsBanner', 'mobileCollapsePref', 'reloadSpot',
+    mds: ['clockAlerts', 'draftsPremigrationBackup', 'hideGuideBanner', 'hideInstallBanner', 'hideMlsBanner', 'mobileCollapsePref', 'reloadSpot',
         'rookieDrafts', 'sendDone', 'tipsSeen', 'keyNamesVersion'],
     mls: ['autoSubTipShown', 'clinchWeekEnd', 'dontStartHint', 'hasOptimized', 'hasSeenRankingsToast', 'hideDraftBanner', 'hideGuideBanner',
         'hideSleeperSyncBanner', 'keyNamesVersion', 'kickoffs', 'leagueCardsCollapsed', 'lineupNeedsCollapsed', 'paidHintDismissed',
