@@ -4598,7 +4598,7 @@ F65's leftover. A Sleeper auction was laid out as a snake by the order players w
 - `js/mds/auction.js` (pure): who bought whom, prices, money left, the most a team can bid. `js/mds/auctionCells.js` draws a header and a price,
   shared with the Guide's legend. `board.js` draws an auction on its own (`auctionHTML`); every other draft goes through `gridHTML` as before.
 - `sleeperSync.js` saves `budgets` ({ slot: dollars }) on the draft, and a changed price or budget now counts as something new.
-- The Tracker's pick badge shows your money, with the most you can bid from 600px up. No Value, Reach or Draft Recap in an auction. A player's
+- The Tracker's pick badge shows your money and the most you can bid. No Value, Reach or Draft Recap in an auction. A player's
   card says what he cost.
 
 **Sleeper's data, checked on 11 finished public auctions.** `draft_slot` is the team that bought him. `round` only counts players sold, so it isn't
@@ -4607,6 +4607,10 @@ that team's nth player. `metadata.amount` is the price, as text, and only auctio
 
 **Benton's decision (2026-12-24).** As sketched: teams across, players in the order bought, money left and max bid on top. Not picked: priciest
 first, no max bid, the Board only. Manual drafts don't get an auction type.
+
+**After the user pass** he picked all three fixes. Names and money stay in view as the Board scrolls: they're a strip of their own
+(`#draftMatrixHead`), because the grid scrolls sideways and nothing inside it can stick to the page. The Team tab has each player's price. The
+Tracker has the max bid on phones too, on a second line. Other drafts' headers still scroll away.
 
 **Rules worth knowing.** An auction synced before this shows prices at once and "$149 spent" until the next Sync brings the budgets. A player
 marked by hand (Pick or Taken) has no price and isn't on an auction's Board until Sleeper has him.

@@ -18,6 +18,9 @@ export function priceOf(pick) {
     return amount === undefined || amount === null || amount === '' || isNaN(amount) ? null : Number(amount);
 }
 
+/** What a player went for in this draft, or null: not an auction, or he's marked by hand. */
+export const pricePaid = (draft, player) => (isAuction(draft) && player.sleeperId ? priceOf((draft.rawDraftPicks || []).find(p => p.player_id === player.sleeperId)) : null);
+
 /**
  * Each team of a saved auction, by slot: { slot, picks, spent, left, max, open }.
  * picks: Sleeper's, in the order bought. left: null when the budget isn't known (a draft synced before F67). open: spots to

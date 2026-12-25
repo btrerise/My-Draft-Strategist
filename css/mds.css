@@ -159,8 +159,12 @@
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
 }
 
-/* In an auction: the most you can bid, where it fits beside Live Sync and Reset Picks (improvements F67). */
-@media (max-width: 599.98px) { .pick-badge-max { display: none; } }
+/* In an auction: the most you can bid, on its own line where Live Sync and Reset Picks leave no room (improvements F67). */
+@media (max-width: 599.98px) {
+    .pick-badge-comma { display: none; }
+    .pick-badge-max { display: block; font-size: 0.8rem; font-weight: 600; }
+    .pick-badge:has(.pick-badge-max) { padding-block: 0.2rem; text-align: center; line-height: 1.25; }
+}
 
 /* Search Bar Wrapper */
 .search-wrapper {
@@ -553,6 +557,7 @@
 .draft-col-money { margin-top: 2px; font-size: 0.85rem; letter-spacing: 0; color: var(--text-main); }
 .draft-col-max { font-size: 0.7rem; font-weight: 500; letter-spacing: 0; }
 .badge-legend-sample .draft-col-header { width: auto; padding: 0.35rem 0.6rem; background: var(--bg-color); }
+.roster-price { margin-left: 4px; font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
 .draft-cell-price { font-size: 0.8rem; font-weight: 700; line-height: 1.2; color: var(--text-main); }
 
 /* A traded pick: who has it (js/mds/pickOwner.js, improvements F65). */
@@ -1125,6 +1130,13 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
         padding-right: 16px;
     }
 }
+
+/* An auction's headers, a strip of their own above the grid (js/mds/board.js, improvements F67): the grid scrolls sideways,
+   so nothing inside it could stay under the page's header. The strip follows its sideways scroll. */
+.draft-board-head { position: sticky; top: var(--mds-header-h, 0px); z-index: 5; overflow: hidden; padding-bottom: 0; background: var(--bg-color); scroll-behavior: auto; }
+.draft-board-head .draft-grid { border-bottom-width: 0; border-radius: 6px 6px 0 0; }
+.draft-board-head:not([hidden]) + .draft-board-container > .draft-grid { border-radius: 0 0 6px 6px; }
+@media (min-width: 840px) { .draft-board-head .draft-grid { overflow: hidden; } }
 
 /* Team tab: the part Export Team captures, its cards in a column (was an inline style). Under 600px the gap is the 8px
    band between sections (css/base.css, ROOM ON PHONES). */

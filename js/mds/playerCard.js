@@ -17,7 +17,7 @@ import { seasonAverage, seasonBarsHTML, seasonLog, seasonTiles, withTeamTargets 
 import { closeSheet, isSheetOpen } from '../shared/ui/sheet.js';
 import { NAME_TIP } from '../shared/ui/tips.js';
 import { tips } from './tips.js';
-import { isAuction, priceOf } from './auction.js';
+import { isAuction, pricePaid } from './auction.js';
 import { valueBadgeMarkup } from './badges.js';
 import { adpInfo, isDraftOver, lastSeason, pickOnClock, pickText, scoringOf } from './cardFacts.js';
 import { headshotHTML } from './headshots.js';
@@ -98,7 +98,7 @@ function draftHTML(p) {
         return `<div class="pcard-acts">${btn('pick', 'Pick', CHECK, 'btn-primary', ' data-umami-event="Tool" data-umami-event-tool="pick"')}${btn('taken', 'Taken')}${btn('queue', queued ? 'Queued' : 'Queue', svg(STAR, queued ? 'currentColor' : 'none'), 'btn-secondary', ` aria-pressed="${queued}"`)}</div>`;
     }
     const mine = draft.myTeam.includes(p.id);
-    const price = isAuction(draft) ? priceOf((draft.rawDraftPicks || []).find(r => r.player_id === p.sleeperId)) : null;
+    const price = pricePaid(draft, p);
     const at = !isAuction(draft) ? `, pick ${pickLabel(pickOf(p, draft), draft)}` : price === null ? '' : `, $${price}`;
     return `<div class="pcard-acts pcard-drafted"><p class="${mine ? 'is-mine' : ''}">${CHECK}<span>${mine ? 'On your team' : 'Taken'}${at}</span></p>${btn('undo', 'Undo')}</div>`;
 }

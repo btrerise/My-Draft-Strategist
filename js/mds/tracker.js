@@ -294,11 +294,11 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
     };
 
     // In an auction no pick is on the clock (improvements F67): your money instead, or how many are sold when Sleeper
-    // hasn't said which team is yours. The most you can bid only where there's room beside the buttons (css/mds.css).
+    // hasn't said which team is yours. The most you can bid goes on its own line on phones (css/mds.css).
     function auctionPickHTML(draft) {
         const mine = draft.mySlot && auctionTeams(draft)[draft.mySlot - 1];
         if (!mine) return `${(draft.rawDraftPicks || []).length} sold`;
-        return `<span>${moneyText(mine)}${mine.max === null ? '' : `<span class="pick-badge-max">, max $${mine.max}</span>`}</span>`;
+        return `<span>${moneyText(mine)}${mine.max === null ? '' : `<span class="pick-badge-comma">, </span><span class="pick-badge-max">max $${mine.max}</span>`}</span>`;
     }
 
     export function renderBoard() {

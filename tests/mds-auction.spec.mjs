@@ -35,7 +35,7 @@ async function syncAuction(page, { settings = {}, picks = [], draft = {} } = {})
 }
 
 /** Each team's column, top to bottom: its header's lines, then "Name $price", '' for an open spot. */
-const columns = (page) => page.locator('#draftMatrixContainer').evaluate((el) => {
+const columns = (page) => page.locator('#boardTab').evaluate((el) => {
     const heads = [...el.querySelectorAll('.draft-col-header')], cells = [...el.querySelectorAll('.draft-cell')];
     return heads.map((h, t) => [[...h.children].map(c => c.textContent).join(' | '),
         ...cells.filter((_, i) => i % heads.length === t).map(c => ['.draft-cell-last', '.draft-cell-price'].map(s => c.querySelector(s)?.textContent.trim()).filter(Boolean).join(' '))]);
@@ -77,7 +77,7 @@ test.describe('Draft Strategist: auction drafts (F67)', () => {
     test("the Tracker shows your money, and nothing that goes by pick number", async ({ page }) => {
         const { state } = await syncAuction(page, { picks: PICKS });
         await showTab(page, 'tracker');
-        expect(await inTracker(page)).toBe(page.viewportSize().width < 600 ? '$129 left' : '$129 left, max $128');
+        expect(await inTracker(page)).toBe(page.viewportSize().width < 600 ? '$129 left\nmax $128' : '$129 left, max $128');
         await expect(page.locator('#playerPool .player-card').first()).toBeVisible();
         await expect(page.locator('#playerPool').locator('.badge-value, .badge-reach')).toHaveCount(0);
         await expect(page.locator('#playerPool')).not.toContainText('At Rank');
@@ -94,6 +94,29 @@ test.describe('Draft Strategist: auction drafts (F67)', () => {
         await expectClean(page, state);
     });
 
+    test('names and money stay under the header as the Board scrolls, over their own columns', async ({ page }) => {
+        // Twelve teams, wider than a phone's screen; 25 rounds, taller than any.
+        const { state } = await syncAuction(page, { settings: { teams: 12, rounds: 25 }, picks: PICKS });
+        for (const width of [page.viewportSize().width, 900]) { // at 900 the grid scrolls inside its container
+            await page.setViewportSize({ width, height: 800 });
+            const off = () => page.evaluate(() => {
+                const heads = [...document.querySelectorAll('#boardTab .draft-col-header')], cells = [...document.querySelectorAll('#boardTab .draft-cell')];
+                return Math.max(...heads.map((h, i) => Math.abs(h.getBoundingClientRect().left - cells[i].getBoundingClientRect().left)));
+            });
+            await expect.poll(off).toBeLessThan(1);
+            await page.evaluate(() => {
+                const box = document.getElementById('draftMatrixContainer');
+                [box, box.firstElementChild].forEach(el => el.scrollTo({ left: 200, behavior: 'instant' }));
+                window.scrollTo({ top: 700, behavior: 'instant' });
+            });
+            await expect.poll(off).toBeLessThan(1);
+            const [head, header] = await page.evaluate(() => [document.getElementById('draftMatrixHead').getBoundingClientRect().top, document.querySelector('.header').getBoundingClientRect().bottom]);
+            expect(Math.abs(head - header)).toBeLessThan(1);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        }
+        await expectClean(page, state);
+    });
+
     test('a full roster gets no Draft Recap, whose grades go by pick number', async ({ page }) => {
         const { state } = await syncAuction(page, { picks: PICKS });
         await page.evaluate(() => {
@@ -104,6 +127,7 @@ test.describe('Draft Strategist: auction drafts (F67)', () => {
         await page.reload();
         await showTab(page, 'team');
         await expect(page.locator('#myTeamList')).toContainText('Bijan Robinson');
+        await expect(page.locator('#myTeamList .roster-price')).toHaveText(['$71']);
         await expect(page.locator('#draftRecapCard')).toBeHidden();
         await expect(page.locator('#exportRecapContainer')).toBeHidden();
         await expectClean(page, state);

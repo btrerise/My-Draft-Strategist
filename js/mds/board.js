@@ -15,11 +15,30 @@ import { pickOwnerHTML } from './pickOwner.js';
     let placedDraftId = null;
     export function showMyColumn() {
         const container = document.getElementById('draftMatrixContainer');
-        const header = container?.querySelector('.draft-col-header.mine');
+        const header = document.querySelector('#boardTab .draft-col-header.mine');
         if (!container?.clientWidth) return; // another tab is showing
         placedDraftId = getActiveDraft()?.draftId;
         const box = container.getBoundingClientRect(), col = header?.getBoundingClientRect();
-        container.scrollTo({ left: col ? container.scrollLeft + col.left - box.left - (box.width - col.width) / 2 : 0, behavior: 'instant' });
+        container.scrollTo({ left: col ? header.parentElement.parentElement.scrollLeft + col.left - box.left - (box.width - col.width) / 2 : 0, behavior: 'instant' });
+    }
+
+    // An auction's headers are a strip above the grid that stays under the page's header (css/mds.css, improvements F67).
+    // It follows the grid sideways: on phones the container scrolls, on a narrow computer window the grid itself does.
+    const headEl = () => document.getElementById('draftMatrixHead');
+    function alignHead() {
+        const head = headEl(), container = document.getElementById('draftMatrixContainer');
+        const headGrid = head?.firstElementChild, grid = container?.querySelector('.draft-grid');
+        if (!headGrid || !grid) return;
+        head.scrollLeft = container.scrollLeft;
+        headGrid.scrollLeft = grid.scrollLeft;
+    }
+    let headReady = false;
+    function initHead() {
+        const header = document.querySelector('.header'), container = document.getElementById('draftMatrixContainer');
+        if (headReady || !header) return;
+        headReady = true;
+        container.addEventListener('scroll', alignHead, { capture: true, passive: true }); // capture: the grid's own scroll doesn't bubble
+        new ResizeObserver(() => headEl().style.setProperty('--mds-header-h', `${header.offsetHeight}px`)).observe(header);
     }
 
     // --- RENDER DRAFT MATRIX ---
@@ -36,12 +55,16 @@ import { pickOwnerHTML } from './pickOwner.js';
         }
 
         let draft = getActiveDraft();
+        const head = headEl(), auction = !!draft && isAuction(draft);
+        head.hidden = !auction;
+        head.innerHTML = auction ? auctionHeadHTML(draft) : '';
+        if (auction) initHead();
         if (!draft) {
             container.innerHTML = `<div class="empty-state-card"><p>Select or create a draft on the Dashboard to view the grid.</p></div>`;
             return;
         }
 
-        container.innerHTML = isAuction(draft) ? auctionHTML(draft) : gridHTML(draft);
+        container.innerHTML = auction ? auctionHTML(draft) : gridHTML(draft);
 
         if (draft.draftId !== placedDraftId) { showMyColumn(); return; }
 
@@ -51,6 +74,7 @@ import { pickOwnerHTML } from './pickOwner.js';
         } else if (currentScroll > 0) {
             container.scrollLeft = currentScroll;
         }
+        alignHead();
     }
 
     const pickedClass = (pos, mine) => ` picked ${escapeHtml(pos)}${mine ? ' mine' : ''}`;
@@ -75,16 +99,19 @@ import { pickOwnerHTML } from './pickOwner.js';
 
     // --- AN AUCTION (improvements F67) ---
     // A column per team: its money, then its players in the order it bought them, each with his price.
+    function auctionHeadHTML(draft) {
+        const teams = auctionTeams(draft), over = isDraftOver(draft);
+        return `${columnsHTML(teams.length, 72)}${teams.map(t => {
+            const name = escapeHtml(draft.draftSlotNames?.[t.slot] || `T${t.slot}`);
+            return `<div class="draft-col-header${t.slot === draft.mySlot ? ' mine' : ''}">${auctionHeaderHTML(name, moneyText(t), over || t.left === null ? '' : t.open ? `Max $${t.max}` : 'Full')}</div>`;
+        }).join('')}</div>`;
+    }
+
     function auctionHTML(draft) {
         const teams = auctionTeams(draft);
         const playerBySleeperId = new Map();
         State.players.forEach(p => { if (p.sleeperId && !playerBySleeperId.has(p.sleeperId)) playerBySleeperId.set(p.sleeperId, p); });
-        const over = isDraftOver(draft);
         let html = columnsHTML(teams.length, 72);
-        teams.forEach(t => {
-            const name = escapeHtml(draft.draftSlotNames?.[t.slot] || `T${t.slot}`);
-            html += `<div class="draft-col-header${t.slot === draft.mySlot ? ' mine' : ''}">${auctionHeaderHTML(name, moneyText(t), over || t.left === null ? '' : t.open ? `Max $${t.max}` : 'Full')}</div>`;
-        });
         const rows = Math.max(draft.settings?.rounds || 15, ...teams.map(t => t.picks.length));
         for (let r = 0; r < rows; r++) {
             teams.forEach(t => {
