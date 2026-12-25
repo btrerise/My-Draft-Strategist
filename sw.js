@@ -80,6 +80,7 @@ const PRECACHE_ASSETS = [
     '/js/mds/market.js',
     '/js/mds/tracker.js',
     '/js/mds/board.js',
+    '/js/mds/pickOwner.js',           // F65: who has a traded pick, on the Board and in the legend
     '/js/mds/team.js',
     '/js/mds/headshots.js',          // improvements F3: board and Team tab headshots
     '/js/mds/handoff.js',
@@ -98,6 +99,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/analytics.js',        // module, last on every page: Umami visitor counts on the live site only (A1)
     // globals.js's static imports (a module graph like mls.js's -- one missing file and the
     // module fails as a whole, taking every window.* helper with it):
+    '/js/shared/draftOrder.js',
     '/js/shared/names.js',
     '/js/shared/headshotGuard.js',    // improvements H1a: no more photo requests after a block
     '/js/shared/net.js',

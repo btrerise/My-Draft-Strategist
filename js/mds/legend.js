@@ -12,6 +12,7 @@
 // tests/unit/badgeLegend.test.mjs fails when a badge class used in js/mds or index.html isn't in the HTML
 // this builds. Imports only modules with no app state, so that test can load it in Node.
 import { STACK_BADGE_HTML, byeWarningMarkup, slotLabelMarkup, tScoreBadgeMarkup, tierChipMarkup, valueBadgeMarkup } from './badges.js';
+import { pickOwnerHTML } from './pickOwner.js';
 import { openSheet } from '../shared/ui/sheet.js';
 import { openGuideSection } from '../shared/ui/guideToc.js';
 
@@ -19,6 +20,7 @@ const GUIDE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 const boardCell = (pos, mine) => `<div class="draft-cell picked ${pos}${mine ? ' mine' : ''}"><div style="display:flex; flex-direction:column; align-items:center;"><div class="draft-cell-first">${mine ? 'Your' : 'Their'}</div><div class="draft-cell-last">Pick</div></div></div>`;
+const emptyCell = (label, mine, extra = '') => `<div class="draft-cell${mine ? ' my-next' : ''}"><span style="opacity:0.35; font-size:0.58rem;">${label}</span>${extra}</div>`;
 const livePill = (stalled) => `<span class="btn-header is-live${stalled ? ' is-stalled' : ''}"><span class="${stalled ? 'is-stalled' : ''}" style="display: flex; align-items: center; gap: 4px; font-weight: bold;"><span class="pulse-dot"></span><span>${stalled ? 'LIVE · stalled' : 'LIVE'}</span></span></span>`;
 
 // [group title, [[samples HTML, meaning HTML], ...]]
@@ -35,6 +37,9 @@ const GROUPS = [
             'A flex spot, in a blend of the colors of the positions it takes: W/R a WR or RB, W/T a WR or TE, FLX an RB, WR or TE, and SFLX also a QB.'],
         [boardCell('RB', false) + boardCell('WR', true),
             'On the Board: each pick in its position\'s color. Your own picks are highlighted.'],
+        [emptyCell('3.02', false, pickOwnerHTML('River Rats')) + emptyCell('2.05', true, pickOwnerHTML('You', { isYou: true })),
+            'On the Board: a traded pick. The name after the arrow is the team that has it now.'],
+        [emptyCell('4.07', true), 'On the Board: a pick you have coming, your own or one you traded for.'],
     ]],
     ['Ranks and tiers', [
         ['<div class="tier-divider">Tier 3</div>', 'In the Tracker\'s list: where the next tier of your rankings starts.'],
