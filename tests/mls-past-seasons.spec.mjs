@@ -414,14 +414,14 @@ test.describe("Add leagues you've left", () => {
 
     test('the four view buttons fit on one line', async ({ page }) => {
         await open(page);
-        // In the site's own font, which the other tests block: a fallback font can be wider.
-        await page.route(/\/fonts\/[^/]+\.woff2$/, route => route.continue());
-        await page.reload();
-        await showTab(page, 'scoreboard');
-        await year(page).selectOption('2025');
-        await expect(card(page).locator('.mls-segmented-btn')).toHaveCount(4);
-        await page.evaluate(() => Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 16px Outfit`))));
-        expect(await page.evaluate(() => [...document.fonts].some(f => /Outfit/.test(f.family) && f.status === 'loaded'))).toBe(true);
+        // In the site's own font: the tests block it, and a fallback font can be wider. Handed over as bytes, because Safari's
+        // engine remembers the blocked request.
+        const font = readFileSync(new URL('../fonts/outfit-latin.woff2', import.meta.url)).toString('base64');
+        await page.evaluate(async (b64) => {
+            const face = new FontFace('Site Font', Uint8Array.from(atob(b64), c => c.charCodeAt(0)), { weight: '400 700' });
+            document.fonts.add(await face.load());
+            document.querySelectorAll('.mls-week-modes .mls-segmented-btn').forEach(b => { b.style.fontFamily = "'Site Font'"; });
+        }, font);
         const lines = await card(page).locator('.mls-week-modes .mls-segmented-btn').evaluateAll(all => all.map(b => { const r = document.createRange(); r.selectNodeContents(b); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; }));
         expect(lines).toEqual([1, 1, 1, 1]);
     });
