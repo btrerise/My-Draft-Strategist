@@ -397,6 +397,21 @@ test.describe("Add leagues you've left", () => {
         await expect(toast(page, 'Sleeper has no other leagues of yours from earlier seasons.')).toBeVisible();
     });
 
+    test('on a phone, the year menu and the arrows and view buttons around it don\'t cover one another', async ({ page }, info) => {
+        test.skip(info.project.name !== 'phone', 'phones only');
+        await open(page);
+        const tops = await card(page).evaluate((el) => {
+            el.scrollIntoView({ block: 'start' });
+            window.scrollBy(0, -120);
+            return ['.mls-week-step[data-step="-1"]', '.mls-year-select', ...['week', 'season', 'playoffs', 'full'].map(m => `[data-mode="${m}"]`)].map((sel) => {
+                const c = el.querySelector(sel), r = c.getBoundingClientRect();
+                const at = (y) => c.contains(document.elementFromPoint(r.left + r.width / 2, y));
+                return at(r.top + 1) && at(r.bottom - 1);
+            });
+        });
+        expect(tops).toEqual([true, true, true, true, true, true]);
+    });
+
     test('the four view buttons fit on one line', async ({ page }) => {
         await open(page);
         const lines = await card(page).locator('.mls-week-modes .mls-segmented-btn').evaluateAll(all => all.map(b => { const r = document.createRange(); r.selectNodeContents(b); return r.getClientRects().length; }));

@@ -2181,6 +2181,13 @@ span.mls-direction-badge { cursor: default; }
 .mls-year.is-old .mls-year-face { border-color: var(--primary-green); color: var(--primary-green); }
 .mls-year-select { position: absolute; z-index: 1; left: 0; top: 50%; width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0; transform: translateY(-50%); opacity: 0; cursor: pointer; }
 .mls-year:hover .mls-year-face { border-color: var(--primary-green); }
+/* On a phone the menu sits right under ‹ ›, and two centred 48px tap areas would overlap: the arrows' grows up into the
+   card's padding, the menu's down (improvements S78). */
+@media (max-width: 599.98px) {
+    .mls-week-heading:has(.mls-year) .mls-week-step::after { top: -16px; bottom: 0; }
+    .mls-year { margin-bottom: 1.1rem; }
+    .mls-year-select { top: 0; height: 48px; transform: none; }
+}
 .mls-year-select:focus-visible + .mls-year-face { outline: 2px solid var(--primary-green); outline-offset: 2px; }
 /* The last week drawn, dimmed while the chosen one loads. */
 .mls-week-body.is-stale { opacity: 0.45; transition: opacity var(--motion-effects-default-ms) var(--motion-effects-default); pointer-events: none; }
