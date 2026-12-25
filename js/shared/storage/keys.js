@@ -126,6 +126,9 @@ export const KEYS = {
         lineupRankingsStamps: 'mls_lineup_rankings_stamps',
         lineupSettings: 'mls_lineup_settings',
         marketSettings: 'mls_market_settings',
+        // Leagues you've left that you added to past seasons (improvements S78, js/mls/leagues/leftLeagues.js):
+        // [{ leagueId, season, name, username, pastSeasons: [{ season, id }] }], the last season first.
+        pastLeagues: 'mls_past_leagues',
         powerSettings: 'mls_power_settings',
         rankingSetsRos: 'mls_ranking_sets_ros',
         rankingSetsWeekly: 'mls_ranking_sets_weekly',

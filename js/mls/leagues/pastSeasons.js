@@ -105,3 +105,44 @@ export function takeSyncedData(old, copy) {
     const yours = Object.fromEntries(YOURS.map(k => [k, old[k]]));
     return Object.assign(old, copy, yours);
 }
+
+// Every league id your saved leagues reach: their own and their earlier seasons'.
+const idsOf = (leagues) => new Set((leagues || []).flatMap(l => [l.leagueId, l.previousId, ...(l.pastSeasons || []).map(s => s.id)]).filter(Boolean));
+
+// Leagues you've left that you added to past seasons (S78), without any a saved league now reaches (you're back in it).
+export function stillLeft(pastLeagues, saved) {
+    const ids = idsOf(saved);
+    return (Array.isArray(pastLeagues) ? pastLeagues : []).filter(l => l && l.leagueId && ![l.leagueId, ...(l.pastSeasons || []).map(s => s.id)].some(id => ids.has(id)));
+}
+
+// found: [{ id, previousId, name, season, username }], Sleeper's leagues of yours in earlier seasons. One entry a league,
+// its seasons joined by previousId, without the saved leagues' own: { leagueId, season, name, username, pastSeasons }, as a
+// saved league has them, and was: its name before the last one. The ones you were in longest first, then the newest.
+export function groupLeftLeagues(found, saved) {
+    const ids = idsOf(saved);
+    const byId = new Map(found.filter(l => !ids.has(l.id)).map(l => [l.id, l]));
+    const followed = new Set([...byId.values()].map(l => l.previousId));
+    return [...byId.values()].filter(l => !followed.has(l.id)).map(last => {
+        const chain = [];
+        for (let l = byId.get(last.previousId); l && l !== last && !chain.includes(l); l = byId.get(l.previousId)) chain.push(l);
+        return {
+            leagueId: last.id, season: last.season, name: last.name, username: last.username,
+            pastSeasons: chain.map(l => ({ season: l.season, id: l.id })),
+            was: chain.map(l => l.name).find(n => n !== last.name) || null,
+        };
+    }).sort((a, b) => b.pastSeasons.length - a.pastSeasons.length || b.season - a.season || a.name.localeCompare(b.name));
+}
+
+// The added leagues after a Save of the list: rows (groupLeftLeagues') and the ids checked in it. An added league is its
+// row's by any of its seasons, as its row moves to a newer id when it's played another. One with no row (its username
+// isn't saved any more) wasn't yours to uncheck, so it stays.
+const chainIds = (l) => [l.leagueId, ...(l.pastSeasons || []).map(s => s.id)];
+export const isAdded = (row, pastLeagues) => { const ids = new Set(chainIds(row)); return (pastLeagues || []).some(l => chainIds(l).some(id => ids.has(id))); };
+export function saveLeftLeagues(pastLeagues, rows, checkedIds) {
+    const checked = rows.filter(r => checkedIds.has(r.leagueId));
+    return {
+        next: [...(pastLeagues || []).filter(l => !isAdded(l, rows)), ...checked.map(({ was, ...l }) => l)],
+        added: checked.filter(r => !isAdded(r, pastLeagues)),
+        removed: rows.filter(r => !checkedIds.has(r.leagueId) && isAdded(r, pastLeagues)),
+    };
+}

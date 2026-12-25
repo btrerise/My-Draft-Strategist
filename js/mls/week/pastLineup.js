@@ -23,7 +23,8 @@ import { ordinal } from './scoreboard.js';
 import { NEXT_ICON, PREV_ICON, leagueWeekLoaded, loadLeagueWeek, pastWeekModel } from './thisWeek.js';
 
 // The week shown (null: this week) and its season (null: this season), in memory only. failed: `${leagueId}|${week}` whose matchups didn't load.
-const past = { week: null, season: null, failed: new Set() };
+// left: a league you've left (S78), shown while the header stays on the league it was on (over).
+const past = { week: null, season: null, left: null, over: null, failed: new Set() };
 export const lineupPastWeek = () => past.week;
 
 const isSleeperLeague = (l) => !!l && !!l.leagueId && !/^(manual|handoff)_/.test(l.leagueId) && l.rosterId != null;
@@ -34,6 +35,7 @@ const canGoBack = (l) => isSleeperLeague(l) && State.currentNflWeek != null && S
 // switched to one that wasn't there yet).
 const shownLeague = () => {
     const l = getActiveLeague();
+    if (past.left) return pastSeason(past.season)?.leagues.find(x => x.currentId === past.left);
     return past.season == null || !l ? l : pastSeason(past.season)?.leagues.find(x => x.leagueId === leagueIdIn(l, past.season));
 };
 
@@ -44,9 +46,11 @@ const fmt = (n) => (Number(n) || 0).toFixed(1);
 const signed = (n) => n > 0 ? `+${fmt(n)}` : (n < 0 ? `−${fmt(-n)}` : '0.0');
 
 // Choose the week (null or this week: back to this week). Anything outside 1 to last week is this week.
-// season: an earlier one's week (S63).
-export function setLineupWeek(week, season = null) {
+// season: an earlier one's week (S63). left: the id of a league you've left (S78).
+export function setLineupWeek(week, season = null, left = null) {
     past.season = week != null && season && pastSeason(season) ? Number(season) : null;
+    past.left = past.season != null ? left : null;
+    past.over = State.activeLeagueId;
     if (past.season != null) { past.week = Math.min(Math.max(1, week), lastWeekOf(season)); renderPastLineup(); return; }
     const live = State.currentNflWeek;
     past.week = week != null && live != null && week >= 1 && week < live && canGoBack(getActiveLeague()) ? week : null;
@@ -54,7 +58,7 @@ export function setLineupWeek(week, season = null) {
 }
 // ‹ and › (the ‹ beside this week's strip, and both around a past week's title). › from last week returns to this week.
 export function stepLineupWeek(step) {
-    if (past.season != null) { setLineupWeek(past.week + step, past.season); announce(); focusStep(step); return; }
+    if (past.season != null) { setLineupWeek(past.week + step, past.season, past.left); announce(); focusStep(step); return; }
     const live = State.currentNflWeek;
     if (live == null) return;
     const next = (past.week ?? live) + step;
@@ -73,6 +77,7 @@ export function leaveLineupWeek() {
     if (past.week == null) return;
     past.week = null;
     past.season = null;
+    past.left = null;
     renderPastLineup();
 }
 export function retryLineupWeek() {
@@ -112,6 +117,7 @@ export function renderPastLineup() {
     const card = document.getElementById('lineupPastWeek');
     if (!tab || !card) return;
     if (past.season == null && !canGoBack(getActiveLeague())) past.week = null;
+    if (past.over !== State.activeLeagueId) past.left = null; // another league picked in the header
     const l = shownLeague(), season = past.season;
     syncLineupPrevWeek();
     const week = past.week;
@@ -146,7 +152,7 @@ export function renderPastLineup() {
             <span class="mls-week-nav">${step(-1, 'Previous week', PREV_ICON)}<h3 class="mls-week-title">${season != null ? `${season} ` : ''}Week ${week} · final</h3>${step(1, 'Next week', NEXT_ICON)}</span>
             <button type="button" class="btn-bare mls-week-back" data-action="lineupThisWeek">${season != null || State.currentNflWeek == null ? 'Back to this week' : `Back to week ${State.currentNflWeek}`}</button>
         </header>
-        <div class="mls-past-body">${body}</div>`;
+        <div class="mls-past-body">${past.left && l ? `<p class="mls-past-league">${escapeHtml(l.name)}</p>` : ''}${body}</div>`;
     if (refocus) { const el = card.querySelector(refocus); if (el && !el.disabled) el.focus(); }
 }
 
