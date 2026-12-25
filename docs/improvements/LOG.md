@@ -4536,6 +4536,8 @@ what it says: Tracker (Pick and Taken), Board (Auto-Sync), Lineup (swapping two 
 
 **Benton's decisions (2026-12-24).** All four, as sketched: a box in the page (as U3c's), not a floating window, which would cover the
 rows below. Scout's tip is about Auto-Find because the planned words repeat the line already under its buttons.
+After the user pass he kept two spots as they are: the Lineup tip under the first player, a scroll down on a phone, and the gap it and the
+Tracker's open in a desktop row.
 
 **Tests.** `tests/one-time-tips.spec.mjs`. Other specs still have tips hidden (`.one-tip`).
 
