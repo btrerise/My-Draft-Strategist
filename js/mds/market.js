@@ -4,6 +4,7 @@
 // Fantasy Football Calculator (js/shared/api/ffc.js) instead. Refactor 5A renamed the two
 // button handlers from quickStartLeagueLogs / fetchLeagueLogsADP to quickStartFfc /
 // fetchMarketValue, once no inline handler called them by name.
+import { rankedOnly } from './moveRankings.js';
 import { savePlayerPool } from './storage.js';
 import { State, getActiveDraft } from './state.js';
 import { ADP_MIN_PLAYERS, adpSeasons, sleeperAdpMap } from './adpSeason.js';
@@ -106,7 +107,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             });
             if (!loaded) return;
             for (const id of ['quickFormat', 'startFormat', 'adpFormatSelect']) document.getElementById(id).value = value;
-            State.players.forEach(p => { if (p.adp !== '-') p.adpFrom = 'ffc'; }); // his card says whose ADP it is (playerCard.js)
+            rankedOnly(State.players).forEach(p => { if (p.adp !== '-') p.adpFrom = 'ffc'; }); // his card says whose ADP it is (playerCard.js)
 
             let now = new Date();
             let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});

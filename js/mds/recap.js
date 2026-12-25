@@ -3,6 +3,7 @@
 // RECAP MATH TOGGLE HELPER.
 import { escapeHtml } from '../shared/html.js';
 import { State, getActiveDraft } from './state.js';
+import { isUnranked } from './moveRankings.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { boldPickLine } from '../shared/ui/easterEggs.js';
 
@@ -120,7 +121,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
         };
 
         ['QB', 'RB', 'WR', 'TE'].forEach(pos => {
-            let posPlayers = myPlayers.filter(p => p.posGroup === pos);
+            let posPlayers = myPlayers.filter(p => p.posGroup === pos && !isUnranked(p)); // no rank, no value to grade
             
             if (posPlayers.length === 0) {
                 gradesHTML += `<div class="recap-grade-box">
@@ -207,14 +208,15 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
 
             posPlayers.forEach(sp => {
                 let pPick = getPickNumberForPlayer(draft, sp, pickIndex);
+                const unranked = isUnranked(sp);
                 let diff = pPick - sp.rank;
                 let valColor = diff >= 0 ? "var(--primary-green)" : "var(--avoid-border)";
                 let sign = diff >= 0 ? "+" : "";
 
                 mathHTML += `
                     <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:3px;">
-                        <span><strong>${escapeHtml(sp.posDisplay)}:</strong> ${nameOf(sp)} (Rank: ${sp.rank} | Pick: ${pPick})</span>
-                        <span style="color:${valColor}; font-weight:bold;">${sign}${diff} Value</span>
+                        <span><strong>${escapeHtml(sp.posDisplay)}:</strong> ${nameOf(sp)} (Rank: ${unranked ? '–' : sp.rank} | Pick: ${pPick})</span>
+                        ${unranked ? '<span style="color:var(--text-muted);">Not on your list</span>' : `<span style="color:${valColor}; font-weight:bold;">${sign}${diff} Value</span>`}
                     </div>`;
             });
         });
