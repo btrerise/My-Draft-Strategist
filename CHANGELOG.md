@@ -15,6 +15,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **T-Score's tables sort, and the In-Season one filters.** Tap any column's header to sort by it, highest or best first, and
+  again to reverse it. In-Season adds All positions, a player search and a team menu, which work together with Buy & Sell
+  only. How it's projected opens as a panel that starts with what each column means; on a phone a tap on a header now sorts
+  instead of explaining it.
+- **The preseason T-Score tables fit phones.** Top-50, Values, Avoids and Sleepers show short names with the rank and label
+  under them ("P. Nacua, WR1 · Elite"), so the numbers show without swiping, as the In-Season table does.
 - **The Board is right for rookie drafts.** Rounds 2 and 4 were drawn back to front, as in a snake draft. A traded pick now names
   the team that has it, before and after it's made, in any league draft, and only your own column is highlighted as yours. Drafts
   you've already synced get the right order by themselves; tap Sync for the traded picks.

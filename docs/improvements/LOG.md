@@ -208,6 +208,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S78 | LOG.md | S78 — Leagues you've left, in past seasons
 - F63 | LOG.md | F63 — Playoff chances never ask for a year typed in the code
 - F64 | LOG.md | F64 — Lineup Strategist keeps your place when a phone drops the page
+- T4 | LOG.md | T4 — T-Score tables: sort, filter, and How it's projected as a sheet
 
 ## F23 — The flash when tapping things on phones
 
@@ -4457,3 +4458,38 @@ a temporary workflow, removed). No screenshots changed.
 have moved the rows when a new line appeared above them, and undone a tap on the iPhone's status bar.
 
 **Left over.** Not tried on a real iPhone.
+
+## T4 — T-Score tables: sort, filter, and How it's projected as a sheet
+
+**User-visible effect.** Every column of the In-Season, Top-50, Values, Avoids and Sleepers tables sorts: highest or best first
+(names, teams, ranks and ADP low or A first), a second tap reverses, blanks always last. In-Season adds All positions, a player
+search and a team menu, combined with Buy & Sell only; an empty result offers "Look in all positions" and "Clear filters".
+How it's projected is the shared sheet, starting with what each column means. The preseason tables have T3's phone layout.
+
+**Where.** `js/tscore/table.js` (new: sorting, name search, the Player cell, header state). In-Season sorts its data and redraws;
+the preseason tables move their rows. `aria-sort` on the `th` is the one record of a sort, and `css/tscore.css` draws the arrow
+from it. The preseason rows' HTML was rewritten by a script; a spec holds it equal to the row builder's.
+
+**Header tooltips.** A tap can't both sort and explain, so `js/shared/ui/tooltips.js` shows `.table-header-tooltip` on hover and
+focus only, and a click puts it away. Phones read the same words in the sheet, or in "What the columns mean" above each preseason
+table (built from the tooltips).
+
+**Owner's decisions (2026-12-24).** "Yes, as sketched" (sketches in the thread): sorting on every table, default ROS PPG high to
+low; filters on In-Season only, with a team menu rather than one box for names and teams; a tap on a header sorts on phones.
+
+**After the user pass (2026-12-24)** he picked all three fixes, for phones: the search and team menu share a row; labels show their
+first word ("High-End"; `phoneLabelHTML`, the rest for screen readers), and as that still ran off the Top-50 at 375px, the preseason
+tables show it under the name ("WR7 · High-End") with no Label column on phones (it sorts as T-Score does); How it's projected opens at full height.
+
+**Not asked for, added:** "What the columns mean" on the preseason tabs; the model's weights turned on their side (a column per
+position), since eight columns ran off the sheet. The 2024 tab's table has seasons, not players, so it's unchanged.
+
+**Tests.** `tscore-sort-filter.spec.mjs`, `unit/tscoreTable.test.mjs`; header taps, folds and row markup updated in the other
+T-Score specs. `touch-targets` now measures the In-Season table too (it was hidden, with no data), with
+the sort headers allowlisted: a column of two-digit numbers is about 40px wide.
+
+**Review (`/code-review`),** both fixed, each with a test: a label set by hand in the sheet showed as "[object Object]" under the
+name on phones; How it's projected reopened while it slid out came up blank.
+
+**Screenshots.** Re-taken by CI: `tscore-` inSeasonTab, top50Tab, valuesTab, avoidsTab and sleepersTab, both widths (sortable headers, the filters, the
+link above each preseason table, the phone layout).

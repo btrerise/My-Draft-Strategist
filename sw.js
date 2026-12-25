@@ -36,7 +36,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.0.14';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.0.15';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -157,6 +157,7 @@ const PRECACHE_ASSETS = [
     '/js/tscore/main.js',             // the T-Score page's script (refactor 4B; was inline) -> shared names, html, keys
     '/js/tscore/inSeason.js',         // T1: the In-Season tab (fetches the published sheet, draws, saves a copy)
     '/js/tscore/inSeasonParse.js',    // T1: reads the In-Season CSVs by header name (pure)
+    '/js/tscore/table.js',            // T4: sorting, the name search and the Player cell, for every player table
     '/lineup/',
     '/lineup/index.html',
     '/js/mls/main.js',                // the Lineup page's entry point (refactor 3A; was lineup/mls.js)

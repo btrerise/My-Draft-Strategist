@@ -133,7 +133,7 @@ test.describe("the app's own press tint", () => {
     });
 
     test('T-Score: its folds', async ({ page }) => {
-        await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p) });
-        expect(await pressAlpha(page, 'summary')).toBeCloseTo(0.1, 2);
+        await openApp(page, '/t-score/#top50Tab', { beforeGoto: (p) => stubInSeasonSheets(p) });
+        expect(await pressAlpha(page, '#top50Tab summary')).toBeCloseTo(0.1, 2);
     });
 });
