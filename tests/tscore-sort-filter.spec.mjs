@@ -2,7 +2,7 @@
 // phone layout (improvements T4). Data: tests/fixtures/tscore-inseason/ (22 WRs, 14 RBs, 10 TEs) and the page's own
 // preseason tables.
 import { test, expect } from '@playwright/test';
-import { openApp, stubInSeasonSheets, inSeasonFixture, showTScoreTab, expectClean } from './helpers.mjs';
+import { openApp, stubInSeasonSheets, inSeasonFixture, showTScoreTab, useSiteFont, expectClean } from './helpers.mjs';
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 const isPhone = () => test.info().project.name === 'phone';
@@ -241,6 +241,7 @@ test('at 360px the preseason tables show the short name, its rank under it, and 
     test.skip(!isPhone(), 'the phone layout');
     await page.setViewportSize({ width: 360, height: 780 });
     const state = await open(page);
+    await useSiteFont(page);
     for (const tab of ['top50Tab', 'valuesTab', 'sleepersTab', 'avoidsTab']) {
         await showTScoreTab(page, tab);
         const wrap = page.locator(`#${tab} .wr-content .data-table-wrapper:not(details *)`);

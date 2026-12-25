@@ -6,7 +6,7 @@
 //   least three stat columns show; the rest scroll sideways inside the table.
 // - The Buy/Sell tooltip says what decides it: the position's line from Model Weights (WR 48, RB 36, TE 18).
 import { test, expect } from '@playwright/test';
-import { openApp, stubInSeasonSheets, expectClean } from './helpers.mjs';
+import { openApp, stubInSeasonSheets, useSiteFont, expectClean } from './helpers.mjs';
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 
@@ -93,6 +93,7 @@ test.describe('phones', () => {
 
     test('at 360px the locked name column is narrow: the name and at least three stat columns show', async ({ page }) => {
         const state = await open(page);
+        await useSiteFont(page);
         const first = page.locator('#inSeasonBody tr').first();
         // Short name, then position rank and team on a second line. The full name stays for screen readers.
         await expect(first.locator('.tscore-name-short')).toHaveText('P. Nacua');
