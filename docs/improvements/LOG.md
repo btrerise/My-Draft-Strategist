@@ -4744,7 +4744,7 @@ Sleeper's rookie marks.
 
 ## S76 — Your team in a rookie draft
 
-2026-12-24, branch `claude/project-thread-6t6vwm`, v3.0.22. In a synced rookie draft of a league you're in, the Team tab shows your whole
+2026-12-24, branch `claude/project-thread-6t6vwm`, PR 383, v3.0.23. In a synced rookie draft of a league you're in, the Team tab shows your whole
 roster by position with the rookies you've picked, and each position's league rank. Bottom third = Thin, also on the Tracker's position
 buttons. It never reorders anything. Any other draft keeps Roster Limits and the lineup slots.
 
