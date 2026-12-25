@@ -204,6 +204,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S69 | LOG.md | S69 — Send to another device with a one-time code
 - D1 | LOG.md | D1 — Research: Draft Strategist for rookie drafts
 - T2 | LOG.md | T2 — T-Score: a faster start-up
+- F65 | LOG.md | F65 — The Board for rookie drafts and traded picks
 - S78 | LOG.md | S78 — Leagues you've left, in past seasons
 
 ## F23 — The flash when tapping things on phones
@@ -4347,6 +4348,40 @@ in the same container.
 
 **Left over.** The first scroll to the equation still costs a slow phone about half a second. A ready-made picture of the equation
 would end that and drop MathJax altogether, but it would need redrawing if the equation ever changes.
+
+## F65 — The Board for rookie drafts and traded picks
+
+From D1. The Board drew every synced draft as a snake, so a rookie draft's even rounds were back to front, and a traded pick sat under the
+team that traded it away with nothing to say so.
+
+**What changed**
+- `js/shared/draftOrder.js` (pure): pick order for linear, snake and third-round reversal, and who has each traded pick. S44, S74 and S75 can
+  use it as it is.
+- `js/mds/sleeperSync.js` keeps the draft's `type`, your slot (`mySlot`) and `tradedPicks` ({ overall pick: slot }) on the saved draft. A made
+  pick goes by who made it; one to come by Sleeper's `/draft/<id>/traded_picks`: one more request per sync, and one a minute in Live Sync, so a
+  trade made during the draft shows up. No answer keeps what was known.
+- `js/mds/board.js`: a traded cell has a line with an arrow and the team that has the pick ("You" when it's yours). Only your own slot's
+  column is highlighted; it used to be every column with a player of yours. The Guide's legend has the line (`js/mds/pickOwner.js`).
+- Leftover third-round reversal on a linear draft is ignored. A draft synced before this gets its order from its second-round picks;
+  its traded picks need a Sync.
+
+**User pass, Benton's picks (all four).** Team names in the Board's header are escaped (they went in as HTML); a manual draft has Same Order Every
+Round, which turns Third Round Reversal off; the Board opens at your column on a phone, each time you open it or switch drafts on it
+(`showMyColumn`), while a new pick leaves it where you scrolled; your picks to come are highlighted (`.my-next`).
+An older bug, fixed here too with his OK: Total Rounds went back to the roster size whenever the form was filled in, so a 4-round draft became 13.
+
+**Checked** on Benton's 22 drafts of 2026 (13 linear, 9 snake): every pick lands in its slot, and Sleeper's traded picks alone name the
+right team for every pick made.
+
+**From the review** (`/code-review`, 3 findings, all fixed): an order or type the commissioner sets while Live Sync waits shows up before the first
+pick; the order switches follow it, so saving another setting can't undo it; and a manual draft added with a Sleeper rookie draft open doesn't
+copy its rounds and order unless you changed them in the form.
+
+**Not changed, noted.** Auction drafts are still drawn as a snake by pick number, which means little there.
+
+**Tests.** `tests/unit/draftOrder.test.mjs`, `tests/mds-board-order.spec.mjs`.
+Screenshots re-taken on CI (5): `desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1` and `part2` (two legend lines, a settings bullet and a
+sentence push the rest down), `mds-forms-setup` at both sizes (the new switch). The other 54 match main.
 
 ## S78 — Leagues you've left, in past seasons
 
