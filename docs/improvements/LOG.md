@@ -4933,3 +4933,5 @@ open the equation on that visit, the console reports cdnjs or `mathjax@3/`. That
 
 **Fixed on the way** (Benton's yes, 2026-12-25). When the Excel reader couldn't load, Draft Strategist and the market upload said to try again
 but kept the file picked, so picking the same one did nothing (the browser sees no change). Both now clear the picker, as the CSV path does.
+
+**/code-review.** No important findings. Benton cleared the merge once green.
