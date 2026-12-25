@@ -6,7 +6,7 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { headshotHTML } from './headshots.js';
 import { isLinearDraft, pickNumberAt } from '../shared/draftOrder.js';
 import { isDraftOver, pickText } from './cardFacts.js';
-import { auctionTeams, isAuction, moneyText, priceOf } from './auction.js';
+import { auctionTeams, isAuction, moneyText, playerFinder, priceOf, yourSlot } from './auction.js';
 import { auctionHeaderHTML, priceHTML } from './auctionCells.js';
 import { pickOwnerHTML } from './pickOwner.js';
 
@@ -20,6 +20,7 @@ import { pickOwnerHTML } from './pickOwner.js';
         placedDraftId = getActiveDraft()?.draftId;
         const box = container.getBoundingClientRect(), col = header?.getBoundingClientRect();
         container.scrollTo({ left: col ? header.parentElement.parentElement.scrollLeft + col.left - box.left - (box.width - col.width) / 2 : 0, behavior: 'instant' });
+        alignHead(); // already there, it fires no scroll event
     }
 
     // An auction's headers are a strip above the grid that stays under the page's header (css/mds.css, improvements F67).
@@ -57,14 +58,15 @@ import { pickOwnerHTML } from './pickOwner.js';
         let draft = getActiveDraft();
         const head = headEl(), auction = !!draft && isAuction(draft);
         head.hidden = !auction;
-        head.innerHTML = auction ? auctionHeadHTML(draft) : '';
+        const findPlayer = auction ? playerFinder(State.players) : null, mySlot = auction ? yourSlot(draft, findPlayer) : null;
+        head.innerHTML = auction ? auctionHeadHTML(draft, mySlot) : '';
         if (auction) initHead();
         if (!draft) {
             container.innerHTML = `<div class="empty-state-card"><p>Select or create a draft on the Dashboard to view the grid.</p></div>`;
             return;
         }
 
-        container.innerHTML = auction ? auctionHTML(draft) : gridHTML(draft);
+        container.innerHTML = auction ? auctionHTML(draft, mySlot, findPlayer) : gridHTML(draft);
 
         if (draft.draftId !== placedDraftId) { showMyColumn(); return; }
 
@@ -99,27 +101,25 @@ import { pickOwnerHTML } from './pickOwner.js';
 
     // --- AN AUCTION (improvements F67) ---
     // A column per team: its money, then its players in the order it bought them, each with his price.
-    function auctionHeadHTML(draft) {
+    function auctionHeadHTML(draft, mySlot) {
         const teams = auctionTeams(draft), over = isDraftOver(draft);
         return `${columnsHTML(teams.length, 72)}${teams.map(t => {
             const name = escapeHtml(draft.draftSlotNames?.[t.slot] || `T${t.slot}`);
-            return `<div class="draft-col-header${t.slot === draft.mySlot ? ' mine' : ''}">${auctionHeaderHTML(name, moneyText(t), over || t.left === null ? '' : t.open ? `Max $${t.max}` : 'Full')}</div>`;
+            return `<div class="draft-col-header${t.slot === mySlot ? ' mine' : ''}">${auctionHeaderHTML(name, moneyText(t), over || t.left === null ? '' : t.open ? `Max $${t.max}` : 'Full')}</div>`;
         }).join('')}</div>`;
     }
 
-    function auctionHTML(draft) {
+    function auctionHTML(draft, mySlot, findPlayer) {
         const teams = auctionTeams(draft);
-        const playerBySleeperId = new Map();
-        State.players.forEach(p => { if (p.sleeperId && !playerBySleeperId.has(p.sleeperId)) playerBySleeperId.set(p.sleeperId, p); });
         let html = columnsHTML(teams.length, 72);
-        const rows = Math.max(draft.settings?.rounds || 15, ...teams.map(t => t.picks.length));
+        const rows = Math.max(draft.spots || draft.settings?.rounds || 15, ...teams.map(t => t.picks.length));
         for (let r = 0; r < rows; r++) {
             teams.forEach(t => {
                 const pick = t.picks[r];
                 if (!pick) { html += '<div class="draft-cell"></div>'; return; }
-                const player = playerBySleeperId.get(pick.player_id);
+                const player = findPlayer(pick);
                 const pos = player ? player.posGroup : pick.metadata?.position || '';
-                html += `<div class="draft-cell${pickedClass(pos, t.slot === draft.mySlot)}">${playerHTML(player, pickedName(pick, player), pos)}${priceHTML(priceOf(pick))}</div>`;
+                html += `<div class="draft-cell${pickedClass(pos, t.slot === mySlot)}">${playerHTML(player, pickedName(pick, player), pos)}${priceHTML(priceOf(pick))}</div>`;
             });
         }
         return `${html}</div>`;

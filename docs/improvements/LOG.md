@@ -4619,3 +4619,7 @@ marked by hand (Pick or Taken) has no price and isn't on an auction's Board unti
 
 **Screenshots.** The Guide's new sentences and legend row change its baselines; CI re-takes them before the pull request (expected:
 `desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1`, `phone/mds-empty-guide-part2`).
+
+**The fresh review** found four, all fixed: rankings loaded without Sleeper's IDs had no price on the Team tab (now matched by name, as the sync
+does); on phones the strip could start over the wrong columns after a draft switch; saving Settings could change everyone's max bid (Sleeper's roster
+size is kept as `draft.spots`); a draft with no saved slot didn't mark your team (now the team that bought your players).

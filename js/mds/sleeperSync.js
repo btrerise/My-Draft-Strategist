@@ -458,9 +458,11 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 .find(([, r]) => myRosterId != null && String(r) === String(myRosterId))?.[0]) || null);
             const tradedPicks = tradedPickSlots(dInfo, picksData, trades, existingDraft?.tradedPicks);
             const budgets = auctionBudgets(dInfo);
-            // The commissioner set or changed the draft order, its type, or an auction's budgets since the last check.
+            const spots = budgets && draftSettings.rounds;
+            // The commissioner set or changed the draft order, its type, or an auction's budgets or roster size since the last check.
             const orderChanged = !!existingDraft && (mySlotNow !== (existingDraft.mySlot ?? null)
                 || ['teams', 'type', 'is3RR'].some(k => draftSettings[k] !== existingDraft.settings?.[k])
+                || spots !== (existingDraft.spots ?? null)
                 || JSON.stringify(budgets) !== JSON.stringify(existingDraft.budgets ?? null)
                 || (Object.keys(draftSlotNames).length > 0 && JSON.stringify(draftSlotNames) !== JSON.stringify(existingDraft.draftSlotNames)));
             const tradesChanged = JSON.stringify(tradedPicks) !== JSON.stringify(existingDraft?.tradedPicks || {});
@@ -506,6 +508,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 mySlot: mySlotNow,
                 tradedPicks,
                 budgets, // an auction's, by slot (auction.js); else null
+                spots, // an auction's roster spots per team, by Sleeper; else null
                 rankedFor: existingDraft?.rankedFor, // rookieRankings.js
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };

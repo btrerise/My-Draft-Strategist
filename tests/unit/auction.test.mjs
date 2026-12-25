@@ -1,7 +1,7 @@
 // Auction drafts on the Board (improvements F67): js/mds/auction.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { auctionBudgets, auctionTeams, isAuction, moneyText, priceOf } from '../../js/mds/auction.js';
+import { auctionBudgets, auctionTeams, isAuction, moneyText, playerFinder, priceOf, pricePaid, yourSlot } from '../../js/mds/auction.js';
 
 const pick = (pick_no, draft_slot, amount) => ({ pick_no, draft_slot, player_id: String(pick_no), metadata: { amount } });
 const team = (draft, slot) => {
@@ -49,4 +49,21 @@ test('isAuction', () => {
     assert.equal(isAuction({ settings: {}, rawDraftPicks: [pick(1, 1, undefined)] }), false);
     assert.equal(isAuction({ settings: { type: 'snake' }, rawDraftPicks: [pick(1, 1, '5')] }), false);
     assert.equal(isAuction(null), false);
+});
+
+test("a player loaded without Sleeper's ID is found by name, and your slot by your players when Sleeper doesn't say", () => {
+    const sold = { pick_no: 1, draft_slot: 2, player_id: '9509', metadata: { first_name: 'Bijan', last_name: 'Robinson', amount: '71' } };
+    const byName = { id: 5, name: 'Bijan Robinson', sleeperId: 'custom_0' }, byId = { id: 6, name: 'B. Robinson', sleeperId: '9509' };
+    const draft = { settings: { type: 'auction', teams: 2, rounds: 3 }, rawDraftPicks: [sold], myTeam: [5] };
+    assert.equal(playerFinder([byName])(sold), byName);
+    assert.equal(playerFinder([byName, byId])(sold), byId);
+    assert.equal(playerFinder([])(sold), undefined);
+    assert.deepEqual([byName, byId, { id: 7, name: 'Josh Allen', sleeperId: '4984' }].map(p => pricePaid(draft, p)), [71, 71, null]);
+    assert.equal(yourSlot(draft, playerFinder([byName])), 2);
+    assert.equal(yourSlot({ ...draft, mySlot: 1 }, playerFinder([byName])), 1);
+    assert.equal(yourSlot({ ...draft, myTeam: [] }, playerFinder([byName])), null);
+});
+
+test("open spots are Sleeper's, whatever Settings says the rounds are", () => {
+    assert.equal(team({ spots: 4 }, 1).max, 197);
 });

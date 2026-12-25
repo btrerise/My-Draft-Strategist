@@ -1,6 +1,7 @@
 // Auction drafts (improvements F67): who bought whom, for how much, and what each team can still spend. Pure, so
 // tests/unit/auction.test.mjs can load it in Node. An auction has no pick order: a player's `draft_slot` is the team that
 // bought him, and his `round` and `pick_no` only count the players sold, so nothing here goes through draftOrder.js.
+import { normalizeName } from '../shared/names.js';
 
 /** A draft synced before its type was kept goes by its prices: only an auction's picks have one. */
 export const isAuction = (draft) => (draft?.settings?.type ? draft.settings.type === 'auction' : (draft?.rawDraftPicks || []).some(p => priceOf(p) !== null));
@@ -19,7 +20,31 @@ export function priceOf(pick) {
 }
 
 /** What a player went for in this draft, or null: not an auction, or he's marked by hand. */
-export const pricePaid = (draft, player) => (isAuction(draft) && player.sleeperId ? priceOf((draft.rawDraftPicks || []).find(p => p.player_id === player.sleeperId)) : null);
+export function pricePaid(draft, player) {
+    if (!isAuction(draft)) return null;
+    const picks = draft.rawDraftPicks || [], name = normalizeName(player.name);
+    return priceOf(picks.find(p => p.player_id === player.sleeperId) || picks.find(p => pickName(p) === name));
+}
+
+const pickName = (pick) => (pick.metadata ? normalizeName(`${pick.metadata.first_name} ${pick.metadata.last_name}`) : null);
+
+/** Finds a pick's player in your rankings as the sync does: by Sleeper ID, else by name (rankings loaded without Sleeper's IDs). */
+export function playerFinder(players) {
+    const byId = new Map(), byName = new Map();
+    players.forEach(p => {
+        if (p.sleeperId && !byId.has(p.sleeperId)) byId.set(p.sleeperId, p);
+        const name = normalizeName(p.name);
+        if (!byName.has(name)) byName.set(name, p);
+    });
+    return (pick) => byId.get(pick.player_id) || byName.get(pickName(pick));
+}
+
+/** Your slot in an auction: Sleeper's, else the team that bought a player of yours. findPlayer: playerFinder's. */
+export function yourSlot(draft, findPlayer) {
+    if (draft.mySlot) return draft.mySlot;
+    const mine = new Set(draft.myTeam || []);
+    return (draft.rawDraftPicks || []).find(p => mine.has(findPlayer(p)?.id))?.draft_slot ?? null;
+}
 
 /**
  * Each team of a saved auction, by slot: { slot, picks, spent, left, max, open }.
@@ -28,6 +53,7 @@ export const pricePaid = (draft, player) => (isAuction(draft) && player.sleeperI
  */
 export function auctionTeams(draft) {
     const { teams = 12, rounds = 15 } = draft.settings || {};
+    const spots = draft.spots || rounds; // Sleeper's; settings.rounds changes with your roster slots in Settings
     const bySlot = new Map();
     [...(draft.rawDraftPicks || [])].sort((a, b) => a.pick_no - b.pick_no).forEach(p => {
         if (!bySlot.has(p.draft_slot)) bySlot.set(p.draft_slot, []);
@@ -38,7 +64,7 @@ export function auctionTeams(draft) {
         const spent = picks.reduce((sum, p) => sum + (priceOf(p) || 0), 0);
         const budget = draft.budgets?.[slot];
         const left = budget === undefined ? null : budget - spent;
-        const open = Math.max(0, rounds - picks.length);
+        const open = Math.max(0, spots - picks.length);
         return { slot, picks, spent, left, open, max: left === null || !open ? null : Math.max(0, left - (open - 1)) };
     });
 }

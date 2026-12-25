@@ -117,6 +117,24 @@ test.describe('Draft Strategist: auction drafts (F67)', () => {
         await expectClean(page, state);
     });
 
+    test('switching from another draft with the same column in view, the names are over their own columns', async ({ page }) => {
+        const { state } = await syncAuction(page, { settings: { teams: 12, rounds: 3 }, picks: PICKS, draft: { draft_order: { [ME]: 8, [RIVAL]: 2 }, slot_to_roster_id: { 8: 7, 2: 4 } } });
+        await page.evaluate(() => {
+            const d = JSON.parse(localStorage.getItem('mds_drafts')).find(x => x.settings.type === 'auction');
+            const snake = { ...d, draftId: 'snake', name: 'A snake', budgets: null, spots: null, rawDraftPicks: [], draftedPlayers: [], myTeam: [], settings: { ...d.settings, type: 'snake' } };
+            localStorage.setItem('mds_drafts', JSON.stringify([snake, d]));
+            localStorage.setItem('mds_active_draft_id', 'snake');
+        });
+        await page.reload();
+        await showTab(page, 'board');
+        await expect(page.locator('#draftMatrixHead')).toBeHidden();
+        await page.locator('#draftProfileSelect').selectOption(DRAFT_ID);
+        await expect(page.locator('#draftMatrixHead')).toBeVisible();
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => Math.abs(document.querySelector('.draft-col-header').getBoundingClientRect().left - document.querySelector('.draft-cell').getBoundingClientRect().left))).toBeLessThan(1);
+        await expectClean(page, state);
+    });
+
     test('a full roster gets no Draft Recap, whose grades go by pick number', async ({ page }) => {
         const { state } = await syncAuction(page, { picks: PICKS });
         await page.evaluate(() => {
@@ -136,6 +154,7 @@ test.describe('Draft Strategist: auction drafts (F67)', () => {
     test('saving a setting keeps it an auction, and one synced before this shows what was spent', async ({ page }) => {
         const { state } = await syncAuction(page, { picks: PICKS });
         await showTab(page, 'setup');
+        await page.locator('#leagueRounds').evaluate(el => { el.value = '9'; }); // your roster slots change it; Sleeper's 3 still counts
         await page.getByRole('button', { name: 'Save Settings' }).first().click();
         await showTab(page, 'board');
         expect((await columns(page))[0][0]).toBe('mds_test Team | $129 left | Max $128');
