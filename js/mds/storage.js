@@ -6,7 +6,7 @@
 import { State } from './state.js';
 import { KEYS, mdsDraftPoolKey } from '../shared/storage/keys.js';
 import { keepStorage } from '../shared/storage/keepStorage.js';
-import { saveEntries } from './save.js';
+import { saveEntries, saveQuietly } from './save.js';
 
     // --- DRAFT PLAYER-POOL STORAGE (v2) ---
     // Each draft profile remembers its own player pool, so switching profiles restores the
@@ -61,6 +61,13 @@ import { saveEntries } from './save.js';
         const saved = saveEntries(entries, opts);
         if (saved && State.players.length) keepStorage();
         return saved;
+    }
+
+    // Before another draft opens: the open one gets its own copy of the list on screen if it has none, since its picks go by
+    // place in that list and the shared one is about to change (improvements F70; drafts added by their ID had none).
+    export function keepOpenPool() {
+        const draft = State.drafts.find(d => d.draftId === State.activeDraftId);
+        if (draft && State.players.length && !readDraftPlayerPool(draft)) saveQuietly(draftPoolKey(draft.draftId), JSON.stringify(State.players));
     }
 
     // One-time move of inline pools out to their own keys. Ordered so that an interruption at
