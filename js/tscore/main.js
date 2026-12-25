@@ -13,7 +13,7 @@ import { shareSite } from '../shared/ui/share.js';
 import { loadScriptOnce } from '../shared/ui/scriptLoader.js';
 import { migrateKeyNames, deleteOldKeyNames, removeRetiredKeys } from '../shared/storage/keyMigration.js';
 import { openSheet } from '../shared/ui/sheet.js';
-import { initInSeason, switchInSeasonPos, toggleBuySellOnly, searchInSeason, pickInSeasonTeam, sortInSeason, clearInSeasonFilters, openInSeasonGuide } from './inSeason.js';
+import { initInSeason, switchInSeasonPos, toggleBuySellOnly, searchInSeason, pickInSeasonTeam, sortInSeason, clearInSeasonFilters, openInSeasonGuide, refreshInSeason } from './inSeason.js';
 import { sortTableRows, nameCellHTML, columnMeaningsHTML } from './table.js';
 
 // Refactor chunk 6B: copy the T-Score cache keys from their pre-6B names (mds_tscore_cache*)
@@ -28,7 +28,7 @@ removeRetiredKeys('tscore'); // tscore_cache_updated, retired with the Sync butt
 // owner's preseason WR/RB sheets, redrew these tables and saved two copies: tscore_page_cache (these tables, drawn from
 // it on the next visit, below) and tscore_cache (the badges Draft Strategist shows on draft cards, js/mds/tracker.js).
 // The owner had it removed (2026-11-23): the preseason model is final for the season and the In-Season tab fetches its
-// own sheet on every visit. A browser that synced before still draws its saved copy.
+// own sheet. A browser that synced before still draws its saved copy.
 
 // Stat columns shown alongside score/label differ by position: WR gets 3, RB gets 2 (header: the sheet's column
 // they were read from; key: the saved copy's field).
@@ -260,6 +260,7 @@ const clickActions = {
     toggleBuySellOnly() { toggleBuySellOnly(); },
     clearInSeasonFilters() { clearInSeasonFilters(); },
     openInSeasonGuide() { openInSeasonGuide(this); },
+    refreshInSeason() { refreshInSeason(); },
     // A column's header, on every player table (improvements T4): the In-Season one redraws, the others move their rows
     sortTable() {
         if (this.closest('#inSeasonTab')) sortInSeason(this.dataset.sort, this.dataset.first);
