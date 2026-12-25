@@ -111,7 +111,7 @@ export const KEYS = {
         // this season only; the Scoreboard counts a sub once his starter is out (Sleeper's scores don't show the swap).
         autoSubs: 'mls_auto_subs',
         autoSubTipShown: 'mls_auto_sub_tip_shown', // '1' once the Lineup tab's one-time "name your auto-sub here" toast has shown (F32)
-        reloadSpot: 'mls_reload_spot', // sessionStorage, not localStorage: where the page was when it was reloaded, { y, cardId?, id?, top? } (improvements W7)
+        reloadSpot: 'mls_reload_spot', // sessionStorage, not localStorage: where the page was when it was reloaded, { tab, y, cardId?, id?, top? } (improvements W7)
         sendDone: 'mls_send_done', // sessionStorage, not localStorage: what "Have a code?" just saved, said once after the reload (improvements S69)
         paidHintDismissed: 'mls_paid_hint_dismissed', // '1' once the Scoreboard's "mark the leagues you pay for" hint is dismissed (improvements S21)
         bestAvailableDismissed: 'mls_best_available_dismissed', // players dismissed from the Best Available card, per league, this NFL week (improvements S5)
