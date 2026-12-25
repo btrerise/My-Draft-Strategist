@@ -19,6 +19,8 @@ What changed for users in each version of the two apps, in plain language. Newes
   list and fills in with every pick. Counts at the top outline the starting spots you still need, and each player has an Undo. In a
   rookie draft it shows your picks, then your whole dynasty roster with its league ranks, and in an auction what each player cost.
   Phones and the Team tab are unchanged. Reset Picks is a normal button on wider screens, not a bar across the Tracker.
+- **W/R and W/T spots fill up properly.** In leagues with those spots, an extra receiver could take one and leave a running back or
+  tight end on the bench with a spot open. The Team tab now fits both in.
 - **Your dynasty team, beside the rookies.** In a synced Sleeper rookie draft, the Team tab shows your whole roster by position with
   the rookies you've picked, which also have a card of their own at the top. It ranks your QBs, RBs, WRs and TEs in the league,
   using your dynasty rankings from Lineup Strategist, else FantasyCalc's; tap a rank to see those players. A position in the

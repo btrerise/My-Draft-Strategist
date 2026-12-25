@@ -44,7 +44,10 @@ test.describe('Your team beside the Tracker (M13)', () => {
         await pane(page).getByRole('button', { name: `Undo ${name}` }).click();
         await expect(pane(page).getByRole('button', { name: `Undo ${name}` })).toHaveCount(0);
         expect(await page.evaluate(() => document.activeElement.matches('#teamPane [data-action="undoDraft"]'))).toBe(true);
-        await expect.poll(() => counts(page)).toEqual(before);
+        const undos = pane(page).getByRole('button', { name: /^Undo/ });
+        while (await undos.count()) await undos.first().click();
+        await expect(pane(page)).toBeFocused(); // none left
+        await expect.poll(async () => (await counts(page)).every(c => / open$/.test(c))).toBe(true);
         // Reset Picks is a button at the end of the row, not a bar across it.
         const reset = await box('#trackerTab [data-action="resetPicksOnly"]');
         expect(reset.width).toBeLessThan(180);
@@ -79,6 +82,18 @@ test.describe('Your team beside the Tracker (M13)', () => {
         await page.fill('#searchBar', await page.locator('#playerPool .player-name-btn').first().textContent());
         await expect(page.locator('#playerPool .player-card')).toHaveCount(1);
         expect(await tops()).toEqual(at);
+
+        // Rankings gone and back with the same team: the pane is filled in again, not only its title.
+        const full = await rows(page);
+        await page.evaluate(async () => {
+            const { State } = await import('/js/mds/state.js'), { renderBoard } = await import('/js/mds/tracker.js');
+            const kept = State.players;
+            State.players = [];
+            renderBoard();
+            State.players = kept;
+            renderBoard();
+        });
+        expect(await rows(page)).toEqual(full);
         await expectClean(page, state);
     });
 
@@ -137,6 +152,10 @@ test.describe('Your team beside the Tracker (M13)', () => {
         await expect(te).toBeInViewport();
         await expect.poll(() => pane(page).evaluate(e => e.scrollTop)).toBeGreaterThan(0);
         expect(await page.evaluate(() => scrollY)).toBe(0);
+        // A redraw (Live Sync brings a pick) keeps the heading focused.
+        await page.locator('#playerPool .player-card .actions .btn-mine').first().evaluate(b => { const h = document.activeElement; b.click(); window.redrawn = !h.isConnected; });
+        expect(await page.evaluate(() => window.redrawn)).toBe(true);
+        await expect(te).toBeFocused();
         await expectClean(page, state);
     });
 });

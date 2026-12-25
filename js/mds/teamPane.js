@@ -50,19 +50,22 @@ export function drawTeamPane(draft, team, playerById) {
     if (!pane) return;
     pane.hidden = !draft;
     const body = document.getElementById('teamPaneBody');
-    if (!draft) { body.innerHTML = ''; return; }
+    if (!draft) { body.innerHTML = ''; delete body.dataset.drawn; return; }
     const n = draft.myTeam.length;
     document.getElementById('teamPaneCount').textContent = team ? `${n} picked` : `${n} of ${draft.limits?.TOTAL || 0} spots`;
     const html = team ? rookieHTML(draft, team) : lineupHTML(draft, playerById);
     if (body.dataset.drawn === html) return; // keeps focus and any selected text
-    // A pick landing redraws it: focus goes back to the same name or button, or after an Undo to the next one.
-    const { id, pos, action } = body.contains(document.activeElement) ? document.activeElement.dataset : {};
-    const like = () => (action ? [...body.querySelectorAll(`[data-action="${action}"]`)] : []);
-    const at = like().indexOf(document.activeElement);
+    // A pick landing redraws it: focus goes back to the same name, button or position heading, after an Undo to the next
+    // one, and to the pane when there's none left.
+    const had = body.contains(document.activeElement) ? document.activeElement : null;
+    const kind = !had ? '' : had.dataset.action ? `[data-action="${had.dataset.action}"]` : '.rookie-group';
+    const like = () => [...body.querySelectorAll(kind)];
+    const at = had ? like().indexOf(had) : -1;
     body.dataset.drawn = html;
     body.innerHTML = html;
+    if (!had) return;
     const now = like();
-    (now.find(el => el.dataset.id === id && el.dataset.pos === pos) || now[Math.min(at, now.length - 1)])?.focus({ preventScroll: true });
+    (now.find(el => el.dataset.id === had.dataset.id && el.dataset.pos === had.dataset.pos) || now[Math.min(at, now.length - 1)] || pane).focus({ preventScroll: true });
 }
 
 let headerWatched = false;

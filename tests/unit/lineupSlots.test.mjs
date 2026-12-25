@@ -17,3 +17,9 @@ test('nobody picked: every spot open, none for a position the league does not st
     assert.deepEqual(names(got), [['QB1 -', 'RB1 -', 'RB2 -'], []]);
     assert.deepEqual(slotCounts(got.slots).map(c => c.group), ['QB', 'RB']);
 });
+
+test('a WR leaves W/R to a later RB, and W/T to a later TE', () => {
+    const team = [p('A', 'RB'), p('B', 'WR'), p('C', 'WR'), p('D', 'RB')];
+    assert.deepEqual(names(lineupSlots({ RB: 1, WR: 1, WRRB: 1, WT: 1 }, team)), [['RB1 A', 'WR1 B', 'W/R D', 'W/T C'], []]);
+    assert.deepEqual(names(lineupSlots({ WR: 1, WT: 1 }, [p('B', 'WR'), p('C', 'WR'), p('E', 'TE')])), [['WR1 B', 'W/T E'], ['C']]);
+});

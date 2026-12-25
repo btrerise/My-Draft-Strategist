@@ -4800,5 +4800,9 @@ the roster in a rookie draft.
 **Tests.** `tests/mds-team-pane.spec.mjs`, `tests/unit/lineupSlots.test.mjs`. `mds-rookie-team.spec.mjs` now looks in the Team tab only, since
 the roster is on the page twice.
 
+**/code-review.** Three findings, all fixed: after rankings went away and came back the pane was empty; an extra WR could take W/R or W/T and
+leave an RB or TE on the bench with a spot open (the Team tab had this too, and its order changes with it); a redraw could drop the keyboard's
+place to the top of the page.
+
 **Screenshots to re-take before the pull request:** `desktop/mds-draft-tracker.png` (the pane, Reset Picks),
 `desktop/mds-empty-tracker.png` (Reset Picks) and the Guide's first part at both widths (a new line).

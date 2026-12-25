@@ -1264,6 +1264,7 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
     }
 }
 @media (min-width: 1600px) { #trackerTab.active:has(> .team-pane:not([hidden])) { --pane-w: 412px; } }
+.team-pane:focus:not(:focus-visible) { outline: none; }
 .team-pane > header { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.75rem; }
 .team-pane h3 { margin: 0; font-size: 1.1rem; }
 #teamPaneCount { color: var(--text-muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
