@@ -687,13 +687,12 @@
     <div id="pickTracker" class="pick-badge">Pick: 1.01</div>
     
     <!-- NEW: Compact Live Sync Toggle -->
-    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex-grow: 1;">
+    <div class="tracker-sync">
         <span class="pulse-dot" style="position:static; width: 5px; height: 5px;"></span>
         <label for="trackerSyncToggle" style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Live Sync</label>
         <input type="checkbox" id="trackerSyncToggle" class="toggle-switch sync-toggle" style="transform: scale(0.85);" data-action="toggleAutoSync">
     </div>
 
-    <!-- Removed 'flex-grow' from this button so it doesn't stretch awkwardly -->
     <button class="btn btn-warning mds-btn-sm" data-action="resetPicksOnly" title="Reset Draft Picks">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
         Reset Picks
@@ -725,6 +724,12 @@
     <div id="playerPool" class="player-pool-container">
         <!-- Tracker list generates here via JavaScript -->
     </div>
+
+    <!-- Your team beside the list on wide windows (improvements M13; js/mds/teamPane.js). -->
+    <aside id="teamPane" class="team-pane" aria-labelledby="teamPaneTitle" tabindex="-1" hidden>
+        <header><h3 id="teamPaneTitle">Your team</h3><span id="teamPaneCount"></span></header>
+        <div id="teamPaneBody"></div>
+    </aside>
 </div>
 
     <!-- TEAM TAB -->
@@ -1128,6 +1133,7 @@
                 <ul class="guide-list">
                     <li><strong class="text-main">Position Grid & Tiers:</strong> Use the position buttons to filter by position. The text <strong class="text-main">T2 (3)</strong> means that the highest available Tier for that position is currently Tier 2, and there are exactly 3 players remaining in that tier. Use this to quickly identify positional runs and drop-offs. Additionally, you can tap multiple position buttons at the top (e.g., RB and WR) to view specific positional runs side-by-side.</li>
                     <li><strong class="text-main">Injury Status:</strong> Players with injury reports will have a visible badge indicating their status.</li>
+                    <li><strong class="text-main">Your Team, Beside the List:</strong> On a computer, your lineup stays in view next to the player list, with the starting spots you still need outlined at the top and an Undo on each player. In a rookie draft it's your picks, then your whole dynasty roster with its league ranks. On smaller screens, use the Team tab.</li>
                     <li><strong class="text-main">Player Cards:</strong> Tap a player's name on any tab for his card: your rank, ADP and T-Score, his last season week by week, and buttons to pick him, mark him taken or queue him. It works during a live draft too.</li>
                     <li><strong class="text-main">Queue:</strong> Tap the <strong class="text-main" style="color: #f59e0b;">★</strong> on any player card to pin them to your personal Queue at the top of the Tracker. You can drag-and-drop or use the arrows to reorder your targets.</li>
                     <li><strong class="text-main">Affinity Color Labels:</strong> Tap the circle icon (<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #10b981; background: #10b981; vertical-align: middle;"></span>) next to the Queue Star on any player card to cycle through 5 custom color labels (Green, Yellow, Orange, Red, Purple) to organize and highlight your target players on the fly.</li>

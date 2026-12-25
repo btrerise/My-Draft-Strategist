@@ -51,8 +51,10 @@ test.describe('Badge legend', () => {
         const sosColor = await sos1.evaluate(el => getComputedStyle(el).color.match(/\d+/g).map(Number));
         expect(sosColor[1]).toBeGreaterThan(sosColor[0] + 100);                           // green, not red
         await expect(sample(page, '.badge.sos-badge')).toHaveCount(3);
-        await expect(sample(page, '.badge.mls-move-chip.is-up')).toHaveCount(1);
-        await expect(sample(page, '.badge.mls-move-chip.is-down')).toHaveCount(1);
+        await expect(sample(page, '.badge.mls-move-chip.is-up:not(.mls-mkt-chip)')).toHaveCount(1);
+        await expect(sample(page, '.badge.mls-move-chip.is-down:not(.mls-mkt-chip)')).toHaveCount(1);
+        await expect(sample(page, '.badge.mls-mkt-chip.is-up')).toHaveCount(1);
+        await expect(sample(page, '.badge.mls-mkt-chip.is-down')).toHaveCount(1);
         await expect(sample(page, '.badge.mls-move-chip.is-new')).toHaveText(/^New/);
         await expect(sample(page, '.badge.inj-badge')).toHaveText(['Q', 'D', 'OUT', 'IR']);
         await expect(sample(page, '.badge.inj-badge').first()).toHaveCSS('background-color', 'rgb(234, 67, 53)');

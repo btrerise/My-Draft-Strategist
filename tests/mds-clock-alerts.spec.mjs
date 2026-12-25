@@ -64,6 +64,8 @@ const go = (page, where) => page.evaluate((w) => {
     if (was !== window.__hidden) document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event(window.__focused ? 'focus' : 'blur'));
 }, where);
+/** Moves the page's clock on, without running its timers. */
+const later = (page, ms) => page.evaluate((by) => { const now = Date.now; Date.now = () => now() + by; }, ms);
 const notes = (page) => page.evaluate(() => window.__notes.map(n => n.title));
 const card = (page) => page.locator('#notifyPageAlert');
 const live = async (page, sleeper) => { await setLive(page, true); await expect.poll(() => sleeper.asked).toBeGreaterThan(0); await expect(page.locator('#headerSyncBtn')).toHaveClass(/is-live/); };
@@ -138,7 +140,7 @@ test.describe('On-the-clock alerts (improvements N4)', () => {
         const hidden = sleeper.asked;
         await page.waitForTimeout(4000);
         expect(sleeper.asked, 'not every 3 seconds').toBe(hidden);
-        await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 60000; });
+        await later(page, 60000);
         await expect.poll(() => sleeper.asked, { timeout: 10000 }).toBe(hidden + 1);
         await expectClean(page, state);
     });
@@ -154,19 +156,30 @@ test.describe('On-the-clock alerts (improvements N4)', () => {
         await expectClean(page, state);
     });
 
-    test('a pause takes the alert down, and it comes back when the draft goes on', async ({ page }) => {
+    test('nothing while the draft is paused, and an alert within seconds of it going on', async ({ page }) => {
         const { state, sleeper } = await open(page, { settings: ON, over: { status: 'paused' }, made: 3 });
         await live(page, sleeper);
         await go(page, 'hidden');
-        await page.waitForTimeout(3500);
-        expect(await notes(page), 'paused').toEqual([]);
+        const since = sleeper.asked;
+        await expect.poll(() => sleeper.asked, { timeout: 10000 }).toBeGreaterThan(since);
+        expect(await notes(page)).toEqual([]);
         sleeper.draft.status = 'drafting';
-        await expect.poll(() => notes(page), { timeout: 16000 }).toEqual(["You're on the clock (1.04)"]); // well under a minute
+        await later(page, 10000); // Sleeper's status is asked for every 9 seconds now, not once a minute
+        await expect.poll(() => notes(page), { timeout: 10000 }).toEqual(["You're on the clock (1.04)"]);
+        await expectClean(page, state);
+    });
+
+    test('a pause takes the alert down, and it comes back when the draft goes on', async ({ page }) => {
+        const { state, sleeper } = await open(page, { settings: ON, made: 3 });
+        await go(page, 'hidden');
+        await live(page, sleeper);
+        await expect(card(page)).toBeVisible({ timeout: 10000 });
         sleeper.draft.status = 'paused';
-        await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 60000; }); // the next look at the status
+        await later(page, 60000);
         await expect(card(page)).toHaveCount(0, { timeout: 10000 });
         sleeper.draft.status = 'drafting';
-        await expect.poll(() => notes(page), { timeout: 16000 }).toHaveLength(2);
+        await later(page, 10000);
+        await expect.poll(() => notes(page), { timeout: 10000 }).toEqual(["You're on the clock (1.04)", "You're on the clock (1.04)"]);
         await expectClean(page, state);
     });
 

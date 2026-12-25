@@ -19,6 +19,14 @@ What changed for users in each version of the two apps, in plain language. Newes
   the clock, while you're in another tab or window: a notification, the tab's name flashing, and a card on the page. Turn it on
   with "Alert me" on the Tracker (on a computer) or in Settings, where you can choose 1 or 3 picks instead, or only your own. It's off until you do, and
   needs the page open on a computer. While it's on, Live Sync keeps checking when the page is hidden. Auctions don't have it.
+- **Your team beside the Tracker.** On a computer (windows 1,200 pixels and wider), your lineup now stays in view next to the player
+  list and fills in with every pick. Counts at the top outline the starting spots you still need, and each player has an Undo. In a
+  rookie draft it shows your picks, then your whole dynasty roster with its league ranks, and in an auction what each player cost.
+  Phones and the Team tab are unchanged. Reset Picks is a normal button on wider screens, not a bar across the Tracker.
+- **W/R and W/T spots fill up properly.** In leagues with those spots, an extra receiver could take one and leave a running back or
+  tight end on the bench with a spot open. The Team tab now fits both in.
+- **Lighter on your phone's data, and better offline.** The site re-checks its own files once a day instead of on every visit; updates
+  still arrive right away. With no connection, a shared link opens the page it's for (it could only open Draft Strategist), and the logos show.
 - **Your dynasty team, beside the rookies.** In a synced Sleeper rookie draft, the Team tab shows your whole roster by position with
   the rookies you've picked, which also have a card of their own at the top. It ranks your QBs, RBs, WRs and TEs in the league,
   using your dynasty rankings from Lineup Strategist, else FantasyCalc's; tap a rank to see those players. A position in the
@@ -363,6 +371,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **What the dynasty market did since your rankings.** In dynasty and keeper leagues, a player whose FantasyCalc market rank has moved
+  far since you saved your dynasty rankings gets a chip on the Roster tab and in the Trade Analyzer ("Mkt" with an arrow and how many
+  spots), and a line above your roster names them. Tap a chip for from where to where. Only big moves show, and your rankings never
+  change. Rankings you'd already saved count from the first time you open this version.
+- **Lighter on your phone's data, and better offline.** The site re-checks its own files once a day instead of on every visit; updates
+  still arrive right away. With no connection, a shared link opens the page it's for (a Lineup Strategist link used to open Draft Strategist), and the logos show.
 - **One-time tips for new users.** The Lineup tab says how to swap two players, and Scout points at Auto-Find. Each shows until you tap
   Got it or do what it says. If you already have leagues, they stay off. Settings can show them again.
 - **Your place is kept when a phone drops the page.** Phones, iPhones above all, often unload a page you've left in the background.

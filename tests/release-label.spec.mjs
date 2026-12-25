@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { openApp, preparePage, expectClean, TEST_RELEASE } from './helpers.mjs';
+import { ageSavedFiles, openApp, preparePage, expectClean, TEST_RELEASE } from './helpers.mjs';
 import { releaseInSource } from '../js/shared/ui/releaseLabel.js';
 
 const SW = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
@@ -63,8 +63,8 @@ test.describe('with the service worker', () => {
             await page.reload();
             expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
             await expect(line(page)).toHaveText(`${app.name} ${RELEASE}`);
-            // The line came from the cache, and the service worker is refreshing its sw.js behind it: a deploy before that
-            // is answered would put the new release in the old cache a load early.
+            // The line came from the cache. The install is minutes old, so the service worker is still checking its files (Q2d):
+            // a deploy before its sw.js is answered would put the new release in the old cache a load early.
             await expect.poll(() => site.reads).toBeGreaterThan(reads);
 
             // A deploy. The next load still gets the old scripts from the cache, so it says the old release, even though
@@ -80,12 +80,15 @@ test.describe('with the service worker', () => {
             await expect(line(page)).toHaveText(`${app.name} v99.0.1`);
         });
 
-        // /code-review: closing the page before the new service worker installs leaves the new scripts in the old cache.
-        test(`${app.path}: new scripts stored by the old service worker say the new release`, async ({ page }) => {
+        // /code-review: when the new service worker doesn't install, the old one's daily check (Q2d) still brings the new
+        // scripts, into the old cache.
+        test(`${app.path}: new scripts stored by the old service worker's daily check say the new release`, async ({ page, browserName }) => {
+            test.skip(browserName === 'webkit', 'ageSavedFiles stops the service worker with DevTools');
             await preparePage(page);
             await page.goto(site.url + app.path);
             await page.evaluate(async () => { await navigator.serviceWorker.ready; });
             Object.assign(site, { release: 'v99.0.1', installs: false });
+            await ageSavedFiles(page);
             await page.reload();
             await expect(line(page)).toHaveText(`${app.name} ${RELEASE}`);
             await page.waitForLoadState('networkidle');

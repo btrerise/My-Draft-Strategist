@@ -107,7 +107,7 @@ const clickActions = {
     openRookieDraft() { openRookieDraft(this.dataset.draftId, this); },
     toggleRookieDrafts() { toggleRookieDrafts(); },
     retryRookieTeam() { retryRookieTeam(); },
-    showRookiePosition() { showRookiePosition(this.dataset.pos); },
+    showRookiePosition() { showRookiePosition(this.dataset.pos, this.closest('.team-pane')); },
     deleteDraft() { deleteDraft(this.dataset.draftId); },
     fetchMarketValue() { fetchMarketValue(this); },
     processManualADP() { processManualADP(this); },

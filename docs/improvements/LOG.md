@@ -219,6 +219,9 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F67 | LOG.md | F67 — Auction drafts on the Board
 - S75 | LOG.md | S75 — Who'll still be there at your next pick
 - S76 | LOG.md | S76 — Your team in a rookie draft
+- Q2d | LOG.md | Q2d — The site's saved files are checked once a day
+- S25 | LOG.md | S25 — What the dynasty market did since your rankings
+- M13 | LOG.md | M13 — Your team beside the Tracker
 - N4 | LOG.md | N4 — You're on the clock
 
 ## F23 — The flash when tapping things on phones
@@ -4779,9 +4782,100 @@ team; a pick Sleeper sends without a roster going missing.
 **Screenshots.** Re-taken by CI. The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
 
+## Q2d — The site's saved files are checked once a day
+
+2026-12-25, branch `claude/project-thread-95wxi8`, v3.1.0. From Q2's research (network.md, card 4) and the Dec 18 code review (bug 8).
+
+**What changed.** All in `sw.js`:
+- A file in `PRECACHE_ASSETS` is used from the cache, and asked for again only once its copy is a day old (`isSettled`). The age is the
+  server's `Date` header, which an "unchanged" answer renews. Until one check comes 10 minutes after an install, every load checks. Measured before on the live site, a repeat visit's worker made 213 requests
+  on `/lineup/`, 113 on `/` and 31 on `/t-score/`. Now it's the page alone, counted on the test server (the live site adds Cloudflare's
+  own `/cdn-cgi/speculation`).
+- Offline, a page is saved and found without its query string, and an address never saved opens the page it's under. `/lineup/?ref=share`
+  used to open Draft Strategist.
+- The four logos are precached (46 KB, once per release): offline they were broken pictures on a page never opened before. check-precache
+  now covers `<img>` too.
+
+**Benton's decisions (2026-12-25).** Once a day, over only at a release or every visit; the check is a safety net for a file that installed
+wrong (an edge still on the previous deploy, as in the A1 bug). v3.1.0, since `sw.js`'s own behavior changed. Yes to the offline logos.
+
+**Worth knowing.**
+- A release arrives as before: a new `CACHE_NAME` installs every file, and the visit after that shows it (release-label.spec.mjs).
+- `*.pages.dev` previews still check on every load, since a branch is pushed many times under one `CACHE_NAME`.
+- `sw-html-for-asset.spec.mjs` ages the saved files (`ageSavedFiles`), or it would pass without asking the network.
+
+**/code-review.** Two findings, both fixed: an old file installed mid-release would have stayed a day (hence the 10 minutes); and the offline
+fallback used `/lineup/index.html`, which Pages redirects, so browsers refuse it (true of `/index.html` before Q2d too). `tests/serve.mjs` now
+redirects `index.html` as Pages does.
+
+**After the release (PR 384).** Counted on the live site: 2 requests on a repeat visit to any page. `release-label.spec.mjs` failed now and
+then: Q2d dropped its wait for the background check of `sw.js`, which still runs for 10 minutes after an install. The wait is back.
+
+**Not checked.** A real iPhone.
+
+## S25 — What the dynasty market did since your rankings
+
+2026-12-25, branch `claude/project-thread-6srqfs`, v3.1.1. In dynasty and keeper leagues, a player whose FantasyCalc dynasty rank has
+moved far since the dynasty rankings were saved gets a "Mkt" chip (arrow and spots) on the Roster tab and in the Trade Analyzer. Tap: from where
+to where, and since when. Your rankings never change.
+
+- `js/mls/rankings/marketMoves.js` (the rules, no page), `js/mls/scout/marketSince.js` (asking, keeping, the chip). The value curve moved to
+  `js/mls/trade/rankValue.js`, unchanged.
+- New key `mls_market_snapshots`: the market's ranks per ranking set and format (a set can serve leagues with different PPR or TE premium), about
+  9 KB each. It carries the set's `updatedAt`, so replacing or deleting a set drops it with no hook.
+- A format with no snapshot gets one at the next visit, with its own date, and the chip's text says that day.
+- It fills `mls_market_sets`, never the values in use (they may be an uploaded file). So a dynasty league's market is now often there before
+  Analyze is tapped; two older specs say so, and badge-legend counts these chips apart. "Auto-fetch market values" off: nothing is asked.
+
+**Benton's decisions (2026-12-25).** Spots moved, not percent (percent passes 2,500% for deep players). At least 25% of the trade value and 500 points:
+1 to 4 players on each of Benton's 14 dynasty rosters over the last 30 days. Roster tab and Trade Analyzer, not Power Rankings. Only the day the
+rankings were saved, no weekly history.
+
+**User pass.** Both picked: a "Market moves" line above the roster list naming who has a chip, and the trade chip on the name line.
+
+**/code-review.** Four findings, all fixed: chips not drawn when another call had fetched the market; a storage-full message nobody asked for; no
+market kept after an In-Season upload to a set another league uses as dynasty; a stored market shown as today's however old (now a day at most).
+
+**Worth knowing.** The app still doesn't read FantasyCalc's own value, only its rank (K8), so the threshold uses the Trade Analyzer's curve. A player
+the market didn't list then, or doesn't now, counts as just below its last player, and his chip has no number.
+
+**Found, not fixed.** Market values are always asked for 12 teams: the code reads `league.settings.teams`, which a sync never saves (card F71).
+
+**Screenshots.** Re-taken by CI. The Guide's new legend line and Roster sentence, and the lines they push down:
+`desktop/mls-league-guide-part1.png` to `part3.png`, `phone/mls-league-guide-part2.png` to `part5.png`.
+
+## M13 — Your team beside the Tracker
+
+2026-12-25, branch `claude/project-thread-dnsubo`, v3.1.2. From 1200px wide the Tracker has a second pane with your team, in view while the list
+scrolls and redrawn with every pick. Below 1200px, and with no rankings or no draft, the Tracker is one column as before.
+
+- `js/mds/teamPane.js` draws it: starting spots with counts on top and the bench below; prices in an auction (F67); in a rookie draft S76's
+  roster and league ranks, where a rank scrolls the pane alone.
+- `js/mds/lineupSlots.js` (pure): who fills which spot, moved out of `team.js` so the pane and the Team tab can't disagree.
+- `css/mds.css`: a grid on `#trackerTab`. Its last row takes the slack, or a pane taller than a short list would push the cards apart.
+
+**Sizes.** 360px, 412px from 1600px, a 24px gap (M18's review). 1200 and not Material's 840, which leaves 744px beside the rail, too little
+for two panes. `motionTokens.test.mjs` now allows 1200 and 1600.
+
+**Benton's decisions (2026-12-25).** 1A, lineup slots with counts on top. Not picked: 1B, grouped by position. Told, with no objection: the Board
+stays as it is, and the Dashboard waits for S42. From the user pass he picked all three fixes: an Undo on each player in the pane (in an
+auction the price takes the bye's place), Reset Picks its own size from 600px up instead of a bar across the Tracker, and your picks above
+the roster in a rookie draft.
+
+**Tests.** `tests/mds-team-pane.spec.mjs`, `tests/unit/lineupSlots.test.mjs`. `mds-rookie-team.spec.mjs` now looks in the Team tab only, since
+the roster is on the page twice.
+
+**/code-review.** Three findings, all fixed: after rankings went away and came back the pane was empty; an extra WR could take W/R or W/T and
+leave an RB or TE on the bench with a spot open (the Team tab had this too, and its order changes with it); a redraw could drop the keyboard's
+place to the top of the page.
+
+**Screenshots,** re-taken by CI: `desktop/mds-draft-tracker.png` (the pane, Reset Picks),
+`desktop/mds-empty-tracker.png` (Reset Picks); for the Guide's new line,
+`desktop/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part1.png` and `phone/mds-empty-guide-part2.png`.
+
 ## N4 — You're on the clock
 
-2026-12-25, branch `claude/project-thread-gddt5q`, v3.0.26. During Live Sync, Draft Strategist alerts you 2 picks before yours and again at yours, once
+2026-12-25, branch `claude/project-thread-gddt5q`, v3.1.3. During Live Sync, Draft Strategist alerts you 2 picks before yours and again at yours, once
 each, while you're elsewhere. Off until turned on, in Settings (Notifications) or with "Alert me" on the Tracker, which also starts Live Sync.
 
 - `js/mds/clockAlertRules.js` (pure: when, the words), `js/mds/clockAlerts.js` (settings, the check), on S75's `myNextPicks` and N2's `notify.js`.
