@@ -3,7 +3,7 @@
 // draws the Dashboard's card.
 import { pickNumberAt, tradedPickSlots } from '../shared/draftOrder.js';
 
-const DYNASTY = 2;                // Sleeper's league settings.type
+export const DYNASTY = 2;         // Sleeper's league settings.type
 const ROOKIES_ONLY = 1;           // a draft's settings.player_type
 const VETERANS_ONLY = 2;
 const MOST_ROUNDS = 8;            // a startup draft fills a whole roster

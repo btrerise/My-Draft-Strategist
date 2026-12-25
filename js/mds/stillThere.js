@@ -3,23 +3,29 @@
 import { isLinearDraft, pickNumberAt } from '../shared/draftOrder.js';
 import { pickText } from './cardFacts.js';
 
-// Each pick takes the k-th player left on your list with a weight of k ^ -1.09, within the first 25. Set on 12 of 2026's
-// superflex rookie drafts (552 picks): docs/improvements/rookie-drafts.md, "The replay". Its error there was 0.163, against
-// 0.240 for "the next N on the list go" (0 is perfect). Look at it again after 2027's first drafts.
-const FALLOFF = 1.09;
-const REACH = 25;
+// Each pick takes the k-th player left with a weight of k ^ -falloff, within a reach. Both loosen every round: managers care
+// less about cost the later it gets (Benton's point). Set on 2026's drafts, each redraft checked against settings from the
+// other three: 12 superflex rookie drafts (error 0.164, against 0.229 for "the next N on the list go"; 0 is perfect) and four
+// 1QB redrafts (0.162). With one fixed spread, players given under 20% from round 9 on lasted 43% of the time. See S75 in
+// docs/improvements/LOG.md, and look at it again after 2027's first drafts.
+const falloffIn = (round) => 1.3 / (1 + 0.1 * (round - 1));
+const reachIn = (round) => 25 + 3 * (round - 1);
 
-// TAKEN_ABOVE[k]: the chance that a pick is one of the first k players left.
-const TAKEN_ABOVE = [0];
-for (let k = 1; k <= REACH; k++) TAKEN_ABOVE[k] = TAKEN_ABOVE[k - 1] + k ** -FALLOFF;
-const TOTAL = TAKEN_ABOVE[REACH];
-const takenAbove = (k) => TAKEN_ABOVE[Math.min(k, REACH)] / TOTAL;
+/** upTo[k]: the chance that a pick in this round is one of the first k players left. */
+function takenUpTo(round) {
+    const upTo = [0];
+    for (let k = 1; k <= reachIn(round); k++) upTo[k] = upTo[k - 1] + k ** -falloffIn(round);
+    return upTo.map(w => w / upTo.at(-1));
+}
 
 /**
- * The chances of the first `count` players left on your list still being there after `picks` more picks, best first.
+ * The chances of the first `count` players left still being there after `picks` more picks, best first. round: the one the
+ * draft is in.
  * A pick above a player moves him up a place, a pick below leaves him where he is, and his own takes him.
  */
-export function chancesToLast(picks, count) {
+export function chancesToLast(picks, count, round = 1) {
+    const upTo = takenUpTo(round);
+    const takenAbove = (k) => upTo[k] ?? 1;
     let last = Array(count).fill(1);
     for (let n = 0; n < picks; n++) {
         last = last.map((stays, i) => (1 - takenAbove(i + 1)) * stays + (i ? takenAbove(i) * last[i - 1] : 0));
@@ -28,18 +34,39 @@ export function chancesToLast(picks, count) {
 }
 
 /**
- * Each player's chance of lasting `picks` more picks: Map of player id to chance. left: the players still there, in your
- * list's order. A list that's mostly veterans (a full dynasty one) counts its rookies only, the ones being drafted.
+ * Each player's chance of lasting `picks` more picks: Map of player id to chance. left: the players still there, in the
+ * order they're likely to go (likelyOrder).
  */
-export function chancesByPlayer(left, picks) {
-    const rookies = left.filter(p => p.isRookie);
-    const pool = rookies.length && rookies.length < left.length / 2 ? rookies : left;
-    const near = chancesToLast(picks, Math.min(pool.length, REACH + picks)); // anyone further down can't be reached
-    return new Map(pool.map((p, i) => [p.id, near[i] ?? 1]));
+export function chancesByPlayer(left, picks, round = 1) {
+    const near = chancesToLast(picks, Math.min(left.length, reachIn(round) + picks), round); // anyone further down can't be reached
+    return new Map(left.map((p, i) => [p.id, near[i] ?? 1]));
 }
 
 /**
- * Your picks to come in a synced draft: { onClock, picks: [{ pick, in, from }], target, between }. Null when your place in
+ * The order players are likely to go in: your list, averaged with ADP in a redraft when it's loaded. In the redrafts that made
+ * rounds 1 to 8 about 10% more accurate; ADP alone was no better than a list. Rookie drafts have no ADP of their own;
+ * there, a list that's mostly veterans (a full dynasty one) counts its rookies only, the ones being drafted.
+ * Only a fetched ADP counts (adpFrom, js/mds/market.js): a market value from your own file can be anything, such as a price.
+ */
+export function likelyOrder(players, draft) {
+    if (draft?.rookie) {
+        const rookies = players.filter(p => p.isRookie);
+        return rookies.length && rookies.length < players.length / 2 ? rookies : players;
+    }
+    const priced = players.filter(p => p.adpFrom && p.adp > 0 && p.adp < 999);
+    if (priced.length < ENOUGH_ADP) return players;
+    const adpPlace = new Map([...priced].sort((a, b) => a.adp - b.adp).map((p, i) => [p.id, i]));
+    const last = players.length + priced.length; // one with no ADP is rarely drafted
+    const place = new Map(players.map((p, i) => [p.id, i + (adpPlace.get(p.id) ?? last)]));
+    return [...players].sort((a, b) => place.get(a.id) - place.get(b.id));
+}
+const ENOUGH_ADP = 100; // fewer is a list that hasn't filled up yet
+
+/** Whether the chances fit this draft: not an auction, nor a dynasty startup, where they didn't hold up. */
+export const hasChances = (draft) => !!draft && draft.settings?.type !== 'auction' && !draft.startup;
+
+/**
+ * Your picks to come in a synced draft: { round, onClock, picks: [{ pick, in, from }], target, between }. Null when your place in
  * it isn't known, or you have none left.
  * in: how many picks from now, 0 for the one on the clock. from: the slot it was traded from. target: the pick the chances
  * are for, your next one after the pick on the clock (null when there's none); between: other teams' picks before it.
@@ -60,5 +87,5 @@ export function myNextPicks(draft) {
     const picks = toCome.flatMap((p, i) => (p.mine ? [{ pick: pickText(p.no, teams), in: i, from: p.slot === draft.mySlot ? null : p.slot }] : []));
     if (!picks.length) return null;
     const target = picks.find(p => p.in > 0) || null;
-    return { onClock: picks[0].in === 0, picks, target, between: target ? toCome.slice(0, target.in).filter(p => !p.mine).length : 0 };
+    return { round: Math.ceil(toCome[0].no / teams), onClock: picks[0].in === 0, picks, target, between: target ? toCome.slice(0, target.in).filter(p => !p.mine).length : 0 };
 }

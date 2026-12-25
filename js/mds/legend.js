@@ -55,7 +55,7 @@ const GROUPS = [
         [STACK_BADGE_HTML, 'With Highlight Stacks on: he pairs with a QB, or a WR or TE, you already drafted from his team.'],
         [byeWarningMarkup(3, 9), 'On the Team tab: 3 or more of your starters share a bye week, with Bye Week Warnings on.'],
         [lastChanceMarkup(0.25, '2.07') + lastChanceMarkup(0.56, '2.07') + lastChanceMarkup(0.8, '2.07'),
-            'On the Tracker in a synced rookie draft: the chance he\'s still there at your next pick, from his place on your list and the picks in between. An estimate, based on how 2026\'s rookie drafts went.'],
+            'On the Tracker in a synced draft: the chance he\'s still there at your next pick, from his place on your list, the picks in between and, in a redraft, ADP if you\'ve fetched it. An estimate, based on how 2026\'s drafts went.'],
         ['<div class="pick-badge">Pick: 3.07</div>', 'The pick that\'s on the clock: round, then pick in the round.'],
         [turnBadgeMarkup("You're on the clock", 'now') + turnBadgeMarkup('In 4 picks', 'soon') + turnBadgeMarkup('In 11 picks'),
             'In Your rookie drafts on the Dashboard: how many picks until yours. Yellow within five.'],

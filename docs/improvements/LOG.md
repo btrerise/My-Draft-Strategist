@@ -4592,21 +4592,30 @@ kept for an hour; a row that stopped loading looked current (it now says since w
 
 ## S75 — Who'll still be there at your next pick
 
-From D1. In a synced rookie draft the Tracker has a line with your next picks, and each player (the queue's too) his chance of lasting to
-the next one. On the clock, it's for the pick after this one.
+From D1. In a synced draft the Tracker has a line with your next picks, and each player (the queue's too) his chance of lasting to the
+next one. On the clock, it's for the pick after this one.
 
 **What changed**
-- `js/mds/stillThere.js` (pure): your picks to come (F65's order and traded picks) and the chances. D1's rule, each pick taking the k-th player
-  left with weight k^-1.09 within the first 25, worked out exactly instead of by simulation; it gives D1's numbers.
-- `js/mds/tracker.js` draws both (`renderNextPicks`, `lastChanceMarkup` in badges.js). Nothing new is fetched and nothing is reordered.
-- `js/mds/sleeperSync.js` saves `rookie` on the draft (`isRookieDraft`, rookieDrafts.js); S76 uses it too. A draft synced before this needs a Sync.
-- A list that's mostly veterans counts its rookies only, so a full dynasty list still gives sensible chances.
+- `js/mds/stillThere.js` (pure): your picks to come (F65's order and traded picks), the order players are likely to go in, and the chances.
+  Each pick takes the k-th player left with weight k^-falloff within a reach, worked out exactly instead of by D1's simulation.
+- `js/mds/tracker.js` draws both (`renderNextPicks`; `lastChanceMarkup` in badges.js). Nothing new is fetched and nothing is reordered.
+- `js/mds/sleeperSync.js` saves `rookie` and `startup` on the draft (`isRookieDraft`, rookieDrafts.js); S76 uses `rookie` too. A draft synced
+  before this needs a Sync.
+- In a rookie draft, a list that's mostly veterans counts its rookies only, so a full dynasty list works there.
 
-**Benton's decisions (2026-12-24).** "25% at 2.07" to the right of the name with the bar under the words: he liked the look of the first
-sketch's right-of-the-name and the clarity of its with-the-badges, so this is both. Not picked: colored words with no bar, the bar beside the words.
+**Benton's decisions (2026-12-24)**
+- "25% at 2.07" right of the name, the bar under the words: the look of one first sketch, the clarity of the other. Not picked: colored words with
+  no bar, the bar beside the words.
+- Redrafts too, in every round, with ADP. Later rounds spread wider was his point: managers care less about cost as a draft goes on.
 
-**Checked on his 2026 drafts** (scripts in project files s75/source/). Rookie drafts, 12: error 0.166 against 0.229 for going down the list.
-One-quarterback redrafts, only 4: as good in rounds 1 to 4 (players given under 20% lasted 7% of the time), far too low after (24% in rounds 5
-to 8, 42% from round 9).
+**Checked on his 2026 drafts** (scripts in project files s75/source/; error: 0 is perfect)
+- One fixed spread (D1's 1.09 and 25): fine in 12 rookie drafts (0.165), but in four 1QB redrafts players given under 20% lasted 18% of the time
+  in rounds 5 to 8 and 43% from round 9.
+- Falloff 1.3 / (1 + 0.1 a round), reach 25 + 3 a round: 13% and 27%, with far fewer such chances; rookie drafts as good (0.164). Settings
+  chosen on three redrafts held up on the fourth.
+- ADP alone (Sleeper's or FFC's) is no better than a list. Averaged half and half with one league's order: 0.180 to 0.160 in rounds 1 to 4,
+  0.218 to 0.196 in 5 to 8, no gain later. Only a fetched ADP counts, and only with 100 players or more.
+- Dynasty startups (two) did about as badly as guessing, so they're left out, as are auctions.
 
-**Left over.** Check the chances against the first 2027 rookie drafts (late April), and the one number (`FALLOFF`) with them.
+**Left over.** Four redrafts is few, and the ADP was the end of preseason's: check again after the first 2027 rookie drafts (late April) and
+2027's redrafts.

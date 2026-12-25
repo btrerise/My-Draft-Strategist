@@ -89,7 +89,7 @@ test.describe('Your rookie drafts (S74)', () => {
         await expect(page.locator('#trackerTab')).toHaveClass(/active/);
         await expect(page.locator('#draftProfileLabel')).toHaveText('Next <Up>');
         const saved = await page.evaluate(() => ({ draft: JSON.parse(localStorage.mds_drafts).find(d => d.draftId === '701'), pool: JSON.parse(localStorage.mds_players_701).length, id: localStorage.mds_draftId }));
-        expect(saved.draft).toMatchObject({ username: 'mds_test', mySlot: 1, tradedPicks: { 4: 1 }, totalPicks: 1, rookie: true, settings: { type: 'linear' } });
+        expect(saved.draft).toMatchObject({ username: 'mds_test', mySlot: 1, tradedPicks: { 4: 1 }, totalPicks: 1, rookie: true, startup: false, settings: { type: 'linear' } });
         expect(saved.pool).toBeGreaterThan(0);
         expect(saved.id).toBe('701');
 

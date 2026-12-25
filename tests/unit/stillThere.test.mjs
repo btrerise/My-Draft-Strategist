@@ -1,14 +1,13 @@
 // Who'll still be there at your next pick (improvements S75): js/mds/stillThere.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chancesByPlayer, chancesToLast, myNextPicks } from '../../js/mds/stillThere.js';
+import { chancesByPlayer, chancesToLast, hasChances, likelyOrder, myNextPicks } from '../../js/mds/stillThere.js';
 
 const percents = (picks, count) => chancesToLast(picks, count).map(c => Math.round(c * 100));
 
 test('chances: everyone lasts no picks, and fewer last more of them', () => {
     assert.deepEqual(percents(0, 3), [100, 100, 100]);
-    // The replay's own numbers (project research D1).
-    assert.deepEqual(percents(4, 6), [25, 41, 56, 68, 76, 80]);
+    assert.deepEqual(percents(1, 3), [63, 85, 91]);
     const few = chancesToLast(4, 28), many = chancesToLast(12, 28);
     few.forEach((c, i) => assert.ok(c > many[i] && c <= 1 && many[i] > 0, `player ${i + 1}`));
     few.slice(1).forEach((c, i) => assert.ok(c >= few[i], `player ${i + 2} is likelier than the one above`));
@@ -19,17 +18,49 @@ test('chances: one player goes per pick', () => {
     assert.ok(Math.abs(gone - 10) < 1e-9, String(gone));
 });
 
-test("each player's chance goes by his place among those left; a full dynasty list counts its rookies only", () => {
-    const list = (n, rookie) => Array.from({ length: n }, (_, i) => ({ id: i + 1, isRookie: rookie(i) }));
-    const rookies = chancesByPlayer(list(40, () => true), 4);
-    assert.equal(rookies.size, 40);
-    assert.equal(rookies.get(2), chancesToLast(4, 2)[1]);
-    assert.equal(rookies.get(40), 1, 'too far down to be taken');
-    const mixed = chancesByPlayer(list(40, i => i % 4 === 3), 4);
-    assert.deepEqual([...mixed.keys()].slice(0, 2), [4, 8]);
-    assert.equal(mixed.get(4), chancesToLast(4, 1)[0]);
-    assert.equal(chancesByPlayer(list(3, () => false), 1).size, 3, 'no rookies known');
+test("each player's chance goes by his place among those left", () => {
+    const list = Array.from({ length: 40 }, (_, i) => ({ id: i + 1 }));
+    const chances = chancesByPlayer(list, 4);
+    assert.equal(chances.size, 40);
+    assert.equal(chances.get(2), chancesToLast(4, 2)[1]);
+    assert.equal(chances.get(40), 1, 'too far down to be taken');
     assert.equal(chancesByPlayer([], 4).size, 0);
+});
+
+test('a full dynasty list counts its rookies only, in a rookie draft', () => {
+    const list = (rookie) => Array.from({ length: 40 }, (_, i) => ({ id: i + 1, isRookie: rookie(i) }));
+    const quarter = list(i => i % 4 === 3);
+    assert.deepEqual(likelyOrder(quarter, { rookie: true }).slice(0, 2).map(p => p.id), [4, 8]);
+    assert.equal(likelyOrder(quarter, { rookie: false }).length, 40, 'a redraft drafts everyone');
+    assert.equal(likelyOrder(list(i => i > 5), { rookie: true }).length, 40);
+    assert.equal(likelyOrder(list(() => false), { rookie: true }).length, 40, 'no rookies known');
+});
+
+test('later rounds spread wider: the top players last more often, and picks reach further down', () => {
+    const early = chancesToLast(10, 60, 1), late = chancesToLast(10, 60, 10);
+    assert.ok(late[0] > early[0]);
+    assert.equal(early[40], 1);
+    assert.ok(late[40] < 1);
+});
+
+test('a redraft averages your list with a fetched ADP; a rookie draft, your own values or a short list do not', () => {
+    const list = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, adp: String(i + 1), adpFrom: 'sleeper' }));
+    list[0].adp = '40.5'; // your number 1, who goes 40th
+    const place = (players, draft, id) => likelyOrder(players, draft).findIndex(p => p.id === id) + 1;
+    assert.equal(place(list, {}, 1), 20);
+    assert.equal(list[0].id, 1, "your own list isn't touched");
+    assert.equal(place(list, { rookie: true }, 1), 1);
+    assert.equal(place(list.map(p => ({ ...p, adpFrom: undefined })), {}, 1), 1);
+    assert.equal(place(list.slice(0, 50), {}, 1), 1);
+    const noAdp = list.map(p => (p.id === 3 ? { ...p, adp: '-', adpFrom: undefined } : p));
+    assert.equal(place(noAdp, {}, 3), 120, 'one with no ADP goes last');
+});
+
+test('which drafts have chances', () => {
+    assert.equal(hasChances({ settings: { type: 'snake' } }), true);
+    assert.equal(hasChances({ settings: { type: 'auction' } }), false);
+    assert.equal(hasChances({ settings: { type: 'snake' }, startup: true }), false);
+    assert.equal(hasChances(null), false);
 });
 
 // Four teams, three rounds, linear; you're slot 2 and have slot 4's 2nd.
@@ -41,6 +72,7 @@ const draft = (made, over = {}) => ({
 test('your picks to come, traded ones with where they came from', () => {
     const next = myNextPicks(draft(3));
     assert.equal(next.onClock, false);
+    assert.equal(next.round, 1);
     assert.deepEqual(next.picks, [{ pick: '2.02', in: 2, from: null }, { pick: '2.04', in: 4, from: 4 }, { pick: '3.02', in: 6, from: null }]);
     assert.equal(next.target.pick, '2.02');
     assert.equal(next.between, 2);

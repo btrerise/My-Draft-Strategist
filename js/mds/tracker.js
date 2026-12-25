@@ -17,7 +17,7 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { isDraftOver, pickOnClock } from './cardFacts.js';
 import { refreshOpenCard } from './playerCard.js';
 import { placeTips } from './tips.js';
-import { chancesByPlayer, myNextPicks } from './stillThere.js';
+import { chancesByPlayer, hasChances, likelyOrder, myNextPicks } from './stillThere.js';
 import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
     // Reads and parses the three call-out lists ONCE, for a caller that is about to style many
@@ -296,11 +296,10 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
     };
 
     // --- YOUR NEXT PICKS (improvements S75) ---
-    // The line above the list in a synced rookie draft, and each player's chance of lasting to your next pick. Rookie drafts
-    // only: the rule was measured on them, and it's far too low from about round 5 of a redraft (see LOG).
-    const nextPicksOf = (draft) => (draft?.rookie && !isDraftOver(draft) ? myNextPicks(draft) : null);
+    // The line above the list in a synced draft, and each player's chance of lasting to your next pick.
+    const nextPicksOf = (draft) => (hasChances(draft) && !isDraftOver(draft) ? myNextPicks(draft) : null);
 
-    const MOST_SHOWN = 4; // picks named after the first
+    const MOST_SHOWN = 3; // picks named after the first
     function renderNextPicks(draft, next) {
         const el = document.getElementById('nextPicks');
         if (!el) return;
@@ -412,7 +411,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         // Read once per render rather than once per card -- see buildPlayerCardHTML's `ctx`.
         const next = nextPicksOf(draft);
         renderNextPicks(draft, next);
-        const chances = next?.target ? chancesByPlayer(State.players.filter(p => !draftedSet.has(p.id)), next.between) : null;
+        const chances = next?.target ? chancesByPlayer(likelyOrder(State.players, draft).filter(p => !draftedSet.has(p.id)), next.between, next.round) : null;
         const chanceHTML = (id) => (chances?.has(id) ? lastChanceMarkup(chances.get(id), next.target.pick) : '');
 
         const cardCtx = { chanceHTML, callOutLists: getCallOutLists(), showTScore: localStorage.getItem(KEYS.mds.tscore) === 'true' };

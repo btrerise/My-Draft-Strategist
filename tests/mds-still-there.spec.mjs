@@ -13,12 +13,12 @@ const draft = (made, over = {}) => ({
     draftedPlayers: PLAYERS.slice(0, made).map(p => p.id), myTeam: [], queue: [], totalPicks: made,
     rawDraftPicks: PLAYERS.slice(0, made).map((p, i) => ({ pick_no: i + 1, round: Math.floor(i / 4) + 1, draft_slot: i % 4 + 1, player_id: p.sleeperId })), ...over,
 });
-const open = (page, d) => openApp(page, '/', { beforeGoto: (p) => p.addInitScript(([players, dr]) => {
+const open = (page, d, pool = PLAYERS) => openApp(page, '/', { beforeGoto: (p) => p.addInitScript(([players, dr]) => {
     if (sessionStorage.getItem('test_seeded')) return;
     sessionStorage.setItem('test_seeded', '1');
     const set = { mds_players: JSON.stringify(players), mds_drafts: JSON.stringify([dr]), mds_active_draft_id: dr.draftId };
     for (const [k, v] of Object.entries(set)) localStorage.setItem(k, v);
-}, [PLAYERS, d]) });
+}, [pool, d]) });
 const line = (page) => page.locator('#nextPicks');
 const chance = (page, name) => page.locator('#playerPool .player-card', { hasText: name }).locator('.last-chance-badge');
 
@@ -29,7 +29,7 @@ test.describe('Who will still be there (S75)', () => {
         await expect(line(page)).toContainText('Your next pick: 2.02, in 2 picks');
         await expect(line(page)).toContainText('Then 2.04 (from Tin <Roof>) and 3.02');
         await expect(line(page)).toContainText("% = chance he's still there at 2.02");
-        await expect(chance(page, 'Di Dunn')).toHaveText('Chance he lasts: 50% at 2.02');
+        await expect(chance(page, 'Di Dunn')).toHaveText('Chance he lasts: 39% at 2.02');
         await expect(chance(page, 'Di Dunn')).toHaveClass(/is-even/);
         await expect(page.locator('#playerPool .last-chance-badge')).toHaveCount(12);
 
@@ -72,7 +72,28 @@ test.describe('Who will still be there (S75)', () => {
         await expect(page.locator('#playerPool .player-card')).toHaveCount(6);
     });
 
-    for (const [what, over] of [['a redraft', { rookie: false }], ['a draft that is over', { complete: true }], ['a draft you have no team in', { mySlot: null }]]) {
+    test('a snake redraft has them too, and a fetched ADP counts', async ({ page }) => {
+        // 120 players; Flo Ford is 6th on the list and goes 100th.
+        const many = Array.from({ length: 120 }, (_, i) => ({ ...(PLAYERS[i] || { ...PLAYERS[0], name: `Player ${i + 1}` }), id: i + 1, sleeperId: `r${i + 1}`, rank: i + 1, isRookie: i % 5 === 0 }));
+        const redraft = draft(3, { rookie: false, settings: { teams: 4, rounds: 3, type: 'snake', is3RR: false }, tradedPicks: {} });
+        const state = await open(page, redraft, many);
+        await showTab(page, 'tracker');
+        await expect(line(page)).toContainText('Your next pick: 2.03, in 3 picks');
+        await expect(chance(page, 'Flo Ford')).toContainText('at 2.03');
+        await expect(page.locator('#playerPool .last-chance-badge')).toHaveCount(117); // veterans too
+        const pct = async (name) => parseInt((await chance(page, name).locator('b').textContent()), 10);
+        const [before, gus] = [await pct('Flo Ford'), await pct('Gus Gray')];
+        await page.evaluate(() => localStorage.setItem('mds_players', JSON.stringify(JSON.parse(localStorage.mds_players)
+            .map(p => ({ ...p, adp: String(p.id === 6 ? 100 : p.id), adpFrom: 'sleeper' })))));
+        await page.reload();
+        await showTab(page, 'tracker');
+        await expect.poll(() => pct('Flo Ford')).toBeGreaterThan(before);
+        expect(await pct('Gus Gray')).toBeLessThan(gus);
+        await expect(page.locator('#playerPool .player-card').first()).toContainText('Di Dunn'); // the list stays in your order
+        await expectClean(page, state);
+    });
+
+    for (const [what, over] of [['a dynasty startup', { rookie: false, startup: true }], ['an auction', { rookie: false, settings: { teams: 4, rounds: 3, type: 'auction' } }], ['a draft that is over', { complete: true }], ['a draft you have no team in', { mySlot: null }]]) {
         test(`${what} shows neither`, async ({ page }) => {
             const state = await open(page, draft(3, over));
             await showTab(page, 'tracker');
