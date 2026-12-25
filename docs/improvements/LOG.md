@@ -213,6 +213,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U2c | LOG.md | U2c — One-time tips in both apps
 - S74 | LOG.md | S74 — Your rookie drafts in one list
 - F69 | LOG.md | F69 — New rankings in a draft with picks
+- F68 | LOG.md | F68 — The unsteady tap-feedback test
 - F67 | LOG.md | F67 — Auction drafts on the Board
 
 ## F23 — The flash when tapping things on phones
@@ -4607,6 +4608,21 @@ name (its team), a list with no positions (the name alone). Elsewhere, a player 
 a big Reach on the Tracker, gets no Recap grade, isn't blended as if ranked 999th, and isn't said to have FFC's ADP. `isUnranked` says which.
 
 **Left over.** S74's other bug: a draft added by pasting its ID gets no list of its own.
+
+## F68 — The unsteady tap-feedback test
+
+Tests and docs only: no `CACHE_NAME`, no visible change. `tap-feedback.spec.mjs:103` failed once on main's CI (run 51644610154) with
+"Could not find node with given id". The test's own timing, not a page bug.
+
+**Cause.** `seedMls()` can return before the week's scores are in. When they come, the league cards redraw once
+(`announceStatuses`, `js/mls/week/playoffBrackets.js`), which replaces the league name's button. The test finds that button and
+presses it in two DevTools steps; a redraw between them leaves it holding a button that's gone.
+
+**Fix.** The test waits for that redraw (`mls:playoff-brackets`, the event it's sent with; no brackets are involved in the
+fixture's week 2). Noted in `docs/TESTING.md`, "How the tests work".
+
+**Checked** under load on 4 cores. As is: 1 of 120 failed before, 0 of 80 after. With the scores held back until around the press:
+10 of 160 before, all with CI's error, and 0 of 160 after. The whole spec passed 10 times over, desktop and phone.
 
 ## F67 — Auction drafts on the Board
 
