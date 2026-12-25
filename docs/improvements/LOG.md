@@ -4615,9 +4615,9 @@ rankings that league uses in Lineup Strategist, else FantasyCalc's.
 **Not checked.** A rookie draft that's really running (none until about April 27, 2027), and whether Sleeper adds picks to rosters during one.
 Tried on a finished 2026 draft replayed to pick 15.
 
-**User pass.** Fixed: the exported image squeezed the roster into two overlapping columns. Built while he chooses:
-tapping a rank jumps to that position's players. Waiting on Benton: how your picks stand out (he missed them as a line of text; redrawn as
-a card of their own, or a green box). Suggested leaving out: folding unranked players (12% shorter).
+**User pass.** Fixed: the exported image squeezed the roster into two overlapping columns. His picks: your picks in a card of their own
+at the top, a block each in the position's color (as one line he took them for part of the text), with a green stripe on the same rookies in
+the roster; tapping a rank jumps to its players. Not picked: folding unranked players.
 
 **Screenshots, to be re-taken by CI before the pull request.** The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png` (predicted, not compared yet).

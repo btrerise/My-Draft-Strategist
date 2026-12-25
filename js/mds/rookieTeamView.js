@@ -173,10 +173,37 @@ export function showRookiePosition(pos) {
     setTimeout(() => heading.classList.remove('is-lit'), 1600);
 }
 
+// A name that opens the player card when your rankings have the player.
+function poolFinder() {
+    const bySleeper = new Map(), byName = new Map();
+    State.players.forEach(p => {
+        if (p.sleeperId) bySleeper.set(String(p.sleeperId), p);
+        const clean = normalizeName(p.name);
+        if (!byName.has(clean)) byName.set(clean, p);
+    });
+    return (p) => {
+        const pool = bySleeper.get(p.id) || byName.get(normalizeName(p.name));
+        return pool ? playerNameHTML({ id: pool.id, name: p.name }) : escapeHtml(p.name);
+    };
+}
+const pickNumber = (no, teams) => `${Math.ceil(no / teams)}.${String((no - 1) % teams + 1).padStart(2, '0')}`;
+
+// Your picks, first on the tab and apart from the rest: a block each in its position's color, in the order you made them.
+function drawRookiePicks(team) {
+    const mine = team?.state === 'ready' ? [...POWER_POSITIONS.flatMap(pos => team.positions[pos].players), ...team.others.flatMap(g => g.players)].filter(p => p.pick) : [];
+    document.getElementById('rookiePicksCard').hidden = !mine.length;
+    if (!mine.length) return;
+    const nameOf = poolFinder(), teams = getActiveDraft()?.settings?.teams || 12;
+    mine.sort((a, b) => (a.pick.pick_no || 1e9) - (b.pick.pick_no || 1e9));
+    document.getElementById('rookiePicksCount').textContent = `${mine.length} pick${mine.length === 1 ? '' : 's'}`;
+    document.getElementById('rookiePicksList').innerHTML = mine.map(p => `<li class="${escapeHtml(p.pos)}"><small><span class="badge pos-badge ${escapeHtml(p.pos)}">${escapeHtml(p.pos)}</span>${p.pick.pick_no ? pickNumber(p.pick.pick_no, teams) : ''}</small><span>${nameOf(p)}</span></li>`).join('');
+}
+
 /** The card in place of Roster Limits. Called with every redraw; `team`: rookieTeam()'s answer. */
 export function drawRookieStanding(team) {
     const card = document.getElementById('rookieTeamCard');
     if (!card) return;
+    drawRookiePicks(team);
     card.hidden = !team;
     document.getElementById('rosterLimitsCard').hidden = !!team;
     document.getElementById('myTeamTitle').textContent = team ? 'Your roster' : 'Starting Lineup & Bench';
@@ -203,12 +230,7 @@ export function drawRookieStanding(team) {
 /** Your whole roster by position, in place of the lineup slots. */
 export function rookieRosterHTML(draft, team) {
     const teams = draft.settings?.teams || 12;
-    const poolBySleeper = new Map(), poolByName = new Map();
-    State.players.forEach(p => {
-        if (p.sleeperId) poolBySleeper.set(String(p.sleeperId), p);
-        const clean = normalizeName(p.name);
-        if (!poolByName.has(clean)) poolByName.set(clean, p);
-    });
+    const nameOf = poolFinder();
     const ready = team.state === 'ready';
     const ranked = ready && team.source.ranked;
     // Until Sleeper answers: the players you've picked.
@@ -221,12 +243,10 @@ export function rookieRosterHTML(draft, team) {
     if (!groups.length) return `<p class="card-desc">${ready ? 'Sleeper has no players on your team yet.' : 'Your picks show here.'}</p>`;
 
     const row = (p) => {
-        const pool = poolBySleeper.get(p.id) || poolByName.get(normalizeName(p.name));
-        const name = pool ? playerNameHTML({ id: pool.id, name: p.name }) : escapeHtml(p.name);
         const no = p.pick?.pick_no;
-        const how = no ? `<span class="rookie-pick">Picked ${Math.ceil(no / teams)}.${String((no - 1) % teams + 1).padStart(2, '0')}</span>`
+        const how = no ? `<span class="rookie-pick">Picked ${pickNumber(no, teams)}</span>`
             : p.pick?.poolId != null ? `<button type="button" class="mds-btn-sm btn-draft" data-action="undoDraft" data-id="${p.pick.poolId}" aria-label="Undo ${escapeHtml(p.name)}">Undo</button>` : '';
-        return `<li><span class="rookie-row-name">${name}${p.rookie ? ' <span class="badge badge-rookie">R</span>' : ''}</span>${how}<span class="badge">${escapeHtml(p.team || 'FA')}</span>${ranked && 'thin' in (team.positions[p.pos] || {}) ? `<span class="rookie-row-rank">${p.rank ? `#${escapeHtml(p.rank)}` : 'unranked'}</span>` : ''}</li>`;
+        return `<li${p.pick ? ' class="is-picked"' : ''}><span class="rookie-row-name">${nameOf(p)}${p.rookie ? ' <span class="badge badge-rookie">R</span>' : ''}</span>${how}<span class="badge">${escapeHtml(p.team || 'FA')}</span>${ranked && 'thin' in (team.positions[p.pos] || {}) ? `<span class="rookie-row-rank">${p.rank ? `#${escapeHtml(p.rank)}` : 'unranked'}</span>` : ''}</li>`;
     };
     return `<div class="rookie-roster">${groups.map(g => `<section>
         <h4 class="rookie-group" data-pos="${escapeHtml(g.pos)}" tabindex="-1"><span class="badge pos-badge ${escapeHtml(g.pos)}">${escapeHtml(g.pos)}</span>${g.rank ? `<span>${rankText(g, team.teams)}</span>` : ''}${g.thin ? THIN_TAG_HTML : ''}<span class="rookie-group-count">${g.players.length} player${g.players.length === 1 ? '' : 's'}</span></h4>

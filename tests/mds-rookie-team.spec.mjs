@@ -63,6 +63,7 @@ test.describe('Your team in a rookie draft (S76)', () => {
         await showTab(page, 'team');
         await expect(page.locator('.rookie-rooms')).toBeVisible();
         expect(await rooms(page)).toEqual(['QB 1st', 'RB 2nd Thin', 'WR 1st', 'TE 1st']);
+        await expect(page.locator('#rookiePicksCard')).toBeHidden(); // none yet
         await expect(page.locator('#rosterLimitsCard')).toBeHidden();
         await expect(page.locator('#myTeamTitle')).toHaveText('Your roster');
         await expect(page.locator('#rookieTeamBody .card-desc:not(.rookie-rooms-hint)')).toHaveText('Out of 2 teams, with every pick made so far. Players are valued by your Dynasty <SF> rankings from Lineup Strategist. Thin is the bottom third of the league.');
@@ -90,6 +91,10 @@ test.describe('Your team in a rookie draft (S76)', () => {
         await expect(page.locator('#myTeamList')).toContainText('Bijan Robinson');
         expect((await roster(page))[1]).toEqual(['RB 2nd of 2 Thin 1 player', 'Bijan Robinson R | Picked 1.01 | ATL | #4']);
         expect(sleeper.asked).toEqual([]); // your set covers everyone
+        // Your picks have a card of their own, and are marked in the roster.
+        await expect(page.locator('#rookiePicksCount')).toHaveText('1 pick');
+        await expect(page.locator('#rookiePicksList li')).toHaveText([/^RB1\.01Bijan Robinson$/]);
+        await expect(page.locator('.rookie-roster li.is-picked')).toHaveCount(1);
         // Export draws the card 480px wide whatever the window: one column there, and nothing overlaps.
         const drawn = await page.locator('#exportableTeamContainer').evaluate((el) => {
             el.style.width = '480px';

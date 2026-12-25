@@ -16,8 +16,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **Your dynasty team, beside the rookies.** In a synced Sleeper rookie draft, the Team tab shows your whole roster by position with
-  the rookies you've picked, and how your QBs, RBs, WRs and TEs rank in the league, using your dynasty rankings from
-  Lineup Strategist, else FantasyCalc's. A position in the bottom third is marked Thin, on the Tracker's position buttons too.
+  the rookies you've picked, which also have a card of their own at the top. It ranks your QBs, RBs, WRs and TEs in the league,
+  using your dynasty rankings from Lineup Strategist, else FantasyCalc's; tap a rank to see those players. A position in the
+  bottom third is marked Thin, on the Tracker's position buttons too.
 - **Your rookie drafts, in one list.** While your Sleeper dynasty leagues have rookie drafts coming or running, the Dashboard
   lists them all, the ones waiting on you first: the time left, how many picks until yours, and your picks, traded ones
   included. Open syncs one without its draft ID.
