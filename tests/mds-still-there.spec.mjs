@@ -47,9 +47,12 @@ test.describe('Who will still be there (S75)', () => {
         await expectClean(page, state);
     });
 
-    test('a long name gives way to the chance, inside the row', async ({ page }) => {
-        const state = await open(page, draft(3));
+    test('a long name gives way to the chance, inside the row; one not on your list has none', async ({ page }) => {
+        const zed = { ...PLAYERS[0], id: 5000, sleeperId: 'r5000', rank: 999, name: 'Zed Unranked', tier: '-' };
+        const state = await open(page, draft(3, { queue: [5000] }), [...PLAYERS, zed]);
         await showTab(page, 'tracker');
+        await expect(page.locator('#queueContainer .player-card')).toContainText('Zed Unranked');
+        await expect(page.locator('#queueContainer .last-chance-badge')).toHaveCount(0);
         const card = page.locator('#playerPool .player-card', { hasText: 'Bartholomew' });
         await card.scrollIntoViewIfNeeded();
         const [row, name, badge] = await Promise.all([card, card.locator('.card-name'), card.locator('.last-chance-badge')].map(l => l.boundingBox()));

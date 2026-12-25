@@ -17,6 +17,7 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { isDraftOver, pickOnClock } from './cardFacts.js';
 import { refreshOpenCard } from './playerCard.js';
 import { placeTips } from './tips.js';
+import { isUnranked, rankedOnly } from './moveRankings.js';
 import { chancesByPlayer, countsAdp, hasChances, likelyOrder, myNextPicks } from './stillThere.js';
 import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
@@ -108,7 +109,8 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
     function buildPlayerCardHTML(p, currentOverallPick, showStacks, myQbs, myPassCatchers, draft, ctx) {
         let customStyle = getCallOutStyle(p.name, ctx.callOutLists);
         let diff = currentOverallPick - p.rank;
-        let valueBadgeHTML = ` | ${valueBadgeMarkup(diff)}`;
+        const unranked = isUnranked(p); // queued, or put back, and not on your list
+        let valueBadgeHTML = unranked ? '' : ` | ${valueBadgeMarkup(diff)}`;
         
         if (['WR', 'RB'].includes(p.posGroup) && ctx.showTScore) {
             const normFunc = normalizeName;
@@ -147,13 +149,13 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         let queueStarColor = isQueued ? "#f59e0b" : "var(--text-muted)";
 
         return `
-            <div class="player-card${expandedClass}" data-player-id="${p.id}" style="${customStyle}" role="group" aria-label="${escapeHtml(p.rank)}. ${escapeHtml(p.name)}">
+            <div class="player-card${expandedClass}" data-player-id="${p.id}" style="${customStyle}" role="group" aria-label="${unranked ? 'Not ranked' : escapeHtml(p.rank)}. ${escapeHtml(p.name)}">
                 
                 <div class="card-grid" style="display: flex; flex-direction: column; gap: 0.6rem; width: 100%; align-items: stretch; text-align: left;">
                     
                     <!-- TOP ROW: Rank & Name -->
                     <div class="card-top-row">
-                        <span style="color: var(--text-muted); font-weight: 500; font-size: 1rem; flex-shrink: 0;">${p.rank}.</span> 
+                        <span style="color: var(--text-muted); font-weight: 500; font-size: 1rem; flex-shrink: 0;">${unranked ? '–' : `${p.rank}.`}</span> 
                         <h4 class="card-name">
                             ${playerNameHTML(cardOf(p))}
                         </h4>
@@ -312,7 +314,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         if (rest.length > MOST_SHOWN) then.push(`${rest.length - MOST_SHOWN} more`);
         const list = then.length > 1 ? `${then.slice(0, -1).join(', ')} and ${then.at(-1)}` : then[0];
         // What they're from, so you know when fetching ADP would help. It never does in a rookie draft, hence no "only" there.
-        const from = countsAdp(State.players, draft) ? 'your list and ADP' : draft.rookie ? 'your list' : 'your list only';
+        const from = countsAdp(rankedOnly(State.players), draft) ? 'your list and ADP' : draft.rookie ? 'your list' : 'your list only';
         el.innerHTML = `<strong>${onClock ? `${draft.rawDraftPicks?.length ? "You're on the clock at" : 'You pick first, at'} ${named(first)}` : `Your next pick: ${named(first)}, ${wait(first)}`}</strong>
             <span>${list ? `Then ${list}` : 'Your last pick'}</span>
             ${target ? `<span>% = chance he's still there at ${target.pick}, from ${from}</span>` : ''}`;
@@ -413,7 +415,8 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         // Read once per render rather than once per card -- see buildPlayerCardHTML's `ctx`.
         const next = nextPicksOf(draft);
         renderNextPicks(draft, next);
-        const chances = next?.target ? chancesByPlayer(likelyOrder(State.players, draft).filter(p => !draftedSet.has(p.id)), next.between, next.round) : null;
+        // One who's not on your list has no place to go by, so no chance.
+        const chances = next?.target ? chancesByPlayer(likelyOrder(rankedOnly(State.players), draft).filter(p => !draftedSet.has(p.id)), next.between, next.round) : null;
         const chanceHTML = (id) => (chances?.has(id) ? lastChanceMarkup(chances.get(id), next.target.pick) : '');
 
         const cardCtx = { chanceHTML, callOutLists: getCallOutLists(), showTScore: localStorage.getItem(KEYS.mds.tscore) === 'true' };

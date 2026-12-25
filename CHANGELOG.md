@@ -19,6 +19,9 @@ What changed for users in each version of the two apps, in plain language. Newes
   traded ones included, and on each player the chance he lasts until then ("25% at 2.07"), from his place on your list and the
   picks in between. In a redraft, ADP counts too once you fetch Market Value. On the clock, it's for the pick after this one.
   It never reorders your list. Dynasty startups and auctions don't have it.
+- **New rankings keep your picks.** Loading rankings in the middle of a draft marked the wrong players as taken, and could put the
+  wrong ones on your team and in your queue. The same players now stay taken, on your team and in your queue. A picked player the new
+  list doesn't have goes on the end of it.
 - **Your rookie drafts, in one list.** While your Sleeper dynasty leagues have rookie drafts coming or running, the Dashboard
   lists them all, the ones waiting on you first: the time left, how many picks until yours, and your picks, traded ones
   included. Open syncs one without its draft ID.
