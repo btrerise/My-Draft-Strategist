@@ -4,10 +4,9 @@
 //
 // On page open: draw the copy saved by the last load (KEYS.tscore.inSeasonCache) at once. If it's under 12 hours old and
 // has all four tabs, that's all (improvements Q2f; the owner's pick, 2026-12-24); otherwise, and always when the page is
-// reloaded, fetch the four CSVs and redraw. Offline, or when Google doesn't answer, the saved copy stays with a line saying so. A tab that loads
+// reloaded or Refresh is tapped, fetch the four CSVs and redraw. Offline, or when Google doesn't answer, the saved copy stays with a line saying so. A tab that loads
 // but lacks a column the table needs shows a plain message (and keeps that position's last good data, if any).
-// Reloading is the way to get a newer sheet sooner (improvements T3 took the page's Sync button away). Draft Strategist
-// never reads this data: its T-Score badges stay on the preseason model (main.js's tscore_cache).
+// Draft Strategist never reads this data: its T-Score badges stay on the preseason model (main.js's tscore_cache).
 import { escapeHtml } from '../shared/html.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { mdsFetch } from '../shared/net.js';
@@ -73,7 +72,7 @@ async function fetchRows(url) {
 }
 
 /** Fetches all four tabs and redraws. Never throws; what went wrong is drawn on the tab. */
-async function refreshInSeason() {
+export async function refreshInSeason() {
     if (state.loading) return;
     state.loading = true;
     render();
@@ -283,6 +282,7 @@ function render() {
     const players = have.flatMap(pos => state.data[pos].map(p => ({ p, pos })));
 
     $('inSeasonStatus').textContent = statusText();
+    $('inSeasonRefresh').setAttribute('aria-disabled', state.loading ? 'true' : 'false'); // not `disabled`: it would lose the focus
     const week = state.data.weights?.fitWeek;
     $('inSeasonWeek').textContent = week ? `Projected after week ${week}.` : '';
 

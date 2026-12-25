@@ -13,7 +13,7 @@ import { shareSite } from '../shared/ui/share.js';
 import { loadScriptOnce } from '../shared/ui/scriptLoader.js';
 import { migrateKeyNames, deleteOldKeyNames, removeRetiredKeys } from '../shared/storage/keyMigration.js';
 import { openSheet } from '../shared/ui/sheet.js';
-import { initInSeason, switchInSeasonPos, toggleBuySellOnly, searchInSeason, pickInSeasonTeam, sortInSeason, clearInSeasonFilters, openInSeasonGuide } from './inSeason.js';
+import { initInSeason, switchInSeasonPos, toggleBuySellOnly, searchInSeason, pickInSeasonTeam, sortInSeason, clearInSeasonFilters, openInSeasonGuide, refreshInSeason } from './inSeason.js';
 import { sortTableRows, nameCellHTML, columnMeaningsHTML } from './table.js';
 
 // Refactor chunk 6B: copy the T-Score cache keys from their pre-6B names (mds_tscore_cache*)
@@ -260,6 +260,7 @@ const clickActions = {
     toggleBuySellOnly() { toggleBuySellOnly(); },
     clearInSeasonFilters() { clearInSeasonFilters(); },
     openInSeasonGuide() { openInSeasonGuide(this); },
+    refreshInSeason() { refreshInSeason(); },
     // A column's header, on every player table (improvements T4): the In-Season one redraws, the others move their rows
     sortTable() {
         if (this.closest('#inSeasonTab')) sortInSeason(this.dataset.sort, this.dataset.first);

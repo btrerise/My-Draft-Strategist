@@ -457,6 +457,12 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     flex-wrap: wrap;
     margin: 0 0 1.125rem;
 }
+.tscore-inseason-fresh {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+.tscore-inseason-fresh .tscore-info-link[aria-disabled="true"] { color: var(--text-muted); cursor: default; text-decoration: none; }
 .tscore-inseason-status {
     font-size: 0.8rem;
     color: var(--text-muted);

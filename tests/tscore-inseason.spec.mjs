@@ -199,6 +199,43 @@ test('a copy with a tab that failed is asked for again on the next visit', async
     expect(requested).toHaveLength(4);
 });
 
+test('Refresh gets the latest sheet, once per tap, and keeps the saved rankings when it can\'t', async ({ page }) => {
+    await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p) });
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 4:00 PM');
+    await ageSavedCopy(page, 5 * HOUR);
+    await openAgain(page);
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 11:00 AM');
+
+    // The sheet answers when told to, so a second tap lands while the first is still on its way.
+    await page.unroute(IN_SEASON_SHEET_RE);
+    const requested = [];
+    let answer;
+    const told = new Promise(done => { answer = done; });
+    const wr = inSeasonFixture('wr').replace('Puka Nacua', 'New Name');
+    await page.route(IN_SEASON_SHEET_RE, async (route) => {
+        const tab = ['wr', 'rb', 'te', 'weights'][new URL(route.request().url()).searchParams.get('gid')];
+        requested.push(tab);
+        await told;
+        await route.fulfill({ status: 200, contentType: 'text/csv', body: tab === 'wr' ? wr : inSeasonFixture(tab) });
+    });
+    const refresh = page.getByRole('button', { name: 'Refresh the rankings' });
+    await refresh.click();
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Checking for newer rankings…');
+    await expect(refresh).toHaveAttribute('aria-disabled', 'true');
+    await refresh.dispatchEvent('click');
+    answer();
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 4:00 PM');
+    await expect(rows(page).first()).toContainText('New Name');
+    await expect(refresh).toHaveAttribute('aria-disabled', 'false');
+    await expect(refresh).toBeFocused();
+    expect(requested).toHaveLength(4);
+
+    await page.unroute(IN_SEASON_SHEET_RE); // back to preparePage's abort
+    await refresh.click();
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Couldn’t reach the sheet, so these are the last rankings that loaded (Updated today at 4:00 PM).');
+    await expect(rows(page).first()).toContainText('New Name');
+});
+
 test('a #tab link still opens that tab, and Back returns to In-Season', async ({ page }) => {
     await openApp(page, '/t-score/#top50Tab', { beforeGoto: (p) => stubInSeasonSheets(p) });
     await expect(page.locator('#top50Tab')).toHaveClass(/\bactive\b/);
