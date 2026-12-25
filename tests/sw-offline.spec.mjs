@@ -23,6 +23,13 @@ for (const [path, title] of Object.entries(TITLES)) {
         await visitThenGoOffline(page, '/t-score/'); // the other pages are only precached, never opened
         await page.goto(`${path}?ref=share`);
         await expect(page).toHaveTitle(title);
+        // Its logos too, though it was never opened: they used to show as broken pictures.
+        await page.waitForLoadState('networkidle');
+        const pictures = await page.evaluate(() => [...document.images]
+            .filter((img) => new URL(img.src).origin === location.origin)
+            .map((img) => ({ src: new URL(img.src).pathname, drawn: img.complete && img.naturalWidth > 0 })));
+        expect(pictures.length).toBeGreaterThan(0);
+        expect(pictures.filter((img) => !img.drawn)).toEqual([]);
     });
 }
 

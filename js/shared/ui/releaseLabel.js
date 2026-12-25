@@ -2,7 +2,7 @@
 //
 // It's sw.js's CACHE_NAME, which every deploy raises, so nothing here is edited by hand. It names the release this page
 // is RUNNING, not the newest one. sw.js is read as the page's scripts are: a plain request, which the service worker
-// answers from its cache (sw.js is in PRECACHE_ASSETS for this) and refreshes in the background. So it's as old or as new
+// answers from its cache (sw.js is in PRECACHE_ASSETS for this) and checks once a day, as it does them. So it's as old or as new
 // as they are: the first load after a deploy is still the old release, and says so. The cache's own name wouldn't do,
 // since the old service worker can store newer files under it before the new one has installed.
 // If it can't be read, the line is just the app's name.

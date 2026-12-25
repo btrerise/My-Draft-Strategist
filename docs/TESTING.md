@@ -334,13 +334,16 @@ shot and S10 took four runs for 14.)
 ## Conventions
 
 - **Service worker cache** (`sw.js`, its header has the rules):
-  - Every JS and CSS file the pages load must be in `PRECACHE_ASSETS`. Adding, renaming or deleting one means
+  - Every JS and CSS file and picture (`<img>`) the pages load must be in `PRECACHE_ASSETS`. Adding, renaming or deleting one means
     updating the list in the same commit; `cache.addAll` fails all-or-nothing and silently. check-precache catches
     a mismatch.
   - Bump `CACHE_NAME` on every deploy that changes a file the site serves. Last number for every deploy, once per
     branch and above `main`'s (update to the latest main right before pushing); middle number only when the service
     worker's own behavior changes. A change only to tests, docs or tooling needs no bump. CI checks it
     ("CI, CACHE_NAME" above).
+  - A precached file is asked for again only once a day (improvements Q2d), so a served change without a bump can take a day to
+    reach someone who has been before. Branch previews (`*.pages.dev`) still check on every load. In a spec, `ageSavedFiles`
+    (`helpers.mjs`) makes the daily check due.
   - `sw.js` stays at the site root, and the public URLs `/`, `/lineup/` and `/t-score/` don't change.
   - The service worker never stores or serves an HTML page as a script, stylesheet, image or font (`isHtmlForAsset`,
     improvements A1 follow-up). Before the site had a `404.html`, Cloudflare Pages answered a path it didn't have (a new file

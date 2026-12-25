@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { openApp, preparePage, expectClean, TEST_RELEASE } from './helpers.mjs';
+import { ageSavedFiles, openApp, preparePage, expectClean, TEST_RELEASE } from './helpers.mjs';
 import { releaseInSource } from '../js/shared/ui/releaseLabel.js';
 
 const SW = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
@@ -33,13 +33,13 @@ for (const app of APPS) {
 
 // The site with a sw.js that can change, as a deploy does. Playwright can't stub the service worker's own script.
 async function deployableSite(baseURL) {
-    const site = { release: RELEASE, installs: true, reads: 0 }; // reads: how often the page's own sw.js was answered
+    const site = { release: RELEASE, installs: true };
     const server = createServer(async (req, res) => {
         const from = await fetch(baseURL + req.url);
         // `installs: false`: the browser's check for a new service worker still finds the old one.
         const release = req.headers['service-worker'] && !site.installs ? RELEASE : site.release;
         const body = req.url === '/sw.js' ? SW.replace(`draft-strategist-${RELEASE}`, `draft-strategist-${release}`) : Buffer.from(await from.arrayBuffer());
-        res.writeHead(from.status, { 'content-type': from.headers.get('content-type'), 'cache-control': 'no-store' }).end(body, () => { if (req.url === '/sw.js' && !req.headers['service-worker']) site.reads++; });
+        res.writeHead(from.status, { 'content-type': from.headers.get('content-type'), 'cache-control': 'no-store' }).end(body);
     });
     await new Promise((done) => server.listen(0, 'localhost', done));
     site.url = `http://localhost:${server.address().port}`;
@@ -59,13 +59,9 @@ test.describe('with the service worker', () => {
             await page.goto(site.url + app.path);
             await expect(line(page)).toHaveText(`${app.name} ${RELEASE}`);
             await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-            const reads = site.reads;
             await page.reload();
             expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
             await expect(line(page)).toHaveText(`${app.name} ${RELEASE}`);
-            // The line came from the cache, and the service worker is refreshing its sw.js behind it: a deploy before that
-            // is answered would put the new release in the old cache a load early.
-            await expect.poll(() => site.reads).toBeGreaterThan(reads);
 
             // A deploy. The next load still gets the old scripts from the cache, so it says the old release, even though
             // the site's sw.js already has the new one.
@@ -80,12 +76,14 @@ test.describe('with the service worker', () => {
             await expect(line(page)).toHaveText(`${app.name} v99.0.1`);
         });
 
-        // /code-review: closing the page before the new service worker installs leaves the new scripts in the old cache.
-        test(`${app.path}: new scripts stored by the old service worker say the new release`, async ({ page }) => {
+        // /code-review: when the new service worker doesn't install, the old one's daily check (Q2d) still brings the new
+        // scripts, into the old cache.
+        test(`${app.path}: new scripts stored by the old service worker's daily check say the new release`, async ({ page }) => {
             await preparePage(page);
             await page.goto(site.url + app.path);
             await page.evaluate(async () => { await navigator.serviceWorker.ready; });
             Object.assign(site, { release: 'v99.0.1', installs: false });
+            await ageSavedFiles(page);
             await page.reload();
             await expect(line(page)).toHaveText(`${app.name} ${RELEASE}`);
             await page.waitForLoadState('networkidle');

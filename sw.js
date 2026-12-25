@@ -17,17 +17,22 @@
 //     It's also the smallest of these requests. Offline, the saved copy of that page answers whatever
 //     its query string, and an address never saved gets the page it's under (improvements Q2d).
 //
-//   * Static assets (CSS, JS, images, fonts) are STALE-WHILE-REVALIDATE. The cached copy is
-//     returned immediately -- no network wait on the render-blocking path -- while a fresh
-//     copy is fetched in the background and stored for next time. A returning visitor gets an
-//     instant paint; a deploy is picked up on the following load at the latest.
+//   * Files in PRECACHE_ASSETS are CACHE-FIRST, checked again at most ONCE A DAY (improvements Q2d; it was
+//     every load, 211 requests on /lineup/). A deploy doesn't wait for that check: it raises CACHE_NAME,
+//     and installing the new worker downloads them all. The daily check is a safety net (owner's choice)
+//     for a file that installed wrong, e.g. from an edge still on the previous deploy. It serves the
+//     cached copy and fetches in the background, like the next group.
+//
+//   * Other static assets (images, or a file this worker's list doesn't have) are STALE-WHILE-REVALIDATE.
+//     The cached copy is returned immediately -- no network wait on the render-blocking path -- while a
+//     fresh copy is fetched in the background and stored for next time.
 //
 //   * Anything else same-origin keeps the old network-first behavior.
 //
 // DEPLOY NOTE: because assets are served from cache first, bumping CACHE_NAME on every deploy
 // is now load-bearing rather than optional. The activate handler deletes every cache whose key
-// doesn't match, so a bump forces all clients onto the new files on their next load instead of
-// letting stale-while-revalidate take an extra visit to catch up.
+// doesn't match, so a bump forces all clients onto the new files on their next load. Without one, a
+// changed file can take a day to reach a returning visitor.
 //
 // VERSIONING CACHE_NAME (owner's decision, refactor chunk 8A): it versions this service worker, not
 // either app. One cache serves all three pages, and any new name clears the old cache equally.
@@ -37,7 +42,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.0.23';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.1.0';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -61,6 +66,10 @@ const PRECACHE_ASSETS = [
     '/css/tscore.css',
     '/fonts/outfit-latin.woff2',      // improvements S17: the site's font, self-hosted (css/base.css)
     '/fonts/outfit-latin-ext.woff2',
+    '/images/mds-mark.png',           // the logos in the pages' headers, menus and heroes (improvements Q2d)
+    '/images/mds-logo.webp',
+    '/images/mls-favicon.svg',
+    '/images/mls-logo.svg',
     '/js/mds/main.js',               // the root page's app script (a module)
     // main.js's static imports (one missing file and the whole module graph fails):
     '/js/mds/migrateKeys.js',        // first import: the 6B storage-key rename
@@ -334,6 +343,20 @@ const PRECACHE_ASSETS = [
 // excludes .html (see the navigation branch below) and anything that could be a data endpoint.
 const STATIC_ASSET_RE = /\.(css|js|mjs|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|otf)$/i;
 
+// Precached files, by path: served without asking the network while their copy is under a day old.
+const PRECACHED_PATHS = new Set(PRECACHE_ASSETS);
+const RECHECK_MS = 24 * 60 * 60 * 1000;
+// A branch preview gets several pushes under one CACHE_NAME, so there every load checks, as it did everywhere before.
+const IS_PREVIEW = self.location.hostname.endsWith('.pages.dev');
+
+// Whether a saved copy can be used without checking it. Its age comes from the server's Date header, which a check
+// renews even when the file hasn't changed. No date, or one ahead of this device's clock: check.
+function isSettled(url, cached) {
+    if (IS_PREVIEW || url.search || !PRECACHED_PATHS.has(url.pathname)) return false;
+    const age = Date.now() - Date.parse(cached.headers.get('date'));
+    return age >= 0 && age < RECHECK_MS;
+}
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
@@ -418,10 +441,12 @@ self.addEventListener('fetch', (event) => {
     const isStaticAsset = !isNavigation && STATIC_ASSET_RE.test(url.pathname);
 
     if (isStaticAsset) {
-        // --- STALE-WHILE-REVALIDATE ---
+        // --- CACHE-FIRST while settled, else STALE-WHILE-REVALIDATE ---
         event.respondWith(
             caches.match(event.request).then((cached) => {
-                const networkFetch = fetch(event.request)
+                if (cached && isSettled(url, cached)) return cached;
+                // 'no-cache': ask the server, never the browser's own copy, or a check could prove nothing.
+                const networkFetch = fetch(event.request, { cache: 'no-cache' })
                     .then((response) => {
                         // A page where the asset should be: keep the cached copy if there is one.
                         if (isHtmlForAsset(event.request, response)) return cached || response;

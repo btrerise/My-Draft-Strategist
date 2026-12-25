@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Lighter on your phone's data, and better offline.** The site re-checks its own files once a day instead of on every visit; updates
+  still arrive right away. With no connection, a shared link opens the page it's for (it could only open Draft Strategist), and the logos show.
 - **Your dynasty team, beside the rookies.** In a synced Sleeper rookie draft, the Team tab shows your whole roster by position with
   the rookies you've picked, which also have a card of their own at the top. It ranks your QBs, RBs, WRs and TEs in the league,
   using your dynasty rankings from Lineup Strategist, else FantasyCalc's; tap a rank to see those players. A position in the
@@ -359,6 +361,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Lighter on your phone's data, and better offline.** The site re-checks its own files once a day instead of on every visit; updates
+  still arrive right away. With no connection, a shared link opens the page it's for (a Lineup Strategist link used to open Draft Strategist), and the logos show.
 - **One-time tips for new users.** The Lineup tab says how to swap two players, and Scout points at Auto-Find. Each shows until you tap
   Got it or do what it says. If you already have leagues, they stay off. Settings can show them again.
 - **Your place is kept when a phone drops the page.** Phones, iPhones above all, often unload a page you've left in the background.

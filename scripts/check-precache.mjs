@@ -6,7 +6,7 @@
 // Fails (exit 1) when:
 //   * a precached path doesn't exist on disk -- cache.addAll is all-or-nothing, so one 404
 //     means nothing gets precached, and sw.js swallows that error silently;
-//   * a precached page loads a local script or stylesheet that isn't precached -- directly,
+//   * a precached page loads a local script, stylesheet or picture (<img>) that isn't precached -- directly,
 //     through a static `import`/`export ... from`, or via `new Worker(...)` -- which leaves
 //     that page broken on a first offline load.
 //   * a precached .js/.css file is loaded by none of the precached pages (stale entry).
@@ -46,6 +46,7 @@ function pageAssets(pageUrl) {
     const html = readFileSync(diskPath(pageUrl), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     const out = [];
     for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) out.push(m[1]);
+    for (const m of html.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) out.push(m[1]);
     for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
         if (!/rel=["']stylesheet["']/i.test(m[0])) continue;
         const href = m[0].match(/href=["']([^"']+)["']/i);

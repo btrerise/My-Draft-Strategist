@@ -482,3 +482,22 @@ export async function useSiteFont(page) {
         document.body.style.fontFamily = "'Site Font', sans-serif";
     }, font);
 }
+
+/**
+ * Makes every file the service worker has saved look two days old, so its once-a-day check (sw.js, improvements Q2d)
+ * is due on the next load.
+ */
+export async function ageSavedFiles(page) {
+    await page.evaluate(async () => {
+        const old = new Date(performance.timeOrigin + performance.now() - 2 * 24 * 60 * 60 * 1000).toUTCString();
+        for (const name of await caches.keys()) {
+            const cache = await caches.open(name);
+            await Promise.all((await cache.keys()).map(async (request) => {
+                const res = await cache.match(request);
+                const headers = new Headers(res.headers);
+                headers.set('date', old);
+                await cache.put(request, new Response(await res.blob(), { status: res.status, headers }));
+            }));
+        }
+    });
+}
