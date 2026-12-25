@@ -56,6 +56,7 @@ export function rankingsPlan(parcel, here) {
     const poolKey = mdsDraftPoolKey(draft.draftId);
     const before = listIn(here, poolKey).length ? listIn(here, poolKey) : listIn(here, K.players);
     const { draft: moved, players } = movePicks(draft, before, listIn(data, K.players));
+    delete moved.rankedFor; // whatever this list was made for (rookieRankings.js)
     data[K.players] = data[poolKey] = JSON.stringify(players);
     data[K.drafts] = JSON.stringify(listIn(here, K.drafts).map(d => (d === draft || d.draftId === draft.draftId ? moved : d)));
     return { data, keys: [...keys, poolKey, K.drafts] };

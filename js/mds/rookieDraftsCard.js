@@ -83,14 +83,17 @@ async function askSleeper(username) {
             const inOrder = draft.draft_order && draft.draft_order[userId] !== undefined;
             const [picks, rosters] = await Promise.all([
                 draft.status === 'pre_draft' ? [] : getSleeperDraftPicks(draft_id),
-                inOrder ? [] : once(`rosters/${league_id}`, () => getSleeperLeagueRosters(league_id)),
+                inOrder ? [] : once(`rosters/${league_id}`, async () => {
+                    const answer = await getSleeperLeagueRosters(league_id);
+                    return Array.isArray(answer) ? answer : null; // an error's answer isn't kept for the hour
+                }),
             ]);
             const row = rookieDraftRow({ draft, name, picks, trades, users, userId, myRoster: findUserRoster(rosters, userId) });
             if (row) rows.push(row);
         } catch (e) {
-            // This one didn't load: as it was, if we've seen it.
+            // This one didn't load: as it was, if we've seen it, and since when.
             const before = list?.username === username && list.rows.find(r => r.id === draft_id);
-            rows.push(before || { id: draft_id, name, unknown: true });
+            rows.push(before && !before.unknown ? { ...before, staleAt: before.staleAt || list.at } : { id: draft_id, name, unknown: true });
         }
     });
     return rows;
@@ -156,13 +159,19 @@ function picksLine(row) {
     return `You pick ${row.picks.map((p, i) => `${i ? p.pick : b(p.pick)}${p.from ? ` (from ${escapeHtml(p.from)})` : ''}`).join(', ')}`;
 }
 
+function staleLine(row, now) {
+    if (!row.staleAt) return '';
+    const day = now - row.staleAt > 12 * 60 * MINUTE ? `${dayText(row.staleAt)}, ` : '';
+    return `Couldn't update this one. It's from ${day}${timeOfDay(row.staleAt)}.`;
+}
+
 function rowHTML(row, now, folded) {
-    const picks = picksLine(row);
+    const more = [picksLine(row), staleLine(row, now)].filter(Boolean);
     return `<li${folded ? ' class="is-folded"' : ''}>
         <div class="rookie-draft-text">
             <div class="rookie-draft-name"><span>${escapeHtml(row.name)}</span>${badgeFor(row, now)}</div>
-            <p class="rookie-draft-line">${whenLine(row, now)}</p>${picks ? `
-            <p class="rookie-draft-line">${picks}</p>` : ''}
+            <p class="rookie-draft-line">${whenLine(row, now)}</p>${more.map(line => `
+            <p class="rookie-draft-line">${line}</p>`).join('')}
         </div>
         <button type="button" class="btn ${row.until === 0 ? 'btn-primary' : 'btn-secondary'}" data-action="openRookieDraft" data-draft-id="${escapeHtml(row.id)}" aria-label="Open ${escapeHtml(row.name)}">Open</button>
     </li>`;

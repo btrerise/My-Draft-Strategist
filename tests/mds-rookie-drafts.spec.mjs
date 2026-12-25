@@ -36,7 +36,7 @@ async function serve(page, { drafts = DRAFTS } = {}) {
     await page.route(/api\.sleeper\.app\/v1\/(user\/\d+\/(drafts|leagues)\/nfl\/\d+|draft\/70\d(\/[a-z_]+)?|league\/50\d(\/rosters)?)$/, (route) => {
         const path = new URL(route.request().url()).pathname.replace('/v1/', '');
         asked.push(path);
-        if ([...down].some(d => path.includes(d))) return route.fulfill({ status: 500, json: null });
+        if ([...down].some(d => path.includes(d))) return route.fulfill({ status: 500, json: path.endsWith('rosters') ? { error: 'busy' } : null });
         const [kind, id, part] = path.split('/');
         if (part === 'leagues') return route.fulfill({ json: LEAGUES });
         // The list leaves the order out, as Sleeper's does.
@@ -182,6 +182,10 @@ test.describe('Your rookie drafts (S74)', () => {
         await expect(page.locator('#draftProfileLabel')).toHaveText(name);
         await expect(page.locator('#trackerTab')).toHaveClass(/active/);
     };
+    const openRowUnranked = async (page, name) => {
+        await page.getByRole('button', { name: `Open ${name}` }).click();
+        await expect(page.locator('#draftProfileLabel')).toHaveText(name);
+    };
     /** A saved draft's list, first three names, and the names of its picks. */
     const savedList = (page, id) => page.evaluate((n) => {
         const pool = JSON.parse(localStorage[`mds_players_${n}`]);
@@ -214,12 +218,14 @@ test.describe('Your rookie drafts (S74)', () => {
         await expectClean(page, state);
     });
 
-    test('a rookie draft opened for the first time takes the list of one of its kind, or says there is none', async ({ page }) => {
+    test('a rookie draft opened for the first time takes the list loaded for one of its kind, or says there is none', async ({ page }) => {
         const { state } = await open(page);
-        await load(page, REVERSED);
+        await load(page, RANKINGS_CSV);
         await openRow(page, 'Next <Up>');
+        await showTab(page, 'setup');
+        await load(page, REVERSED);
         await openRow(page, 'Later');
-        await expect(page.getByText(/Later is Superflex, but these rankings are from Next <Up>, which is 1QB\. Load Superflex ones/)).toBeVisible();
+        await expect(page.getByText('Later is Superflex, but these are your 1QB rankings. Load Superflex ones on the Dashboard.')).toBeVisible();
         await showTab(page, 'setup');
         await load(page, RANKINGS_CSV); // the only Superflex one: nothing to ask
         await expect(page.getByRole('dialog', { name: /Use these rankings for/ })).toHaveCount(0);
@@ -227,6 +233,55 @@ test.describe('Your rookie drafts (S74)', () => {
         await expect(page.getByText('Using your 1QB rankings from Next <Up>')).toBeVisible();
         expect(await savedList(page, '702')).toEqual({ top: ['Josh Allen', 'Bijan Robinson', 'Justin Jefferson'], drafted: ['Bijan Robinson', "Ja'Marr Chase"] });
         await expectClean(page, state);
+    });
+
+    test("a list that wasn't loaded for a rookie draft is never called its kind's", async ({ page }) => {
+        const { state } = await open(page);
+        await load(page, REVERSED); // in Main Draft
+        await openRow(page, 'Next <Up>');
+        await openRow(page, 'Later');
+        await expect(page.getByText('Later is Superflex and Next <Up> is 1QB. Check that these rankings fit, or load others on the Dashboard.')).toBeVisible();
+        await showTab(page, 'setup');
+        await load(page, RANKINGS_CSV); // Superflex, in Later
+        await openRow(page, 'My Clock');
+        await expect(page.getByText('My Clock is 1QB, but these are your Superflex rankings. Load 1QB ones on the Dashboard.')).toBeVisible();
+        await expect(page.getByText(/^Using your/)).toHaveCount(0);
+        await expectClean(page, state);
+    });
+
+    test('a draft added by its ID, with a queue and no list of its own, is left as it is', async ({ page }) => {
+        const pasted = { draftId: '702', name: 'My Clock', username: 'mds_test', settings: {}, limits: { QB: 1 }, draftedPlayers: [], myTeam: [], rawDraftPicks: [], queue: [2, 3] };
+        await open(page, { mds_username: 'mds_test', mds_drafts: JSON.stringify([{ ...pasted, draftId: 'd0', name: 'Main', queue: [] }, pasted]), mds_active_draft_id: 'd0' });
+        await openRowUnranked(page, 'Next <Up>');
+        await load(page, REVERSED);
+        await expect(page.getByText(/^Loaded \d+ players/)).toBeVisible();
+        await expect(page.getByRole('dialog', { name: /Use these rankings for/ })).toHaveCount(0);
+        expect(await page.evaluate(() => JSON.parse(localStorage.mds_drafts).find(d => d.draftId === '702').queue)).toEqual([2, 3]);
+    });
+
+    test('a draft under way with no order, one that stops loading, and rosters that fail once', async ({ page }) => {
+        const drafts = [draft(1), draft(4, { status: 'paused', draft_order: null })];
+        const { state, sleeper } = await open(page, { mds_username: 'mds_test' }, { drafts });
+        const later = async (min) => {
+            await page.clock.setFixedTime(new Date(NOW + min * 60000));
+            await showTab(page, 'tracker');
+            await showTab(page, 'setup');
+        };
+        await expect.poll(() => rows(page)).toContainEqual(['No Order', 'Order not set', 'No date yet, 2 teams, 4 rounds', 'You hold a 2nd, two 3rds and a 4th']);
+        sleeper.down.add('draft/701');
+        await later(3);
+        await expect.poll(async () => (await rows(page))[0].at(-1)).toBe("Couldn't update this one. It's from 9:00 AM.");
+        await later(6); // still from the time it last loaded
+        await expect(page.locator('#rookieDraftsFrom')).toContainText('Updated just now');
+        expect((await rows(page))[0].at(-1)).toBe("Couldn't update this one. It's from 9:00 AM.");
+        sleeper.down.clear();
+        sleeper.down.add('rosters');
+        await later(70); // the hour is up: rosters are asked for again, and fail
+        await expect.poll(() => rows(page)).toContainEqual(expect.arrayContaining(['No Order', "Couldn't update this one. It's from 9:06 AM."]));
+        sleeper.down.clear();
+        await later(73);
+        await expect.poll(async () => JSON.stringify(await rows(page))).not.toContain("Couldn't update");
+        expect(state.pageErrors ?? []).toEqual([]);
     });
 
     test('phones show four, then all of them', async ({ page }) => {

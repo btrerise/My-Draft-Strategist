@@ -501,6 +501,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 // Your slot, and the traded picks: { overall pick: the slot of the team that has it } (improvements F65).
                 mySlot: mySlotNow,
                 tradedPicks,
+                rankedFor: existingDraft?.rankedFor, // rookieRankings.js
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };
 

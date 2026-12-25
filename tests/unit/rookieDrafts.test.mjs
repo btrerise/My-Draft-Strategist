@@ -55,6 +55,8 @@ test('before the order is set: the rounds you hold', () => {
     const unset = draft({ status: 'pre_draft', draft_order: null });
     assert.deepEqual(row({ draft: unset, myRoster: { roster_id: 5 } }).holds, [0, 1, 2]);
     assert.equal(row({ draft: unset }).holds, null, 'your team is not known');
+    const running = row({ draft: draft({ draft_order: null }) });
+    assert.deepEqual([running.state, running.order], ['coming', false], 'under way, but nobody can say whose turn it is');
     assert.equal(holdsText([1, 1, 2]), 'a 1st, a 2nd and two 3rds');
     assert.equal(holdsText([0, 0, 0, 1]), 'a 4th');
     assert.equal(holdsText([0, 0]), 'no picks');

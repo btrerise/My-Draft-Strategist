@@ -31,7 +31,8 @@ export function rookieDraftRow({ draft, name, picks, trades, users, userId, myRo
     const { teams = 12, rounds = 4, reversal_round, pick_timer, autopause_enabled, autopause_start_time, autopause_end_time } = draft.settings || {};
     const row = {
         id: draft.draft_id, name, teams, rounds,
-        state: draft.status === 'drafting' || draft.status === 'paused' ? 'running' : 'coming',
+        // With no order there's no saying whose turn it is, whatever the status.
+        state: draft.draft_order && (draft.status === 'drafting' || draft.status === 'paused') ? 'running' : 'coming',
         paused: draft.status === 'paused',
         startsAt: draft.start_time || null,
     };

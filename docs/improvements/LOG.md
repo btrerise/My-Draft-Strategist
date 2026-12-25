@@ -4541,8 +4541,8 @@ you hold. S71's projected slot can go there once it's merged.
 
 **User pass, his picks.** Built: one list for all rookie drafts, but only between drafts with the same quarterbacks (his point: Superflex
 and 1QB rank rookies differently); four drafts on phones, then Show all. Not picked: Live Sync turned on by Open.
-- `js/mds/rookieRankings.js`: loading rankings offers them to your other opened rookie drafts of the kind; a first Open takes the list of one
-  of its kind, or says the list on screen is the other kind's. Superflex or two QB spots count as Superflex.
+- `js/mds/rookieRankings.js`: loading rankings offers them to your other opened rookie drafts of the kind; a first Open takes the list
+  loaded for one of its kind (`rankedFor` on the draft), or says the list on screen may not fit. Superflex or two QB spots count as Superflex.
 - `js/mds/moveRankings.js`, from S69's `sendDevice.js`: gives a draft another list and keeps its picks and queue on the same players.
 
 **Not checked.** A rookie draft that's really running: none exist until about April 27, 2027. Look at the time left overnight then.
@@ -4553,4 +4553,9 @@ and 1QB rank rookies differently); four drafts on phones, then Show all. Not pic
   would fix it.
 - A draft added by pasting its ID gets no list of its own until you load one (seen in the code), so it can come back with another draft's.
 
-**Screenshots.** The Draft Strategist Guide's change: a bullet in step 2 and a legend line.
+**/code-review.** Six findings, all fixed: a draft under way with no order broke the card; a copy of another kind's list, or an empty one, could
+be passed on as "your 1QB rankings" (hence `rankedFor`); drafts added by ID could lose their queue (now left out); a failed rosters answer was
+kept for an hour; a row that stopped loading looked current (it now says since when).
+
+**Screenshots.** Re-taken for the Guide's new bullet in step 2 and legend line: `desktop/mds-empty-guide-part1.png`,
+`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
