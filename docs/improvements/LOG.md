@@ -4367,3 +4367,5 @@ target before the tab changed. The old spec still fails that way (87 and 74); F6
 for the second test. With `nav.js` broken on purpose, the fixed test fails 6 of 6 when the place is held against a scroll. With no
 holding at all it fails only some phone runs in Chrome, whose own scroll anchoring does the same job; Safari's engine relies on
 the holding. Not run in Safari's engine here (CI does that).
+
+**/code-review.** No important findings.
