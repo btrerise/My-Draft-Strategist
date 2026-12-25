@@ -212,6 +212,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F66 | LOG.md | F66 — The unsteady league switch scroll test
 - U2c | LOG.md | U2c — One-time tips in both apps
 - S74 | LOG.md | S74 — Your rookie drafts in one list
+- F68 | LOG.md | F68 — The unsteady tap-feedback test
 
 ## F23 — The flash when tapping things on phones
 
@@ -4588,3 +4589,18 @@ kept for an hour; a row that stopped loading looked current (it now says since w
 
 **Screenshots.** Re-taken for the Guide's new bullet in step 2 and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+## F68 — The unsteady tap-feedback test
+
+Tests and docs only: no `CACHE_NAME`, no visible change. `tap-feedback.spec.mjs:103` failed once on main's CI (run 51644610154) with
+"Could not find node with given id". The test's own timing, not a page bug.
+
+**Cause.** `seedMls()` can return before the week's scores are in. When they come, the league cards redraw once
+(`announceStatuses`, `js/mls/week/playoffBrackets.js`), which replaces the league name's button. The test finds that button and
+presses it in two DevTools steps; a redraw between them leaves it holding a button that's gone.
+
+**Fix.** The test waits for that redraw (`mls:playoff-brackets`, the event it's sent with; no brackets are involved in the
+fixture's week 2). Noted in `docs/TESTING.md`, "How the tests work".
+
+**Checked** under load on 4 cores. As is: 1 of 120 failed before, 0 of 80 after. With the scores held back until around the press:
+10 of 160 before, all with CI's error, and 0 of 160 after. The whole spec passed 10 times over, desktop and phone.

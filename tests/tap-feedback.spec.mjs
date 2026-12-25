@@ -102,7 +102,11 @@ test.describe("the app's own press tint", () => {
     test.skip(({ browserName }) => browserName === 'webkit', 'forces :active through DevTools, which only Chromium has');
     test('Lineup Strategist: buttons as before, plus folds, card headers, banner and menu links', async ({ page }) => {
         await openApp(page, '/lineup/');
+        // The week's scores come in just after the sync and redraw the league cards once (announceStatuses in
+        // js/mls/week/playoffBrackets.js). Wait for that, or the name's button can be replaced mid-press (improvements F68).
+        await page.evaluate(() => document.addEventListener('mls:playoff-brackets', () => { window.__cardsRedrawn = true; }, { once: true }));
         await seedMls(page);
+        await page.waitForFunction(() => window.__cardsRedrawn);
         // A button had it before F23 (M2), and keeps it.
         expect(await pressAlpha(page, '.mls-lc-name-btn')).toBeCloseTo(0.1, 2);
         for (const sel of [
