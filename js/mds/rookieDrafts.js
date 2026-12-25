@@ -3,7 +3,7 @@
 // draws the Dashboard's card.
 import { pickNumberAt, tradedPickSlots } from '../shared/draftOrder.js';
 
-const DYNASTY = 2;                // Sleeper's league settings.type
+export const DYNASTY = 2;         // Sleeper's league settings.type
 const ROOKIES_ONLY = 1;           // a draft's settings.player_type
 const VETERANS_ONLY = 2;
 const MOST_ROUNDS = 8;            // a startup draft fills a whole roster
@@ -11,7 +11,7 @@ const NO_CLOCK = 32767;           // Sleeper's pick_timer, in seconds, when ther
 const MINUTE = 60000, DAY = 86400000;
 
 /**
- * Is this a rookie draft? `draft` is Sleeper's draft (or a row of /user/<id>/drafts), `league` its league.
+ * Is this a rookie draft, over or not? `draft` is Sleeper's draft (or a row of its /user/<id>/drafts), `league` its league.
  * Linear and short, in a dynasty league: not every league turns on Sleeper's rookies-only setting (2 of 13 hadn't). With
  * that setting, a snake counts too.
  */
@@ -23,7 +23,7 @@ export function isRookieDraft(draft, league) {
 }
 
 /** One that's coming or running. */
-export const isOpenRookieDraft = (draft, league) => draft?.status !== 'complete' && isRookieDraft(draft, league);
+export const isOpenRookieDraft = (draft, league) => isRookieDraft(draft, league) && draft.status !== 'complete';
 
 /**
  * What a row needs, from Sleeper's answers, small enough to save.

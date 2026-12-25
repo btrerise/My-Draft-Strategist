@@ -86,6 +86,7 @@ const PRECACHE_ASSETS = [
     '/js/mds/rookieDrafts.js',        // S74: your rookie drafts, the rules
     '/js/mds/moveRankings.js',        // S69, S74: another list for a draft, with its picks kept
     '/js/mds/rookieRankings.js',      // S74: one list for your rookie drafts of a kind
+    '/js/mds/stillThere.js',          // S75: your next picks, and each player's chance of lasting to them
     '/js/mds/rookieDraftsCard.js',    // S74: and the Dashboard's card
     '/js/mds/headshots.js',          // improvements F3: board and Team tab headshots
     '/js/mds/handoff.js',

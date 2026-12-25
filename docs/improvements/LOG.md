@@ -214,6 +214,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S74 | LOG.md | S74 — Your rookie drafts in one list
 - F69 | LOG.md | F69 — New rankings in a draft with picks
 - F68 | LOG.md | F68 — The unsteady tap-feedback test
+- S75 | LOG.md | S75 — Who'll still be there at your next pick
 - S76 | LOG.md | S76 — Your team in a rookie draft
 
 ## F23 — The flash when tapping things on phones
@@ -4623,6 +4624,45 @@ fixture's week 2). Noted in `docs/TESTING.md`, "How the tests work".
 
 **Checked** under load on 4 cores. As is: 1 of 120 failed before, 0 of 80 after. With the scores held back until around the press:
 10 of 160 before, all with CI's error, and 0 of 160 after. The whole spec passed 10 times over, desktop and phone.
+
+## S75 — Who'll still be there at your next pick
+
+From D1. In a synced draft the Tracker has a line with your next picks, and each player (the queue's too) his chance of lasting to the
+next one. On the clock, it's for the pick after this one.
+
+**What changed**
+- `js/mds/stillThere.js` (pure): your picks to come (F65's order and traded picks), the order players are likely to go in, and the chances.
+  Each pick takes the k-th player left with weight k^-falloff within a reach, worked out exactly instead of by D1's simulation.
+- `js/mds/tracker.js` draws both (`renderNextPicks`; `lastChanceMarkup` in badges.js). Nothing new is fetched and nothing is reordered.
+- `js/mds/sleeperSync.js` saves `rookie` and `startup` on the draft (`isRookieDraft`, rookieDrafts.js); S76 uses `rookie` too. A draft synced
+  before this needs a Sync.
+- In a rookie draft, a list that's mostly veterans counts its rookies only, so a full dynasty list works there.
+
+**Benton's decisions (2026-12-24)**
+- "25% at 2.07" right of the name, the bar under the words: the look of one first sketch, the clarity of the other. Not picked: colored words with
+  no bar, the bar beside the words.
+- Redrafts too, in every round, with ADP. Later rounds spread wider was his point: managers care less about cost as a draft goes on.
+- From the user pass: the line says what the chances are from, your list or your list and ADP. Not picked: the chance on his card.
+
+**Checked on his 2026 drafts** (scripts in project files s75/source/; error: 0 is perfect)
+- One fixed spread (D1's 1.09 and 25): fine in 12 rookie drafts (0.165), but in four 1QB redrafts players given under 20% lasted 18% of the time
+  in rounds 5 to 8 and 43% from round 9.
+- Falloff 1.3 / (1 + 0.1 a round), reach 25 + 3 a round: 13% and 27%, with far fewer such chances; rookie drafts as good (0.164). Settings
+  chosen on three redrafts held up on the fourth.
+- ADP alone (Sleeper's or FFC's) is no better than a list. Averaged half and half with one league's order: 0.180 to 0.160 in rounds 1 to 4,
+  0.218 to 0.196 in 5 to 8, no gain later. Only a fetched ADP counts, and only with 100 players or more.
+- Dynasty startups (two) did about as badly as guessing, so they're left out, as are auctions.
+
+**/code-review.** Five findings, all fixed: a player with no fetched ADP counted as going last; picks marked by hand before Sleeper's first weren't
+counted; a draft whose kind isn't known (synced before this, or its league didn't load) was taken for a redraft, and now shows nothing until a
+sync says, Live Sync's included; editing roster limits changed the number of rounds (`draftRounds` keeps Sleeper's); a long list loaded without
+Sleeper's rookie marks.
+
+**Screenshots.** Re-taken for the Guide's new Tracker line and legend line: `desktop/mds-empty-guide-part1.png`,
+`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+**Left over.** Four redrafts is few, and the ADP was the end of preseason's: check again after the first 2027 rookie drafts (late April) and
+2027's redrafts.
 
 ## S76 — Your team in a rookie draft
 

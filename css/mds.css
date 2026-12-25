@@ -1158,6 +1158,20 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .rookie-draft-line { margin: 0.15rem 0 0; font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); }
 .rookie-draft-line b { font-weight: 600; color: var(--text-main); }
 .rookie-drafts .btn { flex: none; width: auto; min-height: 48px; margin: 0; padding: 0.5rem 1rem; }
+/* Your next picks in a synced draft, above the Tracker's list, and each player's chance of lasting to them (improvements
+   S75; js/mds/tracker.js). On phones the chance sits at the end of the name's line. */
+.next-picks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1.4rem; margin-bottom: 0.8rem; padding: 0.7rem 1rem; border: 1px solid var(--border); border-left: 3px solid var(--primary-green); border-radius: 8px; background: var(--card-bg); text-align: left; }
+.next-picks[hidden] { display: none; }
+.next-picks strong { font-size: 1.02rem; }
+.next-picks span { font-size: 0.86rem; text-wrap: pretty; color: var(--text-muted); }
+.last-chance-badge { position: relative; flex: none; margin: 0 0 4px 0.6rem; font-size: 0.8rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.3; color: var(--text-muted); white-space: nowrap; }
+.last-chance-badge b { font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
+.last-chance-bar { position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.last-chance-bar > span { display: block; height: 100%; border-radius: 2px; background: #fde047; }
+.last-chance-badge.is-low .last-chance-bar > span { background: #f87171; }
+.last-chance-badge.is-high .last-chance-bar > span { background: #4ade80; }
+.badge-legend-sample .last-chance-badge { margin-left: 0; }
+@media (max-width: 599.98px) { .card-top-row > .last-chance-badge { margin-left: auto; } }
 .turn-badge { display: inline-block; padding: 0.15rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.75rem; font-weight: 600; line-height: 1.3; color: var(--text-muted); white-space: nowrap; }
 .turn-badge.is-now { border-color: transparent; background: var(--primary-green); color: #0a0e17; }
 .turn-badge.is-soon { border-color: rgba(253, 224, 71, 0.45); color: #fde047; }

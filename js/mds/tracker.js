@@ -18,8 +18,9 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { isDraftOver, pickOnClock } from './cardFacts.js';
 import { refreshOpenCard } from './playerCard.js';
 import { placeTips } from './tips.js';
-import { isUnranked } from './moveRankings.js';
-import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
+import { isUnranked, rankedOnly } from './moveRankings.js';
+import { chancesByPlayer, countsAdp, hasChances, likelyOrder, myNextPicks } from './stillThere.js';
+import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
     // Reads and parses the three call-out lists ONCE, for a caller that is about to style many
     // player cards. getCallOutStyle below used to do this itself on every single call -- and
@@ -159,6 +160,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
                         <h4 class="card-name">
                             ${playerNameHTML(cardOf(p))}
                         </h4>
+                        ${ctx.chanceHTML(p.id)}
                     </div>
 
                     <!-- BOTTOM ROW: Badges & Actions -->
@@ -227,7 +229,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
                 </div>
             </div>`;
     }
-    function buildQueueCardHTML(p, idx, isFirst, isLast) {
+    function buildQueueCardHTML(p, idx, isFirst, isLast, chanceHTML) {
         return `
             <div class="player-card queue-card" 
                  data-player-id="${p.id}"
@@ -243,6 +245,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
                         <h4 class="card-name">
                             ${playerNameHTML(cardOf(p))}
                         </h4>
+                        ${chanceHTML}
                     </div>
 
                     <!-- BOTTOM ROW: Arrows, Badges, Star & Actions -->
@@ -295,6 +298,29 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         }
     };
 
+    // --- YOUR NEXT PICKS (improvements S75) ---
+    // The line above the list in a synced draft, and each player's chance of lasting to your next pick.
+    const nextPicksOf = (draft) => (hasChances(draft) && !isDraftOver(draft) ? myNextPicks(draft) : null);
+
+    const MOST_SHOWN = 3; // picks named after the first
+    function renderNextPicks(draft, next, hasAny) {
+        const el = document.getElementById('nextPicks');
+        if (!el) return;
+        el.hidden = !next;
+        if (!next) { el.innerHTML = ''; return; }
+        const { picks: [first, ...rest], onClock, target } = next;
+        const named = (p) => `${p.pick}${p.from ? ` (from ${escapeHtml(draft.draftSlotNames?.[p.from] || `Team ${p.from}`)})` : ''}`;
+        const wait = (p) => (p.in === 1 ? "you're next" : `in ${p.in} picks`);
+        const then = rest.slice(0, MOST_SHOWN).map((p, i) => named(p) + (onClock && i === 0 ? ` ${p.in === 1 ? 'right after' : wait(p)}` : ''));
+        if (rest.length > MOST_SHOWN) then.push(`${rest.length - MOST_SHOWN} more`);
+        const list = then.length > 1 ? `${then.slice(0, -1).join(', ')} and ${then.at(-1)}` : then[0];
+        // What they're from, so you know when fetching ADP would help. It never does in a rookie draft, hence no "only" there.
+        const from = countsAdp(rankedOnly(State.players), draft) ? 'your list and ADP' : draft.rookie ? 'your list' : 'your list only';
+        el.innerHTML = `<strong>${onClock ? `${draft.rawDraftPicks?.length ? "You're on the clock at" : 'You pick first, at'} ${named(first)}` : `Your next pick: ${named(first)}, ${wait(first)}`}</strong>
+            <span>${list ? `Then ${list}` : 'Your last pick'}</span>
+            ${target && hasAny ? `<span>% = chance he's still there at ${target.pick}, from ${from}</span>` : ''}`;
+    }
+
     export function renderBoard() {
         // Setup tab's checklist and pulses (8A): every change to the rankings, the active draft or
         // the ADP ends in a renderBoard, so this keeps them current. Before the early return below.
@@ -315,6 +341,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         if (State.players.length === 0) {
             drawRookieStanding(null);
             if (tierTrackerElEarly) tierTrackerElEarly.innerHTML = '';
+            renderNextPicks(null, null);
             if (poolEl) {
                 poolEl.innerHTML = `<div class="empty-state-card"><p>Load rankings on the Dashboard to see your player pool here.</p><button class="btn btn-primary empty-state-cta" data-action="showTab" data-tab="setup">Go to Dashboard</button></div>`;
             }
@@ -391,7 +418,13 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
         });
 
         // Read once per render rather than once per card -- see buildPlayerCardHTML's `ctx`.
-        const cardCtx = { callOutLists: getCallOutLists(), showTScore: localStorage.getItem(KEYS.mds.tscore) === 'true' };
+        const next = nextPicksOf(draft);
+        // One who's not on your list has no place to go by, so no chance.
+        const chances = next?.target ? chancesByPlayer(likelyOrder(rankedOnly(State.players), draft).filter(p => !draftedSet.has(p.id)), next.between, next.round) : null;
+        renderNextPicks(draft, next, !!chances?.size);
+        const chanceHTML = (id) => (chances?.has(id) ? lastChanceMarkup(chances.get(id), next.target.pick) : '');
+
+        const cardCtx = { chanceHTML, callOutLists: getCallOutLists(), showTScore: localStorage.getItem(KEYS.mds.tscore) === 'true' };
 
         let lastTier = null;
 
@@ -538,7 +571,7 @@ import { STACK_BADGE_HTML, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup }
                         if (p) {
                             let isFirst = idx === 0;
                             let isLast = idx === activeQueue.length - 1;
-                            newQueueHTML += buildQueueCardHTML(p, idx, isFirst, isLast);
+                            newQueueHTML += buildQueueCardHTML(p, idx, isFirst, isLast, chanceHTML(p.id));
                         }
                     });
                     newQueueHTML += `</div>`;
