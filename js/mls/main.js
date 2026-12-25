@@ -82,6 +82,8 @@ import './scout/waiverInsights.js';
 import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
 import { initSendDevice } from '../shared/send/device.js';
 import { sendConfig } from './sendDevice.js';
+import { tips } from './tips.js';
+import { showToast } from '../shared/ui/toast.js';
 import { delegate } from '../shared/ui/delegate.js';
 import { headshotErrorActions, headshotLoadActions } from '../shared/headshotGuard.js';
 import { goToGuideSection, toggleGuideToc } from '../shared/ui/guideToc.js';
@@ -344,6 +346,7 @@ const clickActions = {
     dismissSeasonBackup() { answerSeasonBackup(); },
     chooseBackupFile() { document.getElementById('mlsImportFileInput').click(); },
     factoryReset() { factoryReset(); },
+    showTipsAgain() { tips.again(); showToast('Tips are back on. Each shows as you open its tab.'); },
     // A league card's Competing / Rebuilding badge: its Roster tab switch (improvements S51).
     setLeagueCompeting() { setLeagueCompeting(this.dataset.leagueId, this.checked); },
     toggleLeagueCompeting() { const l = State.leagues.find(x => x.leagueId === this.dataset.leagueId); if (l) setLeagueCompeting(l.leagueId, !l.powerCompeting); },
@@ -366,7 +369,10 @@ const clickActions = {
     overrideAutoLock() { overrideAutoLock(this.dataset.id); },
     toggleLock() { toggleLock(this.dataset.id); },
     cancelSwap() { cancelSwap(); },
-    initiateSwap() { initiateSwap(this.dataset.id); },
+    initiateSwap() {
+        if (State.swapSourceId !== null && State.swapSourceId !== this.dataset.id) tips.done('swap'); // the second tap
+        initiateSwap(this.dataset.id);
+    },
     swapInSuggested() { swapInSuggested(this.dataset.out, this.dataset.in); },
     toggleLineupNeeds() { toggleLineupNeeds(); },
     removeEarlyTeam() { removeEarlyTeam(this.dataset.team); },

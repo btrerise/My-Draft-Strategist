@@ -210,6 +210,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F64 | LOG.md | F64 — Lineup Strategist keeps your place when a phone drops the page
 - T4 | LOG.md | T4 — T-Score tables: sort, filter, and How it's projected as a sheet
 - F66 | LOG.md | F66 — The unsteady league switch scroll test
+- U2c | LOG.md | U2c — One-time tips in both apps
 
 ## F23 — The flash when tapping things on phones
 
@@ -4518,3 +4519,26 @@ holding at all it fails only some phone runs in Chrome, whose own scroll anchori
 the holding, and passed on CI.
 
 **/code-review.** No important findings.
+
+## U2c — One-time tips in both apps
+
+From U2's option B ([`onboarding.md`](onboarding.md)). Four tips for new users, each until Got it, Turn off tips, Escape in it, or doing
+what it says: Tracker (Pick and Taken), Board (Auto-Sync), Lineup (swapping two players), Scout (Auto-Find).
+
+**What changed**
+- `js/shared/ui/tips.js` is now `createTips`, one per app (`js/mds/tips.js`, `js/mls/tips.js` say which tip goes where and when). U3c's name
+  tip runs through it too, looks the same, and is still for everyone.
+- One tip a visit to a tab, so for a new user the name tip comes on the next visit. None starts over an open dialog, none during Live Sync.
+- The tips-seen keys also hold `new`, `known` or `off`. The first load decides: leagues, rankings or a draft already here means `known`,
+  which leaves the four off. A one-time code from another device (S69) sets `known` too. No new key.
+- The Board's tip needs a Sleeper draft that's still on: without one the switch only gives an error.
+- Settings has "One-Time Tips, Show again" in both apps. It brings back all of them, the name tip included.
+
+**Benton's decisions (2026-12-24).** All four, as sketched: a box in the page (as U3c's), not a floating window, which would cover the
+rows below. Scout's tip is about Auto-Find because the planned words repeat the line already under its buttons.
+
+**Tests.** `tests/one-time-tips.spec.mjs`. Other specs still have tips hidden (`.one-tip`).
+
+**Screenshots to re-take** (the new Settings row), both widths: `mds-empty-settings`, `mls-league-settings`.
+
+**Left over.** Not tried with a screen reader or on a real iPhone.

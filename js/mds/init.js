@@ -35,9 +35,11 @@ import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { placeTabMarker } from '../shared/ui/viewTransition.js';
 import { isSheetOpen } from '../shared/ui/sheet.js';
 import { updateSetupGuidance } from './setupGuide.js';
+import { tips } from './tips.js';
 
     // --- INITIALIZATION ---
     document.addEventListener('DOMContentLoaded', () => {
+        tips.start(!document.documentElement.classList.contains('mds-starting'));
         ensureDefaultDraft();
         if (State.players.length) keepStorage(); // rankings from an earlier visit (F55)
         refreshDraftDropdown();

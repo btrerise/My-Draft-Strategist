@@ -15,6 +15,7 @@ import { delegate } from '../ui/delegate.js';
 import { dismissBanner } from '../ui/banners.js';
 import { closeSheet, openSheet, replaceSheet } from '../ui/sheet.js';
 import { showToast } from '../ui/toast.js';
+import { knowTips } from '../ui/tips.js';
 import { dashCode, lock, makeCode, openerFor, readCode, showCode, unlock } from './code.js';
 
 const URL_PATH = '/api/send';
@@ -190,6 +191,7 @@ function save(button) {
     // keepalive finishes it while the page reloads.
     call('DELETE', id).catch(() => {});
     try { sessionStorage.setItem(app.keys.done, `${app.summary(parcel)} added.`); } catch { /* only the message is lost */ }
+    knowTips(app.keys.tips); // someone with data to bring knows these screens
     // The page still holds the old data until it's gone, and a sync that's under way (Live Sync, Sync All) or the reload's
     // own saved place would write it over what just arrived.
     Storage.prototype.setItem = Storage.prototype.removeItem = () => {};

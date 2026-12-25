@@ -9,6 +9,7 @@ import { renderBadgeLegend } from './legend.js';
 import { renderGuideToc, revealGuideHash } from '../shared/ui/guideToc.js';
 import { placeTabMarker, tabDirection, withViewTransition } from '../shared/ui/viewTransition.js';
 import { syncTradePicker } from './trade/picker.js';
+import { placeTips, tips } from './tips.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/ui/navMenu.js';
 
@@ -252,6 +253,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
     function applyTab(tabId, skipHistory) {
         if (stopHolding) stopHolding();
         const fromTab = document.querySelector('.tab-content.active')?.id;
+        if (fromTab !== tabId + 'Tab') tips.newVisit(); // one tip a visit
         if (fromTab === 'setupTab' && tabId !== 'setup') dashboardSpot = { y: window.scrollY, item: window.scrollY > 0 ? dashboardTopItem() : null, leagueId: State.activeLeagueId };
         document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
         const targetTab = document.getElementById(tabId + 'Tab');
@@ -283,7 +285,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         if (tabId === 'lineup') optimizeLineup(false);
         if (tabId === 'roster') loadRosterTab();
         if (tabId === 'setup') refreshLeagueDropdown();
-        if (tabId === 'scout') { onScoutTabShown(); syncTradePicker(); }
+        if (tabId === 'scout') { onScoutTabShown(); syncTradePicker(); placeTips(); }
         // The Scoreboard (improvements S21) loads this week's matchups when shown (at most every 2 minutes).
         if (tabId === 'scoreboard') refreshThisWeek();
         // A week chosen with the Scoreboard's arrows (S28) lasts while you go to a lineup and back; any other tab ends it

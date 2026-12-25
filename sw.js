@@ -36,7 +36,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.0.15';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.0.17';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -68,6 +68,7 @@ const PRECACHE_ASSETS = [
     '/js/mds/savedDrafts.js', // F59: the Saved drafts list, and deleting one
     '/js/mds/save.js', // F59: draft saves, and the full-storage message
     '/js/mds/state.js',
+    '/js/mds/tips.js',
     '/js/mds/pwa.js',
     '/js/mds/ui.js',
     '/js/mds/gestures.js',
@@ -87,7 +88,7 @@ const PRECACHE_ASSETS = [
     '/js/mds/recap.js',
     '/js/mds/export.js',
     '/js/mds/affinity.js',
-    '/js/mds/playerCard.js',          // a player's card: tap his name (improvements U3c)
+    '/js/mds/playerCard.js',          // a player's card: tap his name (improvements U3c, U2c)
     '/js/mds/cardFacts.js',
     '/js/mds/setupGuide.js',
     '/js/mds/uploadPreview.js',       // 8C: rankings upload preview
@@ -168,6 +169,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/seasonBackupRule.js',
     '/js/mls/scoring.js',
     '/js/mls/state.js',
+    '/js/mls/tips.js',
     '/js/mls/helpers.js',
     '/js/mls/nav.js',
     '/js/mls/backup.js',

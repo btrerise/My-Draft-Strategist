@@ -1,6 +1,7 @@
 // Moved from lineup/mls.js in refactor chunk 3A: INITIALIZATION (the setup checklist and the
 // pulse prompts). Chunk 3E added the page's window.onload handler (from legacy.js, where 3A-3D left
 // it) and STARTUP CLEANUP.
+import { tips } from './tips.js';
 import { State, refreshCurrentNflWeek, applyLineupSettingsToUI } from './state.js';
 import { getActiveLeague } from './helpers.js';
 import { setupState } from './setupState.js';
@@ -175,6 +176,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
     }
 
     export const onload = function() {
+        tips.start(!!(State.leagues.length || State.rosRankings.length || State.weeklyRankings.length));
         initManualAddForm();
         initTradePicker();
         attachPlayerAutocomplete(document.getElementById('simPlayerSearch'), (p) => {
