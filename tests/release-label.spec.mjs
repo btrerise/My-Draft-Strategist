@@ -33,13 +33,13 @@ for (const app of APPS) {
 
 // The site with a sw.js that can change, as a deploy does. Playwright can't stub the service worker's own script.
 async function deployableSite(baseURL) {
-    const site = { release: RELEASE, installs: true };
+    const site = { release: RELEASE, installs: true, reads: 0 }; // reads: how often the page's own sw.js was answered
     const server = createServer(async (req, res) => {
         const from = await fetch(baseURL + req.url);
         // `installs: false`: the browser's check for a new service worker still finds the old one.
         const release = req.headers['service-worker'] && !site.installs ? RELEASE : site.release;
         const body = req.url === '/sw.js' ? SW.replace(`draft-strategist-${RELEASE}`, `draft-strategist-${release}`) : Buffer.from(await from.arrayBuffer());
-        res.writeHead(from.status, { 'content-type': from.headers.get('content-type'), 'cache-control': 'no-store' }).end(body);
+        res.writeHead(from.status, { 'content-type': from.headers.get('content-type'), 'cache-control': 'no-store' }).end(body, () => { if (req.url === '/sw.js' && !req.headers['service-worker']) site.reads++; });
     });
     await new Promise((done) => server.listen(0, 'localhost', done));
     site.url = `http://localhost:${server.address().port}`;
@@ -59,9 +59,13 @@ test.describe('with the service worker', () => {
             await page.goto(site.url + app.path);
             await expect(line(page)).toHaveText(`${app.name} ${RELEASE}`);
             await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+            const reads = site.reads;
             await page.reload();
             expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
             await expect(line(page)).toHaveText(`${app.name} ${RELEASE}`);
+            // The line came from the cache. The install is minutes old, so the service worker is still checking its files (Q2d):
+            // a deploy before its sw.js is answered would put the new release in the old cache a load early.
+            await expect.poll(() => site.reads).toBeGreaterThan(reads);
 
             // A deploy. The next load still gets the old scripts from the cache, so it says the old release, even though
             // the site's sw.js already has the new one.
