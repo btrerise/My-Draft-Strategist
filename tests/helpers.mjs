@@ -125,11 +125,12 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
     const unmocked = [];
 
     // The fixed clock swaps `performance` for one with no entries, which hides that a page was reloaded (T-Score asks,
-    // improvements Q2f): keep the browser's own answer. The function is kept, not the object: Safari's engine keeps the
-    // same object, which would then call itself. (??=: a spec may open two pages.)
-    await page.addInitScript(() => { window.realEntriesByType ??= window.performance.getEntriesByType.bind(window.performance); });
+    // improvements Q2f): keep the browser's own answer. Both scripts go on the context, where the clock's is: Safari's
+    // engine runs the context's scripts before the page's. (??=: a spec may open two pages.)
+    const context = page.context();
+    await context.addInitScript(() => { window.realEntriesByType ??= window.performance.getEntriesByType.bind(window.performance); });
     await page.clock.setFixedTime(FIXED_NOW);
-    await page.addInitScript(() => { window.performance.getEntriesByType = window.realEntriesByType; });
+    await context.addInitScript(() => { window.performance.getEntriesByType = window.realEntriesByType; });
 
     await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => {
         const url = new URL(route.request().url());
