@@ -13,6 +13,7 @@ import { normalizeName } from '../shared/names.js';
 import { isLinearDraft, tradedPickSlots } from '../shared/draftOrder.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
+import { isRookieDraft } from './rookieDrafts.js';
 import { placeTips, tips } from './tips.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
@@ -502,6 +503,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 // Your slot, and the traded picks: { overall pick: the slot of the team that has it } (improvements F65).
                 mySlot: mySlotNow,
                 tradedPicks,
+                // Whether it's a rookie draft (improvements S75); what was known, when the league didn't load.
+                rookie: fetchedLeague ? isRookieDraft(dInfo, fetchedLeague) : !!existingDraft?.rookie,
                 rankedFor: existingDraft?.rankedFor, // rookieRankings.js
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };
