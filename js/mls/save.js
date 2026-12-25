@@ -10,6 +10,7 @@ import { State } from './state.js';
 
 const PARTS = {
     leagues: () => State.leagues,
+    pastLeagues: () => State.pastLeagues,
     manualStarters: () => State.manualStartersMap,
     manualBench: () => State.manualBenchMap,
     lineupRankingsStamps: () => State.lineupRankingsStamps,

@@ -39,8 +39,12 @@ const WORKER_TIMEOUT_MS = 20000;
 export const ODDS_EVENT = 'mls-playoff-odds';
 
 const results = new Map(); // leagueId -> { key, soft, liveUsed, odds, byes, certain }
-const projections = new Map(); // week -> Promise<data | null>
+const projections = new Map(); // `${season}:${week}` -> Promise<data | null>
 let running = null, again = false;
+
+// The season a league's numbers are for: its own, else the one Sleeper says is on (improvements F63). null when neither
+// is known: its chances wait, rather than being worked out from another season's projections.
+const seasonOf = (l) => Number(l.season) || Number(State.currentNflSeason) || null;
 
 // Which numbers a league's results are for (round 7). key: what the standings say (records, points for, the weeks left,
 // the bracket): when it changes, the old numbers are wrong and are hidden until the new run. soft: the rosters and this
@@ -104,14 +108,16 @@ function livePlayers(l, entry, { playerMap, data, score }) {
     });
 }
 
-function projectionsFor(week) {
-    if (State.lineupProjections && State.lineupProjections.week === week && State.lineupProjections.data) return Promise.resolve(State.lineupProjections.data);
-    if (!projections.has(week)) {
-        const p = getWeeklyProjections(State.currentNflSeason || undefined, week).catch(() => null);
-        projections.set(week, p);
-        p.then(d => { if (!d) projections.delete(week); }); // a failed week is asked again next time
+function projectionsFor(season, week) {
+    const held = State.lineupProjections; // the season being played's
+    if (held && held.week === week && held.data && season === Number(State.currentNflSeason)) return Promise.resolve(held.data);
+    const key = `${season}:${week}`;
+    if (!projections.has(key)) {
+        const p = getWeeklyProjections(season, week).catch(() => null);
+        projections.set(key, p);
+        p.then(d => { if (!d) projections.delete(key); }); // a failed week is asked again next time
     }
-    return projections.get(week);
+    return projections.get(key);
 }
 
 let worker = null;
@@ -135,7 +141,7 @@ function runInWorker(input) {
 
 const weeksLeftOf = (po) => Math.max(0, po.start - po.firstWeek);
 const isPending = (l) => {
-    if (!l || !l.playoffs || weeksLeftOf(l.playoffs) < 1) return false;
+    if (!l || !l.playoffs || weeksLeftOf(l.playoffs) < 1 || !seasonOf(l)) return false;
     const r = results.get(l.leagueId);
     return !r || r.key !== keyOf(l) || r.soft !== softKeyOf(l);
 };
@@ -231,7 +237,7 @@ async function liveHistory(l, live, playerMap) {
         .filter(p => !p.excluded && (p.actual === null || p.shareLeft > 0)).map(p => p.id))];
     if (!ids.length) return null;
     try {
-        const { blended } = await getPlayerWeeklyScoreHistory(ids, State.currentNflSeason || undefined, State.currentNflWeek, score, { minGamesBeforeSupplementing: MIN_RELIABLE_GAMES });
+        const { blended } = await getPlayerWeeklyScoreHistory(ids, seasonOf(l), State.currentNflWeek, score, { minGamesBeforeSupplementing: MIN_RELIABLE_GAMES });
         return blended || null;
     } catch (e) {
         return null;
@@ -243,10 +249,16 @@ async function compute() {
     if (!leagues.length) return;
     let playerMap = {};
     try { playerMap = (await getSleeperPlayerMap()) || {}; } catch (e) { /* positions unknown: points for only */ }
-    const weeks = new Set();
-    leagues.forEach(l => { for (let w = l.playoffs.firstWeek; w < Math.min(l.playoffs.start, l.playoffs.firstWeek + PROJECTED_WEEKS); w++) weeks.add(w); });
-    const proj = new Map();
-    await Promise.all([...weeks].map(async w => { const d = await projectionsFor(w); if (d) proj.set(w, d); }));
+    // Each league's own season's weeks: a week two leagues share is downloaded once (projectionsFor).
+    const projOf = new Map(); // leagueId -> Map week -> projections
+    await Promise.all(leagues.map(async l => {
+        const season = seasonOf(l), proj = new Map(), waits = [];
+        projOf.set(l.leagueId, proj);
+        for (let w = l.playoffs.firstWeek; w < Math.min(l.playoffs.start, l.playoffs.firstWeek + PROJECTED_WEEKS); w++) {
+            waits.push(projectionsFor(season, w).then(d => { if (d) proj.set(w, d); }));
+        }
+        await Promise.all(waits);
+    }));
     // No past weekly scores (round 8, owner's choice): each starter's spread is a share of his projection
     // (playoffStrength.js), as accurate on the owner's real games and 1-2 s sooner on a slow phone.
     // About 0.1 s a league in the worker on a phone (4x-slowed CPU), so 20 leagues take 2-3 s: the views redraw as
@@ -257,7 +269,7 @@ async function compute() {
         const k = keyOf(l), live = liveMatchups(l), soft = softKeyOf(l);
         const finals = await withFinals(l);
         const history = live && State.currentNflWeek === finals.first ? await liveHistory(l, live, playerMap) : null;
-        const input = buildInput(l, { playerMap, proj, live, finals, history });
+        const input = buildInput(l, { playerMap, proj: projOf.get(l.leagueId), live, finals, history });
         const left = Math.max(0, l.playoffs.start - finals.first);
         // Clinch Watch (S59): in the last two weeks, your counts split by this week's results.
         if (left >= 1 && left <= CLINCH_WEEKS && l.rosterId != null) input.track = { rid: l.rosterId };
@@ -449,7 +461,8 @@ export const anyOddsPending = () => (State.leagues || []).some(isPending);
 // Once a week (mls_clinch_week_end). Only proofs count before the season's end; after it, the final seeding.
 function weekEndPopUp() {
     const now = State.currentNflWeek;
-    if (now == null || typeof document === 'undefined') return;
+    // Not before the season is known (F63): a league without its own has no numbers yet, and the stamp names the season.
+    if (now == null || !State.currentNflSeason || typeof document === 'undefined') return;
     const done = now - 1;
     const stamp = `${State.currentNflSeason || ''}:${done}`;
     let seen = null;

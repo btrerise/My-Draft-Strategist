@@ -106,7 +106,14 @@ export const runMatchupSim = async function() {
             return;
         }
         const currentWeek = nflState.week;
-        const season = nflState.league_season || nflState.season;
+        // An answer with no season: the league's own (improvements F63). With neither, there's nothing right to ask for.
+        const season = nflState.league_season || nflState.season || league.season;
+        if (!season) {
+            const msg = "Sleeper didn't say which NFL season it is, so the simulation didn't run. Sleeper may be having problems - try Run Matchup Simulations again in a few minutes.";
+            showSimNotice(msg, { isError: true });
+            showToast(msg, { isError: true });
+            return;
+        }
         const rosterMap = league.globalRosterMap || {}; // needed by Waiver Insights below, to exclude anyone already rostered in this league
 
         if (currentWeek < 2) {
@@ -434,6 +441,10 @@ export const lookupSimPlayer = async function(p) {
         }
         const currentWeek = nflState.week;
         const season = nflState.league_season || nflState.season;
+        if (!season) {
+            resultEl.innerHTML = `<p class="text-helper">Sleeper didn't say which NFL season it is - try again in a moment.</p>`;
+            return;
+        }
 
         const nameToId = await getCleanNameToIdIndex();
         const id = nameToId[normalizeName(p.name)];

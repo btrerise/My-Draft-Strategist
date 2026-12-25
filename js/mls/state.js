@@ -31,6 +31,7 @@ import { noteEarlyKickoffs, noteEarlyWeek } from './lineup/earlyGames.js';
     // --- STATE MANAGEMENT ---
     export const State = {
         leagues: readJSON(KEYS.mls.leagues, []),
+        pastLeagues: readJSON(KEYS.mls.pastLeagues, []),
         marketFormat: readJSON(KEYS.mls.marketFormat, null),
         activeLeagueId: localStorage.getItem(KEYS.mls.activeLeague) || null,
         earlyTeams: readJSON(KEYS.mls.earlyTeams, []),

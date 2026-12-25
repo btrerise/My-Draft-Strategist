@@ -8,7 +8,7 @@
 // DISCOVER=1 prints every control that falls short, allowlisted or not, with what took each missed point.
 import { test, expect } from '@playwright/test';
 import {
-    openApp, showTab, showTScoreTab, seedMds, seedMls, loadMlsRankings,
+    openApp, stubInSeasonSheets, showTab, showTScoreTab, seedMds, seedMls, loadMlsRankings,
     MDS_TABS, MLS_TABS, TSCORE_TABS,
 } from './helpers.mjs';
 
@@ -29,6 +29,7 @@ const ALLOW = [
     { sel: '.mls-root-player, .mls-root-window-head, .mls-week-fold-toggle', why: "Scoreboard lists: rows 2 to 6px apart, each row's full width its target" },
     { sel: '.mls-week-refresh, .mls-week-info .tooltip-icon', why: "the Scoreboard's \"i\" and Refresh sit side by side" },
     { sel: '.mls-lc-fold-all, .mls-lc-fold, .mls-lc-name-btn', why: "League Command Center: Edit and Fold all 14px apart, right above the first card's fold button and name" },
+    { sel: '.tscore-sort', why: "T-Score's column headers: each one's area is its whole header cell, over 48px high, but a column of two-digit numbers is only about 40px wide; widening them pushed the Top-50's labels off a phone's screen (T4)" },
     { sel: '.lineup-slot .mls-pts-btn', why: "a Lineup row's points sit 2px above its swap button, which has the 48px; the player's name, far bigger, opens the same card (F47)" },
     { sel: '.player-name-btn', why: "a player's name opens his card (U3a). It's a word in a row, list or sentence, as a link in a sentence is, 8px taller than its line; rows and their own buttons sit closer than 48px. On a phone's Lineup row it has the whole column (tests/player-card.spec.mjs)" },
     { sel: '.lineup-needs-title, .lineup-needs-box .mls-btn-sm', why: '"This lineup needs you" sits right above its first fix button' },
@@ -186,6 +187,7 @@ test('Lineup Strategist: every control has a 48px target', async ({ page }) => {
 });
 
 test('T-Score: every control has a 48px target', async ({ page }) => {
-    await openApp(page, '/t-score/');
+    await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p) });
+    await expect(page.locator('#inSeasonBody tr')).toHaveCount(22);
     for (const tab of TSCORE_TABS) { await showTScoreTab(page, tab); await check(page, `T-Score ${tab}`); }
 });

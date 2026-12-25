@@ -12,7 +12,9 @@ import { delegate } from '../shared/ui/delegate.js';
 import { shareSite } from '../shared/ui/share.js';
 import { loadScriptOnce } from '../shared/ui/scriptLoader.js';
 import { migrateKeyNames, deleteOldKeyNames, removeRetiredKeys } from '../shared/storage/keyMigration.js';
-import { initInSeason, switchInSeasonPos, toggleBuySellOnly } from './inSeason.js';
+import { openSheet } from '../shared/ui/sheet.js';
+import { initInSeason, switchInSeasonPos, toggleBuySellOnly, searchInSeason, pickInSeasonTeam, sortInSeason, clearInSeasonFilters, openInSeasonGuide } from './inSeason.js';
+import { sortTableRows, nameCellHTML, columnMeaningsHTML } from './table.js';
 
 // Refactor chunk 6B: copy the T-Score cache keys from their pre-6B names (mds_tscore_cache*)
 // before the DOMContentLoaded handler below reads them, then (6C) delete the old copies. Runs at
@@ -42,9 +44,16 @@ const TSCORE_STAT_COLUMNS = {
     ]
 };
 
+// A row's cells around its stats: on phones the rank and Label go under the name (improvements T4, after the In-Season
+// table's layout, T3; css/tscore.css). The rows that ship in t-score/index.html have the same markup.
+function tscoreRowHTML(p, pos, cells) {
+    const label = `<span class="${p.cssClass}">${escapeHtml(p.label)}</span>`;
+    return `<tr><td class="tscore-wide-only">${p.rank}</td>${nameCellHTML({ name: p.name, rank: p.rank, label: p.label, cls: p.cssClass }, pos.toUpperCase())}<td class="tscore-wide-only">${label}</td><td>${p.score.toFixed(2)}</td>${cells}</tr>`;
+}
+
 function tscoreTop50RowHTML(p, pos) {
     const statCells = TSCORE_STAT_COLUMNS[pos].map(sc => `<td>${escapeHtml(p[sc.key])}</td>`).join('');
-    return `<tr><td>${p.rank}</td><td><strong>${escapeHtml(p.name)}</strong></td><td><span class="${p.cssClass}">${escapeHtml(p.label)}</span></td><td>${p.score.toFixed(2)}</td>${statCells}</tr>`;
+    return tscoreRowHTML(p, pos, statCells);
 }
 
 function tscoreFilteredRowHTML(p, pos) {
@@ -53,7 +62,7 @@ function tscoreFilteredRowHTML(p, pos) {
     const diffClass = hasDiff && diffNum >= 0 ? 'val-fire' : 'val-warn';
     const diffText = hasDiff ? `${diffNum >= 0 ? '+' : ''}${diffNum.toFixed(2)}` : escapeHtml(p.diff);
     const statCells = TSCORE_STAT_COLUMNS[pos].map(sc => `<td>${escapeHtml(p[sc.key])}</td>`).join('');
-    return `<tr><td>${p.rank}</td><td><strong>${escapeHtml(p.name)}</strong></td><td><span class="${p.cssClass}">${escapeHtml(p.label)}</span></td><td>${p.score.toFixed(2)}</td><td>${escapeHtml(p.expScore)}</td><td><span class="val-badge ${diffClass}">${diffText}</span></td><td>${escapeHtml(p.adp)}</td>${statCells}</tr>`;
+    return tscoreRowHTML(p, pos, `<td>${escapeHtml(p.expScore)}</td><td><span class="val-badge ${diffClass}">${diffText}</span></td><td>${escapeHtml(p.adp)}</td>${statCells}`);
 }
 
 // Renders all 8 tables from already-fetched player arrays. Top-50 tables are capped at 50
@@ -246,9 +255,21 @@ const clickActions = {
     toggleMenu() { toggleMenu(); },
     switchTab() { switchTab(this.dataset.tab, this); },
     switchPosition() { switchPosition(this.dataset.pos, this.dataset.tab); },
-    // The In-Season tab's WR / RB / TE and "Buy & Sell only" (improvements T1)
+    // The In-Season tab's All / WR / RB / TE, its filters and "How it's projected" (improvements T1, T4)
     switchInSeasonPos() { switchInSeasonPos(this.dataset.pos); },
-    toggleBuySellOnly() { toggleBuySellOnly(this); },
+    toggleBuySellOnly() { toggleBuySellOnly(); },
+    clearInSeasonFilters() { clearInSeasonFilters(); },
+    openInSeasonGuide() { openInSeasonGuide(this); },
+    // A column's header, on every player table (improvements T4): the In-Season one redraws, the others move their rows
+    sortTable() {
+        if (this.closest('#inSeasonTab')) sortInSeason(this.dataset.sort, this.dataset.first);
+        else sortTableRows(this);
+    },
+    // "What the columns mean" above a preseason table
+    openColumns() {
+        const table = this.parentElement.nextElementSibling.querySelector('table');
+        openSheet({ title: 'What the columns mean', body: columnMeaningsHTML(table), opener: this });
+    },
     // "How it differs from the preseason T-Score": The Research, at its In-Season section
     readInSeasonModel(event) {
         event.preventDefault();
@@ -268,3 +289,7 @@ for (const container of [
     document.querySelector('.tscore-nav-wrapper'),
     document.getElementById('main'),
 ]) delegate(container, 'click', clickActions);
+
+// The In-Season search and Team menu (improvements T4).
+delegate(document.getElementById('main'), 'input', { searchInSeason() { searchInSeason(this.value); } });
+delegate(document.getElementById('main'), 'change', { pickInSeasonTeam() { pickInSeasonTeam(this.value); } });

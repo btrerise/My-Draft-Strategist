@@ -461,3 +461,16 @@ export function routeScoreboard(page, handler) {
         });
     });
 }
+
+/**
+ * Draws the page in the site's own font, for a test of what fits: openApp blocks the font files, and the fallback font can
+ * be wider (Safari's engine in CI). Handed over as bytes, because Safari's engine remembers the blocked request.
+ */
+export async function useSiteFont(page) {
+    const font = readFileSync(here('../fonts/outfit-latin.woff2')).toString('base64');
+    await page.evaluate(async (b64) => {
+        const face = new FontFace('Site Font', Uint8Array.from(atob(b64), c => c.charCodeAt(0)), { weight: '400 700' });
+        document.fonts.add(await face.load());
+        document.body.style.fontFamily = "'Site Font', sans-serif";
+    }, font);
+}
