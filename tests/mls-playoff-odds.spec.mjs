@@ -275,6 +275,75 @@ test.describe('Playoff chances', () => {
         await expectClean(page, state);
     });
 
+    // Sleeper's answer with the week but no season (improvements F63). `season`: the league's own, or null when it has none.
+    async function openWithoutASeason(page, season, { week = 14, scores = null } = {}) {
+        const asked = [];
+        const state = await openApp(page, '/lineup/', { beforeGoto: async (p) => {
+            await routeLeague(p, { week, scores });
+            const { season: _s, league_season: _l, ...nfl } = fixture('state-nfl.json');
+            await p.route(/sleeper\.app\/v1\/state\/nfl$/, r => r.fulfill({ json: { ...nfl, week, leg: week, display_week: week } }));
+            const league = fixture('league.json');
+            await p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), r => r.fulfill({ json: { ...league, season,
+                settings: { ...league.settings, playoff_week_start: 15, playoff_teams: 3 } } }));
+            await p.route(/sleeper\.app\/v1\/projections\/nfl\/regular\//, r => {
+                asked.push(new URL(r.request().url()).pathname.split('/').slice(-2).join(' week '));
+                return r.fulfill({ json: fixture('projections-2026-2.json') });
+            });
+        } });
+        await seedMls(page);
+        await showTab(page, 'setup');
+        return { state, asked };
+    }
+
+    test('Sleeper doesn\'t say the season: a 2027 league asks for 2027\'s projections (F63)', async ({ page }) => {
+        const { state, asked } = await openWithoutASeason(page, '2027');
+        await expect(card(page).locator('.mls-lc-odds')).toHaveText(/^Playoffs \d{1,2}%/);
+        expect([...new Set(asked)]).toEqual(['2027 week 14']);
+        await expectClean(page, state);
+    });
+
+    test('nobody says the season: no chances, and no projections asked for (F63)', async ({ page }) => {
+        const { state, asked } = await openWithoutASeason(page, null);
+        await expect(card(page)).toBeVisible();
+        await showTab(page, 'roster');
+        await expect(page.locator('#rosterRecord')).toBeVisible();
+        await page.waitForTimeout(1500); // a run starts after the paint and takes about 0.1 s
+        await expect(page.locator('#playoffPicture')).toBeHidden();
+        await expect(page.locator('#rosterRecord .mls-roster-record-odds')).toHaveCount(0);
+        expect(asked).toEqual([]);
+        await expectClean(page, state);
+    });
+
+    test('the week-end pop-up waits until the season is known (F63)', async ({ page }) => {
+        const { state } = await openWithoutASeason(page, '2026', { week: 15, scores: { 1: 150, 4: 80, 3: 90, 5: 120, 2: 130, 6: 70 } });
+        await expect(card(page).locator('.mls-lc-odds')).toHaveText(/^Playoffs Clinched/);
+        await expect(page.locator('.toast-message', { hasText: 'Week 14 is final' })).toHaveCount(0);
+        expect(await page.evaluate(() => localStorage.getItem('mls_clinch_week_end'))).toBeNull();
+        await expectClean(page, state);
+    });
+
+    for (const season of ['2027', null]) {
+        test(`the Matchup Simulator, when Sleeper doesn't say the season and the league says ${season} (F63)`, async ({ page }) => {
+            const { state, asked } = await openWithoutASeason(page, season);
+            const stats = [];
+            page.on('request', q => { if (q.url().includes('/stats/nfl/')) stats.push(q.url()); });
+            asked.length = 0;
+            await page.evaluate(async () => (await import('/js/mls/sim/matchup.js')).runMatchupSim());
+            const notice = page.locator('#monte-carlo-results');
+            if (season) {
+                await expect(notice).not.toContainText('which NFL season');
+                expect(stats.some(u => u.includes('/2027/'))).toBe(true);
+            } else {
+                await expect(notice).toContainText("Sleeper didn't say which NFL season it is");
+                expect(asked).toEqual([]);
+                await expect.poll(() => stats).toEqual([]);
+            }
+            expect(stats.filter(u => /undefined|NaN/.test(u))).toEqual([]);
+            state.errors.length = season ? 0 : state.errors.length; // the fixtures have no 2027 stats files
+            await expectClean(page, state);
+        });
+    }
+
     test('nothing shown when the schedule didn\'t load, or too many weeks are left', async ({ page }) => {
         const state = await open(page, { schedule: false });
         await expect(card(page)).toBeVisible();

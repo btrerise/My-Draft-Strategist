@@ -202,13 +202,14 @@ test.describe('The Lineup tab for a past week', () => {
         await showTab(page, 'scoreboard');
         const tile = (week) => page.locator(`#thisWeekCard .mls-week-tile-btn[data-league-id="${FIXTURE_LEAGUE2_ID}"]${week ? `[data-week="${week}"]` : ':not([data-week])'}`);
         const topOf = async (loc) => Math.round((await loc.boundingBox()).y);
-        // Until it stays there: the Final Window's numbers can still fill in above it.
+        // Until it stays there: the Final Window's numbers can still fill in above it. Within 1px: Safari scrolls by whole
+        // pixels, and the tile can sit on half of one.
         const goTo = async (loc) => {
             await page.waitForLoadState('networkidle');
             await expect(async () => {
                 await loc.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 150));
                 await page.waitForTimeout(300);
-                expect(await topOf(loc)).toBe(150);
+                expect(Math.abs(await topOf(loc) - 150)).toBeLessThanOrEqual(1);
             }).toPass();
         };
         // A past week, by the tab bar.

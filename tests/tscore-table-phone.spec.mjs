@@ -6,7 +6,7 @@
 //   least three stat columns show; the rest scroll sideways inside the table.
 // - The Buy/Sell tooltip says what decides it: the position's line from Model Weights (WR 48, RB 36, TE 18).
 import { test, expect } from '@playwright/test';
-import { openApp, stubInSeasonSheets, expectClean } from './helpers.mjs';
+import { openApp, stubInSeasonSheets, useSiteFont, expectClean } from './helpers.mjs';
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 
@@ -19,7 +19,7 @@ async function open(page) {
     return state;
 }
 
-// Opens each visible header tooltip of the In-Season table in turn (a tap on a phone, the mouse on the desktop) and
+// Opens each visible header tooltip of the In-Season table in turn, with the mouse (a tap sorts since improvements T4), and
 // returns what's wrong with each: opening inside the header row, or something drawn on top of it.
 async function headerTipProblems(page) {
     const problems = [];
@@ -30,13 +30,12 @@ async function headerTipProblems(page) {
         if (!(await trigger.isVisible())) continue;
         // behavior 'instant': the page scrolls smoothly, which never finishes under the tests' fixed clock.
         await trigger.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
-        // A tap, as tooltips-onscreen.spec.mjs does it: locator.tap() scrolls the page to its own idea of in view first.
-        if (isPhone()) await trigger.evaluate(el => el.click()); else await trigger.hover();
+        await trigger.hover();
         const tip = trigger.locator(':scope > .tooltip-text');
         await expect(tip).toBeVisible();
         await page.waitForTimeout(300); // the fade-in
         const found = await tip.evaluate((t) => {
-            const name = t.parentElement.firstChild.textContent.trim();
+            const name = t.parentElement.querySelector('button').textContent.trim();
             const out = [];
             const r = t.getBoundingClientRect();
             const head = t.closest('thead').getBoundingClientRect();
@@ -58,15 +57,16 @@ async function headerTipProblems(page) {
             return out;
         });
         problems.push(...found);
-        // Close it: a tap elsewhere, or the mouse moving away (and its 1.5s linger ended by Escape).
-        if (isPhone()) await page.locator('#inSeasonTab h2').evaluate(el => el.click());
-        else { await page.mouse.move(0, 0); await page.keyboard.press('Escape'); }
+        // Close it: the mouse moving away, and its 1.5s linger ended by Escape.
+        await page.mouse.move(0, 0);
+        await page.keyboard.press('Escape');
         await expect(tip).toBeHidden();
     }
     return problems;
 }
 
 test('header tooltips open below the header row, with nothing drawn over them', async ({ page }) => {
+    test.skip(isPhone(), 'a mouse');
     const state = await open(page);
     expect(await headerTipProblems(page)).toEqual([]);
     await expectClean(page, state);
@@ -93,6 +93,7 @@ test.describe('phones', () => {
 
     test('at 360px the locked name column is narrow: the name and at least three stat columns show', async ({ page }) => {
         const state = await open(page);
+        await useSiteFont(page);
         const first = page.locator('#inSeasonBody tr').first();
         // Short name, then position rank and team on a second line. The full name stays for screen readers.
         await expect(first.locator('.tscore-name-short')).toHaveText('P. Nacua');

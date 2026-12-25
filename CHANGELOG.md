@@ -15,6 +15,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **T-Score's tables sort, and the In-Season one filters.** Tap any column's header to sort by it, highest or best first, and
+  again to reverse it. In-Season adds All positions, a player search and a team menu, which work together with Buy & Sell
+  only. How it's projected opens as a panel that starts with what each column means; on a phone a tap on a header now sorts
+  instead of explaining it.
+- **The preseason T-Score tables fit phones.** Top-50, Values, Avoids and Sleepers show short names with the rank and label
+  under them ("P. Nacua, WR1 · Elite"), so the numbers show without swiping, as the In-Season table does.
 - **The Board is right for rookie drafts.** Rounds 2 and 4 were drawn back to front, as in a snake draft. A traded pick now names
   the team that has it, before and after it's made, in any league draft, and only your own column is highlighted as yours. Drafts
   you've already synced get the right order by themselves; tap Sync for the traded picks.
@@ -324,6 +330,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Your place is kept when a phone drops the page.** Phones, iPhones above all, often unload a page you've left in the background.
+  Coming back then opened the tab you were on at its top; it now opens where you were. Reloading the Lineup tab on an
+  iPhone no longer lands a little further down, either.
 - **Send to another device.** In Settings, get a 12-character code, type it under Have a code? on your other phone or computer,
   check what's coming, and tap Replace. Send everything, or only your rankings, which leaves the other device's leagues and
   settings alone. The code works once and stops after an hour. Your data is locked with it first, so the site never holds a
@@ -342,6 +351,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **See your leagues' earlier seasons.** When a league was renewed on Sleeper, the Scoreboard has a year menu under the
   week's title, as far back as Sleeper goes. It shows that year's matchups, past lineups and MVP recaps, to look at only.
   Moving a league to its new season no longer hides last season.
+- **Add leagues you've left to past seasons.** Add leagues you've left, in the Scoreboard's year menu, lists the other
+  leagues Sleeper has for you. Check one and it shows in every year you were in it.
 - **A league saved for two seasons can be one again.** After a sync the app asks once whether to keep one, on the new season,
   with your older copy's rankings, $ Paid and League style.
 - **The Scoreboard works with only manual leagues.** It used to ask you to sync a Sleeper league. Now each manual league has

@@ -413,7 +413,7 @@ shot and S10 took four runs for 14.)
   way needs both. `tooltip-closed-space.spec.mjs` measures every tab of the three pages with and without tooltips.
   A tooltip the mouse opened lingers 1.5s after the pointer leaves (`tt-linger`, Material 3), ended at once by another
   tooltip, a click or Escape; a rule that hides a tooltip with its own `display`/`visibility` needs a `.tt-linger` line.
-  T-Score's column headers (`.table-header-tooltip`) are triggers too (round 4): tap, Tab, Enter, Escape. `place` keeps
+  T-Score's column headers (`.table-header-tooltip`) show theirs on hover and Tab; a tap or Enter sorts (T4). `place` keeps
   a tooltip inside the window and inside the nearest box that scrolls sideways around it (T-Score's tables).
 - **Touch targets, focus and press feedback** (improvements M2, Material 3): `css/base.css`'s last section gives every
   button, link, summary and `role=button` an invisible `::after` that grows it to 48x48px where it's smaller, one
@@ -482,9 +482,6 @@ done or dropped, remove its line here in the same change. Background for each is
   `tscore_cache` from the preseason sheets, is gone, so draft cards show the last copy a browser saved or the bundled
   `js/shared/data/tscore.js`. Before next draft season, either update the bundled data when the preseason model is
   reworked, or fetch the preseason sheets quietly on the T-Score page's (or Draft Strategist's) load.
-- The preseason T-Score tables keep full names on phones (T3): the In-Season table has the narrow name column (short
-  name, a "WR1" line, Label at the end), the Top-50, Values, Sleepers, Avoids and 2024 tables don't. The same treatment
-  there needs their static HTML and `main.js`'s row builders to draw the short name and second line.
 - A "Show drop badges" switch (S54): if the Roster tab's Drop 1-3 badges start to feel like clutter, a Settings switch
   beside the FAAB-bid one, on by default, hiding only the badges (Auto-Find keeps its pick); one `mls_` key in `keys.js`.
 - Who to drop's weights are fixed (S54): rankings 50, depth 20, Power Rankings place 15, upside 15, constants in
