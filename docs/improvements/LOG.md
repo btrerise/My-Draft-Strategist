@@ -4735,7 +4735,8 @@ sync says, Live Sync's included; editing roster limits changed the number of rou
 Sleeper's rookie marks.
 
 **Screenshots.** Re-taken for the Guide's new Tracker line and legend line: `desktop/mds-empty-guide-part1.png`,
-`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`; again after F67, which changed the same lines. An auction is told by F67's
+`isAuction`, so one synced before its type was kept shows no chances either.
 
 **Left over.** Four redrafts is few, and the ADP was the end of preseason's: check again after the first 2027 rookie drafts (late April) and
 2027's redrafts.
