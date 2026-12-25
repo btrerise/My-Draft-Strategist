@@ -4636,5 +4636,10 @@ next one. On the clock, it's for the pick after this one.
   0.218 to 0.196 in 5 to 8, no gain later. Only a fetched ADP counts, and only with 100 players or more.
 - Dynasty startups (two) did about as badly as guessing, so they're left out, as are auctions.
 
+**/code-review.** Five findings, all fixed: a player with no fetched ADP counted as going last; picks marked by hand before Sleeper's first weren't
+counted; a draft whose kind isn't known (synced before this, or its league didn't load) was taken for a redraft, and now shows nothing until a
+sync says, Live Sync's included; editing roster limits changed the number of rounds (`draftRounds` keeps Sleeper's); a long list loaded without
+Sleeper's rookie marks.
+
 **Left over.** Four redrafts is few, and the ADP was the end of preseason's: check again after the first 2027 rookie drafts (late April) and
 2027's redrafts.

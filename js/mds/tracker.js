@@ -302,7 +302,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
     const nextPicksOf = (draft) => (hasChances(draft) && !isDraftOver(draft) ? myNextPicks(draft) : null);
 
     const MOST_SHOWN = 3; // picks named after the first
-    function renderNextPicks(draft, next) {
+    function renderNextPicks(draft, next, hasAny) {
         const el = document.getElementById('nextPicks');
         if (!el) return;
         el.hidden = !next;
@@ -317,7 +317,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         const from = countsAdp(rankedOnly(State.players), draft) ? 'your list and ADP' : draft.rookie ? 'your list' : 'your list only';
         el.innerHTML = `<strong>${onClock ? `${draft.rawDraftPicks?.length ? "You're on the clock at" : 'You pick first, at'} ${named(first)}` : `Your next pick: ${named(first)}, ${wait(first)}`}</strong>
             <span>${list ? `Then ${list}` : 'Your last pick'}</span>
-            ${target ? `<span>% = chance he's still there at ${target.pick}, from ${from}</span>` : ''}`;
+            ${target && hasAny ? `<span>% = chance he's still there at ${target.pick}, from ${from}</span>` : ''}`;
     }
 
     export function renderBoard() {
@@ -414,9 +414,9 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
 
         // Read once per render rather than once per card -- see buildPlayerCardHTML's `ctx`.
         const next = nextPicksOf(draft);
-        renderNextPicks(draft, next);
         // One who's not on your list has no place to go by, so no chance.
         const chances = next?.target ? chancesByPlayer(likelyOrder(rankedOnly(State.players), draft).filter(p => !draftedSet.has(p.id)), next.between, next.round) : null;
+        renderNextPicks(draft, next, !!chances?.size);
         const chanceHTML = (id) => (chances?.has(id) ? lastChanceMarkup(chances.get(id), next.target.pick) : '');
 
         const cardCtx = { chanceHTML, callOutLists: getCallOutLists(), showTScore: localStorage.getItem(KEYS.mds.tscore) === 'true' };

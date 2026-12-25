@@ -34,6 +34,8 @@ test('a full dynasty list counts its rookies only, in a rookie draft', () => {
     assert.equal(likelyOrder(quarter, { rookie: false }).length, 40, 'a redraft drafts everyone');
     assert.equal(likelyOrder(list(i => i > 5), { rookie: true }).length, 40);
     assert.equal(likelyOrder(list(() => false), { rookie: true }).length, 40, 'no rookies known');
+    const long = Array.from({ length: 200 }, (_, i) => ({ id: i + 1, isRookie: false }));
+    assert.equal(likelyOrder(long, { rookie: true }).length, 0, 'a long list with none known says nothing');
 });
 
 test('later rounds spread wider: the top players last more often, and picks reach further down', () => {
@@ -49,17 +51,19 @@ test('a redraft averages your list with a fetched ADP; a rookie draft, your own 
     const place = (players, draft, id) => likelyOrder(players, draft).findIndex(p => p.id === id) + 1;
     assert.equal(place(list, {}, 1), 20);
     assert.equal(list[0].id, 1, "your own list isn't touched");
-    assert.equal(place(list, { rookie: true }, 1), 1);
+    assert.equal(place(list.map(p => ({ ...p, isRookie: true })), { rookie: true }, 1), 1);
     assert.equal(place(list.map(p => ({ ...p, adpFrom: undefined })), {}, 1), 1);
     assert.equal(place(list.slice(0, 50), {}, 1), 1);
     const noAdp = list.map(p => (p.id === 3 ? { ...p, adp: '-', adpFrom: undefined } : p));
-    assert.equal(place(noAdp, {}, 3), 120, 'one with no ADP goes last');
+    assert.equal(place(noAdp, {}, 3), 2, 'one with no fetched ADP goes by your list');
 });
 
 test('which drafts have chances', () => {
     assert.equal(hasChances({ settings: { type: 'snake' } }), true);
     assert.equal(hasChances({ settings: { type: 'auction' } }), false);
     assert.equal(hasChances({ settings: { type: 'snake' }, startup: true }), false);
+    assert.equal(hasChances({ leagueId: '5', settings: {} }), false, 'kind not known yet');
+    assert.equal(hasChances({ leagueId: '5', settings: {}, startup: false }), true);
     assert.equal(hasChances(null), false);
 });
 
@@ -92,6 +96,14 @@ test('snake order, and picks you traded away', () => {
     const snake = myNextPicks(draft(2, { settings: { teams: 4, rounds: 2, type: 'snake' }, tradedPicks: {} }));
     assert.deepEqual(snake.picks, [{ pick: '2.03', in: 4, from: null }]);
     assert.equal(myNextPicks(draft(6, { tradedPicks: { 10: 1 } })), null, 'none left');
+});
+
+test("picks you mark yourself count until Sleeper's arrive, and the rounds are Sleeper's", () => {
+    const marked = myNextPicks(draft(0, { draftedPlayers: [11, 12, 13] }));
+    assert.equal(marked.target.pick, '2.02');
+    assert.equal(marked.between, 2);
+    const edited = draft(3, { settings: { teams: 4, rounds: 25, type: 'linear' }, draftRounds: 3 });
+    assert.deepEqual(myNextPicks(edited).picks, myNextPicks(draft(3)).picks);
 });
 
 test('nothing without your place in the draft', () => {

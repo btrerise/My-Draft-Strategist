@@ -7,7 +7,7 @@ const NAMES = ['Ace Adams', 'Bo Baker', 'Cy Cole', 'Di Dunn', 'Ed Ellis', 'Flo F
     'Bartholomew Featherstonehaugh-Montgomery'];
 const PLAYERS = NAMES.map((name, i) => ({ id: i + 1, sleeperId: `r${i + 1}`, rank: i + 1, name, posGroup: 'WR', posDisplay: 'WR', tier: '1', team: 'KC', bye: '-', adp: '-', isRookie: true, injury: null }));
 const draft = (made, over = {}) => ({
-    draftId: '700', leagueId: '500', season: '2027', name: 'Rookies', username: 'mds_test', rookie: true, complete: false,
+    draftId: '700', leagueId: '500', season: '2027', name: 'Rookies', username: 'mds_test', rookie: true, startup: false, complete: false,
     settings: { teams: 4, rounds: 3, type: 'linear', is3RR: false }, limits: { QB: 1, RB: 2, WR: 3, TE: 1, FLEX: 1, SFLEX: 0, BENCH: 6, TOTAL: 14 },
     mySlot: 2, tradedPicks: { 8: 2 }, draftSlotNames: { 1: 'One', 2: 'You', 3: 'Three', 4: 'Tin <Roof>' },
     draftedPlayers: PLAYERS.slice(0, made).map(p => p.id), myTeam: [], queue: [], totalPicks: made,
@@ -99,7 +99,7 @@ test.describe('Who will still be there (S75)', () => {
         await expectClean(page, state);
     });
 
-    for (const [what, over] of [['a dynasty startup', { rookie: false, startup: true }], ['an auction', { rookie: false, settings: { teams: 4, rounds: 3, type: 'auction' } }], ['a draft that is over', { complete: true }], ['a draft you have no team in', { mySlot: null }]]) {
+    for (const [what, over] of [['a league draft whose kind is not known yet', { rookie: null, startup: null }], ['a dynasty startup', { rookie: false, startup: true }], ['an auction', { rookie: false, settings: { teams: 4, rounds: 3, type: 'auction' } }], ['a draft that is over', { complete: true }], ['a draft you have no team in', { mySlot: null }]]) {
         test(`${what} shows neither`, async ({ page }) => {
             const state = await open(page, draft(3, over));
             await showTab(page, 'tracker');

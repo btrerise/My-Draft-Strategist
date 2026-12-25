@@ -46,28 +46,34 @@ export function chancesByPlayer(left, picks, round = 1) {
  * The order players are likely to go in: your list, averaged with ADP in a redraft when it's loaded. In the redrafts that made
  * rounds 1 to 8 about 10% more accurate; ADP alone was no better than a list. Rookie drafts have no ADP of their own;
  * there, a list that's mostly veterans (a full dynasty one) counts its rookies only, the ones being drafted.
- * Only a fetched ADP counts (adpFrom, js/mds/market.js): a market value from your own file can be anything, such as a price.
+ * A player with no fetched ADP goes by your list alone. Only a fetched ADP counts (adpFrom, js/mds/market.js): a market value from your own file can be anything, such as a price.
  */
 export function likelyOrder(players, draft) {
     if (draft?.rookie) {
         const rookies = players.filter(p => p.isRookie);
-        return rookies.length && rookies.length < players.length / 2 ? rookies : players;
+        if (rookies.length && rookies.length < players.length / 2) return rookies;
+        // A long list with no rookies known (Sleeper's player file didn't load with it): veterans would count as going first.
+        return !rookies.length && players.length > ROOKIE_LIST ? [] : players;
     }
     if (!countsAdp(players, draft)) return players;
     const priced = players.filter(hasAdp);
     const adpPlace = new Map([...priced].sort((a, b) => a.adp - b.adp).map((p, i) => [p.id, i]));
-    const last = players.length + priced.length; // one with no ADP is rarely drafted
-    const place = new Map(players.map((p, i) => [p.id, i + (adpPlace.get(p.id) ?? last)]));
+    const place = new Map(players.map((p, i) => [p.id, i + (adpPlace.get(p.id) ?? i)]));
     return [...players].sort((a, b) => place.get(a.id) - place.get(b.id));
 }
+const ROOKIE_LIST = 100;
 const hasAdp = (p) => !!p.adpFrom && p.adp > 0 && p.adp < 999;
 const ENOUGH_ADP = 100; // fewer is a list that hasn't filled up yet
 
 /** Whether ADP counts in this draft's chances. */
 export const countsAdp = (players, draft) => !draft?.rookie && players.filter(hasAdp).length >= ENOUGH_ADP;
 
-/** Whether the chances fit this draft: not an auction, nor a dynasty startup, where they didn't hold up. */
-export const hasChances = (draft) => !!draft && draft.settings?.type !== 'auction' && !draft.startup;
+/**
+ * Whether the chances fit this draft: not an auction, nor a dynasty startup, where they didn't hold up. A league's draft whose
+ * kind isn't known yet (synced before S75, or its league didn't load) waits for the next sync.
+ */
+export const hasChances = (draft) => !!draft && draft.settings?.type !== 'auction' && !draft.startup
+    && !(draft.leagueId && draft.startup == null);
 
 /**
  * Your picks to come in a synced draft: { round, onClock, picks: [{ pick, in, from }], target, between }. Null when your place in
@@ -76,10 +82,13 @@ export const hasChances = (draft) => !!draft && draft.settings?.type !== 'auctio
  * are for, your next one after the pick on the clock (null when there's none); between: other teams' picks before it.
  */
 export function myNextPicks(draft) {
-    const { teams, rounds, is3RR } = draft?.settings || {};
+    const { teams, is3RR } = draft?.settings || {};
+    const rounds = draft?.draftRounds || draft?.settings?.rounds; // the settings' own follow your roster slots when you edit them
     if (!draft?.mySlot || !(teams > 0) || !(rounds > 0)) return null;
     const order = { teams, linear: isLinearDraft(draft), is3RR };
-    const made = new Set((draft.rawDraftPicks || []).map(p => p.pick_no));
+    // With none from Sleeper yet, the ones you marked, as pickOnClock counts them.
+    const synced = draft.rawDraftPicks || [];
+    const made = new Set(synced.length ? synced.map(p => p.pick_no) : (draft.draftedPlayers || []).map((_, i) => i + 1));
     const toCome = [];
     for (let round = 1; round <= rounds; round++) {
         for (let slot = 1; slot <= teams; slot++) {
