@@ -19,6 +19,9 @@ What changed for users in each version of the two apps, in plain language. Newes
   the rookies you've picked, which also have a card of their own at the top. It ranks your QBs, RBs, WRs and TEs in the league,
   using your dynasty rankings from Lineup Strategist, else FantasyCalc's; tap a rank to see those players. A position in the
   bottom third is marked Thin, on the Tracker's position buttons too.
+- **New rankings keep your picks.** Loading rankings in the middle of a draft marked the wrong players as taken, and could put the
+  wrong ones on your team and in your queue. The same players now stay taken, on your team and in your queue. A picked player the new
+  list doesn't have goes on the end of it.
 - **Your rookie drafts, in one list.** While your Sleeper dynasty leagues have rookie drafts coming or running, the Dashboard
   lists them all, the ones waiting on you first: the time left, how many picks until yours, and your picks, traded ones
   included. Open syncs one without its draft ID.
