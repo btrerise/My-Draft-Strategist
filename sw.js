@@ -36,7 +36,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.0.15';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.0.16';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -82,6 +82,8 @@ const PRECACHE_ASSETS = [
     '/js/mds/board.js',
     '/js/mds/pickOwner.js',           // F65: who has a traded pick, on the Board and in the legend
     '/js/mds/team.js',
+    '/js/mds/rookieDrafts.js',        // S74: your rookie drafts, the rules
+    '/js/mds/rookieDraftsCard.js',    // S74: and the Dashboard's card
     '/js/mds/headshots.js',          // improvements F3: board and Team tab headshots
     '/js/mds/handoff.js',
     '/js/mds/recap.js',
@@ -100,6 +102,7 @@ const PRECACHE_ASSETS = [
     // globals.js's static imports (a module graph like mls.js's -- one missing file and the
     // module fails as a whole, taking every window.* helper with it):
     '/js/shared/draftOrder.js',
+    '/js/shared/eachLimited.js',
     '/js/shared/names.js',
     '/js/shared/headshotGuard.js',    // improvements H1a: no more photo requests after a block
     '/js/shared/net.js',
@@ -206,7 +209,6 @@ const PRECACHE_ASSETS = [
     '/js/mls/trade/makeFair.js',
     '/js/mls/trade/fairSection.js',
     '/js/mls/leagues/picks.js',
-    '/js/mls/leagues/eachLimited.js',
     '/js/mls/leagues/leftLeagues.js',
   '/js/mls/leagues/pastSeasonData.js',
   '/js/mls/leagues/pastSeasons.js',

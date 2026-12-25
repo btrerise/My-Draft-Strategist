@@ -213,6 +213,16 @@ export async function getSleeperTransactions(leagueId, week) {
 // Added in refactor chunk 2C for Draft Strategist's Sleeper draft sync, which used to call
 // these endpoints directly. The error messages are the ones that sync has always shown.
 
+/**
+ * Every draft a user is in for a season: each one's league, type, status and settings, without its order (improvements
+ * S74). Throws on a non-ok response.
+ */
+export async function getSleeperUserDrafts(userId, season) {
+    const res = await mdsFetch(`https://api.sleeper.app/v1/user/${userId}/drafts/nfl/${season}`);
+    if (!res.ok) throw new Error("Could not fetch drafts for this user.");
+    return res.json();
+}
+
 /** One draft's settings, draft_order and league_id. Throws "Could not fetch Draft ID details." on a non-ok response. */
 export async function getSleeperDraft(draftId) {
     const res = await mdsFetch(sleeperDraftUrl(draftId));

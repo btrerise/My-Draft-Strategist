@@ -44,6 +44,8 @@ const SLEEPER_FIXTURES = [
     // Each week's moves (improvements S29: the Roster tab's past trade). None by default; mls-past-trade.spec.mjs serves a trade.
     [/^\/v1\/league\/\d+\/transactions\/\d+$/, 'league-transactions.json'],
     [/^\/v1\/user\/\d+\/leagues\/nfl\/\d+$/, 'user-leagues.json'],
+    // Draft Strategist's rookie drafts (improvements S74): none by default; mds-rookie-drafts.spec.mjs serves its own.
+    [/^\/v1\/user\/\d+\/drafts\/nfl\/\d+$/, 'user-drafts.json'],
     [/^\/v1\/user\/[^/]+$/, 'user.json'],
     [/^\/v1\/projections\/nfl\/regular\/2026\/2$/, 'projections-2026-2.json'],
     [/^\/v1\/stats\/nfl\/regular\/(2025|2026)\/(\d+)$/, (m) => `stats-${m[1]}-${m[2]}.json`],

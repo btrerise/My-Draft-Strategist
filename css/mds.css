@@ -1121,7 +1121,7 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
    before the first paint). mds-ready, right after its Quick-Start: the card, then the full forms. */
 .mds-starting .start-card, .mds-ready .start-card { display: block; }
 .mds-starting .start-ready, .mds-ready .start-load { display: none; }
-.mds-starting #setupTab > :not(.sr-only, .setup-hero, .start-card, .hero-kofi, .app-version),
+.mds-starting #setupTab > :not(.sr-only, .rookie-drafts, .setup-hero, .start-card, .hero-kofi, .app-version),
 .mds-ready #setupTab > :is(.guide-banner, .setup-checklist, #installCard) { display: none !important; }
 .quick-start-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .quick-start-row > * { flex: 1 1 240px; width: auto; margin: 0; }
@@ -1139,3 +1139,19 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .saved-draft-name { font-weight: 600; }
 .saved-draft-meta { font-size: 0.8rem; color: var(--text-muted); }
 .saved-draft-delete { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-right: -0.9rem; color: var(--text-muted); }
+
+/* --- YOUR ROOKIE DRAFTS (improvements S74; js/mds/rookieDraftsCard.js) --- at the top of the Dashboard: a row per draft, Open
+   at its right. */
+.rookie-drafts[hidden] { display: none; }
+.rookie-drafts .card-desc { margin-bottom: 0.6rem; }
+.rookie-drafts ul { list-style: none; margin: 0; padding: 0; }
+.rookie-drafts li { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 0; border-top: 1px solid var(--border); }
+.rookie-drafts li:last-child { padding-bottom: 0; }
+.rookie-draft-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rookie-draft-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; font-weight: 600; }
+.rookie-draft-line { margin: 0.15rem 0 0; font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); }
+.rookie-draft-line b { font-weight: 600; color: var(--text-main); }
+.rookie-drafts .btn { flex: none; width: auto; min-height: 48px; margin: 0; padding: 0.5rem 1rem; }
+.turn-badge { display: inline-block; padding: 0.15rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.75rem; font-weight: 600; line-height: 1.3; color: var(--text-muted); white-space: nowrap; }
+.turn-badge.is-now { border-color: transparent; background: var(--primary-green); color: #0a0e17; }
+.turn-badge.is-soon { border-color: rgba(253, 224, 71, 0.45); color: #fde047; }

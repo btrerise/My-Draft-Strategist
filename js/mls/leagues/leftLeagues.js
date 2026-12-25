@@ -9,7 +9,7 @@ import { showConfirm } from '../../shared/ui/confirm.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { State } from '../state.js';
 import { saveParts } from '../save.js';
-import { eachLimited } from './eachLimited.js';
+import { eachLimited } from '../../shared/eachLimited.js';
 import { isManualLeague } from './manualRecord.js';
 import { lookUpPastSeasons, userIdOf } from './pastSeasonData.js';
 import { groupLeftLeagues, isAdded, saveLeftLeagues } from './pastSeasons.js';

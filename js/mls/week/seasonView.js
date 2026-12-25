@@ -11,7 +11,7 @@ import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getSleeperDraft, getSleeperDraftPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
 import { getLiveWeekStats, getPastWeekStats } from '../../shared/api/sleeperStats.js';
 import { escapeHtml } from '../../shared/html.js';
-import { eachLimited } from '../leagues/eachLimited.js';
+import { eachLimited } from '../../shared/eachLimited.js';
 import { leagueMatchups } from '../leagues/finishedWeeks.js';
 import { RECAP_SCALES } from './playerRecap.js';
 import { buildDraftValue } from './draftValue.js';

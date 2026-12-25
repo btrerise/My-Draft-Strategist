@@ -2,7 +2,9 @@
 // SLEEPER & MANUAL DRAFT CREATION LOGIC, the session cache for
 // Sleeper's draft metadata, and the live-sync status pill and toggle.
 import { savePlayerPool } from './storage.js';
-import { State, getActiveDraft, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState } from './state.js';
+import { saveEntries } from './save.js';
+import { KEYS } from '../shared/storage/keys.js';
+import { State, getActiveDraft, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState, switchDraftProfile } from './state.js';
 import { getByeWeek } from '../shared/data/byes.js';
 import { fillOrderToggles, initSettingsUI, saveSettings } from './settings.js';
 import { renderBoard } from './tracker.js';
@@ -131,7 +133,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         waitingSince = Date.now();
         restartWaiting = live && !isSilent ? () => processSleeperDraftData(username, draftId, btn, isSilent, { live }) : null;
         try {
-            await syncSleeperDraft(username, draftId, btn, isSilent, { live, id });
+            return await syncSleeperDraft(username, draftId, btn, isSilent, { live, id });
         } finally {
             if (waitingSync === id) waitingSync = 0;
         }
@@ -538,6 +540,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                     flashButton(btn, "Sync Complete!", false, originalBtnHTML);
                 }
             }
+            return true;
             
         } catch (err) {
             console.error(err);
@@ -588,6 +591,23 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
 
         processSleeperDraftData(username, draftId, btn, false);
     };
+
+    /**
+     * Opens one of your Sleeper drafts from the Dashboard's list (improvements S74): the sync above, without typing its ID.
+     * Resolves true once it's the open draft.
+     */
+    export async function openSleeperDraft(username, draftId, btn) {
+        // Its own rankings first, if you've had it open before: the sync matches Sleeper's picks to the players on screen.
+        const isSaved = State.drafts.some(d => d.draftId === draftId);
+        if (isSaved && State.activeDraftId !== draftId) switchDraftProfile(draftId);
+        saveEntries([[KEYS.mds.username, username], [KEYS.mds.draftId, draftId]]);
+        const nickname = document.getElementById('newDraftName');
+        if (nickname) nickname.value = ''; // meant for the draft typed beside it
+        if (!await processSleeperDraftData(username, draftId, btn, false)) return false;
+        // A copy of the rankings of its own, so going back to it later never finds another draft's list.
+        if (!isSaved && State.activeDraftId === draftId && State.players.length) savePlayerPool();
+        return true;
+    }
 
     export const handleSmartSync = function() {
         if (State.autoSyncTimer) {

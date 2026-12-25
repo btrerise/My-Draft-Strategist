@@ -210,6 +210,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F64 | LOG.md | F64 — Lineup Strategist keeps your place when a phone drops the page
 - T4 | LOG.md | T4 — T-Score tables: sort, filter, and How it's projected as a sheet
 - F66 | LOG.md | F66 — The unsteady league switch scroll test
+- S74 | LOG.md | S74 — Your rookie drafts in one list
 
 ## F23 — The flash when tapping things on phones
 
@@ -4518,3 +4519,30 @@ holding at all it fails only some phone runs in Chrome, whose own scroll anchori
 the holding, and passed on CI.
 
 **/code-review.** No important findings.
+
+## S74 — Your rookie drafts in one list
+
+From D1. Every rookie draft had to be added by pasting its ID, and up to eight ran at once.
+
+**What changed**
+- `js/mds/rookieDrafts.js` (pure): which drafts are rookie drafts, whose turn it is, the time left, your picks, the list's order.
+  `js/mds/rookieDraftsCard.js` asks Sleeper and draws the card at the top of the Dashboard. S42 should build its card per draft on these rows.
+- Requests: your drafts, then three or four per rookie draft; again every 2 minutes while the Dashboard is on screen (30 with none listed).
+  You, the season, leagues, teams and rosters are asked for once an hour. The last answer is saved (`mds_rookie_drafts`, stays on its device).
+- `openSleeperDraft` (`sleeperSync.js`): Open switches to a saved draft's own rankings before syncing, and gives a new one its own copy.
+- `eachLimited.js` moved from `js/mls/leagues/` to `js/shared/`.
+
+**Rules worth knowing.** Rookie draft: a dynasty league, 8 rounds or fewer, linear (or snake with Sleeper's rookies-only setting). Sleeper's
+overnight pause (`autopause_*`) is in minutes after midnight UTC, inferred from its default, 300 to 1020: 1 AM to 1 PM in New York. A
+commissioner's pause isn't in the data once it ends, so a clock past its end shows no time.
+
+**Benton's decision (2026-12-24).** As sketched: Draft Strategist's username, else Lineup Strategist's; before the order is set, only the rounds
+you hold. S71's projected slot can go there once it's merged.
+
+**Not checked.** A rookie draft that's really running: none exist until about April 27, 2027. Look at the time left overnight then.
+
+**Separate bug, not fixed (seen in the code, not tried).** A draft added by pasting its ID gets no rankings of its own until you load some, so after you've opened another
+draft it can come back with that one's list. `openSleeperDraft` avoids it; Sync's own path doesn't.
+
+**Screenshots.** The Draft Strategist Guide's (`mds-empty-guide-part*`, desktop and phone) change: a bullet in step 2 and a legend line. To
+re-take in CI before the pull request.
