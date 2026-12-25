@@ -219,6 +219,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F67 | LOG.md | F67 — Auction drafts on the Board
 - S75 | LOG.md | S75 — Who'll still be there at your next pick
 - S76 | LOG.md | S76 — Your team in a rookie draft
+- M13 | LOG.md | M13 — Your team beside the Tracker
 
 ## F23 — The flash when tapping things on phones
 
@@ -4777,3 +4778,24 @@ team; a pick Sleeper sends without a roster going missing.
 
 **Screenshots.** Re-taken by CI. The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+## M13 — Your team beside the Tracker
+
+2026-12-25, branch `claude/project-thread-dnsubo`. From 1200px wide the Tracker has a second pane with your team, in view while the list
+scrolls and redrawn with every pick. Below 1200px, and with no rankings or no draft, the Tracker is one column as before.
+
+- `js/mds/teamPane.js` draws it: starting spots with counts on top and the bench below; prices in an auction (F67); in a rookie draft S76's
+  roster and league ranks, where a rank scrolls the pane alone.
+- `js/mds/lineupSlots.js` (pure): who fills which spot, moved out of `team.js` so the pane and the Team tab can't disagree.
+- `css/mds.css`: a grid on `#trackerTab`. Its last row takes the slack, or a pane taller than a short list would push the cards apart.
+
+**Sizes.** 360px, 412px from 1600px, a 24px gap (M18's review). 1200 and not Material's 840, which leaves 744px beside the rail, too little
+for two panes. `motionTokens.test.mjs` now allows 1200 and 1600.
+
+**Benton's decisions (2026-12-25).** 1A, lineup slots with counts on top. Not picked: 1B, grouped by position. Told, with no objection: the Board
+stays as it is, and the Dashboard waits for S42.
+
+**Tests.** `tests/mds-team-pane.spec.mjs`, `tests/unit/lineupSlots.test.mjs`. `mds-rookie-team.spec.mjs` now looks in the Team tab only, since
+the roster is on the page twice.
+
+**Screenshots to re-take before the pull request:** `desktop/mds-draft-tracker.png` (the pane) and the Guide's first part at both widths (a new line).

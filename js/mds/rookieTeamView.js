@@ -161,15 +161,18 @@ function sourceText({ source, positions }) {
     return `${by}${rookies}${thin}`;
 }
 
-const retryHTML = '<button type="button" class="btn btn-secondary" data-action="retryRookieTeam">Try again</button>';
+export const retryHTML = '<button type="button" class="btn btn-secondary" data-action="retryRookieTeam">Try again</button>';
 
 const DOWN_SVG = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 
-/** A tap on a rank: that position's players in the roster below, its heading lit for a moment. */
-export function showRookiePosition(pos) {
-    const heading = document.querySelector(`#myTeamList .rookie-group[data-pos="${pos}"]`);
+/** A tap on a rank: that position's players in the roster below, its heading lit for a moment. pane: the Tracker's (M13). */
+export function showRookiePosition(pos, pane) {
+    const heading = (pane || document.getElementById('myTeamList')).querySelector(`.rookie-group[data-pos="${pos}"]`);
     if (!heading) return;
-    heading.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    // The pane alone: scrollIntoView would scroll the Tracker's list with it.
+    if (pane) pane.scrollTo({ top: pane.scrollTop + heading.getBoundingClientRect().top - pane.getBoundingClientRect().top - 12, behavior });
+    else heading.scrollIntoView({ behavior, block: 'start' });
     heading.focus({ preventScroll: true }); // a keyboard or screen reader carries on from there
     heading.classList.add('is-lit');
     setTimeout(() => heading.classList.remove('is-lit'), 1600);

@@ -6,6 +6,7 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { headshotHTML } from './headshots.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { rookieRosterHTML, rookieTeam } from './rookieTeamView.js';
+import { lineupSlots } from './lineupSlots.js';
 import { pricePaid } from './auction.js';
 import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
 
@@ -33,7 +34,6 @@ import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
             State.players.forEach(p => { if (!byId.has(p.id)) byId.set(p.id, p); });
         }
         let myPlayersObjects = draft.myTeam.map(id => byId.get(id)).filter(Boolean);
-        let availablePool = [...myPlayersObjects];
         let rosterSlotsHTML = '';
         let limits = draft.limits || { QB: 1, RB: 2, WR: 3, TE: 1, FLEX: 1, SFLEX: 0, BENCH: 6 };
 
@@ -80,46 +80,12 @@ import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
             }
         };
 
-        ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].forEach(pos => {
-            let count = limits[pos] || 0;
-            let color = `var(--pos-${pos.toLowerCase()}-border)`;
-            for (let i = 0; i < count; i++) {
-                let idx = availablePool.findIndex(p => p.posGroup === pos);
-                let p = idx !== -1 ? availablePool.splice(idx, 1)[0] : null;
-                rosterSlotsHTML += buildSlotHTML(`${pos}${i+1}`, color, p);
-            }
-        });
+        const { slots, bench } = lineupSlots(limits, myPlayersObjects);
+        slots.forEach(({ label, color, textClass, player }) => { rosterSlotsHTML += buildSlotHTML(label, color, player, textClass); });
 
-        // W/R (Wide Receiver / Running Back) flex slots, then W/T, then FLEX: most restrictive first.
-        for (let i = 0; i < (limits.WRRB || 0); i++) {
-            let idx = availablePool.findIndex(p => ['WR', 'RB'].includes(p.posGroup));
-            let p = idx !== -1 ? availablePool.splice(idx, 1)[0] : null;
-            rosterSlotsHTML += buildSlotHTML('W/R', null, p, 'wr-blend-text');
-        }
-
-        // NEW: Fill W/T (Wide Receiver / Tight End) Flex Slots
-        for (let i = 0; i < (limits.WT || 0); i++) {
-            let idx = availablePool.findIndex(p => ['WR', 'TE'].includes(p.posGroup));
-            let p = idx !== -1 ? availablePool.splice(idx, 1)[0] : null;
-            rosterSlotsHTML += buildSlotHTML('W/T', null, p, 'wt-blend-text');
-        }
-
-        // Fill Standard W/R/T Flex Slots
-        for (let i = 0; i < (limits.FLEX || 0); i++) {
-            let idx = availablePool.findIndex(p => ['RB', 'WR', 'TE'].includes(p.posGroup));
-            let p = idx !== -1 ? availablePool.splice(idx, 1)[0] : null;
-            rosterSlotsHTML += buildSlotHTML('FLX', null, p, 'flex-blend-text');
-        }
-
-        for (let i = 0; i < (limits.SFLEX || 0); i++) {
-            let idx = availablePool.findIndex(p => ['QB', 'RB', 'WR', 'TE'].includes(p.posGroup));
-            let p = idx !== -1 ? availablePool.splice(idx, 1)[0] : null;
-            rosterSlotsHTML += buildSlotHTML('SFLX', null, p, 'sflex-blend-text');
-        }
-
-        if (availablePool.length > 0) {
+        if (bench.length > 0) {
             rosterSlotsHTML += `<div style="font-weight:bold; margin: 0.8rem 0 0.4rem 0; font-size: 0.85rem; color:var(--text-muted);">BENCH</div>`;
-            availablePool.forEach(p => { rosterSlotsHTML += buildSlotHTML('BN', 'var(--text-muted)', p); });
+            bench.forEach(p => { rosterSlotsHTML += buildSlotHTML('BN', 'var(--text-muted)', p); });
         }
 
         const bannerContainer = document.getElementById('byeWarningContainer');
