@@ -1,6 +1,6 @@
 // T-Score page: the In-Season tab (improvements T1). It opens by default, fetches the four published CSVs of the
-// "T-Score In-Season (public)" sheet on load (stubbed from tests/fixtures/tscore-inseason/, the real sheet's
-// format), reads them by header name, saves a copy for the next visit and offline, and shows a plain message for a
+// "T-Score In-Season (public)" sheet on load unless its saved copy is under 12 hours old (stubbed from
+// tests/fixtures/tscore-inseason/, the real sheet's format), reads them by header name, saves a copy for the next visit and offline, and shows a plain message for a
 // tab that lacks a column the table needs. Draft Strategist's T-Score cache is never written by it.
 import { test, expect } from '@playwright/test';
 import { openApp, stubInSeasonSheets, inSeasonFixture, IN_SEASON_SHEET_RE, expectClean } from './helpers.mjs';
@@ -150,14 +150,99 @@ test('a tab missing a column shows a plain message, and keeps the last good rank
     await expect(rows(page)).toHaveCount(22);
 });
 
-test('every visit fetches the In-Season sheet again (no Sync button since improvements T3)', async ({ page }) => {
+// Improvements Q2f: opening the page again uses the saved copy for 12 hours; reloading always asks the sheet.
+const HOUR = 60 * 60 * 1000;
+const ageSavedCopy = (page, byMs) => page.evaluate((ms) => {
+    const saved = JSON.parse(localStorage.getItem('tscore_inseason_cache'));
+    saved.fetchedAt -= ms;
+    localStorage.setItem('tscore_inseason_cache', JSON.stringify(saved));
+}, byMs);
+const openAgain = async (page) => { await page.goto('about:blank'); await page.goto('/t-score/'); };
+
+test('opening the page again within 12 hours asks the sheet for nothing; past that, or on a reload, for all four tabs', async ({ page }) => {
     let requested;
-    await openApp(page, '/t-score/', { beforeGoto: async (p) => { requested = await stubInSeasonSheets(p); } });
-    await expect(rows(page)).toHaveCount(22);
+    const state = await openApp(page, '/t-score/', { beforeGoto: async (p) => { requested = await stubInSeasonSheets(p); } });
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 4:00 PM');
     requested.length = 0;
-    await page.reload();
-    await expect.poll(() => requested.length).toBe(4);
+
+    await ageSavedCopy(page, 11 * HOUR);
+    await openAgain(page);
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 5:00 AM'); // the copy's own time, not "Checking…"
     await expect(rows(page)).toHaveCount(22);
+    await expect(page.locator('#inSeasonWeek')).toHaveText('Projected after week 9.');
+    expect(requested).toEqual([]);
+
+    await page.reload();
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 4:00 PM');
+    expect(requested.sort()).toEqual(['rb', 'te', 'weights', 'wr']);
+    requested.length = 0;
+
+    await ageSavedCopy(page, 12 * HOUR);
+    await openAgain(page);
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 4:00 PM');
+    expect(requested.sort()).toEqual(['rb', 'te', 'weights', 'wr']);
+    requested.length = 0;
+
+    await ageSavedCopy(page, -HOUR); // saved "in the future": the device's clock was wrong
+    await openAgain(page);
+    await expect.poll(() => requested.length).toBe(4);
+    await expectClean(page, state);
+});
+
+test('a copy with a tab that failed is asked for again on the next visit', async ({ page }) => {
+    await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p, { wr: 500 }) });
+    await expect(page.locator('#inSeasonStatus')).toHaveText(/^Updated/);
+    await expect(page.locator('#inSeasonMessage')).toHaveText('The WR sheet couldn’t load.');
+    await page.unroute(IN_SEASON_SHEET_RE);
+    const requested = await stubInSeasonSheets(page);
+    await openAgain(page);
+    await expect(rows(page)).toHaveCount(22);
+    await expect(page.locator('#inSeasonMessage')).toBeHidden();
+    expect(requested).toHaveLength(4);
+
+    // The same on a Refresh, with rankings on screen: the new time isn't theirs, so a line says so.
+    await page.unroute(IN_SEASON_SHEET_RE);
+    await stubInSeasonSheets(page, { wr: 500 });
+    await page.getByRole('button', { name: 'Refresh the rankings' }).click();
+    await expect(page.locator('#inSeasonMessage')).toHaveText('The WR sheet couldn’t load. Showing the last WR rankings that loaded.');
+    await expect(rows(page)).toHaveCount(22);
+});
+
+test('Refresh gets the latest sheet, once per tap, and keeps the saved rankings when it can\'t', async ({ page }) => {
+    await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p) });
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 4:00 PM');
+    await ageSavedCopy(page, 5 * HOUR);
+    await openAgain(page);
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 11:00 AM');
+
+    // The sheet answers when told to, so a second tap lands while the first is still on its way.
+    await page.unroute(IN_SEASON_SHEET_RE);
+    const requested = [];
+    let answer;
+    const told = new Promise(done => { answer = done; });
+    const wr = inSeasonFixture('wr').replace('Puka Nacua', 'New Name');
+    await page.route(IN_SEASON_SHEET_RE, async (route) => {
+        const tab = ['wr', 'rb', 'te', 'weights'][new URL(route.request().url()).searchParams.get('gid')];
+        requested.push(tab);
+        await told;
+        await route.fulfill({ status: 200, contentType: 'text/csv', body: tab === 'wr' ? wr : inSeasonFixture(tab) });
+    });
+    const refresh = page.getByRole('button', { name: 'Refresh the rankings' });
+    await refresh.click();
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Checking for newer rankings…');
+    await expect(refresh).toHaveAttribute('aria-disabled', 'true');
+    await refresh.dispatchEvent('click');
+    answer();
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 4:00 PM');
+    await expect(rows(page).first()).toContainText('New Name');
+    await expect(refresh).toHaveAttribute('aria-disabled', 'false');
+    await expect(refresh).toBeFocused();
+    expect(requested).toHaveLength(4);
+
+    await page.unroute(IN_SEASON_SHEET_RE); // back to preparePage's abort
+    await refresh.click();
+    await expect(page.locator('#inSeasonStatus')).toHaveText('Couldn’t reach the sheet, so these are the last rankings that loaded (Updated today at 4:00 PM).');
+    await expect(rows(page).first()).toContainText('New Name');
 });
 
 test('a #tab link still opens that tab, and Back returns to In-Season', async ({ page }) => {

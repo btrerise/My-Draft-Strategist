@@ -13,13 +13,14 @@
 // this builds. Imports only modules with no app state, so that test can load it in Node.
 import { STACK_BADGE_HTML, byeWarningMarkup, lastChanceMarkup, slotLabelMarkup, tScoreBadgeMarkup, tierChipMarkup, turnBadgeMarkup, valueBadgeMarkup } from './badges.js';
 import { pickOwnerHTML } from './pickOwner.js';
+import { auctionHeaderHTML, priceHTML } from './auctionCells.js';
 import { openSheet } from '../shared/ui/sheet.js';
 import { openGuideSection } from '../shared/ui/guideToc.js';
 
 const GUIDE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
-const boardCell = (pos, mine) => `<div class="draft-cell picked ${pos}${mine ? ' mine' : ''}"><div style="display:flex; flex-direction:column; align-items:center;"><div class="draft-cell-first">${mine ? 'Your' : 'Their'}</div><div class="draft-cell-last">Pick</div></div></div>`;
+const boardCell = (pos, mine, extra = '') => `<div class="draft-cell picked ${pos}${mine ? ' mine' : ''}"><div style="display:flex; flex-direction:column; align-items:center;"><div class="draft-cell-first">${mine ? 'Your' : 'Their'}</div><div class="draft-cell-last">Pick</div></div>${extra}</div>`;
 const emptyCell = (label, mine, extra = '') => `<div class="draft-cell${mine ? ' my-next' : ''}"><span style="opacity:0.35; font-size:0.58rem;">${label}</span>${extra}</div>`;
 const livePill = (stalled) => `<span class="btn-header is-live${stalled ? ' is-stalled' : ''}"><span class="${stalled ? 'is-stalled' : ''}" style="display: flex; align-items: center; gap: 4px; font-weight: bold;"><span class="pulse-dot"></span><span>${stalled ? 'LIVE · stalled' : 'LIVE'}</span></span></span>`;
 
@@ -42,6 +43,8 @@ const GROUPS = [
         [emptyCell('3.02', false, pickOwnerHTML('River Rats')) + emptyCell('2.05', true, pickOwnerHTML('You', { isYou: true })),
             'On the Board: a traded pick. The name after the arrow is the team that has it now.'],
         [emptyCell('4.07', true), 'On the Board: a pick you have coming, your own or one you traded for.'],
+        [`<div class="draft-col-header">${auctionHeaderHTML('River Rats', '$51 left', 'Max $37')}</div>${boardCell('RB', false, priceHTML(24))}`,
+            'On the Board, in an auction: each team\'s money left and the most it can bid with $1 kept for each other open spot, then what each player cost.'],
     ]],
     ['Ranks and tiers', [
         ['<div class="tier-divider">Tier 3</div>', 'In the Tracker\'s list: where the next tier of your rankings starts.'],
@@ -58,7 +61,7 @@ const GROUPS = [
         [byeWarningMarkup(3, 9), 'On the Team tab: 3 or more of your starters share a bye week, with Bye Week Warnings on.'],
         [lastChanceMarkup(0.25, '2.07') + lastChanceMarkup(0.56, '2.07') + lastChanceMarkup(0.8, '2.07'),
             'On the Tracker in a synced draft: the chance he\'s still there at your next pick, from his place on your list, the picks in between and, in a redraft, ADP if you\'ve fetched it. An estimate, based on how 2026\'s drafts went.'],
-        ['<div class="pick-badge">Pick: 3.07</div>', 'The pick that\'s on the clock: round, then pick in the round.'],
+        ['<div class="pick-badge">Pick: 3.07</div>', 'The pick that\'s on the clock: round, then pick in the round. In an auction, the money you have left.'],
         [turnBadgeMarkup("You're on the clock", 'now') + turnBadgeMarkup('In 4 picks', 'soon') + turnBadgeMarkup('In 11 picks'),
             'In Your rookie drafts on the Dashboard: how many picks until yours. Yellow within five.'],
         [livePill(false) + livePill(true),

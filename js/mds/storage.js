@@ -63,6 +63,14 @@ import { saveEntries } from './save.js';
         return saved;
     }
 
+    // Before another draft opens: the open one gets its own copy of the list on screen if it has none, since its picks go by
+    // place in that list and the shared one is about to change (improvements F70; drafts added by their ID had none).
+    export function keepOpenPool() {
+        const draft = State.drafts.find(d => d.draftId === State.activeDraftId);
+        if (!draft || !State.players.length || readDraftPlayerPool(draft)) return;
+        saveEntries([[draftPoolKey(draft.draftId), JSON.stringify(State.players)]], { lost: `${draft.name} has no copy of its rankings, so it may show another draft's later.` });
+    }
+
     // One-time move of inline pools out to their own keys. Ordered so that an interruption at
     // any point leaves readable data: the backup is taken first, then every pool is written to
     // its own key, and only then is the slimmed KEYS.mds.drafts written. If the process dies before

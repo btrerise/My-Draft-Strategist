@@ -213,7 +213,10 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U2c | LOG.md | U2c — One-time tips in both apps
 - S74 | LOG.md | S74 — Your rookie drafts in one list
 - F69 | LOG.md | F69 — New rankings in a draft with picks
+- F70 | LOG.md | F70 — Rankings for drafts added by their ID
 - F68 | LOG.md | F68 — The unsteady tap-feedback test
+- Q2f | LOG.md | Q2f — T-Score downloads its sheets only when the saved copy is old
+- F67 | LOG.md | F67 — Auction drafts on the Board
 - S75 | LOG.md | S75 — Who'll still be there at your next pick
 - S76 | LOG.md | S76 — Your team in a rookie draft
 
@@ -4608,7 +4611,7 @@ unranked, as for a list sent from another device; "Loaded N players" doesn't cou
 name (its team), a list with no positions (the name alone). Elsewhere, a player kept off the end of the list (999) no longer shows as 999 with
 a big Reach on the Tracker, gets no Recap grade, isn't blended as if ranked 999th, and isn't said to have FFC's ADP. `isUnranked` says which.
 
-**Left over.** S74's other bug: a draft added by pasting its ID gets no list of its own.
+**Left over.** S74's other bug, now F70.
 
 ## F68 — The unsteady tap-feedback test
 
@@ -4624,6 +4627,80 @@ fixture's week 2). Noted in `docs/TESTING.md`, "How the tests work".
 
 **Checked** under load on 4 cores. As is: 1 of 120 failed before, 0 of 80 after. With the scores held back until around the press:
 10 of 160 before, all with CI's error, and 0 of 160 after. The whole spec passed 10 times over, desktop and phone.
+
+## F70 — Rankings for drafts added by their ID
+
+Found in S74. A draft added by its ID saved no list of its own unless a pick was missing from the rankings, so it used the shared list:
+whichever was loaded last, in any draft. Its picks go by place in the list, so they named other players. Pasting a saved draft's ID with
+another draft open also matched its picks to the list on screen.
+
+**What changed**
+- `syncSleeperDraft` gives a new draft its own copy (as S74's Open did), and opens a saved one's own list before matching its picks.
+- `keepOpenPool` (`js/mds/storage.js`): a draft that's open without a copy, from before this, gets one when another draft opens.
+
+**Not undone.** A draft without a copy whose shared list has already changed: nothing saved says which list it had.
+
+**Tests.** `tests/mds-pasted-draft.spec.mjs`; both failed before.
+
+**/code-review.** One finding, fixed: with the browser's storage full, the copy failed without a word. It now says so.
+
+## Q2f — T-Score downloads its sheets only when the saved copy is old
+
+**User-visible effect.** Opening T-Score again within 12 hours shows the rankings saved in your browser, with the time they were
+updated, and downloads nothing (it was four sheets on every visit, with "Checking for newer rankings…" each time). A **Refresh**
+link beside that time, or reloading the page, gets the latest.
+
+**Benton's decision (2026-12-24).** Twelve hours, over one hour (suggested) and every visit (T3's choice). He was told a returning
+visitor can see last week's rankings for up to 12 hours after the sheet is updated, unless they reload.
+Then, from the user pass: add the Refresh link before the pull request.
+
+**What changed.** `savedCopyWillDo()` in `js/tscore/inSeason.js`. The saved copy (`tscore_inseason_cache`, no new key) gains
+`complete`: a copy where any of the four tabs failed isn't kept for 12 hours, and copies saved before this card fetch once more.
+
+**Tests.** `tscore-inseason.spec.mjs`: 11 hours old, 12 hours old, a reload, a time in the future, a failed tab, Refresh (once per tap, offline). The tests' fixed clock
+hides whether a page was reloaded, so `preparePage` (`tests/helpers.mjs`) now passes the browser's own answer through.
+
+**Screenshots.** Re-taken for the Refresh link (on phones "How it's projected" moves to its own line):
+`desktop/tscore-inSeasonTab.png`, `phone/tscore-inSeasonTab.png`.
+
+**/code-review.** Two findings, fixed: a sheet that failed while the others loaded showed old rows under the new time (a line now says so);
+the clock change in `helpers.mjs` broke specs that open two pages.
+
+**Left over.** Nothing.
+
+## F67 — Auction drafts on the Board
+
+F65's leftover. A Sleeper auction was laid out as a snake by the order players were sold, so they sat under teams that hadn't bought them.
+
+**What changed**
+- `js/mds/auction.js` (pure): who bought whom, prices, money left, the most a team can bid. `js/mds/auctionCells.js` draws a header and a price,
+  shared with the Guide's legend. `board.js` draws an auction on its own (`auctionHTML`); every other draft goes through `gridHTML` as before.
+- `sleeperSync.js` saves `budgets` ({ slot: dollars }) on the draft, and a changed price or budget now counts as something new.
+- The Tracker's pick badge shows your money and the most you can bid. No Value, Reach or Draft Recap in an auction. A player's
+  card says what he cost.
+
+**Sleeper's data, checked on 11 finished public auctions.** `draft_slot` is the team that bought him. `round` only counts players sold, so it isn't
+that team's nth player. `metadata.amount` is the price, as text, and only auctions have it. `settings.budget` is everyone's; `budget_7` is slot 7's own
+(a slot, not a roster). Spending can pass the budget after a commissioner's edit: "$12 over".
+
+**Benton's decision (2026-12-24).** As sketched: teams across, players in the order bought, money left and max bid on top. Not picked: priciest
+first, no max bid, the Board only. Manual drafts don't get an auction type.
+
+**After the user pass** he picked all three fixes. Names and money stay in view as the Board scrolls: they're a strip of their own
+(`#draftMatrixHead`), because the grid scrolls sideways and nothing inside it can stick to the page. The Team tab has each player's price. The
+Tracker has the max bid on phones too, on a second line. Other drafts' headers still scroll away.
+
+**Rules worth knowing.** An auction synced before this shows prices at once and "$149 spent" until the next Sync brings the budgets. A player
+marked by hand (Pick or Taken) has no price and isn't on an auction's Board until Sleeper has him.
+
+**Tests.** `tests/unit/auction.test.mjs`, `tests/mds-auction.spec.mjs`.
+
+**Screenshots.** The Guide's new sentences and legend row change its baselines, re-taken by CI:
+`desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1`, `phone/mds-empty-guide-part2`.
+
+**The fresh review** found four, all fixed: rankings loaded without Sleeper's IDs had no price on the Team tab (now matched by name, as the sync
+does); on phones the strip could start over the wrong columns after a draft switch; saving Settings could change everyone's max bid (Sleeper's roster
+size is kept as `draft.spots`); a draft with no saved slot didn't mark your team (now the team that bought your players).
 
 ## S75 — Who'll still be there at your next pick
 
@@ -4659,7 +4736,8 @@ sync says, Live Sync's included; editing roster limits changed the number of rou
 Sleeper's rookie marks.
 
 **Screenshots.** Re-taken for the Guide's new Tracker line and legend line: `desktop/mds-empty-guide-part1.png`,
-`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+`phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`; again after F67, which changed the same lines. An auction is told by F67's
+`isAuction`, so one synced before its type was kept shows no chances either.
 
 **Left over.** Four redrafts is few, and the ADP was the end of preseason's: check again after the first 2027 rookie drafts (late April) and
 2027's redrafts.

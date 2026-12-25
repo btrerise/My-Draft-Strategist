@@ -6,6 +6,7 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { headshotHTML } from './headshots.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { rookieRosterHTML, rookieTeam } from './rookieTeamView.js';
+import { pricePaid } from './auction.js';
 import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
 
     // `playerById` is optional: renderBoard, the main caller, already has one built for its own
@@ -41,6 +42,7 @@ import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
                 // letters, not the label's fixed 45px box (improvements F5 follow-up).
                 const buildSlotHTML = (label, color, p, textClass = '') => {
             if (p) {
+                const price = pricePaid(draft, p);
                 let rookieBadge = p.isRookie ? `<span class="badge badge-rookie">R</span>` : "";
                 
                 // 1. The headshot: initials, with the photo on top when there's a Sleeper id (headshots.js)
@@ -55,7 +57,8 @@ import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
                             <div style="font-weight: bold;">${playerNameHTML({ id: p.id, name: p.name })} ${rookieBadge}</div>
                             <div style="margin-top: 2px;">
                                 <span class="badge pos-badge ${escapeHtml(p.posGroup)}">${escapeHtml(p.posDisplay)}</span>
-                                <span class="badge">${escapeHtml(p.team)}</span>
+                                <span class="badge">${escapeHtml(p.team)}</span>${price === null ? '' : `
+                                <span class="roster-price">$${price}</span>`}
                             </div>
                         </div>
                     </div>

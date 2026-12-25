@@ -5,6 +5,7 @@ import { escapeHtml } from '../shared/html.js';
 import { State, getActiveDraft } from './state.js';
 import { isUnranked } from './moveRankings.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
+import { isAuction } from './auction.js';
 import { boldPickLine } from '../shared/ui/easterEggs.js';
 
     // Resolves the overall pick number a player was actually drafted at. Sleeper syncs have
@@ -55,7 +56,8 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
         let totalRequired = draft.limits?.TOTAL || 15;
         let teams = draft.settings?.teams || 12;
 
-        if (!draft.myTeam || draft.myTeam.length < totalRequired) {
+        // Its grades compare your ranks with pick numbers, which say nothing in an auction (improvements F67).
+        if (isAuction(draft) || !draft.myTeam || draft.myTeam.length < totalRequired) {
             recapCard.style.display = 'none';
             return;
         }

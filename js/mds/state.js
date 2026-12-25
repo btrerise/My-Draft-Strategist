@@ -2,7 +2,7 @@
 // STATE MANAGEMENT and INITIALIZE DEFAULT DRAFT FALLBACK, plus
 // draftPlayer/undoDraft, which sat at the end of the Sleeper section.
 // readJSON is js/boot.js's window.readJSON (boot.js is a plain script, so it can't be imported).
-import { draftPoolKey, readDraftPlayerPool, savePlayerPool } from './storage.js';
+import { draftPoolKey, keepOpenPool, readDraftPlayerPool, savePlayerPool } from './storage.js';
 import { initSettingsUI } from './settings.js';
 import { saveDrafts, saveQuietly } from './save.js';
 import { renderBoard } from './tracker.js';
@@ -139,6 +139,7 @@ import { rollText } from '../shared/ui/viewTransition.js';
     export const switchDraftProfile = function(draftId, { animate = false } = {}) {
         if (!draftId) return;
         const oldName = document.getElementById('draftProfileLabel')?.textContent ?? '';
+        keepOpenPool();
         State.activeDraftId = draftId;
         saveQuietly(KEYS.mds.activeDraftId, State.activeDraftId);
 

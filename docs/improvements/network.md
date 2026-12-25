@@ -40,7 +40,7 @@ Count = requests in the recorded step. "Per league" scales with the number of le
 | `/api/ffc/<format>` (Pages Function) | `mds/market.js` (Quick-Start, Fetch) | per tap | not measured | edge 6 h; browser 1 h | Daily. Fine |
 | Sleeper `api.sleeper.com/projections/nfl/<season>` (ADP) | `mds/market.js` | per tap | not measured (large: every player's season line) | not kept | Daily |
 | Sleeper `draft/<id>`, `/picks`, user, league, users | `mds/sleeperSync.js` live sync | **picks every 3 s while Live Sync is on** (1,200 an hour), the rest once (session cache) | picks: grows with the draft | memory (metadata only) | Picks: seconds, during a draft only |
-| Google Sheets CSV ×4 | `tscore/inSeason.js` | 4 per T-Score visit | small | localStorage (first draw) | Weekly (owner's sheet). T3 chose every visit |
+| Google Sheets CSV ×4 | `tscore/inSeason.js` | 4 on a T-Score visit when the saved copy is 12 hours old, incomplete or the page is reloaded (Q2f; was every visit) | small | localStorage | Weekly (owner's sheet) |
 | cdnjs PapaParse 5.4.1 | `<script>` on all three pages | 1 per load (browser cache) | ~7 KB gzip | browser cache only: **not in the service worker** | Never changes (pinned version) |
 | jsDelivr MathJax 3 | `tscore/main.js` | 1 when The Research's equation is near (T2; was every load) | 1.1 MB, unzipped | browser cache only | Never changes |
 | The site's own files | service worker, stale-while-revalidate | **every file re-asked on every load**: 165 on `/lineup/`, 72 on `/`, 26 on `/t-score/` | 304s from Cloudflare (`max-age=0, must-revalidate`) | Cache Storage | Only when `CACHE_NAME` moves (every served change bumps it) |
@@ -85,7 +85,7 @@ F26 choice: fresh rosters for injury news; league and users are small).
 | 3 | **One shared weekly projections copy** (`shared/api/sleeperStats.js` `getWeeklyProjections`: in-flight sharing + 5-min memory per season/week; callers use it) | 1 to 5 projection downloads per visit | Small | `LINEUP_PROJECTION_TTL_MS` already is the freshness; moves into the API module. Also lets the simulator reuse State's NFL week and This week's matchups (finding 5) |
 | 4 | **Cache-first for precached files in the service worker** (`sw.js`) | 165 / 72 / 26 requests per load (304s) | Small code, careful testing | The A1 lesson (an HTML page stored as a script) and deploy skew need specs; the `CACHE_NAME` rule makes it safe. Navigations stay network-first. A `sw.js` behavior change: middle-number bump |
 | 5 | **Self-host PapaParse and precache it** (3 HTML files, `sw.js` `PRECACHE_ASSETS`) | one third-party origin per first visit; CSV import works offline | Small | Pinned 5.4.1, MIT. MathJax: load only when the T-Score page shows a formula (medium, separate) |
-| 6 | **T-Score sheets: skip the refetch if the saved copy is under N minutes old** | 4 requests per T-Score visit | Small | Asks the owner: T3 chose "every visit" |
+| 6 | **T-Score sheets: skip the refetch if the saved copy is under N minutes old** | 4 requests per T-Score visit | Small | Done in Q2f: 12 hours, the owner's pick |
 
 Not proposed: ESPN (already once per load), Sync All's per-league requests (F26), FantasyCalc / FFC (edge cached).
 
