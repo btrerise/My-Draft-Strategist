@@ -111,6 +111,7 @@ export { setTradePlayers };
 export { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert }; // init.js, and the tests (mls-starter-alert.spec.mjs)
 export { fitRankBadges } from './render/lineup.js'; // the Roster tab's two-set badge (render/roster.js, S24)
 export { refreshLeaguePanel, openCompetingSwitch }; // render/leaguePanel.js (improvements M20)
+export { ensureMarketMoves, marketMoveChip, marketMovesCredit, marketMovesLine } from './scout/marketSince.js';
 export { ensureMarketValues, marketBusyButton, leagueMarketFormat, marketFetchFailed, marketFormatWarning, useLeagueMarketSet };
 
 // The only window.* names left. Until refactor chunk 5D this block held every name something read

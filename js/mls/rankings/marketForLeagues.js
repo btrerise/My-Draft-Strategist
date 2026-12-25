@@ -3,11 +3,13 @@
 import { fetchMarketConsensusData } from '../../shared/api/market.js';
 import { getActiveLeague, isBestBallLeague } from '../helpers.js';
 import { ensureLineupProjections } from '../lineup/gameInfo.js';
+import { ensureMarketMoves } from '../main.js';
 import { getLeagueRankings, hydrateRankingsForLeague } from '../leagues/sync.js';
 import { reoptimizeProjectionlessLeagues } from '../render/dashboard.js';
 import { optimizeLineup } from '../render/lineup.js';
 import { saveRankingSets } from '../save.js';
-import { leagueMarketFormat } from '../scout/marketDisconnect.js';
+import { keepMarketSet, leagueMarketFormat } from '../scout/marketDisconnect.js';
+import { marketFormatOf } from '../scout/marketSets.js';
 import { State } from '../state.js';
 import { groupByFormat } from './marketFormats.js';
 import { rosRowsFromMarket } from './rosFetch.js';
@@ -21,11 +23,11 @@ export async function loadMarketRankingsForLeagues() {
     const fetched = await Promise.all(groups.map(async (g) => {
         const { parsed } = await fetchMarketConsensusData('fantasycalc', g.type, g.qbs, g.ppr, String(g.tep), g.teams);
         if (!parsed.length) throw new Error('No players returned from the market data source.');
-        return rosRowsFromMarket(parsed);
+        return parsed;
     }));
 
     const now = Date.now();
-    const sets = groups.map((g, i) => ({ id: `rset_${now}_${i}`, name: `FantasyCalc ${g.label} – ${new Date(now).toLocaleDateString()}`, createdAt: now, updatedAt: now, data: fetched[i] }));
+    const sets = groups.map((g, i) => ({ id: `rset_${now}_${i}`, name: `FantasyCalc ${g.label} – ${new Date(now).toLocaleDateString()}`, createdAt: now, updatedAt: now, data: rosRowsFromMarket(fetched[i]) }));
     // Only the leagues still here, and still without rankings. By id: a sync meanwhile replaces the league's object.
     const asked = new Set(leagues.map(l => l.leagueId));
     const filled = State.leagues.filter(l => asked.has(l.leagueId) && !getLeagueRankings(l, 'ros'));
@@ -41,6 +43,9 @@ export async function loadMarketRankingsForLeagues() {
         return null;
     }
     hydrateRankingsForLeague(getActiveLeague());
+    // The dynasty ones are also the day's market kept beside those sets (improvements S25), so nothing is fetched twice.
+    groups.forEach((g, i) => { if (g.type === 'dynasty') keepMarketSet(marketFormatOf(g, g.teams), fetched[i], now); });
+    ensureMarketMoves({ activeToo: false });
     return filled;
 }
 

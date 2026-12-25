@@ -20,7 +20,7 @@ import { syncByeCrunchToggles } from './lineup/gameInfo.js';
 import { syncEarlyFromScheduleToggles } from './lineup/earlyGames.js';
 import { applySimSettingsToUI, applyTradeSettingsToUI, applyMarketSettingsToUI } from './settings.js';
 import { applyRecapLinesToUI } from './week/recapLines.js';
-import { checkForDraftStrategistHandoff, matchNewManualPlayers, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts, goToStartCard, isStarting, updateStartCard } from './main.js';
+import { checkForDraftStrategistHandoff, matchNewManualPlayers, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts, ensureMarketMoves, goToStartCard, isStarting, updateStartCard } from './main.js';
 import { updateSeasonBackup } from './seasonBackup.js';
 import { initWeekWatch } from './week/weekWatch.js';
 import { KEYS, RETIRED_KEYS } from '../shared/storage/keys.js';
@@ -239,6 +239,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         if (State.leagues.length) keepStorage();
         // Manual players from before S49, and any whose lookup failed last time.
         afterFirstPaint(matchNewManualPlayers);
+        // Dynasty sets with no market saved beside them yet (improvements S25): nothing to ask once each has one.
+        afterFirstPaint(() => ensureMarketMoves({ activeToo: false }));
         // A page left open across the week change picks up the new week when you come back (improvements F24).
         initWeekWatch();
         if (typeof renderSyncLogs === 'function') renderSyncLogs();

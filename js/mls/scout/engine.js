@@ -14,7 +14,7 @@ import { isFullyMappedLeague, runAllLeaguesSearch } from './allLeaguesSearch.js'
 import { getMarketValue, isDraftPickName, rankToTradeValue } from '../trade/valueCurve.js';
 import { getDynamicWaiverAdjustmentValue } from '../trade/waiverValue.js';
 import { buildTradeVerdictHTML, tradeSeasonSet } from '../trade/verdict.js';
-import { activeOwnRankings, ensureMarketValues, marketBusyButton } from '../main.js';
+import { activeOwnRankings, ensureMarketMoves, ensureMarketValues, marketBusyButton, marketMoveChip, marketMovesCredit } from '../main.js';
 import { buildTradeImpactHTML } from '../trade/lineupSection.js';
 import { buildMakeFairHTML, moreAnalysisHTML, placeFairFocus } from '../trade/fairSection.js';
 import { pickCount, pickHolders } from '../leagues/picks.js';
@@ -63,6 +63,10 @@ import { normalizeName } from '../../shared/names.js';
             sellNames = sellEl ? sellEl.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean) : [];
             if (targetNames.length === 0 && sellNames.length === 0) { outputEl.innerHTML = ''; return; }
         }
+
+        // The Mkt chips' market (improvements S25), when the values above are another format's or your own file: asked now, drawn
+        // with what's stored, and drawn again below if it came.
+        const moves = type === 'trade' ? ensureMarketMoves() : null;
 
         let league = getActiveLeague();
         let rosterMap = league ? (league.globalRosterMap || {}) : {};
@@ -337,7 +341,7 @@ import { normalizeName } from '../../shared/names.js';
                 <div class="mls-trade-row">
                     ${isPick ? PICK_BADGE_HTML : `<span class="badge pos-badge ${badgeClass} mls-pos-badge-sizing">${displayPos}</span>`}
                     <div class="mls-trade-row-main">
-                        <div class="mls-trade-row-name">${isPick ? escapeHtml(displayName) : playerNameHTML({ name: displayName, pos })}${tradeMeta && tradeMeta[clean] && tradeMeta[clean].inj ? injuryBadgeMarkup(tradeMeta[clean].inj) : ''}${sosBadge}</div>
+                        <div class="mls-trade-row-name">${isPick ? escapeHtml(displayName) : playerNameHTML({ name: displayName, pos })}${tradeMeta && tradeMeta[clean] && tradeMeta[clean].inj ? injuryBadgeMarkup(tradeMeta[clean].inj) : ''}${sosBadge}${isPick ? '' : marketMoveChip(clean)}</div>
                         <div class="mls-trade-row-meta">${rankBits.map(b => `<span>${b}</span>`).join('')}<span class="${owns.cls}">${escapeHtml(owns.text)}</span></div>
                         ${suggestHTML}
                     </div>
@@ -447,6 +451,8 @@ import { normalizeName } from '../../shared/names.js';
                 html += `</div>`;
             }
             html += `</div>`;
+            // The Mkt chips' credit (improvements S25), unless the line under the verdicts already names FantasyCalc.
+            if (isOneSided || !State.marketFormat) html += marketMovesCredit(html);
             // Picks valued by the market (round 18): said once, under the two sides.
             if (getResults.concat(giveResults).some(r => r.exportRow && r.exportRow.valueFromMarket)) {
                 html += `<div class="mls-trade-pick-note" data-pick-note>Picks are valued by Market Consensus: your rankings don't rank picks.</div>`;
@@ -479,6 +485,10 @@ import { normalizeName } from '../../shared/names.js';
 
             outputEl.innerHTML = html;
             placeFairFocus(outputEl);
+            const shown = [inputEl.value, sellEl ? sellEl.value : ''].join('|');
+            moves.then(changed => {
+                if (changed && outputEl.querySelector('.mls-trade-row') && [inputEl.value, sellEl ? sellEl.value : ''].join('|') === shown) runScout(type);
+            });
             return;
         }
 

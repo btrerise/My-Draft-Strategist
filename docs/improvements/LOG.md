@@ -220,6 +220,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S75 | LOG.md | S75 — Who'll still be there at your next pick
 - S76 | LOG.md | S76 — Your team in a rookie draft
 - Q2d | LOG.md | Q2d — The site's saved files are checked once a day
+- S25 | LOG.md | S25 — What the dynasty market did since your rankings
 
 ## F23 — The flash when tapping things on phones
 
@@ -4809,3 +4810,34 @@ redirects `index.html` as Pages does.
 then: Q2d dropped its wait for the background check of `sw.js`, which still runs for 10 minutes after an install. The wait is back.
 
 **Not checked.** A real iPhone.
+
+## S25 — What the dynasty market did since your rankings
+
+2026-12-25, branch `claude/project-thread-6srqfs`, v3.1.1. In dynasty and keeper leagues, a player whose FantasyCalc dynasty rank has
+moved far since the dynasty rankings were saved gets a "Mkt" chip (arrow and spots) on the Roster tab and in the Trade Analyzer. Tap: from where
+to where, and since when. Your rankings never change.
+
+- `js/mls/rankings/marketMoves.js` (the rules, no page), `js/mls/scout/marketSince.js` (asking, keeping, the chip). The value curve moved to
+  `js/mls/trade/rankValue.js`, unchanged.
+- New key `mls_market_snapshots`: the market's ranks per ranking set and format (a set can serve leagues with different PPR or TE premium), about
+  9 KB each. It carries the set's `updatedAt`, so replacing or deleting a set drops it with no hook.
+- A format with no snapshot gets one at the next visit, with its own date, and the chip's text says that day.
+- It fills `mls_market_sets`, never the values in use (they may be an uploaded file). So a dynasty league's market is now often there before
+  Analyze is tapped; two older specs say so, and badge-legend counts these chips apart. "Auto-fetch market values" off: nothing is asked.
+
+**Benton's decisions (2026-12-25).** Spots moved, not percent (percent passes 2,500% for deep players). At least 25% of the trade value and 500 points:
+1 to 4 players on each of Benton's 14 dynasty rosters over the last 30 days. Roster tab and Trade Analyzer, not Power Rankings. Only the day the
+rankings were saved, no weekly history.
+
+**User pass.** Both picked: a "Market moves" line above the roster list naming who has a chip, and the trade chip on the name line.
+
+**/code-review.** Four findings, all fixed: chips not drawn when another call had fetched the market; a storage-full message nobody asked for; no
+market kept after an In-Season upload to a set another league uses as dynasty; a stored market shown as today's however old (now a day at most).
+
+**Worth knowing.** The app still doesn't read FantasyCalc's own value, only its rank (K8), so the threshold uses the Trade Analyzer's curve. A player
+the market didn't list then, or doesn't now, counts as just below its last player, and his chip has no number.
+
+**Found, not fixed.** Market values are always asked for 12 teams: the code reads `league.settings.teams`, which a sync never saves (card F71).
+
+**Screenshots.** Re-taken by CI. The Guide's new legend line and Roster sentence, and the lines they push down:
+`desktop/mls-league-guide-part1.png` to `part3.png`, `phone/mls-league-guide-part2.png` to `part5.png`.
