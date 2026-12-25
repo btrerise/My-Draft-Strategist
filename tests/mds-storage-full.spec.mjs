@@ -123,7 +123,7 @@ test.describe('storage is full: rankings, settings and the rest', () => {
     test('new rankings say they were not saved, and the old ones and their date are kept together', async ({ page }) => {
         await openApp(page, '/');
         await seedMds(page);
-        const stored = () => page.evaluate(() => ['mds_players', 'mds_players_draft_default', 'mds_meta'].map(k => localStorage.getItem(k)));
+        const stored = () => page.evaluate(() => ['mds_players', 'mds_players_draft_default', 'mds_meta', 'mds_drafts'].map(k => localStorage.getItem(k)));
         const before = await stored();
         await showTab(page, 'setup');
         await fillStorage(page);
