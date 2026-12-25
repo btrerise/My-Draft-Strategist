@@ -4637,5 +4637,9 @@ Tried on a finished 2026 draft replayed to pick 15.
 at the top, a block each in the position's color (as one line they read as part of the text), with a green stripe on the same rookies in
 the roster; tapping a rank jumps to its players. Not picked: folding unranked players.
 
+**/code-review.** Five findings, all fixed: "nullth" ranks for a team with no players; a rookie left unranked after your rankings changed in
+Lineup Strategist; Live Sync never noticing a rookie draft when the league hadn't answered at first; a pick keeping its draft-day position and
+team; a pick Sleeper sends without a roster going missing.
+
 **Screenshots, to be re-taken by CI before the pull request.** The Guide's new sentence and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png` (predicted, not compared yet).

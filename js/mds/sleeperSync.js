@@ -487,7 +487,9 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // leave a player who exists in memory but not on disk, so let the full path run
             // and flush him. In practice this is rare -- the tick that first sees his pick has
             // a changed pick list anyway -- but it costs one comparison to be certain.
-            if (!picksChanged && !tradesChanged && !orderChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
+            // The league answered this time, and the last check didn't know it was a rookie draft (improvements S76).
+            const rookieChanged = !!existingDraft?.rookie !== rookie || JSON.stringify(existingDraft?.rookieLeague) !== JSON.stringify(rookieLeague);
+            if (!picksChanged && !tradesChanged && !orderChanged && !rookieChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
                 stopIfDraftComplete(draftId, complete);
                 return;
             }

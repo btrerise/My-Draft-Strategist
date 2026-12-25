@@ -33,7 +33,7 @@ function askLeague(draft) {
     Promise.all([getSleeperLeagueRosters(leagueId), getSleeperPlayerMap()]).then(([rosters, players]) => {
         if (!Array.isArray(rosters)) throw new Error("Sleeper didn't send this league's teams.");
         const own = leagueRankings(readJSON(KEYS.mls.leagues, []), readJSON(KEYS.mls.rankingSetsRos, []), { leagueId, previousId: rookieLeague.previousId });
-        Object.assign(entry, { rosters, players, own });
+        Object.assign(entry, { rosters, players, own, ownNames: null });
     }).catch((e) => {
         console.warn("Couldn't load your team for this rookie draft", e);
         entry.failed = true;
@@ -103,17 +103,19 @@ export function rookieTeam(draft) {
 
     const picks = draft.rawDraftPicks || [];
     const byHand = markedByHand(draft);
-    const market = !league.own || picks.length + byHand.length ? needMarket(draft, league, picks, byHand) : null;
-    const key = [league.rosters, league.own, picks, draft.complete, market?.rows, market?.asking, byHand.map(p => p.id).join()];
-    if (last.team && key.every((k, i) => k === last.key[i])) return last.team;
-
     const byHandId = (p) => String(p.sleeperId || `pool:${p.id}`);
     const infoById = new Map(byHand.map(p => [byHandId(p), { name: p.name, pos: p.posGroup, team: p.team }]));
     picks.forEach(p => infoById.set(String(p.player_id), { name: `${p.metadata?.first_name || ''} ${p.metadata?.last_name || ''}`.trim(), pos: p.metadata?.position || '', team: p.metadata?.team || 'FA' }));
-    const infoOf = (id) => infoById.get(id) || infoFromSleeper(league.players[id]);
-    const all = [...picks, ...byHand.map(p => ({ player_id: byHandId(p), roster_id: roster.roster_id, poolId: p.id }))];
+    // Sleeper's player list first: a pick keeps the position and team he had on draft day.
+    const infoOf = (id) => infoFromSleeper(league.players[id]) || infoById.get(id);
+    // A pick with no roster is its picker's, as in the sync.
+    const all = [...picks.map(p => (p.roster_id != null ? p : { ...p, roster_id: findUserRoster(league.rosters, p.picked_by)?.roster_id })),
+        ...byHand.map(p => ({ player_id: byHandId(p), roster_id: roster.roster_id, poolId: p.id }))];
+    const names = all.map(p => normalizeName(infoOf(String(p.player_id)).name));
+    const market = needMarket(draft, league, names);
+    const key = [league.rosters, league.own, picks, draft.complete, market?.rows, market?.asking, byHand.map(p => p.id).join()];
+    if (last.team && key.every((k, i) => k === last.key[i])) return last.team;
 
-    const names = all.map(p => normalizeName(infoById.get(String(p.player_id)).name));
     const own = league.own && withMissingRookies(league.own.data, market?.rows, names);
     const rankings = own ? own.rankings : market?.rows || [];
     const team = {
@@ -126,11 +128,11 @@ export function rookieTeam(draft) {
 }
 
 // FantasyCalc's values: always without rankings of your own, else only for drafted rookies your list doesn't have.
-function needMarket(draft, league, picks, byHand) {
+function needMarket(draft, league, names) {
     if (league.own) {
         league.ownNames ||= new Set(league.own.data.map(r => r.cleanName));
         const has = league.ownNames;
-        if (![...picks.map(cleanOfPick), ...byHand.map(p => normalizeName(p.name))].some(n => n && !has.has(n))) return null;
+        if (!names.some(n => n && !has.has(n))) return null;
     }
     return askMarket(draft);
 }
@@ -210,12 +212,13 @@ export function drawRookieStanding(team) {
     if (!team) return;
     let html;
     if (team.state === 'ready') {
-        const rooms = !team.source.ranked ? '' : `<ul class="rookie-rooms">${POWER_POSITIONS.map(pos => {
+        const ranked = team.source.ranked && team.positions.QB.rank != null; // no players yet: no ranks
+        const rooms = !ranked ? '' : `<ul class="rookie-rooms">${POWER_POSITIONS.map(pos => {
             const p = team.positions[pos];
             const under = p.thin ? THIN_TAG_HTML : p.was ? `<small>was ${ordinal(p.was)}</small>` : '';
             return `<li><button type="button" class="${p.thin ? 'is-thin' : ''}" data-action="showRookiePosition" data-pos="${pos}"><span class="badge pos-badge ${pos}">${pos}</span><strong>${ordinal(p.rank)}</strong>${under}${DOWN_SVG}</button></li>`;
         }).join('')}</ul><p class="card-desc rookie-rooms-hint">Tap a position to see its players.</p>`;
-        html = `${rooms}<p class="card-desc">${team.source.ranked ? `Out of ${team.teams} teams, with every pick made so far. ` : ''}${sourceText(team)}</p>${team.source.ranked || team.source.asking ? '' : retryHTML}`;
+        html = `${rooms}<p class="card-desc">${ranked ? `Out of ${team.teams} teams, with every pick made so far. ` : team.source.ranked ? 'Your ranks show once you have players. ' : ''}${sourceText(team)}</p>${team.source.ranked || team.source.asking ? '' : retryHTML}`;
     } else if (team.state === 'loading') {
         html = '<p class="card-desc">Loading your team from Sleeper…</p>';
     } else {

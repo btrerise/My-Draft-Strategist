@@ -173,6 +173,48 @@ test.describe('Your team in a rookie draft (S76)', () => {
         await expect(page.locator('#rookieTeamCard')).toBeHidden();
     });
 
+    test('no players on your team yet: it says so, with no ranks', async ({ page }) => {
+        const { sleeper } = await syncDraft(page, { store: LINEUP(), rosters: [{ roster_id: 7, owner_id: ME, players: null }, ROSTERS[1]] });
+        await showTab(page, 'team');
+        await expect(page.locator('#rookieTeamBody')).toContainText('Your ranks show once you have players.');
+        await expect(page.locator('.rookie-rooms')).toHaveCount(0);
+        // Your pick, sent without a roster: it's still yours, at the position Sleeper has him at now.
+        sleeper.picks = [{ ...pick(1, 7, 9509), roster_id: null, metadata: { ...pick(1, 7, 9509).metadata, position: 'CB' } }];
+        await showTab(page, 'setup');
+        await sync(page);
+        await showTab(page, 'team');
+        await expect(page.locator('#rookiePicksList li')).toHaveText([/^RB1\.01Bijan Robinson$/]);
+        await expect(page.locator('.rookie-rooms')).toBeVisible();
+    });
+
+    test('rankings changed in Lineup Strategist: after a Sync, a rookie the new ones lack gets FantasyCalc\'s value', async ({ page }) => {
+        const { sleeper } = await syncDraft(page, { store: LINEUP(), picks: [pick(1, 7, 9509)], market: [['Bijan Robinson', 2, 'RB']] });
+        await showTab(page, 'team');
+        await expect(page.locator('.rookie-rooms')).toBeVisible();
+        expect(sleeper.asked).toEqual([]);
+        await page.evaluate((sets) => localStorage.setItem('mls_ranking_sets_ros', sets), LINEUP(DYNASTY.filter(r => r.name !== 'Bijan Robinson')).mls_ranking_sets_ros);
+        await showTab(page, 'setup');
+        await sync(page);
+        await showTab(page, 'team');
+        await expect(page.locator('#rookieTeamBody')).toContainText("Drafted rookies not in it use FantasyCalc's values.");
+        await expect(page.locator('.rookie-roster li.is-picked')).toContainText('#2');
+    });
+
+    test('the league didn\'t answer at first: Live Sync shows your team once it does, with no new pick', async ({ page }) => {
+        const { sleeper } = await syncDraft(page, { store: LINEUP(), picks: [pick(1, 7, 9509)], down: ['league/501'] });
+        await showTab(page, 'team');
+        await expect(page.locator('#rosterLimitsCard')).toBeVisible();
+        // Turning Live Sync on syncs in full; the checks after it are the quiet ones.
+        const checked = () => page.waitForResponse(/draft\/701\/picks/);
+        const first = checked();
+        await page.evaluate(() => { const el = document.getElementById('autoSyncToggle'); el.checked = true; el.dispatchEvent(new Event('change')); });
+        await first;
+        await checked();
+        await expect(page.locator('#rosterLimitsCard')).toBeVisible();
+        sleeper.down.clear();
+        await expect(page.locator('.rookie-rooms')).toBeVisible({ timeout: 15000 });
+    });
+
     test('not in the league: the lineup slots', async ({ page }) => {
         await syncDraft(page, { store: LINEUP(), rosters: [{ roster_id: 7, owner_id: '5', players: ['4984'] }, ROSTERS[1]] });
         await showTab(page, 'team');
