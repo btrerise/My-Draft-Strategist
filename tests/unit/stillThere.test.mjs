@@ -1,7 +1,7 @@
 // Who'll still be there at your next pick (improvements S75): js/mds/stillThere.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chancesToLast, myNextPicks } from '../../js/mds/stillThere.js';
+import { chancesByPlayer, chancesToLast, myNextPicks } from '../../js/mds/stillThere.js';
 
 const percents = (picks, count) => chancesToLast(picks, count).map(c => Math.round(c * 100));
 
@@ -17,6 +17,19 @@ test('chances: everyone lasts no picks, and fewer last more of them', () => {
 test('chances: one player goes per pick', () => {
     const gone = chancesToLast(10, 200).reduce((n, c) => n + 1 - c, 0);
     assert.ok(Math.abs(gone - 10) < 1e-9, String(gone));
+});
+
+test("each player's chance goes by his place among those left; a full dynasty list counts its rookies only", () => {
+    const list = (n, rookie) => Array.from({ length: n }, (_, i) => ({ id: i + 1, isRookie: rookie(i) }));
+    const rookies = chancesByPlayer(list(40, () => true), 4);
+    assert.equal(rookies.size, 40);
+    assert.equal(rookies.get(2), chancesToLast(4, 2)[1]);
+    assert.equal(rookies.get(40), 1, 'too far down to be taken');
+    const mixed = chancesByPlayer(list(40, i => i % 4 === 3), 4);
+    assert.deepEqual([...mixed.keys()].slice(0, 2), [4, 8]);
+    assert.equal(mixed.get(4), chancesToLast(4, 1)[0]);
+    assert.equal(chancesByPlayer(list(3, () => false), 1).size, 3, 'no rookies known');
+    assert.equal(chancesByPlayer([], 4).size, 0);
 });
 
 // Four teams, three rounds, linear; you're slot 2 and have slot 4's 2nd.

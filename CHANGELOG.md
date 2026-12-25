@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Who'll still be there in a rookie draft.** In a synced rookie draft the Tracker shows your next picks above the list, traded ones
+  included, and on each player the chance he lasts until then ("25% at 2.07"), from his place on your list and the picks in
+  between. On the clock, it's for the pick after this one. It never reorders your list.
 - **Your rookie drafts, in one list.** While your Sleeper dynasty leagues have rookie drafts coming or running, the Dashboard
   lists them all, the ones waiting on you first: the time left, how many picks until yours, and your picks, traded ones
   included. Open syncs one without its draft ID.

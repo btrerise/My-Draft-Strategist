@@ -11,7 +11,7 @@
 // A new badge or symbol gets a line here in the same change (CLAUDE.md, "Rules that bite").
 // tests/unit/badgeLegend.test.mjs fails when a badge class used in js/mds or index.html isn't in the HTML
 // this builds. Imports only modules with no app state, so that test can load it in Node.
-import { STACK_BADGE_HTML, byeWarningMarkup, slotLabelMarkup, tScoreBadgeMarkup, tierChipMarkup, turnBadgeMarkup, valueBadgeMarkup } from './badges.js';
+import { STACK_BADGE_HTML, byeWarningMarkup, lastChanceMarkup, slotLabelMarkup, tScoreBadgeMarkup, tierChipMarkup, turnBadgeMarkup, valueBadgeMarkup } from './badges.js';
 import { pickOwnerHTML } from './pickOwner.js';
 import { openSheet } from '../shared/ui/sheet.js';
 import { openGuideSection } from '../shared/ui/guideToc.js';
@@ -54,6 +54,8 @@ const GROUPS = [
             'His injury status from Sleeper (Q questionable, D doubtful, OUT, IR injured reserve). Check before you take him.'],
         [STACK_BADGE_HTML, 'With Highlight Stacks on: he pairs with a QB, or a WR or TE, you already drafted from his team.'],
         [byeWarningMarkup(3, 9), 'On the Team tab: 3 or more of your starters share a bye week, with Bye Week Warnings on.'],
+        [lastChanceMarkup(0.25, '2.07') + lastChanceMarkup(0.56, '2.07') + lastChanceMarkup(0.8, '2.07'),
+            'On the Tracker in a synced rookie draft: the chance he\'s still there at your next pick, from his place on your list and the picks in between. An estimate, based on how 2026\'s rookie drafts went.'],
         ['<div class="pick-badge">Pick: 3.07</div>', 'The pick that\'s on the clock: round, then pick in the round.'],
         [turnBadgeMarkup("You're on the clock", 'now') + turnBadgeMarkup('In 4 picks', 'soon') + turnBadgeMarkup('In 11 picks'),
             'In Your rookie drafts on the Dashboard: how many picks until yours. Yellow within five.'],

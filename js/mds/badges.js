@@ -48,6 +48,14 @@ export function tierChipMarkup(pos, tierText, activeCls, { pressed = false, labe
     return `<button type="button" class="badge pos-badge ${pos} pos-filter ${activeCls}" data-action="setPosFilter" data-pos="${pos}" aria-pressed="${pressed}" aria-label="${label}">${inner}</button>`;
 }
 
+// A player's chance of still being there at your next pick (improvements S75), 0 to 1: "25% at 2.07" over a bar. Never 0% or
+// 100%: it's an estimate.
+export function lastChanceMarkup(chance, pick) {
+    const pct = Math.min(99, Math.max(1, Math.round(chance * 100)));
+    const kind = pct < 35 ? 'is-low' : pct < 70 ? 'is-even' : 'is-high';
+    return `<span class="last-chance-badge ${kind}"><span class="sr-only">Chance he lasts: </span><b>${pct}%</b> at ${pick}<span class="last-chance-bar" aria-hidden="true"><span style="width:${pct}%"></span></span></span>`;
+}
+
 // Whose turn it is in one of your rookie drafts (improvements S74). kind: 'now' you're on the clock, 'soon' within a few
 // picks, '' anything else.
 export const turnBadgeMarkup = (text, kind = '') => `<span class="turn-badge${kind ? ` is-${kind}` : ''}">${text}</span>`;

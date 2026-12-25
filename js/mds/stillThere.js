@@ -28,6 +28,17 @@ export function chancesToLast(picks, count) {
 }
 
 /**
+ * Each player's chance of lasting `picks` more picks: Map of player id to chance. left: the players still there, in your
+ * list's order. A list that's mostly veterans (a full dynasty one) counts its rookies only, the ones being drafted.
+ */
+export function chancesByPlayer(left, picks) {
+    const rookies = left.filter(p => p.isRookie);
+    const pool = rookies.length && rookies.length < left.length / 2 ? rookies : left;
+    const near = chancesToLast(picks, Math.min(pool.length, REACH + picks)); // anyone further down can't be reached
+    return new Map(pool.map((p, i) => [p.id, near[i] ?? 1]));
+}
+
+/**
  * Your picks to come in a synced draft: { onClock, picks: [{ pick, in, from }], target, between }. Null when your place in
  * it isn't known, or you have none left.
  * in: how many picks from now, 0 for the one on the clock. from: the slot it was traded from. target: the pick the chances

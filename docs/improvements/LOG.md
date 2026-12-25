@@ -212,6 +212,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F66 | LOG.md | F66 — The unsteady league switch scroll test
 - U2c | LOG.md | U2c — One-time tips in both apps
 - S74 | LOG.md | S74 — Your rookie drafts in one list
+- S75 | LOG.md | S75 — Who'll still be there at your next pick
 
 ## F23 — The flash when tapping things on phones
 
@@ -4588,3 +4589,24 @@ kept for an hour; a row that stopped loading looked current (it now says since w
 
 **Screenshots.** Re-taken for the Guide's new bullet in step 2 and legend line: `desktop/mds-empty-guide-part1.png`,
 `phone/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part2.png`.
+
+## S75 — Who'll still be there at your next pick
+
+From D1. In a synced rookie draft the Tracker has a line with your next picks, and each player (the queue's too) his chance of lasting to
+the next one. On the clock, it's for the pick after this one.
+
+**What changed**
+- `js/mds/stillThere.js` (pure): your picks to come (F65's order and traded picks) and the chances. D1's rule, each pick taking the k-th player
+  left with weight k^-1.09 within the first 25, worked out exactly instead of by simulation; it gives D1's numbers.
+- `js/mds/tracker.js` draws both (`renderNextPicks`, `lastChanceMarkup` in badges.js). Nothing new is fetched and nothing is reordered.
+- `js/mds/sleeperSync.js` saves `rookie` on the draft (`isRookieDraft`, rookieDrafts.js); S76 uses it too. A draft synced before this needs a Sync.
+- A list that's mostly veterans counts its rookies only, so a full dynasty list still gives sensible chances.
+
+**Benton's decisions (2026-12-24).** "25% at 2.07" to the right of the name with the bar under the words: he liked the look of the first
+sketch's right-of-the-name and the clarity of its with-the-badges, so this is both. Not picked: colored words with no bar, the bar beside the words.
+
+**Checked on his 2026 drafts** (scripts in project files s75/source/). Rookie drafts, 12: error 0.166 against 0.229 for going down the list.
+One-quarterback redrafts, only 4: as good in rounds 1 to 4 (players given under 20% lasted 7% of the time), far too low after (24% in rounds 5
+to 8, 42% from round 9).
+
+**Left over.** Check the chances against the first 2027 rookie drafts (late April), and the one number (`FALLOFF`) with them.
