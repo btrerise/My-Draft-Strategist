@@ -27,6 +27,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **One-time tips for new users.** The Tracker says what Pick and Taken do, and the Board, in a Sleeper draft, points at Auto-Sync.
   Each shows until you tap Got it or do what it says, one at a time, never during Live Sync. If you already have rankings or a
   draft, they stay off. Settings can show them again.
+- **T-Score opens without re-downloading its rankings.** The In-Season tab uses the copy saved in your browser for up to 12 hours.
+  Tap Refresh beside "Updated today", or reload the page, to get the latest right away.
 - **T-Score's tables sort, and the In-Season one filters.** Tap any column's header to sort by it, highest or best first, and
   again to reverse it. In-Season adds All positions, a player search and a team menu, which work together with Buy & Sell
   only. How it's projected opens as a panel that starts with what each column means; on a phone a tap on a header now sorts

@@ -214,6 +214,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S74 | LOG.md | S74 — Your rookie drafts in one list
 - F69 | LOG.md | F69 — New rankings in a draft with picks
 - F68 | LOG.md | F68 — The unsteady tap-feedback test
+- Q2f | LOG.md | Q2f — T-Score downloads its sheets only when the saved copy is old
 
 ## F23 — The flash when tapping things on phones
 
@@ -4622,3 +4623,27 @@ fixture's week 2). Noted in `docs/TESTING.md`, "How the tests work".
 
 **Checked** under load on 4 cores. As is: 1 of 120 failed before, 0 of 80 after. With the scores held back until around the press:
 10 of 160 before, all with CI's error, and 0 of 160 after. The whole spec passed 10 times over, desktop and phone.
+
+## Q2f — T-Score downloads its sheets only when the saved copy is old
+
+**User-visible effect.** Opening T-Score again within 12 hours shows the rankings saved in your browser, with the time they were
+updated, and downloads nothing (it was four sheets on every visit, with "Checking for newer rankings…" each time). A **Refresh**
+link beside that time, or reloading the page, gets the latest.
+
+**Benton's decision (2026-12-24).** Twelve hours, over one hour (suggested) and every visit (T3's choice). He was told a returning
+visitor can see last week's rankings for up to 12 hours after the sheet is updated, unless they reload.
+Then, from the user pass: add the Refresh link before the pull request.
+
+**What changed.** `savedCopyWillDo()` in `js/tscore/inSeason.js`. The saved copy (`tscore_inseason_cache`, no new key) gains
+`complete`: a copy where any of the four tabs failed isn't kept for 12 hours, and copies saved before this card fetch once more.
+
+**Tests.** `tscore-inseason.spec.mjs`: 11 hours old, 12 hours old, a reload, a time in the future, a failed tab, Refresh (once per tap, offline). The tests' fixed clock
+hides whether a page was reloaded, so `preparePage` (`tests/helpers.mjs`) now passes the browser's own answer through.
+
+**Screenshots.** Re-taken for the Refresh link (on phones "How it's projected" moves to its own line):
+`desktop/tscore-inSeasonTab.png`, `phone/tscore-inSeasonTab.png`.
+
+**/code-review.** Two findings, fixed: a sheet that failed while the others loaded showed old rows under the new time (a line now says so);
+the clock change in `helpers.mjs` broke specs that open two pages.
+
+**Left over.** Nothing.
