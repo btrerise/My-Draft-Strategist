@@ -18,6 +18,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Your rookie drafts, in one list.** While your Sleeper dynasty leagues have rookie drafts coming or running, the Dashboard
   lists them all, the ones waiting on you first: the time left, how many picks until yours, and your picks, traded ones
   included. Open syncs one without its draft ID.
+- **One list of rankings for all your rookie drafts of a kind.** Load rankings with a rookie draft open and you can use them for
+  your others with the same quarterbacks, Superflex or 1QB, picks and queues kept. A rookie draft you open for the first time
+  takes the list of one of its kind.
 - **T-Score's tables sort, and the In-Season one filters.** Tap any column's header to sort by it, highest or best first, and
   again to reverse it. In-Season adds All positions, a player search and a team menu, which work together with Buy & Sell
   only. How it's projected opens as a panel that starts with what each column means; on a phone a tap on a header now sorts

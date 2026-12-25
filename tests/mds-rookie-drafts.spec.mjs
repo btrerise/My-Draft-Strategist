@@ -42,7 +42,7 @@ async function serve(page, { drafts = DRAFTS } = {}) {
         // The list leaves the order out, as Sleeper's does.
         if (part === 'drafts') return route.fulfill({ json: drafts.map(d => ({ ...d, draft_order: null, slot_to_roster_id: undefined })) });
         if (part === 'rosters') return route.fulfill({ json: [{ roster_id: 7, owner_id: ME, players: [] }, { roster_id: 4, owner_id: RIVAL, players: [] }] });
-        if (kind === 'league') return route.fulfill({ json: { ...LEAGUES.find(l => l.league_id === id), roster_positions: ['QB', 'RB', 'WR', 'BN', 'BN'] } });
+        if (kind === 'league') return route.fulfill({ json: { ...LEAGUES.find(l => l.league_id === id), roster_positions: ['QB', 'RB', 'WR', ...(id === '503' ? ['SUPER_FLEX'] : []), 'BN', 'BN'] } });
         if (part === 'picks') return route.fulfill({ json: PICKS[id] || [] });
         if (part === 'traded_picks') return route.fulfill({ json: TRADES[id] || [] });
         return route.fulfill({ json: drafts.find(d => d.draft_id === id) });
@@ -169,5 +169,84 @@ test.describe('Your rookie drafts (S74)', () => {
         await showTab(page, 'setup');
         await expect.poll(() => sleeper.asked.length).toBeGreaterThan(before);
         expect(sleeper.asked.slice(before)).not.toContain(`user/${ME}/leagues/nfl/2026`);
+    });
+
+    const load = async (page, csv) => {
+        await page.fill('#csvPasteArea', csv);
+        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await confirmMdsPreview(page);
+    };
+    const openRow = async (page, name) => {
+        await showTab(page, 'setup');
+        await page.getByRole('button', { name: `Open ${name}` }).click();
+        await expect(page.locator('#draftProfileLabel')).toHaveText(name);
+        await expect(page.locator('#trackerTab')).toHaveClass(/active/);
+    };
+    /** A saved draft's list, first three names, and the names of its picks. */
+    const savedList = (page, id) => page.evaluate((n) => {
+        const pool = JSON.parse(localStorage[`mds_players_${n}`]);
+        const d = JSON.parse(localStorage.mds_drafts).find(x => x.draftId === n);
+        return { top: pool.slice(0, 3).map(p => p.name), drafted: d.draftedPlayers.map(x => pool.find(p => p.id === x)?.name) };
+    }, id);
+    const REVERSED = 'Player,Position\nJosh Allen,QB\nBijan Robinson,RB\nJustin Jefferson,WR';
+
+    test('rankings loaded in one rookie draft can go to the others with the same quarterbacks, picks kept', async ({ page }) => {
+        const { state } = await open(page);
+        await load(page, RANKINGS_CSV);
+        for (const name of ['Later', 'My Clock', 'Next <Up>']) await openRow(page, name); // Later is Superflex
+        const later = await savedList(page, '703');
+        expect((await savedList(page, '702')).drafted).toEqual(['Bijan Robinson', "Ja'Marr Chase"]);
+
+        await showTab(page, 'setup');
+        await load(page, REVERSED);
+        const dialog = page.getByRole('dialog', { name: 'Use these rankings for My Clock too?' });
+        await expect(dialog).toContainText('your other 1QB rookie draft.');
+        await expect(dialog).not.toContainText('Later');
+        await dialog.getByRole('button', { name: 'Use for It Too' }).click();
+        await expect(page.getByText('My Clock has these rankings now')).toBeVisible();
+        expect(await savedList(page, '702')).toEqual({ top: ['Josh Allen', 'Bijan Robinson', 'Justin Jefferson'], drafted: ['Bijan Robinson', "Ja'Marr Chase"] });
+        expect(await savedList(page, '703')).toEqual(later);
+
+        // Only This Draft leaves the other as it is.
+        await load(page, RANKINGS_CSV);
+        await dialog.getByRole('button', { name: 'Only This Draft' }).click();
+        expect((await savedList(page, '702')).top[0]).toBe('Josh Allen');
+        await expectClean(page, state);
+    });
+
+    test('a rookie draft opened for the first time takes the list of one of its kind, or says there is none', async ({ page }) => {
+        const { state } = await open(page);
+        await load(page, REVERSED);
+        await openRow(page, 'Next <Up>');
+        await openRow(page, 'Later');
+        await expect(page.getByText(/Later is Superflex, but these rankings are from Next <Up>, which is 1QB\. Load Superflex ones/)).toBeVisible();
+        await showTab(page, 'setup');
+        await load(page, RANKINGS_CSV); // the only Superflex one: nothing to ask
+        await expect(page.getByRole('dialog', { name: /Use these rankings for/ })).toHaveCount(0);
+        await openRow(page, 'My Clock');
+        await expect(page.getByText('Using your 1QB rankings from Next <Up>')).toBeVisible();
+        expect(await savedList(page, '702')).toEqual({ top: ['Josh Allen', 'Bijan Robinson', 'Justin Jefferson'], drafted: ['Bijan Robinson', "Ja'Marr Chase"] });
+        await expectClean(page, state);
+    });
+
+    test('phones show four, then all of them', async ({ page }) => {
+        const more = [8, 9].map(n => draft(n, { league_id: '504', status: 'pre_draft', start_time: null, last_picked: null }));
+        await open(page, { mds_username: 'mds_test' }, { drafts: [...DRAFTS, ...more] });
+        const list = page.locator('#rookieDraftsList li');
+        const button = page.locator('#rookieDraftsMore');
+        await expect(list).toHaveCount(6);
+        if (page.viewportSize().width >= 600) {
+            await expect(list.last()).toBeVisible();
+            await expect(button).toBeHidden();
+            return;
+        }
+        await expect(list.filter({ visible: true })).toHaveCount(4);
+        await expect(button).toHaveText('Show all 6');
+        await button.click();
+        await expect(list.filter({ visible: true })).toHaveCount(6);
+        await expect(button).toHaveText('Show fewer');
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await button.click();
+        await expect(list.filter({ visible: true })).toHaveCount(4);
     });
 });

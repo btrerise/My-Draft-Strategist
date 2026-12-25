@@ -5,6 +5,7 @@ import { State, getActiveDraft } from './state.js';
 import { showTab } from './main.js';
 import { openSleeperDraft } from './sleeperSync.js';
 import { turnBadgeMarkup } from './badges.js';
+import { matchRookieRankings } from './rookieRankings.js';
 import { saveQuietly } from './save.js';
 import { clockLeft, holdsText, isOpenRookieDraft, rookieDraftRow, sortRookieDrafts, timeText } from './rookieDrafts.js';
 import { KEYS } from '../shared/storage/keys.js';
@@ -19,12 +20,14 @@ const ASK_AGAIN = 2 * MINUTE;       // while a rookie draft is listed and the Da
 const ASK_AGAIN_NONE = 30 * MINUTE; // with none
 const SOON = 5;                     // picks until yours: the yellow badge
 const PARALLEL = 4;
+const ROWS_ON_PHONES = 4;           // then "Show all" (Benton's pick); every draft waiting on you shows whatever their number
 
 // What Sleeper last said, { username, at, rows }: saved, so the card is there at once on the next visit.
 let list = readJSON(KEYS.mds.rookieDrafts, null);
 let asked = { username: '', at: 0 }; // the last time we asked
 let asking = 0;                      // the number of the ask on its way, or 0
 let failed = false;                  // it didn't answer
+let allRows = false;                 // "Show all" was tapped, for this visit
 let opening = false;                 // a row's Open is working: its button stays
 
 // --- WHOSE DRAFTS ---
@@ -153,9 +156,9 @@ function picksLine(row) {
     return `You pick ${row.picks.map((p, i) => `${i ? p.pick : b(p.pick)}${p.from ? ` (from ${escapeHtml(p.from)})` : ''}`).join(', ')}`;
 }
 
-function rowHTML(row, now) {
+function rowHTML(row, now, folded) {
     const picks = picksLine(row);
-    return `<li>
+    return `<li${folded ? ' class="is-folded"' : ''}>
         <div class="rookie-draft-text">
             <div class="rookie-draft-name"><span>${escapeHtml(row.name)}</span>${badgeFor(row, now)}</div>
             <p class="rookie-draft-line">${whenLine(row, now)}</p>${picks ? `
@@ -183,7 +186,13 @@ function draw() {
     const from = `From ${mine.username} on Sleeper. ${ageText(mine.at, now)}.`;
     const fromEl = document.getElementById('rookieDraftsFrom');
     if (fromEl.textContent !== from) fromEl.textContent = from;
-    const html = sortRookieDrafts(mine.rows, now).map(r => rowHTML(r, now)).join('');
+    const rows = sortRookieDrafts(mine.rows, now);
+    const shown = Math.max(ROWS_ON_PHONES, rows.filter(r => r.until === 0).length);
+    const more = document.getElementById('rookieDraftsMore');
+    more.hidden = rows.length <= shown;
+    more.setAttribute('aria-expanded', String(allRows));
+    more.textContent = allRows ? 'Show fewer' : `Show all ${rows.length}`;
+    const html = rows.map((r, i) => rowHTML(r, now, !allRows && i >= shown)).join('');
     if (html === drawn) return;
     drawn = html;
     const ul = document.getElementById('rookieDraftsList');
@@ -208,13 +217,22 @@ export function watchRookieDrafts() {
     document.addEventListener('visibilitychange', look);
 }
 
+/** "Show all 8" / "Show fewer", on phones. */
+export function toggleRookieDrafts() {
+    allRows = !allRows;
+    draw();
+}
+
 /** A row's Open: syncs the draft as pasting its ID does, then shows the Tracker. */
 export async function openRookieDraft(draftId, btn) {
     if (opening) return;
     opening = true;
     let opened = false;
+    const from = State.activeDraftId;
+    const isNew = !State.drafts.some(d => d.draftId === draftId);
     try { opened = await openSleeperDraft(sleeperUsername(), draftId, btn); } finally { opening = false; }
     if (!opened) return; // the sync said why
+    if (isNew) matchRookieRankings(from);
     // With no rankings the Tracker has nothing to show, and the Dashboard has the way to load them.
     const drafted = new Set(getActiveDraft().draftedPlayers); // a pick your rankings don't have is added to the list
     if (State.players.some(p => !drafted.has(p.id))) showTab('tracker');

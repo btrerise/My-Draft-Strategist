@@ -33,7 +33,7 @@ import { shareSite } from '../shared/ui/share.js';
 import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { dismissBanner } from '../shared/ui/banners.js';
 import { deleteDraft } from './savedDrafts.js';
-import { openRookieDraft, watchRookieDrafts } from './rookieDraftsCard.js';
+import { openRookieDraft, toggleRookieDrafts, watchRookieDrafts } from './rookieDraftsCard.js';
 import { goToSetupStep, showSetupForms, startUpload } from './setupGuide.js';
 
 // toggleAutoSync: state.js imports it from here. sleeperSync.js evaluates after state.js, so a direct
@@ -85,6 +85,7 @@ const clickActions = {
     addAndSyncSleeperDraft() { addAndSyncSleeperDraft(this); },
     createManualDraft() { createManualDraft(); },
     openRookieDraft() { openRookieDraft(this.dataset.draftId, this); },
+    toggleRookieDrafts() { toggleRookieDrafts(); },
     deleteDraft() { deleteDraft(this.dataset.draftId); },
     fetchMarketValue() { fetchMarketValue(this); },
     processManualADP() { processManualADP(this); },

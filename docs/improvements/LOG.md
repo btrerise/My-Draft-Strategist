@@ -4539,10 +4539,18 @@ commissioner's pause isn't in the data once it ends, so a clock past its end sho
 **Benton's decision (2026-12-24).** As sketched: Draft Strategist's username, else Lineup Strategist's; before the order is set, only the rounds
 you hold. S71's projected slot can go there once it's merged.
 
+**User pass, his picks.** Built: one list for all rookie drafts, but only between drafts with the same quarterbacks (his point: Superflex
+and 1QB rank rookies differently); four drafts on phones, then Show all. Not picked: Live Sync turned on by Open.
+- `js/mds/rookieRankings.js`: loading rankings offers them to your other opened rookie drafts of the kind; a first Open takes the list of one
+  of its kind, or says the list on screen is the other kind's. Superflex or two QB spots count as Superflex.
+- `js/mds/moveRankings.js`, from S69's `sendDevice.js`: gives a draft another list and keeps its picks and queue on the same players.
+
 **Not checked.** A rookie draft that's really running: none exist until about April 27, 2027. Look at the time left overnight then.
 
-**Separate bug, not fixed (seen in the code, not tried).** A draft added by pasting its ID gets no rankings of its own until you load some, so after you've opened another
-draft it can come back with that one's list. `openSleeperDraft` avoids it; Sync's own path doesn't.
+**Separate bugs, on main too, not fixed.**
+- Loading rankings into a draft that has picks marks the wrong players taken: picks are saved by place in the list, and the open draft's
+  aren't moved. A sync adds the right ones back but keeps the wrong ones. Tried here: Allen was marked taken in Chase's place. `movePicks`
+  would fix it.
+- A draft added by pasting its ID gets no list of its own until you load one (seen in the code), so it can come back with another draft's.
 
-**Screenshots.** The Draft Strategist Guide's (`mds-empty-guide-part*`, desktop and phone) change: a bullet in step 2 and a legend line. To
-re-take in CI before the pull request.
+**Screenshots.** The Draft Strategist Guide's change: a bullet in step 2 and a legend line.
