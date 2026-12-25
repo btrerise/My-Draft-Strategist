@@ -14,7 +14,8 @@
 //
 //   * Navigations (HTML documents) stay NETWORK-FIRST. The document is the thing that
 //     references everything else, so fetching it fresh is how a deploy gets picked up at all.
-//     It's also the smallest of these requests. Falls back to cache, then to the app shell.
+//     It's also the smallest of these requests. Offline, the saved copy of that page answers whatever
+//     its query string, and an address never saved gets the page it's under (improvements Q2d).
 //
 //   * Static assets (CSS, JS, images, fonts) are STALE-WHILE-REVALIDATE. The cached copy is
 //     returned immediately -- no network wait on the render-blocking path -- while a fresh
@@ -374,27 +375,30 @@ function cachePut(request, response) {
 }
 
 // An HTML page where a script, stylesheet, image or font belongs (owner's bug report after improvements A1,
-// 2026-11-03). Cloudflare Pages has no 404.html here, so it answers any path it doesn't have -- a file added by a
-// deploy that hasn't reached this visitor's edge yet -- with index.html and status 200, and Cloudflare's default
-// Browser Cache TTL keeps that in the browser for hours. Stale-while-revalidate then stored it as the script and
-// served it on every load: js/shared/analytics.js "failed to load" until the phone's cache was cleared. Such a
-// response is never stored, and never preferred over a cached copy.
+// 2026-11-03). Cloudflare Pages then had no 404.html, so it answered any path it didn't have -- a file added by a
+// deploy that hadn't reached this visitor's edge yet -- with index.html and status 200, and Cloudflare's default
+// Browser Cache TTL kept that in the browser for hours. Stale-while-revalidate then stored it as the script and
+// served it on every load: js/shared/analytics.js "failed to load" until the phone's cache was cleared. The site
+// has a 404.html now, so a missing file is a real 404, which is never stored; this still guards against a page sent
+// with status 200 by anything in between. Such a response is never stored, and never preferred over a cached copy.
 function isHtmlForAsset(request, response) {
     const path = new URL(request.url).pathname;
     if (!STATIC_ASSET_RE.test(path)) return false;
     return /^text\/html/i.test(response.headers.get('content-type') || '');
 }
 
-// Last-resort HTML fallback when a navigation can't be served from network or its own cache
-// entry -- e.g. a deep link opened offline that was never visited before. `accept` can be
-// absent on some requests, hence the guard (the previous code called .includes() on it
-// directly and would throw on a null header).
-function htmlFallback(request) {
-    const accept = request.headers.get('accept') || '';
-    if (request.mode === 'navigate' || accept.includes('text/html')) {
-        return caches.match('/index.html');
-    }
-    return undefined;
+// The key a page is saved under, and looked up by offline: its address without the query string, so a shared link
+// (/lineup/?ref=share) is the same page as /lineup/, not a second copy that ages on its own (improvements Q2d).
+function pageKey(request) {
+    const url = new URL(request.url);
+    return new Request(url.origin + url.pathname);
+}
+
+// The page an address belongs to, for a navigation that can't be served from the network or its own cache entry --
+// e.g. a deep link opened offline that was never visited before.
+function shellFor(pathname) {
+    const app = pathname.match(/^\/(lineup|t-score)(\/|$)/);
+    return app ? `/${app[1]}/index.html` : '/index.html';
 }
 
 self.addEventListener('fetch', (event) => {
@@ -435,17 +439,18 @@ self.addEventListener('fetch', (event) => {
     }
 
     // --- NETWORK-FIRST (navigations, and anything not recognised as a static asset) ---
+    const key = isNavigation ? pageKey(event.request) : event.request;
     event.respondWith(
         fetch(event.request)
             .then((response) => {
-                cachePut(event.request, response);
+                cachePut(key, response);
                 return response;
             })
-            .catch(() => {
+            .catch(async () => {
                 // Fallback to cache if network fails (offline mode)
-                return caches.match(event.request).then((cachedResponse) => {
-                    return cachedResponse || htmlFallback(event.request);
-                });
+                const cached = await caches.match(key)
+                    || (isNavigation && await caches.match(shellFor(url.pathname)));
+                return cached || Response.error();
             })
     );
 });
