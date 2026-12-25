@@ -414,7 +414,15 @@ test.describe("Add leagues you've left", () => {
 
     test('the four view buttons fit on one line', async ({ page }) => {
         await open(page);
-        const lines = await card(page).locator('.mls-week-modes .mls-segmented-btn').evaluateAll(all => all.map(b => { const r = document.createRange(); r.selectNodeContents(b); return r.getClientRects().length; }));
+        // In the site's own font, which the other tests block: a fallback font can be wider.
+        await page.route(/\/fonts\/[^/]+\.woff2$/, route => route.continue());
+        await page.reload();
+        await showTab(page, 'scoreboard');
+        await year(page).selectOption('2025');
+        await expect(card(page).locator('.mls-segmented-btn')).toHaveCount(4);
+        await page.evaluate(() => Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 16px Outfit`))));
+        expect(await page.evaluate(() => [...document.fonts].some(f => /Outfit/.test(f.family) && f.status === 'loaded'))).toBe(true);
+        const lines = await card(page).locator('.mls-week-modes .mls-segmented-btn').evaluateAll(all => all.map(b => { const r = document.createRange(); r.selectNodeContents(b); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; }));
         expect(lines).toEqual([1, 1, 1, 1]);
     });
 });
