@@ -4380,4 +4380,5 @@ the sort headers allowlisted: a column of two-digit numbers is about 40px wide.
 **Review (`/code-review`),** both fixed, each with a test: a label set by hand in the sheet showed as "[object Object]" under the
 name on phones; How it's projected reopened while it slid out came up blank.
 
-**Screenshots.** Re-taken by CI: `tscore-` inSeasonTab, top50Tab, valuesTab, avoidsTab and sleepersTab, both widths.
+**Screenshots.** Re-taken by CI: `tscore-` inSeasonTab, top50Tab, valuesTab, avoidsTab and sleepersTab, both widths (sortable headers, the filters, the
+link above each preseason table, the phone layout).
