@@ -26,11 +26,11 @@ function save(change) {
 // --- THE CHECK ---
 const TAG = 'mds-on-the-clock';
 const APP_ICON = '/images/mds-app-icon-512.png';
-const LOOKS = {
+const looks = () => ({
     tag: TAG, url: '/', icon: APP_ICON,
-    action: { label: 'Open the Tracker', run: () => showTab('tracker') },
+    action: document.getElementById('trackerTab').classList.contains('active') ? null : { label: 'Open the Tracker', run: () => showTab('tracker') },
     link: { label: 'Alert settings', run: () => showTab('settings').then(() => document.querySelector('.clock-alerts')?.scrollIntoView({ block: 'center' })) },
-};
+});
 const given = new Set(); // the picks you've been told of, or saw for yourself
 let showing = null;      // the key of the alert that's up
 let pickTimer;           // the draft's, in seconds
@@ -72,7 +72,7 @@ export async function checkClock(draft, dInfo, askAgain) {
         left = clockLeft(fresh, notifyNow());
     }
     showing = due.key;
-    await notify({ ...alertText(due, { name: draft.name, queued: topOfQueue(draft), left }), ...LOOKS });
+    await notify({ ...alertText(due, { name: draft.name, queued: topOfQueue(draft), left }), ...looks() });
 }
 
 // --- THE SWITCH, AND "ALERT ME" ---
@@ -122,7 +122,7 @@ export function sendTestClockAlert() {
     clearTimeout(testTimer);
     testTimer = setTimeout(() => {
         status.textContent = '';
-        notify({ ...LOOKS, tag: `${TAG}-test`, title: "Test: you're on the clock (2.07)", label: 'On the clock',
+        notify({ ...looks(), tag: `${TAG}-test`, title: "Test: you're on the clock (2.07)", label: 'On the clock',
             lines: ['Example League: about 40 seconds left', 'This is a test. Real alerts name your own draft.'] });
     }, TEST_DELAY_MS);
 }

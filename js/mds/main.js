@@ -68,9 +68,7 @@ async function alertMe() {
     await asked;
     if (!on) { showToast('Alerts are off.'); return; }
     if (!State.autoSyncTimer) return; // it has said why
-    const onPhone = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-    showToast(`${startSync ? 'Alerts and Live Sync are on.' : 'Alerts are on.'} ${onPhone ? "Phones pause this page when you leave it, so use Sleeper's own alerts then."
-        : 'Keep this page open, in any tab.'}`);
+    showToast(`${startSync ? 'Alerts and Live Sync are on.' : 'Alerts are on.'} Keep this page open, in any tab.`);
 }
 
 // --- DATA-ACTION EVENT DELEGATION ---

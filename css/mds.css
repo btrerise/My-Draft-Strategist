@@ -1190,6 +1190,8 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .next-picks[hidden] { display: none; }
 .next-picks-text { display: contents; }
 .next-picks-alert { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: auto; color: var(--primary-green); }
+/* Phones and tablets pause a page you leave, so alerts can't work there (Benton's pick); the switch stays in Settings. */
+@media (hover: none) and (pointer: coarse) { .next-picks-alert { display: none; } }
 .next-picks .next-picks-alert span { font-weight: 600; color: inherit; }
 .next-picks-alert[aria-pressed="true"] svg { fill: currentColor; }
 .next-picks strong { font-size: 1.02rem; }

@@ -114,6 +114,10 @@ test.describe('On-the-clock alerts (improvements N4)', () => {
         await go(page, 'here');
         await card(page).getByRole('button', { name: 'Open the Tracker' }).click();
         await expect(page.locator('#trackerTab')).toHaveClass(/\bactive\b/);
+        await go(page, 'behind');
+        sleeper.made = 4;
+        await expect(card(page), 'no button to the tab you are on').toContainText("You're on the clock (2.01)", { timeout: 10000 });
+        await expect(card(page).getByRole('button', { name: 'Open the Tracker' })).toHaveCount(0);
         await expectClean(page, state);
     });
 
@@ -150,10 +154,12 @@ test.describe('On-the-clock alerts (improvements N4)', () => {
         await expectClean(page, state);
     });
 
-    test('"Alert me" on the Tracker turns on alerts and Live Sync, and a second tap only the alerts off', async ({ page }) => {
+    test('"Alert me" on the Tracker turns on alerts and Live Sync, and a second tap only the alerts off; phones don\'t have it', async ({ page, hasTouch }) => {
         const { state } = await open(page, { permission: 'default' });
         await showTab(page, 'tracker');
         const button = page.locator('#alertMe');
+        await expect(page.locator('#nextPicks')).toBeVisible();
+        if (hasTouch) { await expect(button).toBeHidden(); return; }
         await expect(button).toHaveText('Alert me');
         await button.click();
         await expect(button).toHaveText('Alerts on');

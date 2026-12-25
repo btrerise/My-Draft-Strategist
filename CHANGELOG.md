@@ -17,7 +17,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **An alert when your pick is near.** With Live Sync on, Draft Strategist can alert you 2 picks before yours and again when you're on
   the clock, while you're in another tab or window: a notification, the tab's name flashing, and a card on the page. Turn it on
-  with "Alert me" on the Tracker or in Settings, where you can choose 1 or 3 picks instead, or only your own. It's off until you do, and
+  with "Alert me" on the Tracker (on a computer) or in Settings, where you can choose 1 or 3 picks instead, or only your own. It's off until you do, and
   needs the page open on a computer. While it's on, Live Sync keeps checking when the page is hidden. Auctions don't have it.
 - **Your dynasty team, beside the rookies.** In a synced Sleeper rookie draft, the Team tab shows your whole roster by position with
   the rookies you've picked, which also have a card of their own at the top. It ranks your QBs, RBs, WRs and TEs in the league,

@@ -4800,6 +4800,9 @@ in the next-pick box; hidden checks every 3 seconds, once a minute in slow draft
 the page doing the fetch, stayed at 3 seconds, so `hiddenTimer.js` uses one. Playwright's pages never count as hidden, so that ran plain
 Chromium under xvfb. Not tried: Safari, Firefox, a real live draft, a browser that puts idle tabs to sleep.
 
+**From the user pass**, both picked: no "Alert me" on phones and tablets, which pause a page you leave (the switch stays in Settings); no "Open
+the Tracker" button on the alert when you're on the Tracker.
+
 **For N7.** `dueAlert` is the shared rule: it takes a saved draft and Sleeper's status.
 
 **Tests.** `tests/unit/clockAlertRules.test.mjs`, `tests/mds-clock-alerts.spec.mjs` (real worker, so a few real seconds each).
