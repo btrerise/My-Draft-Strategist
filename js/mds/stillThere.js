@@ -2,6 +2,7 @@
 // then. Pure, for tests/unit/stillThere.test.mjs; tracker.js draws it.
 import { isLinearDraft, pickNumberAt } from '../shared/draftOrder.js';
 import { pickText } from './cardFacts.js';
+import { isAuction } from './auction.js';
 
 // Each pick takes the k-th player left with a weight of k ^ -falloff, within a reach. Both loosen every round: managers care
 // less about cost the later it gets (Benton's point). Set on 2026's drafts, each redraft checked against settings from the
@@ -72,7 +73,7 @@ export const countsAdp = (players, draft) => !draft?.rookie && players.filter(ha
  * Whether the chances fit this draft: not an auction, nor a dynasty startup, where they didn't hold up. A league's draft whose
  * kind isn't known yet (synced before S75, or its league didn't load) waits for the next sync.
  */
-export const hasChances = (draft) => !!draft && draft.settings?.type !== 'auction' && !draft.startup
+export const hasChances = (draft) => !!draft && !isAuction(draft) && !draft.startup
     && !(draft.leagueId && draft.startup == null);
 
 /**

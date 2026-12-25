@@ -1,7 +1,7 @@
 // Moved from js/mds.js in refactor chunk 2A:
 // SLEEPER & MANUAL DRAFT CREATION LOGIC, the session cache for
 // Sleeper's draft metadata, and the live-sync status pill and toggle.
-import { savePlayerPool } from './storage.js';
+import { keepOpenPool, savePlayerPool } from './storage.js';
 import { saveEntries } from './save.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { State, getActiveDraft, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState, switchDraftProfile } from './state.js';
@@ -11,6 +11,7 @@ import { renderBoard } from './tracker.js';
 import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperDraftTradedPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
 import { isLinearDraft, tradedPickSlots } from '../shared/draftOrder.js';
+import { auctionBudgets } from './auction.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
 import { DYNASTY, isRookieDraft } from './rookieDrafts.js';
@@ -73,6 +74,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         };
 
         State.drafts.push(newDraft);
+        keepOpenPool();
         State.activeDraftId = newId;
         // After activeDraftId is set, so the pool lands under the NEW draft's key.
         savePlayerPool();
@@ -142,10 +144,10 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
     }
 
     // The same picks, in the same places, by the same teams? The count alone misses an undone pick made again as another
-    // player between two checks, and a commissioner's edit.
+    // player between two checks, and a commissioner's edit (an auction's price is in the metadata).
     const samePicks = (a, b) => a.length === b.length && a.every((p, i) =>
         p.pick_no === b[i].pick_no && p.player_id === b[i].player_id && p.picked_by === b[i].picked_by
-        && p.roster_id === b[i].roster_id && p.draft_slot === b[i].draft_slot);
+        && p.roster_id === b[i].roster_id && p.draft_slot === b[i].draft_slot && p.metadata?.amount === b[i].metadata?.amount);
 
     // --- THE DRAFT'S END (improvements Q2a) ---
     // The draft itself is in the session cache, so its status is asked for again once a minute, beside a check rather than
@@ -330,6 +332,10 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 throw new Error("Sleeper didn't send this draft's picks.");
             }
 
+            // Its picks are matched to the list on screen, so that has to be its own (improvements F70).
+            if (existingDraft && State.activeDraftId !== draftId) switchDraftProfile(draftId);
+            else if (!existingDraft) keepOpenPool();
+
             // Sleeper answered, so this tick is healthy -- a tick that finds no new picks
             // still means we're hearing from them, which is exactly what the LIVE pill is
             // claiming. Stamped here rather than at the end of the try because the common
@@ -457,9 +463,13 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             const mySlotNow = mySlot ?? (Number(Object.entries(dInfo.slot_to_roster_id || {})
                 .find(([, r]) => myRosterId != null && String(r) === String(myRosterId))?.[0]) || null);
             const tradedPicks = tradedPickSlots(dInfo, picksData, trades, existingDraft?.tradedPicks);
-            // The commissioner set or changed the draft order, or its type, since the last check.
+            const budgets = auctionBudgets(dInfo);
+            const spots = budgets && draftSettings.rounds;
+            // The commissioner set or changed the draft order, its type, or an auction's budgets or roster size since the last check.
             const orderChanged = !!existingDraft && (mySlotNow !== (existingDraft.mySlot ?? null)
                 || ['teams', 'type', 'is3RR'].some(k => draftSettings[k] !== existingDraft.settings?.[k])
+                || spots !== (existingDraft.spots ?? null)
+                || JSON.stringify(budgets) !== JSON.stringify(existingDraft.budgets ?? null)
                 || (Object.keys(draftSlotNames).length > 0 && JSON.stringify(draftSlotNames) !== JSON.stringify(existingDraft.draftSlotNames)));
             const tradesChanged = JSON.stringify(tradedPicks) !== JSON.stringify(existingDraft?.tradedPicks || {});
 
@@ -512,6 +522,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 tradedPicks,
                 ...kind,
                 draftRounds: dInfo.settings?.rounds || null, // Sleeper's own; settings.rounds can be edited
+                budgets, // an auction's, by slot (auction.js); else null
+                spots, // an auction's roster spots per team, by Sleeper; else null
                 rankedFor: existingDraft?.rankedFor, // rookieRankings.js
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };
@@ -526,6 +538,9 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             if (State._needsPlayerSave) {
                 savePlayerPool({ auto: isSilent });
                 delete State._needsPlayerSave;
+            } else if (!existingDraft && State.players.length) {
+                // A copy of the rankings of its own, so going back to it later never finds another draft's list.
+                savePlayerPool({ lost: "this draft has no copy of your rankings, so it may show another draft's later." });
             }
             
             // Reached only when there's genuinely something new, or when the person asked for
@@ -615,10 +630,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         saveEntries([[KEYS.mds.username, username], [KEYS.mds.draftId, draftId]]);
         const nickname = document.getElementById('newDraftName');
         if (nickname) nickname.value = ''; // meant for the draft typed beside it
-        if (!await processSleeperDraftData(username, draftId, btn, false)) return false;
-        // A copy of the rankings of its own, so going back to it later never finds another draft's list.
-        if (!isSaved && State.activeDraftId === draftId && State.players.length) savePlayerPool();
-        return true;
+        return await processSleeperDraftData(username, draftId, btn, false) === true;
     }
 
     export const handleSmartSync = function() {

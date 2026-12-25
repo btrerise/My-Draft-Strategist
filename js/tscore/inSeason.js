@@ -2,11 +2,11 @@
 // sheet "T-Score In-Season (public)", one tab per position plus Model Weights, each published to the web as CSV (no
 // API key; the request goes through mdsFetch for its timeout, like the preseason sheets in main.js).
 //
-// On page open: draw the copy saved by the last load (KEYS.tscore.inSeasonCache) at once, then fetch the four CSVs
-// and redraw. Offline, or when Google doesn't answer, the saved copy stays with a line saying so. A tab that loads
+// On page open: draw the copy saved by the last load (KEYS.tscore.inSeasonCache) at once. If it's under 12 hours old and
+// has all four tabs, that's all (improvements Q2f; the owner's pick, 2026-12-24); otherwise, and always when the page is
+// reloaded or Refresh is tapped, fetch the four CSVs and redraw. Offline, or when Google doesn't answer, the saved copy stays with a line saying so. A tab that loads
 // but lacks a column the table needs shows a plain message (and keeps that position's last good data, if any).
-// Each visit fetches again (improvements T3 took the page's Sync button away). Draft Strategist never reads this data: its T-Score badges stay on
-// the preseason model (main.js's tscore_cache).
+// Draft Strategist never reads this data: its T-Score badges stay on the preseason model (main.js's tscore_cache).
 import { escapeHtml } from '../shared/html.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { mdsFetch } from '../shared/net.js';
@@ -23,11 +23,13 @@ export const IN_SEASON_URLS = {
     weights: `${SHEET}?gid=3&single=true&output=csv`,
 };
 
+const KEEP_MS = 12 * 60 * 60 * 1000; // how long a saved copy does without asking the sheet again
+
 const POS_LABEL = { wr: 'WR', rb: 'RB', te: 'TE' };
 
 const state = {
-    data: { wr: null, rb: null, te: null, weights: null, fetchedAt: null }, // what's on screen (saved copy or fresh)
-    errors: {},          // per position (and 'weights'): a message from the last fetch that read the tab but couldn't use it
+    data: { wr: null, rb: null, te: null, weights: null, fetchedAt: null, complete: false }, // what's on screen (saved copy or fresh); complete: the last fetch read all four tabs
+    errors: {},          // per position (and 'weights'): a message when the last fetch couldn't use the tab, or couldn't reach it while others loaded
     loading: false,
     offline: false,      // the last fetch reached none of the four tabs
     pos: 'wr',           // or 'all' (improvements T4)
@@ -45,12 +47,21 @@ function readCache() {
         if (saved && typeof saved === 'object') {
             for (const k of [...IN_SEASON_POSITIONS, 'weights']) if (saved[k]) state.data[k] = saved[k];
             state.data.fetchedAt = Number(saved.fetchedAt) || null;
+            state.data.complete = saved.complete === true;
         }
     } catch (e) { /* a broken copy is the same as none: the fetch replaces it */ }
 }
 
 function writeCache() {
     try { localStorage.setItem(KEYS.tscore.inSeasonCache, JSON.stringify(state.data)); } catch (e) { /* full or blocked: it just isn't saved */ }
+}
+
+// Whether the saved copy will do for this visit. A copy with a tab that failed isn't kept (it would hold last week's
+// rankings under a new time), nor one from the future (the device's clock was wrong).
+function savedCopyWillDo() {
+    const age = Date.now() - state.data.fetchedAt;
+    const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    return state.data.complete && age >= 0 && age < KEEP_MS && !reloaded;
 }
 
 async function fetchRows(url) {
@@ -61,14 +72,14 @@ async function fetchRows(url) {
 }
 
 /** Fetches all four tabs and redraws. Never throws; what went wrong is drawn on the tab. */
-async function refreshInSeason() {
+export async function refreshInSeason() {
     if (state.loading) return;
     state.loading = true;
     render();
     const keys = [...IN_SEASON_POSITIONS, 'weights'];
     const results = await Promise.allSettled(keys.map(k => fetchRows(IN_SEASON_URLS[k])));
     let reached = 0;
-    let anyGood = false;
+    let good = 0;
     results.forEach((r, i) => {
         const k = keys[i];
         if (r.status === 'rejected') return; // unreachable (offline, timeout, an HTTP error): keep what's on screen
@@ -76,13 +87,15 @@ async function refreshInSeason() {
         try {
             state.data[k] = k === 'weights' ? parseInSeasonWeights(r.value) : parseInSeasonPlayers(r.value, k);
             delete state.errors[k];
-            anyGood = true;
+            good++;
         } catch (err) {
             state.errors[k] = err.message;
         }
     });
     state.offline = reached === 0;
-    if (anyGood) { state.data.fetchedAt = Date.now(); writeCache(); }
+    // One that couldn't be reached while others loaded: say so, or the new time would vouch for its old rows.
+    if (reached) results.forEach((r, i) => { if (r.status === 'rejected') state.errors[keys[i]] = `The ${POS_LABEL[keys[i]] || 'Model Weights'} sheet couldn’t load.`; });
+    if (good) { state.data.fetchedAt = Date.now(); state.data.complete = good === keys.length; writeCache(); }
     state.loading = false;
     render();
 }
@@ -271,6 +284,7 @@ function render() {
     const players = have.flatMap(pos => state.data[pos].map(p => ({ p, pos })));
 
     $('inSeasonStatus').textContent = statusText();
+    $('inSeasonRefresh').setAttribute('aria-disabled', state.loading ? 'true' : 'false'); // not `disabled`: it would lose the focus
     const week = state.data.weights?.fitWeek;
     $('inSeasonWeek').textContent = week ? `Projected after week ${week}.` : '';
 
@@ -332,10 +346,10 @@ export function clearInSeasonFilters() {
     $('inSeasonSearch').focus({ preventScroll: true }); // the button that had it is gone
 }
 
-/** Draws the saved copy, then fetches the latest. Called once, on DOMContentLoaded. */
+/** Draws the saved copy, then fetches the latest unless that copy will do. Called once, on DOMContentLoaded. */
 export function initInSeason() {
     if (!$('inSeasonBody')) return;
     readCache();
     render();
-    refreshInSeason();
+    if (!savedCopyWillDo()) refreshInSeason();
 }
