@@ -90,7 +90,7 @@ export async function getSleeperUser(username, { notFoundMessage = "User not fou
     const res = await sleeperFetch(sleeperUserUrl(username));
     if (!res.ok && res.status !== 404) throw new Error(notFoundMessage);
     const user = res.ok ? await res.json() : null;
-    if (!user || !user.user_id) throw new Error(`No Sleeper user named "${username}".`);
+    if (!user || !user.user_id) throw Object.assign(new Error(`No Sleeper user named "${username}".`), { noSuchUser: true });
     return user;
 }
 

@@ -205,6 +205,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - D1 | LOG.md | D1 — Research: Draft Strategist for rookie drafts
 - T2 | LOG.md | T2 — T-Score: a faster start-up
 - F65 | LOG.md | F65 — The Board for rookie drafts and traded picks
+- S78 | LOG.md | S78 — Leagues you've left, in past seasons
 
 ## F23 — The flash when tapping things on phones
 
@@ -4381,3 +4382,27 @@ copy its rounds and order unless you changed them in the form.
 **Tests.** `tests/unit/draftOrder.test.mjs`, `tests/mds-board-order.spec.mjs`.
 Screenshots re-taken on CI (5): `desktop/mds-empty-guide-part1`, `phone/mds-empty-guide-part1` and `part2` (two legend lines, a settings bullet and a
 sentence push the rest down), `mds-forms-setup` at both sizes (the new switch). The other 54 match main.
+
+## S78 — Leagues you've left, in past seasons
+
+From the owner, 2026-12-24, after S63 went live: a league he left after 2024 was in no year, because the menu only followed
+saved leagues back. The ID is provisional.
+
+**Owner's decision** (decision card): pick which ones to add, rather than all (Sleeper also lists mock drafts and one-off
+leagues: 4 in 2025, 6 in 2024) or none.
+
+- `leagues/leftLeagues.js`: "Add leagues you've left", last in the year menu (his pick after the user pass, so the menu now shows
+  for anyone with a Sleeper league) and at the foot of an earlier season's League Scoreboard, asks Sleeper for
+  your leagues in every season back to 2017 (one request a season), leaves out your saved leagues' own, and joins the rest into
+  one row a league (`groupLeftLeagues`, `pastSeasons.js`), with an old name when it was renamed. It lists the added ones checked,
+  so that's also where to take one out.
+- New key `mls_past_leagues` (`State.pastLeagues`): the added ones, shaped like a saved league's ids, so S63's counting and
+  loading take them as they are. One you join again and save is dropped by `stillLeft`, not counted twice.
+- Its past lineup opens on the Lineup tab with the league's name over it; the header stays on the league you were on.
+- Code review, three fixed: Save keeps an added league the list has no row for, and follows one to its newer season
+  (`saveLeftLeagues`); a renamed username doesn't block the list; the window doesn't open over another tab.
+- With four views, the Scoreboard's buttons are as wide as their words: S63's "Reg. season" still wrapped at 375 px.
+- On phones the year menu's 48px tap area grows down and the arrows' up: they overlapped (since S63, but no test had the menu).
+
+**Screenshots re-taken:** the Lineup Strategist Guide's parts (desktop 1 to 3, phone 1 to 5) for its line, and the Scoreboard (both), which
+now has the year menu for everyone.

@@ -1,7 +1,7 @@
 // A renewed league's earlier seasons (improvements S63): js/mls/leagues/pastSeasons.js.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPastSeasons, leagueIdIn, pastLeagueFrom, previousLeagueId, savedTwice, seasonsKnown, seasonsOf, takeSyncedData } from '../../js/mls/leagues/pastSeasons.js';
+import { findPastSeasons, groupLeftLeagues, leagueIdIn, pastLeagueFrom, previousLeagueId, savedTwice, saveLeftLeagues, seasonsKnown, seasonsOf, stillLeft, takeSyncedData } from '../../js/mls/leagues/pastSeasons.js';
 
 // Sleeper's leagues by id, as [season, previous_league_id].
 const sleeper = (leagues) => {
@@ -116,4 +116,28 @@ test('keeping one of a league saved twice: the newer synced data, the older copy
     const copy = { leagueId: 'a', season: 2026, roster: ['new'], paid: false, rosRankingSetId: 'other', keeperStyle: 'redraft', previousId: 'b' };
     assert.equal(takeSyncedData(old, copy), old);
     assert.deepEqual([old.leagueId, old.season, old.roster, old.paid, old.rosRankingSetId, old.keeperStyle, old.previousId], ['b', 2026, ['new'], true, 'mine', undefined, 'b']);
+});
+
+describe('leagues you left (S78)', () => {
+    const l = (id, season, previousId = '', name = id) => ({ id, season, previousId, name, username: 'me' });
+    test('one row a league, its seasons joined, without the saved leagues\' own', () => {
+        const saved = [{ leagueId: 's26', season: 2026, previousId: 's25', pastSeasons: [{ season: 2025, id: 's25' }] }];
+        const got = groupLeftLeagues([l('s25', 2025), l('mock', 2025), l('d24', 2024, 'd23', 'New Name'), l('d22', 2022, 'gone', 'Old Name'), l('d23', 2023, 'd22', 'Old Name')], saved);
+        assert.deepEqual(got.map(g => [g.leagueId, g.season, g.name, g.pastSeasons, g.was]), [
+            ['d24', 2024, 'New Name', [{ season: 2023, id: 'd23' }, { season: 2022, id: 'd22' }], 'Old Name'],
+            ['mock', 2025, 'mock', [], null],
+        ]);
+    });
+    test('Save keeps an added league that has no row, and follows one to its newer season', () => {
+        const added = [{ leagueId: 'other', season: 2024, pastSeasons: [] }, { leagueId: 'd23', season: 2023, pastSeasons: [] }];
+        const rows = groupLeftLeagues([l('d24', 2024, 'd23'), l('d23', 2023), l('m', 2024)], []);
+        const save = (...ids) => { const r = saveLeftLeagues(added, rows, new Set(ids)); return [r.next, r.added, r.removed].map(x => x.map(y => y.leagueId)); };
+        assert.deepEqual(save('d24', 'm'), [['other', 'd24', 'm'], ['m'], []]);
+        assert.deepEqual(save(), [['other'], [], ['d24']]);
+    });
+    test('one you\'re back in, and saved, is that league\'s again', () => {
+        const left = [{ leagueId: 'd24', season: 2024, pastSeasons: [] }, { leagueId: 'x', season: 2024 }];
+        assert.deepEqual(stillLeft(left, [{ leagueId: 'd26', previousId: 'd25', pastSeasons: [{ season: 2025, id: 'd25' }, { season: 2024, id: 'd24' }] }]).map(g => g.leagueId), ['x']);
+        assert.deepEqual(stillLeft(null, []), []);
+    });
 });
