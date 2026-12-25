@@ -13,6 +13,7 @@ import { focusBadgeLegend, openBadgeLegendSheet } from './legend.js';
 import { resetPicksOnly, saveSettings, updateOrderToggles } from './settings.js';
 import { exportMdsSettings, hardReset, importMdsSettings } from './backup.js';
 import { addAndSyncSleeperDraft, createManualDraft, handleSmartSync, renderLiveSyncStatus, toggleAutoSync } from './sleeperSync.js';
+import { renderClockAlerts, sendTestClockAlert, setClockAlerts, setClockAlertsAhead } from './clockAlerts.js';
 import { handleQueueDragEnd, handleQueueDragOver, handleQueueDragStart, handleQueueDrop, moveQueueItem, toggleQueue } from './queue.js';
 import { processPaste } from './import.js';
 import { cancelRankingsPreview, confirmRankingsPreview } from './uploadPreview.js';
@@ -55,6 +56,20 @@ window.exportMdsSettings = exportMdsSettings;
 initSendDevice(sendConfig);
 
 watchRookieDrafts();
+renderClockAlerts();
+
+// "Alert me" on the Tracker (improvements N4): alerts need Live Sync, so it turns that on too. A second tap turns only the
+// alerts off.
+async function alertMe() {
+    const on = this.getAttribute('aria-pressed') !== 'true';
+    const startSync = on && !State.autoSyncTimer;
+    const asked = setClockAlerts(on);
+    if (startSync) toggleAutoSync(true);
+    await asked;
+    if (!on) { showToast('Alerts are off.'); return; }
+    if (!State.autoSyncTimer) return; // it has said why
+    showToast(`${startSync ? 'Alerts and Live Sync are on.' : 'Alerts are on.'} Keep this page open, in any tab.`);
+}
 
 // --- DATA-ACTION EVENT DELEGATION ---
 // Refactor chunk 5A: each table maps a data-action name (in index.html and in the HTML
@@ -74,6 +89,8 @@ const clickActions = {
     // its foot opens the Guide tab, scrolled to the legend.
     openBadgeLegend() { openBadgeLegendSheet(this, () => showTab('guide').then(focusBadgeLegend)); },
     handleSmartSync() { handleSmartSync(); },
+    alertMe,
+    sendTestClockAlert() { sendTestClockAlert(); },
     dismissBanner() { dismissBanner(this.dataset.banner, this.dataset.storageKey); },
     // The Setup Progress checklist's "Show me ↓" links (setupGuide.js, 8A)
     goToSetupStep() { goToSetupStep(this.dataset.step); },
@@ -121,6 +138,8 @@ const changeActions = {
     switchDraftProfile() { switchDraftProfile(this.value, { animate: true }); },
     toggleWeightSlider() { document.getElementById('weightSliderContainer').style.display = this.checked ? 'block' : 'none'; },
     toggleAutoSync() { toggleAutoSync(this.checked, this); },
+    toggleClockAlerts() { setClockAlerts(this.checked); },
+    setClockAlertsAhead() { setClockAlertsAhead(this.value); },
     updateOrderToggles,
     autoSaveSettings() { saveSettings(); },
     toggleHeadshots() { toggleHeadshots(this.checked); },

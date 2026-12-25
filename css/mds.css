@@ -1195,6 +1195,12 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
    S75; js/mds/tracker.js). On phones the chance sits at the end of the name's line. */
 .next-picks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1.4rem; margin-bottom: 0.8rem; padding: 0.7rem 1rem; border: 1px solid var(--border); border-left: 3px solid var(--primary-green); border-radius: 8px; background: var(--card-bg); text-align: left; }
 .next-picks[hidden] { display: none; }
+.next-picks-text { display: contents; }
+.next-picks-alert { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: auto; color: var(--primary-green); }
+/* Phones and tablets pause a page you leave, so alerts can't work there (Benton's pick); the switch stays in Settings. */
+@media (hover: none) and (pointer: coarse) { .next-picks-alert { display: none; } }
+.next-picks .next-picks-alert span { font-weight: 600; color: inherit; }
+.next-picks-alert[aria-pressed="true"] svg { fill: currentColor; }
 .next-picks strong { font-size: 1.02rem; }
 .next-picks span { font-size: 0.86rem; text-wrap: pretty; color: var(--text-muted); }
 .last-chance-badge { position: relative; flex: none; margin: 0 0 4px 0.6rem; font-size: 0.8rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.3; color: var(--text-muted); white-space: nowrap; }

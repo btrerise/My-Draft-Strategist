@@ -16,6 +16,8 @@ import { auctionBudgets } from './auction.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { isDraftOver, picksAreFull } from './cardFacts.js';
 import { DYNASTY, isRookieDraft } from './rookieDrafts.js';
+import { checkClock, clearClockAlert, hiddenEvery, isAwaitingStart, renderClockAlerts } from './clockAlerts.js';
+import { startHiddenTimer, stopHiddenTimer } from './hiddenTimer.js';
 import { placeTips, tips } from './tips.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
@@ -154,6 +156,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
     // The draft itself is in the session cache, so its status is asked for again once a minute, beside a check rather than
     // before it: the picks never wait for it. The next check sees the answer.
     const DRAFT_STATUS_EVERY_MS = 60000;
+    const DRAFT_START_EVERY_MS = 9000; // while an on-the-clock alert waits for the draft to start or go on (N4)
     let draftStatusAt = 0;
     // The draft Live Sync is following: the one you turned it on for, or an unfinished one you switched to. Looking at another
     // draft that's over doesn't end it.
@@ -165,10 +168,12 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
     const fetchTradedPicks = (draftId, force) => fetchSleeperMeta(`draft/${draftId}/traded_picks`,
         () => getSleeperDraftTradedPicks(draftId).then(d => (Array.isArray(d) ? d : null)).catch(() => null), { force });
 
+    const fetchDraftAgain = (draftId) => fetchSleeperMeta(`draft/${draftId}`, () => getSleeperDraft(draftId), { force: true, shouldCache: cacheableDraft });
+
     function refreshDraftStatus(draftId) {
-        if (Date.now() - draftStatusAt < DRAFT_STATUS_EVERY_MS) return;
+        if (Date.now() - draftStatusAt < (isAwaitingStart() ? DRAFT_START_EVERY_MS : DRAFT_STATUS_EVERY_MS)) return;
         draftStatusAt = Date.now();
-        fetchSleeperMeta(`draft/${draftId}`, () => getSleeperDraft(draftId), { force: true, shouldCache: cacheableDraft })
+        fetchDraftAgain(draftId)
             .then((d) => { if (d?.league_id && d.slot_to_roster_id) return fetchTradedPicks(draftId, true); })
             .catch(() => { /* asked again in a minute; the picks have their own missed-check count */ });
     }
@@ -179,12 +184,20 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
     }
 
     // Called once the last picks are on the board.
-    function stopIfDraftComplete(draftId, complete) {
+    function afterLiveCheck(draft, dInfo, complete) {
         if (!State.autoSyncTimer) return;
+        checkClock(draft, dInfo, () => fetchDraftAgain(draft.draftId)).catch(e => console.warn('On-the-clock alert failed.', e));
+        stopIfDraftComplete(draft.draftId, complete);
+        keepHiddenTime(); // you may have left before this draft was known
+    }
+
+    function stopIfDraftComplete(draftId, complete) {
         if (!complete) { followedDraftId = draftId; return; }
         if (draftId !== followedDraftId) return;
         toggleAutoSync(false);
-        showToast('Draft complete. Live Sync is off.');
+        const say = () => showToast('Draft complete. Live Sync is off.');
+        if (document.hidden) document.addEventListener('visibilitychange', say, { once: true }); // when you're back to read it
+        else say();
     }
 
     async function syncSleeperDraft(username, draftId, btn, isSilent, { live, id }) {
@@ -506,8 +519,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // a changed pick list anyway -- but it costs one comparison to be certain.
             // The same for who you are in its league and how that scores (improvements S76).
             const rookieChanged = JSON.stringify(existingDraft?.rookieLeague) !== JSON.stringify(rookieLeague);
-            if (!picksChanged && !tradesChanged && !orderChanged && !kindChanged && !rookieChanged && isDraftOver(existingDraft) === complete && isSilent && !State._needsPlayerSave) {
-                stopIfDraftComplete(draftId, complete);
+            if (!picksChanged && !tradesChanged && !orderChanged && !kindChanged && !rookieChanged && isDraftOver(existingDraft) === complete && isSilent && (!State._needsPlayerSave || document.hidden)) {
+                afterLiveCheck(existingDraft, dInfo, complete);
                 return;
             }
 
@@ -548,8 +561,13 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
 
             State.activeDraftId = draftId;
             
+            // Hidden (N4), saving waits until you're back: another tab may be the one you're using, and a save here writes
+            // every draft as this tab has it.
+            saveOnReturn = isSilent && document.hidden;
             // If we generated unranked players on the fly, save the updated master list
-            if (State._needsPlayerSave) {
+            if (saveOnReturn) {
+                // saveAfterReturn does both
+            } else if (State._needsPlayerSave) {
                 savePlayerPool({ auto: isSilent });
                 delete State._needsPlayerSave;
             } else if (!existingDraft && State.players.length) {
@@ -563,10 +581,10 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // a minute. The save itself is now cheap (KEYS.mds.drafts no longer carries the player
             // pools -- see the storage notes at the top of this file), so what's being avoided
             // here is mostly the full repaint of the pool, grid and recap.
-            saveActiveDraftState({ auto: isSilent }); // storage full: said once, not at every pick (F59)
+            if (!saveOnReturn) saveActiveDraftState({ auto: isSilent }); // storage full: said once, not at every pick (F59)
             renderBoard();
             if (isSilent && orderChanged) fillOrderToggles(draftObj); // else the refresh below
-            if (live) stopIfDraftComplete(draftId, complete);
+            if (live) afterLiveCheck(draftObj, dInfo, complete);
 
             if (!isSilent) {
                 const nameInput = document.getElementById('newDraftName');
@@ -766,12 +784,16 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         }
     };
 
-    // One check for new picks. Not while the page is hidden, and not while a sync is still waiting for its answer, so a
+    // One check for new picks. Not while the page is hidden, unless the on-the-clock alerts need it (N4), and not while a sync is still waiting for its answer, so a
     // slow phone never stacks them; one that's been waiting for two checks' time turns the LIVE pill amber. `back`: you've
     // just come back, and a check from before you left may be cut off or old, so this one takes its place (its answer, if it
     // comes, is dropped).
+    let lastTickAt = 0;
     function liveTick({ back = false } = {}) {
-        if (document.hidden) return;
+        if (document.hidden) {
+            const every = hiddenEvery();
+            if (!every || Date.now() - lastTickAt < every - 500) return; // two timers call: this page's and hiddenTimer.js
+        }
         if (waitingSync && back && restartWaiting) { restartWaiting(); return; }
         if (waitingSync && !back) {
             if (Date.now() - waitingSince >= LIVE_STALL_THRESHOLD * 3000 && State.liveSyncFailStreak < LIVE_STALL_THRESHOLD) {
@@ -783,6 +805,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         const draft = getActiveDraft();
         if (!draft || draft.username === "Manual") return;
         if (isDraftOver(draft) && draft.draftId !== followedDraftId) return; // over already: nothing to ask
+        lastTickAt = Date.now();
         refreshDraftStatus(draft.draftId);
         processSleeperDraftData(draft.username, draft.draftId, null, true);
     }
@@ -792,9 +815,30 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         State.autoSyncTimer = setInterval(liveTick, 3000);
     };
 
+    function keepHiddenTime() {
+        if (document.hidden && State.autoSyncTimer && hiddenEvery()) startHiddenTimer(() => liveTick());
+    }
+
+    let saveOnReturn = false;
+    function saveAfterReturn() {
+        if (!saveOnReturn) return;
+        saveOnReturn = false;
+        if (State._needsPlayerSave) {
+            savePlayerPool({ auto: true });
+            delete State._needsPlayerSave;
+        }
+        saveActiveDraftState({ auto: true });
+    }
+
     // Coming back checks at once, then every 3 seconds again (improvements Q2a).
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { timesHidden++; return; }
+        if (document.hidden) {
+            timesHidden++;
+            keepHiddenTime();
+            return;
+        }
+        stopHiddenTimer();
+        saveAfterReturn();
         if (!State.autoSyncTimer) return;
         startLiveTimer();
         liveTick({ back: true });
@@ -856,6 +900,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             if (!State.autoSyncTimer) startLiveTimer();
             // After the timer exists, so the pill reads as live rather than idle.
             renderLiveSyncStatus();
+            renderClockAlerts();
             placeTips(); // none while it's on
 
         } else {
@@ -868,6 +913,9 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 clearInterval(State.autoSyncTimer);
                 State.autoSyncTimer = null;
             }
+            stopHiddenTimer();
+            clearClockAlert();
+            renderClockAlerts();
 
             // Drop the stalled styling with the timer, so turning Live Sync back on doesn't
             // inherit an amber button from the last session.

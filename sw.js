@@ -43,7 +43,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.1.2';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.1.3';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -112,6 +112,10 @@ const PRECACHE_ASSETS = [
     '/js/mds/auctionCells.js',
     '/js/mds/playerCard.js',          // a player's card: tap his name (improvements U3c, U2c)
     '/js/mds/cardFacts.js',
+    '/js/mds/clockAlerts.js',         // N4 (improvements): the on-the-clock alert in a live draft
+    '/js/mds/clockAlertRules.js',
+    '/js/mds/hiddenTimer.js',
+    '/js/mds/hiddenTimerWorker.js',   // new Worker(), not an import
     '/js/mds/setupGuide.js',
     '/js/mds/uploadPreview.js',       // 8C: rankings upload preview
     '/js/mds/adpSeason.js',           // F38 (improvements): which season's Sleeper ADP to ask for

@@ -77,9 +77,9 @@ export const hasChances = (draft) => !!draft && !isAuction(draft) && !draft.star
     && !(draft.leagueId && draft.startup == null);
 
 /**
- * Your picks to come in a synced draft: { round, onClock, picks: [{ pick, in, from }], target, between }. Null when your place in
+ * Your picks to come in a synced draft: { round, clock, onClock, picks: [{ pick, in, from }], target, between }. Null when your place in
  * it isn't known, or you have none left.
- * in: how many picks from now, 0 for the one on the clock. from: the slot it was traded from. target: the pick the chances
+ * clock: the pick on the clock ("2.05"). in: how many picks from now, 0 for the one on the clock. from: the slot it was traded from. target: the pick the chances
  * are for, your next one after the pick on the clock (null when there's none); between: other teams' picks before it.
  */
 export function myNextPicks(draft) {
@@ -101,5 +101,5 @@ export function myNextPicks(draft) {
     const picks = toCome.flatMap((p, i) => (p.mine ? [{ pick: pickText(p.no, teams), in: i, from: p.slot === draft.mySlot ? null : p.slot }] : []));
     if (!picks.length) return null;
     const target = picks.find(p => p.in > 0) || null;
-    return { round: Math.ceil(toCome[0].no / teams), onClock: picks[0].in === 0, picks, target, between: target ? toCome.slice(0, target.in).filter(p => !p.mine).length : 0 };
+    return { round: Math.ceil(toCome[0].no / teams), clock: pickText(toCome[0].no, teams), onClock: picks[0].in === 0, picks, target, between: target ? toCome.slice(0, target.in).filter(p => !p.mine).length : 0 };
 }

@@ -36,6 +36,16 @@ export async function requestNotifyPermission() {
     }
 }
 
+// What a Settings page says when alerts are on but notifications aren't allowed; '' when they are.
+export const permissionNote = (permission) => ({
+    unsupported: "This browser can't show notifications. Alerts show on this page, and your browser tab's name flashes while you're elsewhere.",
+    denied: "Notifications are blocked for this site (allow them in your browser's site settings). Until then alerts show on this page, and your browser tab's name flashes while you're elsewhere.",
+    default: "Notifications aren't allowed yet: turn this off and on to be asked again. Until then alerts show on this page.",
+}[permission] || '');
+
+// Already looking at the page: in view, its window in front.
+export const isLooking = () => document.visibilityState === 'visible' && (typeof document.hasFocus !== 'function' || document.hasFocus());
+
 // --- TITLE FLASH ---
 let flash = null; // { timer, base, count }
 
@@ -103,14 +113,13 @@ function startCardClock(card) {
     };
     // Counts down only while you're looking: the tab in view and its window in front (N2 round 6: a window behind another
     // app is still "visible", and the card was gone by the time a notification's tap brought the page forward).
-    const looking = () => document.visibilityState === 'visible' && (typeof document.hasFocus !== 'function' || document.hasFocus());
     const resume = () => {
-        if (c.running || c.held || !looking()) return;
+        if (c.running || c.held || !isLooking()) return;
         c.startedAt = Date.now();
         c.running = true;
         c.timer = setTimeout(dismissPageAlert, c.remaining);
     };
-    c.onVisibility = () => (looking() ? resume() : pause());
+    c.onVisibility = () => (isLooking() ? resume() : pause());
     const hold = (on) => { c.held = on || card.matches(':hover') || card.contains(document.activeElement); if (c.held) pause(); else resume(); };
     card.addEventListener('mouseenter', () => hold(true));
     card.addEventListener('mouseleave', () => hold(false));
@@ -187,10 +196,8 @@ export function showPageAlert({ title, lines = [], groups = null, action = null,
 export async function notify({ title, lines = [], groups = null, tag, url = '/', label = title, action = null, link = null, icon } = {}) {
     if (typeof document !== 'undefined') showPageAlert({ title, lines, groups, action, link });
     const hidden = typeof document !== 'undefined' && document.visibilityState !== 'visible';
-    // Already looking at the page (in view, its window in front): the card is enough (N2 round 4: both at once was
-    // redundant). Elsewhere: the system notification too.
-    const looking = !hidden && (typeof document.hasFocus !== 'function' || document.hasFocus());
-    if (looking) return 'page';
+    // Looking at the page: the card is enough (N2 round 4: both at once was redundant). Elsewhere: the system notification too.
+    if (typeof document !== 'undefined' && isLooking()) return 'page';
     if (notifyPermission() === 'granted') {
         try {
             const reg = await navigator.serviceWorker.ready;
@@ -206,6 +213,18 @@ export async function notify({ title, lines = [], groups = null, tag, url = '/',
     if (!hidden) return 'page'; // in view, but another window in front: the card waits for you
     flashTitle(label);
     return 'title';
+}
+
+// Takes an alert back once it no longer holds (improvements N4: your pick is made): the card, the flashing name, and the
+// system notification with this tag.
+export async function clearAlert(tag) {
+    dismissPageAlert();
+    stopTitleFlash();
+    if (notifyPermission() !== 'granted') return;
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        (await reg.getNotifications({ tag })).forEach(n => n.close());
+    } catch (e) { /* it stays until you close it */ }
 }
 
 // --- TIMERS ---
