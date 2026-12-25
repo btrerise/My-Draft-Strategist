@@ -126,7 +126,8 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
 
     // The fixed clock swaps `performance` for one with no entries, which hides that a page was reloaded (T-Score asks,
     // improvements Q2f): keep the browser's own answer.
-    await page.addInitScript(() => { window.realPerformance = window.performance; });
+    // (??=: a spec may open two pages, and the second time around `performance` is already the swapped one.)
+    await page.addInitScript(() => { window.realPerformance ??= window.performance; });
     await page.clock.setFixedTime(FIXED_NOW);
     await page.addInitScript(() => {
         const real = window.realPerformance;

@@ -4609,4 +4609,7 @@ hides whether a page was reloaded, so `preparePage` (`tests/helpers.mjs`) now pa
 **Screenshots.** Re-taken for the Refresh link (on phones "How it's projected" moves to its own line):
 `desktop/tscore-inSeasonTab.png`, `phone/tscore-inSeasonTab.png`.
 
+**/code-review.** Two findings, fixed: a sheet that failed while the others loaded showed old rows under the new time (a line now says so);
+the clock change in `helpers.mjs` broke specs that open two pages.
+
 **Left over.** Nothing.

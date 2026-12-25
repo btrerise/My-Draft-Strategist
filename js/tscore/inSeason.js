@@ -29,7 +29,7 @@ const POS_LABEL = { wr: 'WR', rb: 'RB', te: 'TE' };
 
 const state = {
     data: { wr: null, rb: null, te: null, weights: null, fetchedAt: null, complete: false }, // what's on screen (saved copy or fresh); complete: the last fetch read all four tabs
-    errors: {},          // per position (and 'weights'): a message from the last fetch that read the tab but couldn't use it
+    errors: {},          // per position (and 'weights'): a message when the last fetch couldn't use the tab, or couldn't reach it while others loaded
     loading: false,
     offline: false,      // the last fetch reached none of the four tabs
     pos: 'wr',           // or 'all' (improvements T4)
@@ -93,6 +93,8 @@ export async function refreshInSeason() {
         }
     });
     state.offline = reached === 0;
+    // One that couldn't be reached while others loaded: say so, or the new time would vouch for its old rows.
+    if (reached) results.forEach((r, i) => { if (r.status === 'rejected') state.errors[keys[i]] = `The ${POS_LABEL[keys[i]] || 'Model Weights'} sheet couldn’t load.`; });
     if (good) { state.data.fetchedAt = Date.now(); state.data.complete = good === keys.length; writeCache(); }
     state.loading = false;
     render();

@@ -192,11 +192,20 @@ test('opening the page again within 12 hours asks the sheet for nothing; past th
 test('a copy with a tab that failed is asked for again on the next visit', async ({ page }) => {
     await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p, { wr: 500 }) });
     await expect(page.locator('#inSeasonStatus')).toHaveText(/^Updated/);
+    await expect(page.locator('#inSeasonMessage')).toHaveText('The WR sheet couldn’t load.');
     await page.unroute(IN_SEASON_SHEET_RE);
     const requested = await stubInSeasonSheets(page);
     await openAgain(page);
     await expect(rows(page)).toHaveCount(22);
+    await expect(page.locator('#inSeasonMessage')).toBeHidden();
     expect(requested).toHaveLength(4);
+
+    // The same on a Refresh, with rankings on screen: the new time isn't theirs, so a line says so.
+    await page.unroute(IN_SEASON_SHEET_RE);
+    await stubInSeasonSheets(page, { wr: 500 });
+    await page.getByRole('button', { name: 'Refresh the rankings' }).click();
+    await expect(page.locator('#inSeasonMessage')).toHaveText('The WR sheet couldn’t load. Showing the last WR rankings that loaded.');
+    await expect(rows(page)).toHaveCount(22);
 });
 
 test('Refresh gets the latest sheet, once per tap, and keeps the saved rankings when it can\'t', async ({ page }) => {
