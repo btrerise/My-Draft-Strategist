@@ -189,11 +189,67 @@ same change.
 Not proposed: spread scaling (already right on average), league scoring for the center (no gain), more runs (10,000
 is enough), a team-level or same-game factor for win chances (no gain).
 
+## 5. Opponent strength (S40, 2026-12-25)
+
+**Question.** Should a hard or easy matchup move a player's chances further? Only if Sleeper's projections miss it.
+**They don't.** No app code changed.
+
+**Data.** Sleeper's projections against real points (PPR), weeks 5 on, 2023-2025 and 2026 to week 15: 11,375
+player-weeks projected high enough to start. Opponent strength is what was known before each week: points allowed to
+the position so far, adjusted for the offenses faced. One "spread" is roughly the 5th-softest defense against an
+average one. For 2026 also the owner's own weekly files (weeks 9-15, 1,191 player-weeks), whose matchup ranks agree with
+this measure (r 0.97 with plain points allowed).
+
+Scored minus projected, by the owner's matchup ranks:
+
+| Matchup | Players | Projected | Scored |
+|---|---|---|---|
+| Easiest 8 | 301 | 11.17 | 11.14 |
+| Middle 16 | 621 | 10.91 | 10.96 |
+| Toughest 8 | 269 | 11.02 | 10.91 |
+
+Points missed per one spread easier opponent (± 95%):
+
+| Pos | 2026 | 2023-2025 |
+|---|---|---|
+| QB | -0.06 ± 0.88 | +0.30 ± 0.44 |
+| RB | -0.10 ± 0.73 | +0.26 ± 0.34 |
+| WR | -0.10 ± 0.57 | +0.19 ± 0.29 |
+| TE | +0.05 ± 0.59 | +0.25 ± 0.42 |
+| K | +0.20 ± 0.53 | +0.23 ± 0.26 |
+| DEF | +0.06 ± 0.58 | **+0.84 ± 0.35** |
+
+Only team defenses leaned, and only before this season (2026's projections move DEF more: 0.81 points per spread, 0.43 to
+0.53 before). The skill positions' small plus in 2023-2025 (RB, WR and TE together +0.22 ± 0.19) is a
+fifth of a point: too small to see in a win chance. **Hard matchups aren't more boom-or-bust either:** the size of the miss changes by about 2% or less per
+spread at every position over the four seasons, none of it significant.
+
+**Tried on the owner's 781 games, weeks 5-15 of 2026** (13 leagues, league scoring, at kickoff, same draws; learned on 2023-2025):
+
+| Change | Brier vs the app (± 1 SE) | Chances move by |
+|---|---|---|
+| The app | 0.1832 | |
+| Mean moved by what 2023-2025 showed | +0.0009 ± 0.0004 | 0.8 points |
+| The same, DEF only | +0.0001 ± 0.0002 | 0.1 |
+| Mean moved 5% / 10% per spread (a guess at a "matchup boost") | **+0.0037 ± 0.0011** / **+0.0089 ± 0.0021** (worse) | 2.4 / 4.6 |
+| Tough matchups 10% wider per spread | 0.0000 ± 0.0002 | 0.4 |
+| Tough matchups 10% narrower per spread | +0.0001 ± 0.0002 | 0.4 |
+
+So a matchup boost counts the opponent twice and makes the chances worse. Changing the spread by matchup
+does nothing either way. The side with the easier
+matchups won 48% where the app said 51.4%, so nothing is left on the table there.
+
+**Without a projection** (73 of 15,203 starters) the app centers on a player's own average, which can't see the opponent. An
+adjustment there would cut the squared miss by 0.7% (49.7 to 49.3), against 43.2 with a projection: not worth a second model.
+
+**Limits.** Sleeper serves its final projections, so an early-week run is untested. The app never turns your weekly ranks
+into points, so the card's third case (your ranks as the source) doesn't exist today; if it ever does, check it then.
+
 ## Re-running it
 
 ```sh
 cd docs/improvements/simulator-backtest
-node fetch.mjs <data dir> <MLS backup .json>   # Sleeper + ESPN, ~40 MB; set SEASON and LAST (last finished week) at the top
+node fetch.mjs <data dir> <MLS backup .json> [last week]   # Sleeper + ESPN, ~40 MB; set SEASON and LAST (last finished week) at the top
 node kickoff.mjs <data dir> <out dir>          # the app's worker, 10,000 runs a game; calibration table (~75 s)
 node live.mjs <data dir> <out dir>             # the three checkpoints
 node chart.mjs <out dir>                       # redraws ../simulator-calibration.svg
@@ -201,6 +257,7 @@ node players.mjs <data dir> <out dir>          # spreads by position (writes cvf
 node variants.mjs <data dir> <out dir>         # the alternatives table (~2 min)
 node correlations.mjs <data dir>; node tails.mjs <data dir>; node no-history.mjs <data dir>
 node shapes.mjs <data dir> [0.7]; node s55-live.mjs <data dir>   # Q4a: the shape, and S55's week being played
+node opponent.mjs <data dir fetched to week 15> <folder for 2023-2026 player files>   # S40 (~95 s; downloads ~250 MB the first time)
 ```
 
 Uses the repo's own `js/mls/sim/stats.js` and `worker.js`, so a changed model can be backtested the same way.
