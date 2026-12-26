@@ -36,6 +36,7 @@ const ROWS_ON_PHONES = 3;           // then "Show 5 more" (Benton's pick); the o
 let list = readJSON(KEYS.mds.rookieDrafts, null);
 let asked = { username: '', at: 0 }; // the last time we asked
 let asking = 0;                      // the number of the ask on its way, or 0
+let finding = false;                 // "Find my drafts" is waiting for its answer
 let failed = false;                  // it didn't answer
 let allRows = false;                 // "Show 5 more" was tapped, for this visit
 let opening = false;                 // a row's Open is working: its button stays
@@ -116,13 +117,19 @@ async function askSleeper(username) {
 /** Resolves to 'ok', 'none', 'noUser', 'failed' or 'late' (another username since). `find`: one you're trying (findDrafts). */
 async function refresh(username, { find = false } = {}) {
     const id = asking = Date.now() + Math.random();
+    const before = asked;
     asked = { username, at: Date.now() };
     let answer;
     if (!find) failed = false;
     try {
         const rows = await askSleeper(username);
         if (id !== asking) return 'late';
-        if (find) saveQuietly(KEYS.mds.username, username);
+        if (find) {
+            const yours = sleeperUsername();
+            // Nothing there: the drafts you had stay, and so does your username.
+            if (!rows.length && yours && yours !== username) { asking = 0; asked = before; return 'none'; }
+            saveQuietly(KEYS.mds.username, username);
+        }
         failed = false;
         list = { username, at: Date.now(), rows };
         if (rows.length) saveQuietly(KEYS.mds.rookieDrafts, JSON.stringify(list));
@@ -289,7 +296,7 @@ export function showDrafts() {
         const username = sleeperUsername();
         const rows = list?.username === username ? list.rows : null;
         const wait = rows?.some(isFast) ? ASK_AGAIN_FAST : rows && !rows.length ? ASK_AGAIN_NONE : ASK_AGAIN;
-        if (username && !opening && (asked.username !== username || (!asking && Date.now() - asked.at >= wait))) refresh(username);
+        if (username && !opening && !finding && (asked.username !== username || (!asking && Date.now() - asked.at >= wait))) refresh(username);
     }
     drawDrafts();
 }
@@ -334,9 +341,17 @@ function placeDraftForm(inList) {
     const form = document.getElementById('draftForm');
     const home = inList ? slot : document.querySelector('#setupDraftCard > .dash-step-body');
     if (form.parentElement === home) return;
+    // In use, it stays open and keeps your place: Sleeper can answer while you type.
+    const field = form.contains(document.activeElement) ? document.activeElement : null;
+    const inUse = !!field || finding || (!!form.offsetParent && form.dataset.mode !== 'sleeper');
+    const caret = field?.matches('input') ? [field.selectionStart, field.selectionEnd] : null;
     home.append(form);
-    if (inList) document.getElementById('setupDraftCard').open = false;
-    showAddDraft(false);
+    document.getElementById('setupDraftCard').open = !inList && inUse;
+    showAddDraft(inList && inUse);
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    if (caret) field.setSelectionRange(...caret);
+    field.scrollIntoView({ block: 'nearest' });
 }
 // Beside the title on a phone, under the list elsewhere; the form opens under the one that shows.
 const addButtons = () => [...document.querySelectorAll('#yourDrafts [data-action="toggleAddDraft"]')];
@@ -387,9 +402,11 @@ export async function findDrafts(btn) {
     sayFindDrafts('');
     btn.disabled = true;
     btn.textContent = 'Looking…';
-    kept.delete(`user/${username}`);
+    for (const key of kept.keys()) if (key === `user/${username}` || key.startsWith('leagues/')) kept.delete(key); // a league you just joined
     let answer;
+    finding = true;
     try { answer = await refresh(username, { find: true }); } finally {
+        finding = false;
         btn.disabled = false;
         btn.textContent = label;
         if (hadFocus && document.activeElement === document.body) btn.focus({ preventScroll: true });
@@ -401,7 +418,7 @@ export async function findDrafts(btn) {
         scrollToCard(document.getElementById('yourDrafts'), document.getElementById('yourDraftsTitle'));
     } else if (answer === 'none') sayFindDrafts(`${username} has no drafts coming or running in Sleeper leagues. For a mock draft or an old one, use its link.`);
     else if (answer === 'noUser') sayFindDrafts(`Sleeper has no user named "${username}". Check the spelling.`);
-    else if (answer === 'failed') sayFindDrafts("Couldn't reach Sleeper. Try again in a moment.");
+    else sayFindDrafts("Couldn't reach Sleeper. Try again in a moment.");
 }
 
 // --- OPENING ---
@@ -414,8 +431,9 @@ export async function openDraft(draftId, btn) {
     if (row || (saved && isSleeperDraft(saved) && !isFinished(saved))) {
         let opened = false;
         opening = true;
-        try { opened = await openSleeperDraft(row ? sleeperUsername() : saved.username, draftId, btn); } finally { opening = false; }
-        if (!opened) return; // the sync said why
+        try { opened = await openSleeperDraft(row ? sleeperUsername() : saved.username, draftId, btn, { yours: !!row }); } finally { opening = false; }
+        // The sync said why. A draft saved here opens all the same, with the picks it has.
+        if (!opened && !(saved && State.activeDraftId === draftId)) return;
         if (!saved && row.rookie !== false) matchRookieRankings(from);
         else if (!saved) warnIfRookieRankings(from);
     } else if (saved) {

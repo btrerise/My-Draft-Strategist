@@ -9,6 +9,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
 import { showToast } from '../shared/ui/toast.js';
 import { isLinearDraft } from '../shared/draftOrder.js';
 import { isAuction } from './auction.js';
+import { isSleeperDraft } from './cardFacts.js';
 
     // --- INITIALIZE SETTINGS INPUTS ---
     export function initSettingsUI() {
@@ -17,7 +18,10 @@ import { isAuction } from './auction.js';
 
         let draft = getActiveDraft();
 
-        setVal('sleeperUsername', draft && draft.username !== "Manual" ? draft.username : (localStorage.getItem(KEYS.mds.username) || ""));
+        // The open Sleeper draft's, else yours (which "Find my drafts" saves).
+        const yours = localStorage.getItem(KEYS.mds.username) || "";
+        const its = draft && draft.username !== "Manual" ? draft.username || "" : "";
+        setVal('sleeperUsername', draft && isSleeperDraft(draft) ? its || yours : yours || its);
         setVal('sleeperDraftId', draft && !draft.draftId.startsWith('manual_') && !draft.draftId.startsWith('draft_') ? draft.draftId : (localStorage.getItem(KEYS.mds.draftId) || ""));
         setVal('targetList', localStorage.getItem(KEYS.mds.targets) || "");
         setVal('avoidList', localStorage.getItem(KEYS.mds.avoids) || "");
@@ -69,13 +73,22 @@ import { isAuction } from './auction.js';
         if (linear.checked) reversal.checked = false;
     }
 
+    /**
+     * Keeps the draft form's username and draft ID, for a sync that uses them. The username says whose drafts the Dashboard
+     * lists, so a draft synced as someone else, whose name the form fills in by itself, doesn't replace yours (improvements S42).
+     */
+    export function saveSleeperLogin() {
+        const typed = document.getElementById('sleeperUsername')?.value.trim() || "";
+        const entries = [[KEYS.mds.draftId, document.getElementById('sleeperDraftId')?.value.trim() || ""]];
+        if (typed && (!localStorage.getItem(KEYS.mds.username) || typed !== getActiveDraft()?.username)) entries.push([KEYS.mds.username, typed]);
+        saveEntries(entries);
+    }
+
     export const saveSettings = function(btnElement, skipRender = false) {
         const getVal = id => document.getElementById(id)?.value.trim() || "";
         const getCheck = id => document.getElementById(id)?.checked || false;
 
         let saved = saveEntries([
-            [KEYS.mds.username, getVal('sleeperUsername')],
-            [KEYS.mds.draftId, getVal('sleeperDraftId')],
             [KEYS.mds.targets, document.getElementById('targetList')?.value || ""],
             [KEYS.mds.avoids, document.getElementById('avoidList')?.value || ""],
             [KEYS.mds.darts, document.getElementById('dartList')?.value || ""],
@@ -86,7 +99,6 @@ import { isAuction } from './auction.js';
 
         let draft = getActiveDraft();
         if (draft) {
-            if (getVal('sleeperUsername') && draft.username !== 'Manual') draft.username = getVal('sleeperUsername');
             draft.settings = {
                 teams: parseInt(getVal('leagueTeams')) || 12,
                 rounds: parseInt(getVal('leagueRounds')) || 15,

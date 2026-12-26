@@ -43,8 +43,11 @@ import { rollText } from '../shared/ui/viewTransition.js';
     {
         const open = State.drafts.find(d => d.draftId === State.activeDraftId) || State.drafts[0];
         for (const [name, key] of Object.entries(LIST_META)) {
-            State[name] = open?.[name] ?? (State.drafts.length <= 1 ? readJSON(key, null) : null);
+            const known = !open || name in open;
+            State[name] = open?.[name] ?? (!open || (!known && State.drafts.length === 1) ? readJSON(key, null) : null);
             if (open) open[name] = State[name];
+            // Someone else's date: gone, or it would be this draft's once it's the only one left.
+            if (!State[name]) localStorage.removeItem(key);
         }
     }
     /** For a draft that starts from the list on screen, or gets it. */

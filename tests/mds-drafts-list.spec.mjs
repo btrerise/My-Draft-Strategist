@@ -418,6 +418,96 @@ test.describe('Your drafts (S74, S42)', () => {
         await expect(page.locator('#yourDrafts')).toBeHidden();
     });
 
+    const saved = (o) => ({ username: 'mds_test', settings: {}, limits: { QB: 1 }, draftedPlayers: [], myTeam: [], rawDraftPicks: [], queue: [], ...o });
+    const username = (page) => page.evaluate(() => localStorage.mds_username ?? null);
+
+    test('the username you found your drafts by survives a reload and a save, and Sync says there is no draft open', async ({ page }) => {
+        const { sleeper } = await openToFind(page);
+        await page.fill('#sleeperUsername', 'mds_test');
+        await page.locator('#findDraftsBtn').click();
+        await expect(card(page)).toBeVisible();
+        await page.reload();
+        await page.locator('#setupCalloutsCard > summary').click();
+        await page.fill('#targetList', 'Josh Allen');
+        await showTab(page, 'tracker');
+        await showTab(page, 'setup');
+        await expect(page.locator('#calloutsStatusDisplay')).toHaveText('Players to target or avoid. The same in every draft.'); // not saved yet
+        await page.getByRole('button', { name: 'Save Call Outs' }).click();
+        await expect(page.locator('#calloutsStatusDisplay')).toHaveText('1 target. The same in every draft.');
+        expect(await username(page)).toBe('mds_test');
+        await expect(card(page)).toBeVisible();
+        await page.locator('#headerSyncBtn').click();
+        await expect(page.getByText("This draft isn't from Sleeper.")).toBeVisible();
+        expect(sleeper.asked.join()).not.toContain('draft_default');
+        await showTab(page, 'tracker');
+        await page.locator('#trackerTab .sync-toggle').click();
+        await expect(page.locator('#trackerSyncToggle')).not.toBeChecked();
+        await expect(page.locator('#liveIconWrap')).toBeHidden();
+    });
+
+    test('trying another username: the drafts you have stay when it has none, and a redraw does not lose the search', async ({ page }) => {
+        const { sleeper } = await open(page, { mds_username: 'mds_test' }, { setupFolds: 'default' });
+        await expect(card(page)).toBeVisible();
+        let answer;
+        const held = new Promise((done) => { answer = done; });
+        await page.route(/api\.sleeper\.app\/v1\/user\/bob$/, async (route) => { await held; await route.fulfill({ json: { user_id: '555', username: 'bob' } }); });
+        await page.route(/api\.sleeper\.app\/v1\/user\/555\/(drafts|leagues)\//, (route) => route.fulfill({ json: [] }));
+        await page.locator('#addDraftTopBtn, #addDraftBtn').filter({ visible: true }).click();
+        await page.fill('#sleeperUsername', 'bob');
+        await page.locator('#findDraftsBtn').click();
+        const before = sleeper.asked.length;
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // back to the tab
+        await page.waitForTimeout(200);
+        expect(sleeper.asked.length).toBe(before);
+        answer();
+        await expect(page.locator('#findDraftsStatus')).toContainText('bob has no drafts coming or running');
+        await expect(page.locator('#findDraftsStatus')).toBeVisible();
+        expect(await username(page)).toBe('mds_test');
+        await expect(page.locator('#yourDraftsFrom')).toContainText('From mds_test on Sleeper');
+        expect((await rows(page)).length).toBe(6);
+    });
+
+    test('Find my drafts sees a league you joined since the last look', async ({ page }) => {
+        await open(page, { mds_username: 'mds_test' }, { setupFolds: 'default', drafts: DRAFTS.slice(0, 1) });
+        await expect(page.locator('#yourDraftsList li')).toHaveCount(1);
+        await page.route(/user\/\d+\/leagues\/nfl/, (route) => route.fulfill({ json: [...LEAGUES, league(8, 'Just Joined')] }));
+        await page.route(/user\/\d+\/drafts\/nfl/, (route) => route.fulfill({ json: [DRAFTS[0], draft(8)] }));
+        await page.route(/draft\/708$/, (route) => route.fulfill({ json: draft(8) }));
+        await page.locator('#addDraftTopBtn, #addDraftBtn').filter({ visible: true }).click();
+        await page.locator('#findDraftsBtn').click();
+        await expect(page.getByText('Found 2 drafts')).toBeVisible();
+        await expect(page.locator('#yourDraftsList')).toContainText('Just Joined');
+    });
+
+    test('the form stays open under your fingers when the first list arrives', async ({ page }) => {
+        await open(page, {}, { setupFolds: 'default' });
+        await page.getByRole('button', { name: 'Upload or paste my own rankings' }).click();
+        await page.locator('#setupDraftCard > summary').click();
+        await page.getByRole('button', { name: 'Use a draft link or ID' }).click();
+        await page.locator('#sleeperDraftId').pressSequentially('70');
+        // The username is there from now on, as when Lineup Strategist's leagues were synced in another tab.
+        await page.evaluate(() => { localStorage.mds_username = 'mds_test'; document.dispatchEvent(new Event('visibilitychange')); });
+        await expect(card(page)).toBeVisible();
+        await expect(page.locator('#sleeperDraftId')).toBeFocused();
+        await page.keyboard.type('1');
+        await expect(page.locator('#sleeperDraftId')).toHaveValue('701');
+        await expect(page.locator('#addDraftSlot')).toBeVisible();
+    });
+
+    test("a saved draft synced as someone else opens without changing whose drafts are listed, and opens when Sleeper doesn't answer", async ({ page }) => {
+        const pool = JSON.stringify([{ id: 1, name: 'Josh Allen', posGroup: 'QB', posDisplay: 'QB', team: 'BUF', rank: 1, tier: 1 }]);
+        const { sleeper } = await open(page, {
+            mds_username: 'mds_test', mds_active_draft_id: 'draft_default', mds_draft_storage_version: '2', mds_players: pool, mds_players_708: pool,
+            mds_drafts: JSON.stringify([saved({ draftId: 'draft_default', name: 'Main Draft', username: '' }), saved({ draftId: '708', name: 'Friends', username: 'bob' })]),
+        });
+        sleeper.down.add('draft/708');
+        await openRow(page, 'Friends');
+        await expect(page.getByText('Sleeper Sync Error')).toBeVisible();
+        expect(await username(page)).toBe('mds_test');
+        await showTab(page, 'setup');
+        await expect(page.locator('#yourDraftsFrom')).toContainText('From mds_test on Sleeper');
+    });
+
     test('Add a draft, in the list, opens the same form; a link syncs and folds it away', async ({ page }) => {
         const { state } = await open(page, { mds_username: 'mds_test' }, { setupFolds: 'default', drafts: DRAFTS.slice(0, 1) });
         await page.getByRole('button', { name: 'Upload or paste my own rankings' }).click();

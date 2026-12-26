@@ -5069,4 +5069,8 @@ clock (`.is-short`); the rest, Finished and Delete drafts wait behind one button
 draft jumps to old lists. With eight drafts the setup starts at 645 px, not 890. Fixed with it: a draft not started, where you pick
 1.01, counted as "on the clock" (green Open).
 
+**/code-review.** Ten findings, all fixed, with tests. Mostly about whose drafts are listed: `mds_username` is now written only by a find or a
+sync (`saveSleeperLogin`), never by Save Settings or by opening a draft synced as someone else. Also: Sync with no Sleeper draft open says
+so; a saved draft opens when Sleeper doesn't answer; the form stays put while you type; call outs count what's saved.
+
 **Not checked:** real drafts running (none until spring). S79's look at S74 in late April covers this list too.

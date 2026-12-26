@@ -177,3 +177,13 @@ test('Fetch Market Value shows the processing line, then the age; Fetch again as
     state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Fantasy Football Calculator Error: boom') && !e.includes('/api/ffc/')));
     await expectClean(page, state);
 });
+
+test("another draft's shared age is never taken up later, when its own draft is gone", async ({ page }) => {
+    const state = await openWith(page, [{ ...DRAFT }, { ...DRAFT, draftId: 'manual_2', name: 'Two' }], { rankings: rankings(1), adp: adp(1) });
+    expect((await readStatus(page, '#metaDisplay')).text).toBe('1 player.');
+    await page.evaluate(() => { localStorage.mds_drafts = JSON.stringify(JSON.parse(localStorage.mds_drafts).slice(0, 1)); });
+    await page.reload();
+    expect((await readStatus(page, '#metaDisplay')).text).toBe('1 player.');
+    expect(await page.evaluate(() => ['mds_meta', 'mds_adp_meta'].map(k => JSON.parse(localStorage[k] ?? 'null')))).toEqual([null, null]);
+    await expectClean(page, state);
+});

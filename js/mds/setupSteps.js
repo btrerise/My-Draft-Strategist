@@ -7,6 +7,7 @@ import { rankedOnly } from './moveRankings.js';
 import { isDraftOver, isSleeperDraft } from './cardFacts.js';
 import { isLinearDraft } from '../shared/draftOrder.js';
 import { escapeHtml } from '../shared/html.js';
+import { KEYS } from '../shared/storage/keys.js';
 import { getFreshness } from '../shared/freshness.js';
 import { scrollToCard } from '../shared/ui/setupChecklist.js';
 
@@ -45,9 +46,10 @@ function rosterLine(draft) {
     return `${slots ? `${slots}. ` : ''}${teams} teams, ${rounds} rounds, ${order}.${isSleeperDraft(draft) ? ' From Sleeper.' : ''}`;
 }
 
-const namesIn = (id) => (el(id)?.value || '').split(/[\n,]+/).filter(n => n.trim()).length;
+// What's saved, which the Tracker goes by, not what's typed.
+const namesIn = (key) => (localStorage.getItem(key) || '').split(/[\n,]+/).filter(n => n.trim()).length;
 function calloutsLine() {
-    const parts = [[namesIn('targetList'), 'target'], [namesIn('avoidList'), 'avoid'], [namesIn('dartList'), 'dart throw']].filter(([n]) => n).map(([n, word]) => plural(n, word));
+    const parts = [[namesIn(KEYS.mds.targets), 'target'], [namesIn(KEYS.mds.avoids), 'avoid'], [namesIn(KEYS.mds.darts), 'dart throw']].filter(([n]) => n).map(([n, word]) => plural(n, word));
     return { done: parts.length > 0, text: `${parts.join(', ') || 'Players to target or avoid'}. The same in every draft.` };
 }
 
