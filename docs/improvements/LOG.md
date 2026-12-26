@@ -224,6 +224,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M13 | LOG.md | M13 — Your team beside the Tracker
 - N4 | LOG.md | N4 — You're on the clock
 - Q2e | LOG.md | Q2e — The outside libraries come from the site
+- S40 | LOG.md | S40 — Opponent strength in the Matchup Simulator (measured, not needed)
 
 ## F23 — The flash when tapping things on phones
 
@@ -4935,3 +4936,24 @@ open the equation on that visit, the console reports cdnjs or `mathjax@3/`. That
 but kept the file picked, so picking the same one did nothing (the browser sees no change). Both now clear the picker, as the CSV path does.
 
 **/code-review.** No important findings. Benton cleared the merge once green.
+
+## S40 — Opponent strength in the Matchup Simulator (measured, not needed)
+
+2026-12-25, branch `claude/project-thread-m2h286`. Research only so far, no app code. Full numbers: `simulator.md`, section 5.
+
+**Answer.** Sleeper's projections already price the opponent. In the owner's own weekly files (weeks 9-15, 1,191 player-weeks)
+players with the 8 easiest matchups were projected 11.17 and scored 11.14; the 8 toughest, 11.02 and 10.91. Four seasons
+(11,375 player-weeks) say the same for QB, RB, WR, TE and K. Team defenses leaned 0.84 points per spread in 2023-2025, but not in
+2026 (0.06). Hard matchups aren't more boom-or-bust either (2% or less).
+
+**Tried on 781 of the owner's games:** what 2023-2025 taught changes nothing (Brier +0.0004 ± 0.0005); a made-up matchup boost of 5
+to 10% makes the chances worse (+0.0034, +0.0084). Widening tough matchups moves chances 0.4 points on average.
+
+**Owner's decision.** Pending. Recommended: no change. The Simulator's results already say the projections account for "this
+week's specific matchup".
+
+**Scripts.** `simulator-backtest/opponent.mjs` (new); `fetch.mjs` and `load.mjs` take a last week (default 12, as Q4 used).
+
+**Left over.** `simulator-backtest/sim.mjs` line 4: a comment swallows the two calls that load the app's worker, so `kickoff.mjs`
+and the other `appWorker` scripts crash. Splitting the line fixes it (tried in a copy: the worker and the replica S40 used agree
+within noise). Waiting for the owner's OK. Best Ball still plays one fixed lineup (docs/TESTING.md); league scoring was fixed by S49.
