@@ -19,6 +19,7 @@ What changed for users in each version of the two apps, in plain language. Newes
   badges, Stack, DEF, the LIVE button, the Board's empty pick numbers, the Team tab's empty spots, the hints in empty fields, and the
   position buttons you haven't picked. Colors keep their meanings.
 - **T-Score's sections are tabs.** They have a green line under the open one, like the apps' own tabs, and the arrow keys move between them.
+  "Skip to content" there no longer leaves the page blank.
 - **Rankings uploads and image exports work offline.** The parts that read CSV and Excel files and draw the exported images now come
   from the site itself, not another company's server. The Excel reader is also a newer version with two security fixes.
 - **An alert when your pick is near.** With Live Sync on, Draft Strategist can alert you 2 picks before yours and again when you're on

@@ -54,3 +54,13 @@ test('the green line sits under the open tab, after a tap, a link and a bigger t
     expect(await page.locator('.tscore-nav-marker').evaluate((el) => el.offsetHeight)).toBe(3);
     await expectClean(page, state);
 });
+
+test('"Skip to content" keeps the open tab', async ({ page }) => {
+    const state = await open(page, '/t-score/#top50Tab');
+    await page.locator('.skip-link').focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#main$/);
+    await expect(page.locator('#top50Tab')).toBeVisible();
+    await expect(page.locator('.tscore-nav-btn[tabindex="0"]')).toHaveText('2026 Top-50');
+    await expectClean(page, state);
+});

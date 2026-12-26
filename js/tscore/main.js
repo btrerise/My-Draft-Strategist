@@ -157,12 +157,9 @@ function placeNavMarker() {
     const strip = document.querySelector('.tscore-nav-wrapper');
     const btn = strip.querySelector('.tscore-nav-btn.active');
     const marker = strip.querySelector('.tscore-nav-marker') || document.createElement('span');
-    marker.hidden = !btn; // a #name in the address that isn't a tab
-    if (btn) {
-        const pad = parseFloat(getComputedStyle(btn).paddingLeft);
-        marker.style.left = `${btn.offsetLeft + pad}px`;
-        marker.style.width = `${btn.offsetWidth - pad * 2}px`;
-    }
+    const pad = parseFloat(getComputedStyle(btn).paddingLeft);
+    marker.style.left = `${btn.offsetLeft + pad}px`;
+    marker.style.width = `${btn.offsetWidth - pad * 2}px`;
     if (marker.isConnected) return;
     marker.className = 'tscore-nav-marker';
     marker.setAttribute('aria-hidden', 'true');
@@ -236,10 +233,11 @@ new IntersectionObserver((entries, observer) => {
 window.addEventListener('popstate', (e) => {
     if (e.state && e.state.tab) {
         switchTab(e.state.tab, true);
-    } else if (window.location.hash) {
-        switchTab(window.location.hash.substring(1), true);
     } else {
-        switchTab(DEFAULT_TAB, true);
+        // An address that names something else on the page (#main, from "Skip to content") leaves the open tab alone:
+        // switching to it closed them all (improvements M6).
+        const tab = window.location.hash ? getTabFromHash(id => id) : DEFAULT_TAB;
+        if (tab) switchTab(tab, true);
     }
 });
 

@@ -4961,4 +4961,7 @@ numbers and position words just short).
 **Tests.** `tests/contrast.spec.mjs` (new failures fail the run; `ALLOW` is empty) and `tests/tscore-tabs.spec.mjs`. axe-core is now named in
 `tests/package.json`; Lighthouse already brought it.
 
+**/code-review.** Two findings, one cause, fixed: "Skip to content" on T-Score closed every tab and left a blank page (on main too), and with
+the new tabs the keyboard couldn't get back to them. An address that isn't a tab now leaves the open one alone.
+
 **Screenshots.** Not re-taken yet; most change a little (the league arrows are on every Lineup Strategist tab, T-Score is 9px shorter).
