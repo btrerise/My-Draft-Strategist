@@ -20,7 +20,7 @@ import { updateTradeSetting } from '../settings.js';
 import { State } from '../state.js';
 import { loadPlayoffBrackets, winnersBracketOf } from '../week/playoffBrackets.js';
 import { setFairBasis } from './fairSection.js';
-import { ideaReasons, tradeIdeas } from './ideas.js';
+import { ideaReasons, tradeIdeas, unrankedNotes } from './ideas.js';
 import { leagueWeek, stillIn, tradesClosed } from './ideasState.js';
 import { powerTradeImpact } from './lineupImpact.js';
 import { openedIdea, rememberOpenedIdea } from './openedIdea.js';
@@ -208,9 +208,7 @@ const side = (label, list) => `<dt>${label}</dt><dd class="mls-trade-idea-side">
 function ideaHTML(idea, i, why, dynasty, twoNumbers) {
     const mine = twoNumbers ? `By your rankings:<br>${signed(idea.own.diff)} this season, ${signed(idea.later ? idea.later.diff : 0)} long-term`
         : `${signed(idea.own.diff)} by your rankings`;
-    // He counts as 0 by your rankings, here and in the Trade Analyzer, so the total beside this says more than you did.
-    const missing = idea.give.filter(a => !a.isPick && !a.mine).map(a => escapeHtml(a.name));
-    const unranked = missing.length ? `<br>${missing.join(' and ')} ${missing.length > 1 ? "aren't" : "isn't"} in your ${twoNumbers ? 'dynasty ' : ''}rankings, so ${missing.length > 1 ? 'they count' : 'he counts'} as 0${twoNumbers ? ' long-term' : ''}` : '';
+    const unranked = unrankedNotes(idea.give, twoNumbers).map(n => `<br>${escapeHtml(n)}`).join('');
     return `<li class="mls-trade-idea">
         <div class="mls-trade-idea-head"><strong>${escapeHtml(idea.partner)}</strong>${dynasty ? `<span class="mls-trade-idea-plan">${why.plan}</span>` : ''}</div>
         <dl class="mls-trade-idea-lines">${side('Give', idea.give)}${side('Get', idea.get)}

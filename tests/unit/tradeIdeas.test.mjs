@@ -4,7 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { computePositionalPower } from '../../js/shared/power.js';
 import { assignPowerLabels } from '../../js/mls/power/directionLabels.js';
-import { ideaReasons, planGain, spread, tradeIdeas } from '../../js/mls/trade/ideas.js';
+import { ideaReasons, planGain, spread, tradeIdeas, unrankedNotes } from '../../js/mls/trade/ideas.js';
 import { leagueWeek, stillIn, tradesClosed } from '../../js/mls/trade/ideasState.js';
 import { powerTradeImpact } from '../../js/mls/trade/lineupImpact.js';
 
@@ -184,6 +184,15 @@ test('planGain: a contender won\'t empty its future, a team in between protects 
     assert.equal(planGain('win', 5, -20).ok, false);
     assert.equal(planGain('build', -20, 5).ok, true);
     assert.equal(planGain('either', 5, -5).ok, false);
+});
+
+test('unrankedNotes: names who counts as 0, and in which number', () => {
+    const a = (name, mine, season, isPick = false) => ({ name, mine, season, isPick });
+    assert.deepEqual(unrankedNotes([a('X', 0, 0), a('Y', 5, 0)]), ["X isn't in your rankings, so he counts as 0"]);
+    assert.deepEqual(unrankedNotes([a('X', 9, 0), a('Y', 0, 9)], true),
+        ["X isn't in your In-Season rankings, so he counts as 0 this season", "Y isn't in your dynasty rankings, so he counts as 0 long-term"]);
+    assert.deepEqual(unrankedNotes([a('X', 0, 0), a('Y', 0, 0)], true), ["X and Y aren't in your rankings, so they count as 0"]);
+    assert.deepEqual(unrankedNotes([a('2027 1st', 0, 0, true)], true), []);
 });
 
 test('spread: one idea per team, each of your players in two at most', () => {

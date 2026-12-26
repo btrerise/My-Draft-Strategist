@@ -16,7 +16,7 @@ const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${
 const ROWS = RANKINGS_CSV.trim().split('\n').slice(1).map(l => l.split(','));
 async function stubMarket(page, rows = ROWS) {
     await page.route(/\/api\/fantasycalc\?/, (route) => (rows
-        ? route.fulfill({ json: rows.map((r, i) => ({ player: { name: r[1], position: r[2] }, overallRank: i + 1 })) })
+        ? route.fulfill({ json: rows.map((r, i) => ({ player: { name: r[1], position: r[2] }, overallRank: r.marketRank || i + 1 })) })
         : route.abort()));
 }
 async function setup(page, { settings = {}, week = 2, rankings = true, market = ROWS } = {}) {
@@ -214,15 +214,12 @@ test('an opened idea judged on next season shows Long-term before Now', async ({
 
 test('a player you\'d give who isn\'t in your rankings is named, since he counts as 0', async ({ page }) => {
     // Your rankings leave out Brock Bowers, a spare tight end of yours; the market has him, 60th, as the extra piece.
-    await setup(page);
-    await openIdeas(page); // brings the market in
+    await setup(page, { market: ROWS.map(r => (r[1] === 'Brock Bowers' ? Object.assign([...r], { marketRank: 60 }) : r)) });
     await page.evaluate(async () => {
         const { State } = await import('/js/mls/state.js');
         State.rosRankings = State.rosRankings.filter(r => r.cleanName !== 'brockbowers');
-        State.marketRankings = State.marketRankings.map(r => (r.cleanName === 'brockbowers' ? { ...r, marketVal: 60 } : r));
     });
-    await showTab(page, 'roster');
-    await showTab(page, 'scout');
+    await openIdeas(page);
     await expect(cards(page).first().locator('.mls-trade-idea-foot')).toContainText("Brock Bowers isn't in your rankings, so he counts as 0");
 });
 

@@ -238,3 +238,14 @@ export function ideaReasons(idea, impact, competing, { twoSets = false } = {}) {
         : need ? `${ord(need.rank)} of ${n} at ${need.pos}, and gets ${main.name}` : lineupLine(p, season(idea.theirLens));
     return { you, plan, them: cap(what) };
 }
+
+// The players you'd give who count as 0 by your rankings, here and in the Trade Analyzer, so a total says more than you did.
+// twoSets: the idea shows a number by each set, so which one leaves him out matters.
+export function unrankedNotes(give, twoSets = false) {
+    const note = (test, set = '', when = '') => {
+        const names = give.filter(a => !a.isPick && test(a)).map(a => a.name), many = names.length > 1;
+        return names.length ? [`${names.join(' and ')} ${many ? "aren't" : "isn't"} in your ${set}rankings, so ${many ? 'they count' : 'he counts'} as 0${when}`] : [];
+    };
+    if (!twoSets) return note(a => !a.mine);
+    return [...note(a => !a.mine && !a.season), ...note(a => a.mine && !a.season, 'In-Season ', ' this season'), ...note(a => !a.mine && a.season, 'dynasty ', ' long-term')];
+}
