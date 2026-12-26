@@ -351,7 +351,7 @@
     <div class="mds-dash">
         <!-- Every draft coming, running or finished (improvements S74, S42; js/mds/draftsCard.js) -->
         <section id="yourDrafts" class="settings-card your-drafts" aria-labelledby="yourDraftsTitle" hidden>
-            <header class="card-header"><h3 id="yourDraftsTitle" tabindex="-1">Your drafts</h3></header>
+            <header class="card-header"><h3 id="yourDraftsTitle" tabindex="-1">Your drafts</h3><button type="button" id="addDraftTopBtn" class="btn-link-inline add-draft-top" data-action="toggleAddDraft" aria-expanded="false" aria-controls="addDraftSlot" aria-label="Add a draft"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Add</button></header>
             <p id="yourDraftsFrom" class="card-desc"></p>
             <ul id="yourDraftsList"></ul>
             <button type="button" id="yourDraftsMore" class="btn-link-inline your-drafts-more" data-action="toggleAllDrafts" aria-expanded="false" aria-controls="yourDraftsList" hidden></button>
@@ -1057,7 +1057,8 @@
                     <li><strong class="text-main">From Sleeper:</strong> Type your Sleeper username and tap "Find my drafts". Every draft your leagues have coming or running is listed: whose turn it is, the time left, and your next picks. Open brings in the picks and the league's teams, rounds, roster slots and Third Round Reversal. If you've used Lineup Strategist, it already knows your username. For a mock draft, tap "Use a draft link or ID".</li>
                     <li><strong class="text-main">Live Sync:</strong> Turn it on under the setup or on the Tracker, and picks come in by themselves every 3 seconds. Sync in the header checks once.</li>
                     <li><strong class="text-main">Rookie Drafts:</strong> Load rankings with one of them open and you can use them for the others too: Superflex lists for your Superflex drafts, 1QB lists for the rest.</li>
-                    <li><strong class="text-main">By Hand:</strong> On another platform, tap "Add a draft", then "Track one by hand", and mark each pick on the Tracker.</li>
+                    <li><strong class="text-main">By Hand:</strong> On another platform, tap "Add a draft" ("Add" on a phone), then "Track one by hand", and mark each pick on the Tracker.</li>
+                    <li><strong class="text-main">On a Phone:</strong> The list shows the three drafts that need you soonest, the one that's open and any where you're on the clock. The rest, finished drafts and "Delete drafts" are behind one tap. An amber line on the open draft jumps to its setup when its rankings or ADP are old.</li>
                     <li><strong class="text-main">Finished and Deleted:</strong> Drafts that are over fold away under Finished. "Delete drafts" puts a trash can on each row; deleting old ones makes room in your browser's storage, which both apps share.</li>
                 </ul>
             </div>

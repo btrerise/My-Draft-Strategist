@@ -8,6 +8,7 @@ import { turnBadgeMarkup } from './badges.js';
 import { matchRookieRankings, warnIfRookieRankings } from './rookieRankings.js';
 import { hasOwnDrafts, isFinished, isOwnDraft, savedLine } from './savedDrafts.js';
 import { goToSetupStep, updateSetupGuidance } from './setupGuide.js';
+import { oldListsText } from './setupSteps.js';
 import { isSleeperDraft } from './cardFacts.js';
 import { saveQuietly } from './save.js';
 import { clockLeft, draftRow, holdsText, isFast, isOpenDraft, isRookieDraft, sortDrafts, timeText } from './draftRows.js';
@@ -21,20 +22,22 @@ import { showToast } from '../shared/ui/toast.js';
 
 const TRASH = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 
+const DOWN = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
 const MINUTE = 60000;
 const ASK_AGAIN = 2 * MINUTE;       // while a draft is listed and the Dashboard is on screen
 const ASK_AGAIN_FAST = 25000;       // while one runs with a clock of a few minutes: with every look (watchDrafts)
 const ASK_AGAIN_NONE = 30 * MINUTE; // with none
 const SOON = 5;                     // picks until yours: the yellow badge
 const PARALLEL = 4;
-const ROWS_ON_PHONES = 4;           // then "Show all" (Benton's pick); every draft waiting on you shows whatever their number
+const ROWS_ON_PHONES = 3;           // then "Show 5 more" (Benton's pick); the open draft and all waiting on you show too
 
 // What Sleeper last said, { username, at, rows }: saved, so the card is there at once on the next visit.
 let list = readJSON(KEYS.mds.rookieDrafts, null);
 let asked = { username: '', at: 0 }; // the last time we asked
 let asking = 0;                      // the number of the ask on its way, or 0
 let failed = false;                  // it didn't answer
-let allRows = false;                 // "Show all" was tapped, for this visit
+let allRows = false;                 // "Show 5 more" was tapped, for this visit
 let opening = false;                 // a row's Open is working: its button stays
 let deleting = false;                // "Delete drafts" was tapped: a trash can on each saved draft
 
@@ -188,24 +191,26 @@ function staleLine(row, now) {
 
 // One row, from either source: { id, name, badge, lines (HTML), primary, saved }.
 const fromSleeper = (row, now) => ({
-    id: row.id, name: row.name, badge: badgeFor(row, now), primary: row.until === 0,
+    id: row.id, name: row.name, badge: badgeFor(row, now), primary: row.state === 'running' && row.until === 0,
     lines: [whenLine(row, now), picksLine(row), staleLine(row, now)].filter(Boolean),
     saved: State.drafts.some(d => d.draftId === row.id),
 });
 const fromSaved = (d) => ({
     id: d.draftId, name: d.name, saved: true, lines: [escapeHtml(savedLine(d))],
-    badge: isFinished(d) ? '' : turnBadgeMarkup(isSleeperDraft(d) ? 'Sleeper' : 'By hand'),
+    over: isFinished(d), badge: isFinished(d) ? '' : turnBadgeMarkup(isSleeperDraft(d) ? 'Sleeper' : 'By hand'),
 });
 
 function rowHTML(row, folded = false) {
     const isOpen = row.id === State.activeDraftId;
+    const old = isOpen && !deleting && !row.over ? oldListsText() : ''; // phones: the setup may be a scroll away
     const attrs = `data-draft-id="${escapeHtml(row.id)}" aria-label="${deleting ? 'Delete' : 'Open'} ${escapeHtml(row.name)}"`;
     const button = !deleting ? `<button type="button" class="btn ${row.primary ? 'btn-primary' : 'btn-secondary'}" data-action="openDraft" ${attrs}>Open</button>`
         : row.saved ? `<button type="button" class="btn-bare draft-row-delete" data-action="deleteDraft" ${attrs}>${TRASH}</button>` : '';
     return `<li class="${isOpen ? 'is-open' : ''}${folded && !isOpen ? ' is-folded' : ''}">
         <div class="draft-row-text">
             <div class="draft-row-name"><span>${escapeHtml(row.name)}</span>${isOpen ? '<span class="sr-only">, open now</span>' : ''}${row.badge}</div>${row.lines.map(line => `
-            <p class="draft-row-line">${line}</p>`).join('')}
+            <p class="draft-row-line">${line}</p>`).join('')}${old ? `
+            <button type="button" class="btn-bare draft-row-old" data-action="goToOldLists">${old}${DOWN}</button>` : ''}
         </div>
         ${button}
     </li>`;
@@ -258,12 +263,17 @@ export function drawDrafts() {
     const rows = [...sortDrafts(mine?.rows || [], now).map(r => fromSleeper(r, now)), ...saved.filter(d => !isFinished(d)).map(fromSaved)];
     setText('yourDraftsFrom', fromText(mine, saved.some(d => !isSleeperDraft(d)), !rows.length, now));
     const shown = Math.max(ROWS_ON_PHONES, rows.filter(r => r.primary).length);
+    let extra = new Set(rows.slice(shown).filter(r => r.id !== State.activeDraftId));
+    if (extra.size === 1 && !finished.length) extra = new Set(); // the button takes as much room as one row
+    // On a phone the list is short, so the setup under it is in view: the rest, the finished drafts and "Delete drafts" wait
+    // behind one button (Benton's pick). mds.css, .is-short.
     const more = document.getElementById('yourDraftsMore');
-    const fold = !deleting && rows.length > shown + 1; // the button takes as much room as one row
-    more.hidden = !fold;
+    more.hidden = deleting || !(extra.size || finished.length);
     more.setAttribute('aria-expanded', String(allRows));
-    setText('yourDraftsMore', allRows ? 'Show fewer' : `Show all ${rows.length}`);
-    fill(document.getElementById('yourDraftsList'), rows.map((r, i) => rowHTML(r, fold && !allRows && i >= shown)).join(''));
+    setText('yourDraftsMore', allRows ? 'Show fewer' : `Show ${[extra.size && `${extra.size} more`, finished.length && `${finished.length} finished`].filter(Boolean).join(' and ')}`);
+    card.classList.toggle('is-short', !allRows && !deleting);
+    document.getElementById('yourDraftsFrom').classList.toggle('is-quiet', !failed && !!rows.length && (!!mine || !asking));
+    fill(document.getElementById('yourDraftsList'), rows.map(r => rowHTML(r, extra.has(r) && !allRows && !deleting)).join(''));
 
     document.getElementById('finishedDrafts').hidden = !finished.length;
     setText('finishedDraftsCount', `${finished.length} draft${finished.length === 1 ? '' : 's'}`);
@@ -291,9 +301,10 @@ export function watchDrafts() {
     document.addEventListener('visibilitychange', look);
 }
 
-/** "Show all 8" / "Show fewer", on phones. */
+/** "Show 5 more and 2 finished" / "Show fewer", on phones. */
 export function toggleAllDrafts() {
     allRows = !allRows;
+    if (allRows) document.getElementById('finishedDrafts').open = true;
     drawDrafts();
 }
 
@@ -301,7 +312,7 @@ export function toggleAllDrafts() {
 export function toggleDeleteDrafts() {
     deleting = !deleting;
     // The finished ones are what's usually in the way.
-    if (deleting) document.getElementById('finishedDrafts').open = true;
+    if (deleting) document.getElementById('finishedDrafts').open = allRows = true;
     drawDrafts();
 }
 /** From the storage-full message (savedDrafts.js). */
@@ -312,7 +323,7 @@ export function showDeleteDrafts() {
 /** The next row's trash can, else the button that ends deleting, else the way to add one. */
 export function focusAfterDelete(row) {
     const buttons = document.querySelectorAll('#yourDrafts .draft-row-delete');
-    const next = buttons[Math.min(Math.max(row, 0), buttons.length - 1)] || document.getElementById('addDraftBtn');
+    const next = buttons[Math.min(Math.max(row, 0), buttons.length - 1)] || addButtons().find(b => b.offsetParent) || document.getElementById('addDraftBtn');
     (next.offsetParent ? next : document.querySelector('#setupDraftCard > summary'))?.focus({ preventScroll: true });
 }
 
@@ -327,9 +338,16 @@ function placeDraftForm(inList) {
     if (inList) document.getElementById('setupDraftCard').open = false;
     showAddDraft(false);
 }
+// Beside the title on a phone, under the list elsewhere; the form opens under the one that shows.
+const addButtons = () => [...document.querySelectorAll('#yourDrafts [data-action="toggleAddDraft"]')];
 function showAddDraft(show) {
-    document.getElementById('addDraftSlot').hidden = !show;
-    document.getElementById('addDraftBtn').setAttribute('aria-expanded', String(show));
+    const slot = document.getElementById('addDraftSlot');
+    if (show && slot.hidden) {
+        const above = document.querySelector(matchMedia('(max-width: 599.98px)').matches ? '#yourDrafts > .card-header' : '.your-drafts-foot');
+        if (above.nextElementSibling !== slot) above.after(slot);
+    }
+    slot.hidden = !show;
+    addButtons().forEach(b => b.setAttribute('aria-expanded', String(show)));
 }
 export function toggleAddDraft() {
     showAddDraft(document.getElementById('addDraftSlot').hidden);

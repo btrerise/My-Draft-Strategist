@@ -8,9 +8,24 @@ import { isDraftOver, isSleeperDraft } from './cardFacts.js';
 import { isLinearDraft } from '../shared/draftOrder.js';
 import { escapeHtml } from '../shared/html.js';
 import { getFreshness } from '../shared/freshness.js';
+import { scrollToCard } from '../shared/ui/setupChecklist.js';
 
 const RANKINGS_STALE_AFTER_DAYS = 14;
 const ADP_STALE_AFTER_DAYS = 3;
+
+/** "Rankings and ADP are old" for the open draft, or '': on phones its row in the list says so (draftsCard.js). */
+export function oldListsText() {
+    const draft = getActiveDraft();
+    if (isSleeperDraft(draft) && isDraftOver(draft)) return '';
+    const rankings = State.players.length && getFreshness(State.rankingsMeta?.updatedAt, RANKINGS_STALE_AFTER_DAYS)?.isStale;
+    const adp = State.players.some(p => p.adpFrom) && getFreshness(State.adpMeta?.updatedAt, ADP_STALE_AFTER_DAYS)?.isStale;
+    return rankings && adp ? 'Rankings and ADP are old' : rankings ? 'Rankings are old' : adp ? 'ADP is old' : '';
+}
+/** That note's tap: the setup's lines, at the one that's old. */
+export function goToOldLists() {
+    const old = document.querySelector('#setupSteps .freshness-stale')?.closest('details');
+    scrollToCard(el('setupSteps'), old?.querySelector('summary'));
+}
 
 const el = (id) => document.getElementById(id);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;

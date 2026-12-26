@@ -54,6 +54,12 @@ const store = (page, data) => page.addInitScript((d) => {
     sessionStorage.setItem('test_seeded', '1');
     for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v);
 }, data);
+/** Every row: on a phone the last ones wait behind a button. */
+const showAll = async (page) => {
+    await expect(page.locator('#yourDraftsList li').first()).toBeVisible();
+    const more = page.getByRole('button', { name: /^Show \d/ });
+    if (await more.isVisible()) await more.click();
+};
 const open = async (page, data = { mds_username: 'mds_test' }, opts = {}) => {
     let sleeper;
     const state = await openApp(page, '/', { ...opts, beforeGoto: async (p) => { sleeper = await serve(p, opts); await store(p, data); } });
@@ -87,6 +93,7 @@ test.describe('Your drafts (S74, S42)', () => {
         await page.getByRole('button', { name: 'Process Pasted Data' }).click();
         await confirmMdsPreview(page);
         await page.fill('#newDraftName', 'half typed');
+        await showAll(page);
         await page.getByRole('button', { name: 'Open Next <Up>' }).click();
         await expect(page.locator('#trackerTab')).toHaveClass(/active/);
         await expect(page.locator('#draftProfileLabel')).toHaveText('Next <Up>');
@@ -101,6 +108,7 @@ test.describe('Your drafts (S74, S42)', () => {
         await expect(page.locator('#draftProfileLabel')).toHaveText('My Clock');
         await page.evaluate(() => localStorage.setItem('mds_players_701', JSON.stringify(JSON.parse(localStorage.mds_players_701).slice(0, 3))));
         await showTab(page, 'setup');
+        await showAll(page);
         await page.getByRole('button', { name: 'Open Next <Up>' }).click();
         await expect(page.locator('#draftProfileLabel')).toHaveText('Next <Up>');
         await expect(page.locator('#trackerTab')).toHaveClass(/active/);
@@ -154,6 +162,7 @@ test.describe('Your drafts (S74, S42)', () => {
     test('Open that fails says why and stays on the Dashboard', async ({ page }) => {
         const { sleeper } = await open(page);
         sleeper.down.add('draft/701');
+        await showAll(page);
         await page.getByRole('button', { name: 'Open Next <Up>' }).click();
         await expect(page.getByText('Could not fetch Draft ID details.')).toBeVisible();
         await expect(page.locator('#setupTab')).toHaveClass(/active/);
@@ -180,14 +189,13 @@ test.describe('Your drafts (S74, S42)', () => {
     };
     const openRow = async (page, name) => {
         await showTab(page, 'setup');
-        const row = page.getByRole('button', { name: `Open ${name}` });
-        const all = page.getByRole('button', { name: /^Show all \d/ }); // on a phone, the last rows fold
-        if (!await row.isVisible() && await all.isVisible()) await all.click();
-        await row.click();
+        await showAll(page);
+        await page.getByRole('button', { name: `Open ${name}` }).click();
         await expect(page.locator('#draftProfileLabel')).toHaveText(name);
         await expect(page.locator('#trackerTab')).toHaveClass(/active/);
     };
     const openRowUnranked = async (page, name) => {
+        await showAll(page);
         await page.getByRole('button', { name: `Open ${name}` }).click();
         await expect(page.locator('#draftProfileLabel')).toHaveText(name);
     };
@@ -289,25 +297,76 @@ test.describe('Your drafts (S74, S42)', () => {
         expect(state.pageErrors ?? []).toEqual([]);
     });
 
-    test('phones show four, then all of them', async ({ page }) => {
+    test('phones show three, then all of them and the finished ones; Add is beside the title', async ({ page }) => {
         const more = [8, 9].map(n => draft(n, { league_id: '504', status: 'pre_draft', start_time: null, last_picked: null }));
-        await open(page, { mds_username: 'mds_test' }, { drafts: [...DRAFTS.slice(0, 4), ...more] });
-        const list = page.locator('#yourDraftsList li');
-        const button = page.locator('#yourDraftsMore');
-        await expect(list).toHaveCount(6);
+        const saved = (o) => ({ username: 'mds_test', settings: {}, limits: { QB: 1 }, draftedPlayers: [1], myTeam: [], rawDraftPicks: [], queue: [], ...o });
+        const { state } = await open(page, {
+            mds_username: 'mds_test', mds_active_draft_id: 'manual_1',
+            mds_drafts: JSON.stringify([saved({ draftId: 'manual_1', name: 'By Hand', username: 'Manual' }), saved({ draftId: '90', name: 'Old One', complete: true })]),
+        }, { setupFolds: 'default', drafts: [...DRAFTS.slice(0, 4), ...more] });
+        const list = page.locator('#yourDraftsList li'), shown = list.filter({ visible: true });
+        const button = page.locator('#yourDraftsMore'), from = page.locator('#yourDraftsFrom');
+        const finished = page.locator('#finishedDrafts'), remove = page.locator('#deleteDraftsBtn');
+        const [addTop, addFoot] = [page.locator('#addDraftTopBtn'), page.locator('#addDraftBtn')];
+        await expect(list).toHaveCount(7);
+        await expect(from).toContainText('Updated just now');
         if (page.viewportSize().width >= 600) {
-            await expect(list.last()).toBeVisible();
-            await expect(button).toBeHidden();
+            await expect(shown).toHaveCount(7);
+            for (const there of [from, finished, remove, addFoot]) await expect(there).toBeVisible();
+            for (const not of [button, addTop]) await expect(not).toBeHidden();
             return;
         }
-        await expect(list.filter({ visible: true })).toHaveCount(4);
-        await expect(button).toHaveText('Show all 6');
+        // The open one is last in the list, and shows all the same.
+        await expect(shown).toHaveCount(4);
+        await expect(shown.last()).toContainText('By Hand');
+        for (const not of [from, finished, remove, addFoot]) await expect(not).toBeHidden();
+        await expect(button).toHaveText('Show 3 more and 1 finished');
         await button.click();
-        await expect(list.filter({ visible: true })).toHaveCount(6);
+        await expect(shown).toHaveCount(7);
+        await expect(finished).toContainText('Old One');
+        for (const there of [from, remove, page.getByRole('button', { name: 'Open Old One' })]) await expect(there).toBeVisible();
         await expect(button).toHaveText('Show fewer');
         await expect(button).toHaveAttribute('aria-expanded', 'true');
         await button.click();
-        await expect(list.filter({ visible: true })).toHaveCount(4);
+        await expect(shown).toHaveCount(4);
+        await expect(remove).toBeHidden();
+
+        // The form opens right under the title.
+        await addTop.click();
+        await expect(addTop).toHaveAttribute('aria-expanded', 'true');
+        const [title, form, first] = [await page.locator('#yourDraftsTitle').boundingBox(), await page.locator('#draftForm').boundingBox(), await shown.first().boundingBox()];
+        expect(form.y).toBeGreaterThan(title.y);
+        expect(form.y + form.height).toBeLessThanOrEqual(first.y);
+        await addTop.click();
+        await expect(page.locator('#draftForm')).toBeHidden();
+        await expectClean(page, state);
+    });
+
+    test("on a phone, the open draft's row says its lists are old, and jumps to them", async ({ page }) => {
+        const meta = (days) => ({ format: 'FFC', value: 'ffc|ppr', updatedAt: NOW - days * 86400000 });
+        const players = JSON.stringify([{ id: 1, name: 'Josh Allen', posGroup: 'QB', posDisplay: 'QB', team: 'BUF', rank: 1, tier: 1, adp: '1.1', adpFrom: 'ffc' }]);
+        const by = (id, o) => ({ draftId: id, name: id, username: 'Manual', settings: {}, limits: { QB: 1 }, draftedPlayers: [], myTeam: [], rawDraftPicks: [], queue: [], ...o });
+        await open(page, {
+            mds_active_draft_id: 'manual_1', mds_players: players, mds_players_manual_1: players, mds_players_manual_2: players, mds_draft_storage_version: '2',
+            mds_drafts: JSON.stringify([by('manual_1', { rankingsMeta: meta(20), adpMeta: meta(5) }), by('manual_2', { rankingsMeta: meta(1), adpMeta: meta(5) })]),
+        }, { setupFolds: 'default' });
+        const note = page.locator('.draft-row-old');
+        await expect(note).toHaveCount(1);
+        if (page.viewportSize().width >= 600) { await expect(note).toBeHidden(); return; }
+        await expect(page.locator('#yourDrafts li.is-open')).toContainText('Rankings and ADP are old');
+        await note.click();
+        await expect(page.locator('#setupRankingsCard > summary')).toBeFocused();
+        await expect(page.locator('#setupStepsTitle')).toBeInViewport();
+        await page.getByRole('button', { name: 'Open manual_2' }).click();
+        await showTab(page, 'setup');
+        // A thumb gets 48px of it, and of Add, without covering a row's Open.
+        await page.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); });
+        const hits = await page.evaluate(() => ['.draft-row-old', '#addDraftTopBtn'].flatMap(sel => {
+            const el = document.querySelector(sel), b = el.getBoundingClientRect();
+            return [-23.5, 23.5].map(dy => document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2 + dy) === el);
+        }));
+        expect(hits).toEqual([true, true, true, true]);
+        await expect(note).toHaveText('ADP is old');
     });
 
     /** The Dashboard past the start card, with no username saved. */
@@ -363,7 +422,8 @@ test.describe('Your drafts (S74, S42)', () => {
         const { state } = await open(page, { mds_username: 'mds_test' }, { setupFolds: 'default', drafts: DRAFTS.slice(0, 1) });
         await page.getByRole('button', { name: 'Upload or paste my own rankings' }).click();
         await load(page, RANKINGS_CSV);
-        await page.locator('#addDraftBtn').click();
+        const add = page.locator('#addDraftTopBtn, #addDraftBtn').filter({ visible: true }); // beside the title on a phone
+        await add.click();
         await expect(page.locator('#draftForm')).toBeVisible();
         await page.getByRole('button', { name: 'Use a draft link or ID' }).click();
         await expect(page.locator('#sleeperDraftId')).toBeFocused();
@@ -371,7 +431,7 @@ test.describe('Your drafts (S74, S42)', () => {
         await page.locator('#syncBtn').click();
         await expect(page.getByText('Next <Up> is synced')).toBeVisible();
         await expect(page.locator('#draftForm')).toBeHidden();
-        await expect(page.locator('#addDraftBtn')).toHaveAttribute('aria-expanded', 'false');
+        await expect(add).toHaveAttribute('aria-expanded', 'false');
         await expectClean(page, state);
     });
 

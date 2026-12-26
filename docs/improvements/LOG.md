@@ -5064,4 +5064,9 @@ both sizes (the setup lines instead of the forms), `mds-empty-guide-part1` on bo
 as on the start card; Aggregate Rankings has room under its text; and an older bug, Save Settings replacing a by-hand draft's "Manual"
 username with the Sleeper one.
 
+**On phones** (his question, then his pick over a folded list): the list shows the three soonest, the open draft and any where you're on the
+clock (`.is-short`); the rest, Finished and Delete drafts wait behind one button, Add sits by the title, and an amber line on the open
+draft jumps to old lists. With eight drafts the setup starts at 645 px, not 890. Fixed with it: a draft not started, where you pick
+1.01, counted as "on the clock" (green Open).
+
 **Not checked:** real drafts running (none until spring). S79's look at S74 in late April covers this list too.

@@ -122,6 +122,7 @@ test.describe('Saved drafts', () => {
         const fold = page.locator('#finishedDrafts');
         await expect(fold.locator('summary')).toHaveText('Finished 2 drafts');
         await expect(page.getByRole('button', { name: 'Open First' })).toBeHidden();
+        if (page.viewportSize().width < 600) await page.getByRole('button', { name: 'Show 2 finished' }).click();
         await page.locator('#deleteDraftsBtn').click();
         await expect(fold.locator('.draft-row-name > span:first-child')).toHaveText(['Second', 'First']);
         await expect(fold.locator('.draft-row-line').first()).toHaveText('Sleeper 2026, finished May 11, 2 picks');

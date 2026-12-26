@@ -1178,9 +1178,19 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .your-drafts li { position: relative; display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 0; border-top: 1px solid var(--border); }
 /* The draft that's open. */
 .your-drafts li.is-open::before { content: ""; position: absolute; left: -1rem; top: 0.8rem; bottom: 0.8rem; width: 3px; border-radius: 2px; background: var(--primary-green); }
-/* Phones show the first few, then "Show all" (Benton's pick). */
-.your-drafts-more { display: none; }
+/* Phones: the first few, "Add" beside the title, and the rest behind "Show 5 more and 2 finished", so the setup is in view
+   (Benton's pick). A line about where the drafts are from shows only when it says something's wrong or on its way. */
+.your-drafts-more, .add-draft-top, .draft-row-old { display: none; }
 @media (max-width: 599.98px) {
+    .add-draft-top { display: flex; align-items: center; gap: 0.3rem; position: relative; border: 0; font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    .add-draft-top::after { content: ""; position: absolute; inset: -16px -8px; }
+    .your-drafts-foot #addDraftBtn, .your-drafts-foot:not(:has(#deleteDraftsBtn:not([hidden]))),
+    .your-drafts.is-short > .is-quiet,
+    .your-drafts.is-short > .your-drafts-more:not([hidden]) ~ :is(.finished-drafts, .your-drafts-foot) { display: none; }
+    .your-drafts.is-short > .is-quiet + ul > li:first-child { border-top: 0; padding-top: 0; }
+    .your-drafts-foot #deleteDraftsBtn { flex: 1; }
+    .draft-row-old { display: inline-flex; align-items: center; gap: 0.25rem; position: relative; z-index: 1; margin-top: 0.3rem; font-size: 0.85rem; font-weight: 600; line-height: 1.4; color: #f59e0b; }
+    .draft-row-old::after { content: ""; position: absolute; inset: -16px 0; }
     .your-drafts li.is-folded { display: none; }
     .your-drafts-more:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border: 0; border-top: 1px solid var(--border); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
 }
@@ -1199,6 +1209,7 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .your-drafts-foot #deleteDraftsBtn { flex: 0 1 auto; padding-inline: 1rem; }
 .your-drafts-foot .btn[hidden] { display: none; }
 #addDraftSlot { padding-top: 1rem; }
+.card-header + #addDraftSlot { padding: 0 0 1rem; }
 
 /* SETUP (js/mds/setupSteps.js): a line per step, a tap to open its form. */
 .setup-steps > .card-header { margin-bottom: 0; }
