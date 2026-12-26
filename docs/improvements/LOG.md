@@ -226,6 +226,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q2e | LOG.md | Q2e — The outside libraries come from the site
 - S40 | LOG.md | S40 — Opponent strength in the Matchup Simulator (measured, not needed)
 - S61 | LOG.md | S61 — Trade ideas
+- M6 | LOG.md | M6 — Readable small text, and T-Score's tabs
 - F71 | LOG.md | F71 — Market values for the league's own size
 
 ## F23 — The flash when tapping things on phones
@@ -4999,6 +5000,41 @@ next season's lineup read against the table's this-season Start, so it now says 
 **Screenshots,** re-taken by CI: `desktop/mls-league-scout.png` and `phone/mls-league-scout.png` (the closed fold); for the Guide's new
 paragraph, `desktop/mls-league-guide-part2.png`, `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png` and
 `phone/mls-league-guide-part5.png`.
+
+## M6 — Readable small text, and T-Score's tabs
+
+2026-12-25, branch `claude/project-thread-vk55sm`. With M2 (focus) this covers S15.
+
+**Measured again** (axe-core 4.14, every tab, 390 and 1280px): the same list as M18's in November, plus the Team tab's empty spots (2.7),
+first names on the Board's tinted cells (4.49), the market chips from S25, and two things axe can't see: position buttons dimmed while another
+is picked (about 2.1) and field hints (about 4).
+
+- `css/base.css`: `--red-text`, `--purple-text`, `--blue-text`, `--pos-def-text` for words. The strong hues stay as fills and borders. QB
+  and WR as words pass on a card and keep theirs.
+- Injury badges: a darker red (`#d93025`) under the white. Stack: dark text on the same orange. Move chips: a darker fill.
+- Dimmed on purpose, but readable now: empty pick numbers (`.draft-cell-num`), empty roster spots, unpicked position buttons and counts.
+- Disabled: `--disabled-opacity` (38%) and one rule at the end of STATE LAYERS. Buttons disabled because they're working keep full strength,
+  since their words are the status. The header's league arrows now dim with one league (they looked usable).
+- T-Score's tabs: `role=tablist` / `tab` / `tabpanel`, arrow keys, Home and End, a 3px line that slides (`placeNavMarker` in
+  `js/tscore/main.js`; `placeTabMarker` only knows the apps' `.nav-bar`). Their font is the site's now; as buttons they had the browser's.
+
+**Benton's decisions (2026-12-25).** All of it as pictured, and brighter faded rows too: rows that no longer count (Who to root for's
+settled players, "too late" free agents, Don't start, consolation games) go from 50 to 72% to one `--faded-opacity` of 85% (80% left tier
+numbers and position words just short).
+
+**Tests.** `tests/contrast.spec.mjs` (new failures fail the run; `ALLOW` is empty) and `tests/tscore-tabs.spec.mjs`. axe-core is now named in
+`tests/package.json`; Lighthouse already brought it.
+
+**/code-review.** Two findings, one cause, fixed: "Skip to content" on T-Score closed every tab and left a blank page (on main too), and with
+the new tabs the keyboard couldn't get back to them. An address that isn't a tab now leaves the open one alone.
+
+**Screenshots re-taken** (51 of 59, desktop and phone; the Guide and Scout ones again on top of S61's):
+
+- `tscore-*` (all 14): the new tab strip, 9px shorter.
+- `mls-empty-setup`, `mls-forms-setup`, `mls-league-{lineup,roster,scoreboard,scout,settings,setup}` and `mls-league-guide-part1`: the league
+  arrows dim with one league, plus the red words and hints. Desktop guide part 3, phone parts 4 and 5: badge samples.
+- `mds-draft-{board,team,tracker}`, `mds-empty-{tracker,team,settings}`, `mds-forms-setup`: hints, empty spots, pick numbers.
+  `mds-empty-guide-part1` (desktop) and `part2` (phone): badge samples.
 
 ## F71 — Market values for the league's own size
 

@@ -57,7 +57,7 @@ test.describe('Badge legend', () => {
         await expect(sample(page, '.badge.mls-mkt-chip.is-down')).toHaveCount(1);
         await expect(sample(page, '.badge.mls-move-chip.is-new')).toHaveText(/^New/);
         await expect(sample(page, '.badge.inj-badge')).toHaveText(['Q', 'D', 'OUT', 'IR']);
-        await expect(sample(page, '.badge.inj-badge').first()).toHaveCSS('background-color', 'rgb(234, 67, 53)');
+        await expect(sample(page, '.badge.inj-badge').first()).toHaveCSS('background-color', 'rgb(217, 48, 37)');
         await expect(sample(page, '.badge.ir-slot-badge')).toHaveText('IR');
         await expect(sample(page, '.slot-badge.slot-SFLEX')).toHaveText('SFLEX');
 

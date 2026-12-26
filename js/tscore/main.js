@@ -116,7 +116,8 @@ function switchTab(tabId, skipHistory) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.tscore-nav-btn').forEach(el => {
         el.classList.remove('active');
-        el.setAttribute('aria-pressed', 'false');
+        el.setAttribute('aria-selected', 'false');
+        el.tabIndex = -1; // one Tab stop for the strip; the arrow keys move inside it (below)
     });
     
     const targetTab = document.getElementById(tabId);
@@ -127,10 +128,11 @@ function switchTab(tabId, skipHistory) {
     const targetBtn = document.querySelector(`.tscore-nav-btn[data-tab="${tabId}"]`);
     if (targetBtn) {
         targetBtn.classList.add('active');
-        targetBtn.setAttribute('aria-pressed', 'true');
+        targetBtn.setAttribute('aria-selected', 'true');
+        targetBtn.tabIndex = 0;
         // Its button may be out of view on a phone, or half under the fade (improvements F42). After the browser's own
         // layout, so opening the page isn't held up by a forced one.
-        requestAnimationFrame(() => showNavButton(targetBtn, skipHistory !== true));
+        requestAnimationFrame(() => { showNavButton(targetBtn, skipHistory !== true); placeNavMarker(); });
     }
 
     if (skipHistory !== true) {
@@ -148,6 +150,39 @@ function showNavButton(btn, glide) {
     const smooth = glide && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     strip.scrollBy({ left: left - (strip.clientWidth - btn.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
 }
+
+// The green line under the active tab, as wide as its words (improvements M6). The apps' placeTabMarker works on their one
+// .nav-bar, so this page has its own. Positioned before it's added, so the first one doesn't slide in.
+function placeNavMarker() {
+    const strip = document.querySelector('.tscore-nav-wrapper');
+    const btn = strip.querySelector('.tscore-nav-btn.active');
+    const marker = strip.querySelector('.tscore-nav-marker') || document.createElement('span');
+    const pad = parseFloat(getComputedStyle(btn).paddingLeft);
+    marker.style.left = `${btn.offsetLeft + pad}px`;
+    marker.style.width = `${btn.offsetWidth - pad * 2}px`;
+    if (marker.isConnected) return;
+    marker.className = 'tscore-nav-marker';
+    marker.setAttribute('aria-hidden', 'true');
+    strip.append(marker);
+}
+// The words change width when the site's font arrives, or with the text size.
+if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(placeNavMarker);
+    document.querySelectorAll('.tscore-nav-btn').forEach(btn => observer.observe(btn));
+}
+
+// The keys of a row of tabs (WAI-ARIA's tabs pattern, as Material 3's): left and right go round, Home and End to the ends,
+// and the tab opens as it takes the focus.
+document.querySelector('.tscore-nav-wrapper').addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const tabs = [...e.currentTarget.querySelectorAll('.tscore-nav-btn')];
+    const at = tabs.indexOf(e.target.closest('.tscore-nav-btn'));
+    const to = { ArrowRight: (at + 1) % tabs.length, ArrowLeft: (at - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+    if (at === -1 || to === undefined) return;
+    e.preventDefault();
+    tabs[to].focus({ preventScroll: true });
+    if (to !== at) switchTab(tabs[to].dataset.tab);
+});
 
 // A mouse wheel over the strip moves it sideways: in a narrow computer window there's no scrollbar to drag (improvements
 // F42). At either end, or when every tab fits, the page scrolls as usual.
@@ -198,10 +233,11 @@ new IntersectionObserver((entries, observer) => {
 window.addEventListener('popstate', (e) => {
     if (e.state && e.state.tab) {
         switchTab(e.state.tab, true);
-    } else if (window.location.hash) {
-        switchTab(window.location.hash.substring(1), true);
     } else {
-        switchTab(DEFAULT_TAB, true);
+        // An address that names something else on the page (#main, from "Skip to content") leaves the open tab alone:
+        // switching to it closed them all (improvements M6).
+        const tab = window.location.hash ? getTabFromHash(id => id) : DEFAULT_TAB;
+        if (tab) switchTab(tab, true);
     }
 });
 
