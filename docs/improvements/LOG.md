@@ -4929,10 +4929,14 @@ season if it's competing and still in the playoffs, next season if it's rebuildi
 trades of three leagues before any UI was built. Told as defaults: five at most, 1-for-1 and 2-for-1 only; a rebuilding team keeps its next 1st
 and takes no older players.
 
+**From the user pass,** all four picked: "Back to ideas" above the verdict; Long-term before Now for an opened idea that's judged on next
+season (`openedIdea.js`; every other trade keeps Now first); a player missing from your rankings is named on the card, since he counts as 0;
+"Starting lineup" in the reasons.
+
 **Guard.** The In-Season list leaves out players hurt for the year, so they read as worthless: a team playing for this season never gives up one
 who's in the dynasty top 100.
 
-**Limits.** A player missing from your rankings counts as 0, as in the Trade Analyzer. "Competing" is off until you turn it on, so a new user's
+**Limits.** "Competing" is off until you turn it on, so a new user's
 dynasty leagues read Rebuilding: the line above the ideas says which, and links to the switch.
 
 **Tests.** `tests/unit/tradeIdeas.test.mjs`, `tests/mls-trade-ideas.spec.mjs`.

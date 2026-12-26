@@ -186,7 +186,7 @@ function bestRoom({ before, after }) {
 }
 const lineupLine = (side) => {
     const room = bestRoom(side);
-    return `lineup ${pct(side.before)}% → ${pct(side.after)}% of average${room ? `, ${room}` : ''}`;
+    return `starting lineup ${pct(side.before)}% → ${pct(side.after)}% of average${room ? `, ${room}` : ''}`;
 };
 const futureLine = (side, gets) => {
     const { before: b, after: a } = side;

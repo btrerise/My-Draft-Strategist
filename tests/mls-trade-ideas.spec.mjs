@@ -48,7 +48,7 @@ test('open the fold: a fair offer to Rival Team with both sides\' reasons; Open 
     await expect(card.locator('.mls-trade-idea-head')).toHaveText('Rival Team'); // no plan word in a redraft league
     await expect(card.locator('dt')).toHaveText(['Give', 'Get', 'You', 'Them']);
     await expect(card.locator('dd').nth(1)).toContainText('RB');
-    await expect(card.locator('dd').nth(2)).toHaveText(/^Lineup \d+% → \d+% of average/);
+    await expect(card.locator('dd').nth(2)).toHaveText(/^Starting lineup \d+% → \d+% of average/);
     await expect(card.locator('.mls-trade-idea-foot')).toContainText('Fair by the market');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
@@ -64,6 +64,15 @@ test('open the fold: a fair offer to Rival Team with both sides\' reasons; Open 
     await expect(market).toContainText('Fair');
     await expect(page.locator('#tradeOutput .trade-verdict-banner').first()).toBeInViewport();
     await expect(page.locator('#tradeOutput')).toContainText('Power Rankings after the trade');
+    // Back to the offer it came from, with the keyboard on its button.
+    const back = page.locator('[data-action="backToTradeIdeas"]');
+    await back.click();
+    await expect(card).toBeInViewport({ ratio: 0.9 });
+    await expect(card.locator('[data-action="openTradeIdea"]')).toBeFocused();
+    // Another trade has no idea to go back to.
+    await callApp(page, 'setTradePlayers', 'give', ['Josh Allen']);
+    await callApp(page, 'runScout', 'trade');
+    await expect(back).toHaveCount(0);
     await expectClean(page, state);
 });
 
@@ -135,4 +144,40 @@ test('a manual league: the app knows only your roster', async ({ page }) => {
     });
     await openIdeas(page);
     await expect(body(page)).toContainText('in a manual league the app knows only yours');
+});
+
+test('an opened idea judged on next season shows Long-term before Now', async ({ page }) => {
+    await setup(page, { settings: { type: 2 } });
+    await page.evaluate(async () => {
+        const { State } = await import('/js/mls/state.js');
+        const league = State.leagues.find(l => l.leagueId === State.activeLeagueId);
+        const dynasty = State.rankingSets.ros.find(s => s.id === league.rosRankingSetId);
+        State.rankingSets.ros.push({ ...dynasty, id: 'season-test', name: 'In-Season test' });
+        league.seasonRankingSetId = 'season-test';
+    });
+    await page.evaluate(async () => {
+        const { rememberOpenedIdea } = await import('/js/mls/trade/openedIdea.js');
+        const { openTrade } = await import('/js/mls/trade/picker.js');
+        openTrade({ team: 'Rival Team', get: [{ name: 'Bijan Robinson', pos: 'RB' }], give: [{ name: "Ja'Marr Chase", pos: 'WR' }] });
+        rememberOpenedIdea({ partner: 'Rival Team', nextSeason: true, get: ['Bijan Robinson'], give: ["Ja'Marr Chase"] });
+    });
+    await callApp(page, 'runScout', 'trade');
+    await expect(page.locator('#tradeOutput .mls-trade-tile').first()).toHaveClass(/is-later/);
+    await expect(page.locator('#tradeOutput .mls-trade-tile')).toHaveCount(2);
+    // The same trade built by hand keeps Now first.
+    await callApp(page, 'setTradePlayers', 'give', ['CeeDee Lamb']);
+    await callApp(page, 'runScout', 'trade');
+    await expect(page.locator('#tradeOutput .mls-trade-tile').first()).toHaveClass(/is-now/);
+});
+
+test('a player you\'d give who isn\'t in your rankings is named, since he counts as 0', async ({ page }) => {
+    await setup(page);
+    // Your rankings lose every player of yours but Josh Allen; the market still has them.
+    await page.evaluate(async () => {
+        const { State } = await import('/js/mls/state.js');
+        const mine = new Set(State.leagues.find(l => l.leagueId === State.activeLeagueId).roster.map(p => p.cleanName));
+        State.rosRankings = State.rosRankings.filter(r => !mine.has(r.cleanName) || r.cleanName === 'joshallen');
+    });
+    await openIdeas(page);
+    await expect(cards(page).first().locator('.mls-trade-idea-foot')).toContainText(/isn't in your rankings, so he counts as 0|aren't in your rankings, so they count as 0/);
 });

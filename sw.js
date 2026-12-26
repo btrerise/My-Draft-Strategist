@@ -240,6 +240,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/trade/ideas.js',
     '/js/mls/trade/ideasState.js',
     '/js/mls/trade/ideasSection.js',
+    '/js/mls/trade/openedIdea.js',
     '/js/mls/leagues/picks.js',
     '/js/mls/leagues/leftLeagues.js',
   '/js/mls/leagues/pastSeasonData.js',

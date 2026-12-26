@@ -53,7 +53,7 @@ import './trade/waiverValue.js';
 import { copyLineupAsText, exportLineup, exportTrade } from './trade/export.js';
 import { addTradeNames, addTradePick, clearTradeSide, removeTradeNames, removeTradeToken, restoreTrade, setTradePlayers, tradeNames, tradeTeamChanged } from './trade/picker.js';
 import { rememberFairChange, setFairBasis, takeFairUndo } from './trade/fairSection.js';
-import { openTradeIdea, refreshTradeIdeas } from './trade/ideasSection.js';
+import { backToTradeIdeas, openTradeIdea, refreshTradeIdeas } from './trade/ideasSection.js';
 import './render/rookies.js';
 import { loadRosterTab, setRosterPosFilter, setRosterSort } from './render/roster.js';
 import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, ensureLineupForThisWeek, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
@@ -423,6 +423,7 @@ const clickActions = {
     setFairBasis() { setFairBasis(this.dataset.basis); runScout('trade'); },
     // Trade ideas, at the top of the Trade Analyzer (trade/ideasSection.js, improvements S61)
     openTradeIdea() { openTradeIdea(Number(this.dataset.idx)); },
+    backToTradeIdeas() { backToTradeIdeas(); },
     retryTradeIdeas() { refreshTradeIdeas({ force: true }); },
     undoFairChange() { const before = takeFairUndo(); if (before) restoreTrade(before); },
     goToLeagueStyle() { goToLeagueStyle(); },

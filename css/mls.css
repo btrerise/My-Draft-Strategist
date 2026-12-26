@@ -1128,7 +1128,9 @@ button.close-chip {
 
 /* Trade ideas (improvements S61, js/mls/trade/ideasSection.js): a fold above the two sides. One card per offer, with Give /
    Get / You / Them down a narrow label column; two columns from tablet width up. */
-#tradeOutput { scroll-margin-top: 5.5rem; } /* Open scrolls here, clear of the fixed header */
+/* Open scrolls to the results, and Back to ideas to the offer, clear of the fixed header. */
+#tradeOutput, .mls-trade-ideas, .mls-trade-idea { scroll-margin-top: 5.5rem; }
+.mls-trade-ideas-back { display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.6rem; padding: 0.35rem 0.5rem 0.35rem 0; color: var(--text-main); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
 .mls-trade-ideas { margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
 .mls-trade-ideas > summary { cursor: pointer; padding: 0.25rem 0; flex-wrap: wrap; }
 .mls-trade-ideas-title { font-weight: 700; color: var(--text-main); }

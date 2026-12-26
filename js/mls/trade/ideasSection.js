@@ -22,6 +22,7 @@ import { setFairBasis } from './fairSection.js';
 import { ideaReasons, tradeIdeas } from './ideas.js';
 import { leagueWeek, stillIn, tradesClosed } from './ideasState.js';
 import { powerTradeImpact } from './lineupImpact.js';
+import { openedIdea, rememberOpenedIdea } from './openedIdea.js';
 import { openTrade } from './picker.js';
 import { getMarketValue, rankToTradeValue } from './valueCurve.js';
 import { getDynamicWaiverAdjustmentValue } from './waiverValue.js';
@@ -184,11 +185,14 @@ const side = (label, list) => `<dt>${label}</dt><dd class="mls-trade-idea-side">
 function ideaHTML(idea, i, why, dynasty) {
     const diff = Math.round(idea.own.diff);
     const mine = diff === 0 ? 'even' : `${diff > 0 ? '+' : '&minus;'}${Math.abs(diff).toLocaleString('en-US')}`;
+    // He counts as 0 by your rankings, here and in the Trade Analyzer, so the total beside this says more than you did.
+    const missing = idea.give.filter(a => !a.isPick && !a.mine).map(a => escapeHtml(a.name));
+    const unranked = missing.length ? `<br>${missing.join(' and ')} ${missing.length > 1 ? "aren't in your rankings, so they count" : "isn't in your rankings, so he counts"} as 0` : '';
     return `<li class="mls-trade-idea">
         <div class="mls-trade-idea-head"><strong>${escapeHtml(idea.partner)}</strong>${dynasty ? `<span class="mls-trade-idea-plan">${why.plan}</span>` : ''}</div>
         <dl class="mls-trade-idea-lines">${side('Give', idea.give)}${side('Get', idea.get)}
             <dt>You</dt><dd>${escapeHtml(why.you)}</dd><dt>Them</dt><dd>${escapeHtml(why.them)}</dd></dl>
-        <div class="mls-trade-idea-foot"><span>Fair by the market &middot; ${mine} by your rankings</span>
+        <div class="mls-trade-idea-foot"><span>Fair by the market &middot; ${mine} by your rankings${unranked}</span>
             <button type="button" class="btn btn-secondary mls-btn-sm" data-action="openTradeIdea" data-idx="${i}" aria-label="Open the trade with ${escapeHtml(idea.partner)} in the Trade Analyzer">Open</button></div>
     </li>`;
 }
@@ -198,9 +202,21 @@ export async function openTradeIdea(i) {
     const idea = _ideas[i];
     if (!idea) return;
     openTrade({ team: idea.partner, get: idea.get, give: idea.give });
+    rememberOpenedIdea({ partner: idea.partner, nextSeason: idea.yourLens === 'next', get: idea.get.map(a => a.name), give: idea.give.map(a => a.name) });
     // More analysis reads the rankings the idea was judged by: a Competing team out of its playoffs would otherwise be
     // told the trade is lopsided by this season's.
     setFairBasis(idea.yourLens === 'now' ? 'season' : 'dynasty', { focus: false });
     await runScout('trade');
     document.getElementById('tradeOutput')?.scrollIntoView({ block: 'start' });
+}
+
+// Back to ideas: the offer you opened, back on screen, or the top of the list when it's no longer in it.
+export function backToTradeIdeas() {
+    const el = fold();
+    if (!el) return;
+    el.open = true;
+    const i = _ideas.findIndex(idea => idea.partner === openedIdea()?.partner);
+    const btn = i >= 0 ? body().querySelector(`[data-action="openTradeIdea"][data-idx="${i}"]`) : el.querySelector('summary');
+    (btn.closest('.mls-trade-idea') || el).scrollIntoView({ block: 'start' });
+    btn.focus({ preventScroll: true });
 }
