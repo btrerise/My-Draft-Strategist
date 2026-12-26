@@ -1,7 +1,8 @@
 import fs from 'node:fs'; import vm from 'node:vm';
 // The app's own worker, run as-is in a sandbox.
 const src = fs.readFileSync(new URL('../../../js/mls/sim/worker.js', import.meta.url), 'utf8');
-const ctx = { self: {}, Math, Object, Array, Number }; // the worker draws with Math.random vm.createContext(ctx); vm.runInContext(src, ctx);
+const ctx = { self: {}, Math, Object, Array, Number }; // the worker draws with Math.random
+vm.createContext(ctx); vm.runInContext(src, ctx);
 export function appWorker(team1, team2, iterations = 10000) {
   let out; ctx.self.postMessage = d => { out = d; }; ctx.self.onmessage({ data: { team1, team2, iterations } }); return out;
 }

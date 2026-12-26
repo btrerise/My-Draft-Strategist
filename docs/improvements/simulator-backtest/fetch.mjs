@@ -1,4 +1,4 @@
-// Downloads what the backtest needs into a data folder: node fetch.mjs <dataDir> <MLS backup .json>
+// Downloads what the backtest needs into a data folder: node fetch.mjs <dataDir> <MLS backup .json> [last week]
 import fs from 'node:fs';
 const dir = process.argv[2];
 const B = 'https://api.sleeper.app/v1';
@@ -9,7 +9,7 @@ if (process.argv[3] && !fs.existsSync(`${dir}/leagues.json`)) {
   fs.writeFileSync(`${dir}/leagues.json`, JSON.stringify(all.map(l => ({ leagueId: l.leagueId, name: l.name, formatBadge: l.formatBadge, rosterId: l.rosterId }))));
 }
 const leagues = JSON.parse(fs.readFileSync(`${dir}/leagues.json`)).filter(l => !l.leagueId.startsWith('manual_'));
-const SEASON = '2026', LAST = 12; // the season and the last finished week
+const SEASON = '2026', LAST = Number(process.argv[4]) || 12; // the season and the last finished week (S40 used 15)
 await get(`${B}/players/nfl`, 'players.json');
 for (let w=1; w<=18; w++) await get(`${B}/stats/nfl/regular/2025/${w}`, `s2025_${w}.json`);
 for (let w=1; w<=LAST; w++) { await get(`${B}/stats/nfl/regular/${SEASON}/${w}`, `s2026_${w}.json`); await get(`${B}/projections/nfl/regular/${SEASON}/${w}`, `p2026_${w}.json`); }
