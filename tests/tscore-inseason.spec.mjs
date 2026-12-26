@@ -18,7 +18,7 @@ test('opens on In-Season and draws the sheet: WR, RB, TE, Move, Buy/Sell, the fi
     expect(requested.sort()).toEqual(['rb', 'te', 'weights', 'wr']);
 
     await expect(page.locator('#inSeasonTab')).toHaveClass(/\bactive\b/);
-    await expect(page.locator('.tscore-nav-btn[data-tab="inSeasonTab"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.tscore-nav-btn[data-tab="inSeasonTab"]')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#researchTab')).not.toHaveClass(/\bactive\b/);
 
     await expect(page.locator('#inSeasonStatus')).toHaveText('Updated today at 4:00 PM');

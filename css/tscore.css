@@ -196,8 +196,10 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     margin: 0 auto;
 }
 
-/* Sticky Sub-Nav for Tabs */
+/* The sections, as Material 3's primary tabs (improvements M6; pills before): 48px tall, words on the bar, and a 3px green
+   line as wide as the words under the active one, which slides to the next (js/tscore/main.js, placeNavMarker). */
 .tscore-nav-wrapper {
+    --nav-pad: 0.5rem; /* a tab's own 16px of padding makes 24px, the header's */
     position: sticky;
     top: 60px;
     background: rgba(10, 14, 23, 0.85);
@@ -205,9 +207,8 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
     z-index: 90;
-    padding: 0.75rem 1.5rem;
+    padding: 0 var(--nav-pad);
     display: flex;
-    gap: 0.5rem;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none; /* the fade below says there's more (improvements F42) */
@@ -218,9 +219,9 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 .tscore-nav-wrapper::after {
     content: '';
     position: sticky;
-    right: -1.5rem;
+    right: calc(-1 * var(--nav-pad));
     flex: 0 0 3rem;
-    margin: -0.75rem -1.5rem -0.75rem -2rem;
+    margin: 0 calc(-1 * var(--nav-pad)) 0 calc(var(--nav-pad) - 3rem);
     background: linear-gradient(to right, rgba(10, 14, 23, 0), var(--bg-color) 85%);
     pointer-events: none;
     opacity: 0;
@@ -229,31 +230,40 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 .tscore-nav-wrapper.has-scroll-shadow::after { opacity: 1; }
 @media (max-width: 599.98px) {
     .tscore-nav-wrapper {
+        --nav-pad: 0px;
         top: 49px;
     }
 }
 .tscore-nav-btn {
-    background: rgba(0, 0, 0, 0.2);
-    border: 1px solid var(--border);
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 0 1rem;
+    background: none;
+    border: 0;
     color: var(--text-muted);
-    padding: 0.5rem 1rem;
-    border-radius: 999px;
-    font-size: 0.85rem;
+    font-family: inherit;
+    font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: color var(--motion-effects-fast-ms) var(--motion-effects-fast), background-color var(--motion-effects-fast-ms) var(--motion-effects-fast), border-color var(--motion-effects-fast-ms) var(--motion-effects-fast);
+    transition: color var(--motion-effects-fast-ms) var(--motion-effects-fast);
 }
-
-.tscore-nav-btn:hover {
-    color: var(--text-main);
-    border-color: rgba(255, 255, 255, 0.2);
+@media (hover: hover) { .tscore-nav-btn:hover { color: var(--text-main); } }
+.tscore-nav-btn.active { color: var(--primary-green); }
+.tscore-nav-btn:focus-visible { outline-offset: -3px; } /* inside: the strip clips what sticks out */
+.tscore-nav-marker {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--primary-green);
+    pointer-events: none;
 }
-
-.tscore-nav-btn.active {
-    background: var(--target-bg);
-    color: var(--primary-green);
-    border-color: var(--primary-green);
+@media (prefers-reduced-motion: no-preference) {
+    /* As the apps' marker (css/base.css, .nav-marker). */
+    .tscore-nav-marker { --marker-motion: var(--motion-duration-short4) var(--motion-emphasized); transition: left var(--marker-motion), width var(--marker-motion); }
 }
 
 /* Tab Content Visibility Guarantee */
@@ -387,17 +397,17 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 }
 
 /* Label Badges */
-.label-elite { color: #a855f7; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
-.label-high { color: #3b82f6; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+.label-elite { color: var(--purple-text); background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+.label-high { color: var(--blue-text); background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
 .label-strong { color: #10b981; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
 .label-quality { color: #f59e0b; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
-.label-boom { color: #ef4444; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+.label-boom { color: var(--red-text); background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
 .label-depth { color: var(--text-muted); background: rgba(255, 255, 255, 0.1); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
 
 /* Value Badges */
 .val-badge { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 0.85rem; }
 .val-fire { color: #10b981; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); }
-.val-warn { color: #ef4444; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); }
+.val-warn { color: var(--red-text); background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); }
 
 /* Position Toggle Styles */
 .pos-toggle-wrapper {
@@ -506,11 +516,11 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     font-weight: 700;
 }
 .tscore-move.is-up { color: #10b981; }
-.tscore-move.is-down { color: #ef4444; }
+.tscore-move.is-down { color: var(--red-text); }
 .tscore-move.is-flat { color: var(--text-muted); font-weight: 400; }
 .tscore-chip { padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
 .tscore-chip-buy { color: #10b981; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); }
-.tscore-chip-sell { color: #ef4444; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); }
+.tscore-chip-sell { color: var(--red-text); background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); }
 .tscore-inseason-note {
     font-size: 0.9rem;
     color: var(--text-muted);

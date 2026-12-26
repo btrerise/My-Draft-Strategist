@@ -21,6 +21,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Find your drafts by Sleeper username.** Type it once and pick from the list. A link, a draft ID or tracking by hand still work.
 - **Each draft says how old its own rankings and ADP are.** One date used to be shared by all your drafts. Rankings over 14 days old and
   ADP over 3 turn amber, with Replace or Fetch again beside them. Drafts from before this update show no date until you load new ones.
+- **Small text is easier to read.** Labels and badges that were hard to make out on the dark background are lighter: T-Score's labels, injury
+  badges, Stack, DEF, the LIVE button, the Board's empty pick numbers, the Team tab's empty spots, the hints in empty fields, and the
+  position buttons you haven't picked. Colors keep their meanings.
+- **T-Score's sections are tabs.** They have a green line under the open one, like the apps' own tabs, and the arrow keys move between them.
+  "Skip to content" there no longer leaves the page blank.
 - **Rankings uploads and image exports work offline.** The parts that read CSV and Excel files and draw the exported images now come
   from the site itself, not another company's server. The Excel reader is also a newer version with two security fixes.
 - **An alert when your pick is near.** With Live Sync on, Draft Strategist can alert you 2 picks before yours and again when you're on
@@ -379,6 +384,15 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Small text is easier to read.** Injury badges, the up and down chips, losses, DEF, the hints in empty fields and the position counts you haven't
+  picked stand out more on the dark background. Colors keep their meanings. Rows that no longer count
+  (finished players, free agents who are too late, Don't start) fade less. Arrows with nowhere to go (one league, the last week) are
+  dimmed the same way everywhere.
+- **Trade ideas.** Open "Trade ideas" at the top of the Trade Analyzer for up to five offers in that league, each to a different
+  team: what you'd give and get, why it helps you, and why it helps them. They're 1-for-1 or 2-for-1, fair by the market, and follow
+  your plan: a better lineup this season if you're Competing and still in it, next season's if you're out of the playoffs, and future
+  value if you're Rebuilding. Players you've locked or marked Don't start are left out, and it says so when trades are closed. Tap
+  Open to see one in the Trade Analyzer. Nothing is sent to Sleeper.
 - **Rankings uploads and image exports work offline.** The parts that read CSV and Excel files and draw the exported images now come
   from the site itself, not another company's server. The Excel reader is also a newer version with two security fixes.
 - **What the dynasty market did since your rankings.** In dynasty and keeper leagues, a player whose FantasyCalc market rank has moved

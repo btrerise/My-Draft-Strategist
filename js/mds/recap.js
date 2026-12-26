@@ -119,7 +119,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
             if (val >= 0) return { grade: "B", color: "#60a5fa" };
             if (val >= -5) return { grade: "C", color: "#fde047" };
             if (val >= -15) return { grade: "D", color: "#f97316" };
-            return { grade: "F", color: "#ef4444" };
+            return { grade: "F", color: "var(--red-text)" };
         };
 
         ['QB', 'RB', 'WR', 'TE'].forEach(pos => {
@@ -212,7 +212,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
                 let pPick = getPickNumberForPlayer(draft, sp, pickIndex);
                 const unranked = isUnranked(sp);
                 let diff = pPick - sp.rank;
-                let valColor = diff >= 0 ? "var(--primary-green)" : "var(--avoid-border)";
+                let valColor = diff >= 0 ? "var(--primary-green)" : "var(--red-text)";
                 let sign = diff >= 0 ? "+" : "";
 
                 mathHTML += `

@@ -21,7 +21,7 @@ const GUIDE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 const boardCell = (pos, mine, extra = '') => `<div class="draft-cell picked ${pos}${mine ? ' mine' : ''}"><div style="display:flex; flex-direction:column; align-items:center;"><div class="draft-cell-first">${mine ? 'Your' : 'Their'}</div><div class="draft-cell-last">Pick</div></div>${extra}</div>`;
-const emptyCell = (label, mine, extra = '') => `<div class="draft-cell${mine ? ' my-next' : ''}"><span style="opacity:0.35; font-size:0.58rem;">${label}</span>${extra}</div>`;
+const emptyCell = (label, mine, extra = '') => `<div class="draft-cell${mine ? ' my-next' : ''}"><span class="draft-cell-num">${label}</span>${extra}</div>`;
 const livePill = (stalled) => `<span class="btn-header is-live${stalled ? ' is-stalled' : ''}"><span class="${stalled ? 'is-stalled' : ''}" style="display: flex; align-items: center; gap: 4px; font-weight: bold;"><span class="pulse-dot"></span><span>${stalled ? 'LIVE · stalled' : 'LIVE'}</span></span></span>`;
 
 // [group title, [[samples HTML, meaning HTML], ...]]

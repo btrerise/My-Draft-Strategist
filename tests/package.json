@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "axe-core": "4.14.0",
     "html2canvas": "1.4.1",
     "lighthouse": "13.5.0",
     "papaparse": "5.4.1"

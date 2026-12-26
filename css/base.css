@@ -117,6 +117,17 @@
     --success-color: #4ade80;
     --error-color: #ea4335;
     --error-text: #fca5a5;
+    /* Text in the strong hues (improvements M6): the reds, purples, blues and rust above are fills and borders. As small
+       text on a card, or on their own 15% tint, they're under Material's 4.5:1, so words use these lighter steps of the
+       same hue. tests/contrast.spec.mjs checks every tab. */
+    --red-text: #f87171;
+    --purple-text: #c084fc;
+    --blue-text: #60a5fa;
+    --pos-def-text: #c08a74;
+    /* What can't be used right now (Material 3: content at 38%). The rule is at the end of STATE LAYERS. */
+    --disabled-opacity: 0.38;
+    /* A row that no longer counts (finished, too late, Don't start): fainter than its neighbours, its gray words still 4.5:1. */
+    --faded-opacity: 0.85;
 
     /* Button accent colors -- previously hardcoded directly in .btn-blue/.btn-purple below.
        Named for what they are (a specific button's color), not reused from --dart-border/
@@ -167,6 +178,9 @@
         --motion-effects-slow: cubic-bezier(0.34, 0.88, 0.34, 1.00);
     }
 }
+
+/* What an empty field asks for: the browser's own gray was 4:1 on the dark fields (improvements M6). */
+::placeholder { color: #8b94a3; opacity: 1; }
 
 /* --- GLOBAL RESETS --- */
 * { 
@@ -1303,7 +1317,7 @@ label.toggle-title,
 .pos-badge.DEF { background-color: var(--pos-def); color: #e9d8fd; border: 1px solid var(--pos-def-border); }
 .badge-rookie { background: #281442; color: #e9d8fd; border: 1px solid #9f7aea; font-size: 0.65rem; margin-left: 4px; }
 .early-badge { background: #fbbc04; color: #0b132b; font-weight: bold; border: 1px solid #f59e0b; padding: 1px 4px; font-size: 0.70rem; margin-left: 4px;}
-.inj-badge { background: #ea4335; color: white; border: none; padding: 1px 4px; font-size: 0.65rem; font-weight: bold; margin-left: 4px; }
+.inj-badge { background: #d93025; color: white; border: none; padding: 1px 4px; font-size: 0.65rem; font-weight: bold; margin-left: 4px; }
 /* Shown only when a player's bye falls on the CURRENTLY active NFL week (see
    getByeBadgeHTML() in js/mls/lineup/gameInfo.js) -- distinct from inj-badge's solid red (hard-out) and
    early-badge's yellow (early kickoff) so all three read as different kinds of "heads up". */
@@ -1532,7 +1546,7 @@ label.toggle-title,
 }
 
 .text-danger {
-    color: #ef4444 !important;
+    color: var(--red-text) !important;
 }
 
 /* --- COLLAPSIBLE RANKINGS CARDS (Roster/Lineup tabs) ---
@@ -1633,7 +1647,7 @@ label.toggle-title,
 .pos-text-wr { color: var(--pos-wr-border) !important; }
 .pos-text-te { color: var(--pos-te-border) !important; }
 .pos-text-k { color: var(--pos-k-border) !important; }
-.pos-text-def { color: var(--pos-def-border) !important; }
+.pos-text-def { color: var(--pos-def-text) !important; }
 
 /* Subtitle styling for headers */
 .header-subtitle {
@@ -2497,7 +2511,7 @@ a.nav-btn,
    Red so it doesn't read as the same "getting old" signal -- this roster is known to be behind,
    not just unrefreshed. Same red as .status-danger. */
 .sync-failed {
-    color: #ef4444;
+    color: var(--red-text);
     font-weight: 700;
 }
 
@@ -2676,15 +2690,15 @@ a.nav-btn,
     min-width: 0;
     max-width: none;
     
-    /* Visually mute non-selected filters */
-    opacity: 0.35;
+    /* Visually mute non-selected filters, still readable (4.5:1 with the grayscale; improvements M6, was 0.35) */
+    opacity: 0.75;
     filter: grayscale(85%);
 }
 
 .pos-filter:hover { 
     color: var(--text-main);
     /* No lift or tint (improvements M2): the shared state layer shows the hover. Slightly illuminate when hovering over an inactive filter */
-    opacity: 0.7;
+    opacity: 0.85;
     filter: grayscale(40%);
 }
 
@@ -3298,6 +3312,9 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 .sos-details-accordion[open] > summary::before { bottom: 0; border-radius: 8px 8px 0 0; }
 /* :is(), not :where(): the corners must beat each button's own border-radius. */
 :is(.btn, .btn-sm, .mds-btn-sm, .mls-btn-sm, .btn-header):active:not(:disabled) { border-radius: 4px; }
+/* DISABLED (improvements M6): one look for a control that can't be used right now. A button that's disabled because it's
+   working ("Scanning…", a refresh) isn't listed: its words are the status, so it stays readable. */
+:is(.league-nav-btn, .queue-arrow-btn, .mls-league-move-btn, .mls-week-step, .mds-modal-actions button):disabled { opacity: var(--disabled-opacity); cursor: default; }
 @media (prefers-reduced-motion: reduce) {
     :where(button, [role=button], a.btn, a.btn-sm, summary, .guide-banner > a, a.nav-btn)::before,
     :where(.rankings-card-toggle)::after { transition: none; }
