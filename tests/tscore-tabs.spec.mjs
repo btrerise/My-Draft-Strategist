@@ -32,7 +32,8 @@ test('the arrow keys, Home and End move between the tabs', async ({ page }) => {
         await page.keyboard.press(key);
         await expect(page.locator(`.tscore-nav-btn[data-tab="${tab}"]`)).toBeFocused();
         await expect(page.locator(`#${tab}`)).toHaveClass(/\bactive\b/);
-        await expect(page.locator(`.tscore-nav-btn[data-tab="${tab}"]`)).toBeInViewport({ ratio: 1 });
+        // Not 1: Safari's engine scrolls in whole pixels, so the last tab keeps a 0.3px sliver of its padding out.
+        await expect(page.locator(`.tscore-nav-btn[data-tab="${tab}"]`)).toBeInViewport({ ratio: 0.99 });
     };
     await page.locator('.tscore-nav-btn.active').focus();
     await press('ArrowRight', 'researchTab');
