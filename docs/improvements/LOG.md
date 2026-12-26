@@ -5027,7 +5027,7 @@ numbers and position words just short).
 **/code-review.** Two findings, one cause, fixed: "Skip to content" on T-Score closed every tab and left a blank page (on main too), and with
 the new tabs the keyboard couldn't get back to them. An address that isn't a tab now leaves the open one alone.
 
-**Screenshots re-taken** (51 of 59, desktop and phone):
+**Screenshots re-taken** (51 of 59, desktop and phone; the Guide and Scout ones again on top of S61's):
 
 - `tscore-*` (all 14): the new tab strip, 9px shorter.
 - `mls-empty-setup`, `mls-forms-setup`, `mls-league-{lineup,roster,scoreboard,scout,settings,setup}` and `mls-league-guide-part1`: the league
