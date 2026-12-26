@@ -134,4 +134,31 @@ test.describe('a 10-team league asks for 10 teams', () => {
         expect(asked).toEqual([TWELVE, TEN]);
         await expectClean(page, state);
     });
+
+    test('and says so when the values on hand are for another size and can\'t be fetched again', async ({ page }) => {
+        const state = await openApp(page, '/lineup/');
+        const { asked, league } = await sized(page, 16);
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await showTab(page, 'scout');
+        await fetchMarketValue(page);
+        await expect.poll(() => inUse(page)).toBe(14);
+        const warning = page.locator('#marketMetaDisplay .mls-market-format-warning');
+        await expect(page.locator('#marketMetaDisplay')).toContainText('Market Consensus Loaded');
+        await expect(warning).toHaveCount(0); // FantasyCalc's 14 is the nearest to 16
+
+        await page.evaluate(async () => { (await import('/js/mls/state.js')).State.tradeSettings.autoMarket = false; });
+        league.teams = 10;
+        await showTab(page, 'setup');
+        await page.locator('[data-action="syncAllLeagues"]:visible').first().click();
+        await expect.poll(() => page.evaluate(async () => (await import('/js/mls/state.js')).State.leagues[0].teamCount)).toBe(10);
+        await showTab(page, 'scout');
+        await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
+        await callApp(page, 'setTradePlayers', 'give', ["Ja'Marr Chase"]);
+        await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
+        await expect(page.locator('#tradeOutput')).toContainText('Fetched for 14 teams; this league is 10 teams. Fetch again in Trade Finder (below).');
+        await expect(warning).toContainText('Fetched for 14 teams; this league is 10 teams.');
+        expect(asked).toHaveLength(1);
+        await expectClean(page, state);
+    });
 });

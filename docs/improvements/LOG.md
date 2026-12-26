@@ -5053,6 +5053,7 @@ about 10% for mid-range quarterbacks in 10 teams, enough to turn Prescott for Hu
 
 **Benton's decision (2026-12-26).** The line under a trade's verdict names the size (`verdict.js`).
 
-**Left as is.** The "Fetched for ..." line doesn't mention size. It matters only with "Auto-fetch market values" off or a failed fetch.
+**/code-review.** One finding, fixed: with "Auto-fetch market values" off, another size's values were used with no notice. The "Fetched for ...;
+this league is ..." line now counts size too.
 
 **Tests.** `tests/mls-fantasycalc.spec.mjs` (four failed on main). Specs on the 2-team fixture league now expect 8 teams. No screenshots change.
