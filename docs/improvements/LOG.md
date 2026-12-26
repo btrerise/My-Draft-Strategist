@@ -4988,4 +4988,10 @@ numbers and position words just short).
 **/code-review.** Two findings, one cause, fixed: "Skip to content" on T-Score closed every tab and left a blank page (on main too), and with
 the new tabs the keyboard couldn't get back to them. An address that isn't a tab now leaves the open one alone.
 
-**Screenshots.** Not re-taken yet; most change a little (the league arrows are on every Lineup Strategist tab, T-Score is 9px shorter).
+**Screenshots re-taken** (52 of 59, desktop and phone):
+
+- `tscore-*` (all 14): the new tab strip, 9px shorter.
+- `mls-empty-setup`, `mls-forms-setup`, `mls-league-{lineup,roster,scoreboard,scout,settings,setup}` and `mls-league-guide-part1`: the league
+  arrows dim with one league, plus the red words and hints. Desktop guide parts 2 and 3, phone parts 4 and 5: badge samples.
+- `mds-draft-{board,team,tracker}`, `mds-empty-{tracker,team,settings}`, `mds-forms-setup`: hints, empty spots, pick numbers.
+  `mds-empty-guide-part1` (desktop) and `part2` (phone): badge samples.
