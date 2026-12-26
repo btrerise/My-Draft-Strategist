@@ -1638,7 +1638,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 .mls-results-cell:hover { background: rgba(255, 255, 255, 0.04); }
 .mls-results-cell:focus-visible { outline: 3px solid var(--primary-green); outline-offset: -3px; }
 .mls-results-cell.is-playoff { border-style: dashed; }
-.mls-results-cell.is-later { opacity: 0.5; }
+.mls-results-cell.is-later { opacity: var(--faded-opacity); }
 /* Desktop (S60 round 2): nine across, two rows, rather than six stretched cells. */
 @media (min-width: 840px) { .mls-results-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
 .mls-results-r { font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
@@ -1931,7 +1931,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 button.mls-wv-chip { font-family: inherit; line-height: inherit; cursor: pointer; }
 .mls-ba-player .mls-wv-chip { margin-left: 0; }
 /* A waiver player too late for this week (S34): muted, not counted; an upgrade says "too late for this week". */
-.mls-ba-player.is-late { opacity: 0.55; }
+.mls-ba-player.is-late { opacity: var(--faded-opacity); }
 .mls-ba-player.is-late .mls-ba-name { font-weight: 400; }
 .mls-ba-late { font-size: 0.78rem; color: var(--text-muted); font-style: italic; }
 /* An upgrade on waivers: until when, on his own line, in the W chip's amber (round 3). */
@@ -2034,7 +2034,7 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
 .mls-ta-week .mls-ta-more-link { margin-left: 0.3rem; }
 .mls-needs-hurt { color: #fca5a5; font-weight: 600; }
 .mls-needs-why { color: var(--text-muted); }
-.mls-needs-item.is-kept, .lineup-needs-item.is-kept, .mls-needs-item.is-unmatched, .lineup-needs-item.is-unmatched { opacity: 0.7; font-style: italic; }
+.mls-needs-item.is-kept, .lineup-needs-item.is-kept, .mls-needs-item.is-unmatched, .lineup-needs-item.is-unmatched { opacity: var(--faded-opacity); font-style: italic; }
 .mls-needs-sep { color: var(--text-muted); opacity: 0.7; }
 .mls-needs-actions { flex-shrink: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0.35rem; }
 .mls-needs-actions .btn { white-space: nowrap; }
@@ -2249,7 +2249,7 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-tile.is-guillotine .mls-week-tile-btn { border-left-color: #60a5fa; }
 /* A playoff week's consolation or place game (S62 round 2): dimmed, so the title games stand out. */
 .mls-week-tile.is-cons .mls-week-tile-btn { border-left-color: var(--border); background: transparent; }
-.mls-week-tile.is-cons .mls-week-tile-btn > * { opacity: 0.72; }
+.mls-week-tile.is-cons .mls-week-tile-btn > * { opacity: var(--faded-opacity); }
 /* A manual league's tile (S60): not a button (it holds three), the same box, with Won / Lost / Tied at its foot. */
 .mls-week-manual-box {
     flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem;
@@ -3209,16 +3209,16 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 .mls-root-legend-icons svg:nth-child(2) { color: var(--red-text); }
 .mls-root-legend-icons svg:nth-child(3) { color: #f59e0b; }
 /* A league in a row's detail that no longer counts: its matchup is decided or over (round 5). */
-.mls-root-detail li.mls-root-part-off { opacity: 0.6; }
+.mls-root-detail li.mls-root-part-off { opacity: var(--faded-opacity); }
 /* A player whose every matchup is decided or over (round 6): listed, dimmed, last. */
-.mls-root-row.is-settled .mls-root-line { opacity: 0.55; }
+.mls-root-row.is-settled .mls-root-line { opacity: var(--faded-opacity); }
 /* S33: kickoff dividers inside a box, its "N finished" line, and the find field with its result. */
 .mls-root-kick { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0.25rem 0.05rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); }
 .mls-root-kick:first-child { margin-top: 0; }
 .mls-root-kick::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .mls-root-finished { margin-top: 0.35rem; border-top: 1px dashed var(--border); }
 .mls-root-fin-toggle { display: flex; align-items: center; gap: 0.3rem; width: 100%; min-height: 36px; padding: 0.2rem 0.25rem; text-align: left; font: inherit; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
-.mls-root-fin-body .mls-root-line { opacity: 0.55; }
+.mls-root-fin-body .mls-root-line { opacity: var(--faded-opacity); }
 .mls-root-find { margin: 0.2rem 0 0.6rem; max-width: 420px; }
 .mls-root-find-field { position: relative; }
 .mls-root-find-input { width: 100%; padding-left: 2.2rem; padding-right: 2.6rem; }
@@ -3524,7 +3524,10 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-lead-lock, .lock-btn { -webkit-touch-callout: none; touch-action: manipulation; }
 .mls-lock-dot.is-dont { background: var(--avoid-border); border-color: var(--avoid-border); color: #1a0505; }
 /* Don't start (improvements S56): the row's text and photo are muted; its controls stay full strength. */
-.lineup-slot.dont-start .mls-player-row-info { opacity: 0.6; }
+.lineup-slot.dont-start .mls-player-row-info { opacity: var(--faded-opacity); }
+/* QB and WR as words only just reach 4.5:1 at full strength, so faded they take the lighter step (improvements M6). */
+.dont-start .pos-text-qb { color: var(--red-text) !important; }
+.dont-start .pos-text-wr { color: var(--blue-text) !important; }
 /* The "+N" chip (and its look in the legend). */
 .mls-row-more { align-items: center; justify-content: center; min-width: 24px; height: 18px; box-sizing: border-box; padding: 0 6px; border-radius: 9px; border: 1px solid var(--border); background: none; color: var(--text-muted); font: 700 0.65rem/1 inherit; vertical-align: 2px; }
 .badge-legend-sample .mls-row-more { display: inline-flex; }
@@ -3732,7 +3735,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-ppx-league { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mls-ppx-name .mls-paid-badge { flex: none; }
 .mls-ppx-line { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.82rem; }
-.mls-ppx-row.is-out { opacity: 0.65; }
+.mls-ppx-row.is-out { opacity: var(--faded-opacity); }
 .mls-ppx-missed { margin: 0.6rem 0 0; color: var(--text-muted); font-size: 0.85rem; }
 
 /* The Season and Playoffs views (improvements S47): the top picks, and each row's one-line saying and its league breakdown. */

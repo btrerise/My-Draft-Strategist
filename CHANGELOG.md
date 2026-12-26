@@ -378,7 +378,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **Small text is easier to read.** Injury badges, the up and down chips, losses, DEF, the hints in empty fields and the position counts you haven't
-  picked stand out more on the dark background. Colors keep their meanings. Arrows with nowhere to go (one league, the last week) are
+  picked stand out more on the dark background. Colors keep their meanings. Rows that no longer count
+  (finished players, free agents who are too late, Don't start) fade less. Arrows with nowhere to go (one league, the last week) are
   dimmed the same way everywhere.
 - **Rankings uploads and image exports work offline.** The parts that read CSV and Excel files and draw the exported images now come
   from the site itself, not another company's server. The Excel reader is also a newer version with two security fixes.

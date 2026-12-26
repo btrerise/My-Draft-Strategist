@@ -4939,8 +4939,7 @@ but kept the file picked, so picking the same one did nothing (the browser sees 
 
 ## M6 — Readable small text, and T-Score's tabs
 
-2026-12-26, branch `claude/project-thread-vk55sm`. Built as a draft from the card's suggestions for Benton to judge from before-and-after
-pictures; **his answers are still to come**. With M2 (focus) this covers S15.
+2026-12-25, branch `claude/project-thread-vk55sm`. With M2 (focus) this covers S15.
 
 **Measured again** (axe-core 4.14, every tab, 390 and 1280px): the same list as M18's in November, plus the Team tab's empty spots (2.7),
 first names on the Board's tinted cells (4.49), the market chips from S25, and two things axe can't see: position buttons dimmed while another
@@ -4955,8 +4954,9 @@ is picked (about 2.1) and field hints (about 4).
 - T-Score's tabs: `role=tablist` / `tab` / `tabpanel`, arrow keys, Home and End, a 3px line that slides (`placeNavMarker` in
   `js/tscore/main.js`; `placeTabMarker` only knows the apps' `.nav-bar`). Their font is the site's now; as buttons they had the browser's.
 
-**Waiting on Benton.** Rows faded because they no longer count (Who to root for's settled players, "too late" free agents, Don't start rows)
-are 3:1 for their gray words. Unchanged so far; brighter would be 80% instead of 55 to 65%.
+**Benton's decisions (2026-12-25).** All of it as pictured, and brighter faded rows too: rows that no longer count (Who to root for's
+settled players, "too late" free agents, Don't start, consolation games) go from 50 to 72% to one `--faded-opacity` of 85% (80% left tier
+numbers and position words just short).
 
 **Tests.** `tests/contrast.spec.mjs` (new failures fail the run; `ALLOW` is empty) and `tests/tscore-tabs.spec.mjs`. axe-core is now named in
 `tests/package.json`; Lighthouse already brought it.

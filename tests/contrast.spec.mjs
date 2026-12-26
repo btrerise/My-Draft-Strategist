@@ -73,6 +73,12 @@ test('Lineup Strategist: every tab', async ({ page }) => {
     await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
     await expect(page.locator('#exportTradeBtn')).toBeVisible();
     for (const tab of MLS_TABS) { await showTab(page, tab); found.push(...await lowContrast(page, tab)); }
+    // Rows that no longer count are faded; the fixtures have none, so these get the classes.
+    for (const [tab, sel, cls] of [['lineup', '#optimalLineupContainer .lineup-slot', 'dont-start'], ['scoreboard', '.mls-root-row', 'is-settled']]) {
+        await showTab(page, tab);
+        expect(await page.locator(sel).evaluateAll((els, c) => { els.forEach(e => e.classList.add(c)); return els.length; }, cls), sel).toBeGreaterThan(0);
+        found.push(...await lowContrast(page, `${tab}, faded rows`));
+    }
     expect(found).toEqual([]);
 });
 

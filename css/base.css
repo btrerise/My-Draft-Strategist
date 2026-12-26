@@ -126,6 +126,8 @@
     --pos-def-text: #c08a74;
     /* What can't be used right now (Material 3: content at 38%). The rule is at the end of STATE LAYERS. */
     --disabled-opacity: 0.38;
+    /* A row that no longer counts (finished, too late, Don't start): fainter than its neighbours, its gray words still 4.5:1. */
+    --faded-opacity: 0.85;
 
     /* Button accent colors -- previously hardcoded directly in .btn-blue/.btn-purple below.
        Named for what they are (a specific button's color), not reused from --dart-border/
