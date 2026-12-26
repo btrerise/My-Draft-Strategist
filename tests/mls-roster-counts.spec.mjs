@@ -67,8 +67,8 @@ test.describe('Roster tab position counts', () => {
         await expect(chip(page, 'WR')).toHaveAttribute('aria-pressed', 'true');
         await expect(chip(page, 'ALL')).toHaveAttribute('aria-pressed', 'false');
         await expect(chip(page, 'TE')).not.toHaveClass(/\bactive-filter\b/); // faded
-        // ...but less than the Waiver Wire's chips (0.35), so the other counts stay readable.
-        expect(await chip(page, 'TE').evaluate(e => getComputedStyle(e).opacity)).toBe('0.6');
+        // ...but still readable (improvements M6), and with more of their color than the Waiver Wire's chips.
+        expect(await chip(page, 'TE').evaluate(e => getComputedStyle(e).opacity)).toBe('0.75');
         expect(await chip(page, 'WR').evaluate(e => getComputedStyle(e).opacity)).toBe('1');
         await expect(rows(page)).toHaveCount(7);
         expect(new Set(await rowPositions(page))).toEqual(new Set(['WR']));

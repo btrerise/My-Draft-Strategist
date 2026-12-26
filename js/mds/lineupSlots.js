@@ -24,7 +24,7 @@ export function lineupSlots(limits, players) {
             slots.push({ ...slot(i), player: at === -1 ? null : bench.splice(at, 1)[0] });
         }
     };
-    STRICT.forEach(pos => add(limits[pos], (i) => ({ label: `${pos}${i + 1}`, group: pos, color: `var(--pos-${pos.toLowerCase()}-border)`, textClass: '' }), [pos]));
+    STRICT.forEach(pos => add(limits[pos], (i) => ({ label: `${pos}${i + 1}`, group: pos, color: pos === 'DEF' ? 'var(--pos-def-text)' : `var(--pos-${pos.toLowerCase()}-border)`, textClass: '' }), [pos]));
     FLEX.forEach(({ key, label, group, takes, first, textClass }) => add(limits[key], () => ({ label, group, color: null, textClass }), takes, first));
     return { slots, bench };
 }
