@@ -146,9 +146,11 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         const warning = marketFormatWarning();
         // Values fetched from FantasyCalc (State.marketFormat is set only by a fetch; a file upload clears it) name it,
         // with a link, right under the numbers its ranks gave (improvements K8: FantasyCalc's terms ask for a credit
-        // near its data; the owner chose this line). An uploaded file keeps the plain wording.
+        // near its data; the owner chose this line). An uploaded file keeps the plain wording. With the league size they're
+        // for (F71): FantasyCalc's nearest, so a 16-team league reads "for 14 teams".
+        const size = State.marketFormat && State.marketFormat.teams ? ` for ${Number(State.marketFormat.teams)} teams` : '';
         const source = State.marketFormat
-            ? `Market values from <a href="https://fantasycalc.com" target="_blank" rel="noopener noreferrer">FantasyCalc</a>, ${fresh ? fresh.detail.charAt(0).toLowerCase() + fresh.detail.slice(1) : ''}`
+            ? `Market values from <a href="https://fantasycalc.com" target="_blank" rel="noopener noreferrer">FantasyCalc</a>${size}, ${fresh ? fresh.detail.charAt(0).toLowerCase() + fresh.detail.slice(1) : ''}`
             : `Market values: ${fresh ? fresh.detail : ''}`;
         return (fresh
             ? `<div class="mls-trade-market-age${fresh.isStale ? ' is-stale' : ''}">${source}${fresh.isStale ? (State.marketFormat ? '. Refresh them in Trade Finder (below) before you trade.' : OLD_FILE_NOTE) : '.'}</div>`

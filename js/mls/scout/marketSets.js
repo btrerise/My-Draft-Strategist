@@ -10,8 +10,9 @@ import { fcTeamSize } from '../../shared/api/market.js';
 // As old as the site's own copy may get (functions/api/fantasycalc.js refreshes each format every three hours), so
 // asking again sooner would only return the same values.
 export const MARKET_MAX_AGE_MS = 3 * 60 * 60 * 1000;
-// Sets kept: about 20 KB each. The oldest goes when a seventh arrives.
-export const MARKET_SETS_MAX = 6;
+// Sets kept: about 30 KB each at most. The oldest goes when a thirteenth arrives. Was 6 until each league's own size counted
+// (improvements F71): 19 leagues can play 10 formats, and flipping through them would fetch again and again.
+export const MARKET_SETS_MAX = 12;
 
 // The format a fetch asks for: the Market Consensus settings (which follow the active league, leagues/sync.js) and
 // the league's size as FantasyCalc has it.
