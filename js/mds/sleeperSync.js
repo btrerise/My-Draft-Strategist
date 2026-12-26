@@ -4,9 +4,9 @@
 import { keepOpenPool, savePlayerPool } from './storage.js';
 import { saveEntries } from './save.js';
 import { KEYS } from '../shared/storage/keys.js';
-import { State, getActiveDraft, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState, switchDraftProfile } from './state.js';
+import { State, getActiveDraft, listMeta, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState, switchDraftProfile } from './state.js';
 import { getByeWeek } from '../shared/data/byes.js';
-import { fillOrderToggles, initSettingsUI, saveSettings } from './settings.js';
+import { fillOrderToggles, initSettingsUI, saveSettings, saveSleeperLogin } from './settings.js';
 import { renderBoard } from './tracker.js';
 import { findUserRoster, getSleeperDraft, getSleeperDraftPicks, getSleeperDraftTradedPicks, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser } from '../shared/api/sleeper.js';
 import { normalizeName } from '../shared/names.js';
@@ -14,14 +14,15 @@ import { isLinearDraft, tradedPickSlots } from '../shared/draftOrder.js';
 import { forgetRookieTeam } from './rookieTeamView.js';
 import { auctionBudgets } from './auction.js';
 import { flashButton } from '../shared/ui/flashButton.js';
-import { isDraftOver, picksAreFull } from './cardFacts.js';
-import { DYNASTY, isRookieDraft } from './rookieDrafts.js';
+import { isSleeperDraft, isDraftOver, picksAreFull } from './cardFacts.js';
+import { DYNASTY, isRookieDraft } from './draftRows.js';
 import { checkClock, clearClockAlert, hiddenEvery, isAwaitingStart, renderClockAlerts } from './clockAlerts.js';
 import { startHiddenTimer, stopHiddenTimer } from './hiddenTimer.js';
 import { placeTips, tips } from './tips.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
 import { goToSetupStep, showSetupForms } from './setupGuide.js';
+import { closeDraftForm } from './draftsCard.js';
 
     // --- SLEEPER & MANUAL DRAFT CREATION LOGIC ---
     export const createManualDraft = function() {
@@ -73,6 +74,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             myTeam: [],
             rawDraftPicks: [],
             totalPicks: 0,
+            ...listMeta(),
             queue: []
         };
 
@@ -86,6 +88,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         if (nameInput) nameInput.value = "";
         refreshDraftDropdown();
         initSettingsUI();
+        closeDraftForm();
         showToast(`Manual Draft '${draftName}' created!`);
     };
 
@@ -337,7 +340,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             draftLimits.TOTAL = draftLimits.QB + draftLimits.RB + draftLimits.WR + draftLimits.TE + draftLimits.WT + draftLimits.WRRB + draftLimits.FLEX + draftLimits.SFLEX + draftLimits.K + draftLimits.DEF + draftLimits.BENCH;
 
             const [picksData, trades] = await Promise.all([getSleeperDraftPicks(draftId), tradesAsked]);
-            // Deleted from Saved drafts while Sleeper was answering: it stays deleted (F59).
+            // Deleted on the Dashboard while Sleeper was answering: it stays deleted (F59).
             if (hadDraft && !State.drafts.some(d => d.draftId === draftId)) {
                 if (!isSilent && btn) {
                     btn.style.pointerEvents = 'auto';
@@ -527,7 +530,8 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                         let draftObj = {
                 draftId: draftId,
                 leagueId: dInfo.league_id || null,
-                season: dInfo.season || null, // the Saved drafts list names it (F59)
+                season: dInfo.season || null, // the Dashboard's list names it (F59)
+                finishedAt: complete ? dInfo.last_picked || null : null, // and when it was over (S42)
                 name: draftName,
                 username: username,
                 settings: draftSettings,
@@ -551,6 +555,7 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
                 budgets, // an auction's, by slot (auction.js); else null
                 spots, // an auction's roster spots per team, by Sleeper; else null
                 rankedFor: existingDraft?.rankedFor, // rookieRankings.js
+                ...listMeta(), // its own rankings are on screen by now
                 rookieLeague, // rookieTeamView.js
                 queue: existingDraft && existingDraft.queue ? existingDraft.queue : []
             };
@@ -646,23 +651,48 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         }
         
         // Force a save to lock in the new credentials instantly
+        saveSleeperLogin();
         saveSettings(null, true);
 
-        processSleeperDraftData(username, draftId, btn, false);
+        processSleeperDraftData(username, draftId, btn, false).then((synced) => {
+            if (!synced) return;
+            closeDraftForm(); // the button that would say so is in it
+            showToast(`${getActiveDraft().name} is synced`);
+        });
     };
 
     /**
      * Opens one of your Sleeper drafts from the Dashboard's list (improvements S74): the sync above, without typing its ID.
-     * Resolves true once it's the open draft.
+     * Resolves true once it's the open draft. `yours`: false for a saved draft synced as someone else, whose name doesn't become
+     * the one the list goes by.
      */
-    export async function openSleeperDraft(username, draftId, btn) {
+    export async function openSleeperDraft(username, draftId, btn, { yours = true } = {}) {
         // Its own rankings first, if you've had it open before: the sync matches Sleeper's picks to the players on screen.
         const isSaved = State.drafts.some(d => d.draftId === draftId);
         if (isSaved && State.activeDraftId !== draftId) switchDraftProfile(draftId);
-        saveEntries([[KEYS.mds.username, username], [KEYS.mds.draftId, draftId]]);
+        saveEntries([...(yours ? [[KEYS.mds.username, username]] : []), [KEYS.mds.draftId, draftId]]);
         const nickname = document.getElementById('newDraftName');
         if (nickname) nickname.value = ''; // meant for the draft typed beside it
         return await processSleeperDraftData(username, draftId, btn, false) === true;
+    }
+
+    // The username and draft ID that Sync and Live Sync go by: the form's, else the open draft's. Null, with a message, when
+    // there's no Sleeper draft to ask for.
+    function syncTarget() {
+        const idField = document.getElementById('sleeperDraftId');
+        let draftId = idField ? idField.value.trim() : "";
+        // Safely extract ID from URL
+        if (draftId.includes('/')) {
+            draftId = draftId.split('/').pop().split('?')[0];
+            idField.value = draftId;
+        }
+        const draft = getActiveDraft();
+        const username = document.getElementById('sleeperUsername')?.value.trim() || draft?.username || "";
+        if (!draftId && draft && isSleeperDraft(draft)) draftId = draft.draftId;
+        if (username && username !== "Manual" && draftId) return { username, draftId };
+        showToast("This draft isn't from Sleeper. Add your Sleeper draft on the Dashboard first.", { isError: true });
+        if (showSetupForms()) goToSetupStep('draft', 'link'); // the start card was hiding the fields (U2b)
+        return null;
     }
 
     export const handleSmartSync = function() {
@@ -671,28 +701,11 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             const toggleEl = document.getElementById('autoSyncToggle');
             if (toggleEl) toggleEl.checked = false;
         } else {
-            let targetUser = document.getElementById('sleeperUsername')?.value.trim();
-            let draftIdEl = document.getElementById('sleeperDraftId');
-            let targetDraftId = draftIdEl ? draftIdEl.value.trim() : "";
-            
-            if (targetDraftId && targetDraftId.includes('/')) {
-                const parts = targetDraftId.split('/');
-                targetDraftId = parts[parts.length - 1].split('?')[0];
-                if (draftIdEl) draftIdEl.value = targetDraftId;
-            }
-
-            let draft = getActiveDraft();
-            targetUser = targetUser || (draft ? draft.username : "");
-            targetDraftId = targetDraftId || (draft ? draft.draftId : "");
-
-            if (!targetUser || targetUser === "Manual" || !targetDraftId) {
-                showToast("Please enter your Sleeper Username and Draft ID on the Dashboard first.", { isError: true });
-                if (showSetupForms()) goToSetupStep('draft'); // the start card was hiding the fields (U2b)
-                return;
-            }
-
+            const target = syncTarget();
+            if (!target) return;
+            saveSleeperLogin();
             saveSettings(null, true);
-            processSleeperDraftData(targetUser, targetDraftId, document.getElementById('headerSyncBtn'), false);
+            processSleeperDraftData(target.username, target.draftId, document.getElementById('headerSyncBtn'), false);
         }
     };
 
@@ -855,31 +868,16 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
         const syncBtn = document.getElementById('headerSyncBtn'); 
         
         if (isLive) {
-            // 2. Aggressively grab credentials from the DOM
-            let targetUser = document.getElementById('sleeperUsername')?.value.trim();
-            let draftIdEl = document.getElementById('sleeperDraftId');
-            let targetDraftId = draftIdEl ? draftIdEl.value.trim() : "";
-            
-            // Safely extract ID from URL
-            if (targetDraftId && targetDraftId.includes('/')) {
-                const parts = targetDraftId.split('/');
-                targetDraftId = parts[parts.length - 1].split('?')[0];
-                if (draftIdEl) draftIdEl.value = targetDraftId;
-            }
-
-            let draft = getActiveDraft();
-            targetUser = targetUser || (draft ? draft.username : "");
-            targetDraftId = targetDraftId || (draft ? draft.draftId : "");
-
-            if (!targetUser || targetUser === "Manual" || !targetDraftId) {
-                showToast("Please enter your Sleeper Username and Draft ID on the Dashboard first.", { isError: true });
+            // 2. Whose draft, and which
+            const target = syncTarget();
+            if (!target) {
                 document.querySelectorAll('.sync-toggle').forEach(el => el.checked = false);
-                if (showSetupForms()) goToSetupStep('draft'); // as in handleSmartSync
                 return;
             }
 
             tips.done('autosync');
             // Lock in settings (which also grabs the visual input values we just cleaned)
+            saveSleeperLogin();
             saveSettings(null, true);
 
             // Update UI styling for Live State
@@ -890,11 +888,11 @@ import { goToSetupStep, showSetupForms } from './setupGuide.js';
             // Fresh start: whatever went wrong before this toggle shouldn't have the pill
             // opening in the stalled state.
             State.liveSyncFailStreak = 0;
-            followedDraftId = targetDraftId;
+            followedDraftId = target.draftId;
             draftStatusAt = Date.now(); // the first sync, next, asks for the draft itself
 
             // Fire immediately. We pass "false" so if the sync fails, you get an alert instead of silence!
-            processSleeperDraftData(targetUser, targetDraftId, null, false, { live: true });
+            processSleeperDraftData(target.username, target.draftId, null, false, { live: true });
             
             // 3. Smooth polling interval
             if (!State.autoSyncTimer) startLiveTimer();

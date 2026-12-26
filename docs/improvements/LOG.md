@@ -228,6 +228,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S61 | LOG.md | S61 — Trade ideas
 - M6 | LOG.md | M6 — Readable small text, and T-Score's tabs
 - F71 | LOG.md | F71 — Market values for the league's own size
+- S42 | LOG.md | S42 — Draft Strategist's Dashboard: your drafts and a line per setup step
 
 ## F23 — The flash when tapping things on phones
 
@@ -5068,3 +5069,42 @@ about 10% for mid-range quarterbacks in 10 teams, enough to turn Prescott for Hu
 this league is ..." line now counts size too.
 
 **Tests.** `tests/mls-fantasycalc.spec.mjs` (four failed on main). Specs on the 2-team fixture league now expect 8 teams. No screenshots change.
+
+## S42 — Draft Strategist's Dashboard: your drafts and a line per setup step
+
+2026-12-26, branch `claude/project-thread-nd9pdr`.
+
+**Benton's picks** (2026-12-25, all five suggestions): one list of drafts with setup as folded lines beside it (not a card per draft); every
+Sleeper draft coming or running lists itself, not only rookie drafts; amber stays at 14 days for rankings and 3 for ADP, with a date per
+draft; drafts found by Sleeper username; finished drafts folded, with a "Delete drafts" button. The start card (U2b) stays.
+
+- `draftsCard.js` (was `rookieDraftsCard.js`) and `draftRows.js` (was `rookieDrafts.js`): S74's list for every draft. A Sleeper row knows
+  whether it's a rookie draft (`rookie`); rows cached before S42 don't say and count as one. Saved drafts Sleeper doesn't list come from
+  `savedDrafts.js`. Drafts still waiting in a league whose season is on are left out (the league drafted elsewhere). An auction shows
+  players bought. With a pick clock under 10 minutes it asks Sleeper every 30 s, not every 2 min.
+- `setupSteps.js`: the lines, which one opens by itself, and Fetch again. It replaces 8A's Setup Progress and the pulsing cards.
+- `#draftForm` is one form with two homes: a setup step until there's a draft to list, then "Add a draft" in the list (`placeDraftForm`).
+- Each draft carries `rankingsMeta` and `adpMeta` (state.js, WHEN THE LIST IS FROM). The shared keys hold the open draft's. Several drafts
+  saved before S42: no date, because one shared date could be another draft's. Lists copied between drafts take their dates along.
+- `mds-loading` on `<html>` (index.html's inline script, new hash in `_headers`) keeps what's under the logo unseen until it's filled in.
+  Layout shift on a slow visit with drafts saved: 0.14 on a phone and 0.08 on a computer before, 0 now.
+- The two banners moved under the cards. No new storage key: folds aren't remembered.
+- Specs: `openApp` opens every step's form and shows all the draft form's fields; `{ setupFolds: 'default' }` gives what a person sees.
+
+**Screenshots re-taken** (by CI, on top of M6's): `mds-forms-setup` on
+both sizes (the setup lines instead of the forms), `mds-empty-guide-part1` on both and `-part2` on phones (steps 1 to 5 rewritten).
+
+**From the user pass** (2026-12-26), all four picked: optional lines show a dot and "optional", not an empty circle; Quick-Start is green
+as on the start card; Aggregate Rankings has room under its text; and an older bug, Save Settings replacing a by-hand draft's "Manual"
+username with the Sleeper one.
+
+**On phones** (his question, then his pick over a folded list): the list shows the three soonest, the open draft and any where you're on the
+clock (`.is-short`); the rest, Finished and Delete drafts wait behind one button, Add sits by the title, and an amber line on the open
+draft jumps to old lists. With eight drafts the setup starts at 645 px, not 890. Fixed with it: a draft not started, where you pick
+1.01, counted as "on the clock" (green Open).
+
+**/code-review.** Ten findings, all fixed, with tests. Mostly about whose drafts are listed: `mds_username` is now written only by a find or a
+sync (`saveSleeperLogin`), never by Save Settings or by opening a draft synced as someone else. Also: Sync with no Sleeper draft open says
+so; a saved draft opens when Sleeper doesn't answer; the form stays put while you type; call outs count what's saved.
+
+**Not checked:** real drafts running (none until spring). S79's look at S74 in late April covers this list too.

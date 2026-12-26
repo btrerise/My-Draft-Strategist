@@ -57,6 +57,10 @@ export function rankingsPlan(parcel, here) {
     const before = listIn(here, poolKey).length ? listIn(here, poolKey) : listIn(here, K.players);
     const { draft: moved, players } = movePicks(draft, before, listIn(data, K.players));
     delete moved.rankedFor; // whatever this list was made for (rookieRankings.js)
+    // When they're from, too (state.js, WHEN THE LIST IS FROM).
+    for (const [name, key] of [['rankingsMeta', K.meta], ['adpMeta', K.adpMeta]]) {
+        try { moved[name] = JSON.parse(data[key] ?? 'null'); } catch { moved[name] = null; }
+    }
     data[K.players] = data[poolKey] = JSON.stringify(players);
     data[K.drafts] = JSON.stringify(listIn(here, K.drafts).map(d => (d === draft || d.draftId === draft.draftId ? moved : d)));
     return { data, keys: [...keys, poolKey, K.drafts] };
@@ -75,7 +79,7 @@ export function summary(parcel) {
     return [drafts && plural(drafts, 'draft'), players && plural(players, 'ranked player')].filter(Boolean).join(' and ');
 }
 
-const filled = (v) => !!v && v !== '[]' && v !== '""';
+const filled = (v) => !!v && v !== '[]' && v !== '""' && v !== 'null';
 const hasCallouts = (data) => [K.targets, K.avoids, K.darts].some(k => filled(data[k]));
 // What every browser has from its first visit isn't a setting anyone chose.
 const FROM_THE_START = [K.storageVersion, K.drafts, K.activeDraftId];

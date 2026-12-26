@@ -15,7 +15,7 @@ import './storage.js';
 import './pwa.js';
 import { debounce, toggleMenu, setPosFilter, showTab, returnAfterReload } from './ui.js';
 import './gestures.js';
-import { initSettingsUI, updateMetaDisplay, updateTotalRounds } from './settings.js';
+import { initSettingsUI, updateTotalRounds } from './settings.js';
 import './backup.js';
 import './sleeperSync.js';
 import './queue.js';
@@ -44,7 +44,6 @@ import { tips } from './tips.js';
         if (State.players.length) keepStorage(); // rankings from an earlier visit (F55)
         refreshDraftDropdown();
         initSettingsUI();
-        updateMetaDisplay();
         
         ['limitQB', 'limitRB', 'limitWR', 'limitTE', 'limitFLEX', 'limitSFLEX', 'limitK', 'limitDEF', 'limitBENCH'].forEach(id => {
             const el = document.getElementById(id);

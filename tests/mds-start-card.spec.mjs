@@ -9,7 +9,7 @@ const PLAYERS = [
     { name: 'Josh Allen', position: 'QB', team: 'BUF', bye: 7, adp: 22.8 },
 ];
 const FORMS = ['#setupRankingsCard', '#setupDraftCard', '#setupAdpCard'];
-const CHECKLIST = '#setupChecklist';
+const CHECKLIST = '#setupStepsCount'; // "1 of 3 done"
 
 /** Opens / with nothing saved. Returns { state, asked: the FFC formats requested }. */
 async function openEmpty(page, reply = (r) => r.fulfill({ json: { source: 'live', short: false, savedAt: '2026-09-15T00:00:00Z', liveCount: 3, meta: {}, players: PLAYERS } })) {
@@ -44,8 +44,7 @@ for (const width of [375, 1280]) {
             await expect(ready(page)).toContainText('3 players loaded');
             await expect(ready(page)).toContainText('Redraft - 1QB (PPR), from Fantasy Football Calculator.');
             expect(asked).toEqual(['ppr']);
-            await expectForms(page, true); // the full forms are back, below it
-            await expect(page.locator(CHECKLIST)).toBeHidden();
+            await expectForms(page, true); // the setup steps are back, below it
             const open = page.getByRole('button', { name: 'Open the Tracker' });
             await expect(open).toBeFocused();
             await expect(open).toBeInViewport({ ratio: 1 });
@@ -102,6 +101,7 @@ test('uploading rankings below the card ends it: it no longer says what is loade
     const { state } = await openEmpty(page);
     await page.getByRole('button', { name: 'Quick-Start', exact: true }).click();
     await expect(ready(page)).toBeVisible();
+    await page.locator('#setupRankingsCard > summary').click();
     await page.fill('#csvPasteArea', RANKINGS_CSV);
     await page.getByRole('button', { name: 'Process Pasted Data' }).click();
     await confirmMdsPreview(page);
@@ -198,25 +198,28 @@ test('Live Sync on the Tracker, with nothing entered, opens them too', async ({ 
     await expect(page.locator('#setupDraftCard')).toBeVisible();
 });
 
-test('Add my draft goes to Add / Sync Draft, and adding one ends the card', async ({ page }) => {
+test('Add my draft opens the step for it, and adding one ends the card', async ({ page }) => {
     const { state } = await openEmpty(page);
     await page.getByRole('button', { name: 'Quick-Start', exact: true }).click();
     await page.getByRole('button', { name: 'Add my draft' }).click();
     await expect(page.locator('#sleeperUsername')).toBeFocused();
+    await page.getByRole('button', { name: 'Track one by hand' }).click();
     await page.fill('#newDraftName', 'Mock');
     await page.getByRole('button', { name: 'Create Manual Draft' }).click();
     await expect(page.locator('#startCard')).toBeHidden();
     await expectClean(page, state);
 });
 
-test('a returning visitor sees the Dashboard as before, from the first paint', async ({ page }) => {
+test('a returning visitor never sees the card', async ({ page }) => {
     const state = await openApp(page, '/');
     await seedMds(page);
     // What <html> says before the app has run: held back, as on a slow connection.
     await page.route(/\/js\/mds\/main\.js/, async (r) => { await new Promise((done) => setTimeout(done, 700)); await r.continue(); });
     await page.goto('/', { waitUntil: 'commit' });
-    await expect(page.locator('#setupRankingsCard')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.className)).not.toContain('mds-starting');
+    await expect(page.locator('.setup-hero')).toBeVisible();
+    // The rest waits, unseen and in place, so nothing jumps (improvements S42).
+    await expect(page.locator('html')).toHaveClass('mds-loading');
+    await expect(page.locator('#setupRankingsCard')).toBeHidden();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('#startCard')).toBeHidden();
     await expectForms(page, true);

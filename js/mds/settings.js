@@ -7,10 +7,9 @@ import { saveEntries } from './save.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { showConfirm } from '../shared/ui/confirm.js';
 import { showToast } from '../shared/ui/toast.js';
-import { escapeHtml } from '../shared/html.js';
-import { getFreshness } from '../shared/freshness.js';
 import { isLinearDraft } from '../shared/draftOrder.js';
 import { isAuction } from './auction.js';
+import { isSleeperDraft } from './cardFacts.js';
 
     // --- INITIALIZE SETTINGS INPUTS ---
     export function initSettingsUI() {
@@ -19,7 +18,10 @@ import { isAuction } from './auction.js';
 
         let draft = getActiveDraft();
 
-        setVal('sleeperUsername', draft && draft.username !== "Manual" ? draft.username : (localStorage.getItem(KEYS.mds.username) || ""));
+        // The open Sleeper draft's, else yours (which "Find my drafts" saves).
+        const yours = localStorage.getItem(KEYS.mds.username) || "";
+        const its = draft && draft.username !== "Manual" ? draft.username || "" : "";
+        setVal('sleeperUsername', draft && isSleeperDraft(draft) ? its || yours : yours || its);
         setVal('sleeperDraftId', draft && !draft.draftId.startsWith('manual_') && !draft.draftId.startsWith('draft_') ? draft.draftId : (localStorage.getItem(KEYS.mds.draftId) || ""));
         setVal('targetList', localStorage.getItem(KEYS.mds.targets) || "");
         setVal('avoidList', localStorage.getItem(KEYS.mds.avoids) || "");
@@ -52,44 +54,6 @@ import { isAuction } from './auction.js';
         if (roundsEl) roundsEl.value = total;
     }
 
-    // Refactor 8B: meta saved with an updatedAt timestamp shows its age ("Updated 3 days ago",
-    // the shared getFreshness), amber past 14 days for rankings and 3 for ADP (the owner's
-    // thresholds, as Lineup Strategist's ROS rankings and market data). Meta saved before 8B has
-    // only the formatted date and keeps the old text.
-    export function updateMetaDisplay() {
-        const RANKINGS_STALE_AFTER_DAYS = 14;
-        const ADP_STALE_AFTER_DAYS = 3;
-        const metaEl = document.getElementById('metaDisplay');
-        if (metaEl) {
-            if (State.rankingsMeta) {
-                metaEl.style.display = 'block';
-                const fresh = getFreshness(State.rankingsMeta.updatedAt, RANKINGS_STALE_AFTER_DAYS);
-                if (fresh) {
-                    metaEl.innerHTML = `Loaded: ${escapeHtml(State.rankingsMeta.count)} players <span class="${fresh.isStale ? 'freshness-stale' : 'freshness-ok'}">• ${fresh.detail}${fresh.isStale ? ' — consider refreshing' : ''}</span>`;
-                } else {
-                    metaEl.innerText = `Loaded: ${State.rankingsMeta.count} players on ${State.rankingsMeta.date}`;
-                }
-            } else {
-                metaEl.style.display = 'none';
-            }
-        }
-
-        const adpEl = document.getElementById('adpStatusDisplay');
-        if (adpEl) {
-            if (State.adpMeta) {
-                adpEl.style.display = 'block';
-                const fresh = getFreshness(State.adpMeta.updatedAt, ADP_STALE_AFTER_DAYS, 'Fetched');
-                if (fresh) {
-                    adpEl.innerHTML = `${escapeHtml(State.adpMeta.format)} <span class="${fresh.isStale ? 'freshness-stale' : 'freshness-ok'}">• ${fresh.detail}${fresh.isStale ? ' — fetch again before you draft' : ''}</span>`;
-                } else {
-                    adpEl.innerText = `Fetched: ${State.adpMeta.format} on ${State.adpMeta.date}`;
-                }
-            } else {
-                adpEl.style.display = 'none';
-            }
-        }
-    }
-
     // The two draft order switches, as the draft has them. A Live Sync check that changes them calls this too: saving any
     // setting reads the switches back.
     export function fillOrderToggles(draft) {
@@ -109,13 +73,22 @@ import { isAuction } from './auction.js';
         if (linear.checked) reversal.checked = false;
     }
 
+    /**
+     * Keeps the draft form's username and draft ID, for a sync that uses them. The username says whose drafts the Dashboard
+     * lists, so a draft synced as someone else, whose name the form fills in by itself, doesn't replace yours (improvements S42).
+     */
+    export function saveSleeperLogin() {
+        const typed = document.getElementById('sleeperUsername')?.value.trim() || "";
+        const entries = [[KEYS.mds.draftId, document.getElementById('sleeperDraftId')?.value.trim() || ""]];
+        if (typed && (!localStorage.getItem(KEYS.mds.username) || typed !== getActiveDraft()?.username)) entries.push([KEYS.mds.username, typed]);
+        saveEntries(entries);
+    }
+
     export const saveSettings = function(btnElement, skipRender = false) {
         const getVal = id => document.getElementById(id)?.value.trim() || "";
         const getCheck = id => document.getElementById(id)?.checked || false;
 
         let saved = saveEntries([
-            [KEYS.mds.username, getVal('sleeperUsername')],
-            [KEYS.mds.draftId, getVal('sleeperDraftId')],
             [KEYS.mds.targets, document.getElementById('targetList')?.value || ""],
             [KEYS.mds.avoids, document.getElementById('avoidList')?.value || ""],
             [KEYS.mds.darts, document.getElementById('dartList')?.value || ""],
@@ -126,7 +99,6 @@ import { isAuction } from './auction.js';
 
         let draft = getActiveDraft();
         if (draft) {
-            if (getVal('sleeperUsername')) draft.username = getVal('sleeperUsername');
             draft.settings = {
                 teams: parseInt(getVal('leagueTeams')) || 12,
                 rounds: parseInt(getVal('leagueRounds')) || 15,

@@ -8,7 +8,7 @@
 // DISCOVER=1 prints every control that falls short, allowlisted or not, with what took each missed point.
 import { test, expect } from '@playwright/test';
 import {
-    openApp, stubInSeasonSheets, showTab, showTScoreTab, seedMds, seedMls, loadMlsRankings,
+    callApp, openApp, stubInSeasonSheets, showTab, showTScoreTab, seedMds, seedMls, loadMlsRankings,
     MDS_TABS, MLS_TABS, TSCORE_TABS,
 } from './helpers.mjs';
 
@@ -163,6 +163,18 @@ test('Draft Strategist: every control has a 48px target', async ({ page }) => {
     await showTab(page, 'setup');
     await seedMds(page);
     for (const tab of ['tracker', 'team', 'board']) { await showTab(page, tab); await check(page, `MDS draft ${tab}`); }
+});
+
+// openApp above shows every field of the draft form at once; these are the three forms people see (improvements S42).
+test('Draft Strategist: each way to add a draft has 48px targets', async ({ page }) => {
+    await openApp(page, '/', { setupFolds: 'default' });
+    await callApp(page, 'showSetupForms');
+    await page.locator('#setupDraftCard > summary').click();
+    await check(page, 'MDS add by username', '#setupDraftCard');
+    for (const way of ['Use a draft link or ID', 'Track one by hand']) {
+        await page.getByRole('button', { name: way }).click();
+        await check(page, `MDS ${way}`, '#setupDraftCard');
+    }
 });
 
 test('Lineup Strategist: every control has a 48px target', async ({ page }) => {
