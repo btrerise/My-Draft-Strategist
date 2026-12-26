@@ -59,6 +59,9 @@ async function fetchBrackets(l) {
     if (!had || JSON.stringify([had.winners, had.losers]) !== JSON.stringify([winners, losers])) changed();
 }
 
+// A league's winners' bracket as last loaded, or null (Trade ideas, S61: which teams are still in it).
+export const winnersBracketOf = (l) => brackets.get(l.leagueId)?.winners || null;
+
 // One event for any number of leagues loading together.
 let pending = false;
 function changed() {

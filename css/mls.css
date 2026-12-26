@@ -1126,6 +1126,34 @@ button.close-chip {
     .mls-trade-fair-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
+/* Trade ideas (improvements S61, js/mls/trade/ideasSection.js): a fold above the two sides. One card per offer, with Give /
+   Get / You / Them down a narrow label column; two columns from tablet width up. */
+/* Open scrolls to the results, and Back to ideas to the offer, clear of the fixed header. */
+#tradeOutput, .mls-trade-ideas, .mls-trade-idea { scroll-margin-top: 5.5rem; }
+.mls-trade-ideas-back { display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.6rem; padding: 0.35rem 0.5rem 0.35rem 0; color: var(--text-main); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.mls-trade-ideas { margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.mls-trade-ideas > summary { cursor: pointer; padding: 0.25rem 0; flex-wrap: wrap; }
+.mls-trade-ideas-title { font-weight: 700; color: var(--text-main); }
+.mls-trade-ideas-sub, .mls-trade-ideas-plan, .mls-trade-ideas-note { font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
+.mls-trade-ideas-plan, .mls-trade-ideas-note { margin: 0.35rem 0 0; }
+.mls-trade-ideas-change { color: var(--text-main); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
+.mls-trade-ideas-empty { margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+.mls-trade-ideas-empty p { margin: 0 0 0.5rem; }
+.mls-trade-ideas-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.mls-trade-idea { display: flex; flex-direction: column; gap: 0.4rem; background: var(--surface-inset); border-radius: 8px; padding: 0.85rem 1rem; }
+.mls-trade-idea-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; font-size: 0.95rem; color: var(--text-main); }
+.mls-trade-idea-head strong { min-width: 0; overflow-wrap: anywhere; }
+.mls-trade-idea-plan { flex: 0 0 auto; font-size: 0.8rem; color: var(--text-muted); }
+.mls-trade-idea-lines { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0.3rem 0.5rem; align-items: baseline; margin: 0; font-size: 0.82rem; line-height: 1.45; }
+.mls-trade-idea-lines dt { color: var(--text-muted); }
+.mls-trade-idea-lines dd { margin: 0; color: var(--text-main); }
+.mls-trade-idea-side { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; font-size: 0.9rem; font-weight: 700; }
+.mls-trade-idea-piece { white-space: nowrap; }
+.mls-trade-idea-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: auto; font-size: 0.78rem; color: var(--text-muted); }
+@media (min-width: 840px) {
+    .mls-trade-ideas-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
 /* Trade Analyzer (improvements S14, round 5): the player picker (js/mls/trade/picker.js) and the compact rows the
    analysis lists each player in (js/mls/scout/engine.js). */
 /* Receive and Give side by side from tablet width up, in the form and in the results (round 8); stacked on phones. */

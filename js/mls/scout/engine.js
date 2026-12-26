@@ -19,6 +19,7 @@ import { buildTradeImpactHTML } from '../trade/lineupSection.js';
 import { buildMakeFairHTML, moreAnalysisHTML, placeFairFocus } from '../trade/fairSection.js';
 import { pickCount, pickHolders } from '../leagues/picks.js';
 import { pickNumber } from '../trade/entries.js';
+import { backToIdeasHTML } from '../trade/openedIdea.js';
 import { setTradeExport } from '../trade/export.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { saveQuietly } from '../save.js';
@@ -434,7 +435,7 @@ import { normalizeName } from '../../shared/names.js';
                     console.warn('Trade Analyzer: fair-trade suggestions unavailable.', e);
                 }
             }
-            html += verdictHTML;
+            html += backToIdeasHTML() + verdictHTML;
 
             // The two sides side by side on wider screens, stacked on phones (round 8; css/mls.css .mls-trade-sides).
             // Right under the verdict since S24 round 16 (owner: on a phone they sat over 1,000px below it); To make it fair

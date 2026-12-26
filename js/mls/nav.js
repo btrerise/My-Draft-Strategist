@@ -9,6 +9,7 @@ import { renderBadgeLegend } from './legend.js';
 import { renderGuideToc, revealGuideHash } from '../shared/ui/guideToc.js';
 import { placeTabMarker, tabDirection, withViewTransition } from '../shared/ui/viewTransition.js';
 import { syncTradePicker } from './trade/picker.js';
+import { syncTradeIdeas } from './trade/ideasSection.js';
 import { placeTips, tips } from './tips.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/ui/navMenu.js';
@@ -285,7 +286,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         if (tabId === 'lineup') optimizeLineup(false);
         if (tabId === 'roster') loadRosterTab();
         if (tabId === 'setup') refreshLeagueDropdown();
-        if (tabId === 'scout') { onScoutTabShown(); syncTradePicker(); placeTips(); }
+        if (tabId === 'scout') { onScoutTabShown(); syncTradePicker(); syncTradeIdeas(); placeTips(); }
         // The Scoreboard (improvements S21) loads this week's matchups when shown (at most every 2 minutes).
         if (tabId === 'scoreboard') refreshThisWeek();
         // A week chosen with the Scoreboard's arrows (S28) lasts while you go to a lineup and back; any other tab ends it

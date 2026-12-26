@@ -6,6 +6,7 @@ import { State } from '../state.js';
 import { pickBase } from './entries.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { verdictFromValues } from './makeFair.js';
+import { openedIdea } from './openedIdea.js';
 import { activeOwnRankings, leagueQbMarketPricing, marketFetchFailed, marketFormatWarning } from '../main.js';
 import { getActiveLeague } from '../helpers.js';
 import { IN_SEASON, hasSeasonSlot, seasonSetFor } from '../rankings/season.js';
@@ -70,13 +71,18 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             // Every note about the totals in one box under the tiles, each said once (round 10: a pick missing from the
             // market was said three times, in four boxes): the tiles', the superflex prices', the market's. Each starts
             // with the mark of the card(s) it's about, and those cards carry it (round 17).
-            const box = markedNoteBox([
+            // An opened trade idea judged on next season puts Long-term first (improvements S61): Now isn't what it's about.
+            const laterFirst = !!openedIdea()?.nextSeason;
+            const own = [
                 { key: 'now', shown: !!(now && now.nums), notes: [(now && now.nums && now.unmatchedNote) || '', sfQbNote(seasonSet, getResults, giveResults)] },
-                { key: 'later', shown: !!(later && later.nums), notes: [(later && later.nums && later.unmatchedNote) || ''] },
+                { key: 'later', shown: !!(later && later.nums), notes: [(later && later.nums && later.unmatchedNote) || ''] }
+            ];
+            const box = markedNoteBox([
+                ...(laterFirst ? own.reverse() : own),
                 { key: 'market', shown: !!(market && market.nums), notes: [market ? (market.nums ? market.unmatchedNote : market.note) : ''] },
                 { key: 'none', shown: false, notes: [missingTileNotes(now, later)] }
             ]);
-            const tiles = dualVerdictTiles(seasonSet, now, later, dualHeadline(both.now, both.later), box.marks);
+            const tiles = dualVerdictTiles(seasonSet, now, later, dualHeadline(both.now, both.later), box.marks, laterFirst);
             verdictHTML = tiles + box.html + oneQbNote(getResults, giveResults, seasonSet) + marketStrip(market, box.marks.market) + marketAgeHTML();
             return (verdictHTML || `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS Rankings (Roster tab) and/or Market Value data (Trade Finder section below) to get a value total and fairness verdict.</div>`) + noMarketFailHTML();
         } else {
@@ -188,8 +194,8 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
 
     // The In-Season and Dynasty verdicts as two tiles (S24, round 4): "NOW" / "LONG-TERM", the verdict, the points and
     // swing, and the totals; each tinted by its verdict like the banners, its (i) naming the set. headline: dualHeadline's
-    // sentence, for screen readers. parts: renderTradeVerdict's. marks: markedNoteBox's, for each tile's totals.
-    function dualVerdictTiles(seasonSet, now, later, headline, marks = {}) {
+    // sentence, for screen readers. laterFirst: Long-term, then Now. parts: renderTradeVerdict's. marks: markedNoteBox's, for each tile's totals.
+    function dualVerdictTiles(seasonSet, now, later, headline, marks = {}, laterFirst = false) {
         const tile = (cls, label, set, setTip, p, mark) => {
             if (!p || !p.nums) return '';
             const { nums } = p;
@@ -204,8 +210,9 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
                 <div class="mls-trade-tile-totals">Get ${nums.getTotal.toLocaleString()} &middot; Give ${nums.giveTotal.toLocaleString()}${cardMark(mark)}</div>
             </div>`;
         };
-        const tiles = tile('is-now', 'Now', '<span class="mls-nowrap">In-Season</span>', `This season, by your In-Season rankings (${escapeHtml(seasonSet.name || '')}).`, now, marks.now)
-            + tile('is-later', '<span class="mls-nowrap">Long-term</span>', 'dynasty', 'The long run, by your dynasty rankings.', later, marks.later);
+        const pair = [tile('is-now', 'Now', '<span class="mls-nowrap">In-Season</span>', `This season, by your In-Season rankings (${escapeHtml(seasonSet.name || '')}).`, now, marks.now),
+            tile('is-later', '<span class="mls-nowrap">Long-term</span>', 'dynasty', 'The long run, by your dynasty rankings.', later, marks.later)];
+        const tiles = (laterFirst ? pair.reverse() : pair).join('');
         if (!tiles) return '';
         return `<div class="mls-trade-tiles" data-trade-verdict-dual role="group"${headline ? ` aria-label="${escapeHtml(headline)}"` : ''}>${tiles}</div>`;
     }
@@ -239,7 +246,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
 
     // The tiles' notes box (round 10): each note once, in order. Round 17 (owner: "Herbert isn't in your In-Season
     // rankings" sat right under the Long-term tile, which it isn't about): each card with a note gets a mark, *, then
-    // † and ‡, in the order Now, Long-term, Market; a note starts with the mark of every card it's about (a pick missing
+    // † and ‡, in the order the cards stand (Now, Long-term, Market); a note starts with the mark of every card it's about (a pick missing
     // from the market is about all three: "*†‡"). Notes about no card (a missing tile) get none.
     // groups: [{ key, shown (the card is on screen), notes: HTML strings, each holding .trade-verdict-note divs or '' }].
     // { html, marks: { now, later, market } }.

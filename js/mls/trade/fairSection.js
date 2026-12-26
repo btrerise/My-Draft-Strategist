@@ -43,10 +43,10 @@ export function takeFairUndo() { const u = _undo; _undo = null; _focusNext = u ?
 // In-Season, Future dynasty). Default: In-Season when "I'm competing" is on (the Roster tab's table reads the rooms that
 // way), else Dynasty. A choice holds for the league it was made in, until a reload or a choice made in another league.
 let _fairBasis = null; // { leagueId, basis } | null
-export function setFairBasis(basis) {
+export function setFairBasis(basis, { focus = true } = {}) {
     const league = getActiveLeague();
     _fairBasis = { leagueId: league ? league.leagueId : null, basis: basis === 'season' ? 'season' : 'dynasty' };
-    _focusNext = 'basis';
+    if (focus) _focusNext = 'basis';
 }
 const competingDefault = (league) => roomsUseSeason(league, State.rankingSets.ros);
 // 'season' | 'dynasty' for a league with both sets (tradeSeasonSet), else 'dynasty'. { basis, chosen }.

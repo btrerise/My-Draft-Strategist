@@ -22,6 +22,7 @@ import { getActiveLeague, HARD_OUT_STATUSES, rosterPlayersFrom } from '../helper
 import { updatePulsePrompts } from '../init.js';
 import { renderSetupFolds } from './setupFolds.js';
 import { clearLeagueScopedResults } from './scoutResults.js';
+import { syncTradeIdeas } from '../trade/ideasSection.js';
 import { renderManualAddLog, setManualAddMsg } from './addPlayer.js';
 import { isManualLeague } from './manualInjuries.js';
 import { renderManualResults } from './manualResults.js';
@@ -978,7 +979,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             // Drawing here redrew the Lineup and Roster tabs, Power Rankings and the Scoreboard once per league, hidden
             // or not, and saved every league's lineups each time: most of Sync All's time on a phone.
             optimizeLineup(true, false, { batch: skipSave });
-            if (!skipSave) loadRosterTab();
+            if (!skipSave) { loadRosterTab(); syncTradeIdeas(); } // Trade ideas on screen read the new rosters (S61)
             
             if (btn) flashButton(btn, isRefresh ? "Sync Complete" : "Synced Successfully", false, isRefresh ? 'Sync Sleeper Waivers & Trades' : "Sync Sleeper");
 

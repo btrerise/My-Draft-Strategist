@@ -61,7 +61,7 @@ const POWER_STARTER_SLOTS = [
     ['WRRB', ['WR', 'RB']], ['WRTE', ['WR', 'TE']],
     ['FLEX', ['RB', 'WR', 'TE']], ['SFLEX', ['QB', 'RB', 'WR', 'TE']]
 ];
-function pickPowerStarters(players, reqs) {
+export function pickPowerStarters(players, reqs) {
     const r = Object.assign({}, POWER_DEFAULT_REQS, reqs || {});
     const pool = [...players].sort((a, b) => b.value - a.value || a.rank - b.rank);
     const used = new Set();
