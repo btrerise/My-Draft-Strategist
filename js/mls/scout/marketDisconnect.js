@@ -4,7 +4,7 @@
 // unmarked Trade Finder code after the value curve: getMarketPositionalRanks,
 // updateMarketMetaDisplay, runMarketDisconnectAnalysis.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
-import { fetchMarketConsensusData } from '../../shared/api/market.js';
+import { fcTeamSize, fetchMarketConsensusData } from '../../shared/api/market.js';
 import { escapeHtml } from '../../shared/html.js';
 import { posRankTag, tierTag } from '../constants.js';
 import { State } from '../state.js';
@@ -118,7 +118,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
     // The format the active league's market values are fetched for: the Market Consensus settings, which follow the
     // league on every switch (leagues/sync.js), and the league's size.
     function wantedMarketFormat() {
-        return marketFormatOf(State.marketSettings, getActiveLeague()?.settings?.teams || 12);
+        return marketFormatOf(State.marketSettings, getActiveLeague()?.teamCount);
     }
     const MARKET_LOST = "these market values weren't saved and will be gone when you reload.";
     // Makes a set the one in use (State.marketRankings and its three keys, so a reload starts with it).
@@ -334,8 +334,12 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
     export function marketFormatWarning() {
         const got = State.marketFormat;
         if (!got || State.marketRankings.length === 0) return '';
-        const want = leagueMarketFormat(getActiveLeague());
+        const league = getActiveLeague();
+        const want = leagueMarketFormat(league);
+        // Its size too, once a sync has said (improvements F71). Told apart as FantasyCalc does, so 16 teams match its 14.
+        if (league && league.teamCount && got.teams !== fcTeamSize(league.teamCount)) want.teams = league.teamCount;
         const label = {
+            teams: (v) => `${v} teams`,
             type: (v) => v,
             qbs: (v) => (String(v) === '2' ? 'Superflex' : '1QB'),
             ppr: (v) => ({ '1': 'PPR', '0.5': 'half PPR', '0': 'no PPR' }[String(v)] || `${v} PPR`),

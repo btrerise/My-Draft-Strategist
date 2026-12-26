@@ -20,7 +20,7 @@ const MARKET_TOO_OLD_MS = 24 * 60 * 60 * 1000;
 const failedAt = new Map(); // format key -> when its last fetch failed
 
 const dynastySet = (league) => (hasSeasonSlot(league) && State.rankingSets.ros.find(s => s.id === league.rosRankingSetId)) || null;
-const dynastyFormat = (league) => marketFormatOf({ ...State.marketSettings, ...leagueMarketFormat(league), type: 'dynasty' }, league.settings?.teams);
+const dynastyFormat = (league) => marketFormatOf({ ...State.marketSettings, ...leagueMarketFormat(league), type: 'dynasty' }, league.teamCount);
 const storedMarket = (key) => {
     const stored = State.marketSets && State.marketSets[key];
     return stored && stored.rows && stored.rows.length ? stored : null;

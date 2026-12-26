@@ -227,6 +227,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S40 | LOG.md | S40 — Opponent strength in the Matchup Simulator (measured, not needed)
 - S61 | LOG.md | S61 — Trade ideas
 - M6 | LOG.md | M6 — Readable small text, and T-Score's tabs
+- F71 | LOG.md | F71 — Market values for the league's own size
 
 ## F23 — The flash when tapping things on phones
 
@@ -5042,3 +5043,25 @@ the new tabs the keyboard couldn't get back to them. An address that isn't a tab
   arrows dim with one league, plus the red words and hints. Desktop guide part 3, phone parts 4 and 5: badge samples.
 - `mds-draft-{board,team,tracker}`, `mds-empty-{tracker,team,settings}`, `mds-forms-setup`: hints, empty spots, pick numbers.
   `mds-empty-guide-part1` (desktop) and `part2` (phone): badge samples.
+
+## F71 — Market values for the league's own size
+
+2026-12-26, branch `claude/project-thread-hdk454`, v3.1.7. Every league's market values were asked for 12 teams, because the code read
+`league.settings.teams`, which a sync never saved. A sync now saves `league.teamCount` (Sleeper's `total_rosters`), and the Trade Analyzer, Trade
+ideas (S61), the Trade Finder, the "Mkt" chips (S25) and Auto-Fetch ROS Rankings ask with it. FantasyCalc has 8, 10, 12 and 14, so the nearest is used.
+
+- A league synced before this reads as 12 until its next sync. Manual leagues have no team count and stay at 12: S67 should set `teamCount`.
+- **S25's snapshots:** size was already part of the format key, so a league that isn't 12 teams gets a new snapshot, from its first sync after this.
+  The old 12-team one isn't carried over: comparing two sizes would read as market moves. It goes when its ranking set is replaced.
+- `MARKET_SETS_MAX` is 12, was 6: 19 real leagues play 10 formats now (7 before), and flipping through them would fetch over and over.
+- The start card's "Use market rankings" still makes one set per scoring format, at the most common size (U2a's choice), now from real sizes.
+
+**How much it matters** (FantasyCalc, Superflex dynasty, Dec 26, top 150): the median value moves 2% in 8 and 10 teams and under 1% in 14. The most is
+about 10% for mid-range quarterbacks in 10 teams, enough to turn Prescott for Hubbard from "Favors You" into "Fair Trade".
+
+**Benton's decision (2026-12-26).** The line under a trade's verdict names the size (`verdict.js`).
+
+**/code-review.** One finding, fixed: with "Auto-fetch market values" off, another size's values were used with no notice. The "Fetched for ...;
+this league is ..." line now counts size too.
+
+**Tests.** `tests/mls-fantasycalc.spec.mjs` (four failed on main). Specs on the 2-team fixture league now expect 8 teams. No screenshots change.
