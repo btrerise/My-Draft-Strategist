@@ -4,7 +4,8 @@
 //
 // An idea has to pass all of these:
 //   - Fair to you by your own rankings, and fair by the market, with the Trade Analyzer's own verdict math: the other
-//     manager's rankings can't be known, so the market stands in for what they'd accept.
+//     manager's rankings can't be known, so the market stands in for what they'd accept. Playing for this season, your
+//     own rankings are the In-Season ones; whether the dynasty ones have to call it fair too is yours to choose (longTerm).
 //   - It helps your plan: Competing wants a better starting lineup, Rebuilding wants more future value.
 //   - It helps theirs. Their plan is read from their roster (Power Rankings' labels): a Contender wants lineup, a
 //     Rebuild wants future value, and anyone in between either one, as long as the other doesn't suffer much.
@@ -23,6 +24,9 @@ const MIN_MAIN_VALUE = 1000;
 const MIN_EXTRA_VALUE = 500;
 // What counts as helping, in points of league average.
 const MIN_GAIN = 1.5;
+// Start counts each position against the league's average and stops at 150% of it, so a lineup deep at one position can
+// score higher after giving up more than it gets. It has to gain this much in plain value too, in percent.
+const MIN_VALUE_GAIN = 1;
 // How much of the other measure a plan gives up at most: a contender doesn't empty the future, a rebuild doesn't care
 // much about the lineup, and a team in between protects both.
 const MAX_LOSS = { win: 12, build: 25, either: 4 };
@@ -60,11 +64,13 @@ const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
 // lenses: { now, next }, each { teams, rankings }: the league's Power Rankings (computePositionalPower, labelled by
 // assignPowerLabels) with Start by the In-Season rankings and by the dynasty rankings. A redraft league passes the same
 // one twice. alive(owner): whether that team can still win this season.
-// value(asset) -> your value; market(asset) -> the market's. asset: { cleanName, name, pos, isPick }.
+// value(asset) -> your value (dynasty rankings; redraft: ROS); seasonValue(asset) -> by the In-Season rankings;
+// market(asset) -> the market's. asset: { cleanName, name, pos, isPick }.
+// longTerm: false lets an offer cost you long-term, by the dynasty rankings, when you play for this season.
 // futureRankings: the list Power Rankings' Future reads. ages: clean name -> age. pickRank(pick, league): the rank a pick
 // counts like. skip: clean names never offered (yours, locked).
 // nameFor(clean name): a name for a player neither list has. seasonOnly: a redraft league, where only this season counts: no future value, and no offers to teams already out of it.
-export function tradeIdeas({ league, lenses, competing, alive = () => true, futureRankings, ages = {}, pickRank = null, value, market, waiver, skip = new Set(), nameFor = () => '', seasonOnly = false, limit = 5 }) {
+export function tradeIdeas({ league, lenses, competing, alive = () => true, futureRankings, ages = {}, pickRank = null, value, seasonValue = value, longTerm = true, market, waiver, skip = new Set(), nameFor = () => '', seasonOnly = false, limit = 5 }) {
     if (!lenses.now.teams.some(t => t.owner === 'You')) return [];
     const find = (lens, owner) => lenses[lens].teams.find(t => t.owner === owner);
     // Which season a team plays for. The others' plan is their label in the season they're judged on.
@@ -91,7 +97,7 @@ export function tradeIdeas({ league, lenses, competing, alive = () => true, futu
             return { cleanName: `${pk.name}#${i}`, name: pk.name, pos: 'Pick', isPick: true, from: pk.from, season: pk.season,
                 future: r && r.rank > 0 ? powerValueForRank(r.rank) : 0 };
         });
-        return players.concat(picks).map(a => ({ ...a, mine: value(a) || 0, theirs: market(a) || 0 }));
+        return players.concat(picks).map(a => ({ ...a, mine: value(a) || 0, season: seasonValue(a) || 0, theirs: market(a) || 0 }));
     };
     const sides = new Map(owners.map(o => [o, { lens: lensOf(o), assets: assetsOf(o) }]));
     // The league averages stay put: one trade barely moves them, and the finished ideas are scored again in full.
@@ -104,22 +110,28 @@ export function tradeIdeas({ league, lenses, competing, alive = () => true, futu
         });
         return [lens, { avg, weight, total: sum(POWER_POSITIONS, pos => weight[pos]) || 1 }];
     }));
-    const lineupScore = (assets, lens) => {
+    // { score: Power Rankings' Start, value: the starters' plain value }
+    const lineupOf = (assets, lens) => {
         const by = { QB: 0, RB: 0, WR: 0, TE: 0 }, { avg, weight, total } = scale[lens];
         const players = assets.filter(a => !a.isPick).map(a => ({ pos: a.pos, rank: a.rank[lens], value: powerValueForRank(a.rank[lens]) }));
         pickPowerStarters(players, league.reqs).starters.forEach(p => { by[p.pos] += p.value; });
-        return 100 * sum(POWER_POSITIONS, pos => weight[pos] * Math.min(avg[pos] > 0 ? by[pos] / avg[pos] : 1, POWER_STARTER_CARRY_CAP)) / total;
+        const score = 100 * sum(POWER_POSITIONS, pos => weight[pos] * Math.min(avg[pos] > 0 ? by[pos] / avg[pos] : 1, POWER_STARTER_CARRY_CAP)) / total;
+        return { score, value: sum(POWER_POSITIONS, pos => by[pos]) };
     };
     const futureAvg = sum([...sides.values()], s => sum(s.assets, a => a.future)) / owners.length || 1;
-    sides.forEach(s => { s.before = lineupScore(s.assets, s.lens); });
+    sides.forEach(s => { s.before = lineupOf(s.assets, s.lens); });
     const change = (owner, out, inn) => {
         const s = sides.get(owner), gone = new Set(out);
         const after = s.assets.filter(a => !gone.has(a)).concat(inn);
-        return { lineup: lineupScore(after, s.lens) - s.before, future: seasonOnly ? 0 : 100 * (sum(inn, a => a.future) - sum(out, a => a.future)) / futureAvg };
+        const now = lineupOf(after, s.lens);
+        const lineup = now.score - s.before.score;
+        const better = now.value >= s.before.value * (1 + MIN_VALUE_GAIN / 100);
+        return { lineup: better ? lineup : Math.min(lineup, 0), future: seasonOnly ? 0 : 100 * (sum(inn, a => a.future) - sum(out, a => a.future)) / futureAvg };
     };
     const canGive = (owner) => (a) => !(a.hurtStar && sides.get(owner).lens === 'now');
 
     const plan = competing ? 'win' : 'build';
+    const mineKey = sides.get('You').lens === 'now' && !seasonOnly ? 'season' : 'mine';
     const nextDraft = Math.min(...Object.values(league.picks || {}).flat().map(p => Number(p.season)));
     // One piece, or a main piece and one more.
     const offers = (assets) => {
@@ -138,15 +150,22 @@ export function tradeIdeas({ league, lenses, competing, alive = () => true, futu
     owners.filter(o => o !== 'You' && o !== NO_MANAGER && !(seasonOnly && !alive(o))).forEach(owner => {
         const theirLens = sides.get(owner).lens;
         const theirPlan = seasonOnly ? 'win' : planOf(find(theirLens, owner).label);
-        const theirs = offers(sides.get(owner).assets.filter(a => a.isPick || a.mine > 0).filter(canGive(owner)));
+        const theirs = offers(sides.get(owner).assets.filter(a => a.isPick || a[mineKey] > 0).filter(canGive(owner)));
         const consider = (give, get) => {
             if (give.every(a => a.isPick) && get.every(a => a.isPick)) return;
             if (plan === 'build' && !buildAllows(give, get, nextDraft)) return;
             if (theirPlan === 'build' && !buildAllows(get, give, nextDraft)) return;
             const mkt = verdictFromValues(get.map(a => a.theirs), give.map(a => a.theirs), waiver);
             if (!mkt || mkt.verdict !== 'fair') return;
-            const own = verdictFromValues(get.map(a => a.mine), give.map(a => a.mine), waiver);
+            const own = verdictFromValues(get.map(a => a[mineKey]), give.map(a => a[mineKey]), waiver);
             if (!own || own.verdict === 'them') return;
+            // A pick you'd get plays no part this season, so the players have to be fair by themselves. (Its value still counts in
+            // the number shown, as it does in the Trade Analyzer's Now.)
+            if (mineKey === 'season' && get.some(a => a.isPick)
+                && verdictFromValues(get.map(a => (a.isPick ? 0 : a.season)), give.map(a => a.season), waiver)?.verdict === 'them') return;
+            // null when it's judged by one set only.
+            const later = mineKey === 'season' ? verdictFromValues(get.map(a => a.mine), give.map(a => a.mine), waiver) : null;
+            if (mineKey === 'season' && longTerm && later?.verdict === 'them') return;
             const youChange = change('You', give, get);
             const forYou = planGain(plan, youChange.lineup, youChange.future);
             if (!forYou.ok) return;
@@ -156,7 +175,7 @@ export function tradeIdeas({ league, lenses, competing, alive = () => true, futu
             // Both sides have to want it: the smaller gain counts most. Your own ranking edge breaks close calls.
             const a = Math.min(forYou.gain, 25), b = Math.min(forThem.gain, 25);
             const edge = Math.max(-10, Math.min(25, own.diff > 0 ? own.swingPct : -own.swingPct));
-            ideas.push({ partner: owner, theirPlan, theirLens, yourLens: sides.get('You').lens, give, get, own, market: mkt, you: youChange, them: theirChange,
+            ideas.push({ partner: owner, theirPlan, theirLens, yourLens: sides.get('You').lens, give, get, own, later, market: mkt, you: youChange, them: theirChange,
                 score: 2 * Math.min(a, b) + 0.5 * Math.max(a, b) + 0.3 * edge - 1.5 * (give.length + get.length - 2) });
         };
         mine.singles.forEach(g => { theirs.singles.forEach(r => consider(g, r)); theirs.pairs.forEach(r => consider(g, r)); });
@@ -218,4 +237,15 @@ export function ideaReasons(idea, impact, competing, { twoSets = false } = {}) {
     const what = !byLineup ? futureLine(p, idea.give)
         : need ? `${ord(need.rank)} of ${n} at ${need.pos}, and gets ${main.name}` : lineupLine(p, season(idea.theirLens));
     return { you, plan, them: cap(what) };
+}
+
+// The players you'd give who count as 0 by your rankings, here and in the Trade Analyzer, so a total says more than you did.
+// twoSets: the idea shows a number by each set, so which one leaves him out matters.
+export function unrankedNotes(give, twoSets = false) {
+    const note = (test, set = '', when = '') => {
+        const names = give.filter(a => !a.isPick && test(a)).map(a => a.name), many = names.length > 1;
+        return names.length ? [`${names.join(' and ')} ${many ? "aren't" : "isn't"} in your ${set}rankings, so ${many ? 'they count' : 'he counts'} as 0${when}`] : [];
+    };
+    if (!twoSets) return note(a => !a.mine);
+    return [...note(a => !a.mine && !a.season), ...note(a => a.mine && !a.season, 'In-Season ', ' this season'), ...note(a => !a.mine && a.season, 'dynasty ', ' long-term')];
 }

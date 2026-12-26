@@ -4982,6 +4982,14 @@ season if it's competing and still in the playoffs, next season if it's rebuildi
 trades of three leagues before any UI was built. Told as defaults: five at most, 1-for-1 and 2-for-1 only; a rebuilding team keeps its next 1st
 and takes no older players.
 
+**Fix, 2026-12-26 (v3.1.8, Benton's report on v3.1.5).** For a team playing for this season, "fair by your rankings" read the dynasty set only,
+and the lineup score could rise on a losing trade: it stops counting a position at 150% of the league's average, so giving up a deep position's
+starter cost nothing. Now that team's ideas have to be fair by the In-Season set (a pick you'd get doesn't make up for it), and for every team
+the starters have to gain 1% in plain value before a better score counts. Cards show both numbers, matching the Now and Long-term tiles, and a
+note says when there's no In-Season set. Benton wanted the long-term cost to be the user's choice: Fair both ways (default) or This season
+first, `ideasSeasonFirst` in `mls_trade_settings`, one choice for every league, shown only where it changes anything. /code-review, one finding, fixed: a player missing from In-Season only
+wasn't named as counting 0 this season.
+
 **From the user pass,** all four picked: "Back to ideas" above the verdict; Long-term before Now for an opened idea that's judged on next
 season (`openedIdea.js`; every other trade keeps Now first); a player missing from your rankings is named on the card, since he counts as 0;
 "Starting lineup" in the reasons.
@@ -4997,7 +5005,7 @@ next season's lineup read against the table's this-season Start, so it now says 
 
 **Tests.** `tests/unit/tradeIdeas.test.mjs`, `tests/mls-trade-ideas.spec.mjs`.
 
-**Screenshots,** re-taken by CI: `desktop/mls-league-scout.png` and `phone/mls-league-scout.png` (the closed fold); for the Guide's new
+**Screenshots,** re-taken by CI (the fix re-took the five Guide ones, whose paragraph grew): `desktop/mls-league-scout.png` and `phone/mls-league-scout.png` (the closed fold); for the Guide's new
 paragraph, `desktop/mls-league-guide-part2.png`, `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png` and
 `phone/mls-league-guide-part5.png`.
 

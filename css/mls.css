@@ -1131,6 +1131,9 @@ button.close-chip {
 .mls-trade-ideas-sub, .mls-trade-ideas-plan, .mls-trade-ideas-note { font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
 .mls-trade-ideas-plan, .mls-trade-ideas-note { margin: 0.35rem 0 0; }
 .mls-trade-ideas-change { color: var(--text-main); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
+.mls-trade-ideas-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin-top: 0.6rem; font-size: 0.8rem; color: var(--text-muted); }
+.mls-trade-ideas-choice .mls-segmented { flex: 0 1 19rem; }
+.mls-trade-ideas-choice .mls-segmented-btn { padding: 0.4rem 0.5rem; font-size: 0.8rem; }
 .mls-trade-ideas-empty { margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
 .mls-trade-ideas-empty p { margin: 0 0 0.5rem; }
 .mls-trade-ideas-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }

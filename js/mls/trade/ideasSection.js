@@ -16,10 +16,11 @@ import { powerPickRank, resolvePowerFuture, whenPowerAgesLoaded } from '../power
 import { computePositionalPower, POWER_DEFAULT_REQS } from '../power/shared.js';
 import { getLeagueRankingsStamp } from '../leagues/sync.js';
 import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
+import { updateTradeSetting } from '../settings.js';
 import { State } from '../state.js';
 import { loadPlayoffBrackets, winnersBracketOf } from '../week/playoffBrackets.js';
 import { setFairBasis } from './fairSection.js';
-import { ideaReasons, tradeIdeas } from './ideas.js';
+import { ideaReasons, tradeIdeas, unrankedNotes } from './ideas.js';
 import { leagueWeek, stillIn, tradesClosed } from './ideasState.js';
 import { powerTradeImpact } from './lineupImpact.js';
 import { openedIdea, rememberOpenedIdea } from './openedIdea.js';
@@ -38,7 +39,7 @@ let _run = 0;        // a later run (a league switch) drops an earlier one's ans
 
 const keyOf = (league) => league && JSON.stringify([league.leagueId, league.lastSyncedAt, getLeagueRankingsStamp(league), !!league.powerCompeting,
     league.keeperStyle, league.reqs, league.qbMarketPrices, State.rosRankings.length, State.marketUpdatedAt, State.marketRankings.length, State.currentNflWeek, State.lockedPlayersMap[league.leagueId],
-    State.dontStartMap[league.leagueId], State.tradeSettings.waiverAdjustment]);
+    State.dontStartMap[league.leagueId], State.tradeSettings.waiverAdjustment, State.tradeSettings.ideasSeasonFirst]);
 
 // The Scout tab shows, or the active league changed (trade/picker.js syncTradePicker): new ideas if the fold is open and
 // the tab is on screen, else none are left behind from another league.
@@ -135,14 +136,19 @@ async function ideasHTML(league, { force, current }) {
     const now = lensBy(own.start);
     const lenses = { now, next: own.start === own.future ? now : lensBy(own.future) };
     const competing = !dynasty || !!league.powerCompeting;
-    const ownIdx = rankingIndex(own.future);
+    const ownIdx = rankingIndex(own.future), seasonIdx = rankingIndex(own.start);
+    // Playing for this season with two sets, whether an offer may cost you long-term is your choice.
+    const twoSets = lenses.now !== lenses.next;
+    const thisSeason = dynasty && competing && alive('You');
+    const seasonFirst = !!State.tradeSettings.ideasSeasonFirst;
     const market = (a) => (a.isPick ? getMarketValue(null, a.name) : getMarketValue(a.cleanName))?.value || 0;
+    const valueBy = (idx) => (a) => { const r = !a.isPick && idx.get(a.cleanName); return a.isPick ? market(a) : r ? rankToTradeValue(r.rank) : 0; };
     const kept = new Set([...(State.lockedPlayersMap[league.leagueId] || []), ...(State.dontStartMap[league.leagueId] || [])].map(String));
     const ts = State.tradeSettings, marketIdx = rankingIndex(State.marketRankings);
     _ideas = tradeIdeas({
         league: scored, lenses, competing, alive, seasonOnly: !dynasty, nameFor: (c) => marketIdx.get(c)?.name || '', futureRankings: own.future, ages, pickRank, market,
         // A pick has no place in your rankings, so it's worth the market's value to you too, as in the Trade Analyzer.
-        value: (a) => { const r = !a.isPick && ownIdx.get(a.cleanName); return a.isPick ? market(a) : r ? rankToTradeValue(r.rank) : 0; },
+        value: valueBy(ownIdx), seasonValue: valueBy(seasonIdx), longTerm: !seasonFirst,
         waiver: { on: !!ts.waiverAdjustment, perSpot: (ts.waiverAdjustment && getDynamicWaiverAdjustmentValue()?.value) || ts.waiverAdjustmentValue },
         skip: new Set((league.roster || []).filter(p => kept.has(String(p.id))).map(p => p.cleanName)),
     });
@@ -151,11 +157,13 @@ async function ideasHTML(league, { force, current }) {
     const notes = [];
     if (!info) notes.push("Sleeper didn't answer, so the trade deadline wasn't checked.");
     if (inPlayoffs && !inIt) notes.push("The playoff bracket didn't load, so every team counts as still in it.");
+    if (thisSeason && !twoSets) notes.push('This league has no In-Season rankings, so this season is judged by your dynasty rankings. Pick a set on the Roster tab.');
     const warning = marketFormatWarning();
     if (warning) notes.push(`Market values: ${escapeHtml(warning)}`);
     const note = notes.length ? `<p class="mls-trade-ideas-note">${notes.join(' ')}</p>` : '';
+    const choice = thisSeason && twoSets ? longTermHTML(seasonFirst) : '';
     if (!_ideas.length) {
-        return `<p class="mls-trade-ideas-plan">${plan}</p>${note}` + message('Nothing worth offering right now: no 1-for-1 or 2-for-1 trade is fair by the market, good for you and good for them.');
+        return `<p class="mls-trade-ideas-plan">${plan}</p>${choice}${note}` + message('Nothing worth offering right now: no 1-for-1 or 2-for-1 trade is fair by the market, good for you and good for them.');
     }
     const rows = _ideas.map((idea, i) => {
         const names = (list) => list.filter(a => !a.isPick), picks = (list) => list.filter(a => a.isPick).map(a => a.name);
@@ -164,9 +172,9 @@ async function ideasHTML(league, { force, current }) {
         const impactBy = (lens) => powerTradeImpact(scored, trade, (l) => power(l, lenses[lens].rankings));
         const mine = impactBy(idea.yourLens);
         const theirs = idea.theirLens === idea.yourLens ? mine : impactBy(idea.theirLens);
-        return ideaHTML(idea, i, ideaReasons(idea, { teams: mine.teams, you: mine.you, partner: theirs.partner }, competing, { twoSets: lenses.now !== lenses.next }), dynasty);
+        return ideaHTML(idea, i, ideaReasons(idea, { teams: mine.teams, you: mine.you, partner: theirs.partner }, competing, { twoSets }), dynasty, thisSeason && twoSets);
     });
-    return `<p class="mls-trade-ideas-plan">${plan} Each one is fair by the market and helps them too.</p>${note}<ul class="mls-trade-ideas-list">${rows.join('')}</ul>`;
+    return `<p class="mls-trade-ideas-plan">${plan} Each one is fair by the market and helps them too.</p>${choice}${note}<ul class="mls-trade-ideas-list">${rows.join('')}</ul>`;
 }
 
 // What the ideas aim for, and the switch that decides it. some: whether there are any.
@@ -179,21 +187,33 @@ function planLine(league, { dynasty, competing, alive, some }) {
         : `You're ${change('Competing')} here but out of this season's playoffs, so ${so("make next season's lineup better")}.`;
 }
 
+// The choice for a team playing for this season (Benton, 2026-12-26). Kept with the Trade Analyzer's settings, for every league.
+function longTermHTML(seasonFirst) {
+    const btn = (first, text) => `<button type="button" class="mls-segmented-btn${first === seasonFirst ? ' active' : ''}" data-action="setIdeasSeasonFirst" data-first="${first}" aria-pressed="${first === seasonFirst}">${text}</button>`;
+    return `<div class="mls-trade-ideas-choice"><div class="mls-segmented" role="group" aria-label="What an idea may cost you long-term">${btn(false, 'Fair both ways')}${btn(true, 'This season first')}</div>
+        <span>${seasonFirst ? 'Win now: an idea can cost you long-term.' : "Never lopsided against you long-term."}</span></div>`;
+}
+export async function setIdeasSeasonFirst(first) {
+    if (first === !!State.tradeSettings.ideasSeasonFirst) return;
+    updateTradeSetting('ideasSeasonFirst', first);
+    await refreshTradeIdeas();
+    body()?.querySelector('[data-action="setIdeasSeasonFirst"].active')?.focus({ preventScroll: true });
+}
+
+const signed = (n) => { const d = Math.round(n); return d === 0 ? 'even' : `${d > 0 ? '+' : '&minus;'}${Math.abs(d).toLocaleString('en-US')}`; };
 const badge = (a) => (a.isPick ? PICK_BADGE_HTML : `<span class="badge pos-badge ${escapeHtml(a.pos)} mls-pos-badge-sizing">${escapeHtml(a.pos)}</span>`);
 const side = (label, list) => `<dt>${label}</dt><dd class="mls-trade-idea-side">${list.map(a =>
     `<span class="mls-trade-idea-piece">${badge(a)} ${a.isPick ? escapeHtml(a.name) : playerNameHTML(a)}</span>`).join('')}</dd>`;
 
-function ideaHTML(idea, i, why, dynasty) {
-    const diff = Math.round(idea.own.diff);
-    const mine = diff === 0 ? 'even' : `${diff > 0 ? '+' : '&minus;'}${Math.abs(diff).toLocaleString('en-US')}`;
-    // He counts as 0 by your rankings, here and in the Trade Analyzer, so the total beside this says more than you did.
-    const missing = idea.give.filter(a => !a.isPick && !a.mine).map(a => escapeHtml(a.name));
-    const unranked = missing.length ? `<br>${missing.join(' and ')} ${missing.length > 1 ? "aren't in your rankings, so they count" : "isn't in your rankings, so he counts"} as 0` : '';
+function ideaHTML(idea, i, why, dynasty, twoNumbers) {
+    const mine = twoNumbers ? `By your rankings:<br>${signed(idea.own.diff)} this season, ${signed(idea.later ? idea.later.diff : 0)} long-term`
+        : `${signed(idea.own.diff)} by your rankings`;
+    const unranked = unrankedNotes(idea.give, twoNumbers).map(n => `<br>${escapeHtml(n)}`).join('');
     return `<li class="mls-trade-idea">
         <div class="mls-trade-idea-head"><strong>${escapeHtml(idea.partner)}</strong>${dynasty ? `<span class="mls-trade-idea-plan">${why.plan}</span>` : ''}</div>
         <dl class="mls-trade-idea-lines">${side('Give', idea.give)}${side('Get', idea.get)}
             <dt>You</dt><dd>${escapeHtml(why.you)}</dd><dt>Them</dt><dd>${escapeHtml(why.them)}</dd></dl>
-        <div class="mls-trade-idea-foot"><span>Fair by the market &middot; ${mine} by your rankings${unranked}</span>
+        <div class="mls-trade-idea-foot"><span>Fair by the market${twoNumbers ? '. ' : ' &middot; '}${mine}${unranked}</span>
             <button type="button" class="btn btn-secondary mls-btn-sm" data-action="openTradeIdea" data-idx="${i}" aria-label="Open the trade with ${escapeHtml(idea.partner)} in the Trade Analyzer">Open</button></div>
     </li>`;
 }
