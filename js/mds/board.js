@@ -206,7 +206,7 @@ import { pickOwnerHTML } from './pickOwner.js';
                 }
 
                 let cellClass = "draft-cell";
-                let cellContent = `<span style="opacity:0.35; font-size:0.58rem;">${pickText(pickNum, totalTeams)}</span>`;
+                let cellContent = `<span class="draft-cell-num">${pickText(pickNum, totalTeams)}</span>`;
 
                 if (pName) {
                     cellClass += pickedClass(pPos, pObj && myTeamSet.has(pObj.id));

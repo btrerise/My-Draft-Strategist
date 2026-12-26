@@ -137,14 +137,14 @@
     <p class="tscore-subtitle">A predictive statistical model for evaluating Wide Receiver and Running Back fantasy production based on multiple linear regression analysis.</p>
 </div>
 
-<div class="tscore-nav-wrapper">
-    <button class="tscore-nav-btn active" data-action="switchTab" data-tab="inSeasonTab">In-Season</button>
-    <button class="tscore-nav-btn" data-action="switchTab" data-tab="researchTab">The Research</button>
-    <button class="tscore-nav-btn" data-action="switchTab" data-tab="top50Tab">2026 Top-50</button>
-    <button class="tscore-nav-btn" data-action="switchTab" data-tab="valuesTab">Values at ADP</button>
-    <button class="tscore-nav-btn" data-action="switchTab" data-tab="avoidsTab">Avoids at ADP</button>
-    <button class="tscore-nav-btn" data-action="switchTab" data-tab="sleepersTab">Sleepers at ADP</button>
-    <button class="tscore-nav-btn" data-action="switchTab" data-tab="tab-2024">2024 WR Analysis</button>
+<div class="tscore-nav-wrapper" role="tablist" aria-label="T-Score sections">
+    <button type="button" role="tab" id="tscoreTabBtn-inSeasonTab" aria-controls="inSeasonTab" aria-selected="true" class="tscore-nav-btn active" data-action="switchTab" data-tab="inSeasonTab">In-Season</button>
+    <button type="button" role="tab" id="tscoreTabBtn-researchTab" aria-controls="researchTab" aria-selected="false" tabindex="-1" class="tscore-nav-btn" data-action="switchTab" data-tab="researchTab">The Research</button>
+    <button type="button" role="tab" id="tscoreTabBtn-top50Tab" aria-controls="top50Tab" aria-selected="false" tabindex="-1" class="tscore-nav-btn" data-action="switchTab" data-tab="top50Tab">2026 Top-50</button>
+    <button type="button" role="tab" id="tscoreTabBtn-valuesTab" aria-controls="valuesTab" aria-selected="false" tabindex="-1" class="tscore-nav-btn" data-action="switchTab" data-tab="valuesTab">Values at ADP</button>
+    <button type="button" role="tab" id="tscoreTabBtn-avoidsTab" aria-controls="avoidsTab" aria-selected="false" tabindex="-1" class="tscore-nav-btn" data-action="switchTab" data-tab="avoidsTab">Avoids at ADP</button>
+    <button type="button" role="tab" id="tscoreTabBtn-sleepersTab" aria-controls="sleepersTab" aria-selected="false" tabindex="-1" class="tscore-nav-btn" data-action="switchTab" data-tab="sleepersTab">Sleepers at ADP</button>
+    <button type="button" role="tab" id="tscoreTabBtn-tab-2024" aria-controls="tab-2024" aria-selected="false" tabindex="-1" class="tscore-nav-btn" data-action="switchTab" data-tab="tab-2024">2024 WR Analysis</button>
 </div>
 
 <main id="main" class="container" style="padding-top: 1rem;">
@@ -152,7 +152,7 @@
     <svg aria-hidden="true" width="0" height="0" style="position: absolute;"><symbol id="tscoreSortArrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></symbol></svg>
     
     <!-- TAB: IN-SEASON (improvements T1): js/tscore/inSeason.js fills it from the "T-Score In-Season (public)" sheet -->
-<div id="inSeasonTab" class="tab-content active">
+<div id="inSeasonTab" class="tab-content active" role="tabpanel" aria-labelledby="tscoreTabBtn-inSeasonTab">
     <div class="settings-card highlight-card">
         <h2>2026 In-Season Rankings</h2>
         <p class="card-desc">Projected fantasy points per game for the rest of the season (full PPR), from each player's expected points, his points over expected and last season's scoring. <span id="inSeasonWeek"></span> <a href="#researchTab" data-action="readInSeasonModel">How it differs from the preseason T-Score</a></p>
@@ -258,7 +258,7 @@
 </div>
 
     <!-- TAB: THE RESEARCH -->
-<div id="researchTab" class="tab-content">
+<div id="researchTab" class="tab-content" role="tabpanel" aria-labelledby="tscoreTabBtn-researchTab">
     <div class="article-content">
 
         <!-- The In-Season model (improvements T1): what changed from the preseason T-Score below -->
@@ -518,7 +518,7 @@
 </div>
 
     <!-- TAB: 2024 ANALYSIS -->
-    <div id="tab-2024" class="tab-content">
+    <div id="tab-2024" class="tab-content" role="tabpanel" aria-labelledby="tscoreTabBtn-tab-2024">
         <div class="article-content">
             <h2>Was 2024 a 'down year' for WRs?</h2>
             <h3>Average T-Scores, Standard Deviations, and CV by Season</h3>
@@ -544,7 +544,7 @@
     </div>
 
     <!-- TAB: TOP 50 -->
-<div id="top50Tab" class="tab-content">
+<div id="top50Tab" class="tab-content" role="tabpanel" aria-labelledby="tscoreTabBtn-top50Tab">
     <div class="settings-card highlight-card">
         <h2>2026 Top-50 T-Score Rankings</h2>
         <p class="card-desc">T-Score is a combination of a player’s previous season metrics, each weighted based on their coefficient to the following season (N+1) using historical data. <em>Note: Rookies are not included since there is no previous NFL data to utilize.</em></p>
@@ -770,7 +770,7 @@
 </div>
 
     <!-- TAB: VALUES -->
-<div id="valuesTab" class="tab-content">
+<div id="valuesTab" class="tab-content" role="tabpanel" aria-labelledby="tscoreTabBtn-valuesTab">
     <div class="settings-card">
         <h2>2026 Values at ADP</h2>
         <p class="card-desc">Players presenting strong value based on their expected T-Score relative to their market ADP price.</p>
@@ -897,7 +897,7 @@
 </div>
 
 <!-- TAB: SLEEPERS -->
-<div id="sleepersTab" class="tab-content">
+<div id="sleepersTab" class="tab-content" role="tabpanel" aria-labelledby="tscoreTabBtn-sleepersTab">
     <div class="settings-card">
         <h2>2026 Sleepers at ADP</h2>
         <p class="card-desc">Players drafted outside the top 100 overall (ADP > 100) that present upside compared to their cost.</p>
@@ -1020,7 +1020,7 @@
 </div>
 
 <!-- TAB: AVOIDS -->
-<div id="avoidsTab" class="tab-content">
+<div id="avoidsTab" class="tab-content" role="tabpanel" aria-labelledby="tscoreTabBtn-avoidsTab">
     <div class="settings-card">
         <h2>2026 Avoids at ADP</h2>
         <p class="card-desc">Players the T-Score model suggests fading based on market price vs historical production metrics.</p>

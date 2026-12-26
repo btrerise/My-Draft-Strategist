@@ -15,11 +15,11 @@ export function valueBadgeMarkup(diff) {
 
 // T-Score's label for a WR or RB (Elite, High-End Starter...), colored by its class (label-elite...).
 const TSCORE_COLORS = {
-    'label-elite': ['#a855f7', 'rgba(168, 85, 247, 0.15)', 'rgba(168, 85, 247, 0.3)'],
-    'label-high': ['#3b82f6', 'rgba(59, 130, 246, 0.15)', 'rgba(59, 130, 246, 0.3)'],
+    'label-elite': ['var(--purple-text)', 'rgba(168, 85, 247, 0.15)', 'rgba(168, 85, 247, 0.3)'],
+    'label-high': ['var(--blue-text)', 'rgba(59, 130, 246, 0.15)', 'rgba(59, 130, 246, 0.3)'],
     'label-strong': ['#10b981', 'rgba(16, 185, 129, 0.15)', 'rgba(16, 185, 129, 0.3)'],
     'label-quality': ['#f59e0b', 'rgba(245, 158, 11, 0.15)', 'rgba(245, 158, 11, 0.3)'],
-    'label-boom': ['#ef4444', 'rgba(239, 68, 68, 0.15)', 'rgba(239, 68, 68, 0.3)'],
+    'label-boom': ['var(--red-text)', 'rgba(239, 68, 68, 0.15)', 'rgba(239, 68, 68, 0.3)'],
 };
 export function tScoreBadgeMarkup(cls, label) {
     const [tsColor, tsBg, tsBorder] = TSCORE_COLORS[cls] || ['#9ca3af', 'rgba(255,255,255,0.1)', 'var(--border)'];
@@ -27,7 +27,7 @@ export function tScoreBadgeMarkup(cls, label) {
 }
 
 // "Stack": a WR or TE whose QB you drafted, or a QB whose WR or TE you did (Highlight Stacks).
-export const STACK_BADGE_HTML = `<span class="badge" style="background: var(--stack-color); color: white;">Stack</span>`;
+export const STACK_BADGE_HTML = `<span class="badge" style="background: var(--stack-color); color: var(--bg-color);">Stack</span>`;
 
 // The Team tab's slot label: a strict slot in its position's color, or a flex slot's blend-colored text
 // (textClass: flex-blend-text, sflex-blend-text, wt-blend-text, wr-blend-text; css/mds.css).

@@ -47,7 +47,7 @@ async function chanceTones(loc) {
     return loc.locator('.mls-week-chance, .mls-week-tile-chance').evaluateAll(els => els.map(el => {
         const t = el.textContent.trim();
         const n = t.startsWith('<') ? 0 : (t.startsWith('>') ? 100 : parseFloat(t));
-        return [t, n >= 50, el.classList.contains('is-dog') && getComputedStyle(el).color === 'rgb(239, 68, 68)'];
+        return [t, n >= 50, el.classList.contains('is-dog') && getComputedStyle(el).color === 'rgb(248, 113, 113)'];
     }));
 }
 // A card's "What if…" table, opened if it's folded (only the first card's starts open, and which card is first depends

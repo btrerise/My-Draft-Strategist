@@ -127,6 +127,8 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
     (`stubFfc` in `mds-sync.spec.mjs`).
     `/api/fantasycalc` (the other Pages Function) is aborted unless a spec stubs it with `page.route()`: Analyze Trade
     fetches market values by itself (improvements S38), so an unstubbed test sees the "couldn't load" line.
+- **Readable text:** `contrast.spec.mjs` (improvements M6) fails on words under 4.5:1 on any tab. For words in a strong hue use
+  `--red-text`, `--purple-text`, `--blue-text` or `--pos-def-text` (css/base.css), not the fill and border colors.
 - **Fixed clock:** 2026-09-15T16:00Z, so "Updated 3 days ago" labels and season logic don't drift.
 - **What fails a test:** any uncaught exception, any `console.error`, any local HTTP status ≥ 400, or the fatal
   boot banner (`#mds-boot-error`). `openApp()` checks right after load, so a broken import names the missing file.

@@ -122,8 +122,8 @@
 .border-none { border: none; }
 .bg-dart { background: var(--dart-border); box-shadow: 0 0 8px var(--dart-border); }
 .text-target { color: var(--target-border); }
-.text-avoid { color: var(--avoid-border); }
-.text-dart { color: var(--dart-border); }
+.text-avoid { color: var(--red-text); }
+.text-dart { color: var(--blue-text); }
 
 /* --- BADGES & POSITIONAL STYLING --- */
 .badge-value { background: #102a1e; color: #4ade80; border: 1px solid #34A853; }
@@ -348,8 +348,9 @@
 .roster-label.wt-blend-text > .roster-label-text { background-image: var(--wt-blend); }
 .roster-label.wr-blend-text > .roster-label-text { background-image: var(--wr-blend); }
 
+/* Quieter than a filled spot, but still readable (improvements M6, was 0.5). */
 .roster-slot.empty { 
-    opacity: 0.5; 
+    opacity: 0.8; 
 }
 
 /* Bye Warning Banner */
@@ -532,7 +533,7 @@
 
 .draft-cell-first { 
     font-size: 0.7rem; 
-    color: var(--text-muted); 
+    color: #b4bac5; /* --text-muted, a step lighter for the cells' position tints (improvements M6) */
     white-space: nowrap; 
     overflow: hidden; 
     text-overflow: ellipsis; 
@@ -556,8 +557,10 @@
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.3);
 }
+/* An empty spot's pick number: quieter than a name, still readable (improvements M6, was 0.35). */
+.draft-cell-num { opacity: 0.55; font-size: 0.58rem; }
 .draft-cell.my-next > span { opacity: 1 !important; color: var(--text-main); font-weight: 700; }
-.toggle-row:has(.toggle-switch:disabled) { opacity: 0.5; }
+.toggle-row:has(.toggle-switch:disabled) { opacity: var(--disabled-opacity); }
 
 /* An auction (js/mds/auctionCells.js, improvements F67): each team's money under its name, each player's price under his. */
 .draft-col-header > div { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -662,7 +665,7 @@
 /* Premium Live State for the Sync Button */
 .btn-header.is-live {
     background-color: rgba(239, 68, 68, 0.15); 
-    color: #ef4444; 
+    color: var(--red-text); 
     box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.4); 
 }
 
@@ -698,7 +701,6 @@
     font-size: 0.65rem;
     font-weight: 600;
     letter-spacing: 0.2px;
-    opacity: 0.85;
     white-space: nowrap;
 }
 
@@ -872,7 +874,7 @@ button.edit-link {
 .edit-link {
     cursor: pointer;
     font-size: 0.8rem;
-    opacity: 0.75;
+    opacity: 0.85;
     color: var(--text-muted);
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -930,9 +932,6 @@ button.edit-link {
     border-color: var(--border);
 }
 
-.queue-arrow-btn:disabled {
-    opacity: 0.3;
-}
 
 /* --- MOBILE COLLAPSIBLE CARDS CONDITIONAL LAYOUT --- */
 @media (max-width: 839.98px) {

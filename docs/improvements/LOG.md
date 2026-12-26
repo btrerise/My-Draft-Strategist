@@ -224,6 +224,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M13 | LOG.md | M13 — Your team beside the Tracker
 - N4 | LOG.md | N4 — You're on the clock
 - Q2e | LOG.md | Q2e — The outside libraries come from the site
+- M6 | LOG.md | M6 — Readable small text, and T-Score's tabs
 
 ## F23 — The flash when tapping things on phones
 
@@ -4935,3 +4936,29 @@ open the equation on that visit, the console reports cdnjs or `mathjax@3/`. That
 but kept the file picked, so picking the same one did nothing (the browser sees no change). Both now clear the picker, as the CSV path does.
 
 **/code-review.** No important findings. Benton cleared the merge once green.
+
+## M6 — Readable small text, and T-Score's tabs
+
+2026-12-26, branch `claude/project-thread-vk55sm`. Built as a draft from the card's suggestions for Benton to judge from before-and-after
+pictures; **his answers are still to come**. With M2 (focus) this covers S15.
+
+**Measured again** (axe-core 4.14, every tab, 390 and 1280px): the same list as M18's in November, plus the Team tab's empty spots (2.7),
+first names on the Board's tinted cells (4.49), the market chips from S25, and two things axe can't see: position buttons dimmed while another
+is picked (about 2.1) and field hints (about 4).
+
+- `css/base.css`: `--red-text`, `--purple-text`, `--blue-text`, `--pos-def-text` for words. The strong hues stay as fills and borders. QB
+  and WR as words pass on a card and keep theirs.
+- Injury badges: a darker red (`#d93025`) under the white. Stack: dark text on the same orange. Move chips: a darker fill.
+- Dimmed on purpose, but readable now: empty pick numbers (`.draft-cell-num`), empty roster spots, unpicked position buttons and counts.
+- Disabled: `--disabled-opacity` (38%) and one rule at the end of STATE LAYERS. Buttons disabled because they're working keep full strength,
+  since their words are the status. The header's league arrows now dim with one league (they looked usable).
+- T-Score's tabs: `role=tablist` / `tab` / `tabpanel`, arrow keys, Home and End, a 3px line that slides (`placeNavMarker` in
+  `js/tscore/main.js`; `placeTabMarker` only knows the apps' `.nav-bar`). Their font is the site's now; as buttons they had the browser's.
+
+**Waiting on Benton.** Rows faded because they no longer count (Who to root for's settled players, "too late" free agents, Don't start rows)
+are 3:1 for their gray words. Unchanged so far; brighter would be 80% instead of 55 to 65%.
+
+**Tests.** `tests/contrast.spec.mjs` (new failures fail the run; `ALLOW` is empty) and `tests/tscore-tabs.spec.mjs`. axe-core is now named in
+`tests/package.json`; Lighthouse already brought it.
+
+**Screenshots.** Not re-taken yet; most change a little (the league arrows are on every Lineup Strategist tab, T-Score is 9px shorter).

@@ -170,7 +170,7 @@
 }
 .status-good { background: rgba(16, 185, 129, 0.15); color: #10b981; }
 .status-warn { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-.status-danger { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.status-danger { background: rgba(239, 68, 68, 0.15); color: var(--red-text); }
 .status-pending { background: rgba(255, 255, 255, 0.05); color: var(--text-muted); }
 
 /* --- MLS LINEUP & ROSTER TAB SPECIFIC STYLES --- */
@@ -275,7 +275,7 @@ button.mls-drop-badge { font-family: inherit; line-height: inherit; cursor: poin
 .mls-rank-parts.is-stacked { flex-direction: column; }
 /* Optional tier shown beside a rank on player cards ("#12 (T3)") -- see tierTag in js/mls/constants.js. */
 .mls-tier { color: var(--text-muted); font-weight: 600; white-space: nowrap; }
-.mls-rank-sep { opacity: 0.5; }
+.mls-rank-sep { opacity: 0.8; }
 /* Opponent ("@ PHI" / "vs KC") shown right after the kickoff badge on the Lineup row's badge line
    (see getGameInfoHTML in js/mls/lineup/gameInfo.js) -- plain text rather than another badge. The wrapper keeps the
    two together if the line wraps. */
@@ -535,12 +535,6 @@ button.close-chip {
     border-radius: 4px;
 }
 
-/* ▲/▼ on the first/last league. The dimming used to be a second style="" attribute on a button
-   that already had one, which browsers ignore, so disabled arrows looked clickable. */
-.mls-league-move-btn:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-}
 
 /* Action Buttons within slots */
 .swap-btn { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
@@ -646,7 +640,7 @@ button.close-chip {
 }
 
 .legend-you { color: var(--primary-green, #10b981); }
-.legend-opp { color: var(--btn-blue-bg, #3b82f6); }
+.legend-opp { color: var(--blue-text); }
 
 .probability-bar {
     display: flex;
@@ -1461,7 +1455,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 }
 .mls-manual-log-remove:hover,
 .mls-manual-log-remove:focus-visible {
-    color: #ef4444;
+    color: var(--red-text);
     background: rgba(239, 68, 68, 0.10);
 }
 /* --- MLS ROSTER TAB SPECIFIC STYLES --- */
@@ -1649,7 +1643,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 @media (min-width: 840px) { .mls-results-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
 .mls-results-r { font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
 .mls-results-cell.is-w .mls-results-r { color: #10b981; }
-.mls-results-cell.is-l .mls-results-r { color: #ef4444; }
+.mls-results-cell.is-l .mls-results-r { color: var(--red-text); }
 .mls-results-cell.is-t .mls-results-r { color: var(--text-main); }
 /* Its rows set display (flex), which would beat the hidden attribute the code toggles. */
 .mls-season-row[hidden], .mls-season-row [hidden] { display: none; }
@@ -1965,7 +1959,7 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
 .mls-faab-sheet .mls-faab-list li { display: list-item; }
 .mls-faab-sheet li > span { min-width: 0; }
 .mls-faab-sheet .is-up > svg { color: var(--primary-green); }
-.mls-faab-sheet .is-down > svg { color: #ef4444; }
+.mls-faab-sheet .is-down > svg { color: var(--red-text); }
 .mls-faab-sheet .is-note { font-size: 0.85rem; color: var(--text-muted); }
 /* The league and what you have left (round 3), first, muted. */
 .mls-faab-sheet .is-where { font-size: 0.85rem; color: var(--text-muted); }
@@ -2191,7 +2185,7 @@ span.mls-direction-badge { cursor: default; }
 .mls-year-select:focus-visible + .mls-year-face { outline: 2px solid var(--primary-green); outline-offset: 2px; }
 /* The last week drawn, dimmed while the chosen one loads. */
 .mls-week-body.is-stale { opacity: 0.45; transition: opacity var(--motion-effects-default-ms) var(--motion-effects-default); pointer-events: none; }
-.mls-week-step:disabled { color: var(--text-muted); opacity: 0.4; cursor: default; }
+.mls-week-step:disabled { color: var(--text-muted); }
 .mls-week-summary { font-size: 0.85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .mls-week-info { flex-shrink: 0; }
 /* Week | Season | Playoffs (improvements S47): the Scoreboard's view, a row of its own under the title. */
@@ -2229,7 +2223,7 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-swing-head .mls-week-line-name { flex: 0 1 auto; min-width: 0; }
 .mls-week-name { color: var(--text-main); font-weight: 600; overflow-wrap: break-word; }
 .mls-week-margin { flex-shrink: 0; font-size: 0.78rem; color: var(--primary-green); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mls-week-margin.is-behind { color: #ef4444; }
+.mls-week-margin.is-behind { color: var(--red-text); }
 .mls-week-swing-score { color: var(--text-main); font-variant-numeric: tabular-nums; }
 .mls-week-chance { margin-left: 0.5rem; font-weight: 700; color: var(--primary-green); white-space: nowrap; }
 .mls-week-swing-live { font-size: 0.8rem; color: var(--text-muted); }
@@ -2292,14 +2286,14 @@ span.mls-direction-badge { cursor: default; }
     .mls-week-tiles { grid-template-columns: minmax(0, 1fr); }
 }
 .mls-week-tile-margin { color: var(--primary-green); font-variant-numeric: tabular-nums; font-weight: 600; }
-.mls-week-tile-margin.is-behind { color: #ef4444; }
+.mls-week-tile-margin.is-behind { color: var(--red-text); }
 .mls-week-tile-chance { color: var(--primary-green); font-weight: 700; white-space: nowrap; }
 /* Under 50% (S36 round 5): red, as the margin when behind. */
-.mls-week-tile-chance.is-dog, .mls-week-chance.is-dog { color: #ef4444; }
+.mls-week-tile-chance.is-dog, .mls-week-chance.is-dog { color: var(--red-text); }
 .mls-week-show-all { margin: 0.45rem 0 0; color: var(--primary-green); font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 0.2rem 0; }
 .mls-week-result { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; font-size: 0.7rem; font-weight: 700; border-radius: 4px; padding: 1px 0; }
 .mls-week-result.is-win { color: #10b981; background: rgba(16, 185, 129, 0.15); }
-.mls-week-result.is-loss { color: #ef4444; background: rgba(239, 68, 68, 0.15); }
+.mls-week-result.is-loss { color: var(--red-text); background: rgba(239, 68, 68, 0.15); }
 .mls-week-result.is-tie { color: var(--text-muted); background: rgba(255, 255, 255, 0.06); }
 /* The champion banner (improvements E1): its trophy brings out the octopus (base.css, EASTER EGGS), who stands on its bottom edge. */
 .mls-champion { max-width: 760px; margin: 0.75rem 0 1rem; overflow: hidden; background: rgba(251, 191, 36, 0.07); border: 1px solid var(--border); border-left: 3px solid #fbbf24; border-radius: 8px; }
@@ -2405,8 +2399,8 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
 .mls-roster-record[hidden] { display: none; }
 .mls-roster-record-list { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 0.2rem; margin-left: -1.1rem; }
 .mls-roster-record-part { position: relative; padding-left: 1.1rem; white-space: nowrap; }
-.mls-roster-record-part::before { content: '\00b7'; position: absolute; left: 0.45rem; opacity: 0.7; }
-.mls-roster-record-dot { margin: 0 0.45rem; opacity: 0.7; }
+.mls-roster-record-part::before { content: '\00b7'; position: absolute; left: 0.45rem; opacity: 0.8; }
+.mls-roster-record-dot { margin: 0 0.45rem; opacity: 0.8; }
 .mls-roster-record-wl { color: var(--text-main); font-size: 0.95rem; }
 .mls-roster-record abbr { text-decoration: none; }
 .mls-roster-record-odds .mls-week-chance { margin-left: 0; }
@@ -2789,7 +2783,7 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
 .mls-poscount-note { font-size: 0.68rem; font-weight: 600; text-align: center; line-height: 1.2; opacity: 0.85; }
 /* With one position picked, the others fade less than the Waiver Wire's chips (.pos-filter): their
    counts are still worth reading. */
-.mls-poscount.pos-filter:not(.active-filter) { opacity: 0.6; filter: grayscale(35%); }
+.mls-poscount.pos-filter:not(.active-filter) { opacity: 0.75; filter: grayscale(35%); }
 .mls-poscount.pos-filter:not(.active-filter):hover { opacity: 0.85; filter: grayscale(15%); }
 /* A Roster row's IR badge (Sleeper IR slot, round 2) is a button so a tap explains it, like button.sos-badge:
    drop the button's own font and line height so it looks like the TAXI badge beside it. */
@@ -2861,7 +2855,7 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-change-fold[open] > summary .mls-change-when-closed { display: none; }
 .mls-change-all, .mls-change-yours-all { margin-top: 0.6rem; }
 /* The chip beside a player's rank on the Lineup and Roster tabs (js/mls/rankings/moveChips.js). */
-.mls-move-chip { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; border: 1px solid transparent; font-family: inherit; font-weight: 700; font-variant-numeric: tabular-nums; line-height: inherit; cursor: pointer; }
+.mls-move-chip { background: #22324a; display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; border: 1px solid transparent; font-family: inherit; font-weight: 700; font-variant-numeric: tabular-nums; line-height: inherit; cursor: pointer; }
 .mls-move-chip.is-up { color: var(--primary-green); border-color: rgba(16, 185, 129, 0.45); }
 .mls-move-chip.is-down { color: var(--error-text); border-color: rgba(252, 165, 165, 0.45); }
 .mls-move-chip.is-new { color: var(--text-main); }
@@ -3170,7 +3164,7 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 /* "in 3": how many of your matchups, in the side's color. */
 .badge.mls-root-count { white-space: nowrap; margin-left: 0.3rem; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.66rem; font-weight: 700; vertical-align: 1px; background: transparent; }
 .mls-root-count.is-root { color: #10b981; }
-.mls-root-count.is-against { color: #ef4444; }
+.mls-root-count.is-against { color: var(--red-text); }
 .mls-root-count.is-both { color: #f59e0b; }
 .mls-root-group-title .mls-root-info { margin-left: auto; text-transform: none; letter-spacing: normal; font-weight: 400; }
 .mls-root-stake { margin: 0 0 0.3rem; }
@@ -3185,7 +3179,7 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 .mls-root-detail ul { list-style: none; margin: 0 0 0.25rem; padding: 0; }
 .mls-root-detail-label { display: block; font-weight: 600; }
 .mls-root-detail-label.is-root { color: #10b981; }
-.mls-root-detail-label.is-against { color: #ef4444; }
+.mls-root-detail-label.is-against { color: var(--red-text); }
 .mls-root-detail .mls-week-name { font-weight: 600; }
 /* Kickoff windows: a heading that folds, then your starters and theirs (stacked on phones, side by side from 600px). */
 .mls-root-window { margin-top: 0.6rem; }
@@ -3212,7 +3206,7 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 /* The legend's sample of the three sides' icons (js/mls/legend.js). */
 .mls-root-legend-icons { display: inline-flex; gap: 0.3rem; margin-right: 0.3rem; vertical-align: -2px; }
 .mls-root-legend-icons svg:nth-child(1) { color: #10b981; }
-.mls-root-legend-icons svg:nth-child(2) { color: #ef4444; }
+.mls-root-legend-icons svg:nth-child(2) { color: var(--red-text); }
 .mls-root-legend-icons svg:nth-child(3) { color: #f59e0b; }
 /* A league in a row's detail that no longer counts: its matchup is decided or over (round 5). */
 .mls-root-detail li.mls-root-part-off { opacity: 0.6; }
@@ -3460,7 +3454,7 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-cw-root strong { color: var(--text-main); font-weight: 600; }
 .mls-cw-live { flex: none; color: var(--text-main); font-variant-numeric: tabular-nums; }
 .mls-cw-live.is-going { color: var(--primary-green); }
-.mls-cw-live.is-not { color: #ef4444; }
+.mls-cw-live.is-not { color: var(--red-text); }
 .mls-cw-settled, .mls-cw-note { margin: 0.5rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
 .mls-cw-settled summary { cursor: pointer; padding: 0.2rem 0; }
 .mls-cw-settled ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
