@@ -35,7 +35,8 @@ import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { dismissBanner } from '../shared/ui/banners.js';
 import { deleteDraft } from './savedDrafts.js';
 import { retryRookieTeam, showRookiePosition } from './rookieTeamView.js';
-import { openRookieDraft, toggleRookieDrafts, watchRookieDrafts } from './rookieDraftsCard.js';
+import { findDrafts, openDraft, setDraftForm, toggleAddDraft, toggleAllDrafts, toggleDeleteDrafts, watchDrafts } from './draftsCard.js';
+import { fetchAgain } from './setupSteps.js';
 import { tips } from './tips.js';
 import { showToast } from '../shared/ui/toast.js';
 import { goToSetupStep, showSetupForms, startUpload } from './setupGuide.js';
@@ -55,7 +56,7 @@ window.exportMdsSettings = exportMdsSettings;
 // Send to another device and Have a code? (improvements S69): their own data-action listeners.
 initSendDevice(sendConfig);
 
-watchRookieDrafts();
+watchDrafts();
 renderClockAlerts();
 
 // "Alert me" on the Tracker (improvements N4): alerts need Live Sync, so it turns that on too. A second tap turns only the
@@ -92,9 +93,9 @@ const clickActions = {
     alertMe,
     sendTestClockAlert() { sendTestClockAlert(); },
     dismissBanner() { dismissBanner(this.dataset.banner, this.dataset.storageKey); },
-    // The Setup Progress checklist's "Show me ↓" links (setupGuide.js, 8A)
+    // The start card's "Add my draft" (setupGuide.js)
     goToSetupStep() { goToSetupStep(this.dataset.step); },
-    // The start card (setupGuide.js, improvements U2b): its Quick-Start is Load Rankings' own.
+    // The start card (setupGuide.js, improvements U2b): its Quick-Start is the Rankings step's own.
     startQuickStart() { quickStartFfc(this, 'startFormat'); },
     startUpload() { startUpload(); },
     quickStartFfc() { quickStartFfc(this); },
@@ -104,8 +105,14 @@ const clickActions = {
     confirmRankingsPreview() { confirmRankingsPreview(); },
     addAndSyncSleeperDraft() { addAndSyncSleeperDraft(this); },
     createManualDraft() { createManualDraft(); },
-    openRookieDraft() { openRookieDraft(this.dataset.draftId, this); },
-    toggleRookieDrafts() { toggleRookieDrafts(); },
+    // Your drafts and the setup steps (draftsCard.js, setupSteps.js, improvements S42)
+    openDraft() { openDraft(this.dataset.draftId, this); },
+    toggleAllDrafts() { toggleAllDrafts(); },
+    toggleDeleteDrafts() { toggleDeleteDrafts(); },
+    toggleAddDraft() { toggleAddDraft(); },
+    setDraftForm() { setDraftForm(this.dataset.mode); },
+    findDrafts() { findDrafts(this); },
+    fetchAgain() { fetchAgain(this); },
     retryRookieTeam() { retryRookieTeam(); },
     showRookiePosition() { showRookiePosition(this.dataset.pos, this.closest('.team-pane')); },
     deleteDraft() { deleteDraft(this.dataset.draftId); },

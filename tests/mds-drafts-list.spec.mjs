@@ -1,5 +1,5 @@
-// Draft Strategist's "Your rookie drafts" (improvements S74): the Dashboard's list of rookie drafts, from Sleeper.
-// Its rules are in tests/unit/rookieDrafts.test.mjs. The clock is FIXED_NOW, Sep 15 2026, 16:00 UTC.
+// Draft Strategist's "Your drafts" (improvements S74, S42): the Dashboard's list, from Sleeper and from what's saved here.
+// Its rules are in tests/unit/draftRows.test.mjs. The clock is FIXED_NOW, Sep 15 2026, 16:00 UTC.
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, preparePage, showTab, RANKINGS_CSV, confirmMdsPreview, FIXED_NOW } from './helpers.mjs';
 
@@ -59,23 +59,25 @@ const open = async (page, data = { mds_username: 'mds_test' }, opts = {}) => {
     const state = await openApp(page, '/', { ...opts, beforeGoto: async (p) => { sleeper = await serve(p, opts); await store(p, data); } });
     return { state, sleeper };
 };
-const card = (page) => page.locator('#rookieDrafts');
-const rows = (page) => page.locator('#rookieDraftsList li').evaluateAll(els => els.map(li => [
-    li.querySelector('.rookie-draft-name > span').textContent, li.querySelector('.turn-badge')?.textContent ?? '', ...[...li.querySelectorAll('.rookie-draft-line')].map(p => p.textContent)]));
+const card = (page) => page.locator('#yourDrafts');
+const rows = (page) => page.locator('#yourDraftsList li').evaluateAll(els => els.map(li => [
+    li.querySelector('.draft-row-name > span').textContent, li.querySelector('.turn-badge')?.textContent ?? '', ...[...li.querySelectorAll('.draft-row-line')].map(p => p.textContent)]));
 
-test.describe('Your rookie drafts (S74)', () => {
+test.describe('Your drafts (S74, S42)', () => {
     test.use({ timezoneId: 'America/Phoenix', locale: 'en-US' });
 
-    test('lists the rookie drafts, yours to pick first, with the time left and traded picks', async ({ page }) => {
+    test('lists every draft coming or running, yours to pick first, with the time left and traded picks', async ({ page }) => {
         const { state } = await open(page);
         await expect(card(page)).toBeVisible();
         expect(await rows(page)).toEqual([
+            ['Redraft', "You're on the clock", '7h left on 1.01', 'You pick 1.01, 2.01, 3.01, 4.01'],
+            ['Startup', "You're on the clock", '7h left on 1.01', 'You pick 1.01, 2.01, 3.01 and 22 more'],
             ['My Clock', "You're on the clock", '8h left on 2.01, paused overnight', 'You pick 2.01, 3.01, 4.01'],
             ['Next <Up>', "You're next", 'On the clock: Rival Team, 7h left', 'You pick 2.01, 2.02 (from Rival Team), 3.01, 4.01'],
             ['Later', 'Starts Sep 20', '11:00 AM start, 2 teams, 4 rounds', 'You pick 1.01, 2.01, 3.01, 4.01'],
             ['No Order', 'Order not set', 'No date yet, 2 teams, 4 rounds', 'You hold a 2nd, two 3rds and a 4th'],
         ]);
-        await expect(page.locator('#rookieDraftsFrom')).toHaveText('From mds_test on Sleeper. Updated just now.');
+        await expect(page.locator('#yourDraftsFrom')).toHaveText('From mds_test on Sleeper. Updated just now.');
         await expectClean(page, state);
     });
 
@@ -111,7 +113,7 @@ test.describe('Your rookie drafts (S74)', () => {
         const { state } = await open(page, { mls_leagues: mls }, { setupFolds: 'default' });
         await expect(page.locator('html')).toHaveClass(/mds-starting/);
         await expect(card(page)).toBeVisible();
-        await expect(page.locator('#rookieDraftsFrom')).toContainText('mls_user');
+        await expect(page.locator('#yourDraftsFrom')).toContainText('mls_user');
         await page.getByRole('button', { name: 'Open My Clock' }).click();
         await expect(page.getByText('Draft added. Load your rookie rankings next.')).toBeVisible();
         await expect(page.locator('#setupTab')).toHaveClass(/active/);
@@ -119,8 +121,8 @@ test.describe('Your rookie drafts (S74)', () => {
         await expectClean(page, state);
     });
 
-    test('no rookie drafts, or no username: nothing shows', async ({ page }) => {
-        const { state, sleeper } = await open(page, { mds_username: 'mds_test' }, { drafts: DRAFTS.slice(4) });
+    test('no drafts coming or running, or no username: nothing shows', async ({ page }) => {
+        const { state, sleeper } = await open(page, { mds_username: 'mds_test' }, { drafts: DRAFTS.slice(6) });
         await expect(card(page)).toBeHidden();
         expect(sleeper.asked.filter(p => p.startsWith('draft/'))).toEqual([]);
         await page.evaluate(() => { localStorage.clear(); });
@@ -145,7 +147,7 @@ test.describe('Your rookie drafts (S74)', () => {
         sleeper.down.add('drafts/nfl');
         await page.clock.setFixedTime(new Date(NOW + 10 * 60000));
         await page.reload();
-        await expect(page.locator('#rookieDraftsFrom')).toHaveText("From mds_test on Sleeper. Couldn't reach Sleeper. Updated 10 min ago.");
+        await expect(page.locator('#yourDraftsFrom')).toHaveText("From mds_test on Sleeper. Couldn't reach Sleeper. Updated 10 min ago.");
         expect(await rows(page)).toContainEqual(['Next <Up>', "You're next", 'On the clock: Rival Team, 6h 50m left', 'You pick 2.01, 2.02 (from Rival Team), 3.01, 4.01']);
     });
 
@@ -272,7 +274,7 @@ test.describe('Your rookie drafts (S74)', () => {
         await later(3);
         await expect.poll(async () => (await rows(page))[0].at(-1)).toBe("Couldn't update this one. It's from 9:00 AM.");
         await later(6); // still from the time it last loaded
-        await expect(page.locator('#rookieDraftsFrom')).toContainText('Updated just now');
+        await expect(page.locator('#yourDraftsFrom')).toContainText('Updated just now');
         expect((await rows(page))[0].at(-1)).toBe("Couldn't update this one. It's from 9:00 AM.");
         sleeper.down.clear();
         sleeper.down.add('rosters');
@@ -286,9 +288,9 @@ test.describe('Your rookie drafts (S74)', () => {
 
     test('phones show four, then all of them', async ({ page }) => {
         const more = [8, 9].map(n => draft(n, { league_id: '504', status: 'pre_draft', start_time: null, last_picked: null }));
-        await open(page, { mds_username: 'mds_test' }, { drafts: [...DRAFTS, ...more] });
-        const list = page.locator('#rookieDraftsList li');
-        const button = page.locator('#rookieDraftsMore');
+        await open(page, { mds_username: 'mds_test' }, { drafts: [...DRAFTS.slice(0, 4), ...more] });
+        const list = page.locator('#yourDraftsList li');
+        const button = page.locator('#yourDraftsMore');
         await expect(list).toHaveCount(6);
         if (page.viewportSize().width >= 600) {
             await expect(list.last()).toBeVisible();
@@ -303,5 +305,90 @@ test.describe('Your rookie drafts (S74)', () => {
         await expect(button).toHaveAttribute('aria-expanded', 'true');
         await button.click();
         await expect(list.filter({ visible: true })).toHaveCount(4);
+    });
+
+    /** The Dashboard past the start card, with no username saved. */
+    const openToFind = async (page, opts) => {
+        const answer = await open(page, {}, { setupFolds: 'default', ...opts });
+        await page.getByRole('button', { name: 'Upload or paste my own rankings' }).click();
+        await load(page, RANKINGS_CSV);
+        await expect(page.locator('#setupDraftCard')).toHaveAttribute('open', '');
+        return answer;
+    };
+
+    test('Find my drafts: a username, and its drafts are listed; Open goes to the Tracker', async ({ page }) => {
+        const { state } = await openToFind(page);
+        const find = page.locator('#findDraftsBtn'), status = page.locator('#findDraftsStatus');
+        await find.click();
+        await expect(status).toHaveText('Type your Sleeper username first.');
+        await expect(page.locator('#sleeperUsername')).toBeFocused();
+        await page.fill('#sleeperUsername', 'mds_test');
+        await find.click();
+        await expect(page.getByText('Found 6 drafts')).toBeVisible();
+        await expect(page.locator('#yourDraftsTitle')).toBeFocused();
+        await expect(page.locator('#yourDraftsTitle')).toBeInViewport();
+        await expect(page.locator('#draftStep')).toBeHidden();
+        await expect(page.locator('#draftForm')).toBeHidden();
+        expect(await page.evaluate(() => localStorage.mds_username)).toBe('mds_test');
+        await openRow(page, 'Redraft');
+        await showTab(page, 'setup');
+        await expect(page.locator('#setupStepsTitle')).toHaveText('Set up Redraft');
+        await expect(page.locator('#yourDraftsList li.is-open .draft-row-name')).toContainText('Redraft');
+        await expect(page.locator('#rosterStatusDisplay')).toHaveText('1 QB, 1 RB, 1 WR, 2 bench. 2 teams, 4 rounds, same order every round. From Sleeper.');
+        await expectClean(page, state);
+    });
+
+    test('Find my drafts: no such user, nothing coming, and Sleeper not answering each say so', async ({ page }) => {
+        const { sleeper } = await openToFind(page, { drafts: DRAFTS.slice(6) });
+        const status = page.locator('#findDraftsStatus');
+        const find = async (name) => { await page.fill('#sleeperUsername', name); await page.locator('#findDraftsBtn').click(); };
+        await page.route(/api\.sleeper\.app\/v1\/user\/nobody$/, (route) => route.fulfill({ json: null }));
+        await find('nobody');
+        await expect(status).toHaveText('Sleeper has no user named "nobody". Check the spelling.');
+        expect(await page.evaluate(() => localStorage.mds_username ?? null)).toBe(null);
+        sleeper.down.add('drafts/nfl');
+        await find('mds_test');
+        await expect(status).toHaveText("Couldn't reach Sleeper. Try again in a moment.");
+        sleeper.down.clear();
+        await find('mds_test');
+        await expect(status).toContainText('mds_test has no drafts coming or running in Sleeper leagues.');
+        await expect(page.locator('#findDraftsBtn')).toBeEnabled();
+        await expect(page.locator('#yourDrafts')).toBeHidden();
+    });
+
+    test('Add a draft, in the list, opens the same form; a link syncs and folds it away', async ({ page }) => {
+        const { state } = await open(page, { mds_username: 'mds_test' }, { setupFolds: 'default', drafts: DRAFTS.slice(0, 1) });
+        await page.getByRole('button', { name: 'Upload or paste my own rankings' }).click();
+        await load(page, RANKINGS_CSV);
+        await page.locator('#addDraftBtn').click();
+        await expect(page.locator('#draftForm')).toBeVisible();
+        await page.getByRole('button', { name: 'Use a draft link or ID' }).click();
+        await expect(page.locator('#sleeperDraftId')).toBeFocused();
+        await page.fill('#sleeperDraftId', 'https://sleeper.com/draft/nfl/701?x=1');
+        await page.locator('#syncBtn').click();
+        await expect(page.getByText('Next <Up> is synced')).toBeVisible();
+        await expect(page.locator('#draftForm')).toBeHidden();
+        await expect(page.locator('#addDraftBtn')).toHaveAttribute('aria-expanded', 'false');
+        await expectClean(page, state);
+    });
+
+    test('an auction shows how many were bought, before and during', async ({ page }) => {
+        const auction = (n, over) => draft(n, { type: 'auction', draft_order: null, ...over }, { rounds: 15 });
+        await open(page, { mds_username: 'mds_test' }, { drafts: [auction(1), auction(3, { status: 'pre_draft', start_time: Date.UTC(2026, 8, 20, 18) })] });
+        await expect(card(page)).toBeVisible();
+        expect(await rows(page)).toEqual([
+            ['Next <Up>', 'Under way', '1 of 30 players bought'],
+            ['Later', 'Starts Sep 20', '11:00 AM start, 2 teams, auction'],
+        ]);
+    });
+
+    test('a redraft first opened with a rookie draft open says whose rankings it got', async ({ page }) => {
+        const { state } = await open(page);
+        await load(page, RANKINGS_CSV);
+        await openRow(page, 'My Clock');
+        await openRow(page, 'Redraft');
+        await expect(page.getByText("Redraft isn't a rookie draft, but these are the rankings from My Clock.")).toBeVisible();
+        await expect(page.getByRole('dialog', { name: /Use these rankings for/ })).toHaveCount(0);
+        await expectClean(page, state);
     });
 });

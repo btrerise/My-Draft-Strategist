@@ -6,7 +6,6 @@ import { offerToOtherRookieDrafts } from './rookieRankings.js';
 import { movePicks, rankedOnly } from './moveRankings.js';
 import { State, getActiveDraft, saveAndRenderDraftState } from './state.js';
 import { getByeWeek } from '../shared/data/byes.js';
-import { updateMetaDisplay } from './settings.js';
 import { getSleeperPlayerMap } from '../shared/api/sleeper.js';
 import { MDS_NAME_HEADERS, findHeaderRowIndex, normalizeHeader, stripTitleLines } from '../shared/rankings/parse.js';
 import { KEYS } from '../shared/storage/keys.js';
@@ -15,7 +14,7 @@ import { isNameMatch } from '../shared/names.js';
 import { showToast } from '../shared/ui/toast.js';
 import { loadSheetJS } from '../shared/ui/scriptLoader.js';
 import { enableFileDrop } from '../shared/ui/fileDrop.js';
-import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeedback.js';
+import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
 import { openRankingsPreview } from './uploadPreview.js';
 
     // --- FILE PARSING & DATA IMPORT ---
@@ -58,10 +57,10 @@ if (fileInput) {
         }
     });
 
-    // Drag-and-drop anywhere on the upload card (enableFileDrop, js/shared/ui/fileDrop.js). The
+    // Drag-and-drop anywhere on the Rankings step, folded or open (enableFileDrop, js/shared/ui/fileDrop.js). The
     // dropped file is handed to this same input and fires the listener above, so a drop and
     // a picked file take the identical path.
-    enableFileDrop(fileInput.closest('.settings-card') || fileInput.parentElement, { pickInput: () => fileInput });
+    enableFileDrop(fileInput.closest('.dash-step'), { pickInput: () => fileInput });
 }
 
 // Helper function that processes the Excel file
@@ -149,10 +148,8 @@ function parseExcel(file) {
     // {count}; quiet() true: the page already says it). Returns true once the pool is loaded, false otherwise; since 8C a file or a
     // paste returns false when its preview opens, and the pool loads on confirm (applyRankings).
     //
-    // Refactor 8B: while it works, a spinner line (#rankingsProcessingStatus, the shared
-    // setProcessingStatus) shows under the rankings status box, which keeps its previous text;
-    // a loaded pool then shows "Rankings loaded successfully!" (#rankingsSuccessMsg) for 3s.
-    // Since 8C the spinner goes off when the preview opens, and the success line shows on confirm.
+    // Refactor 8B: while it works, a spinner line (#rankingsProcessingStatus, the shared setProcessingStatus) shows at the
+    // top of the form; it goes off when the preview opens. Once the pool loads, the form folds to its line (setupSteps.js).
     export async function processData(data, btn = null, source = {}) {
         const processingEl = document.getElementById('rankingsProcessingStatus');
         const originalBtnText = btn ? btn.innerHTML : "Upload";
@@ -165,9 +162,8 @@ function parseExcel(file) {
         const fail = reason => {
             const diag = { fileName: source.fileName || null, reason, headersFound, missing: reason === 'no-name-column' ? MDS_NAME_HEADERS : [] };
             if (source.sheetName) diag.sheetName = source.sheetName;
-            // Nothing was replaced, so put back whatever the rankings status line said before.
+            // Nothing was replaced, and the step's line still says what's loaded.
             setProcessingStatus(processingEl, false);
-            updateMetaDisplay();
             if (btn) flashButton(btn, "Error Parsing Data", true, originalBtnText);
             // Clear the picker so choosing the same file again (after fixing it) fires 'change'.
             if (source.fileName && fileInput) fileInput.value = '';
@@ -401,8 +397,9 @@ function parseExcel(file) {
         let now = new Date();
         let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
         // updatedAt (refactor 8B) drives the "Updated 3 days ago" label; meta saved before 8B
-        // has only the formatted date, and updateMetaDisplay keeps showing that.
+        // has only the formatted date, and the Rankings step keeps showing that.
         State.rankingsMeta = { count, date: dateString, updatedAt: now.getTime() };
+        (moved ? moved.draft : draft).rankingsMeta = State.rankingsMeta;
 
         // Undone when they don't fit: picks are saved by a player's place in the list, so after a reload they'd be on the
         // old list's players. With no rankings before, they stay for this visit.
@@ -416,8 +413,6 @@ function parseExcel(file) {
             return false;
         }
         if (moved) State.drafts = drafts;
-        updateMetaDisplay();
-        showStatusFeedback(document.getElementById('rankingsSuccessMsg'), null, 3000);
         saveAndRenderDraftState();
 
         if (btn) flashButton(btn, source.successLabel || "Loaded Successfully", false, originalBtnText);

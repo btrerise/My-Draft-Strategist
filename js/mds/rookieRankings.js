@@ -1,8 +1,8 @@
 // One list of rankings for all your rookie drafts of the same kind (improvements S74, Benton's pick): Superflex and 1QB
 // leagues rank rookies differently, so a list only goes between drafts with the same quarterbacks.
 //   Loading rankings with a rookie draft open offers them to your others of its kind (import.js calls offerToOtherRookieDrafts).
-//   A rookie draft opened for the first time takes the list of one you have of its kind (rookieDraftsCard.js).
-import { State, getActiveDraft, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState } from './state.js';
+//   A rookie draft opened for the first time takes the list of one you have of its kind (draftsCard.js).
+import { State, getActiveDraft, listMeta, listMetaEntries, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState } from './state.js';
 import { draftPoolKey, readDraftPlayerPool, savePlayerPool } from './storage.js';
 import { movePicks, rankedOnly } from './moveRankings.js';
 import { saveEntries } from './save.js';
@@ -13,10 +13,11 @@ import { showToast } from '../shared/ui/toast.js';
 const isSuperflex = (d) => (d.limits?.SFLEX || 0) > 0 || (d.limits?.QB || 0) > 1;
 const kindOf = (d) => (isSuperflex(d) ? 'Superflex' : '1QB');
 
-// The rookie drafts on the Dashboard's card that you've opened: Sleeper says which they are.
+// The rookie drafts in the Dashboard's list that you've opened: Sleeper says which they are. (A list saved before S42 only
+// had rookie drafts, and doesn't say so.)
 function openedRookieDrafts() {
     const rows = readJSON(KEYS.mds.rookieDrafts, null)?.rows;
-    const ids = new Set((Array.isArray(rows) ? rows : []).map(r => r.id));
+    const ids = new Set((Array.isArray(rows) ? rows : []).filter(r => r.rookie !== false).map(r => r.id));
     return State.drafts.filter(d => ids.has(d.draftId));
 }
 const namesOf = (drafts) => drafts.map(d => d.name).join('\n');
@@ -51,7 +52,7 @@ export async function offerToOtherRookieDrafts() {
         const moved = movePicks(d, readDraftPlayerPool(d) || [], list);
         delete moved.draft.players;
         pools.push([draftPoolKey(d.draftId), JSON.stringify(moved.players)]);
-        return { ...moved.draft, rankedFor: kind };
+        return { ...moved.draft, ...listMeta(), rankedFor: kind };
     });
     if (!saveEntries([...pools, [KEYS.mds.drafts, JSON.stringify(drafts)]], { lost: 'your other rookie drafts keep the rankings they had.' })) return;
     State.drafts = drafts;
@@ -73,9 +74,11 @@ export function matchRookieRankings(from) {
     const donor = [...rookie, wasOpen].filter(d => d?.rankedFor === kind && listOf(d).length).at(-1);
     if (donor) {
         const moved = movePicks(draft, State.players, listOf(donor));
-        State.drafts = State.drafts.map(d => (d === draft ? { ...moved.draft, rankedFor: kind } : d));
+        State.rankingsMeta = donor.rankingsMeta ?? null;
+        State.adpMeta = donor.adpMeta ?? null;
+        State.drafts = State.drafts.map(d => (d === draft ? { ...moved.draft, ...listMeta(), rankedFor: kind } : d));
         State.players = moved.players;
-        savePlayerPool();
+        savePlayerPool({ also: listMetaEntries() });
         saveAndRenderDraftState();
         if (donor !== wasOpen) showToast(`Using your ${kind} rankings from ${donor.name}`);
         return;
@@ -88,4 +91,12 @@ export function matchRookieRankings(from) {
     } else if (kindOf(wasOpen) !== kind) {
         showToast(`${draft.name} is ${kind} and ${wasOpen.name} is ${kindOf(wasOpen)}. Check that these rankings fit, or load others on the Dashboard.`, { duration: 9000 });
     }
+}
+
+/** Another kind of draft, just opened for the first time from a rookie draft: it got a copy of a list of rookies. */
+export function warnIfRookieRankings(from) {
+    const draft = getActiveDraft();
+    const wasOpen = openedRookieDrafts().find(d => d.draftId === from);
+    if (!wasOpen || !rankedOnly(State.players).length) return;
+    showToast(`${draft.name} isn't a rookie draft, but these are the rankings from ${wasOpen.name}. Load its own on the Dashboard.`, { duration: 9000 });
 }

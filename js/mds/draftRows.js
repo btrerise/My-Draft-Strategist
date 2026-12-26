@@ -1,6 +1,6 @@
-// Your rookie drafts, the rules (improvements S74): which of your Sleeper drafts are rookie drafts, whose turn it is, how
-// long is left and which picks are yours. Pure, for tests/unit/rookieDrafts.test.mjs; rookieDraftsCard.js asks Sleeper and
-// draws the Dashboard's card.
+// Your drafts, the rules (improvements S74, S42): which of your Sleeper drafts are coming or running and which are rookie
+// drafts, whose turn it is, how long is left and which picks are yours. Pure, for tests/unit/draftRows.test.mjs;
+// draftsCard.js asks Sleeper and draws the Dashboard's card.
 import { pickNumberAt, tradedPickSlots } from '../shared/draftOrder.js';
 
 export const DYNASTY = 2;         // Sleeper's league settings.type
@@ -8,6 +8,7 @@ const ROOKIES_ONLY = 1;           // a draft's settings.player_type
 const VETERANS_ONLY = 2;
 const MOST_ROUNDS = 8;            // a startup draft fills a whole roster
 const NO_CLOCK = 32767;           // Sleeper's pick_timer, in seconds, when there's no limit (0 too)
+const PICKS_SHOWN = 3;            // of a long draft's: a redraft has 15
 const MINUTE = 60000, DAY = 86400000;
 
 /**
@@ -22,28 +23,41 @@ export function isRookieDraft(draft, league) {
     return draft.type === 'linear' || (draft.type === 'snake' && player_type === ROOKIES_ONLY);
 }
 
-/** One that's coming or running. */
-export const isOpenRookieDraft = (draft, league) => isRookieDraft(draft, league) && draft.status !== 'complete';
+/**
+ * One of your leagues' drafts that's coming or running. A draft Sleeper made beside a season already being played (a
+ * league that drafted elsewhere) never starts, so one still waiting there is left out, unless it's a rookie draft.
+ */
+export function isOpenDraft(draft, league) {
+    if (!draft || !league || draft.status === 'complete') return false;
+    if (draft.status !== 'pre_draft' || isRookieDraft(draft, league)) return true;
+    return !['in_season', 'post_season', 'complete'].includes(league.status);
+}
+
+/** A pick every few minutes, not every few hours: the list has to be asked for more often. */
+export const isFast = (row) => row.state === 'running' && row.limit > 0 && row.limit < 10 * MINUTE;
 
 /**
  * What a row needs, from Sleeper's answers, small enough to save.
  * draft: /draft/<id>; picks and trades: its /picks and /traded_picks; users and rosters: the league's; myRoster: your team
  * among the rosters (undefined when they weren't asked for or you have none). Null once every pick is in.
  */
-export function rookieDraftRow({ draft, name, picks, trades, users, userId, myRoster }) {
+export function draftRow({ draft, name, rookie, picks, trades, users, userId, myRoster }) {
     const { teams = 12, rounds = 4, reversal_round, pick_timer, autopause_enabled, autopause_start_time, autopause_end_time } = draft.settings || {};
+    const started = draft.status === 'drafting' || draft.status === 'paused';
+    const auction = draft.type === 'auction';
     const row = {
-        id: draft.draft_id, name, teams, rounds,
-        // With no order there's no saying whose turn it is, whatever the status.
-        state: draft.draft_order && (draft.status === 'drafting' || draft.status === 'paused') ? 'running' : 'coming',
+        id: draft.draft_id, name, rookie, teams, rounds,
+        // With no order there's no saying whose turn it is, whatever the status. An auction has none.
+        state: started && (auction || draft.draft_order) ? 'running' : 'coming',
         paused: draft.status === 'paused',
         startsAt: draft.start_time || null,
     };
+    if (auction) return { ...row, auction, bought: (picks || []).length };
     const rosterAt = draft.slot_to_roster_id || {};
     const mySlot = draft.draft_order?.[userId]
         ?? (Number(Object.keys(rosterAt).find(slot => myRoster && String(rosterAt[slot]) === String(myRoster.roster_id))) || null);
 
-    if (!draft.draft_order) return { ...row, order: false, holds: roundsHeld({ rounds, trades, myRoster, season: draft.season }) };
+    if (!draft.draft_order) return { ...row, order: false, holds: rounds > MOST_ROUNDS ? null : roundsHeld({ rounds, trades, myRoster, season: draft.season }) };
 
     const order = { teams, linear: draft.type === 'linear', is3RR: reversal_round === 3 };
     const traded = tradedPickSlots(draft, picks, trades);
@@ -67,11 +81,14 @@ export function rookieDraftRow({ draft, name, picks, trades, users, userId, myRo
     const teamName = (slot) => nameAt[slot] || `Team ${slot}`;
     const now = toCome[0];
     const until = toCome.findIndex(p => p.owner === mySlot);
+    const mine = mySlot ? toCome.filter(p => p.owner === mySlot) : [];
+    const shown = rounds > MOST_ROUNDS ? mine.slice(0, PICKS_SHOWN) : mine;
     return {
         ...row, order: true, inIt: !!mySlot,
         until: until === -1 ? null : until, // picks before yours; 0 is you, null none left
         clock: { pick: label(now), team: teamName(now.owner) },
-        picks: mySlot ? toCome.filter(p => p.owner === mySlot).map(p => ({ pick: label(p), from: p.slot === mySlot ? null : teamName(p.slot) })) : [],
+        picks: shown.map(p => ({ pick: label(p), from: p.slot === mySlot ? null : teamName(p.slot) })),
+        more: mine.length - shown.length,
         // The clock on this pick runs from the last one, or from the start.
         since: draft.last_picked || draft.start_time || null,
         limit: pick_timer > 0 && pick_timer < NO_CLOCK ? pick_timer * 1000 : null,
@@ -123,13 +140,13 @@ export function timeText(ms) {
     return `${m}m`;
 }
 
-/** You on the clock first (least time left), then by how soon you pick, then the ones to come by date. */
-export function sortRookieDrafts(rows, now) {
-    const group = (r) => (r.state === 'running' ? (r.until === 0 ? 0 : r.until != null ? 1 : 4) : r.startsAt ? 2 : 3);
+/** You on the clock first (least time left), then by how soon you pick (an auction needs you now), then the ones to come by date. */
+export function sortDrafts(rows, now) {
+    const group = (r) => (r.state === 'running' ? (r.until === 0 ? 0 : r.until != null || r.auction ? 1 : 4) : r.startsAt ? 2 : 3);
     const within = (r) => {
         const g = group(r);
         if (g === 0) return clockLeft(r, now)?.left ?? Infinity;
-        return g === 1 ? r.until : g === 2 ? r.startsAt : 0;
+        return g === 1 ? r.until ?? 0 : g === 2 ? r.startsAt : 0;
     };
     const cmp = (a, b) => (a === b ? 0 : a < b ? -1 : 1);
     return [...rows].sort((a, b) => cmp(group(a), group(b)) || cmp(within(a), within(b)) || a.name.localeCompare(b.name));

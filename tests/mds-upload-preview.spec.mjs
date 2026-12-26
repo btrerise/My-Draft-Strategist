@@ -62,7 +62,7 @@ test.describe('Draft Strategist rankings upload preview', () => {
 
         await confirmMdsPreview(page);
         await expect(toast(page, 'Loaded 24 players')).toBeVisible();
-        await expect(page.locator('#rankingsSuccessMsg')).toBeVisible();
+        await expect(page.locator('#rankingsStep')).toHaveClass(/is-done/);
         const after = await saved(page);
         expect(after.names).toHaveLength(24);
         expect(after.names[0]).toBe("Ja'Marr Chase");

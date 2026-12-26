@@ -295,9 +295,9 @@ test.describe('Live Sync (improvements Q2a)', () => {
 
     test('deleting the draft it follows turns it off, and the draft stays gone', async ({ page }) => {
         const { state, sleeper } = await startLive(page);
-        await page.locator('#savedDrafts summary').click();
-        await expect(page.locator('#savedDraftsList')).toContainText('Sleeper 2026, 2 of 30 picks, open now');
-        await page.locator(`.saved-draft-delete[data-draft-id="${DRAFT_ID}"]`).click();
+        await expect(page.locator('#yourDraftsList li.is-open')).toContainText('2 of 30 picks made');
+        await page.locator('#deleteDraftsBtn').click();
+        await page.locator(`.draft-row-delete[data-draft-id="${DRAFT_ID}"]`).click();
         await page.locator('#mds-confirm-overlay').getByRole('button', { name: 'Delete Draft' }).click();
         await expect(page.locator('#draftProfileLabel')).toHaveText('Main Draft');
         await expect(page.locator('#autoSyncToggle')).not.toBeChecked();
@@ -314,12 +314,12 @@ test.describe('Live Sync (improvements Q2a)', () => {
         await setLive(page, false);
         const syncBtn = page.locator('#syncBtn');
         const deleteIt = async () => {
-            await page.locator(`.saved-draft-delete[data-draft-id="${DRAFT_ID}"]`).click();
+            await page.locator(`.draft-row-delete[data-draft-id="${DRAFT_ID}"]`).click();
             await page.locator('#mds-confirm-overlay').getByRole('button', { name: 'Delete Draft' }).click();
             await expect(page.locator('#draftProfileSelect option')).toHaveCount(2);
         };
         await page.locator('[data-action="createManualDraft"]').click();
-        await page.locator('#savedDrafts summary').click();
+        await page.locator('#deleteDraftsBtn').click();
         await deleteIt();
         await expect(page.locator('#sleeperDraftId')).toHaveValue('');
 

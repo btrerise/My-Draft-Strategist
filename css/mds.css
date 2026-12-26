@@ -128,10 +128,8 @@
 /* --- BADGES & POSITIONAL STYLING --- */
 .badge-value { background: #102a1e; color: #4ade80; border: 1px solid #34A853; }
 .badge-reach { background: #3a1515; color: #fca5a5; border: 1px solid #ea4335; }
-.status-badge { font-size: 0.85rem; padding: 0.5rem; border-radius: 4px; margin-bottom: 1rem; display: none; background-color: #102a1e; color: #4ade80; border: 1px solid #34A853; }
-/* The shared "Processing…" / success lines (.upload-processing, .success-feedback in base.css) under a
-   .status-badge (refactor 8B): spaced like the badge, rather than with base.css's top margin. */
-.upload-processing.status-line, .success-feedback.status-line { margin: 0 0 1rem; }
+/* The shared "Processing…" line (.upload-processing in base.css) at the top of a setup step's form (refactor 8B). */
+.upload-processing.status-line { margin: 0 0 1rem; }
 
 /* --- MDS SPECIFIC STYLES (Tracker, Board, Limits) --- */
 .tracker-header-actions {
@@ -636,9 +634,9 @@
 
 /* goToSetupStep (js/mds/setupGuide.js, 8A) scrolls these into view; clear the sticky .header so the
    card title shows. Lineup Strategist's own cards have the same rule in css/mls.css. */
-#setupRankingsCard,
-#setupDraftCard,
-#setupAdpCard {
+.dash-step,
+#yourDrafts,
+#addDraftSlot {
     scroll-margin-top: 5.5rem;
 }
 
@@ -1151,46 +1149,99 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 
 /* --- START CARD (improvements U2b; js/mds/setupGuide.js; its look is in css/base.css, shared with Lineup Strategist's) ---
    A new visitor's Dashboard: the logo, this card and the foot. The class is on <html> (index.html's inline script sets it
-   before the first paint). mds-ready, right after its Quick-Start: the card, then the full forms. */
+   before the first paint). mds-ready, right after its Quick-Start: the card, then the setup steps. A new visitor's drafts on Sleeper
+   (from a username in Lineup Strategist) are listed under the card. */
 .mds-starting .start-card, .mds-ready .start-card { display: block; }
 .mds-starting .start-ready, .mds-ready .start-load { display: none; }
-.mds-starting #setupTab > :not(.sr-only, .rookie-drafts, .setup-hero, .start-card, .hero-kofi, .app-version),
-.mds-ready #setupTab > :is(.guide-banner, .setup-checklist, #installCard) { display: none !important; }
+.mds-starting #setupTab > :not(.sr-only, .mds-dash, .setup-hero, .start-card, .hero-kofi, .app-version),
+.mds-ready #setupTab > :is(.guide-banner, #installCard),
+.mds-starting #setupSteps { display: none !important; }
+/* With drafts or rankings saved: what's under the logo waits, in place, for the app to fill it in (S42). */
+.mds-loading #setupTab > :not(.setup-hero) { visibility: hidden; }
 .quick-start-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .quick-start-row > * { flex: 1 1 240px; width: auto; margin: 0; }
 /* "Upload or paste" scrolls here (startUpload). A little under the page's 5rem scroll padding, so Quick-Start above it
    is hidden by the .header whatever the font makes the header's height. */
 #uploadOwn { scroll-margin-top: -0.25rem; }
 
-/* --- SAVED DRAFTS (improvements F59) --- under Add / Sync Draft: each draft with its delete button. */
-.saved-drafts { margin-top: 0.75rem; scroll-margin-top: 5rem; } /* below the sticky header, when the storage-full message opens it */
-.saved-drafts > summary { justify-content: space-between; min-height: 48px; font-weight: 600; cursor: pointer; }
-.saved-drafts ul { list-style: none; margin: 0; padding: 0; }
-.saved-drafts li { display: flex; align-items: center; gap: 0.75rem; min-height: 56px; padding-block: 0.4rem; box-sizing: border-box; }
-.saved-draft-text { flex: 1; min-width: 0; }
-.saved-draft-text > span { display: block; overflow-wrap: anywhere; }
-.saved-draft-name { font-weight: 600; }
-.saved-draft-meta { font-size: 0.8rem; color: var(--text-muted); }
-.saved-draft-delete { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-right: -0.9rem; color: var(--text-muted); }
-
-/* --- YOUR ROOKIE DRAFTS (improvements S74; js/mds/rookieDraftsCard.js) --- at the top of the Dashboard: a row per draft, Open
-   at its right. */
-.rookie-drafts[hidden] { display: none; }
-.rookie-drafts .card-desc { margin-bottom: 0.6rem; }
-.rookie-drafts ul { list-style: none; margin: 0; padding: 0; }
-.rookie-drafts li { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 0; border-top: 1px solid var(--border); }
-.rookie-drafts li:last-child { padding-bottom: 0; }
-/* Phones show the first few, then "Show all" (Benton's pick). */
-.rookie-drafts-more { display: none; }
-@media (max-width: 599.98px) {
-    .rookie-drafts li.is-folded { display: none; }
-    .rookie-drafts-more:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 0.8rem; border: 0; border-top: 1px solid var(--border); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+/* --- YOUR DRAFTS AND SETUP (improvements S42) --- the Dashboard's two cards. From 1200px, once there's a draft to list, the
+   setup is a pane beside the list (Material 3's supporting pane, as the Tracker's team in M13). */
+.mds-dash > .settings-card[hidden] { display: none; }
+@media (min-width: 1200px) {
+    .mds-dash:has(> #yourDrafts:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 412px; column-gap: 24px; align-items: start; }
+    .mds-starting .mds-dash { display: block; }
 }
-.rookie-draft-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.rookie-draft-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; font-weight: 600; }
-.rookie-draft-line { margin: 0.15rem 0 0; font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); }
-.rookie-draft-line b { font-weight: 600; color: var(--text-main); }
-.rookie-drafts .btn { flex: none; width: auto; min-height: 48px; margin: 0; padding: 0.5rem 1rem; }
+
+/* YOUR DRAFTS (improvements S74, S42; js/mds/draftsCard.js): a row per draft, Open at its right, or its trash can. */
+#yourDraftsTitle:focus { outline: none; }
+.your-drafts > .card-desc { margin-bottom: 0.6rem; }
+.your-drafts ul { list-style: none; margin: 0; padding: 0; }
+.your-drafts li { position: relative; display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 0; border-top: 1px solid var(--border); }
+/* The draft that's open. */
+.your-drafts li.is-open::before { content: ""; position: absolute; left: -1rem; top: 0.8rem; bottom: 0.8rem; width: 3px; border-radius: 2px; background: var(--primary-green); }
+/* Phones show the first few, then "Show all" (Benton's pick). */
+.your-drafts-more { display: none; }
+@media (max-width: 599.98px) {
+    .your-drafts li.is-folded { display: none; }
+    .your-drafts-more:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border: 0; border-top: 1px solid var(--border); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+}
+.draft-row-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.draft-row-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; font-weight: 600; }
+.draft-row-line { margin: 0.15rem 0 0; font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); }
+.draft-row-line b { font-weight: 600; color: var(--text-main); }
+.your-drafts li .btn { flex: none; width: auto; min-height: 48px; margin: 0; padding: 0.5rem 1rem; }
+.draft-row-delete { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-right: -0.4rem; color: #f87171; }
+.finished-drafts { border-top: 1px solid var(--border); }
+.finished-drafts > summary { justify-content: space-between; min-height: 48px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.finished-drafts > summary .chevron { color: var(--text-muted); }
+.finished-count { font-size: 0.85rem; font-weight: 400; color: var(--text-muted); }
+.your-drafts-foot { display: flex; gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+.your-drafts-foot .btn { display: flex; align-items: center; justify-content: center; gap: 0.4rem; flex: 1; width: auto; min-height: 48px; margin: 0; }
+.your-drafts-foot #deleteDraftsBtn { flex: 0 1 auto; padding-inline: 1rem; }
+.your-drafts-foot .btn[hidden] { display: none; }
+#addDraftSlot { padding-top: 1rem; }
+
+/* SETUP (js/mds/setupSteps.js): a line per step, a tap to open its form. */
+.setup-steps > .card-header { margin-bottom: 0; }
+.setup-steps-count { font-size: 0.85rem; color: var(--text-muted); }
+.dash-step { position: relative; }
+.dash-step + .dash-step { border-top: 1px solid var(--border); }
+.dash-step summary { list-style: none; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 0 0.75rem; align-items: center; min-height: 56px; padding: 0.75rem 0; box-sizing: border-box; cursor: pointer; }
+.dash-step summary::-webkit-details-marker { display: none; }
+.dash-step summary > .chevron { color: var(--text-muted); }
+.dash-step-mark { width: 28px; height: 28px; display: grid; place-items: center; box-sizing: border-box; border: 1.5px solid var(--border); border-radius: 50%; color: var(--text-muted); font-size: 0.85rem; font-weight: 700; }
+.dash-step-mark > svg { display: none; }
+.is-next .dash-step-mark { border-color: transparent; background: var(--primary-green); color: var(--bg-color); }
+.is-done .dash-step-mark { border-color: transparent; background: rgba(16, 185, 129, 0.18); color: var(--primary-green); }
+.is-done .dash-step-mark > svg { display: block; }
+.is-done .dash-step-num { display: none; }
+.dash-step-title { display: block; font-weight: 600; }
+.dash-step-status { display: block; margin-top: 0.1rem; font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); }
+.dash-step-status .freshness-ok { color: inherit; font-weight: inherit; }
+/* "Replace" and "Fetch again", in the chevron's place while the step is folded. */
+.dash-step-side { font-size: 0.9rem; font-weight: 600; white-space: nowrap; color: var(--primary-green); }
+.dash-step-side[hidden], .dash-step details[open] .dash-step-side, .dash-step details[open] + .dash-step-side { display: none; }
+.dash-step details:not([open]) > summary > .dash-step-side:not([hidden]) + .chevron { display: none; }
+#fetchAgainBtn { position: absolute; top: 0; right: 0; height: 100%; min-height: 48px; border: 0; font-family: inherit; cursor: pointer; border-radius: 6px; }
+.dash-step details:not([open]):has(+ #fetchAgainBtn:not([hidden])) > summary { padding-right: 6.5rem; }
+.dash-step details:not([open]):has(+ #fetchAgainBtn:not([hidden])) > summary > .chevron { display: none; }
+.dash-step-body { padding: 0.25rem 0 1.25rem; }
+@media (min-width: 600px) { .dash-step-body { padding-left: calc(28px + 0.75rem); } }
+.setup-steps > .toggle-row { margin: 0; }
+.setup-steps > .toggle-row[hidden], .setup-steps > .btn[hidden] { display: none; }
+#skipToTracker { min-height: 48px; margin: 0.5rem 0 0; }
+
+/* The form that adds a draft: one way at a time (data-mode). */
+.draft-form[data-mode="sleeper"] > [data-for]:not([data-for~="sleeper"]),
+.draft-form[data-mode="link"] > [data-for]:not([data-for~="link"]),
+.draft-form[data-mode="hand"] > [data-for]:not([data-for~="hand"]),
+.draft-form[data-mode="sleeper"] .start-link[data-mode="sleeper"],
+.draft-form[data-mode="link"] .start-link[data-mode="link"],
+.draft-form[data-mode="hand"] .start-link[data-mode="hand"] { display: none; }
+.draft-form > .btn { min-height: 48px; margin: 0; }
+.draft-form-status { margin: 0.6rem 0 0; font-size: 0.88rem; line-height: 1.45; color: var(--error-text); }
+.draft-form-status:empty { margin: 0; }
+.draft-form .draft-form-modes { margin-top: 0.75rem; padding-top: 0; border-top: 0; }
 /* Your next picks in a synced draft, above the Tracker's list, and each player's chance of lasting to them (improvements
    S75; js/mds/tracker.js). On phones the chance sits at the end of the name's line. */
 .next-picks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1.4rem; margin-bottom: 0.8rem; padding: 0.7rem 1rem; border: 1px solid var(--border); border-left: 3px solid var(--primary-green); border-radius: 8px; background: var(--card-bg); text-align: left; }

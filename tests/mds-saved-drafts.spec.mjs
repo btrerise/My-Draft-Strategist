@@ -1,9 +1,9 @@
-// The Saved drafts list under Add / Sync Draft, and deleting a draft (improvements F59).
+// The drafts saved here in the Dashboard's list, and deleting one (improvements F59, S42).
 import { test, expect } from '@playwright/test';
 import { openApp, seedMds, showTab, expectClean } from './helpers.mjs';
 
-const box = (page) => page.locator('#savedDrafts');
-const row = (page, name) => page.locator('#savedDraftsList li').filter({ hasText: name });
+const box = (page) => page.locator('#yourDrafts');
+const row = (page, name) => page.locator('#yourDrafts li').filter({ hasText: name });
 const add = async (page, name) => {
     await showTab(page, 'setup');
     await page.fill('#newDraftName', name);
@@ -26,10 +26,16 @@ test.describe('Saved drafts', () => {
         await expect(box(page)).toBeHidden();
         await add(page, 'Office <b>League</b>');
         await expect(box(page)).toBeVisible();
-        await expect(page.locator('#savedDraftsTitle')).toHaveText('Saved drafts (2)');
-        await box(page).locator('summary').click();
-        await expect(row(page, 'Main Draft')).toContainText('Manual, 5 picks');
-        await expect(row(page, 'Office <b>League</b>')).toContainText('Manual, 0 picks, open now');
+        await expect(page.locator('#yourDraftsFrom')).toHaveText('The drafts saved on this device.');
+        await expect(row(page, 'Main Draft')).toContainText('5 of 180 picks made, 2 on your team');
+        await expect(row(page, 'Office <b>League</b>')).toContainText('By hand');
+        await expect(row(page, 'Office <b>League</b>')).toContainText('0 of 180 picks made');
+        await expect(row(page, 'Office <b>League</b>')).toHaveClass(/is-open/);
+        await expect(page.locator('#finishedDrafts')).toBeHidden();
+        // Open switches to it.
+        await row(page, 'Main Draft').getByRole('button', { name: 'Open Main Draft' }).click();
+        await expect(page.locator('#trackerTab')).toHaveClass(/active/);
+        await expect(page.locator('#draftProfileLabel')).toHaveText('Main Draft');
         await expectClean(page, state);
     });
 
@@ -37,7 +43,7 @@ test.describe('Saved drafts', () => {
         const state = await openApp(page, '/');
         await seedMds(page);
         await add(page, 'Mock');
-        await box(page).locator('summary').click();
+        await page.locator('#deleteDraftsBtn').click();
         await remove(page, 'Main Draft', 'Cancel');
         await expect(row(page, 'Main Draft')).toHaveCount(1);
         const before = await keys(page);
@@ -55,7 +61,7 @@ test.describe('Saved drafts', () => {
         const state = await openApp(page, '/');
         await seedMds(page);
         await add(page, 'Mock');
-        await box(page).locator('summary').click();
+        await page.locator('#deleteDraftsBtn').click();
         await remove(page, 'Mock');
         await expect(page.locator('#draftProfileLabel')).toHaveText('Main Draft');
         await expect(box(page)).toBeHidden();
@@ -70,7 +76,7 @@ test.describe('Saved drafts', () => {
         // Picks from before there were several drafts, which a new Main Draft would start from.
         await page.evaluate(() => localStorage.setItem('mds_drafted', '[1,2,3]'));
         await add(page, 'Mock');
-        await box(page).locator('summary').click();
+        await page.locator('#deleteDraftsBtn').click();
         await remove(page, 'Main Draft');
         await remove(page, 'Mock');
         await expect(page.locator('#draftProfileLabel')).toHaveText('Main Draft');
@@ -96,12 +102,35 @@ test.describe('Saved drafts', () => {
         await expect(full).toContainText('Delete an old draft to make room');
         await page.locator('.toast-action-btn').click();
         await expect(page.locator('#setupTab')).toBeVisible();
-        await expect(box(page).locator('summary')).toBeFocused();
-        await expect(box(page).locator('summary')).toBeInViewport();
+        await expect(row(page, 'Mock').getByRole('button')).toBeFocused();
+        await expect(row(page, 'Mock')).toBeInViewport();
         await remove(page, 'Main Draft');
         await expect(page.locator('.toast-message')).toHaveText('Main Draft deleted');
         await page.reload();
         await showTab(page, 'tracker');
         await expect.poll(() => available(page)).toBe(23);
+    });
+
+    test('finished drafts fold away; Delete drafts opens the fold, and Done puts Open back', async ({ page }) => {
+        const over = (id, name, finishedAt) => ({ draftId: id, name, username: 'mds_test', season: '2026', settings: { teams: 12, rounds: 4 }, limits: { QB: 1 }, complete: true, finishedAt, draftedPlayers: [1, 2], myTeam: [1], rawDraftPicks: [], queue: [] });
+        const drafts = [over('81', 'First', Date.UTC(2026, 4, 9, 18)), over('82', 'Second', Date.UTC(2026, 4, 11, 18)), { ...over('manual_3', 'Mock'), username: 'Manual', complete: false }];
+        const state = await openApp(page, '/', { setupFolds: 'default', beforeGoto: (p) => p.addInitScript((d) => {
+            if (localStorage.getItem('mds_drafts')) return;
+            localStorage.setItem('mds_drafts', JSON.stringify(d));
+            localStorage.setItem('mds_active_draft_id', 'manual_3');
+        }, drafts) });
+        const fold = page.locator('#finishedDrafts');
+        await expect(fold.locator('summary')).toHaveText('Finished 2 drafts');
+        await expect(page.getByRole('button', { name: 'Open First' })).toBeHidden();
+        await page.locator('#deleteDraftsBtn').click();
+        await expect(fold.locator('.draft-row-name > span:first-child')).toHaveText(['Second', 'First']);
+        await expect(fold.locator('.draft-row-line').first()).toHaveText('Sleeper 2026, finished May 11, 2 picks');
+        await remove(page, 'Second');
+        await expect(fold.locator('summary')).toHaveText('Finished 1 draft');
+        await expect(page.getByRole('button', { name: 'Delete First' })).toBeFocused();
+        await page.getByRole('button', { name: 'Done' }).click();
+        await page.getByRole('button', { name: 'Open First' }).click();
+        await expect(page.locator('#teamTab')).toHaveClass(/active/); // over: your team, not the Tracker
+        await expectClean(page, state);
     });
 });

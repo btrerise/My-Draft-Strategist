@@ -224,6 +224,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M13 | LOG.md | M13 — Your team beside the Tracker
 - N4 | LOG.md | N4 — You're on the clock
 - Q2e | LOG.md | Q2e — The outside libraries come from the site
+- S42 | LOG.md | S42 — Draft Strategist's Dashboard: your drafts and a line per setup step
 
 ## F23 — The flash when tapping things on phones
 
@@ -4935,3 +4936,26 @@ open the equation on that visit, the console reports cdnjs or `mathjax@3/`. That
 but kept the file picked, so picking the same one did nothing (the browser sees no change). Both now clear the picker, as the CSV path does.
 
 **/code-review.** No important findings. Benton cleared the merge once green.
+
+## S42 — Draft Strategist's Dashboard: your drafts and a line per setup step
+
+2026-12-26, branch `claude/project-thread-nd9pdr`.
+
+**Benton's picks** (2026-12-25, all five suggestions): one list of drafts with setup as folded lines beside it (not a card per draft); every
+Sleeper draft coming or running lists itself, not only rookie drafts; amber stays at 14 days for rankings and 3 for ADP, with a date per
+draft; drafts found by Sleeper username; finished drafts folded, with a "Delete drafts" button. The start card (U2b) stays.
+
+- `draftsCard.js` (was `rookieDraftsCard.js`) and `draftRows.js` (was `rookieDrafts.js`): S74's list for every draft. A Sleeper row knows
+  whether it's a rookie draft (`rookie`); rows cached before S42 don't say and count as one. Saved drafts Sleeper doesn't list come from
+  `savedDrafts.js`. Drafts still waiting in a league whose season is on are left out (the league drafted elsewhere). An auction shows
+  players bought. With a pick clock under 10 minutes it asks Sleeper every 30 s, not every 2 min.
+- `setupSteps.js`: the lines, which one opens by itself, and Fetch again. It replaces 8A's Setup Progress and the pulsing cards.
+- `#draftForm` is one form with two homes: a setup step until there's a draft to list, then "Add a draft" in the list (`placeDraftForm`).
+- Each draft carries `rankingsMeta` and `adpMeta` (state.js, WHEN THE LIST IS FROM). The shared keys hold the open draft's. Several drafts
+  saved before S42: no date, because one shared date could be another draft's. Lists copied between drafts take their dates along.
+- `mds-loading` on `<html>` (index.html's inline script, new hash in `_headers`) keeps what's under the logo unseen until it's filled in.
+  Layout shift on a slow visit with drafts saved: 0.14 on a phone and 0.08 on a computer before, 0 now.
+- The two banners moved under the cards. No new storage key: folds aren't remembered.
+- Specs: `openApp` opens every step's form and shows all the draft form's fields; `{ setupFolds: 'default' }` gives what a person sees.
+
+**Not checked:** real drafts running (none until spring). S79's look at S74 in late April covers this list too.

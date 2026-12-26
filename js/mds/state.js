@@ -16,8 +16,9 @@ import { rollText } from '../shared/ui/viewTransition.js';
         players: readJSON(KEYS.mds.players, []),
         drafts: readJSON(KEYS.mds.drafts, []),
         activeDraftId: localStorage.getItem(KEYS.mds.activeDraftId) || null,
-        rankingsMeta: readJSON(KEYS.mds.meta, null),
-        adpMeta: readJSON(KEYS.mds.adpMeta, null),
+        // When the open draft's rankings and market values are from: set below.
+        rankingsMeta: null,
+        adpMeta: null,
         activePosFilter: 'ALL',
         autoSyncTimer: null,
         // Health of the live-draft poll, so the LIVE pill can tell the truth about it.
@@ -34,6 +35,23 @@ import { rollText } from '../shared/ui/viewTransition.js';
     // The open draft's own pool comes first: with storage full, the shared copy can still be the last draft's (F59).
     State.players = readDraftPlayerPool(State.drafts.find(d => d.draftId === State.activeDraftId)) || State.players;
 
+    // --- WHEN THE LIST IS FROM (improvements S42) ---
+    // Each draft has its own rankings, so each keeps their dates: draft.rankingsMeta and draft.adpMeta. State and the shared
+    // keys hold the open draft's, beside its list. A draft saved before S42 has none: with several drafts nobody knows
+    // whose the shared date was, so it's only used when there's one.
+    const LIST_META = { rankingsMeta: KEYS.mds.meta, adpMeta: KEYS.mds.adpMeta };
+    {
+        const open = State.drafts.find(d => d.draftId === State.activeDraftId) || State.drafts[0];
+        for (const [name, key] of Object.entries(LIST_META)) {
+            State[name] = open?.[name] ?? (State.drafts.length <= 1 ? readJSON(key, null) : null);
+            if (open) open[name] = State[name];
+        }
+    }
+    /** For a draft that starts from the list on screen, or gets it. */
+    export const listMeta = () => ({ rankingsMeta: State.rankingsMeta, adpMeta: State.adpMeta });
+    /** The shared keys, to save with the shared copy of the list (savePlayerPool's `also`). */
+    export const listMetaEntries = () => Object.entries(LIST_META).map(([name, key]) => [key, JSON.stringify(State[name])]);
+
     // --- INITIALIZE DEFAULT DRAFT FALLBACK ---
     export function ensureDefaultDraft() {
         if (State.drafts.length === 0) {
@@ -47,6 +65,7 @@ import { rollText } from '../shared/ui/viewTransition.js';
                 myTeam: readJSON(KEYS.mds.myTeam, []),
                 rawDraftPicks: readJSON(KEYS.mds.rawPicks, []),
                 totalPicks: parseInt(localStorage.getItem(KEYS.mds.totalPicks)) || 0,
+                ...listMeta(),
                 queue: []
             };
             State.drafts = [defaultDraft];
@@ -150,11 +169,14 @@ import { rollText } from '../shared/ui/viewTransition.js';
             // inline v1 copy, so a profile saved before the storage migration still restores.
             const savedPool = readDraftPlayerPool(draft);
             State.players = savedPool ? [...savedPool] : readJSON(KEYS.mds.players, []);
+            // With no list of its own it takes the shared one, which came with the dates on screen.
+            for (const name of Object.keys(LIST_META)) State[name] = draft[name] ?? (savedPool ? null : State[name]);
+            Object.assign(draft, listMeta());
             // Persists under BOTH the global key and this draft's own key, which also means a
             // profile that fell through to the global fallback now has a pool of its own and
             // won't inherit whatever another profile loads next.
             // With a pool of its own already saved, a failure here loses nothing: a reload reads that one first.
-            savePlayerPool({ silent: !!savedPool });
+            savePlayerPool({ also: listMetaEntries(), silent: !!savedPool });
 
             initSettingsUI();
             if (draft.username === "Manual" && State.autoSyncTimer) {

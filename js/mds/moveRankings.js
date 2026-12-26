@@ -1,5 +1,5 @@
 // Giving a draft another list of rankings and keeping its picks (from sendDevice.js, improvements S69; shared since S74).
-// Pure, for tests/unit/sendDevice.test.mjs and rookieDrafts.test.mjs.
+// Pure, for tests/unit/sendDevice.test.mjs and draftRows.test.mjs.
 import { normalizeName } from '../shared/names.js';
 
 const UNRANKED = 999; // as Live Sync marks a pick the rankings don't have (sleeperSync.js)

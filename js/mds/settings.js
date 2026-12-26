@@ -7,8 +7,6 @@ import { saveEntries } from './save.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { showConfirm } from '../shared/ui/confirm.js';
 import { showToast } from '../shared/ui/toast.js';
-import { escapeHtml } from '../shared/html.js';
-import { getFreshness } from '../shared/freshness.js';
 import { isLinearDraft } from '../shared/draftOrder.js';
 import { isAuction } from './auction.js';
 
@@ -50,44 +48,6 @@ import { isAuction } from './auction.js';
         const total = getNum('limitQB') + getNum('limitRB') + getNum('limitWR') + getNum('limitTE') + getNum('limitFLEX') + getNum('limitSFLEX') + getNum('limitK') + getNum('limitDEF') + getNum('limitBENCH');
         const roundsEl = document.getElementById('leagueRounds');
         if (roundsEl) roundsEl.value = total;
-    }
-
-    // Refactor 8B: meta saved with an updatedAt timestamp shows its age ("Updated 3 days ago",
-    // the shared getFreshness), amber past 14 days for rankings and 3 for ADP (the owner's
-    // thresholds, as Lineup Strategist's ROS rankings and market data). Meta saved before 8B has
-    // only the formatted date and keeps the old text.
-    export function updateMetaDisplay() {
-        const RANKINGS_STALE_AFTER_DAYS = 14;
-        const ADP_STALE_AFTER_DAYS = 3;
-        const metaEl = document.getElementById('metaDisplay');
-        if (metaEl) {
-            if (State.rankingsMeta) {
-                metaEl.style.display = 'block';
-                const fresh = getFreshness(State.rankingsMeta.updatedAt, RANKINGS_STALE_AFTER_DAYS);
-                if (fresh) {
-                    metaEl.innerHTML = `Loaded: ${escapeHtml(State.rankingsMeta.count)} players <span class="${fresh.isStale ? 'freshness-stale' : 'freshness-ok'}">• ${fresh.detail}${fresh.isStale ? ' — consider refreshing' : ''}</span>`;
-                } else {
-                    metaEl.innerText = `Loaded: ${State.rankingsMeta.count} players on ${State.rankingsMeta.date}`;
-                }
-            } else {
-                metaEl.style.display = 'none';
-            }
-        }
-
-        const adpEl = document.getElementById('adpStatusDisplay');
-        if (adpEl) {
-            if (State.adpMeta) {
-                adpEl.style.display = 'block';
-                const fresh = getFreshness(State.adpMeta.updatedAt, ADP_STALE_AFTER_DAYS, 'Fetched');
-                if (fresh) {
-                    adpEl.innerHTML = `${escapeHtml(State.adpMeta.format)} <span class="${fresh.isStale ? 'freshness-stale' : 'freshness-ok'}">• ${fresh.detail}${fresh.isStale ? ' — fetch again before you draft' : ''}</span>`;
-                } else {
-                    adpEl.innerText = `Fetched: ${State.adpMeta.format} on ${State.adpMeta.date}`;
-                }
-            } else {
-                adpEl.style.display = 'none';
-            }
-        }
     }
 
     // The two draft order switches, as the draft has them. A Live Sync check that changes them calls this too: saving any

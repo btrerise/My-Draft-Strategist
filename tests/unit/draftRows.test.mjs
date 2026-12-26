@@ -1,24 +1,33 @@
-// The rules behind Draft Strategist's "Your rookie drafts" (improvements S74): js/mds/rookieDrafts.js.
+// The rules behind Draft Strategist's "Your drafts" (improvements S74, S42): js/mds/draftRows.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clockLeft, holdsText, isOpenRookieDraft, isRookieDraft, rookieDraftRow, sortRookieDrafts, timeText } from '../../js/mds/rookieDrafts.js';
+import { clockLeft, holdsText, isFast, isOpenDraft, isRookieDraft, draftRow, sortDrafts, timeText } from '../../js/mds/draftRows.js';
 
 const HOUR = 3600000;
 const dynasty = { settings: { type: 2 } };
 const listed = (over = {}, settings = {}) => ({ status: 'pre_draft', type: 'linear', ...over, settings: { rounds: 4, ...settings } });
 
 test('which drafts are rookie drafts', () => {
-    assert.equal(isOpenRookieDraft(listed(), dynasty), true, "Sleeper's rookies-only setting isn't needed");
-    assert.equal(isOpenRookieDraft(listed({ status: 'drafting' }), dynasty), true);
-    assert.equal(isOpenRookieDraft(listed({ status: 'complete' }), dynasty), false);
+    assert.equal(isRookieDraft(listed(), dynasty), true, "Sleeper's rookies-only setting isn't needed");
     assert.equal(isRookieDraft(listed({ status: 'complete' }), dynasty), true, 'over, but still one');
-    assert.equal(isOpenRookieDraft(listed(), { settings: { type: 0 } }), false, 'redraft');
-    assert.equal(isOpenRookieDraft(listed(), undefined), false, 'a mock draft');
-    assert.equal(isOpenRookieDraft(listed({}, { rounds: 25 }), dynasty), false, 'a startup');
-    assert.equal(isOpenRookieDraft(listed({ type: 'snake' }), dynasty), false);
-    assert.equal(isOpenRookieDraft(listed({ type: 'snake' }, { player_type: 1 }), dynasty), true, 'a rookies-only snake');
-    assert.equal(isOpenRookieDraft(listed({ type: 'auction' }, { player_type: 1 }), dynasty), false);
-    assert.equal(isOpenRookieDraft(listed({}, { player_type: 2 }), dynasty), false, 'veterans only');
+    assert.equal(isRookieDraft(listed(), { settings: { type: 0 } }), false, 'redraft');
+    assert.equal(isRookieDraft(listed(), undefined), false, 'a mock draft');
+    assert.equal(isRookieDraft(listed({}, { rounds: 25 }), dynasty), false, 'a startup');
+    assert.equal(isRookieDraft(listed({ type: 'snake' }), dynasty), false);
+    assert.equal(isRookieDraft(listed({ type: 'snake' }, { player_type: 1 }), dynasty), true, 'a rookies-only snake');
+    assert.equal(isRookieDraft(listed({ type: 'auction' }, { player_type: 1 }), dynasty), false);
+    assert.equal(isRookieDraft(listed({}, { player_type: 2 }), dynasty), false, 'veterans only');
+});
+
+test('which drafts are listed', () => {
+    const redraft = (status) => ({ status, settings: { type: 0 } });
+    assert.equal(isOpenDraft(listed({ type: 'snake' }, { rounds: 15 }), redraft('pre_draft')), true);
+    assert.equal(isOpenDraft(listed({ type: 'auction', status: 'drafting' }), redraft('drafting')), true);
+    assert.equal(isOpenDraft(listed({ status: 'complete' }), redraft('pre_draft')), false);
+    assert.equal(isOpenDraft(listed({ type: 'snake' }), redraft('in_season')), false, 'the league drafted elsewhere');
+    assert.equal(isOpenDraft(listed({ status: 'drafting' }), redraft('in_season')), true, 'but one that runs is one');
+    assert.equal(isOpenDraft(listed(), { ...dynasty, status: 'in_season' }), true, 'a rookie draft waits all year');
+    assert.equal(isOpenDraft(listed(), undefined), false, 'a mock draft');
 });
 
 // Three teams, three rounds. Slot 1 is roster 9 (Ann), slot 2 roster 5 (me), slot 3 roster 1, whose manager has left.
@@ -32,7 +41,7 @@ const trades = [
     { round: 3, roster_id: 9, owner_id: 5, season: '2027' }, // and her 3rd came to me
     { round: 2, roster_id: 1, owner_id: 5, season: '2028' }, // another year's
 ];
-const row = (over = {}) => rookieDraftRow({ draft: draft(), name: 'League', picks: [], trades, users, userId: 'me', ...over });
+const row = (over = {}) => draftRow({ draft: draft(), name: 'League', picks: [], trades, users, userId: 'me', ...over });
 const made = (n) => Array.from({ length: n }, (_, i) => ({ pick_no: i + 1, roster_id: [9, 5, 1][i % 3] }));
 
 test('a running draft: whose turn it is, and the picks you have left', () => {
@@ -75,7 +84,7 @@ test('the time left stands still overnight', () => {
     // A pause over midnight UTC, and a pick made during it.
     assert.deepEqual(clockLeft({ since: at(23), limit: 4 * HOUR, night: [1320, 600] }, at(11, 4)), { left: 3 * HOUR, asleep: false });
     assert.equal(clockLeft({ ...c, limit: null }, at(4)), null);
-    assert.equal(rookieDraftRow({ draft: draft({}, { pick_timer: 32767 }), name: '', picks: [], trades, users, userId: 'me' }).limit, null, 'no limit');
+    assert.equal(draftRow({ draft: draft({}, { pick_timer: 32767 }), name: '', picks: [], trades, users, userId: 'me' }).limit, null, 'no limit');
 });
 
 test('time in words', () => {
@@ -90,5 +99,25 @@ test('the order of the list', () => {
         r('No clock', { until: 0 }), r('May 2', { state: 'coming', startsAt: 200 }), r('In 4', { until: 4 }),
         r('Six hours', { until: 0, since: 1, limit: 16 * HOUR }), r('One hour', { until: 0, since: 1, limit: 11 * HOUR }),
     ];
-    assert.deepEqual(sortRookieDrafts(rows, now).map(x => x.name), ['One hour', 'Six hours', 'No clock', 'In 4', 'In 11', 'May 2', 'May 9', 'No date', 'Done']);
+    assert.deepEqual(sortDrafts(rows, now).map(x => x.name), ['One hour', 'Six hours', 'No clock', 'In 4', 'In 11', 'May 2', 'May 9', 'No date', 'Done']);
+});
+
+test('a long draft shows your next three picks', () => {
+    const long = draft({ status: 'pre_draft' }, { rounds: 15 });
+    const r = row({ draft: long, trades: [] });
+    assert.deepEqual([r.picks.map(p => p.pick), r.more], [['1.02', '2.02', '3.02'], 12]);
+    assert.equal(row({ draft: { ...long, draft_order: null }, myRoster: { roster_id: 5 } }).holds, null, 'fifteen rounds say nothing');
+});
+
+test('an auction has no order: only how many were bought', () => {
+    const auction = draft({ type: 'auction', draft_order: null });
+    const r = row({ draft: auction, picks: made(4) });
+    assert.deepEqual([r.state, r.auction, r.bought, r.clock], ['running', true, 4, undefined]);
+    assert.equal(row({ draft: { ...auction, status: 'pre_draft' } }).state, 'coming');
+});
+
+test('a fast clock', () => {
+    assert.equal(isFast(row({ draft: draft({}, { pick_timer: 60 }) })), true);
+    assert.equal(isFast(row()), false, 'eight hours');
+    assert.equal(isFast(row({ draft: draft({ status: 'pre_draft' }, { pick_timer: 60 }) })), false);
 });

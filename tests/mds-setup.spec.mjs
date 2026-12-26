@@ -1,156 +1,117 @@
-// Draft Strategist's setup guidance (refactor chunk 8A): the "Setup Progress" checklist at the top of
-// the Setup tab, the pulsing "do this next" cues, and the guide banner that stays dismissed.
-// The steps and rules are the ones the owner approved (docs/refactor/LOG.md, 8A):
-//   Rankings  done when the active draft has players loaded
-//   Draft     done when the active draft isn't the built-in "Main Draft" (draft_default)
-//   ADP       done when any player in the pool has an ADP
-// The card of the first unfinished step pulses; the logo pulses while no rankings are loaded and
-// another tab is open; the checklist hides once all three are done.
-// Each test runs with reduced motion off and on: the cues animate, or show a static highlight.
+// Draft Strategist's setup steps (improvements S42; until then refactor 8A's Setup Progress checklist): a line per step that
+// says what the open draft has, the next one open, and the guide banner that stays dismissed.
+//   Rankings  done when the open draft has players loaded
+//   Draft     done when the open draft isn't the built-in "Main Draft"; gone once there's a draft to list
+//   ADP       done when any player has one
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, showTab, RANKINGS_CSV, confirmMdsPreview, openForms } from './helpers.mjs';
 
-const CARDS = { rankings: '#setupRankingsCard', draft: '#setupDraftCard', adp: '#setupAdpCard' };
-const STEPS = { rankings: '#setupStepRankings', draft: '#setupStepDraft', adp: '#setupStepAdp' };
 const toast = (page, text) => page.locator('.toast-message').filter({ hasText: text });
+const step = (page, id) => page.locator(`#${id}Step`);
+const card = { rankings: '#setupRankingsCard', draft: '#setupDraftCard', adp: '#setupAdpCard', roster: '#setupRosterCard', callouts: '#setupCalloutsCard' };
+const openSteps = (page) => page.evaluate(() => [...document.querySelectorAll('.dash-step > details[open]')].map(d => d.id));
+const load = async (page) => {
+    await page.fill('#csvPasteArea', RANKINGS_CSV);
+    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await confirmMdsPreview(page);
+    await expect(toast(page, 'Loaded 24 players').last()).toBeVisible();
+};
+/** Past the start card, forms as a person has them. */
+const openDefault = async (page) => {
+    const state = await openApp(page, '/', { setupFolds: 'default' });
+    await openForms(page);
+    return state;
+};
 
-/** Only `step`'s card pulses (none when step is null), and it animates unless motion is reduced. */
-async function expectCardPulse(page, step, reducedMotion) {
-    for (const [name, sel] of Object.entries(CARDS)) {
-        if (name === step) await expect(page.locator(sel)).toHaveClass(/\bpulse-border\b/);
-        else await expect(page.locator(sel)).not.toHaveClass(/\bpulse-border\b/);
-    }
-    if (!step) return;
-    const style = await page.locator(CARDS[step]).evaluate(el => {
-        const cs = getComputedStyle(el);
-        return { animation: cs.animationName, shadow: cs.boxShadow };
-    });
-    if (reducedMotion) {
-        expect(style.animation).toBe('none');
-        expect(style.shadow).toContain('rgba(16, 185, 129, 0.5)'); // the static highlight
-    } else {
-        expect(style.animation).toBe('border-pulse-anim');
-    }
-}
+test('each step folds when it is done and the next one opens', async ({ page }) => {
+    const state = await openDefault(page);
+    const logo = page.locator('.logo-container');
+    await expect(page.locator('#setupStepsTitle')).toHaveText('Set up your draft');
+    await expect(page.locator('#setupStepsCount')).toHaveText('0 of 3 done');
+    expect(await openSteps(page)).toEqual(['setupRankingsCard']);
+    await expect(page.locator('#skipToTracker')).toBeHidden();
+    await expect(page.locator('#yourDrafts')).toBeHidden();
 
-/** A step's <li>: done or not, and whether it shows instructions and a "Show me" link. */
-async function expectStep(page, step, { done, text, actionable }) {
-    const li = page.locator(STEPS[step]);
-    await expect(li).toContainText(text);
-    if (done) await expect(li).toHaveClass(/\bis-done\b/);
-    else await expect(li).not.toHaveClass(/\bis-done\b/);
-    await expect(li.getByRole('button', { name: /^Show me/ })).toHaveCount(actionable ? 1 : 0);
-}
+    // The logo pulses only while you're on another tab and no rankings are loaded.
+    await expect(logo).not.toHaveClass(/\bnav-pulse\b/);
+    await showTab(page, 'tracker');
+    await expect(logo).toHaveClass(/\bnav-pulse\b/);
+    await showTab(page, 'setup');
 
-for (const reducedMotion of [false, true]) {
-    test.describe(`Draft Strategist setup guidance (reduced motion ${reducedMotion ? 'on' : 'off'})`, () => {
-        // Through contextOptions: this Playwright version has no top-level reducedMotion option.
-        test.use({ contextOptions: { reducedMotion: reducedMotion ? 'reduce' : 'no-preference' } });
+    await load(page);
+    await expect(page.locator('#setupStepsCount')).toHaveText('1 of 3 done');
+    expect(await openSteps(page)).toEqual(['setupDraftCard']);
+    await expect(step(page, 'rankings')).toHaveClass(/is-done/);
+    await expect(page.locator('#metaDisplay')).toHaveText('24 players. Updated today');
+    await expect(page.locator('#skipToTracker')).toBeVisible();
+    await expect(page.locator(card.rankings).locator('summary')).toBeInViewport();
 
-        test('the checklist ticks off and the pulse moves to the next step as setup fills in', async ({ page }) => {
-            const state = await openApp(page, '/');
-            expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(reducedMotion);
-            const checklist = page.locator('#setupChecklist');
-            const title = page.locator('#setupChecklistTitle');
-            const logo = page.locator('.logo-container');
+    // A step you fold yourself stays folded through a redraw.
+    await page.locator(`${card.draft} > summary`).click();
+    await showTab(page, 'tracker');
+    await expect(logo).not.toHaveClass(/\bnav-pulse\b/);
+    await showTab(page, 'setup');
+    expect(await openSteps(page)).toEqual([]);
 
-            // Fresh page: nothing done. ADP needs rankings first, so it has no instructions yet.
-            await expect(checklist).toBeVisible();
-            await expect(title).toHaveText('Setup Progress · 0 of 3 done');
-            await expectStep(page, 'rankings', { done: false, text: 'Load rankings', actionable: true });
-            await expectStep(page, 'draft', { done: false, text: 'Add or sync your draft', actionable: true });
-            await expectStep(page, 'adp', { done: false, text: 'Load ADP (market value)', actionable: false });
-            await expect(page.locator(STEPS.rankings).getByRole('button')).toHaveAccessibleName('Show me for Load rankings');
-            await expectCardPulse(page, 'rankings', reducedMotion);
+    // By hand: the draft gets a list, and its step goes.
+    await page.locator(`${card.draft} > summary`).click();
+    await page.getByRole('button', { name: 'Track one by hand' }).click();
+    await expect(page.locator('#newDraftName')).toBeFocused();
+    await expect(page.locator('#sleeperUsername')).toBeHidden();
+    await page.fill('#newDraftName', 'Mock <b>One</b>');
+    await page.getByRole('button', { name: 'Create Manual Draft' }).click();
+    await expect(page.locator('#setupStepsTitle')).toHaveText('Set up Mock <b>One</b>');
+    await expect(page.locator('#setupStepsCount')).toHaveText('');
+    await expect(step(page, 'draft')).toBeHidden();
+    await expect(page.locator('#yourDrafts')).toBeVisible();
+    expect(await openSteps(page)).toEqual([]);
 
-            // The logo pulses only while you're on another tab (and no rankings are loaded).
-            await expect(logo).not.toHaveClass(/\bnav-pulse\b/);
-            await showTab(page, 'tracker');
-            await expect(logo).toHaveClass(/\bnav-pulse\b/);
-            expect(await logo.evaluate(el => getComputedStyle(el).animationName)).toBe(reducedMotion ? 'none' : 'nav-pulse-anim');
-            await showTab(page, 'guide');
-            await expect(logo).toHaveClass(/\bnav-pulse\b/);
-            await showTab(page, 'setup');
-            await expect(logo).not.toHaveClass(/\bnav-pulse\b/);
+    // ADP, from the manual paste.
+    await expect(page.locator('#adpStatusDisplay')).toHaveText('See where players go in real drafts.');
+    await page.locator(`${card.adp} > summary`).click();
+    await page.fill('#adpPasteArea', "Ja'Marr Chase, 1.2");
+    await page.getByRole('button', { name: 'Apply Manual Market Paste' }).click();
+    await expect(step(page, 'adp')).toHaveClass(/is-done/);
+    await expect(page.locator('#fetchAgainBtn')).toBeHidden(); // not from a source it can ask again
+    await expectClean(page, state);
+});
 
-            // Step 1: rankings.
-            await page.fill('#csvPasteArea', RANKINGS_CSV);
-            await page.getByRole('button', { name: 'Process Pasted Data' }).click();
-            await confirmMdsPreview(page);
-            await expect(toast(page, 'Loaded 24 players').last()).toBeVisible();
-            await expect(title).toHaveText('Setup Progress · 1 of 3 done');
-            await expectStep(page, 'rankings', { done: true, text: 'Rankings loaded (24 players)', actionable: false });
-            await expectStep(page, 'adp', { done: false, text: 'Load ADP (market value)', actionable: true });
-            await expectCardPulse(page, 'draft', reducedMotion);
-            await showTab(page, 'tracker');
-            await expect(logo).not.toHaveClass(/\bnav-pulse\b/); // rankings loaded: no logo pulse
-            await showTab(page, 'setup');
+test('a returning visit starts folded, and the roster and call outs say what they have', async ({ page }) => {
+    const state = await openDefault(page);
+    await load(page);
+    await page.getByRole('button', { name: 'Track one by hand' }).click();
+    await page.fill('#newDraftName', 'Mock');
+    await page.getByRole('button', { name: 'Create Manual Draft' }).click();
+    await page.locator(`${card.callouts} > summary`).click();
+    await page.fill('#targetList', 'Bijan Robinson, Puka Nacua\nJosh Allen');
+    await page.fill('#avoidList', 'George Kittle');
+    await page.getByRole('button', { name: 'Save Call Outs' }).click();
+    await expect(page.locator('#calloutsStatusDisplay')).toHaveText('3 targets, 1 avoid. The same in every draft.');
+    await page.locator(`${card.roster} > summary`).click();
+    await page.fill('#limitTE', '2');
+    await page.fill('#leagueTeams', '10');
+    await page.getByRole('button', { name: 'Save Settings' }).click();
+    await expect(page.locator('#rosterStatusDisplay')).toHaveText('1 QB, 2 RB, 3 WR, 2 TE, 1 FLEX, 1 K, 1 DEF, 5 bench. 10 teams, 16 rounds, snake.');
+    await page.reload();
+    await expect(page.locator('#yourDrafts')).toBeVisible();
+    expect(await openSteps(page)).toEqual([]);
+    await expect(page.locator('html')).not.toHaveClass(/mds-loading/);
+    await expect(page.locator('#calloutsStatusDisplay')).toHaveText('3 targets, 1 avoid. The same in every draft.');
+    await expectClean(page, state);
+});
 
-            // Step 2: a manual draft (it starts from the loaded rankings).
-            await page.fill('#newDraftName', 'Mock <b>One</b>');
-            await page.getByRole('button', { name: 'Create Manual Draft' }).click();
-            await expect(toast(page, 'created!').last()).toBeVisible();
-            await expect(title).toHaveText('Setup Progress · 2 of 3 done');
-            // The draft's name is shown as text, not markup.
-            await expectStep(page, 'draft', { done: true, text: 'Draft added: Mock <b>One</b>', actionable: false });
-            await expectStep(page, 'rankings', { done: true, text: 'Rankings loaded (24 players)', actionable: false });
-            await expectCardPulse(page, 'adp', reducedMotion);
-
-            // Step 3: ADP, through the manual paste. Everything's done: the checklist and the pulses go.
-            await page.fill('#adpPasteArea', "Ja'Marr Chase, 1.2");
-            await page.getByRole('button', { name: 'Apply Manual Market Paste' }).click();
-            await expect(checklist).toBeHidden();
-            await expectCardPulse(page, null, reducedMotion);
-
-            // It stays that way after a reload, and comes back when the active draft has nothing set
-            // up: the built-in "Main Draft" is still there, with the rankings but no ADP.
-            await page.reload();
-            await expect(page.locator('#setupStepRankings')).toBeAttached();
-            await expect(checklist).toBeHidden();
-            await expectCardPulse(page, null, reducedMotion);
-            await page.selectOption('#draftProfileSelect', { label: 'Main Draft' });
-            await expect(checklist).toBeVisible();
-            await expect(title).toHaveText('Setup Progress · 1 of 3 done');
-            await expectCardPulse(page, 'draft', reducedMotion);
-
-            await expectClean(page, state);
-        });
-
-        test('a "Show me" link scrolls to its card and focuses its first control', async ({ page }) => {
-            const state = await openApp(page, '/');
-            expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(reducedMotion);
-            const visible = (sel) => page.locator(sel).evaluate(el => {
-                const r = el.getBoundingClientRect();
-                return r.top >= 0 && r.top < window.innerHeight; // the card's top is on screen
-            });
-
-            // Rankings: Quick-Start is the card's first control.
-            await page.locator(STEPS.rankings).getByRole('button', { name: /^Show me/ }).click();
-            await expect(page.locator('#quickStartBtn')).toBeFocused();
-            await expect.poll(() => visible(CARDS.rankings)).toBe(true);
-
-            // Draft: the card is further down; scroll back up first so the link has to move the page.
-            await page.evaluate(() => window.scrollTo(0, 0));
-            await page.locator(STEPS.draft).getByRole('button', { name: /^Show me/ }).click();
-            await expect(page.locator('#sleeperUsername')).toBeFocused();
-            await expect.poll(() => visible(CARDS.draft)).toBe(true);
-            // With reduced motion the scroll jumps, so the card is in place right away.
-            if (reducedMotion) expect(await visible(CARDS.draft)).toBe(true);
-
-            // ADP, once rankings are loaded: the format dropdown.
-            await page.fill('#csvPasteArea', RANKINGS_CSV);
-            await page.getByRole('button', { name: 'Process Pasted Data' }).click();
-            await confirmMdsPreview(page);
-            await expect(toast(page, 'Loaded 24 players').last()).toBeVisible();
-            await page.evaluate(() => window.scrollTo(0, 0));
-            await page.locator(STEPS.adp).getByRole('button', { name: /^Show me/ }).click();
-            await expect(page.locator('#adpFormatSelect')).toBeFocused();
-            await expect.poll(() => visible(CARDS.adp)).toBe(true);
-
-            await expectClean(page, state);
-        });
-    });
-}
+test('the start card and an empty Sync open the step they are about', async ({ page }) => {
+    const state = await openApp(page, '/', { setupFolds: 'default' });
+    await page.getByRole('button', { name: 'Upload or paste my own rankings' }).click();
+    await expect(page.locator('#fileInput')).toBeFocused();
+    await expect(page.locator('#fileInput')).toBeInViewport();
+    await page.reload();
+    await page.locator('#headerSyncBtn').click();
+    await expect(toast(page, "This draft isn't from Sleeper.")).toBeVisible();
+    await expect(page.locator('#sleeperUsername')).toBeFocused();
+    await expect(page.locator('#sleeperDraftId')).toBeInViewport();
+    await expectClean(page, state);
+});
 
 test('each app\'s guide banner stays dismissed by its own key', async ({ page }) => {
     const state = await openApp(page, '/');
@@ -162,7 +123,7 @@ test('each app\'s guide banner stays dismissed by its own key', async ({ page })
     await page.reload();
     await page.waitForLoadState('networkidle');
     await openForms(page);
-    await expect(page.locator('#setupChecklist')).toBeVisible(); // the page has initialized
+    await expect(page.locator('#setupSteps')).toBeVisible(); // the page has initialized
     await expect(banner).toBeHidden();
 
     // Lineup Strategist's guide banner has its own key, so it still shows...
@@ -182,7 +143,7 @@ test('each app\'s guide banner stays dismissed by its own key', async ({ page })
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await openForms(page);
-    await expect(page.locator('#setupChecklist')).toBeVisible();
+    await expect(page.locator('#setupSteps')).toBeVisible();
     await expect(banner).toBeVisible();
 
     await expectClean(page, state);

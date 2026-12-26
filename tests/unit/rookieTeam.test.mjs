@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { leagueRankings, ordinal, standing, teamsNow, withMissingRookies } from '../../js/mds/rookieTeam.js';
-import { isOpenRookieDraft, isRookieDraft } from '../../js/mds/rookieDrafts.js';
+import { isOpenDraft, isRookieDraft } from '../../js/mds/draftRows.js';
 
 // Three teams. Letters only: clean names drop digits.
 const INFO = { 1: ['Ann Qb', 'QB'], 2: ['Bob Rb', 'RB'], 3: ['Cal Qb', 'QB'], 4: ['Dee Rb', 'RB'], 5: ['Eli Qb', 'QB'], 6: ['Fay Rb', 'RB'], 7: ['Gus Te', 'TE'], 8: ['Hal Te', 'TE'], 10: ['New Rb', 'RB'], 11: ['Kim Kick', 'K'] };
@@ -68,6 +68,6 @@ test('the rankings Lineup Strategist uses for the league, by this season\'s id o
 
 test('a finished rookie draft is one too, but not an open one; ordinals', () => {
     const league = { settings: { type: 2 } }, draft = { type: 'linear', status: 'complete', settings: { rounds: 4 } };
-    assert.deepEqual([isRookieDraft(draft, league), isOpenRookieDraft(draft, league), isOpenRookieDraft({ ...draft, status: 'drafting' }, league), isRookieDraft(null, league), isOpenRookieDraft(null, league)], [true, false, true, false, false]);
+    assert.deepEqual([isRookieDraft(draft, league), isOpenDraft(draft, league), isOpenDraft({ ...draft, status: 'drafting' }, league), isRookieDraft(null, league), isOpenDraft(null, league)], [true, false, true, false, false]);
     assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
 });

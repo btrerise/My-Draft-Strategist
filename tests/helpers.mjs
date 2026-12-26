@@ -42,7 +42,7 @@ const SLEEPER_FIXTURES = [
     // Each week's moves (improvements S29: the Roster tab's past trade). None by default; mls-past-trade.spec.mjs serves a trade.
     [/^\/v1\/league\/\d+\/transactions\/\d+$/, 'league-transactions.json'],
     [/^\/v1\/user\/\d+\/leagues\/nfl\/\d+$/, 'user-leagues.json'],
-    // Draft Strategist's rookie drafts (improvements S74): none by default; mds-rookie-drafts.spec.mjs serves its own.
+    // Draft Strategist's rookie drafts (improvements S74): none by default; mds-drafts-list.spec.mjs serves its own.
     [/^\/v1\/user\/\d+\/drafts\/nfl\/\d+$/, 'user-drafts.json'],
     [/^\/v1\/user\/[^/]+$/, 'user.json'],
     [/^\/v1\/projections\/nfl\/regular\/2026\/2$/, 'projections-2026-2.json'],
@@ -109,7 +109,16 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
     // (improvements U4). Most specs fill those fields after syncing, so by default the first load starts with both
     // opened, as a person would have left them; once per tab (sessionStorage), so a reload keeps what a spec then does.
     // { setupFolds: 'default' } leaves them alone: the fold's own spec and the screenshots.
+    // Draft Strategist's setup steps (improvements S42) the same way: every form open, and the draft form with all its fields.
     if (setupFolds === 'open') {
+        await page.addInitScript(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync('#draftForm > [data-for] { display: revert !important; } #addDraftSlot[hidden] { display: block !important; }');
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+            const open = () => document.querySelectorAll('.dash-step > details:not([open])').forEach(d => { d.open = true; });
+            document.addEventListener('DOMContentLoaded', open);
+            document.addEventListener('toggle', open, true); // toggle doesn't bubble
+        });
         await page.addInitScript(() => {
             try {
                 if (sessionStorage.getItem('test_setup_folds_seeded')) return;

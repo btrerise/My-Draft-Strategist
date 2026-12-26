@@ -8,7 +8,7 @@ import { rankedOnly } from './moveRankings.js';
 import { savePlayerPool } from './storage.js';
 import { State, getActiveDraft } from './state.js';
 import { ADP_MIN_PLAYERS, adpSeasons, sleeperAdpMap } from './adpSeason.js';
-import { updateMetaDisplay } from './settings.js';
+import { updateSetupGuidance } from './setupGuide.js';
 import { renderBoard } from './tracker.js';
 import { processData } from './import.js';
 import { getNflState, getSleeperDraft, getSleeperPlayerMap, getSleeperSeasonAdp } from '../shared/api/sleeper.js';
@@ -17,7 +17,7 @@ import { normalizeName, isNameMatch } from '../shared/names.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { showToast } from '../shared/ui/toast.js';
-import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeedback.js';
+import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
 
     // --- FANTASY FOOTBALL CALCULATOR (FFC) INTEGRATION ---
 
@@ -64,8 +64,8 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             });
     }
 
-    // Quick-Start is in two places (improvements U2b), each with its format picker beside it: Load Rankings (#quickFormat)
-    // and a new visitor's start card (#startFormat). Both pickers and Live Market Value's then show the format it loaded.
+    // Quick-Start is in two places (improvements U2b), each with its format picker beside it: the Rankings step (#quickFormat)
+    // and a new visitor's start card (#startFormat). Both pickers and the market value's then show the format it loaded.
     let quickStarting = false; // a second tap while it loads does nothing
     export const quickStartFfc = async function(btn, formatSelectId = 'quickFormat') {
         const formatSelect = document.getElementById(formatSelectId);
@@ -112,9 +112,9 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
             let now = new Date();
             let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
             const listDate = res.source === 'saved' ? ` (list from ${formatFfcDate(res.savedAt)})` : '';
-            State.adpMeta = { format: "FFC: " + formatText + listDate, date: dateString, updatedAt: now.getTime() };
+            State.adpMeta = { format: "FFC: " + formatText + listDate, value, date: dateString, updatedAt: now.getTime() };
             savePlayerPool({ also: adpMetaEntry(), lost: "these rankings weren't saved and will be gone when you reload." });
-            updateMetaDisplay();
+            updateSetupGuidance();
         } catch(err) {
             console.error(err);
             flashButton(btn, "Fetch Error", true, originalText);
@@ -125,8 +125,11 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
         }
     };
 
-    // The line saying where the ADP came from, saved with the players that carry it.
-    const adpMetaEntry = () => [[KEYS.mds.adpMeta, JSON.stringify(State.adpMeta)]];
+    // The line saying where the ADP came from, saved with the players that carry it, and on the draft they're in.
+    function adpMetaEntry() {
+        getActiveDraft().adpMeta = State.adpMeta;
+        return [[KEYS.mds.adpMeta, JSON.stringify(State.adpMeta)], [KEYS.mds.drafts, JSON.stringify(State.drafts)]];
+    }
 
     // For an empty list, thrown before anything changes.
     const VALUES_KEPT = "Your market values haven't changed.";
@@ -176,8 +179,7 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
     const originalText = btn.innerHTML;
     btn.innerHTML = "Fetching…";
-    // Refactor 8B: a spinner line under the ADP status box while the fetch runs, then
-    // "Market value updated!" (#adpSuccessMsg) for 3s. The toasts below are unchanged.
+    // Refactor 8B: a spinner line at the top of the form while the fetch runs. Then the form folds to its line (setupSteps.js).
     const processingEl = document.getElementById('adpProcessingStatus');
     setProcessingStatus(processingEl, true, "Fetching market value…");
 
@@ -231,12 +233,10 @@ import { setProcessingStatus, showStatusFeedback } from '../shared/ui/statusFeed
 
         let now = new Date();
         let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-        State.adpMeta = { format: `${sourceLabel}: ${formatText}${listDate}`, date: dateString, updatedAt: now.getTime() };
+        State.adpMeta = { format: `${sourceLabel}: ${formatText}${listDate}`, value: formatSelect.value, date: dateString, updatedAt: now.getTime() };
         savePlayerPool({ also: adpMetaEntry(), lost: "these market values weren't saved and will be gone when you reload." });
         renderBoard();
         setProcessingStatus(processingEl, false);
-        updateMetaDisplay();
-        showStatusFeedback(document.getElementById('adpSuccessMsg'), null, 3000);
 
         flashButton(btn, "Complete!", false, originalText);
         if (note) showToast(`Market Value (ADP) updated.\n\n${note}`, { duration: 9000 });

@@ -561,8 +561,6 @@ The card named does the item in its own session; remove the line when it's done.
   12 seconds after you're back on the page.
 
 **Speed (improvements S17, details in docs/improvements/performance.md)**
-- On a slow first visit Draft Strategist's setup page shifts its layout (0.20 with real throttling): the "Load Rankings"
-  card moves down when the app draws what's above it. Reserving that space would end it, but changes the first frame.
 - What's left of a Dashboard switch with 21 leagues (~100 ms on a slow phone) is the browser laying out cards that
   `display: none` dropped. Hiding inactive tabs with `content-visibility: hidden` would keep their layout; it changes
   how every tab is hidden in both apps, so it needs its own careful card.
@@ -580,12 +578,8 @@ The card named does the item in its own session; remove the line when it's done.
 - A standard expanded navigation rail on very wide windows (improvements S26): from about 1600px the page (1200px at most)
   has room beside a 280px rail, so the expanded rail could sit beside the page and stay open (Material 3's "standard"
   configuration) instead of over it. It needs a remembered open/closed setting per app (a `keys.js` key each).
-- Draft Strategist's Dashboard (the Setup tab, renamed in improvements S26) redone like Lineup Strategist's: a setup
-  walkthrough and several drafts in one place.
 
 **Small polish, one session each**
-- Draft Strategist's setup checklist doesn't say when rankings or ADP are stale; `getSetupState()` in
-  `js/mds/setupGuide.js` would read `State.rankingsMeta.updatedAt` / `State.adpMeta.updatedAt` (8B).
 - After saving from Draft Strategist's upload preview, the unclosed-quote error toast still shows, though the
   preview already listed the lost rows (a one-line change in `applyRankings`). Draft Strategist's preview also lists
   draft-pick rows ("2026 1st") as unmatched names, which Lineup Strategist's skips (8C).
