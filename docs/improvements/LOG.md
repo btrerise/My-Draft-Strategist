@@ -4971,4 +4971,6 @@ next season's lineup read against the table's this-season Start, so it now says 
 
 **Tests.** `tests/unit/tradeIdeas.test.mjs`, `tests/mls-trade-ideas.spec.mjs`.
 
-**Screenshots** to re-take before the pull request: `mls-league-scout.png` and the Guide's Trade Analyzer part, desktop and phone.
+**Screenshots,** re-taken by CI: `desktop/mls-league-scout.png` and `phone/mls-league-scout.png` (the closed fold); for the Guide's new
+paragraph, `desktop/mls-league-guide-part2.png`, `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png` and
+`phone/mls-league-guide-part5.png`.
