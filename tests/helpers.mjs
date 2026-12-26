@@ -113,7 +113,7 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
     if (setupFolds === 'open') {
         await page.addInitScript(() => {
             const sheet = new CSSStyleSheet();
-            sheet.replaceSync('#draftForm > [data-for] { display: revert !important; } #addDraftSlot[hidden] { display: block !important; }');
+            sheet.replaceSync('#draftForm > [data-for] { display: revert !important; } #syncBtn { margin-bottom: 8px !important; } #addDraftSlot[hidden] { display: block !important; }');
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
             const open = () => document.querySelectorAll('.dash-step > details:not([open])').forEach(d => { d.open = true; });
             document.addEventListener('DOMContentLoaded', open);
