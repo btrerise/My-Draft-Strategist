@@ -198,7 +198,9 @@ async function onScout(league, run) {
     updateDrawerActiveState('scout');
     await showTab('scout');
     const target = document.getElementById(run());
-    const card = target && (target.closest('.settings-card') || target);
+    // Past an open Trade ideas list, which would put the trade itself off screen (S61).
+    const past = document.getElementById('tradeIdeas')?.open ? '.mls-trade-form-sides, .settings-card' : '.settings-card';
+    const card = target && (target.closest(past) || target);
     if (card) card.scrollIntoView({ block: 'start' });
 }
 const GO = {

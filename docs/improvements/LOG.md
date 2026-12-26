@@ -225,6 +225,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - N4 | LOG.md | N4 — You're on the clock
 - Q2e | LOG.md | Q2e — The outside libraries come from the site
 - S40 | LOG.md | S40 — Opponent strength in the Matchup Simulator (measured, not needed)
+- S61 | LOG.md | S61 — Trade ideas
 - M6 | LOG.md | M6 — Readable small text, and T-Score's tabs
 
 ## F23 — The flash when tapping things on phones
@@ -4960,6 +4961,44 @@ account for "this week's specific matchup".
 The tables above are from the re-run; the conclusion is the same.
 
 **Left over.** None new. Best Ball still plays one fixed lineup (docs/TESTING.md); league scoring was fixed by S49.
+
+## S61 — Trade ideas
+
+2026-12-25, branch `claude/project-thread-xcwrcv`, v3.1.5. A "Trade ideas" fold at the top of the Trade Analyzer: up to five offers for the
+active league, one per team, each with the reason for both sides, and Open, which fills in the Trade Analyzer and runs it.
+
+- `js/mls/trade/ideas.js` (pure): the choosing. Both sides must gain by Power Rankings' own Start or Future score, the market must call it fair
+  with the Trade Analyzer's math, and your rankings must call it fair or better for you. The limits are the constants at the top.
+- `js/mls/trade/ideasState.js` (pure): are trades closed, who can still win the title. `ideasSection.js`: gathers, draws, says why when empty.
+- Worked out only while the fold is open. 20 to 70 ms in a 12-team league, so no worker.
+- The league's status and deadline are asked from Sleeper when the ideas are, not saved by sync. `trade_deadline` is the last week trades go
+  through (a league with 14 took trades in week 14, none after); 99 is no deadline.
+- Open sets More analysis's Value by to the rankings the idea was judged by, else a Competing team out of its playoffs read "To make it fair,
+  they'd add 8,000" on it.
+
+**Benton's decisions (2026-12-25).** At the top of the Trade Analyzer, not the Roster tab. What a better lineup means depends on the team: this
+season if it's competing and still in the playoffs, next season if it's rebuilding or out; applied to the other teams too. Judged the sample
+trades of three leagues before any UI was built. Told as defaults: five at most, 1-for-1 and 2-for-1 only; a rebuilding team keeps its next 1st
+and takes no older players.
+
+**From the user pass,** all four picked: "Back to ideas" above the verdict; Long-term before Now for an opened idea that's judged on next
+season (`openedIdea.js`; every other trade keeps Now first); a player missing from your rankings is named on the card, since he counts as 0;
+"Starting lineup" in the reasons.
+
+**Guard.** The In-Season list leaves out players hurt for the year, so they read as worthless: a team playing for this season never gives up one
+who's in the dynasty top 100.
+
+**/code-review.** Six findings, all fixed: bracket spots Sleeper hasn't filled counted as knocked out; an unranked player showed as
+"derrickhenry"; offers went to teams without a manager; editing the starting slots, or a sync ending mid-run, left old ideas up; a reason about
+next season's lineup read against the table's this-season Start, so it now says "Next season's starting lineup".
+
+**Limits.** "Competing" is off until you turn it on, so a new user's dynasty leagues read Rebuilding: the line above the ideas says which, and links to the switch.
+
+**Tests.** `tests/unit/tradeIdeas.test.mjs`, `tests/mls-trade-ideas.spec.mjs`.
+
+**Screenshots,** re-taken by CI: `desktop/mls-league-scout.png` and `phone/mls-league-scout.png` (the closed fold); for the Guide's new
+paragraph, `desktop/mls-league-guide-part2.png`, `desktop/mls-league-guide-part3.png`, `phone/mls-league-guide-part3.png`, `phone/mls-league-guide-part4.png` and
+`phone/mls-league-guide-part5.png`.
 
 ## M6 — Readable small text, and T-Score's tabs
 

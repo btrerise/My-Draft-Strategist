@@ -169,6 +169,19 @@ export function restoreTrade({ get = [], give = [] } = {}) {
     rerunIfAnalyzed();
 }
 
+// Puts a whole trade from one team on the form (Trade ideas' Open, improvements S61). get / give: [{ name, pos }]. The
+// caller analyzes it.
+export function openTrade({ team, get, give }) {
+    const select = el(TEAM_SELECT);
+    if (select && [...select.options].some(o => o.value === team)) select.value = team;
+    get.concat(give).filter(p => p.pos && !isPickEntry(p.name)).forEach(p => {
+        const key = p.name.toLowerCase();
+        if (!_meta.has(key)) _meta.set(key, { pos: p.pos });
+    });
+    setTradePlayers('get', get.map(p => p.name));
+    setTradePlayers('give', give.map(p => p.name));
+}
+
 // The side's Clear button.
 export function clearTradeSide(side) {
     if (!SIDES[side]) return;
