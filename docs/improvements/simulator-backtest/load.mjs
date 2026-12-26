@@ -52,7 +52,7 @@ export function load(dir, LAST = 12) {
             const h = history(id, w, key);
             const actual = e.players_points?.[id] ?? 0;
             const st = S['2026_'+w][id];
-            const p = { id, pos, team, opp: T[w][id]?.opp || null, proj, projLeague: pr ? lgPts(pr) : null, scores: h.blended, scoresLeague: leagueHistory(id, w, lgPts), curScores: h.current,
+            const p = { id, pos, team, opp: T[w][id]?.opp || null, proj, projLeague: proj !== null ? lgPts(pr) : null, scores: h.blended, scoresLeague: leagueHistory(id, w, lgPts), curScores: h.current,
               actual, actualKey: typeof st?.[key] === 'number' ? st[key] : 0, played: !!(st && st.gp > 0), kick: KO[w][team] ?? null };
             // No projection at kickoff = ruled out (Sleeper drops an inactive player's projection): the app leaves out
             // Doubtful/Out/IR and byes, so these are left out too. No history: left out, as the app does.

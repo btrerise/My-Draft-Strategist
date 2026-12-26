@@ -4946,13 +4946,16 @@ players with the 8 easiest matchups were projected 11.17 and scored 11.14; the 8
 (11,375 player-weeks) say the same for QB, RB, WR, TE and K. Team defenses leaned 0.84 points per spread in 2023-2025, but not in
 2026 (0.06). Hard matchups aren't more boom-or-bust either (2% or less).
 
-**Tried on 781 of the owner's games:** what 2023-2025 taught changes nothing (Brier +0.0004 ± 0.0005); a made-up matchup boost of 5
-to 10% makes the chances worse (+0.0034, +0.0084). Widening tough matchups moves chances 0.4 points on average.
+**Tried on 781 of the owner's games:** what 2023-2025 taught is no better (Brier +0.0009 ± 0.0004); a made-up matchup boost of 5
+to 10% makes the chances worse (+0.0037, +0.0089). Widening tough matchups changes nothing (0.0000).
 
 **Owner's decision** (2026-12-25). Leave the Simulator as it is; merge the notes. Its results already say the projections
 account for "this week's specific matchup".
 
 **Scripts.** `simulator-backtest/opponent.mjs` (new); `fetch.mjs` and `load.mjs` take a last week (default 12, as Q4 used). Fixed in
 `sim.mjs`: a comment had swallowed the calls that load the app's worker, so `kickoff.mjs` and the other `appWorker` scripts crashed.
+
+**/code-review.** One real finding, fixed: 73 starters with no projection were simulated around 0, not their average as the app does.
+The tables above are from the re-run; the conclusion is the same.
 
 **Left over.** None new. Best Ball still plays one fixed lineup (docs/TESTING.md); league scoring was fixed by S49.

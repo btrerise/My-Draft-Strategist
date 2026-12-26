@@ -228,15 +228,15 @@ spread at every position over the four seasons, none of it significant.
 
 | Change | Brier vs the app (± 1 SE) | Chances move by |
 |---|---|---|
-| The app | 0.1843 | |
-| Mean moved by what 2023-2025 showed | +0.0004 ± 0.0005 | 1.1 points |
-| The same, DEF only | 0.0000 ± 0.0002 | 0.1 |
-| Mean moved 5% / 10% per spread (a guess at a "matchup boost") | **+0.0034 ± 0.0011** / **+0.0084 ± 0.0021** (worse) | 2.3 / 4.6 |
-| Tough matchups 10% wider per spread | -0.0003 ± 0.0002 | 0.4 |
-| Tough matchups 10% narrower per spread | 0.0000 ± 0.0002 | 0.4 |
+| The app | 0.1832 | |
+| Mean moved by what 2023-2025 showed | +0.0009 ± 0.0004 | 0.8 points |
+| The same, DEF only | +0.0001 ± 0.0002 | 0.1 |
+| Mean moved 5% / 10% per spread (a guess at a "matchup boost") | **+0.0037 ± 0.0011** / **+0.0089 ± 0.0021** (worse) | 2.4 / 4.6 |
+| Tough matchups 10% wider per spread | 0.0000 ± 0.0002 | 0.4 |
+| Tough matchups 10% narrower per spread | +0.0001 ± 0.0002 | 0.4 |
 
-So a matchup boost counts the opponent twice and makes the chances worse. The wider spread's gain is a sixth of a percent
-of the score, from the best of seven tries, and the player-level check doesn't support it. The side with the easier
+So a matchup boost counts the opponent twice and makes the chances worse. Changing the spread by matchup
+does nothing either way. The side with the easier
 matchups won 48% where the app said 51.4%, so nothing is left on the table there.
 
 **Without a projection** (73 of 15,203 starters) the app centers on a player's own average, which can't see the opponent. An
