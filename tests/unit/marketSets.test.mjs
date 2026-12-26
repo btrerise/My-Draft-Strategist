@@ -26,17 +26,18 @@ test('three hours old is stale; no date is stale', () => {
     assert.equal(isMarketStale(null, NOW), true);
 });
 
-test('the store keeps one set per format, the newest six', () => {
+test('the store keeps one set per format, the newest twelve', () => {
     let sets = putMarketSet({}, redraft, rows, NOW);
     sets = putMarketSet(sets, dynasty, rows, NOW + 1);
     assert.deepEqual(Object.keys(sets).sort(), ['dynasty|2|0.5|tep|14', 'redraft|1|1|none|12']);
     sets = putMarketSet(sets, redraft, [], NOW + 2);
     assert.equal(Object.keys(sets).length, 2);
     assert.equal(sets['redraft|1|1|none|12'].updatedAt, NOW + 2);
-    for (let teams = 8, i = 0; i < 8; i++, teams = [8, 10, 12, 14][i % 4]) {
-        sets = putMarketSet(sets, { ...redraft, ppr: String(i % 2), qbs: i < 4 ? '1' : '2', teams }, rows, NOW + 10 + i);
-    }
-    assert.equal(Object.keys(sets).length, 6);
+    // Sixteen more: every size, two scorings, one and two QBs.
+    [8, 10, 12, 14].forEach((teams, i) => ['0', '0.5'].forEach((ppr, j) => ['1', '2'].forEach((qbs, k) => {
+        sets = putMarketSet(sets, { ...redraft, ppr, qbs, teams }, rows, NOW + 10 + i * 4 + j * 2 + k);
+    })));
+    assert.equal(Object.keys(sets).length, 12);
     assert.ok(!sets['dynasty|2|0.5|tep|14'], 'the oldest went');
     assert.equal(putMarketSet(sets, { type: 'redraft' }, rows, NOW), sets);
 });
