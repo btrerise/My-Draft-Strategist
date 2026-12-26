@@ -13,12 +13,13 @@ const valueOf = (rank) => (rank ? 10000 * 0.982 ** (rank - 1) : 0);
 // rows: { owner: { name: [pos, dynasty rank, in-season rank (default the same; null = not in the list), age] } }
 function build(rows, { competing = false, kind = 'dynasty', picks = null, market = {}, ...opts } = {}) {
     const league = { leagueId: 'L', reqs: REQS, globalRosterMap: {}, globalPosMap: {}, roster: [], picks };
-    const dynasty = [], season = [], ages = {}, rank = {};
+    const dynasty = [], season = [], ages = {}, rank = {}, seasonRank = {};
     Object.entries(rows).forEach(([owner, players]) => Object.entries(players).forEach(([name, [pos, d, s = d, age = 24]]) => {
         league.globalRosterMap[name] = owner;
         league.globalPosMap[name] = pos;
         ages[name] = age;
         rank[name] = d;
+        seasonRank[name] = s;
         dynasty.push({ cleanName: name, name: name.toUpperCase(), rank: d });
         if (s != null) season.push({ cleanName: name, name: name.toUpperCase(), rank: s });
     }));
@@ -28,6 +29,7 @@ function build(rows, { competing = false, kind = 'dynasty', picks = null, market
     const lenses = { now: lens(season), next: lens(dynasty) };
     const mine = (a) => valueOf(a.isPick ? Object.values(picks).flat().find(p => p.name === a.name).rank : rank[a.cleanName]);
     const ideas = tradeIdeas({ league, lenses, competing, futureRankings: dynasty, ages, pickRank, value: mine,
+        seasonValue: (a) => (a.isPick ? mine(a) : valueOf(seasonRank[a.cleanName])),
         market: (a) => (a.cleanName in market ? valueOf(market[a.cleanName]) : mine(a)), waiver: { on: false }, ...opts });
     return { ideas, league, power, lenses };
 }
@@ -83,7 +85,9 @@ describe('tradeIdeas', () => {
 
     // Benton's rule: this season for a team contending and still in it, next season for everyone else.
     test('each team is judged on the season it plays for', () => {
-        const lens = (opts) => { const i = build(LEAGUE, { limit: 50, ...opts }).ideas.find(x => x.partner === 'Contender'); return i && [i.yourLens, i.theirLens]; };
+        const even = structuredClone(LEAGUE);
+        even.Contender.cwr3 = ['WR', 11, 11, 21]; // worth as much this season
+        const lens = (opts) => { const i = build(even, { limit: 50, ...opts }).ideas.find(x => x.partner === 'Contender'); return i && [i.yourLens, i.theirLens]; };
         assert.deepEqual(lens({}), ['next', 'now']);
         assert.deepEqual(lens({ alive: (o) => o === 'You' }), ['next', 'next']);
         assert.deepEqual(lens({ competing: true }), ['now', 'now']);
@@ -96,6 +100,60 @@ describe('tradeIdeas', () => {
         const gives = (opts) => build(hurt, { competing: true, skip: new Set(['yrb2', 'yrb3']), ...opts }).ideas.flatMap(i => names(i.give));
         assert.ok(!gives({}).includes('YRB1'));
         assert.ok(gives({ alive: () => false }).includes('YRB1'));
+    });
+
+    // Benton's report, 2026-12-26: Jonathan Taylor and Richardson for Harold Fannin, fair by the dynasty rankings and a big
+    // loss by the In-Season ones. The lineup score rose anyway: RB was past the 150% where Start stops counting.
+    describe('playing for this season', () => {
+        const DEEP = {
+            You: { yqb: ['QB', 30], yrb1: ['RB', 8, 6], yrb2: ['RB', 40, 16], yrb3: ['RB', 60, 22], ywr1: ['WR', 31], ywr2: ['WR', 32], yte: ['TE', 110, 74] },
+            Rival: { rqb: ['QB', 28], rrb1: ['RB', 70, 90], rrb2: ['RB', 120, 120], rwr1: ['WR', 29], rwr2: ['WR', 33], rte1: ['TE', 38, 43], rte2: ['TE', 55, 130] },
+            Third: { tqb: ['QB', 31], trb1: ['RB', 80, 95], trb2: ['RB', 125, 125], twr1: ['WR', 30], twr2: ['WR', 34], tte: ['TE', 60, 60] },
+        };
+        // Only the best idea per team comes back, so the others are kept out of the way.
+        const skip = new Set(Object.keys(DEEP.You).filter(n => n !== 'yrb2'));
+        const all = (opts) => build(DEEP, { competing: true, limit: 50, ...opts }).ideas;
+        const has = (ideas, give, get) => ideas.some(i => names(i.give).join() === give && names(i.get).join() === get);
+
+        test('an offer is fair by the In-Season rankings, not only the dynasty ones', () => {
+            for (const longTerm of [true, false]) {
+                const ideas = all({ longTerm, skip });
+                assert.ok(!has(ideas, 'YRB2', 'RTE1'), 'the 16th back for the 43rd player');
+                assert.ok(ideas.every(i => i.own.verdict !== 'them' && i.own.diff === i.get.concat(i.give).reduce((t, a) => t + (i.get.includes(a) ? 1 : -1) * a.season, 0)));
+            }
+        });
+
+        test('a higher lineup score isn\'t enough: the lineup gains value too', () => {
+            // By rankings that call the swap fair, only the starters' own value is left to stop it.
+            const even = build(DEEP, { competing: true, skip, seasonValue: () => 5000, value: () => 5000, market: Object.fromEntries(Object.values(DEEP).flatMap(t => Object.keys(t)).map(n => [n, 40])) }).ideas;
+            assert.ok(!has(even, 'YRB2', 'RTE1'));
+            const { league, power, lenses } = build(DEEP, { competing: true });
+            const after = powerTradeImpact(league, { give: ['yrb2'], get: [{ cleanName: 'rte1', pos: 'TE' }], partner: 'Rival', reqs: REQS }, (l) => power(l, lenses.now.rankings));
+            assert.ok(after.you.after.starterScore > after.you.before.starterScore, 'the score alone would have offered it');
+        });
+
+        test('Fair both ways keeps out what the dynasty rankings call lopsided; This season first lets it in', () => {
+            const veteran = structuredClone(DEEP);
+            veteran.You.ywr1 = ['WR', 35, 90];
+            veteran.Rival.rwr1 = ['WR', 60, 20];
+            const offers = (longTerm) => build(veteran, { competing: true, limit: 50, longTerm, market: { ywr1: 45, rwr1: 45 } }).ideas;
+            assert.ok(!has(offers(true), 'YWR1', 'RWR1'));
+            const idea = offers(false).find(i => names(i.get).join() === 'RWR1');
+            assert.deepEqual([idea.own.verdict, idea.later.verdict], ['you', 'them']);
+        });
+
+        test('a pick you\'d get doesn\'t make up for this season', () => {
+            const pick = structuredClone(DEEP);
+            pick.Rival.rte1 = ['TE', 60, 32]; // the 2nd evens it out by the dynasty rankings and the market
+            const picks = { You: [], Rival: [{ name: '2028 2nd', season: 2028, rank: 75 }], Third: [] };
+            const ideas = build(pick, { competing: true, limit: 50, skip, picks, market: { yrb2: 30 } }).ideas;
+            assert.ok(ideas.every(i => !i.get.some(a => a.isPick)));
+        });
+
+        test('rebuilding or out of it, only the dynasty rankings count', () => {
+            assert.ok(build(DEEP, { limit: 50 }).ideas.every(i => i.later === null));
+            assert.ok(all({ alive: () => false }).every(i => i.later === null));
+        });
     });
 
     test('no offer to a roster without a manager', () => {

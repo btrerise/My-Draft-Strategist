@@ -146,6 +146,48 @@ test('a manual league: the app knows only your roster', async ({ page }) => {
     await expect(body(page)).toContainText('in a manual league the app knows only yours');
 });
 
+test('Competing with In-Season rankings: both numbers on each idea, and the long-term choice', async ({ page }) => {
+    if (test.info().project.name === 'phone') await page.setViewportSize({ width: 375, height: 812 });
+    const state = await setup(page, { settings: { type: 2 } });
+    const compete = (withSeason) => page.evaluate(async (season) => {
+        const { State } = await import('/js/mls/state.js');
+        const league = State.leagues.find(l => l.leagueId === State.activeLeagueId);
+        league.powerCompeting = true;
+        if (!season) return;
+        const dynasty = State.rankingSets.ros.find(s => s.id === league.rosRankingSetId);
+        State.rankingSets.ros.push({ ...dynasty, id: 'season-test', name: 'In-Season test', data: dynasty.data.map(r => ({ ...r })) });
+        league.seasonRankingSetId = 'season-test';
+    }, withSeason);
+    const choice = body(page).getByRole('group', { name: 'What an idea may cost you long-term' });
+    // No In-Season set: it says what this season is judged by, and there's nothing to choose.
+    await compete(false);
+    await openIdeas(page);
+    await expect(body(page)).toContainText('This league has no In-Season rankings, so this season is judged by your dynasty rankings.');
+    await expect(choice).toHaveCount(0);
+    await compete(true);
+    await showTab(page, 'roster');
+    await showTab(page, 'scout');
+    await expect(choice).toBeVisible();
+    await expect(body(page)).not.toContainText('has no In-Season rankings');
+    await expect(cards(page).first().locator('.mls-trade-idea-foot')).toContainText(/By your rankings:\s*(even|[+−][\d,]+) this season, (even|[+−][\d,]+) long-term/);
+    const first = choice.getByRole('button', { name: 'This season first' });
+    await expect(first).toHaveAttribute('aria-pressed', 'false');
+    await first.click();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(first).toBeFocused();
+    await expect(body(page)).toContainText('an idea can cost you long-term');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    // Remembered after a reload.
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mls_trade_settings')).ideasSeasonFirst)).toBe(true);
+    // Rebuilding is judged on the long term alone.
+    await page.evaluate(async () => { const { State } = await import('/js/mls/state.js'); State.leagues.find(l => l.leagueId === State.activeLeagueId).powerCompeting = false; });
+    await showTab(page, 'roster');
+    await showTab(page, 'scout');
+    await expect(body(page)).toContainText("You're Rebuilding here");
+    await expect(choice).toHaveCount(0);
+    await expectClean(page, state);
+});
+
 test('an opened idea judged on next season shows Long-term before Now', async ({ page }) => {
     await setup(page, { settings: { type: 2 } });
     await page.evaluate(async () => {
@@ -171,15 +213,17 @@ test('an opened idea judged on next season shows Long-term before Now', async ({
 });
 
 test('a player you\'d give who isn\'t in your rankings is named, since he counts as 0', async ({ page }) => {
+    // Your rankings leave out Brock Bowers, a spare tight end of yours; the market has him, 60th, as the extra piece.
     await setup(page);
-    // Your rankings lose every player of yours but Josh Allen; the market still has them.
+    await openIdeas(page); // brings the market in
     await page.evaluate(async () => {
         const { State } = await import('/js/mls/state.js');
-        const mine = new Set(State.leagues.find(l => l.leagueId === State.activeLeagueId).roster.map(p => p.cleanName));
-        State.rosRankings = State.rosRankings.filter(r => !mine.has(r.cleanName) || r.cleanName === 'joshallen');
+        State.rosRankings = State.rosRankings.filter(r => r.cleanName !== 'brockbowers');
+        State.marketRankings = State.marketRankings.map(r => (r.cleanName === 'brockbowers' ? { ...r, marketVal: 60 } : r));
     });
-    await openIdeas(page);
-    await expect(cards(page).first().locator('.mls-trade-idea-foot')).toContainText(/isn't in your rankings, so he counts as 0|aren't in your rankings, so they count as 0/);
+    await showTab(page, 'roster');
+    await showTab(page, 'scout');
+    await expect(cards(page).first().locator('.mls-trade-idea-foot')).toContainText("Brock Bowers isn't in your rankings, so he counts as 0");
 });
 
 test('new rosters or starting slots: the ideas on screen are worked out again', async ({ page }) => {

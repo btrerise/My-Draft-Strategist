@@ -382,6 +382,10 @@ What changed for users in each version of the two apps, in plain language. Newes
   picked stand out more on the dark background. Colors keep their meanings. Rows that no longer count
   (finished players, free agents who are too late, Don't start) fade less. Arrows with nowhere to go (one league, the last week) are
   dimmed the same way everywhere.
+- **Trade ideas for this season go by your In-Season rankings.** When you're Competing and still in it, an idea now has to be fair or better by
+  your In-Season rankings, and your starters have to be worth more after it. Before, only your dynasty rankings had to call it fair, so it could
+  offer a trade that hurt you this season. Each idea shows both numbers, and you choose Fair both ways (never lopsided against you long-term) or
+  This season first. It also says when a league has no In-Season rankings.
 - **Trade ideas.** Open "Trade ideas" at the top of the Trade Analyzer for up to five offers in that league, each to a different
   team: what you'd give and get, why it helps you, and why it helps them. They're 1-for-1 or 2-for-1, fair by the market, and follow
   your plan: a better lineup this season if you're Competing and still in it, next season's if you're out of the playoffs, and future
