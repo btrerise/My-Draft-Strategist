@@ -192,7 +192,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await expect(analyzeBtn(page)).not.toHaveAttribute('aria-busy', 'true');
         // For the league's own format, through the site's function; credited under the verdicts.
         expect(asked).toEqual(['?isDynasty=false&numQbs=1&numTeams=8&ppr=1&tep=none']);
-        await expect(out(page).locator('.mls-trade-market-age').first()).toHaveText(/^Market values from FantasyCalc, updated today at \d/);
+        await expect(out(page).locator('.mls-trade-market-age').first()).toHaveText(/^Market values from FantasyCalc for 8 teams, updated today at \d/);
         await expect(failLine(page)).toHaveCount(0);
         // Trade Finder shows them as loaded too.
         await expect(page.locator('#marketMetaDisplay')).toContainText(`Market Consensus Loaded: ${rows.length} players`);

@@ -38,7 +38,7 @@ test('market values come from /api/fantasycalc, and the Trade Analyzer credits F
     await callApp(page, 'setTradePlayers', 'give', ["Ja'Marr Chase"]);
     await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
     const age = page.locator('#tradeOutput .mls-trade-market-age').first();
-    await expect(age).toHaveText(/^Market values from FantasyCalc, updated today at \d/);
+    await expect(age).toHaveText(/^Market values from FantasyCalc for 8 teams, updated today at \d/);
     await expect(age.locator('a')).toHaveAttribute('href', 'https://fantasycalc.com');
 
     // Values from a file (State.marketFormat cleared, as processMarketUpload does) keep the plain wording.
@@ -89,7 +89,7 @@ test.describe('a 10-team league asks for 10 teams', () => {
         await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
         await callApp(page, 'setTradePlayers', 'give', ["Ja'Marr Chase"]);
         await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
-        await expect(page.locator('#tradeOutput .mls-trade-market-age').first()).toBeVisible();
+        await expect(page.locator('#tradeOutput .mls-trade-market-age').first()).toHaveText(/^Market values from FantasyCalc for 10 teams, updated today at \d/);
         expect(asked).toEqual([TEN]);
         await expectClean(page, state);
     });

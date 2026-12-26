@@ -5051,6 +5051,8 @@ ideas (S61), the Trade Finder, the "Mkt" chips (S25) and Auto-Fetch ROS Rankings
 **How much it matters** (FantasyCalc, Superflex dynasty, Dec 26, top 150): the median value moves 2% in 8 and 10 teams and under 1% in 14. The most is
 about 10% for mid-range quarterbacks in 10 teams, enough to turn Prescott for Hubbard from "Favors You" into "Fair Trade".
 
+**Benton's decision (2026-12-26).** The line under a trade's verdict names the size (`verdict.js`).
+
 **Left as is.** The "Fetched for ..." line doesn't mention size. It matters only with "Auto-fetch market values" off or a failed fetch.
 
 **Tests.** `tests/mls-fantasycalc.spec.mjs` (four failed on main). Specs on the 2-team fixture league now expect 8 teams. No screenshots change.
