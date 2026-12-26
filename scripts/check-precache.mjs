@@ -7,7 +7,7 @@
 //   * a precached path doesn't exist on disk -- cache.addAll is all-or-nothing, so one 404
 //     means nothing gets precached, and sw.js swallows that error silently;
 //   * a precached page loads a local script, stylesheet or picture (<img>) that isn't precached -- directly,
-//     through a static `import`/`export ... from`, or via `new Worker(...)` -- which leaves
+//     through a static `import`/`export ... from`, or via `new Worker(...)` or `loadScriptOnce(...)` -- which leaves
 //     that page broken on a first offline load.
 //   * a precached .js/.css file is loaded by none of the precached pages (stale entry).
 //
@@ -76,7 +76,8 @@ function walkJs(fileUrl, pageUrl, seen) {
         if (isLocal(m[1])) walkJs(resolveRef(m[1], fileUrl), pageUrl, seen);
     }
     // fetch('/x.js'): read as text, not run, so its own imports aren't followed (releaseLabel.js reads sw.js, F61).
-    for (const m of src.matchAll(/\bfetch\(\s*['"](\/[^'"]+\.js)['"]/g)) seen.add(m[1]);
+    // loadScriptOnce('/x.js'): a library, a plain script with no imports (js/vendor/, Q2e).
+    for (const m of src.matchAll(/\b(?:fetch|loadScriptOnce)\(\s*['"](\/[^'"]+\.js)['"]/g)) seen.add(m[1]);
 }
 
 const precache = readPrecacheList();

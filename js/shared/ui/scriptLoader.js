@@ -1,7 +1,7 @@
 // Moved verbatim from js/utils.js in refactor chunk 1A. An ES module: the code that uses it imports it.
 
 // --- ON-DEMAND SCRIPT LOADING ---
-// Loads a third-party script the first time something actually needs it, and returns the same
+// Loads a library the first time something actually needs it, and returns the same
 // promise on every later call so a second request never triggers a second download.
 //
 // Both apps previously loaded html2canvas (~200KB) from a <script defer> tag on every single
@@ -15,13 +15,21 @@
 // the whole thing, which also means this is safe if a <script> tag for the same library is
 // ever added back.
 const _loadedScriptPromises = new Map();
-export const loadScriptOnce = function(src, globalName) {
+//
+// `integrity` is for a script from another host (MathJax): the browser refuses the file if its hash differs.
+export const loadScriptOnce = function(src, globalName, { integrity } = {}) {
     if (globalName && typeof window[globalName] !== 'undefined') return Promise.resolve();
     if (_loadedScriptPromises.has(src)) return _loadedScriptPromises.get(src);
 
     const promise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = src;
+        // Without it the app still works, so a failed load is the caller's toast, not boot.js's "didn't load" banner.
+        script.dataset.optional = '';
+        if (integrity) {
+            script.integrity = integrity;
+            script.crossOrigin = 'anonymous';
+        }
         script.onload = () => resolve();
         // Clear the cached promise on failure so a later attempt (after reconnecting, or
         // after an ad-blocker is paused) genuinely retries instead of replaying this
@@ -38,12 +46,15 @@ export const loadScriptOnce = function(src, globalName) {
     return promise;
 };
 
+// The site's own copies (js/vendor/README.md has their versions), precached by sw.js, so exports and Excel uploads
+// also work offline (improvements Q2e). check-precache reads the paths from the loadScriptOnce calls below.
+
 // Convenience wrapper for the one library both apps lazy-load. Resolves true when html2canvas
 // is ready to call, false when it couldn't be fetched -- callers surface that as a toast
 // rather than silently doing nothing.
 export const ensureHtml2Canvas = async function() {
     try {
-        await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'html2canvas');
+        await loadScriptOnce('/js/vendor/html2canvas.min.js', 'html2canvas');
         return typeof html2canvas !== 'undefined';
     } catch (err) {
         return false;
@@ -52,18 +63,18 @@ export const ensureHtml2Canvas = async function() {
 
 // Lazy-loads SheetJS (XLSX) on first use, so the many sessions that never upload an .xlsx
 // don't pay for it. Previously lived only inside lineup/mls.js; js/mds.js had its own inline copy with
-// no failure path at all, so a blocked/offline CDN left an .xlsx upload dead-ended in total
+// no failure path at all, so a blocked/offline library left an .xlsx upload dead-ended in total
 // silence. Shared here so both apps get the same error handling.
 //
 // Keeps the (callback, onError) signature rather than returning the promise, because
 // js/shared/rankings/parse.js takes this function as an injected parameter and documents that shape.
 export const loadSheetJS = function(callback, onError) {
-    loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'XLSX')
+    loadScriptOnce('/js/vendor/xlsx.full.min.js', 'XLSX')
         .then(
             () => callback(),
             // Two arguments rather than .then().catch() on purpose: onError means "the library
             // didn't load", so it must not also fire when the library loaded fine and the
-            // callback itself threw -- that would report a CDN failure for a parsing bug.
+            // callback itself threw -- that would report a load failure for a parsing bug.
             () => { if (typeof onError === 'function') onError(); }
         );
 };

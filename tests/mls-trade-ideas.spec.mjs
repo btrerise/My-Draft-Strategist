@@ -181,3 +181,27 @@ test('a player you\'d give who isn\'t in your rankings is named, since he counts
     await openIdeas(page);
     await expect(cards(page).first().locator('.mls-trade-idea-foot')).toContainText(/isn't in your rankings, so he counts as 0|aren't in your rankings, so they count as 0/);
 });
+
+test('new rosters or starting slots: the ideas on screen are worked out again', async ({ page }) => {
+    await setup(page);
+    await openIdeas(page);
+    await expect(cards(page)).toHaveCount(1);
+    await expect(cards(page).locator('dd').nth(0)).not.toContainText('RB'); // your one back stays
+    const you = cards(page).locator('dd').nth(2);
+    const before = await you.textContent();
+    // The slots change on another tab, without a sync.
+    await page.evaluate(async () => {
+        const { State } = await import('/js/mls/state.js');
+        const league = State.leagues.find(l => l.leagueId === State.activeLeagueId);
+        league.reqs = { ...league.reqs, RB: 3, WR: 1 };
+    });
+    await showTab(page, 'roster');
+    await showTab(page, 'scout');
+    await expect(you).not.toHaveText(before);
+    // A sync that finds you've traded for all their backs: the next ideas know it, even one that ends while they're worked out.
+    const rosters = fixture('league-rosters');
+    [rosters[0].players, rosters[1].players] = [rosters[1].players, rosters[0].players];
+    await page.route(/\/league\/\d+\/rosters$/, (route) => route.fulfill({ json: rosters }));
+    await page.evaluate(async () => { (await import('/js/mls/leagues/sync.js')).syncActiveLeague(); });
+    await expect(cards(page).locator('dd').nth(0)).toContainText('RB');
+});

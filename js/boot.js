@@ -270,16 +270,17 @@
         // player headshots come from third-party CDNs and go missing all the time -- and must
         // never raise this banner.
         //
-        // And only SAME-ORIGIN ones. A blocked or offline CDN (PapaParse, MathJax, and the
-        // html2canvas/SheetJS that loadScriptOnce in js/shared/ui/scriptLoader.js injects) costs one
-        // optional feature, and each of those already has its own failure path; announcing
+        // And only SAME-ORIGIN ones. A blocked or offline CDN (MathJax, which
+        // loadScriptOnce in js/shared/ui/scriptLoader.js injects) costs one
+        // optional feature, and it already has its own failure path; announcing
         // "the app didn't load" because an ad blocker ate a CDN would be a false alarm on a
         // page that works. A same-origin script failing is the real case this exists for --
         // that's any file in js/mds/'s, js/mls/'s or js/tscore/'s module graph.
         //
         // And not a same-origin script marked data-optional: js/shared/analytics.js (the visitor counter, improvements
-        // A1) is the only one. The app works without it, and a tracker blocker that matches its name, one failed
-        // request, or a Bot Fight Mode challenge can stop it (the owner saw this banner over a working app on a phone).
+        // A1), and the libraries in js/vendor/ (improvements Q2e), whose features say so themselves. The app works
+        // without them, and a tracker blocker that matches the counter's name, one failed request, or a Bot Fight Mode
+        // challenge can stop one (the owner saw this banner over a working app on a phone).
         //
         // And only a <link> that IS a stylesheet. A preload (the self-hosted font, improvements S17) that fails costs
         // only what it was fetching early: the font's own @font-face just falls back.

@@ -28,7 +28,7 @@ const HTML2CANVAS = readFileSync(here('./node_modules/html2canvas/dist/html2canv
     });
 })();
 `;
-const serveHtml2Canvas = (page) => page.route(/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/html2canvas\/1\.4\.1\/html2canvas\.min\.js$/,
+const serveHtml2Canvas = (page) => page.route(/\/js\/vendor\/html2canvas\.min\.js$/,
     (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: HTML2CANVAS }));
 
 async function exportAndCheck(page, buttonSelector) {

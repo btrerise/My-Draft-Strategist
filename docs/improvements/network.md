@@ -41,8 +41,8 @@ Count = requests in the recorded step. "Per league" scales with the number of le
 | Sleeper `api.sleeper.com/projections/nfl/<season>` (ADP) | `mds/market.js` | per tap | not measured (large: every player's season line) | not kept | Daily |
 | Sleeper `draft/<id>`, `/picks`, user, league, users | `mds/sleeperSync.js` live sync | **picks every 3 s while Live Sync is on** (1,200 an hour), the rest once (session cache) | picks: grows with the draft | memory (metadata only) | Picks: seconds, during a draft only |
 | Google Sheets CSV ×4 | `tscore/inSeason.js` | 4 on a T-Score visit when the saved copy is 12 hours old, incomplete or the page is reloaded (Q2f; was every visit) | small | localStorage | Weekly (owner's sheet) |
-| cdnjs PapaParse 5.4.1 | `<script>` on all three pages | 1 per load (browser cache) | ~7 KB gzip | browser cache only: **not in the service worker** | Never changes (pinned version) |
-| jsDelivr MathJax 3 | `tscore/main.js` | 1 when The Research's equation is near (T2; was every load) | 1.1 MB, unzipped | browser cache only | Never changes |
+| PapaParse 5.4.1 (from the site since Q2e; was cdnjs) | `<script>` on all three pages | with the site's own files | ~7 KB gzip | Cache Storage | Never changes (pinned version) |
+| jsDelivr MathJax 3.2.2 | `tscore/main.js` | 1 when The Research's equation is near (T2; was every load) | 1.1 MB, unzipped | browser cache only | Never changes |
 | The site's own files | service worker, stale-while-revalidate | the page on every load, its files once a day (Q2d; was every file on every load: 165 on `/lineup/`, 72 on `/`, 26 on `/t-score/`) | 304s from Cloudflare (`max-age=0, must-revalidate`) | Cache Storage | Only when `CACHE_NAME` moves (every served change bumps it) |
 | Umami `script.js` | `shared/analytics.js` | 1 per load (not on localhost) | small | browser cache | n/a |
 

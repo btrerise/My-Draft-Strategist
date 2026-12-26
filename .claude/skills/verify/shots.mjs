@@ -62,8 +62,6 @@ async function open(page) {
             // Blocked photos and /api/ (Pages Functions, which serve.mjs doesn't run) only log a failed load.
             if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(`console.error: ${m.text()}`);
         });
-        // Live data: only PapaParse is served locally (cdnjs is blocked in cloud sessions).
-        await page.route(/cdnjs\.cloudflare\.com\/.*PapaParse/, (r) => r.fulfill({ path: `${TESTS}node_modules/papaparse/papaparse.min.js` }));
         await page.goto(opt.page);
         await page.setInputFiles('#mlsImportFileInput', opt.backup);
         await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Replace My Data' }).click()]);

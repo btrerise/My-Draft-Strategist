@@ -55,6 +55,7 @@ describe('tradeIdeas', () => {
         const mine = by(top.yourLens), theirs = by(top.theirLens);
         const why = ideaReasons(top, { teams: mine.teams, you: mine.you, partner: theirs.partner }, false);
         assert.equal(why.plan, 'Contending');
+        assert.match(ideaReasons(top, { teams: mine.teams, you: mine.you, partner: theirs.partner }, true, { twoSets: true }).you, /^Next season's starting lineup /);
         assert.match(why.you, /^Future value .*CWR3 is 21/);
         assert.match(why.them, /RB/);
     });
@@ -95,6 +96,20 @@ describe('tradeIdeas', () => {
         const gives = (opts) => build(hurt, { competing: true, skip: new Set(['yrb2', 'yrb3']), ...opts }).ideas.flatMap(i => names(i.give));
         assert.ok(!gives({}).includes('YRB1'));
         assert.ok(gives({ alive: () => false }).includes('YRB1'));
+    });
+
+    test('no offer to a roster without a manager', () => {
+        const { Contender, ...rest } = LEAGUE;
+        assert.ok(build({ ...rest, Other: Contender }).ideas.some(i => i.partner === 'Other'));
+        assert.ok(!build({ ...rest, 'Unknown Team': Contender }).ideas.some(i => i.partner === 'Unknown Team'));
+    });
+
+    test('a player neither list has gets a real name', () => {
+        const { lenses, league } = build(LEAGUE);
+        const drop = (l) => ({ teams: l.teams.map(t => ({ ...t, players: { ...t.players, RB: t.players.RB.map(p => (p.cleanName === 'yrb1' ? { ...p, name: 'yrb1' } : p)) } })), rankings: l.rankings.filter(r => r.cleanName !== 'yrb1') });
+        const ideas = tradeIdeas({ league, lenses: { now: drop(lenses.now), next: drop(lenses.next) }, competing: false, futureRankings: lenses.next.rankings.filter(r => r.cleanName !== 'yrb1'),
+            value: (a) => (a.cleanName === 'yrb1' ? 0 : valueOf(10)), market: (a) => ({ yrb1: 1000, yrb2: 4000, cwr3: 5000 })[a.cleanName] || 0, waiver: { on: false }, nameFor: (c) => `Mr ${c}` });
+        assert.ok(ideas.some(i => names(i.give).includes('Mr yrb1')));
     });
 
     test('redraft: only this season counts, and teams already out get no offers', () => {
@@ -147,6 +162,9 @@ describe('where the season stands', () => {
         assert.equal(at([], 15), null);
         assert.equal(stillIn({ start: 0, winners: r1, week: 15 }), null);
         assert.deepEqual([...at([...r1, ...r2, ...final(null)], 15)].sort(), [1, 2, 3, 4, 5]);
+        // Spots Sleeper hasn't filled yet: nobody's out who hasn't lost.
+        const open = [{ r: 1, m: 1, t1: 3, t2: null }, r1[1], { r: 2, m: 3, t1: null, t2: null, t2_from: { w: 2 } }, ...final(null).map(g => ({ ...g, t1: null, t2: null, t1_from: { w: 3 }, t2_from: { w: 4 } }))];
+        assert.equal(stillIn({ start: 15, winners: open, week: 15, rosterIds: [1, 2, 3, 4, 5, 6] }).size, 6);
         assert.equal(at([...r1, ...r2, ...final(1)], 17).size, 0);
         assert.equal(at([...r1, ...r2, ...final(null)], 18).size, 0);
     });

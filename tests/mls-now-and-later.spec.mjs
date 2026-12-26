@@ -76,7 +76,7 @@ async function setUp(page, kind = 'both', { html2canvas = false } = {}) {
         const body = readFileSync(here('./node_modules/html2canvas/dist/html2canvas.min.js'), 'utf8') + `
 ;(() => { const o = window.html2canvas; window.html2canvas = (el, opts = {}) => o(el, { ...opts, onclone: async (doc) => {
     if (opts.onclone) await opts.onclone(doc); window.__tradeCloneText = doc.getElementById('tradeOutput').innerText; } }); })();`;
-        await page.route(/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/html2canvas\/1\.4\.1\/html2canvas\.min\.js$/,
+        await page.route(/\/js\/vendor\/html2canvas\.min\.js$/,
             (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body }));
     }
     await seedMls(page);

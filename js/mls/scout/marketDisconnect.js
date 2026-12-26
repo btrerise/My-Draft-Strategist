@@ -104,6 +104,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
                 reader.readAsArrayBuffer(file);
             }, () => {
                 console.error("Failed to load SheetJS library");
+                fileInput.value = ''; // so picking the same file again fires 'change'
                 showToast(`Couldn't load the Excel file reader, so "${file.name}" wasn't processed. Check your connection and try again, or save the file as .csv instead.`, { isError: true });
             });
         } else if (filename.endsWith('.numbers')) {

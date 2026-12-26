@@ -15,7 +15,7 @@ const { PNG } = createRequire(import.meta.url)(here('./node_modules/playwright-c
 const HTML2CANVAS = readFileSync(here('./node_modules/html2canvas/dist/html2canvas.min.js'), 'utf8');
 
 async function serveHtml2canvas(page) {
-    await page.route(/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/html2canvas\/1\.4\.1\/html2canvas\.min\.js$/,
+    await page.route(/\/js\/vendor\/html2canvas\.min\.js$/,
         (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: HTML2CANVAS }));
 }
 

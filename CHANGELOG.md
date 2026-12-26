@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Rankings uploads and image exports work offline.** The parts that read CSV and Excel files and draw the exported images now come
+  from the site itself, not another company's server. The Excel reader is also a newer version with two security fixes.
 - **An alert when your pick is near.** With Live Sync on, Draft Strategist can alert you 2 picks before yours and again when you're on
   the clock, while you're in another tab or window: a notification, the tab's name flashing, and a card on the page. Turn it on
   with "Alert me" on the Tracker (on a computer) or in Settings, where you can choose 1 or 3 picks instead, or only your own. It's off until you do, and
@@ -376,6 +378,8 @@ What changed for users in each version of the two apps, in plain language. Newes
   your plan: a better lineup this season if you're Competing and still in it, next season's if you're out of the playoffs, and future
   value if you're Rebuilding. Players you've locked or marked Don't start are left out, and it says so when trades are closed. Tap
   Open to see one in the Trade Analyzer. Nothing is sent to Sleeper.
+- **Rankings uploads and image exports work offline.** The parts that read CSV and Excel files and draw the exported images now come
+  from the site itself, not another company's server. The Excel reader is also a newer version with two security fixes.
 - **What the dynasty market did since your rankings.** In dynasty and keeper leagues, a player whose FantasyCalc market rank has moved
   far since you saved your dynasty rankings gets a chip on the Roster tab and in the Trade Analyzer ("Mkt" with an arrow and how many
   spots), and a line above your roster names them. Tap a chip for from where to where. Only big moves show, and your rankings never

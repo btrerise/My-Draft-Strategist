@@ -34,15 +34,13 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
             });
             await Promise.all([
                 load('script', { src: 'https://cloud.umami.is/script.js' }),
-                load('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js' }),
-                load('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js' }),
-                load('script', { src: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js' }),
+                load('script', { src: 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js' }),
                 load('img', { src: 'https://sleepercdn.com/content/nfl/players/thumb/4046.jpg' }),
                 load('img', { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }),
-                new FontFace('mj', 'url(https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff)').load().catch(() => {}),
+                new FontFace('mj', 'url(https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff)').load().catch(() => {}),
                 ...['https://api.sleeper.app/v1/state/nfl', 'https://api.sleeper.com/projections/nfl/2026/2', 'https://docs.google.com/spreadsheets/x',
                     'https://doc-0o-04-sheets.googleusercontent.com/pub/x', 'https://gateway.umami.is/api/send',
-                    'https://cdn.jsdelivr.net/npm/mathjax@3/es5/sre/mathmaps/base.json'].map((u) => fetch(u).catch(() => {})),
+                    'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/sre/mathmaps/base.json'].map((u) => fetch(u).catch(() => {})),
             ]);
         });
         expect(breaks(errors)).toEqual([]);

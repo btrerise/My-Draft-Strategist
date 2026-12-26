@@ -37,6 +37,9 @@ const BUILD_MAX_AGE = { QB: 30, RB: 25, WR: 27, TE: 28 };
 // were worth nothing. It never gives up one your dynasty rankings have in the top this many.
 const HURT_STAR_RANK = 100;
 
+// What a sync calls every roster without a manager (leagues/sync.js): nobody there to say yes.
+const NO_MANAGER = 'Unknown Team';
+
 export const planOf = (label) => (label === 'Contender' ? 'win' : label === 'Rebuild' ? 'build' : 'either');
 
 // How well a change suits a plan: { ok, gain }. lineup / future: the change in points of league average.
@@ -60,8 +63,8 @@ const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
 // value(asset) -> your value; market(asset) -> the market's. asset: { cleanName, name, pos, isPick }.
 // futureRankings: the list Power Rankings' Future reads. ages: clean name -> age. pickRank(pick, league): the rank a pick
 // counts like. skip: clean names never offered (yours, locked).
-// seasonOnly: a redraft league, where only this season counts: no future value, and no offers to teams already out of it.
-export function tradeIdeas({ league, lenses, competing, alive = () => true, futureRankings, ages = {}, pickRank = null, value, market, waiver, skip = new Set(), seasonOnly = false, limit = 5 }) {
+// nameFor(clean name): a name for a player neither list has. seasonOnly: a redraft league, where only this season counts: no future value, and no offers to teams already out of it.
+export function tradeIdeas({ league, lenses, competing, alive = () => true, futureRankings, ages = {}, pickRank = null, value, market, waiver, skip = new Set(), nameFor = () => '', seasonOnly = false, limit = 5 }) {
     if (!lenses.now.teams.some(t => t.owner === 'You')) return [];
     const find = (lens, owner) => lenses[lens].teams.find(t => t.owner === owner);
     // Which season a team plays for. The others' plan is their label in the season they're judged on.
@@ -71,8 +74,8 @@ export function tradeIdeas({ league, lenses, competing, alive = () => true, futu
 
     // Everything each team could trade, with what it's worth to you, to the market, to a lineup and to a future.
     const idx = { now: rankingIndex(lenses.now.rankings), next: rankingIndex(lenses.next.rankings) };
-    // A player missing from the In-Season list has only his clean name there, so read the dynasty list's first.
-    const nameOf = (p) => (idx.next.get(p.cleanName) || idx.now.get(p.cleanName) || p).name || p.name;
+    // Power Rankings has only the clean name of a player missing from its list.
+    const nameOf = (p) => (idx.next.get(p.cleanName) || idx.now.get(p.cleanName))?.name || nameFor(p.cleanName) || p.name;
     const assetsOf = (owner) => {
         const team = find('now', owner);
         const players = POWER_POSITIONS.flatMap(pos => team.players[pos]).map(p => {
@@ -132,7 +135,7 @@ export function tradeIdeas({ league, lenses, competing, alive = () => true, futu
     // Your lineup is never made better by the same thing you gave, so a trade of picks for picks is no idea.
     const mine = offers(sides.get('You').assets.filter(a => !skip.has(a.cleanName)).filter(canGive('You')));
     const ideas = [];
-    owners.filter(o => o !== 'You' && !(seasonOnly && !alive(o))).forEach(owner => {
+    owners.filter(o => o !== 'You' && o !== NO_MANAGER && !(seasonOnly && !alive(o))).forEach(owner => {
         const theirLens = sides.get(owner).lens;
         const theirPlan = seasonOnly ? 'win' : planOf(find(theirLens, owner).label);
         const theirs = offers(sides.get(owner).assets.filter(a => a.isPick || a.mine > 0).filter(canGive(owner)));
@@ -184,9 +187,9 @@ function bestRoom({ before, after }) {
     const up = ROOMS.map(([pos, key]) => ({ pos, from: before[key], to: after[key], by: before[key] - after[key] })).sort((a, b) => b.by - a.by)[0];
     return up.by > 0 ? `${up.pos} ${ord(up.from)} → ${ord(up.to)}`.replaceAll(' ', '\u00a0') : ''; // kept on one line
 }
-const lineupLine = (side) => {
+const lineupLine = (side, season) => {
     const room = bestRoom(side);
-    return `starting lineup ${pct(side.before)}% → ${pct(side.after)}% of average${room ? `, ${room}` : ''}`;
+    return `${season}starting lineup ${pct(side.before)}% → ${pct(side.after)}% of average${room ? `, ${room}` : ''}`;
 };
 const futureLine = (side, gets) => {
     const { before: b, after: a } = side;
@@ -200,9 +203,12 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Why each side would say yes, from the Power Rankings before and after (powerTradeImpact, trade/lineupImpact.js).
 // { you, plan, them }: a line each, and the plan their roster suggests.
-export function ideaReasons(idea, impact, competing) {
+// twoSets: this season's and next season's lineups come from different rankings, so a line about next season's says so (the
+// table Open shows has this season's).
+export function ideaReasons(idea, impact, competing, { twoSets = false } = {}) {
     const n = impact.teams, p = impact.partner;
-    const you = cap(competing ? lineupLine(impact.you) : futureLine(impact.you, idea.get));
+    const season = (lens) => (twoSets && lens === 'next' ? "next season's " : '');
+    const you = cap(competing ? lineupLine(impact.you, season(idea.yourLens)) : futureLine(impact.you, idea.get));
     const plan = { win: 'Contending', build: 'Rebuilding', either: 'Retooling' }[idea.theirPlan];
     const byLineup = idea.theirPlan === 'win' || (idea.theirPlan === 'either' && idea.them.lineup >= idea.them.future);
     const main = idea.give.slice().sort((a, b) => b.theirs - a.theirs)[0];
@@ -210,6 +216,6 @@ export function ideaReasons(idea, impact, competing) {
     const need = byLineup && ROOMS.map(([pos, key]) => ({ pos, rank: p.before[key] }))
         .filter(r => r.rank > n / 2 && r.pos === main.pos)[0];
     const what = !byLineup ? futureLine(p, idea.give)
-        : need ? `${ord(need.rank)} of ${n} at ${need.pos}, and gets ${main.name}` : lineupLine(p);
+        : need ? `${ord(need.rank)} of ${n} at ${need.pos}, and gets ${main.name}` : lineupLine(p, season(idea.theirLens));
     return { you, plan, them: cap(what) };
 }
