@@ -191,7 +191,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await expect(analyzeBtn(page)).toHaveText('Analyze Trade');
         await expect(analyzeBtn(page)).not.toHaveAttribute('aria-busy', 'true');
         // For the league's own format, through the site's function; credited under the verdicts.
-        expect(asked).toEqual(['?isDynasty=false&numQbs=1&numTeams=12&ppr=1&tep=none']);
+        expect(asked).toEqual(['?isDynasty=false&numQbs=1&numTeams=8&ppr=1&tep=none']);
         await expect(out(page).locator('.mls-trade-market-age').first()).toHaveText(/^Market values from FantasyCalc, updated today at \d/);
         await expect(failLine(page)).toHaveCount(0);
         // Trade Finder shows them as loaded too.
@@ -208,8 +208,8 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
             const { KEYS } = await import('/js/shared/storage/keys.js');
             return { format: JSON.parse(localStorage.getItem(KEYS.mls.marketFormat)), sets: Object.keys(JSON.parse(localStorage.getItem(KEYS.mls.marketSets))) };
         });
-        expect(saved.format).toEqual({ type: 'redraft', qbs: '1', ppr: '1', tep: false, teams: 12 });
-        expect(saved.sets).toEqual(['redraft|1|1|none|12']);
+        expect(saved.format).toEqual({ type: 'redraft', qbs: '1', ppr: '1', tep: false, teams: 8 });
+        expect(saved.sets).toEqual(['redraft|1|1|none|8']);
 
         // Three hours on, the next Analyze refreshes them.
         await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + 3 * 60 * 60 * 1000 + 60 * 1000));
@@ -331,7 +331,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await setTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase"]);
         await analyze(page);
         await expect(marketBanner(page)).toHaveCount(1);
-        expect(asked).toEqual([dynasty, '?isDynasty=false&numQbs=1&numTeams=12&ppr=1&tep=none']);
+        expect(asked).toEqual([dynasty, '?isDynasty=false&numQbs=1&numTeams=8&ppr=1&tep=none']);
 
         // The dynasty league: its own values come with the switch, with nothing new to ask.
         await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE2_ID);
@@ -378,7 +378,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await expect(btn).toBeEnabled();
         await expect(btn).toHaveText('Find Trade Targets');
         await expect(report.locator('[data-market-fail]')).toHaveCount(0);
-        expect(asked).toEqual(['?isDynasty=false&numQbs=1&numTeams=12&ppr=1&tep=none']);
+        expect(asked).toEqual(['?isDynasty=false&numQbs=1&numTeams=8&ppr=1&tep=none']);
         // Again, and Analyze Trade after it: the same values, no new request.
         await btn.click();
         await setTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase"]);

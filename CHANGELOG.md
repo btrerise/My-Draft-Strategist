@@ -373,6 +373,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Market values for your league's size.** FantasyCalc's values were always for a 12-team league, whatever yours was. They're now for
+  your league's own size (8, 10, 12 or 14 teams, whichever is nearest), in the Trade Analyzer, Trade ideas, the Trade Finder, "Mkt" chips and
+  Auto-Fetch ROS Rankings. Leagues you already have change at their next sync, and in those that aren't 12 teams the "Mkt" chips start
+  counting again from that day.
 - **Trade ideas.** Open "Trade ideas" at the top of the Trade Analyzer for up to five offers in that league, each to a different
   team: what you'd give and get, why it helps you, and why it helps them. They're 1-for-1 or 2-for-1, fair by the market, and follow
   your plan: a better lineup this season if you're Competing and still in it, next season's if you're out of the playoffs, and future

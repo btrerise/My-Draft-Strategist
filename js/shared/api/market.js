@@ -47,7 +47,7 @@ export function fantasyCalcUrl(isDynasty, numQbs, teamCount, ppr, isTEP) {
  * @param {string} numQbsVal - '1' or '2' (superflex)
  * @param {string} ppr - PPR value passed straight through to FantasyCalc's API
  * @param {string} isTEP - 'true'/'false' (sent to FantasyCalc as tep=te+ or none)
- * @param {number} teamCount - league size (sent as the nearest of FantasyCalc's 8, 10, 12, 14)
+ * @param {number} teamCount - league size (sent as the nearest of FantasyCalc's 8, 10, 12, 14; none reads as 12)
  * @returns {Promise<{parsed: Array, formatText: string}>}
  */
 export async function fetchMarketConsensusData(source, isDynastyVal, numQbsVal, ppr, isTEP, teamCount) {

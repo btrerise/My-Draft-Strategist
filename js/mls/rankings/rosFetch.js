@@ -50,12 +50,11 @@ import { showToast } from '../../shared/ui/toast.js';
             // and the "ros"-prefixed controls on this tab for where this gets configured.
             const s = State.marketSettings;
             const isTEP = s.tep ? 'true' : 'false';
-            let teamCount = (typeof getActiveLeague === 'function' && getActiveLeague()?.settings?.teams) || 12;
 
             // Into a dynasty league's In-Season slot (improvements S23, round 10): FantasyCalc's redraft values, whatever
             // the shared League Type says, since "this season" is a redraft question.
             const intoSeason = rosUploadIntoSeason();
-            const { parsed, formatText } = await fetchMarketConsensusData(s.source, intoSeason ? 'redraft' : s.type, s.qbs, s.ppr, isTEP, teamCount);
+            const { parsed, formatText } = await fetchMarketConsensusData(s.source, intoSeason ? 'redraft' : s.type, s.qbs, s.ppr, isTEP, getActiveLeague()?.teamCount);
             if (parsed.length === 0) throw new Error("No players returned from the market data source.");
 
             const rosRankings = rosRowsFromMarket(parsed);

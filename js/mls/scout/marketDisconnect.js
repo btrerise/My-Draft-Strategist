@@ -118,7 +118,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
     // The format the active league's market values are fetched for: the Market Consensus settings, which follow the
     // league on every switch (leagues/sync.js), and the league's size.
     function wantedMarketFormat() {
-        return marketFormatOf(State.marketSettings, getActiveLeague()?.settings?.teams || 12);
+        return marketFormatOf(State.marketSettings, getActiveLeague()?.teamCount);
     }
     const MARKET_LOST = "these market values weren't saved and will be gone when you reload.";
     // Makes a set the one in use (State.marketRankings and its three keys, so a reload starts with it).

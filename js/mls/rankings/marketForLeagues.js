@@ -19,7 +19,7 @@ import { SEASON_SET_KEY } from './season.js';
 // leagues it filled (then call redoLineups), or null when the browser had no room (the save says so).
 export async function loadMarketRankingsForLeagues() {
     const leagues = State.leagues.filter(l => !getLeagueRankings(l, 'ros'));
-    const groups = groupByFormat(leagues.map(l => ({ id: l.leagueId, teams: l.settings?.teams, ...leagueMarketFormat(l) })));
+    const groups = groupByFormat(leagues.map(l => ({ id: l.leagueId, teams: l.teamCount, ...leagueMarketFormat(l) })));
     const fetched = await Promise.all(groups.map(async (g) => {
         const { parsed } = await fetchMarketConsensusData('fantasycalc', g.type, g.qbs, g.ppr, String(g.tep), g.teams);
         if (!parsed.length) throw new Error('No players returned from the market data source.');

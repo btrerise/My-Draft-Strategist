@@ -832,6 +832,9 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             let leagueObj = {
                 leagueId: leagueId, name: leagueName, username: username, formatBadge: formatBadge, leagueType: leagueType,
                 irRules, rosterSize, picks, draftYears,
+                // How many teams it has (improvements F71): market values are asked for a league this size. Missing on a manual
+                // league and on one synced before this, which read as 12.
+                teamCount: Number(leagueData.total_rosters) || rosters.length || null,
                 // Sleeper's waiver settings (improvements S34): claim type, FAAB budget, clear days, the weekly run's day
                 // and hour, daily waivers. They say whether an unrostered player is a free agent or on waivers
                 // (scout/waiverStatus.js). Kept from the last sync if this response lacks them.
