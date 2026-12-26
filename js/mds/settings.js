@@ -86,7 +86,7 @@ import { isAuction } from './auction.js';
 
         let draft = getActiveDraft();
         if (draft) {
-            if (getVal('sleeperUsername')) draft.username = getVal('sleeperUsername');
+            if (getVal('sleeperUsername') && draft.username !== 'Manual') draft.username = getVal('sleeperUsername');
             draft.settings = {
                 teams: parseInt(getVal('leagueTeams')) || 12,
                 rounds: parseInt(getVal('leagueRounds')) || 15,

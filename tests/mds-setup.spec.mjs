@@ -148,3 +148,20 @@ test('each app\'s guide banner stays dismissed by its own key', async ({ page })
 
     await expectClean(page, state);
 });
+
+test('saving settings keeps a draft tracked by hand as one, with a Sleeper username saved', async ({ page }) => {
+    const state = await openDefault(page);
+    await load(page);
+    await page.evaluate(() => { localStorage.mds_username = 'mds_test'; }); // from another draft
+    await page.getByRole('button', { name: 'Track one by hand' }).click();
+    await page.fill('#newDraftName', 'Mock');
+    await page.getByRole('button', { name: 'Create Manual Draft' }).click();
+    await page.locator(`${card.roster} > summary`).click();
+    await expect(page.locator('#rosterStep .dash-step-optional')).toBeVisible();
+    await page.fill('#leagueTeams', '10');
+    await page.getByRole('button', { name: 'Save Settings' }).click();
+    await expect(page.locator('#rosterStatusDisplay')).toContainText('10 teams');
+    const saved = () => page.evaluate(() => ({ username: localStorage.mds_username, by: JSON.parse(localStorage.mds_drafts).find(d => d.name === 'Mock').username }));
+    expect(await saved()).toEqual({ username: 'mds_test', by: 'Manual' });
+    await expectClean(page, state);
+});

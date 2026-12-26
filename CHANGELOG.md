@@ -21,6 +21,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Find your drafts by Sleeper username.** Type it once and pick from the list. A link, a draft ID or tracking by hand still work.
 - **Each draft says how old its own rankings and ADP are.** One date used to be shared by all your drafts. Rankings over 14 days old and
   ADP over 3 turn amber, with Replace or Fetch again beside them. Drafts from before this update show no date until you load new ones.
+- **Fixed:** saving settings on a draft you track by hand no longer marks it as your Sleeper username's.
 - **Small text is easier to read.** Labels and badges that were hard to make out on the dark background are lighter: T-Score's labels, injury
   badges, Stack, DEF, the LIVE button, the Board's empty pick numbers, the Team tab's empty spots, the hints in empty fields, and the
   position buttons you haven't picked. Colors keep their meanings.

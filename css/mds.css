@@ -1215,6 +1215,10 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .is-done .dash-step-mark > svg { display: block; }
 .is-done .dash-step-num { display: none; }
 .dash-step-title { display: block; font-weight: 600; }
+.dash-step-optional { font-size: 0.85rem; font-weight: 400; color: var(--text-muted); }
+.is-done .dash-step-optional { display: none; }
+.dash-step:not(.is-done):has(.dash-step-optional) .dash-step-mark { border-color: transparent; }
+.dash-step:not(.is-done):has(.dash-step-optional) .dash-step-num { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); }
 .dash-step-status { display: block; margin-top: 0.1rem; font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); }
 .dash-step-status .freshness-ok { color: inherit; font-weight: inherit; }
 /* "Replace" and "Fetch again", in the chevron's place while the step is folded. */

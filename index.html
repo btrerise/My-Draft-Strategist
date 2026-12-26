@@ -384,12 +384,12 @@
                         <option value="ffc|2qb">Redraft - 2QB/Superflex</option>
                         <option value="ffc|rookie">Dynasty - Rookie Draft</option>
                     </select>
-                    <button id="quickStartBtn" class="btn btn-purple" data-action="quickStartFfc" data-umami-event="Tool" data-umami-event-tool="quick-start">Quick-Start</button>
+                    <button id="quickStartBtn" class="btn btn-primary" data-action="quickStartFfc" data-umami-event="Tool" data-umami-event-tool="quick-start">Quick-Start</button>
                 </div>
 
                 <div class="divider-text" id="uploadOwn">OR UPLOAD CUSTOM</div>
 
-                <div class="toggle-row" style="margin-bottom: 0.75rem; padding-bottom: 0; border: none; flex-direction: column; align-items: stretch;">
+                <div class="toggle-row" style="margin-bottom: 0.75rem; border: none; flex-direction: column; align-items: stretch;">
                     <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
                         <div class="toggle-info">
                             <label class="toggle-title" for="aggregateToggle">
@@ -500,7 +500,7 @@
             </div>
             <div class="dash-step" id="rosterStep">
                 <details id="setupRosterCard">
-                    <summary><span class="dash-step-mark" aria-hidden="true"><span class="dash-step-num"></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span class="dash-step-text"><span class="dash-step-title">Roster and rounds<span class="sr-only dash-step-done"></span></span><span class="dash-step-status" id="rosterStatusDisplay"></span></span><svg aria-hidden="true" class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></summary>
+                    <summary><span class="dash-step-mark" aria-hidden="true"><span class="dash-step-num"></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span class="dash-step-text"><span class="dash-step-title">Roster and rounds<span class="dash-step-optional"> optional</span><span class="sr-only dash-step-done"></span></span><span class="dash-step-status" id="rosterStatusDisplay"></span></span><svg aria-hidden="true" class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></summary>
                     <div class="dash-step-body">
                 <div class="roster-grid">
                     <div class="input-group"><label for="limitQB">QB</label><input type="number" id="limitQB" class="form-input text-center" min="0" value="1" aria-label="QB Roster Limit"></div>
@@ -548,7 +548,7 @@
             </div>
             <div class="dash-step" id="calloutsStep">
                 <details id="setupCalloutsCard">
-                    <summary><span class="dash-step-mark" aria-hidden="true"><span class="dash-step-num"></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span class="dash-step-text"><span class="dash-step-title">Call outs<span class="sr-only dash-step-done"></span></span><span class="dash-step-status" id="calloutsStatusDisplay"></span></span><svg aria-hidden="true" class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></summary>
+                    <summary><span class="dash-step-mark" aria-hidden="true"><span class="dash-step-num"></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span class="dash-step-text"><span class="dash-step-title">Call outs<span class="dash-step-optional"> optional</span><span class="sr-only dash-step-done"></span></span><span class="dash-step-status" id="calloutsStatusDisplay"></span></span><svg aria-hidden="true" class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></summary>
                     <div class="dash-step-body">
                 <p class="card-desc">Paste names below (separated by commas or new lines)</p>
 

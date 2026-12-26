@@ -5060,6 +5060,8 @@ draft; drafts found by Sleeper username; finished drafts folded, with a "Delete 
 **Screenshots re-taken** (by CI, on top of M6's): `mds-forms-setup` on
 both sizes (the setup lines instead of the forms), `mds-empty-guide-part1` on both and `-part2` on phones (steps 1 to 5 rewritten).
 
-**Seen on the way, not fixed:** Save Settings on a draft kept by hand overwrites its "Manual" username with the Sleeper one.
+**From the user pass** (2026-12-26), all four picked: optional lines show a dot and "optional", not an empty circle; Quick-Start is green
+as on the start card; Aggregate Rankings has room under its text; and an older bug, Save Settings replacing a by-hand draft's "Manual"
+username with the Sleeper one.
 
 **Not checked:** real drafts running (none until spring). S79's look at S74 in late April covers this list too.
