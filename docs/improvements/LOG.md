@@ -223,6 +223,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S25 | LOG.md | S25 — What the dynasty market did since your rankings
 - M13 | LOG.md | M13 — Your team beside the Tracker
 - N4 | LOG.md | N4 — You're on the clock
+- S61 | LOG.md | S61 — Trade ideas
 
 ## F23 — The flash when tapping things on phones
 
@@ -4908,3 +4909,32 @@ tab saved over another tab's drafts (it now saves when you're back); closing the
 
 **Screenshots,** re-taken by CI: `desktop/mds-empty-settings.png` and `phone/mds-empty-settings.png` (the new Notifications section); for the
 Guide's new line, `desktop/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part1.png` and `phone/mds-empty-guide-part2.png`.
+
+## S61 — Trade ideas
+
+2026-12-25, branch `claude/project-thread-xcwrcv`, v3.1.5. A "Trade ideas" fold at the top of the Trade Analyzer: up to five offers for the
+active league, one per team, each with the reason for both sides, and Open, which fills in the Trade Analyzer and runs it.
+
+- `js/mls/trade/ideas.js` (pure): the choosing. Both sides must gain by Power Rankings' own Start or Future score, the market must call it fair
+  with the Trade Analyzer's math, and your rankings must call it fair or better for you. The limits are the constants at the top.
+- `js/mls/trade/ideasState.js` (pure): are trades closed, who can still win the title. `ideasSection.js`: gathers, draws, says why when empty.
+- Worked out only while the fold is open. 20 to 70 ms in a 12-team league, so no worker.
+- The league's status and deadline are asked from Sleeper when the ideas are, not saved by sync. `trade_deadline` is the last week trades go
+  through (a league with 14 took trades in week 14, none after); 99 is no deadline.
+- Open sets More analysis's Value by to the rankings the idea was judged by, else a Competing team out of its playoffs read "To make it fair,
+  they'd add 8,000" on it.
+
+**Benton's decisions (2026-12-25).** At the top of the Trade Analyzer, not the Roster tab. What a better lineup means depends on the team: this
+season if it's competing and still in the playoffs, next season if it's rebuilding or out; applied to the other teams too. Judged the sample
+trades of three leagues before any UI was built. Told as defaults: five at most, 1-for-1 and 2-for-1 only; a rebuilding team keeps its next 1st
+and takes no older players.
+
+**Guard.** The In-Season list leaves out players hurt for the year, so they read as worthless: a team playing for this season never gives up one
+who's in the dynasty top 100.
+
+**Limits.** A player missing from your rankings counts as 0, as in the Trade Analyzer. "Competing" is off until you turn it on, so a new user's
+dynasty leagues read Rebuilding: the line above the ideas says which, and links to the switch.
+
+**Tests.** `tests/unit/tradeIdeas.test.mjs`, `tests/mls-trade-ideas.spec.mjs`.
+
+**Screenshots** to re-take before the pull request: `mls-league-scout.png` and the Guide's Trade Analyzer part, desktop and phone.

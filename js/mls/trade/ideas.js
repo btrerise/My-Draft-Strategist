@@ -60,7 +60,8 @@ const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
 // value(asset) -> your value; market(asset) -> the market's. asset: { cleanName, name, pos, isPick }.
 // futureRankings: the list Power Rankings' Future reads. ages: clean name -> age. pickRank(pick, league): the rank a pick
 // counts like. skip: clean names never offered (yours, locked).
-export function tradeIdeas({ league, lenses, competing, alive = () => true, futureRankings, ages = {}, pickRank = null, value, market, waiver, skip = new Set(), limit = 5 }) {
+// seasonOnly: a redraft league, where only this season counts: no future value, and no offers to teams already out of it.
+export function tradeIdeas({ league, lenses, competing, alive = () => true, futureRankings, ages = {}, pickRank = null, value, market, waiver, skip = new Set(), seasonOnly = false, limit = 5 }) {
     if (!lenses.now.teams.some(t => t.owner === 'You')) return [];
     const find = (lens, owner) => lenses[lens].teams.find(t => t.owner === owner);
     // Which season a team plays for. The others' plan is their label in the season they're judged on.
@@ -111,7 +112,7 @@ export function tradeIdeas({ league, lenses, competing, alive = () => true, futu
     const change = (owner, out, inn) => {
         const s = sides.get(owner), gone = new Set(out);
         const after = s.assets.filter(a => !gone.has(a)).concat(inn);
-        return { lineup: lineupScore(after, s.lens) - s.before, future: 100 * (sum(inn, a => a.future) - sum(out, a => a.future)) / futureAvg };
+        return { lineup: lineupScore(after, s.lens) - s.before, future: seasonOnly ? 0 : 100 * (sum(inn, a => a.future) - sum(out, a => a.future)) / futureAvg };
     };
     const canGive = (owner) => (a) => !(a.hurtStar && sides.get(owner).lens === 'now');
 
@@ -131,9 +132,9 @@ export function tradeIdeas({ league, lenses, competing, alive = () => true, futu
     // Your lineup is never made better by the same thing you gave, so a trade of picks for picks is no idea.
     const mine = offers(sides.get('You').assets.filter(a => !skip.has(a.cleanName)).filter(canGive('You')));
     const ideas = [];
-    owners.filter(o => o !== 'You').forEach(owner => {
+    owners.filter(o => o !== 'You' && !(seasonOnly && !alive(o))).forEach(owner => {
         const theirLens = sides.get(owner).lens;
-        const theirPlan = planOf(find(theirLens, owner).label);
+        const theirPlan = seasonOnly ? 'win' : planOf(find(theirLens, owner).label);
         const theirs = offers(sides.get(owner).assets.filter(a => a.isPick || a.mine > 0).filter(canGive(owner)));
         const consider = (give, get) => {
             if (give.every(a => a.isPick) && get.every(a => a.isPick)) return;
@@ -181,7 +182,7 @@ const pct = (team) => Math.round((team.starterScore || 0) * 100);
 // The position that climbs the most: "RB 4th → 2nd", or ''.
 function bestRoom({ before, after }) {
     const up = ROOMS.map(([pos, key]) => ({ pos, from: before[key], to: after[key], by: before[key] - after[key] })).sort((a, b) => b.by - a.by)[0];
-    return up.by > 0 ? `${up.pos} ${ord(up.from)} → ${ord(up.to)}` : '';
+    return up.by > 0 ? `${up.pos} ${ord(up.from)} → ${ord(up.to)}`.replaceAll(' ', '\u00a0') : ''; // kept on one line
 }
 const lineupLine = (side) => {
     const room = bestRoom(side);
@@ -198,11 +199,11 @@ const futureLine = (side, gets) => {
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Why each side would say yes, from the Power Rankings before and after (powerTradeImpact, trade/lineupImpact.js).
-// { you, them }: one line each. them opens with the plan their roster suggests.
+// { you, plan, them }: a line each, and the plan their roster suggests.
 export function ideaReasons(idea, impact, competing) {
     const n = impact.teams, p = impact.partner;
     const you = cap(competing ? lineupLine(impact.you) : futureLine(impact.you, idea.get));
-    const lead = { win: 'Contending', build: 'Rebuilding', either: 'Retooling' }[idea.theirPlan];
+    const plan = { win: 'Contending', build: 'Rebuilding', either: 'Retooling' }[idea.theirPlan];
     const byLineup = idea.theirPlan === 'win' || (idea.theirPlan === 'either' && idea.them.lineup >= idea.them.future);
     const main = idea.give.slice().sort((a, b) => b.theirs - a.theirs)[0];
     // A position they're short at is the plainest reason, when that's what they'd get.
@@ -210,5 +211,5 @@ export function ideaReasons(idea, impact, competing) {
         .filter(r => r.rank > n / 2 && r.pos === main.pos)[0];
     const what = !byLineup ? futureLine(p, idea.give)
         : need ? `${ord(need.rank)} of ${n} at ${need.pos}, and gets ${main.name}` : lineupLine(p);
-    return { you, them: `${lead}: ${what}` };
+    return { you, plan, them: cap(what) };
 }

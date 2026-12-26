@@ -15,6 +15,7 @@ import { renderSetupFolds } from './leagues/setupFolds.js';
 import { isFullyMappedLeague } from './scout/allLeaguesSearch.js';
 import { initManualAddForm } from './leagues/addPlayer.js';
 import { initTradePicker } from './trade/picker.js';
+import { initTradeIdeas } from './trade/ideasSection.js';
 import { applyWaiverScanSettingsToUI } from './scout/waivers.js';
 import { syncByeCrunchToggles } from './lineup/gameInfo.js';
 import { syncEarlyFromScheduleToggles } from './lineup/earlyGames.js';
@@ -179,6 +180,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         tips.start(!!(State.leagues.length || State.rosRankings.length || State.weeklyRankings.length));
         initManualAddForm();
         initTradePicker();
+        initTradeIdeas();
         attachPlayerAutocomplete(document.getElementById('simPlayerSearch'), (p) => {
             lookupSimPlayer(p);
         });

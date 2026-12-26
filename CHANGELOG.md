@@ -371,6 +371,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Trade ideas.** Open "Trade ideas" at the top of the Trade Analyzer for up to five offers in that league, each to a different
+  team: what you'd give and get, why it helps you, and why it helps them. They're 1-for-1 or 2-for-1, fair by the market, and follow
+  your plan: a better lineup this season if you're Competing and still in it, next season's if you're out of the playoffs, and future
+  value if you're Rebuilding. Players you've locked or marked Don't start are left out, and it says so when trades are closed. Tap
+  Open to see one in the Trade Analyzer. Nothing is sent to Sleeper.
 - **What the dynasty market did since your rankings.** In dynasty and keeper leagues, a player whose FantasyCalc market rank has moved
   far since you saved your dynasty rankings gets a chip on the Roster tab and in the Trade Analyzer ("Mkt" with an arrow and how many
   spots), and a line above your roster names them. Tap a chip for from where to where. Only big moves show, and your rankings never

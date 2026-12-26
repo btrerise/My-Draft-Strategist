@@ -2,6 +2,7 @@
 // RESULTS.
 import { State } from '../state.js';
 import { syncTradePicker } from '../trade/picker.js';
+import { syncTradeIdeas } from '../trade/ideasSection.js';
 
     // --- LEAGUE-SCOPED SCOUT RESULTS ---
     // The Trade Analyzer (the players typed into both sides, plus its verdict and the dynamic
@@ -14,6 +15,7 @@ import { syncTradePicker } from '../trade/picker.js';
     // started on, leaves them alone.
     let _scoutResultsLeagueId = State.activeLeagueId;
     export function clearLeagueScopedResults() {
+        syncTradeIdeas(); // also after the same league's re-sync (improvements S61)
         if (State.activeLeagueId === _scoutResultsLeagueId) return;
         _scoutResultsLeagueId = State.activeLeagueId;
 
