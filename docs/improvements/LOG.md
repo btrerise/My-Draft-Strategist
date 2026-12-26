@@ -4982,4 +4982,9 @@ draft; drafts found by Sleeper username; finished drafts folded, with a "Delete 
 - The two banners moved under the cards. No new storage key: folds aren't remembered.
 - Specs: `openApp` opens every step's form and shows all the draft form's fields; `{ setupFolds: 'default' }` gives what a person sees.
 
+**Screenshots that change** (compared with main in one container; CI re-takes them once the user pass is settled): `mds-forms-setup` on
+both sizes (the setup lines instead of the forms), `mds-empty-guide-part1` on both and `-part2` on phones (steps 1 to 5 rewritten).
+
+**Seen on the way, not fixed:** Save Settings on a draft kept by hand overwrites its "Manual" username with the Sleeper one.
+
 **Not checked:** real drafts running (none until spring). S79's look at S74 in late April covers this list too.

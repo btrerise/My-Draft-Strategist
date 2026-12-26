@@ -180,7 +180,10 @@ test.describe('Your drafts (S74, S42)', () => {
     };
     const openRow = async (page, name) => {
         await showTab(page, 'setup');
-        await page.getByRole('button', { name: `Open ${name}` }).click();
+        const row = page.getByRole('button', { name: `Open ${name}` });
+        const all = page.getByRole('button', { name: /^Show all \d/ }); // on a phone, the last rows fold
+        if (!await row.isVisible() && await all.isVisible()) await all.click();
+        await row.click();
         await expect(page.locator('#draftProfileLabel')).toHaveText(name);
         await expect(page.locator('#trackerTab')).toHaveClass(/active/);
     };
