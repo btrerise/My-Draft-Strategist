@@ -2,7 +2,6 @@
 //
 // Every request that leaves localhost is intercepted, so the tests run offline and render the
 // same thing every time:
-//   * PapaParse (cdnjs) is served from tests/node_modules, same pinned version as the pages.
 //   * Sleeper API calls are answered from tests/fixtures/sleeper/ (see SLEEPER_FIXTURES);
 //     any Sleeper URL without a fixture gets a 404 and is recorded in `unmocked`.
 //   * Sleeper's /scores/nfl/... (kickoffs and game states) is refused with a 404, so kickoffs are unknown, unless a spec serves
@@ -17,7 +16,6 @@ import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const PAPA = readFileSync(here('./node_modules/papaparse/papaparse.min.js'), 'utf8');
 
 // Fixed clock for anything date-dependent (season week, "updated X ago" labels).
 export const FIXED_NOW = new Date('2026-09-15T16:00:00Z');
@@ -134,9 +132,6 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
 
     await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => {
         const url = new URL(route.request().url());
-        if (url.hostname === 'cdnjs.cloudflare.com' && url.pathname.includes('/PapaParse/')) {
-            return route.fulfill({ status: 200, contentType: 'text/javascript', body: PAPA });
-        }
         if (/(^|\.)sleeper\.(app|com)$/.test(url.hostname)) {
             const player = url.pathname.match(/^\/stats\/nfl\/player\/(\w+)$/);
             if (player) return route.fulfill({ json: playerSeasonFixture(player[1], url.searchParams.get('season'), url.searchParams.get('grouping')) });

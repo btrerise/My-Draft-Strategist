@@ -223,6 +223,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S25 | LOG.md | S25 — What the dynasty market did since your rankings
 - M13 | LOG.md | M13 — Your team beside the Tracker
 - N4 | LOG.md | N4 — You're on the clock
+- Q2e | LOG.md | Q2e — The outside libraries come from the site
 
 ## F23 — The flash when tapping things on phones
 
@@ -4908,3 +4909,29 @@ tab saved over another tab's drafts (it now saves when you're back); closing the
 
 **Screenshots,** re-taken by CI: `desktop/mds-empty-settings.png` and `phone/mds-empty-settings.png` (the new Notifications section); for the
 Guide's new line, `desktop/mds-empty-guide-part1.png`, `phone/mds-empty-guide-part1.png` and `phone/mds-empty-guide-part2.png`.
+
+## Q2e — The outside libraries come from the site
+
+2026-12-25, branch `claude/project-thread-uj2nnr`, v3.1.4. PapaParse 5.4.1, html2canvas 1.4.1 and SheetJS 0.20.3 (was 0.18.5: CVE-2023-30533,
+CVE-2024-22363) are the publishers' files in `js/vendor/`, precached. Visible effect: rankings uploads and image exports work offline.
+
+- `js/vendor/README.md`: versions, sources, how to upgrade. `vendorLibraries.test.mjs` pins each file's hash.
+- `loadScriptOnce` takes an `integrity` hash and marks what it loads `data-optional`: now that they're same-origin, a failed one would
+  have raised boot.js's "app didn't load" banner over a working app. PapaParse's tag has it too.
+- `check-precache.mjs` reads `loadScriptOnce('/…')` calls.
+- MathJax stays on jsDelivr, at 3.2.2 with a sha384 hash (the same bytes `mathjax@3` served). Checked with the real file and the rules
+  enforced: the equation draws, and a changed file is refused. The hash doesn't cover the fonts it loads.
+- `tests/fixtures/rankings.xlsx` and `.xls`, written by openpyxl and LibreOffice: no spec had uploaded a real workbook before.
+
+**For W12's check (Dec 30) and W13.** `_headers` no longer lists cdnjs, and MathJax's folder is `mathjax@3.2.2/`. On someone's first visit after
+this release, the old service worker can still hand out the old `scriptLoader.js` or T-Score script. If they export, upload an Excel file or
+open the equation on that visit, the console reports cdnjs or `mathjax@3/`. That's expected, and gone on the next visit.
+
+**Cost.** Precaching all three adds about 385 KB compressed to each release's background download, most of it SheetJS.
+
+**MathJax when a formula shows** (the card's question): T2 already did it, so no card.
+
+**Fixed on the way** (Benton's yes, 2026-12-25). When the Excel reader couldn't load, Draft Strategist and the market upload said to try again
+but kept the file picked, so picking the same one did nothing (the browser sees no change). Both now clear the picker, as the CSV path does.
+
+**/code-review.** No important findings. Benton cleared the merge once green.

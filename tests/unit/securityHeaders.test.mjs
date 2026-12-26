@@ -39,10 +39,10 @@ test('content rules: the fixed ones are there, and scripts are never allowed who
     assert.deepEqual(p['object-src'], ["'none'"]);
     assert.deepEqual(p['base-uri'], ["'self'"]);
     assert.deepEqual(p['frame-ancestors'], ["'none'"]);
-    // Anyone can publish to these two, so only our libraries' own folders are allowed, never the whole host.
+    // Anyone can publish to these hosts, so only a library's own folder is allowed, at one exact version.
     for (const src of p['script-src']) {
         assert.doesNotMatch(src, /unsafe|\*|^https?:$/, src);
-        if (/cdnjs|jsdelivr/.test(src)) assert.match(src, /^https:\/\/[^/]+\/.+@?\d.*\/$/, src);
+        if (/cdnjs|jsdelivr/.test(src)) assert.match(src, /^https:\/\/[^/]+\/.+@?\d+\.\d+\.\d+\/$/, src);
     }
 });
 

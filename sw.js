@@ -43,7 +43,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.1.3';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.1.4';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -122,6 +122,10 @@ const PRECACHE_ASSETS = [
     '/js/mds/badges.js',              // S10 (improvements): badge markup shared with the legend
     '/js/mds/legend.js',              // S10 (improvements): the Guide's badge legend
     '/js/boot.js',                    // plain script, first on every page
+    // The libraries, the site's own copies (js/vendor/README.md, improvements Q2e): a <script> on every page, then loadScriptOnce
+    '/js/vendor/papaparse.min.js',
+    '/js/vendor/html2canvas.min.js',
+    '/js/vendor/xlsx.full.min.js',
     '/js/shared/globals.js',          // module on every page; assigns the shared window.* names
     '/js/shared/analytics.js',        // module, last on every page: Umami visitor counts on the live site only (A1)
     // globals.js's static imports (a module graph like mls.js's -- one missing file and the

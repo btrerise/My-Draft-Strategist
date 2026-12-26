@@ -186,10 +186,13 @@ function switchPosition(pos, tabId) {
 // of a second on a phone, so it loads when the equation is about two screens away, not with the page (improvements T2). In a
 // closed tab or fold the observer never fires, so nothing loads. MathJax draws the equation by itself once loaded; if it can't
 // load, the equation stays as typed, and coming back to it tries again.
-const MATHJAX_URL = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
+// One exact version, with its hash: a changed file is refused (improvements Q2e). An upgrade changes both, and the version in
+// _headers. The hash covers this file only, not the fonts and speech files it loads itself.
+const MATHJAX_URL = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js';
+const MATHJAX_HASH = 'sha384-Wuix6BuhrWbjDBs24bXrjf4ZQ5aFeFWBuKkFekO2t8xFU0iNaLQfp2K6/1Nxveei';
 new IntersectionObserver((entries, observer) => {
     if (!entries.some(e => e.isIntersecting)) return;
-    loadScriptOnce(MATHJAX_URL).then(() => observer.disconnect(), () => {});
+    loadScriptOnce(MATHJAX_URL, undefined, { integrity: MATHJAX_HASH }).then(() => observer.disconnect(), () => {});
 }, { rootMargin: '200% 0px' }).observe(document.querySelector('#researchTab .math-block'));
 
 window.addEventListener('popstate', (e) => {

@@ -29,8 +29,9 @@
     <!-- PapaParse: kept eager. It's small and it's needed by the primary onboarding path
          (uploading or pasting a rankings CSV), so it's usually wanted within seconds of load.
          html2canvas (~200KB, screenshot export only) and SheetJS (.xlsx upload only) are both
-         loaded on first use instead - see loadScriptOnce in js/shared/ui/scriptLoader.js. -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" defer></script>
+         loaded on first use instead - see loadScriptOnce in js/shared/ui/scriptLoader.js. All three are the site's own
+         copies (js/vendor/README.md), saved for offline by sw.js. -->
+    <script src="js/vendor/papaparse.min.js" defer data-optional></script>
 
     <!-- Page changes between /, /lineup/ and /t-score/ are view transitions (improvements S18; styled in css/base.css,
          "VIEW TRANSITIONS"). The opt-in is inline, not in base.css: in Chromium a stylesheet's @view-transition was lost

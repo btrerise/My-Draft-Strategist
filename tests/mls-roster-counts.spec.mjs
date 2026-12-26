@@ -342,7 +342,7 @@ test.describe('Roster tab position counts', () => {
                 window.__irExport = { warnings: c.querySelectorAll('.lineup-needs-box').length, irBadges: c.querySelectorAll('.ir-slot-badge').length,
                     injuryBadges: c.querySelectorAll('.inj-badge').length }; } }); })();`;
         const html2canvas = readFileSync(new URL('./node_modules/html2canvas/dist/html2canvas.min.js', import.meta.url), 'utf8') + record;
-        await page.route(/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/html2canvas\/1\.4\.1\/html2canvas\.min\.js$/,
+        await page.route(/\/js\/vendor\/html2canvas\.min\.js$/,
             (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: html2canvas }));
         const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8'));
         await page.route(/sleeper\.app\/v1\/league\/\d+\/rosters$/, route => {
