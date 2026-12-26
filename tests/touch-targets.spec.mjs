@@ -187,7 +187,14 @@ test('Lineup Strategist: every control has a 48px target', async ({ page }) => {
 });
 
 test('T-Score: every control has a 48px target', async ({ page }) => {
+    // The tab strip glides to the picked tab (js/tscore/main.js, showNavButton). Measured mid-glide, a tab half past the left
+    // edge read as covered by its neighbour. With Reduce Motion the strip jumps, in the frame after the click.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p) });
     await expect(page.locator('#inSeasonBody tr')).toHaveCount(22);
-    for (const tab of TSCORE_TABS) { await showTScoreTab(page, tab); await check(page, `T-Score ${tab}`); }
+    for (const tab of TSCORE_TABS) {
+        await showTScoreTab(page, tab);
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+        await check(page, `T-Score ${tab}`);
+    }
 });
