@@ -116,6 +116,8 @@ test('the header stays put between a tab that scrolls and one that doesn\'t', as
 
 test('T-Score\'s tabs: no scrollbar, and a fade until the last one is in view', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
+    // With Reduce Motion the strip jumps to a tapped tab. A glide still under way would carry it off the end again, below.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const state = await openApp(page, '/t-score/', { scrollbars: true, beforeGoto: (p) => stubInSeasonSheets(p) });
     const strip = page.locator('.tscore-nav-wrapper');
     const fade = () => strip.evaluate((el) => getComputedStyle(el, '::after').opacity);
@@ -124,6 +126,7 @@ test('T-Score\'s tabs: no scrollbar, and a fade until the last one is in view', 
     // The fade never takes a tap from the tab under it.
     await page.locator('.tscore-nav-btn[data-tab="top50Tab"]').click();
     await expect(page.locator('#top50Tab')).toHaveClass(/\bactive\b/);
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     await strip.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
     await expect.poll(fade).toBe('0');
 

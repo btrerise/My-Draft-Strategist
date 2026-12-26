@@ -5033,6 +5033,9 @@ numbers and position words just short).
 
 **Tests.** `tests/contrast.spec.mjs` (new failures fail the run; `ALLOW` is empty) and `tests/tscore-tabs.spec.mjs`. axe-core is now named in
 `tests/package.json`; Lighthouse already brought it.
+Added 2026-12-26 (tests only, its own pull request): two tests failed now and then on T-Score's tabs, `touch-targets.spec.mjs` (on main
+after this merged) and the fade test in `phone-polish.spec.mjs`. Both looked at the strip while it glided to the picked tab. They now run
+with Reduce Motion, where the strip jumps. The page was fine.
 
 **/code-review.** Two findings, one cause, fixed: "Skip to content" on T-Score closed every tab and left a blank page (on main too), and with
 the new tabs the keyboard couldn't get back to them. An address that isn't a tab now leaves the open one alone.
