@@ -229,6 +229,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M6 | LOG.md | M6 — Readable small text, and T-Score's tabs
 - F71 | LOG.md | F71 — Market values for the league's own size
 - S42 | LOG.md | S42 — Draft Strategist's Dashboard: your drafts and a line per setup step
+- M7 | LOG.md | M7 — A type scale and sentence case, for Draft Strategist and T-Score
 
 ## F23 — The flash when tapping things on phones
 
@@ -5108,3 +5109,30 @@ sync (`saveSleeperLogin`), never by Save Settings or by opening a draft synced a
 so; a saved draft opens when Sleeper doesn't answer; the form stays put while you type; call outs count what's saved.
 
 **Not checked:** real drafts running (none until spring). S79's look at S74 in late April covers this list too.
+
+## M7 — A type scale and sentence case, for Draft Strategist and T-Score
+
+2026-12-26, branch `claude/project-thread-h4wevb`.
+
+**Benton's pick** (2026-12-26): "Yes, as shown": 11px floor (not 12), each size to the nearer step, Outfit throughout, every label on the list
+in sentence case. He was told Lineup Strategist wouldn't change, so it doesn't. After the user pass, "Do all four": T-Score's article headings
+on the scale's line heights, its intro balanced and in lower case, "Draft board grid" now "Draft board" with a plainer line, and the
+Board's "Auto-Sync" called Live Sync, as on the Tracker.
+
+- `css/base.css`, TYPE SCALE: Material's sizes and line heights as `--type-…` and `--type-…-line`. 26 sizes on screen became nine.
+- **Lineup Strategist is pixel-identical.** Shared rules read `var(--ls-size-…, var(--type-…))`, and only `css/mls.css` sets those. **M8** deletes
+  that block and the wrappers.
+- Line heights: `mds.css` and `tscore.css` use the `-line` tokens where they set one for wrapping text. Single-line rows, `base.css`'s text and T-Score's
+  article text (1.7) keep theirs, so lists are no longer.
+- Sentence case in `index.html`, `t-score/index.html` and `js/mds/`. Kept: product and tab names, Live Sync, Quick-Start, Buy/Sell,
+  T-Score's tier labels, small all-caps styling (TIER 1), "Main Draft" (a saved name). Saved ADP dates keep the old spelling; `cardFacts.js`
+  reads both.
+- With larger text on a phone (110% to 200%, 320px up), the Tracker, the Guide and T-Score no longer scroll sideways. The Tracker's top
+  row wraps when its narrowest forms don't fit (Safari draws it wider: widths set by hand from Chromium failed there). At 320px and 200% three tabs are still 4 to 11px over, as before.
+- Not tokens: the queue's star and grip (icons), the one-time code (sized to fit) and the weekly bars' words (px, in a fixed-width drawing).
+- **`/code-review`** found four, all fixed: the Tracker's top row was too wide at 110% to 150% text, and at 320px with "Pick: 12.12" or "Draft
+  complete"; the weekly bars' numbers ran together with larger text; the Board's initials were cut off on phones (circle 22 to 28px).
+
+**Tests.** `tests/unit/typeScale.test.mjs`, `tests/type-scale.spec.mjs` (no text under 11px; no sideways scroll at 110% to 200%). Specs' labels updated.
+
+**Screenshots re-taken** on CI (35): every `mds-*` and `tscore-*` PNG on both sizes: sizes and labels. No `mls-*` one.

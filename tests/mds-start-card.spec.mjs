@@ -103,7 +103,7 @@ test('uploading rankings below the card ends it: it no longer says what is loade
     await expect(ready(page)).toBeVisible();
     await page.locator('#setupRankingsCard > summary').click();
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await expect(page.locator('.toast-message').filter({ hasText: 'Loaded 24 players' })).toBeVisible();
     await expect(page.locator('#startCard')).toBeHidden();
@@ -205,7 +205,7 @@ test('Add my draft opens the step for it, and adding one ends the card', async (
     await expect(page.locator('#sleeperUsername')).toBeFocused();
     await page.getByRole('button', { name: 'Track one by hand' }).click();
     await page.fill('#newDraftName', 'Mock');
-    await page.getByRole('button', { name: 'Create Manual Draft' }).click();
+    await page.getByRole('button', { name: 'Create manual draft' }).click();
     await expect(page.locator('#startCard')).toBeHidden();
     await expectClean(page, state);
 });

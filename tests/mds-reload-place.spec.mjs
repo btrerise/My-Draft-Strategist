@@ -69,7 +69,7 @@ test("the Tracker's position filter comes back on a reload, not on a fresh visit
     await page.locator('#trackerTab .pos-filter[data-pos="TE"]').click();
     await showTab(page, 'settings');
     await page.locator('[data-action="hardReset"]').click();
-    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Delete Everything' }).click()]);
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Delete everything' }).click()]);
     await showTab(page, 'setup');
     await seedMds(page);
     expect(await picked(page)).toEqual(['ALL']);
@@ -85,7 +85,7 @@ for (const restoration of ['auto', 'manual']) {
         await page.evaluate((r) => { history.scrollRestoration = r; }, restoration);
         const rows = Array.from({ length: 300 }, (_, i) => `${i + 1},Player ${String.fromCharCode(65 + i % 26)}${String.fromCharCode(97 + Math.floor(i / 26))}son,${['WR', 'RB', 'QB', 'TE'][i % 4]},CIN,${1 + Math.floor(i / 12)},10`);
         await page.fill('#csvPasteArea', ['Rank,Player,Pos,Team,Tier,Bye', ...rows].join('\n'));
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
         await showTab(page, 'tracker');
         // Opened cards are taller, and close on a reload (computers show the details always).

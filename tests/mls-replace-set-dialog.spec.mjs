@@ -157,7 +157,7 @@ test.describe('the pinned button row in the shared dialogs', () => {
         // Short enough that the preview overflows whatever fonts render it (at 480px CI's fonts fit it, round 2).
         await page.setViewportSize({ width: 375, height: 360 });
         await page.fill('#csvPasteArea', RANKINGS_CSV);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         const overlay = page.locator('#rankingsPreviewOverlay');
         await expect(overlay).toBeVisible();
         expect(await inView(page.locator('#rankingsPreviewConfirmBtn'))).toBe(true);

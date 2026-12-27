@@ -8,7 +8,7 @@ import { openApp, expectClean, showTab } from './helpers.mjs';
 async function addDraft(page, name) {
     await showTab(page, 'setup');
     await page.fill('#newDraftName', name);
-    await page.getByRole('button', { name: 'Create Manual Draft' }).click();
+    await page.getByRole('button', { name: 'Create manual draft' }).click();
     await expect(page.locator('#draftProfileLabel')).toHaveText(name);
 }
 

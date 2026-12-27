@@ -25,7 +25,7 @@ test('Draft Strategist: the bye-week warning uses an SVG icon', async ({ page })
     // The Settings toggle's stored value (KEYS.mds.byeWarnings); the Team tab reads it on each render.
     await page.evaluate(() => localStorage.setItem('mds_bye_warnings', 'true'));
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await showTab(page, 'tracker');
     // Three starters with a week-8 bye in fixtures/rankings.csv.
@@ -34,7 +34,7 @@ test('Draft Strategist: the bye-week warning uses an SVG icon', async ({ page })
     }
     await showTab(page, 'team');
     const banner = page.locator('.bye-warning-banner');
-    await expect(banner).toContainText('WARNING: You have 3 starting players on Bye in Week 8!');
+    await expect(banner).toContainText('Warning: you have 3 starting players on bye in week 8!');
     await expect(banner.locator('svg[aria-hidden="true"]')).toHaveCount(1);
     expect(await banner.textContent()).not.toMatch(EMOJI);
     await expectClean(page, state);

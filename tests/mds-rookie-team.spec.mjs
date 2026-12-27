@@ -41,7 +41,7 @@ async function syncDraft(page, { picks = [], type = 2, store = {}, market = null
         });
     } });
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await page.fill('#sleeperUsername', 'mds_test');
     await page.fill('#sleeperDraftId', DRAFT_ID);
@@ -50,7 +50,7 @@ async function syncDraft(page, { picks = [], type = 2, store = {}, market = null
 }
 async function sync(page) {
     await page.click('#syncBtn');
-    await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+    await expect(page.locator('#syncBtn')).toContainText('Sync complete!');
 }
 const rooms = (page) => page.locator('.rookie-rooms button').evaluateAll(els => els.map(b => [...b.children].map(e => e.textContent).join(' ').trim()));
 const roster = (page) => page.locator('#myTeamList section').evaluateAll(els => els.map(s => [[...s.querySelector('h4').children].map(e => e.textContent).join(' '),
@@ -158,8 +158,8 @@ test.describe('Your team in a rookie draft (S76)', () => {
         await showTab(page, 'team');
         await expect(page.locator('#rosterLimitsCard')).toBeVisible();
         await expect(page.locator('#rookieTeamCard')).toBeHidden();
-        await expect(page.locator('#myTeamTitle')).toHaveText('Starting Lineup & Bench');
-        await expect(page.locator('#myTeamList')).toContainText('[ Empty Slot ]');
+        await expect(page.locator('#myTeamTitle')).toHaveText('Starting lineup & bench');
+        await expect(page.locator('#myTeamList')).toContainText('[ Empty slot ]');
         expect(sleeper.asked).toEqual([]);
     });
 

@@ -81,7 +81,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
             const exportedDate = payload.exportedAt ? new Date(payload.exportedAt).toLocaleDateString() : "an unknown date";
             const confirmMsg = `This replaces your current My Draft Strategist data with this backup (from ${exportedDate}, ${keyCount} settings).\n\nYour current data will be lost unless you've backed it up separately.`;
 
-            if (!await showConfirm(confirmMsg, { title: 'Restore from backup?', confirmText: 'Replace My Data', danger: true })) {
+            if (!await showConfirm(confirmMsg, { title: 'Restore from backup?', confirmText: 'Replace my data', danger: true })) {
                 fileInput.value = "";
                 return;
             }
@@ -114,7 +114,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
     };
 
     export const hardReset = async function() {
-        if (await showConfirm("This deletes every saved draft, custom ranking set, and setting in My Draft Strategist.\n\nMy Lineup Strategist data is not affected. This can't be undone.", { title: 'Delete all My Draft Strategist data?', confirmText: 'Delete Everything', danger: true })) {
+        if (await showConfirm("This deletes every saved draft, custom ranking set, and setting in My Draft Strategist.\n\nMy Lineup Strategist data is not affected. This can't be undone.", { title: 'Delete all My Draft Strategist data?', confirmText: 'Delete everything', danger: true })) {
             if (State.autoSyncTimer) clearInterval(State.autoSyncTimer);
             getMdsOwnedOrLegacyKeys().forEach(k => localStorage.removeItem(k));
             State.activePosFilter = []; // as after a restore

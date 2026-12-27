@@ -124,14 +124,14 @@ import { isSleeperDraft } from './cardFacts.js';
         }
 
         if (!skipRender) renderBoard();
-        if (btnElement) flashButton(btnElement, saved ? "Settings Saved" : "Not Saved", !saved);
+        if (btnElement) flashButton(btnElement, saved ? "Settings saved" : "Not saved", !saved);
     };
 
     export const resetPicksOnly = async function() {
         let draft = getActiveDraft();
         if (!draft) return;
         const what = isAuction(draft) ? `This clears every player bought in '${draft.name}'.` : `This puts '${draft.name}' back at pick 1.01.`;
-        if (await showConfirm(`${what} Your rankings and settings aren't affected.`, { title: 'Reset draft picks?', confirmText: 'Reset Picks', danger: true })) {
+        if (await showConfirm(`${what} Your rankings and settings aren't affected.`, { title: 'Reset draft picks?', confirmText: 'Reset picks', danger: true })) {
             draft.draftedPlayers = [];
             draft.myTeam = [];
             draft.rawDraftPicks = [];

@@ -128,14 +128,14 @@ test.describe('Restricted flex slots (W/T, W/R)', () => {
     test("Draft Strategist's league sync counts Sleeper's WRRB_FLEX as a W/R slot", async ({ page }) => {
         const state = await openApp(page, '/');
         await page.fill('#csvPasteArea', RANKINGS_CSV);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
         await leagueWithFlexAs(page, ['WRRB_FLEX']);
         await routeDraft(page);
         await page.fill('#sleeperUsername', 'mds_test');
         await page.fill('#sleeperDraftId', DRAFT_ID);
         await page.click('#syncBtn');
-        await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+        await expect(page.locator('#syncBtn')).toContainText('Sync complete!');
         expect(await activeLimits(page)).toMatchObject({ WRRB: 1, FLEX: 0 });
         await page.waitForLoadState('networkidle');
         await expectClean(page, state);
@@ -144,14 +144,14 @@ test.describe('Restricted flex slots (W/T, W/R)', () => {
     test("Draft Strategist's league sync counts Sleeper's REC_FLEX as a W/T slot", async ({ page }) => {
         const state = await openApp(page, '/');
         await page.fill('#csvPasteArea', RANKINGS_CSV);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
         await leagueWithFlexAs(page, ['REC_FLEX']);
         await routeDraft(page);
         await page.fill('#sleeperUsername', 'mds_test');
         await page.fill('#sleeperDraftId', DRAFT_ID);
         await page.click('#syncBtn');
-        await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+        await expect(page.locator('#syncBtn')).toContainText('Sync complete!');
         expect(await activeLimits(page)).toMatchObject({ WT: 1, FLEX: 0 });
         await page.waitForLoadState('networkidle');
         await expectClean(page, state);

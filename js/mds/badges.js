@@ -10,7 +10,7 @@
 export function valueBadgeMarkup(diff) {
     if (diff > 0) return `<span class="badge badge-value">+${diff} Value</span>`;
     if (diff < 0) return `<span class="badge badge-reach">${diff} Reach</span>`;
-    return `<span class="badge" style="background:#3a506b;">At Rank</span>`;
+    return `<span class="badge" style="background:#3a506b;">At rank</span>`;
 }
 
 // T-Score's label for a WR or RB (Elite, High-End Starter...), colored by its class (label-elite...).
@@ -38,7 +38,7 @@ export const slotLabelMarkup = (label, color, textClass = '') => textClass
 // The Team tab's banner when 3 or more of your starters share a bye week.
 export const BYE_WARNING_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`;
 export const byeWarningMarkup = (count, week) =>
-    `<div class="bye-warning-banner">${BYE_WARNING_ICON}<span>WARNING: You have ${count} starting players on Bye in Week ${week}!</span></div>`;
+    `<div class="bye-warning-banner">${BYE_WARNING_ICON}<span>Warning: you have ${count} starting players on bye in week ${week}!</span></div>`;
 
 // Your team is thin at this position: in the bottom third of a rookie draft's league (improvements S76).
 export const THIN_TAG_HTML = '<span class="thin-tag">Thin</span>';
@@ -47,7 +47,7 @@ export const THIN_TAG_HTML = '<span class="thin-tag">Thin</span>';
 // many are left in it ("T2 (4)"); tapping one filters the list. activeCls: 'active-filter' or ''. thin: a rookie draft
 // where your team is thin at the position (improvements S76).
 export function tierChipMarkup(pos, tierText, activeCls, { pressed = false, label = '', sample = false, thin = false } = {}) {
-    const inner = `<span>${pos}</span><span style="font-size:0.65rem; opacity:0.9;">${tierText}</span>${thin ? THIN_TAG_HTML : ''}`;
+    const inner = `<span>${pos}</span><span style="font-size: var(--type-label-s); opacity:0.9;">${tierText}</span>${thin ? THIN_TAG_HTML : ''}`;
     if (sample) return `<span class="badge pos-badge ${pos} pos-filter ${activeCls}">${inner}</span>`;
     return `<button type="button" class="badge pos-badge ${pos} pos-filter ${activeCls}" data-action="setPosFilter" data-pos="${pos}" aria-pressed="${pressed}" aria-label="${label}">${inner}</button>`;
 }

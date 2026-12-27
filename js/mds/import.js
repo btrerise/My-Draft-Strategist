@@ -164,7 +164,7 @@ function parseExcel(file) {
             if (source.sheetName) diag.sheetName = source.sheetName;
             // Nothing was replaced, and the step's line still says what's loaded.
             setProcessingStatus(processingEl, false);
-            if (btn) flashButton(btn, "Error Parsing Data", true, originalBtnText);
+            if (btn) flashButton(btn, "Error parsing data", true, originalBtnText);
             // Clear the picker so choosing the same file again (after fixing it) fires 'change'.
             if (source.fileName && fileInput) fileInput.value = '';
             // Longer than the 6s error default: the message lists columns to read and act on.
@@ -409,13 +409,13 @@ function parseExcel(file) {
         if (!saved && before) {
             State.players = JSON.parse(before.players);
             State.rankingsMeta = before.meta;
-            if (btn) flashButton(btn, "Not Saved", true, originalBtnText);
+            if (btn) flashButton(btn, "Not saved", true, originalBtnText);
             return false;
         }
         if (moved) State.drafts = drafts;
         saveAndRenderDraftState();
 
-        if (btn) flashButton(btn, source.successLabel || "Loaded Successfully", false, originalBtnText);
+        if (btn) flashButton(btn, source.successLabel || "Loaded successfully", false, originalBtnText);
         if (source.successToast) {
             if (!source.successToast.quiet?.()) showToast(source.successToast.text.replace('{count}', count), source.successToast.opts);
         } else {

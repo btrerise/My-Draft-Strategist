@@ -15,6 +15,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **One set of text sizes.** Draft Strategist and T-Score used 26 text sizes, some too small to read comfortably; now there are nine, and
+  nothing is under 11 pixels. The Draft Board's pick numbers and the small badges gain the most. With your phone's text set very large, the pages
+  no longer run off the side of the screen.
+- **Labels in plain sentence case,** so "Reset Picks" is now "Reset picks". Names such as Live Sync and T-Score's tiers keep their capitals.
+  The Draft Board's "Auto-Sync" switch is now called Live Sync, as on the Tracker: it was always the same switch.
 - **A new Dashboard.** All your drafts are in one list at the top: every one your Sleeper leagues have coming or running, whose turn it
   is and your next picks, plus the ones you track by hand. Finished drafts fold away, and "Delete drafts" clears out old ones. Setup is
   now one line per step, beside the list on a computer, and a line opens to its form. Phones scroll less than half as far. On a phone the list keeps to the drafts that need

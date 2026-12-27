@@ -16,7 +16,7 @@ const sale = (pick_no, draft_slot, player_id, amount) => {
 async function syncAuction(page, { settings = {}, picks = [], draft = {} } = {}) {
     const state = await openApp(page, '/');
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await page.waitForLoadState('networkidle');
     const sleeper = {
@@ -29,7 +29,7 @@ async function syncAuction(page, { settings = {}, picks = [], draft = {} } = {})
     await page.fill('#sleeperUsername', 'mds_test');
     await page.fill('#sleeperDraftId', DRAFT_ID);
     await page.click('#syncBtn');
-    await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+    await expect(page.locator('#syncBtn')).toContainText('Sync complete!');
     await showTab(page, 'board');
     return { state, sleeper };
 }
@@ -80,7 +80,7 @@ test.describe('Draft Strategist: auction drafts (F67)', () => {
         expect(await inTracker(page)).toBe(page.viewportSize().width < 600 ? '$129 left\nmax $128' : '$129 left, max $128');
         await expect(page.locator('#playerPool .player-card').first()).toBeVisible();
         await expect(page.locator('#playerPool').locator('.badge-value, .badge-reach')).toHaveCount(0);
-        await expect(page.locator('#playerPool')).not.toContainText('At Rank');
+        await expect(page.locator('#playerPool')).not.toContainText('At rank');
 
         await page.locator('#playerPool .player-name-btn').first().click();
         const card = page.getByRole('dialog');
@@ -155,7 +155,7 @@ test.describe('Draft Strategist: auction drafts (F67)', () => {
         const { state } = await syncAuction(page, { picks: PICKS });
         await showTab(page, 'setup');
         await page.locator('#leagueRounds').evaluate(el => { el.value = '9'; }); // your roster slots change it; Sleeper's 3 still counts
-        await page.getByRole('button', { name: 'Save Settings' }).first().click();
+        await page.getByRole('button', { name: 'Save settings' }).first().click();
         await showTab(page, 'board');
         expect((await columns(page))[0][0]).toBe('mds_test Team | $129 left | Max $128');
         await page.evaluate(() => {

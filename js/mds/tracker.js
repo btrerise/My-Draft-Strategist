@@ -159,7 +159,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                     
                     <!-- TOP ROW: Rank & Name -->
                     <div class="card-top-row">
-                        <span style="color: var(--text-muted); font-weight: 500; font-size: 1rem; flex-shrink: 0;">${unranked ? '–' : `${p.rank}.`}</span> 
+                        <span style="color: var(--text-muted); font-weight: 500; font-size: var(--type-title-m); flex-shrink: 0;">${unranked ? '–' : `${p.rank}.`}</span> 
                         <h4 class="card-name">
                             ${playerNameHTML(cardOf(p))}
                         </h4>
@@ -176,8 +176,8 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                             ${injuryBadge}
                             ${stackBadge}
                             <div style="display: flex; align-items: center; gap: 2px;">
-                                <button type="button" data-action="toggleQueue" data-id="${p.id}" style="background: none; border: none; font-size: 1.15rem; color: ${queueStarColor}; cursor: pointer; padding: 0 4px; transform: translateY(-1px);" title="Toggle Queue" aria-label="Queue ${escapeHtml(p.name)}" aria-pressed="${isQueued ? 'true' : 'false'}">${queueStarIcon}</button>
-                                <button data-action="cycleAffinity" data-id="${p.id}" style="background: transparent; border: none; padding: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Toggle Color Label" aria-label="Color label: ${['None', 'Green', 'Yellow', 'Orange', 'Red', 'Purple'][p.affinity || 0]}. Change color">
+                                <button type="button" data-action="toggleQueue" data-id="${p.id}" style="background: none; border: none; font-size: 1.15rem; color: ${queueStarColor}; cursor: pointer; padding: 0 4px; transform: translateY(-1px);" title="Toggle queue" aria-label="Queue ${escapeHtml(p.name)}" aria-pressed="${isQueued ? 'true' : 'false'}">${queueStarIcon}</button>
+                                <button data-action="cycleAffinity" data-id="${p.id}" style="background: transparent; border: none; padding: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Toggle color label" aria-label="Color label: ${['None', 'Green', 'Yellow', 'Orange', 'Red', 'Purple'][p.affinity || 0]}. Change color">
                                     <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; 
                                                  border: 2px solid ${['var(--text-muted)', '#10b981', '#eab308', '#f97316', '#ef4444', '#a855f7'][p.affinity || 0]}; 
                                                  background-color: ${['transparent', '#10b981', '#eab308', '#f97316', '#ef4444', '#a855f7'][p.affinity || 0]}; 
@@ -201,7 +201,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                 <div class="card-details" id="details-${p.id}">
                     <div class="player-stats">
                         <span>${escapeHtml(p.team)} | Bye: ${escapeHtml(p.bye)}${adpText}${valueBadgeHTML}</span>
-                        <button type="button" class="edit-link" data-action="toggleEditBar" data-id="${p.id}" title="Edit Details" aria-label="Edit ${escapeHtml(p.name)}'s details" aria-expanded="${p.isEditing ? 'true' : 'false'}" aria-controls="inline-edit-${p.id}">
+                        <button type="button" class="edit-link" data-action="toggleEditBar" data-id="${p.id}" title="Edit details" aria-label="Edit ${escapeHtml(p.name)}'s details" aria-expanded="${p.isEditing ? 'true' : 'false'}" aria-controls="inline-edit-${p.id}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin: 0 2px;" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
                         </button>
                     </div>
@@ -260,8 +260,8 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                             <button class="mds-btn-sm btn-secondary queue-arrow-btn" data-action="moveQueueItem" data-index="${idx}" data-direction="1" ${isLast ? 'disabled' : ''} aria-label="Move ${escapeHtml(p.name)} down the queue">▼</button>
                             <span class="badge pos-badge ${escapeHtml(p.posGroup)}">${escapeHtml(p.posDisplay)}</span>
                             <div style="display: flex; align-items: center; gap: 2px;">
-                                <button data-action="toggleQueue" data-id="${p.id}" style="background: none; border: none; font-size: 1.15rem; color: #f59e0b; cursor: pointer; padding: 0 4px; transform: translateY(-1px);" title="Remove from Queue" aria-label="Remove ${escapeHtml(p.name)} from queue">★</button>
-                                <button data-action="cycleAffinity" data-id="${p.id}" style="background: transparent; border: none; padding: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Toggle Color Label" aria-label="Color label: ${['None', 'Green', 'Yellow', 'Orange', 'Red', 'Purple'][p.affinity || 0]}. Change color">
+                                <button data-action="toggleQueue" data-id="${p.id}" style="background: none; border: none; font-size: 1.15rem; color: #f59e0b; cursor: pointer; padding: 0 4px; transform: translateY(-1px);" title="Remove from queue" aria-label="Remove ${escapeHtml(p.name)} from queue">★</button>
+                                <button data-action="cycleAffinity" data-id="${p.id}" style="background: transparent; border: none; padding: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Toggle color label" aria-label="Color label: ${['None', 'Green', 'Yellow', 'Orange', 'Red', 'Purple'][p.affinity || 0]}. Change color">
                                     <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; 
                                                  border: 2px solid ${['var(--text-muted)', '#10b981', '#eab308', '#f97316', '#ef4444', '#a855f7'][p.affinity || 0]}; 
                                                  background-color: ${['transparent', '#10b981', '#eab308', '#f97316', '#ef4444', '#a855f7'][p.affinity || 0]}; 
@@ -472,7 +472,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
             newPoolHTML = `
                 <div style="text-align: center; padding: 2rem; color: var(--text-muted); background: rgba(0,0,0,0.1); border-radius: 8px; margin-top: 1rem;">
                     <h4>No players found</h4>
-                    <p style="font-size: 0.9rem;">Try clearing your search term or adjusting your position filter.</p>
+                    <p style="font-size: var(--type-body-m);">Try clearing your search term or adjusting your position filter.</p>
                 </div>`;
         }
         // --- Focus retention across the pool and queue swaps ---
@@ -578,7 +578,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
 
             if (activeQueue.length > 0) {
                 let queueExpandedClass = isQueueCollapsed ? "" : " is-expanded";
-                newQueueHTML += `<button type="button" class="queue-header btn-bare${queueExpandedClass}" data-action="toggleQueueCollapse" aria-expanded="${isQueueCollapsed ? 'false' : 'true'}" aria-label="Toggle Queue">                    <span class="queue-header-title"><span class="pulse-dot" style="background-color: #f59e0b; box-shadow: none; animation: none;"></span> My Queue (${activeQueue.length})</span>
+                newQueueHTML += `<button type="button" class="queue-header btn-bare${queueExpandedClass}" data-action="toggleQueueCollapse" aria-expanded="${isQueueCollapsed ? 'false' : 'true'}" aria-label="Toggle queue">                    <span class="queue-header-title"><span class="pulse-dot" style="background-color: #f59e0b; box-shadow: none; animation: none;"></span> My queue (${activeQueue.length})</span>
                     <svg aria-hidden="true" class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>`;
 
@@ -605,7 +605,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         let newOtherHTML = '';
         if (otherDraftedIds.length === 0) {
             newOtherHTML = `
-                <div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                <div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: var(--type-body-m);">
                     <em>No other players drafted yet.</em>
                 </div>`;
         } else {

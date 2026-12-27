@@ -37,7 +37,7 @@ const ALLOW = [
     { sel: '.mls-ba-actions .mls-btn-sm, .mls-ba-restore, #fetchMarketValueBtn, .market-attribution a', why: "Best available's View 6px under its Restore line (phones), and Fetch Market Value 16px above \"Powered by FantasyCalc\": they split the gap" },
     { sel: '.mls-trade-side .mls-btn-sm', why: "the Trade Analyzer's Clear sits right above its player search" },
     { sel: '#teamTab .btn-draft', why: "Draft Strategist's Team tab: Undo buttons in rows closer than 48px" },
-    { sel: '#trackerSyncToggle, #boardSyncToggle', why: "Live Sync and Auto-Sync, drawn at 85% (an inline transform): an area past them blurred the scaled switch, so they keep their size; their label beside them toggles them too" },
+    { sel: '#trackerSyncToggle, #boardSyncToggle', why: "Live Sync on the Tracker and the Board, drawn at 85% (an inline transform): an area past them blurred the scaled switch, so they keep their size; their label beside them toggles them too" },
     { sel: '.player-card [data-action="toggleQueue"], .player-card [data-action="cycleAffinity"]', why: "the Tracker card's star and colour dot, 2px apart: each grows away from the other (to 47px with rounding)" },
 ];
 

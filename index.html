@@ -127,7 +127,7 @@
 
 <header class="header">
     <div class="header-left">
-        <button class="hamburger-btn" data-action="toggleMenu" aria-label="Toggle Menu" aria-expanded="false">
+        <button class="hamburger-btn" data-action="toggleMenu" aria-label="Toggle menu" aria-expanded="false">
             <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="12" x2="21" y2="12"></line>
                 <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -136,7 +136,7 @@
         </button>
       
 <button type="button" class="logo-container btn-bare" data-action="showTab" data-tab="setup" aria-label="Go to Dashboard">
-    <img src="images/mds-mark.png" alt="Draft Strategist Logo" class="logo-img" width="36" height="36">
+    <img src="images/mds-mark.png" alt="Draft Strategist logo" class="logo-img" width="36" height="36">
     <span class="logo-text">My Draft <span>Strategist</span></span>
 </button>
     </div>
@@ -147,13 +147,13 @@
     <!-- The draft's name is drawn by the label laid over the drop-down, as Lineup Strategist's league picker
          (css/base.css, HEADER PICKER; improvements M2), so a long name ends in "…"; tapping still opens the picker. -->
     <span class="header-picker">
-        <select id="draftProfileSelect" class="form-input" data-action="switchDraftProfile" aria-label="Select Active Draft">
-            <option value="">No Drafts</option>
+        <select id="draftProfileSelect" class="form-input" data-action="switchDraftProfile" aria-label="Select active draft">
+            <option value="">No drafts</option>
         </select>
-        <span id="draftProfileLabel" class="header-picker-label" aria-hidden="true">No Drafts</span>
+        <span id="draftProfileLabel" class="header-picker-label" aria-hidden="true">No drafts</span>
     </span>
 
-    <button id="headerSyncBtn" class="btn-header" data-action="handleSmartSync" data-umami-event="Tool" data-umami-event-tool="live-sync" title="Manual Sync (or click to stop Live Sync)" aria-label="Sync draft now">
+    <button id="headerSyncBtn" class="btn-header" data-action="handleSmartSync" data-umami-event="Tool" data-umami-event-tool="live-sync" title="Manual sync (or click to stop Live Sync)" aria-label="Sync draft now">
         <span id="syncIconWrap">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
             <span class="hide-on-mobile">Sync</span>
@@ -178,13 +178,13 @@
 <!-- HAMBURGER MENU OVERLAY & DRAWER -->
 <div class="menu-overlay" id="menuOverlay" data-action="toggleMenu"></div>
 
-<nav class="hamburger-menu" id="hamburgerMenu" aria-label="Main Navigation">
+<nav class="hamburger-menu" id="hamburgerMenu" aria-label="Main navigation">
     <div class="menu-header">
         <div class="menu-logo-section">
-            <img src="images/mds-mark.png" alt="Draft Strategist Logo" class="menu-logo-img" width="36" height="36">
+            <img src="images/mds-mark.png" alt="Draft Strategist logo" class="menu-logo-img" width="36" height="36">
             <span>Menu</span>
         </div>
-        <button class="close-menu-btn" data-action="toggleMenu" aria-label="Close Menu">
+        <button class="close-menu-btn" data-action="toggleMenu" aria-label="Close menu">
             <svg class="icon-close" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             <!-- On computers the drawer is the expanded navigation rail, and this collapses it (improvements S26). -->
             <svg class="icon-collapse" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="15" y2="6"></line><line x1="3" y1="12" x2="13" y2="12"></line><line x1="3" y1="18" x2="15" y2="18"></line><polyline points="21 9 18 12 21 15"></polyline></svg>
@@ -247,10 +247,10 @@
 
 <!-- BOTTOM HYBRID NAVIGATION: the bottom bar on phones and tablets, the navigation rail on computers (improvements S26).
      Before <main> so the rail is reached in reading order. -->
-<nav class="nav-bar" aria-label="Bottom Navigation">
+<nav class="nav-bar" aria-label="Bottom navigation">
     <!-- The navigation rail's menu button (computers only, css/base.css): opens the drawer as the expanded rail.
          Not a .nav-btn, so the tab code and the marker never count it. -->
-    <button class="hamburger-btn nav-rail-menu" data-action="toggleMenu" aria-label="Toggle Menu" aria-expanded="false">
+    <button class="hamburger-btn nav-rail-menu" data-action="toggleMenu" aria-label="Toggle menu" aria-expanded="false">
         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
     </button>
     <button class="nav-btn active" data-target="setup" data-action="showTab" data-tab="setup" aria-current="page" data-umami-event="Tab" data-umami-event-tab="setup">
@@ -303,10 +303,10 @@
                     <div class="start-row">
                         <select id="startFormat" class="form-input" aria-label="Your league's format">
                             <option value="ffc|ppr">Redraft - 1QB (PPR)</option>
-                            <option value="ffc|half-ppr">Redraft - 1QB (Half-PPR)</option>
-                            <option value="ffc|standard">Redraft - 1QB (Standard)</option>
+                            <option value="ffc|half-ppr">Redraft - 1QB (half-PPR)</option>
+                            <option value="ffc|standard">Redraft - 1QB (standard)</option>
                             <option value="ffc|2qb">Redraft - 2QB/Superflex</option>
-                            <option value="ffc|rookie">Dynasty - Rookie Draft</option>
+                            <option value="ffc|rookie">Dynasty - rookie draft</option>
                         </select>
                         <button type="button" id="startQuickBtn" class="btn btn-primary" data-action="startQuickStart" data-umami-event="Tool" data-umami-event-tool="quick-start" data-umami-event-where="start">Quick-Start</button>
                     </div>
@@ -379,22 +379,22 @@
                 <div class="quick-start-row">
                     <select id="quickFormat" class="form-input" aria-label="Your league's format">
                         <option value="ffc|ppr">Redraft - 1QB (PPR)</option>
-                        <option value="ffc|half-ppr">Redraft - 1QB (Half-PPR)</option>
-                        <option value="ffc|standard">Redraft - 1QB (Standard)</option>
+                        <option value="ffc|half-ppr">Redraft - 1QB (half-PPR)</option>
+                        <option value="ffc|standard">Redraft - 1QB (standard)</option>
                         <option value="ffc|2qb">Redraft - 2QB/Superflex</option>
-                        <option value="ffc|rookie">Dynasty - Rookie Draft</option>
+                        <option value="ffc|rookie">Dynasty - rookie draft</option>
                     </select>
                     <button id="quickStartBtn" class="btn btn-primary" data-action="quickStartFfc" data-umami-event="Tool" data-umami-event-tool="quick-start">Quick-Start</button>
                 </div>
 
-                <div class="divider-text" id="uploadOwn">OR UPLOAD CUSTOM</div>
+                <div class="divider-text" id="uploadOwn">Or upload custom</div>
 
                 <div class="toggle-row" style="margin-bottom: 0.75rem; border: none; flex-direction: column; align-items: stretch;">
                     <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
                         <div class="toggle-info">
                             <label class="toggle-title" for="aggregateToggle">
                                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #3b82f6;"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg>
-                                Aggregate Rankings
+                                Aggregate rankings
                             </label>
                             <span class="toggle-desc">Blend an incoming file with your currently loaded set.</span>
                         </div>
@@ -403,20 +403,20 @@
 
                     <!-- Hidden Slider Container -->
                     <div id="weightSliderContainer" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border);">
-                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-main); font-weight: 500; margin-bottom: 0.8rem;">
+                        <div style="display: flex; justify-content: space-between; font-size: var(--type-label-l); color: var(--text-main); font-weight: 500; margin-bottom: 0.8rem;">
                             <span id="weightLabelOld">50% Existing</span>
-                            <span id="weightLabelNew">50% New Upload</span>
+                            <span id="weightLabelNew">50% new upload</span>
                         </div>
                         <input type="range" id="weightSlider" class="mds-slider" min="0" max="100" step="1" value="50" aria-label="Blend weight for new upload" aria-valuetext="50% new, 50% existing" data-action="updateWeightLabels">
                     </div>
                 </div>
 
-                <input type="file" id="fileInput" class="form-input" accept=".csv, text/csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, .xlsx, .xls" aria-label="Upload Custom Rankings">
+                <input type="file" id="fileInput" class="form-input" accept=".csv, text/csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, .xlsx, .xls" aria-label="Upload custom rankings">
                 <p class="mds-drop-hint">Or drop a file anywhere on this step.</p>
 
-                <div class="divider-text">OR PASTE</div>
+                <div class="divider-text">Or paste</div>
                 <textarea id="csvPasteArea" class="form-input" aria-label="Paste rankings as CSV" rows="2" placeholder="Paste raw CSV text here…"></textarea>
-                <button class="btn btn-primary" data-action="processPaste">Process Pasted Data</button>
+                <button class="btn btn-primary" data-action="processPaste">Process pasted data</button>
                     </div>
                 </details>
             </div>
@@ -440,8 +440,8 @@
                         <label for="newDraftName">Name (optional)</label>
                         <input type="text" id="newDraftName" class="form-input" autocomplete="off" spellcheck="false" placeholder="e.g. Office League">
                     </div>
-                    <button type="button" id="syncBtn" class="btn btn-primary" data-for="link" data-action="addAndSyncSleeperDraft" data-umami-event="Tool" data-umami-event-tool="sync-draft">Sync Sleeper Draft</button>
-                    <button type="button" id="createManualBtn" class="btn btn-primary" data-for="hand" data-action="createManualDraft" data-umami-event="Tool" data-umami-event-tool="create-manual-draft">Create Manual Draft</button>
+                    <button type="button" id="syncBtn" class="btn btn-primary" data-for="link" data-action="addAndSyncSleeperDraft" data-umami-event="Tool" data-umami-event-tool="sync-draft">Sync Sleeper draft</button>
+                    <button type="button" id="createManualBtn" class="btn btn-primary" data-for="hand" data-action="createManualDraft" data-umami-event="Tool" data-umami-event-tool="create-manual-draft">Create manual draft</button>
                     <p class="card-desc" data-for="hand">You mark each pick yourself. It starts with the rankings on screen: they need kickers and defenses if you'll draft them.</p>
                     <div class="start-links draft-form-modes">
                         <button type="button" class="btn-link-inline start-link" data-action="setDraftForm" data-mode="sleeper">Find my drafts</button>
@@ -460,26 +460,26 @@
 
                 <p class="card-desc">ADP is where players go in other drafts, to compare with your own rankings.</p>
                 <div class="input-group">
-                    <label for="adpFormatSelect">Select ADP Source &amp; Format</label>
+                    <label for="adpFormatSelect">Select ADP source &amp; format</label>
                     <select id="adpFormatSelect" class="form-input">
-                    <optgroup label="Fantasy Football Calculator (Mock-Draft ADP)">
+                    <optgroup label="Fantasy Football Calculator (mock-draft ADP)">
                         <option value="ffc|ppr">Redraft - 1QB (PPR)</option>
-                        <option value="ffc|half-ppr">Redraft - 1QB (Half-PPR)</option>
-                        <option value="ffc|standard">Redraft - 1QB (Standard)</option>
+                        <option value="ffc|half-ppr">Redraft - 1QB (half-PPR)</option>
+                        <option value="ffc|standard">Redraft - 1QB (standard)</option>
                         <option value="ffc|2qb">Redraft - 2QB/Superflex</option>
-                        <option value="ffc|rookie">Dynasty - Rookie Draft</option>
+                        <option value="ffc|rookie">Dynasty - rookie draft</option>
                     </optgroup>
 
                     <optgroup label="Sleeper Native ADP">
                         <option value="sleeper|adp_ppr">Redraft - 1QB (PPR)</option>
-                        <option value="sleeper|adp_half_ppr">Redraft - 1QB (Half-PPR)</option>
-                        <option value="sleeper|adp_std">Redraft - 1QB (Standard)</option>
+                        <option value="sleeper|adp_half_ppr">Redraft - 1QB (half-PPR)</option>
+                        <option value="sleeper|adp_std">Redraft - 1QB (standard)</option>
                         <option value="sleeper|adp_2qb">Redraft - 2QB/Superflex</option>
                     </optgroup>          
                     </select>
                 </div>
 
-                <button id="fetchMarketValueBtn" class="btn btn-purple" data-action="fetchMarketValue">Fetch Market Value</button>
+                <button id="fetchMarketValueBtn" class="btn btn-purple" data-action="fetchMarketValue">Fetch market value</button>
 
                 <div class="market-attribution">
                     <a href="https://fantasyfootballcalculator.com/adp" target="_blank" rel="noopener">
@@ -490,9 +490,9 @@
                 </div>
 
                 <div class="input-group mt-4">
-                    <label for="adpPasteArea" class="text-muted font-normal">Manual Paste Fallback:</label>
+                    <label for="adpPasteArea" class="text-muted font-normal">Manual paste fallback:</label>
                     <textarea id="adpPasteArea" class="form-input" rows="2" placeholder="e.g. Christian McCaffrey, 1.01"></textarea>
-                    <button class="btn btn-secondary" data-action="processManualADP">Apply Manual Market Paste</button>
+                    <button class="btn btn-secondary" data-action="processManualADP">Apply manual market paste</button>
                 </div>
                     </div>
                 </details>
@@ -503,29 +503,29 @@
                     <summary><span class="dash-step-mark" aria-hidden="true"><span class="dash-step-num"></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span class="dash-step-text"><span class="dash-step-title">Roster and rounds<span class="dash-step-optional"> optional</span><span class="sr-only dash-step-done"></span></span><span class="dash-step-status" id="rosterStatusDisplay"></span></span><svg aria-hidden="true" class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></summary>
                     <div class="dash-step-body">
                 <div class="roster-grid">
-                    <div class="input-group"><label for="limitQB">QB</label><input type="number" id="limitQB" class="form-input text-center" min="0" value="1" aria-label="QB Roster Limit"></div>
-                    <div class="input-group"><label for="limitRB">RB</label><input type="number" id="limitRB" class="form-input text-center" min="0" value="2" aria-label="RB Roster Limit"></div>
-                    <div class="input-group"><label for="limitWR">WR</label><input type="number" id="limitWR" class="form-input text-center" min="0" value="3" aria-label="WR Roster Limit"></div>
-                    <div class="input-group"><label for="limitTE">TE</label><input type="number" id="limitTE" class="form-input text-center" min="0" value="1" aria-label="TE Roster Limit"></div>
-                    <div class="input-group"><label for="limitFLEX">FLEX</label><input type="number" id="limitFLEX" class="form-input text-center" min="0" value="1" aria-label="Flex Roster Limit"></div>
-                    <div class="input-group"><label for="limitSFLEX">SFLEX</label><input type="number" id="limitSFLEX" class="form-input text-center" min="0" value="0" aria-label="Superflex Roster Limit"></div>
-                    <div class="input-group"><label for="limitK">K</label><input type="number" id="limitK" class="form-input text-center" min="0" value="1" aria-label="Kicker Roster Limit"></div>
-                    <div class="input-group"><label for="limitDEF">DEF</label><input type="number" id="limitDEF" class="form-input text-center" min="0" value="1" aria-label="Defense Roster Limit"></div>
-                    <div class="input-group"><label for="limitBENCH">BENCH</label><input type="number" id="limitBENCH" class="form-input text-center" min="0" value="5" aria-label="Bench Roster Limit"></div>
+                    <div class="input-group"><label for="limitQB">QB</label><input type="number" id="limitQB" class="form-input text-center" min="0" value="1" aria-label="QB roster limit"></div>
+                    <div class="input-group"><label for="limitRB">RB</label><input type="number" id="limitRB" class="form-input text-center" min="0" value="2" aria-label="RB roster limit"></div>
+                    <div class="input-group"><label for="limitWR">WR</label><input type="number" id="limitWR" class="form-input text-center" min="0" value="3" aria-label="WR roster limit"></div>
+                    <div class="input-group"><label for="limitTE">TE</label><input type="number" id="limitTE" class="form-input text-center" min="0" value="1" aria-label="TE roster limit"></div>
+                    <div class="input-group"><label for="limitFLEX">FLEX</label><input type="number" id="limitFLEX" class="form-input text-center" min="0" value="1" aria-label="Flex roster limit"></div>
+                    <div class="input-group"><label for="limitSFLEX">SFLEX</label><input type="number" id="limitSFLEX" class="form-input text-center" min="0" value="0" aria-label="Superflex roster limit"></div>
+                    <div class="input-group"><label for="limitK">K</label><input type="number" id="limitK" class="form-input text-center" min="0" value="1" aria-label="Kicker roster limit"></div>
+                    <div class="input-group"><label for="limitDEF">DEF</label><input type="number" id="limitDEF" class="form-input text-center" min="0" value="1" aria-label="Defense roster limit"></div>
+                    <div class="input-group"><label for="limitBENCH">BENCH</label><input type="number" id="limitBENCH" class="form-input text-center" min="0" value="5" aria-label="Bench roster limit"></div>
                 </div>
 
                 <hr class="card-divider">
 
                 <div class="settings-grid">
-                    <div class="input-group"><label for="leagueTeams">Teams in League</label><input type="number" id="leagueTeams" class="form-input" min="2" value="12" aria-label="Number of League Teams"></div>
-                    <div class="input-group"><label for="leagueRounds">Total Rounds</label><input type="number" id="leagueRounds" class="form-input" min="1" value="15" aria-label="Number of Draft Rounds"></div>
+                    <div class="input-group"><label for="leagueTeams">Teams in league</label><input type="number" id="leagueTeams" class="form-input" min="2" value="12" aria-label="Number of league teams"></div>
+                    <div class="input-group"><label for="leagueRounds">Total rounds</label><input type="number" id="leagueRounds" class="form-input" min="1" value="15" aria-label="Number of draft rounds"></div>
                 </div>
 
                 <div class="toggle-row">
                     <div class="toggle-info">
                         <label class="toggle-title" for="linearDraftToggle">
                             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"></line><polyline points="16 3 20 7 16 11"></polyline><line x1="4" y1="17" x2="20" y2="17"></line><polyline points="16 13 20 17 16 21"></polyline></svg>
-                            Same Order Every Round
+                            Same order every round
                         </label>
                         <span class="toggle-desc">For rookie drafts: round 2 starts with the first team again. Sleeper drafts set this when you sync.</span>
                     </div>
@@ -536,13 +536,13 @@
                     <div class="toggle-info">
                         <label class="toggle-title" for="thirdRoundReversalToggle">
                             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="7.5 4.21 12 6.81 16.5 4.21"></polyline><polyline points="7.5 19.79 7.5 14.6 3 12"></polyline><polyline points="21 12 16.5 14.6 16.5 19.79"></polyline><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-                            Third Round Reversal (3RR)
+                            Third round reversal (3RR)
                         </label>
                         <span class="toggle-desc">Flips the draft order at the start of the 3rd round.</span>
                     </div>
                     <input type="checkbox" id="thirdRoundReversalToggle" class="toggle-switch">
                 </div>
-                <button class="btn btn-primary mt-2" data-action="saveSettings">Save Settings</button>
+                <button class="btn btn-primary mt-2" data-action="saveSettings">Save settings</button>
                     </div>
                 </details>
             </div>
@@ -563,11 +563,11 @@
                 </div>
 
                 <div class="input-group">
-                    <label for="dartList" class="text-dart"><span class="dot bg-dart"></span> Dart Throws</label>
+                    <label for="dartList" class="text-dart"><span class="dot bg-dart"></span> Dart throws</label>
                     <textarea id="dartList" class="form-input" rows="2" placeholder="e.g. Keaton Mitchell"></textarea>
                 </div>
 
-                <button class="btn btn-primary mt-2" data-action="saveSettings">Save Call Outs</button>
+                <button class="btn btn-primary mt-2" data-action="saveSettings">Save call outs</button>
                     </div>
                 </details>
             </div>
@@ -586,31 +586,31 @@
     <div class="guide-banner" id="mlsBanner" style="display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg, rgba(139, 92, 246, 0.15), rgba(19, 27, 44, 0.9)); border-color: rgba(139, 92, 246, 0.4); padding: 0.75rem 1rem;">
         <a href="./lineup/" class="btn-bare" style="display: flex; align-items: center; gap: 0.75rem; flex-grow: 1; cursor: pointer; color: #a78bfa;">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-            <span style="font-size: 0.9rem;">In-Season Mode: Switch to <strong>My Lineup Strategist</strong></span>
+            <span style="font-size: var(--type-body-m);">In-season mode: switch to <strong>My Lineup Strategist</strong></span>
             <svg aria-hidden="true" class="guide-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: auto; margin-right: 0.5rem;"><path d="M5 12h14"></path><path d="M12 5l7 7-7 7"></path></svg>
         </a>
-        <button class="close-banner-btn close-banner-btn-sm" data-action="dismissBanner" data-banner="mlsBanner" data-storage-key="mds_hide_mls_banner" aria-label="Dismiss Banner">✕</button>
+        <button class="close-banner-btn close-banner-btn-sm" data-action="dismissBanner" data-banner="mlsBanner" data-storage-key="mds_hide_mls_banner" aria-label="Dismiss banner">✕</button>
     </div>
 
     <!-- Info & Guide Banner Shortcut -->
     <div class="guide-banner" id="guideBanner" style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem;">
         <button type="button" class="btn-bare" data-action="showTab" data-tab="guide" style="display: flex; align-items: center; gap: 0.75rem; flex-grow: 1; cursor: pointer;">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-green);"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path></svg>
-            <span style="color: var(--primary-green); font-weight: 600; font-size: 0.9rem;">New here? Read the User Guide</span>
+            <span style="color: var(--primary-green); font-weight: 600; font-size: var(--type-label-l);">New here? Read the user guide</span>
             <svg aria-hidden="true" class="guide-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: auto; margin-right: 0.5rem; color: var(--primary-green);"><path d="M5 12h14"></path><path d="M12 5l7 7-7 7"></path></svg>
         </button>
-        <button class="close-banner-btn close-banner-btn-sm" data-action="dismissBanner" data-banner="guideBanner" data-storage-key="mds_hide_guide_banner" aria-label="Dismiss Banner">✕</button>
+        <button class="close-banner-btn close-banner-btn-sm" data-action="dismissBanner" data-banner="guideBanner" data-storage-key="mds_hide_guide_banner" aria-label="Dismiss banner">✕</button>
     </div>
     
     <!-- DYNAMIC INSTALL APP PROMPT -->
     <section id="installCard" class="settings-card highlight-card" style="display: none; position: relative;">
-        <button class="close-banner-btn" data-action="dismissBanner" data-banner="installCard" data-storage-key="mds_hide_install_banner" aria-label="Dismiss Banner" style="position: absolute; top: 12px; right: 12px; font-size: 1rem;">✕</button>
+        <button class="close-banner-btn" data-action="dismissBanner" data-banner="installCard" data-storage-key="mds_hide_install_banner" aria-label="Dismiss banner" style="position: absolute; top: 12px; right: 12px; font-size: var(--type-body-l);">✕</button>
         <div class="card-header centered-header" style="border-bottom: none; margin-bottom: 0.5rem; padding-bottom: 0;">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-            <h3 class="text-blue" style="margin: 0;">Install the App</h3>
+            <h3 class="text-blue" style="margin: 0;">Install the app</h3>
         </div>
         <p class="card-desc text-center">Add to your home screen for a full-screen, native app experience!</p>
-        <button id="installAppBtn" class="btn btn-blue">Install App</button>
+        <button id="installAppBtn" class="btn btn-blue">Install app</button>
     </section>
 
     <!-- RESTORE (improvements S45): shown only while nothing is set up yet, for someone who already has a backup file. -->
@@ -619,7 +619,7 @@
             <h3><span>Already use Draft Strategist?</span></h3>
         </header>
         <p class="card-desc">Restore your drafts, rankings and settings from a backup file saved on another device or browser.</p>
-        <button class="btn btn-secondary" data-action="chooseBackupFile">Import Backup</button>
+        <button class="btn btn-secondary" data-action="chooseBackupFile">Import backup</button>
     </section>
 
     <!-- The Dashboard foot (improvements K2): our Ko-fi button and Share, in place of Ko-fi's PNG badge -->
@@ -651,13 +651,13 @@
     <!-- NEW: Compact Live Sync Toggle -->
     <div class="tracker-sync">
         <span class="pulse-dot" style="position:static; width: 5px; height: 5px;"></span>
-        <label for="trackerSyncToggle" style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Live Sync</label>
+        <label for="trackerSyncToggle" style="font-size: var(--type-label-m); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Live Sync</label>
         <input type="checkbox" id="trackerSyncToggle" class="toggle-switch sync-toggle" style="transform: scale(0.85);" data-action="toggleAutoSync">
     </div>
 
-    <button class="btn btn-warning mds-btn-sm" data-action="resetPicksOnly" title="Reset Draft Picks">
+    <button class="btn btn-warning mds-btn-sm" data-action="resetPicksOnly" title="Reset draft picks">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
-        Reset Picks
+        Reset picks
     </button>
 </div>
         
@@ -717,7 +717,7 @@
         <header class="card-header">
             <h3>
                 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
-                Roster Limits
+                Roster limits
             </h3>
         </header>
         <div class="table-responsive">
@@ -746,7 +746,7 @@
     <div class="toggle-info">
         <label class="toggle-title" for="includeRecapInExport">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary-green)"><path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"></path><path d="M14 3v5h5M16 13H8M16 17H8M10 9H8"></path></svg>
-            Include Draft Recap
+            Include draft recap
         </label>
         <span class="toggle-desc">Append the round-by-round recap analysis to your export file.</span>
     </div>
@@ -768,8 +768,8 @@
     <div id="exportableTeamContainer" class="team-export-stack">
 <!-- NEW: Hidden Branding Header for Exports -->
     <div id="exportBranding" style="display: none; align-items: center; justify-content: center; gap: 0.75rem; padding-bottom: 0.5rem; margin-bottom: 0.25rem;">
-        <img src="images/mds-mark.png" alt="Draft Strategist Logo" width="36" height="36" style="border-radius: 8px; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.3);">
-        <div style="font-size: 1.25rem; font-weight: 500; color: var(--text-muted); line-height: 1.1;">
+        <img src="images/mds-mark.png" alt="Draft Strategist logo" width="36" height="36" style="border-radius: 8px; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.3);">
+        <div style="font-size: var(--type-title-l); font-weight: 500; color: var(--text-muted); line-height: 1.1;">
             My Draft <span style="font-weight: 700; color: var(--text-main);">Strategist</span>
         </div>
     </div>
@@ -778,24 +778,24 @@
             <header class="card-header">
                 <h3>
                     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    Draft Recap & Value Analysis
+                    Draft recap & value analysis
                 </h3>
                 <div class="tooltip-container">
                     <div class="tooltip-icon">i</div>
-                    <span class="tooltip-text"><span class="tt-lead">How your draft is graded:</span><ul><li><strong>Draft Archetype:</strong> the earliest rounds you targeted core positions.</li><li><strong>Positional Grades:</strong> Draft Value Efficiency (pick number minus Custom Rank) for your starters.</li><li><strong>Steals &amp; Reaches:</strong> your Custom Rank against the exact pick number where the player was drafted.</li></ul></span>
+                    <span class="tooltip-text"><span class="tt-lead">How your draft is graded:</span><ul><li><strong>Draft archetype:</strong> the earliest rounds you targeted core positions.</li><li><strong>Positional grades:</strong> Draft value efficiency (pick number minus custom rank) for your starters.</li><li><strong>Steals &amp; reaches:</strong> your custom rank against the exact pick number where the player was drafted.</li></ul></span>
                 </div>
             </header>
             
-            <div id="draftRecapContent" style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;"></div>
+            <div id="draftRecapContent" style="display: flex; flex-direction: column; gap: 0.75rem; font-size: var(--type-body-m);"></div>
 
             <!-- Toggleable Math Breakdown -->
             <div style="margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem;">
-                <button id="toggleRecapMathBtn" aria-expanded="false" aria-controls="recapMathBreakdown" data-action="toggleRecapMath" style="background: none; border: none; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 0;">
-                    <span>Show Value Breakdown</span>
+                <button id="toggleRecapMathBtn" aria-expanded="false" aria-controls="recapMathBreakdown" data-action="toggleRecapMath" style="background: none; border: none; color: var(--text-muted); font-size: var(--type-body-s); cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 0;">
+                    <span>Show value breakdown</span>
                     <svg aria-hidden="true" id="recapMathArrow" class="chevron chevron-flip" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 
-                <div id="recapMathBreakdown" style="display: none; margin-top: 0.75rem; font-size: 0.8rem; background: rgba(0,0,0,0.2); padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
+                <div id="recapMathBreakdown" style="display: none; margin-top: 0.75rem; font-size: var(--type-body-s); background: rgba(0,0,0,0.2); padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
                     <!-- Injected via JS -->
                 </div>
             </div>
@@ -806,7 +806,7 @@
             <header class="card-header">
                 <h3>
                     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                    <span id="myTeamTitle">Starting Lineup & Bench</span>
+                    <span id="myTeamTitle">Starting lineup & bench</span>
                 </h3>
             </header>
             <div id="myTeamList" class="roster-list">
@@ -824,7 +824,7 @@
         <header class="card-header">
             <h3>
                 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"></path><circle cx="12" cy="12" r="10"></circle></svg>
-                Other Drafted <span class="header-subtitle">(Most Recent First)</span>
+                Other drafted <span class="header-subtitle">(most recent first)</span>
             </h3>
         </header>
         <div id="otherDraftedList" class="other-drafted-list">
@@ -835,22 +835,22 @@
 </div>
    <!-- DRAFT BOARD TAB (Grid View) -->
 <div id="boardTab" class="tab-content">
-    <h2 class="sr-only">Draft Board</h2>
+    <h2 class="sr-only">Draft board</h2>
     
     <!-- UPDATED: Flex layout to accommodate the toggle on the right -->
 <div class="board-header-group" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
     <div>
         <h3>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-            Draft Board Grid
+            Draft board
         </h3>
-        <p class="card-desc" style="margin-top: 0.25rem;">Dynamically updates via Sleeper Auto-Sync or manual Tracker picks.</p>
+        <p class="card-desc" style="margin-top: 0.25rem;">Fills in from Live Sync, or as you mark picks on the Tracker.</p>
     </div>
     
     <!-- NEW: Enclosed Live Sync Toggle -->
     <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(0,0,0,0.15); padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid var(--border);">
         <span class="pulse-dot" style="position:static;"></span>
-        <label for="boardSyncToggle" style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Auto-Sync</label>
+        <label for="boardSyncToggle" style="font-size: var(--type-label-m); font-weight: 600; color: var(--text-main);">Live Sync</label>
         <input type="checkbox" id="boardSyncToggle" class="toggle-switch sync-toggle" style="transform: scale(0.85); margin-left: 0.25rem;" data-action="toggleAutoSync">
     </div>
 </div>
@@ -881,7 +881,7 @@
             <div class="toggle-info">
                 <label class="toggle-title" for="stackToggle">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
-                    Highlight Stacks
+                    Highlight stacks
                 </label>
                 <span class="toggle-desc">Highlights WR/TEs if you own their QB, and vice-versa.</span>
             </div>
@@ -892,7 +892,7 @@
             <div class="toggle-info">
                 <label class="toggle-title" for="byeWarningToggle">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                    Bye Week Warnings
+                    Bye week warnings
                 </label>
                 <span class="toggle-desc">Alerts you if 3+ starters share the same bye week.</span>
             </div>
@@ -903,9 +903,9 @@
             <div class="toggle-info">
                 <label class="toggle-title" for="tscoreToggle">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-                    Enable T-Score Analytics
+                    Enable T-Score analytics
                 </label>
-                <span class="toggle-desc">Overlay predictive WR/RB scoring models. <a href="./t-score/" class="methodology-link" style="color: var(--purple-text); text-decoration: none; font-weight: 500;">Read Methodology →</a></span>
+                <span class="toggle-desc">Overlay predictive WR/RB scoring models. <a href="./t-score/" class="methodology-link" style="color: var(--purple-text); text-decoration: none; font-weight: 500;">Read methodology →</a></span>
             </div>
             <input type="checkbox" id="tscoreToggle" class="toggle-switch" data-action="autoSaveSettings">
         </div>
@@ -913,7 +913,7 @@
             <div class="toggle-info">
                 <label class="toggle-title" for="ds_mobile_collapse">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
-                    Collapse Player Cards
+                    Collapse player cards
                 </label>
                 <span class="toggle-desc">Tucks player stats into an expandable drawer to save space on mobile.</span>
             </div>
@@ -923,15 +923,15 @@
             <div class="toggle-info">
                 <label class="toggle-title" for="toggleHeadshots">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                    Show Player Headshots
+                    Show player headshots
                 </label>
-                <span class="toggle-desc">Display NFL player avatars on the Draft Board.</span>
+                <span class="toggle-desc">Display NFL player avatars on the draft board.</span>
             </div>
             <input type="checkbox" id="toggleHeadshots" class="toggle-switch" checked data-action="toggleHeadshots">
         </div>
         <div class="toggle-row tips-again">
             <div class="toggle-info">
-                <span class="toggle-title">One-Time Tips</span>
+                <span class="toggle-title">One-time tips</span>
                 <span class="toggle-desc">Short notes on a few tabs, each shown until you've read it.</span>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" data-action="showTipsAgain">Show again</button>
@@ -947,7 +947,7 @@
             <div class="toggle-info">
                 <label class="toggle-title" for="clockAlertsToggle">
                     <svg class="starter-alerts-bell" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                    On-the-Clock Alerts
+                    On-the-clock alerts
                 </label>
                 <span class="toggle-desc">Get an alert when your pick is close and when you're up, during a Sleeper draft with Live Sync on. Works while this page is open on a computer.</span>
             </div>
@@ -976,16 +976,16 @@
     <!-- BACKUP & RESTORE -->
     <section class="settings-card">
         <header class="card-header">
-            <h3>Backup & Restore</h3>
+            <h3>Backup & restore</h3>
             <div class="tooltip-container">
                 <div class="tooltip-icon">i</div>
                 <span class="tooltip-text">Download all your drafts, rankings, and settings as a file. Use Import to restore that file on this or another device/browser.</span>
             </div>
         </header>
         <div class="flex-column gap-2">
-            <button class="btn btn-primary" data-action="exportMdsSettings">Export Backup</button>
+            <button class="btn btn-primary" data-action="exportMdsSettings">Export backup</button>
             <input type="file" id="mdsImportFileInput" accept="application/json,.json" style="display:none;" aria-label="Import backup file" data-action="importMdsSettings">
-            <button class="btn btn-secondary" data-action="chooseBackupFile">Import Backup</button>
+            <button class="btn btn-secondary" data-action="chooseBackupFile">Import backup</button>
             <!-- SEND TO ANOTHER DEVICE (js/shared/send/device.js, improvements S69) -->
             <div class="send-group">
                 <h4>Moving to another phone or computer?</h4>
@@ -999,11 +999,11 @@
     <!-- RESET CONTROLS -->
     <section class="settings-card danger-card">
         <header class="card-header">
-            <h3><span class="text-danger">Reset Controls</span></h3>
+            <h3><span class="text-danger">Reset controls</span></h3>
         </header>
         <div class="flex-column gap-2">
-            <button class="btn btn-warning" data-action="resetPicksOnly">Reset Draft Picks Only</button>
-            <button class="btn btn-danger" data-action="hardReset">Reset Everything (Full Wipe)</button>
+            <button class="btn btn-warning" data-action="resetPicksOnly">Reset draft picks only</button>
+            <button class="btn btn-danger" data-action="hardReset">Reset everything (full wipe)</button>
         </div>
     </section>
 </div>
@@ -1015,7 +1015,7 @@
         <header class="card-header">
             <h3>
                 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                How to Use My Draft Strategist
+                How to use My Draft Strategist
             </h3>
         </header>
         
@@ -1044,50 +1044,50 @@
                 <h4 class="step-title"><span class="step-num blue-step">1</span> Rankings</h4>
                 <p class="step-desc">On the Dashboard, each step of a draft's setup is one line: what it has now, how old that is (amber once rankings are over 14 days old or ADP is over 3) and a tap to change it. Start with Rankings. Upload your custom rankings as a CSV or Excel file, drop the file onto the Rankings line, or paste raw CSV text. Your file needs a <strong class="text-main">Name</strong> (or "Player") column. Rows are ranked in the order they appear, and Position, Team, Tier, and Bye columns are picked up if present. Or, use the <strong class="text-main">Quick-Start</strong> option to load Fantasy Football Calculator's mock-draft ADP rankings as your player pool in the format you pick beside it. Those lists are fullest before the season; after kickoff, Quick-Start uses the last full list it saved and tells you its date.</p>
                 <ul class="guide-list">
-                    <li><strong class="text-main">Aggregate Rankings:</strong> Turn this on before uploading to blend the new file with your currently loaded rankings instead of replacing them. Use the slider to set how much weight each set gets.</li>
-                    <li><strong class="text-main">Rookie Badges:</strong> When rankings load, the app matches players against Sleeper's database and automatically assigns Rookie badges (<span class="badge badge-rookie">R</span>) to first-year players.</li>
+                    <li><strong class="text-main">Aggregate rankings:</strong> Turn this on before uploading to blend the new file with your currently loaded rankings instead of replacing them. Use the slider to set how much weight each set gets.</li>
+                    <li><strong class="text-main">Rookie badges:</strong> When rankings load, the app matches players against Sleeper's database and automatically assigns Rookie badges (<span class="badge badge-rookie">R</span>) to first-year players.</li>
                 </ul>
             </div>
 
             <!-- Step 2 -->
             <div class="guide-step">
-                <h4 class="step-title"><span class="step-num blue-step">2</span> Your Drafts</h4>
+                <h4 class="step-title"><span class="step-num blue-step">2</span> Your drafts</h4>
                 <p class="step-desc">The Dashboard lists all your drafts, and Open takes you to one. The header dropdown switches between the ones you've opened. Each keeps its own picks, queue, rankings and ADP.</p>
                 <ul class="guide-list">
-                    <li><strong class="text-main">From Sleeper:</strong> Type your Sleeper username and tap "Find my drafts". Every draft your leagues have coming or running is listed: whose turn it is, the time left, and your next picks. Open brings in the picks and the league's teams, rounds, roster slots and Third Round Reversal. If you've used Lineup Strategist, it already knows your username. For a mock draft, tap "Use a draft link or ID".</li>
+                    <li><strong class="text-main">From Sleeper:</strong> Type your Sleeper username and tap "Find my drafts". Every draft your leagues have coming or running is listed: whose turn it is, the time left, and your next picks. Open brings in the picks and the league's teams, rounds, roster slots and third round reversal. If you've used Lineup Strategist, it already knows your username. For a mock draft, tap "Use a draft link or ID".</li>
                     <li><strong class="text-main">Live Sync:</strong> Turn it on under the setup or on the Tracker, and picks come in by themselves every 3 seconds. Sync in the header checks once.</li>
-                    <li><strong class="text-main">Rookie Drafts:</strong> Load rankings with one of them open and you can use them for the others too: Superflex lists for your Superflex drafts, 1QB lists for the rest.</li>
-                    <li><strong class="text-main">By Hand:</strong> On another platform, tap "Add a draft" ("Add" on a phone), then "Track one by hand", and mark each pick on the Tracker.</li>
-                    <li><strong class="text-main">On a Phone:</strong> The list shows the three drafts that need you soonest, the one that's open and any where you're on the clock. The rest, finished drafts and "Delete drafts" are behind one tap. An amber line on the open draft jumps to its setup when its rankings or ADP are old.</li>
-                    <li><strong class="text-main">Finished and Deleted:</strong> Drafts that are over fold away under Finished. "Delete drafts" puts a trash can on each row; deleting old ones makes room in your browser's storage, which both apps share.</li>
+                    <li><strong class="text-main">Rookie drafts:</strong> Load rankings with one of them open and you can use them for the others too: Superflex lists for your Superflex drafts, 1QB lists for the rest.</li>
+                    <li><strong class="text-main">By hand:</strong> On another platform, tap "Add a draft" ("Add" on a phone), then "Track one by hand", and mark each pick on the Tracker.</li>
+                    <li><strong class="text-main">On a phone:</strong> The list shows the three drafts that need you soonest, the one that's open and any where you're on the clock. The rest, finished drafts and "Delete drafts" are behind one tap. An amber line on the open draft jumps to its setup when its rankings or ADP are old.</li>
+                    <li><strong class="text-main">Finished and deleted:</strong> Drafts that are over fold away under Finished. "Delete drafts" puts a trash can on each row; deleting old ones makes room in your browser's storage, which both apps share.</li>
                 </ul>
             </div>
 
             <!-- Step 3 -->
             <div class="guide-step">
-                <h4 class="step-title"><span class="step-num blue-step">3</span> Market Value (ADP)</h4>
-                <p class="step-desc">If you uploaded custom rankings, select the Fantasy Football Calculator or Sleeper format that matches your league format and click "Fetch Market Value" to pull in live ADP, so you know when players are actually being drafted. "Fetch again" on that line updates it with one tap. If a live source is unavailable, you can paste ADP values manually using the fallback box.</p>
+                <h4 class="step-title"><span class="step-num blue-step">3</span> Market value (ADP)</h4>
+                <p class="step-desc">If you uploaded custom rankings, select the Fantasy Football Calculator or Sleeper format that matches your league format and click "Fetch market value" to pull in live ADP, so you know when players are actually being drafted. "Fetch again" on that line updates it with one tap. If a live source is unavailable, you can paste ADP values manually using the fallback box.</p>
             </div>
 
             <!-- Step 4 -->
             <div class="guide-step">
-                <h4 class="step-title"><span class="step-num blue-step">4</span> Roster Limits, Settings & Analytics</h4>
-                <p class="step-desc">Set your starting lineup slots, bench size, number of teams, and total rounds under Roster and rounds on the Dashboard, then click "Save Settings". The switches below (except the two for draft order) are on the <strong class="text-main">Settings</strong> page in the menu and save as you flip them. The slots are saved to the active draft profile (Sleeper drafts fill them in automatically). The <strong class="text-main">Team</strong> tab will automatically slot drafted players into their correct positions and calculate roster limits. In a Sleeper rookie draft it shows your whole dynasty team instead, and how each position ranks in your league.</p>
+                <h4 class="step-title"><span class="step-num blue-step">4</span> Roster limits, settings & analytics</h4>
+                <p class="step-desc">Set your starting lineup slots, bench size, number of teams, and total rounds under Roster and rounds on the Dashboard, then click "Save settings". The switches below (except the two for draft order) are on the <strong class="text-main">Settings</strong> page in the menu and save as you flip them. The slots are saved to the active draft profile (Sleeper drafts fill them in automatically). The <strong class="text-main">Team</strong> tab will automatically slot drafted players into their correct positions and calculate roster limits. In a Sleeper rookie draft it shows your whole dynasty team instead, and how each position ranks in your league.</p>
                 <ul class="guide-list">
-                    <li><strong class="text-main">Highlight Stacks:</strong> Turn on "Highlight Stacks" to automatically place a <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid #f59e0b; margin: 0 4px;"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; margin-right:2px;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>Stack</span> badge on available WRs or TEs if you have already drafted their Quarterback (or vice versa).</li>
-                    <li><strong class="text-main">Bye Week Warnings:</strong> Toggle this to get instant alerts if 3 or more of your starters share a bye week.</li>
-                    <li><strong class="text-main">T-Score Analytics:</strong> Toggle this on to overlay predictive WR and RB scoring models, labeling players as Elite, High-End Starter, Strong Starter, Quality Contributor, Boom/Bust, or Depth Player. Tap "Read Methodology" to see how scores are calculated.</li>
-                    <li><strong class="text-main">Same Order Every Round:</strong> Turn this on for a rookie draft you track by hand, where round 2 starts with the first team again. A draft synced from Sleeper sets it for you.</li>
-                    <li><strong class="text-main">Third Round Reversal (3RR):</strong> Turn this on if your league flips the draft order at the start of Round 3, so the Draft Board and pick numbers stay accurate.</li>
-                    <li><strong class="text-main">On-the-Clock Alerts:</strong> With Live Sync on and this page open on a computer, get an alert a few picks before yours and when you're up, while you're in another tab or window. Turn them on under <strong class="text-main">Settings</strong>, or on a computer with "Alert me" on the Tracker.</li>
-                    <li><strong class="text-main">UI Controls:</strong> Also on the <strong class="text-main">Settings</strong> page: show player headshots on the Draft Board, or turn on "Collapse Player Cards" to save screen space on mobile devices.</li>
+                    <li><strong class="text-main">Highlight stacks:</strong> Turn on "Highlight stacks" to automatically place a <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid #f59e0b; margin: 0 4px;"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; margin-right:2px;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>Stack</span> badge on available WRs or TEs if you have already drafted their quarterback (or vice versa).</li>
+                    <li><strong class="text-main">Bye week warnings:</strong> Toggle this to get instant alerts if 3 or more of your starters share a bye week.</li>
+                    <li><strong class="text-main">T-Score analytics:</strong> Toggle this on to overlay predictive WR and RB scoring models, labeling players as Elite, High-End Starter, Strong Starter, Quality Contributor, Boom/Bust, or Depth Player. Tap "Read methodology" to see how scores are calculated.</li>
+                    <li><strong class="text-main">Same order every round:</strong> Turn this on for a rookie draft you track by hand, where round 2 starts with the first team again. A draft synced from Sleeper sets it for you.</li>
+                    <li><strong class="text-main">Third round reversal (3RR):</strong> Turn this on if your league flips the draft order at the start of Round 3, so the draft board and pick numbers stay accurate.</li>
+                    <li><strong class="text-main">On-the-clock alerts:</strong> With Live Sync on and this page open on a computer, get an alert a few picks before yours and when you're up, while you're in another tab or window. Turn them on under <strong class="text-main">Settings</strong>, or on a computer with "Alert me" on the Tracker.</li>
+                    <li><strong class="text-main">UI controls:</strong> Also on the <strong class="text-main">Settings</strong> page: show player headshots on the draft board, or turn on "Collapse player cards" to save screen space on mobile devices.</li>
                 </ul>
             </div>
 
             <!-- Step 5 -->
             <div class="guide-step">
-                <h4 class="step-title"><span class="step-num blue-step">5</span> Call Outs</h4>
-                <p class="step-desc">Under Call outs on the Dashboard, paste lists of names to permanently highlight them throughout the app as Targets (<span class="dot bg-target" style="margin:0 2px;"></span>), Avoids (<span class="dot bg-avoid" style="margin:0 2px;"></span>), or Dart Throws (<span class="dot bg-dart" style="margin:0 2px;"></span>). Separate names with commas or new lines, then click "Save Call Outs".</p>
+                <h4 class="step-title"><span class="step-num blue-step">5</span> Call outs</h4>
+                <p class="step-desc">Under Call outs on the Dashboard, paste lists of names to permanently highlight them throughout the app as Targets (<span class="dot bg-target" style="margin:0 2px;"></span>), Avoids (<span class="dot bg-avoid" style="margin:0 2px;"></span>), or dart throws (<span class="dot bg-dart" style="margin:0 2px;"></span>). Separate names with commas or new lines, then click "Save call outs".</p>
             </div>
 
             <!-- Step 6 -->
@@ -1095,63 +1095,63 @@
                 <h4 class="step-title"><span class="step-num blue-step">6</span> The Tracker</h4>
                 <p class="step-desc">This is your primary view for drafting. It dynamically crosses off drafted players and leaves only the available pool.</p>
                 <ul class="guide-list">
-                    <li><strong class="text-main">Position Grid & Tiers:</strong> Use the position buttons to filter by position. The text <strong class="text-main">T2 (3)</strong> means that the highest available Tier for that position is currently Tier 2, and there are exactly 3 players remaining in that tier. Use this to quickly identify positional runs and drop-offs. Additionally, you can tap multiple position buttons at the top (e.g., RB and WR) to view specific positional runs side-by-side.</li>
-                    <li><strong class="text-main">Injury Status:</strong> Players with injury reports will have a visible badge indicating their status.</li>
-                    <li><strong class="text-main">Your Team, Beside the List:</strong> On a computer, your lineup stays in view next to the player list, with the starting spots you still need outlined at the top and an Undo on each player. In a rookie draft it's your picks, then your whole dynasty roster with its league ranks. On smaller screens, use the Team tab.</li>
-                    <li><strong class="text-main">Player Cards:</strong> Tap a player's name on any tab for his card: your rank, ADP and T-Score, his last season week by week, and buttons to pick him, mark him taken or queue him. It works during a live draft too.</li>
-                    <li><strong class="text-main">Queue:</strong> Tap the <strong class="text-main" style="color: #f59e0b;">★</strong> on any player card to pin them to your personal Queue at the top of the Tracker. You can drag-and-drop or use the arrows to reorder your targets.</li>
-                    <li><strong class="text-main">Affinity Color Labels:</strong> Tap the circle icon (<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #10b981; background: #10b981; vertical-align: middle;"></span>) next to the Queue Star on any player card to cycle through 5 custom color labels (Green, Yellow, Orange, Red, Purple) to organize and highlight your target players on the fly.</li>
-                    <li><strong class="text-main">Rookie Badge:</strong> First-year players will have a visible badge indicating their rookie status.</li>
+                    <li><strong class="text-main">Position grid & tiers:</strong> Use the position buttons to filter by position. The text <strong class="text-main">T2 (3)</strong> means that the highest available tier for that position is currently Tier 2, and there are exactly 3 players remaining in that tier. Use this to quickly identify positional runs and drop-offs. Additionally, you can tap multiple position buttons at the top (e.g., RB and WR) to view specific positional runs side-by-side.</li>
+                    <li><strong class="text-main">Injury status:</strong> Players with injury reports will have a visible badge indicating their status.</li>
+                    <li><strong class="text-main">Your team, beside the list:</strong> On a computer, your lineup stays in view next to the player list, with the starting spots you still need outlined at the top and an Undo on each player. In a rookie draft it's your picks, then your whole dynasty roster with its league ranks. On smaller screens, use the Team tab.</li>
+                    <li><strong class="text-main">Player cards:</strong> Tap a player's name on any tab for his card: your rank, ADP and T-Score, his last season week by week, and buttons to pick him, mark him taken or queue him. It works during a live draft too.</li>
+                    <li><strong class="text-main">Queue:</strong> Tap the <strong class="text-main" style="color: #f59e0b;">★</strong> on any player card to pin them to your personal queue at the top of the Tracker. You can drag-and-drop or use the arrows to reorder your targets.</li>
+                    <li><strong class="text-main">Affinity color labels:</strong> Tap the circle icon (<span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #10b981; background: #10b981; vertical-align: middle;"></span>) next to the queue star on any player card to cycle through 5 custom color labels (Green, Yellow, Orange, Red, Purple) to organize and highlight your target players on the fly.</li>
+                    <li><strong class="text-main">Rookie badge:</strong> First-year players will have a visible badge indicating their rookie status.</li>
                     <li><strong class="text-main">Stacks:</strong> Players who are part of a stack (e.g., a QB and his WR) will have a visible badge indicating their stack status, if turned on in Settings.</li>
-                    <li><strong class="text-main">Value / Reach Badge:</strong> On each player card, you'll see a dynamic value badge based on your rankings. <span class="badge badge-value">+12 Value</span> means their Custom Rank is 12 spots better than the current pick. <span class="badge badge-reach">-8 Reach</span> means drafting them now is a reach. Auctions have no pick order, so they don't show it.</li>
-                    <li><strong class="text-main">Who'll Still Be There:</strong> In a synced draft, the line above the list has your next picks, and each player shows the chance he lasts until then. It's an estimate from your own list and the picks in between; in a redraft, fetch Market Value first and ADP counts too. Dynasty startups and auctions don't have it.</li>
-                    <li><strong class="text-main">Inline Editor:</strong> Tap the pencil icon (<svg role="img" aria-label="pencil" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin: 0 2px;"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>) on any player card to quickly adjust their Rank, Tier, Team, or Bye Week without leaving the Tracker. You can also select the "★" button to add them to your queue.</li>
+                    <li><strong class="text-main">Value / reach badge:</strong> On each player card, you'll see a dynamic value badge based on your rankings. <span class="badge badge-value">+12 Value</span> means their custom rank is 12 spots better than the current pick. <span class="badge badge-reach">-8 Reach</span> means drafting them now is a reach. Auctions have no pick order, so they don't show it.</li>
+                    <li><strong class="text-main">Who'll still be there:</strong> In a synced draft, the line above the list has your next picks, and each player shows the chance he lasts until then. It's an estimate from your own list and the picks in between; in a redraft, fetch market value first and ADP counts too. Dynasty startups and auctions don't have it.</li>
+                    <li><strong class="text-main">Inline editor:</strong> Tap the pencil icon (<svg role="img" aria-label="pencil" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin: 0 2px;"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>) on any player card to quickly adjust their rank, tier, team, or bye week without leaving the Tracker. You can also select the "★" button to add them to your queue.</li>
                     <li><strong class="text-main">Undo:</strong> If a mistake is made, drafted players can be returned to the pool using the "Undo" buttons.</li>
-                    <li><strong class="text-main">Missing Players:</strong> If you are using Sleeper Live Sync, the app will automatically generate a player card for any drafted player who wasn't in your rankings (most often Kickers and Defenses). If you are drafting manually, a player <em>must</em> be in your uploaded rankings to be drafted.</li>
+                    <li><strong class="text-main">Missing players:</strong> If you are using Sleeper Live Sync, the app will automatically generate a player card for any drafted player who wasn't in your rankings (most often kickers and defenses). If you are drafting manually, a player <em>must</em> be in your uploaded rankings to be drafted.</li>
                 </ul>
             </div>
 
             <!-- Step 7 -->
             <div class="guide-step">
-                <h4 class="step-title"><span class="step-num blue-step">7</span> The Team Tab & Exporting</h4>
+                <h4 class="step-title"><span class="step-num blue-step">7</span> The Team tab & exporting</h4>
                 <p class="step-desc">This tab shows your starting lineup and bench.</p>
                 <ul class="guide-list">
-                    <li><strong class="text-main">Draft Recap:</strong> Once your roster is filled, the app generates a Post-Draft Recap. This includes your Draft Archetype (e.g., Hero RB, Zero RB, Elite TE), Positional Grades (A+ through F based on Draft Value Efficiency), and highlights your Biggest Steal and Biggest Reach. Auctions don't get one, since it grades by pick.</li>
-                    <li><strong class="text-main">Export Team:</strong> Click the "Export" button to capture an image of your drafted lineup and optional recap analysis to save or share to social media.</li>
+                    <li><strong class="text-main">Draft recap:</strong> Once your roster is filled, the app generates a post-draft recap. This includes your draft archetype (e.g., Hero RB, Zero RB, Elite TE), positional grades (A+ through F based on draft value efficiency), and highlights your biggest steal and biggest reach. Auctions don't get one, since it grades by pick.</li>
+                    <li><strong class="text-main">Export team:</strong> Click the "Export" button to capture an image of your drafted lineup and optional recap analysis to save or share to social media.</li>
                 </ul>
             </div>
 
             <!-- Step 8 -->
             <div class="guide-step">
-                <h4 class="step-title"><span class="step-num blue-step">8</span> The Draft Board</h4>
+                <h4 class="step-title"><span class="step-num blue-step">8</span> The draft board</h4>
                 <p class="step-desc">A full-bleed matrix that scales dynamically to your league size (e.g., 10-team, 12-team) to show exactly who drafted whom, round-by-round. A traded pick names the team that has it now, and rookie drafts run in the same order every round. An auction shows each team's players with their prices and the money it has left. It supports both live Sleeper sync and manual offline pick tracking!</p>
             </div>
 
             <!-- Step 9 -->
             <div class="guide-step">
-                <h4 class="step-title"><span class="step-num blue-step">9</span> Backup, Restore & Reset</h4>
+                <h4 class="step-title"><span class="step-num blue-step">9</span> Backup, restore & reset</h4>
                 <p class="step-desc">Your drafts, rankings, and settings are stored in this browser only. On the <strong class="text-main">Settings</strong> page (in the menu, below the Guide and T-Score):</p>
                 <ul class="guide-list">
-                    <li><strong class="text-main">Export / Import Backup:</strong> Download everything as a file, then import it to restore on this or another device or browser.</li>
+                    <li><strong class="text-main">Export / import backup:</strong> Download everything as a file, then import it to restore on this or another device or browser.</li>
                     <li><strong class="text-main">Send to another device</strong> gives you a 12-character code to type under <strong class="text-main">Have a code?</strong> on your other phone or computer, for everything or only your rankings. Your data is locked with the code before it leaves this browser, so the site keeps only a copy it can't read. That copy is deleted once it's used, or after an hour.</li>
-                    <li><strong class="text-main">Reset Draft Picks Only:</strong> Clears the picks from the active draft while keeping your rankings and settings.</li>
-                    <li><strong class="text-main">Reset Everything:</strong> Deletes all My Draft Strategist drafts, rankings, and settings. My Lineup Strategist data is not affected.</li>
-                    <li><strong class="text-main">Visitor Counts:</strong> To see how many people use it, the site counts visits with <strong class="text-main">Umami</strong>, without cookies: the page opened, the site that linked to it, and the browser, device type, screen size, language and rough location (country and city). Nothing that identifies you is kept, and your drafts, rankings and Sleeper username are never sent. Taps on the Support on Ko-fi and Share buttons, the tabs and the main buttons (such as Sync, Optimize or Export) are counted too: only which one was tapped, and where, never anything from your leagues or drafts. <a href="?nocount=1" data-nocount-link>Don't count this device</a></li>
+                    <li><strong class="text-main">Reset draft picks only:</strong> Clears the picks from the active draft while keeping your rankings and settings.</li>
+                    <li><strong class="text-main">Reset everything:</strong> Deletes all My Draft Strategist drafts, rankings, and settings. My Lineup Strategist data is not affected.</li>
+                    <li><strong class="text-main">Visitor counts:</strong> To see how many people use it, the site counts visits with <strong class="text-main">Umami</strong>, without cookies: the page opened, the site that linked to it, and the browser, device type, screen size, language and rough location (country and city). Nothing that identifies you is kept, and your drafts, rankings and Sleeper username are never sent. Taps on the Support on Ko-fi and Share buttons, the tabs and the main buttons (such as Sync, Optimize or Export) are counted too: only which one was tapped, and where, never anything from your leagues or drafts. <a href="?nocount=1" data-nocount-link>Don't count this device</a></li>
                 </ul>
             </div>
 
             <!-- Step 10 -->
             <div class="guide-step">
-                <h4 class="step-title"><span class="step-num blue-step">10</span> Install the App</h4>
-                <p class="step-desc">For the best experience, you can install this app directly to your home screen! If your browser supports it, tap the "Install App" button on the Dashboard or use your browser's menu options (like "Add to Home Screen") to get a full-screen, native app experience.</p>
+                <h4 class="step-title"><span class="step-num blue-step">10</span> Install the app</h4>
+                <p class="step-desc">For the best experience, you can install this app directly to your home screen! If your browser supports it, tap the "Install app" button on the Dashboard or use your browser's menu options (like "Add to Home Screen") to get a full-screen, native app experience.</p>
             </div>
 
             <!-- Step 11 -->
             <div class="guide-step">
-                <h4 class="step-title"><span class="step-num blue-step">11</span> Keyboard Shortcuts</h4>
+                <h4 class="step-title"><span class="step-num blue-step">11</span> Keyboard shortcuts</h4>
                 <p class="step-desc">Draft like a power-user with these global keyboard shortcuts (active whenever you aren't typing in a text box):</p>
                 <ul class="guide-list" style="list-style-type: none; padding-left: 2.2rem;">
-                    <li><strong class="text-main">/ (Forward Slash):</strong> Instantly jump to the Player Search bar.</li>
+                    <li><strong class="text-main">/ (forward slash):</strong> Instantly jump to the player search bar.</li>
                     <li><strong class="text-main">Escape:</strong> Clear the search bar and reset the board, or close the menu if it's open.</li>
                     <li><strong class="text-main">Tab, then Enter / Spacebar:</strong> Tab to a player's <strong class="text-main">Taken</strong> or <strong class="text-main">Pick</strong> button (or any other control) and press Enter or Space to use it.</li>
                     <li><strong class="text-main">A, Q, R, W, T:</strong> Instantly filter the Tracker by position (All, QB, RB, WR, TE).</li>
@@ -1176,7 +1176,7 @@
      the confirm button. Same classes as Lineup Strategist's preview. -->
 <div id="rankingsPreviewOverlay" class="preview-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="rankingsPreviewTitle">
     <div class="preview-modal">
-        <h3 id="rankingsPreviewTitle">Preview: Rankings</h3>
+        <h3 id="rankingsPreviewTitle">Preview: rankings</h3>
         <div class="preview-body">
             <p id="rankingsPreviewCount" class="preview-count"></p>
             <!-- What saving does to the pool already loaded: load, blend, or replace (red). -->

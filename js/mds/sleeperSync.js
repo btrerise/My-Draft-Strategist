@@ -28,7 +28,7 @@ import { closeDraftForm } from './draftsCard.js';
     export const createManualDraft = function() {
         const nameInput = document.getElementById('newDraftName');
         const nickname = nameInput ? nameInput.value.trim() : "";
-        const draftName = nickname || `Manual Draft (${new Date().toLocaleDateString()})`;
+        const draftName = nickname || `Manual draft (${new Date().toLocaleDateString()})`;
 
         const getVal = id => document.getElementById(id)?.value.trim() || "";
         const getCheck = id => document.getElementById(id)?.checked || false;
@@ -89,7 +89,7 @@ import { closeDraftForm } from './draftsCard.js';
         refreshDraftDropdown();
         initSettingsUI();
         closeDraftForm();
-        showToast(`Manual Draft '${draftName}' created!`);
+        showToast(`Manual draft '${draftName}' created!`);
     };
 
     // --- SESSION CACHE FOR SLEEPER'S STATIC DRAFT METADATA ---
@@ -601,7 +601,7 @@ import { closeDraftForm } from './draftsCard.js';
                 if (btn) {
                     btn.style.pointerEvents = 'auto';
                     btn.style.opacity = '1';
-                    flashButton(btn, "Sync Complete!", false, originalBtnHTML);
+                    flashButton(btn, "Sync complete!", false, originalBtnHTML);
                 }
             }
             return true;
@@ -627,9 +627,9 @@ import { closeDraftForm } from './draftsCard.js';
             if (!isSilent && btn) {
                 btn.style.pointerEvents = 'auto';
                 btn.style.opacity = '1';
-                flashButton(btn, "Sync Failed", true, originalBtnHTML);
+                flashButton(btn, "Sync failed", true, originalBtnHTML);
             }
-            if (!isSilent && !stale) showToast(`Sleeper Sync Error:\n${err.message}`, { isError: true });
+            if (!isSilent && !stale) showToast(`Sleeper sync error:\n${err.message}`, { isError: true });
         }
     }
 
@@ -646,7 +646,7 @@ import { closeDraftForm } from './draftsCard.js';
         }
 
         if (!username || !draftId) {
-            showToast("Please enter both Username and Draft ID.", { isError: true });
+            showToast("Please enter both username and draft ID.", { isError: true });
             return;
         }
         
@@ -759,7 +759,7 @@ import { closeDraftForm } from './draftsCard.js';
             const stampNote = lastAt ? ` Last pick sync: ${lastAt}.` : '';
             let title;
             if (!isLive) {
-                title = "Manual Sync (or click to stop Live Sync)";
+                title = "Manual sync (or click to stop Live Sync)";
             } else if (isStalled) {
                 title = `Can't reach Sleeper — the board may be out of date. Still retrying every 3s.${stampNote} Click to stop Live Sync.`;
             } else {

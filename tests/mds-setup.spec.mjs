@@ -12,7 +12,7 @@ const card = { rankings: '#setupRankingsCard', draft: '#setupDraftCard', adp: '#
 const openSteps = (page) => page.evaluate(() => [...document.querySelectorAll('.dash-step > details[open]')].map(d => d.id));
 const load = async (page) => {
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await expect(toast(page, 'Loaded 24 players').last()).toBeVisible();
 };
@@ -59,7 +59,7 @@ test('each step folds when it is done and the next one opens', async ({ page }) 
     await expect(page.locator('#newDraftName')).toBeFocused();
     await expect(page.locator('#sleeperUsername')).toBeHidden();
     await page.fill('#newDraftName', 'Mock <b>One</b>');
-    await page.getByRole('button', { name: 'Create Manual Draft' }).click();
+    await page.getByRole('button', { name: 'Create manual draft' }).click();
     await expect(page.locator('#setupStepsTitle')).toHaveText('Set up Mock <b>One</b>');
     await expect(page.locator('#setupStepsCount')).toHaveText('');
     await expect(step(page, 'draft')).toBeHidden();
@@ -70,7 +70,7 @@ test('each step folds when it is done and the next one opens', async ({ page }) 
     await expect(page.locator('#adpStatusDisplay')).toHaveText('See where players go in real drafts.');
     await page.locator(`${card.adp} > summary`).click();
     await page.fill('#adpPasteArea', "Ja'Marr Chase, 1.2");
-    await page.getByRole('button', { name: 'Apply Manual Market Paste' }).click();
+    await page.getByRole('button', { name: 'Apply manual market paste' }).click();
     await expect(step(page, 'adp')).toHaveClass(/is-done/);
     await expect(page.locator('#fetchAgainBtn')).toBeHidden(); // not from a source it can ask again
     await expectClean(page, state);
@@ -81,16 +81,16 @@ test('a returning visit starts folded, and the roster and call outs say what the
     await load(page);
     await page.getByRole('button', { name: 'Track one by hand' }).click();
     await page.fill('#newDraftName', 'Mock');
-    await page.getByRole('button', { name: 'Create Manual Draft' }).click();
+    await page.getByRole('button', { name: 'Create manual draft' }).click();
     await page.locator(`${card.callouts} > summary`).click();
     await page.fill('#targetList', 'Bijan Robinson, Puka Nacua\nJosh Allen');
     await page.fill('#avoidList', 'George Kittle');
-    await page.getByRole('button', { name: 'Save Call Outs' }).click();
+    await page.getByRole('button', { name: 'Save call outs' }).click();
     await expect(page.locator('#calloutsStatusDisplay')).toHaveText('3 targets, 1 avoid. The same in every draft.');
     await page.locator(`${card.roster} > summary`).click();
     await page.fill('#limitTE', '2');
     await page.fill('#leagueTeams', '10');
-    await page.getByRole('button', { name: 'Save Settings' }).click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
     await expect(page.locator('#rosterStatusDisplay')).toHaveText('1 QB, 2 RB, 3 WR, 2 TE, 1 FLEX, 1 K, 1 DEF, 5 bench. 10 teams, 16 rounds, snake.');
     await page.reload();
     await expect(page.locator('#yourDrafts')).toBeVisible();
@@ -117,7 +117,7 @@ test('each app\'s guide banner stays dismissed by its own key', async ({ page })
     const state = await openApp(page, '/');
     const banner = page.locator('#guideBanner');
     await expect(banner).toBeVisible();
-    await banner.getByRole('button', { name: 'Dismiss Banner' }).click();
+    await banner.getByRole('button', { name: 'Dismiss banner' }).click();
     await expect(banner).toBeHidden();
     expect(await page.evaluate(() => localStorage.getItem('mds_hide_guide_banner'))).toBe('true');
     await page.reload();
@@ -131,7 +131,7 @@ test('each app\'s guide banner stays dismissed by its own key', async ({ page })
     await page.waitForLoadState('networkidle');
     await openForms(page);
     await expect(banner).toBeVisible();
-    await banner.getByRole('button', { name: 'Dismiss Banner' }).click();
+    await banner.getByRole('button', { name: 'Dismiss banner' }).click();
     await page.reload();
     await page.waitForLoadState('networkidle');
     await openForms(page);
@@ -155,11 +155,11 @@ test('saving settings keeps a draft tracked by hand as one, with a Sleeper usern
     await page.evaluate(() => { localStorage.mds_username = 'mds_test'; }); // from another draft
     await page.getByRole('button', { name: 'Track one by hand' }).click();
     await page.fill('#newDraftName', 'Mock');
-    await page.getByRole('button', { name: 'Create Manual Draft' }).click();
+    await page.getByRole('button', { name: 'Create manual draft' }).click();
     await page.locator(`${card.roster} > summary`).click();
     await expect(page.locator('#rosterStep .dash-step-optional')).toBeVisible();
     await page.fill('#leagueTeams', '10');
-    await page.getByRole('button', { name: 'Save Settings' }).click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
     await expect(page.locator('#rosterStatusDisplay')).toContainText('10 teams');
     const saved = () => page.evaluate(() => ({ username: localStorage.mds_username, by: JSON.parse(localStorage.mds_drafts).find(d => d.name === 'Mock').username }));
     expect(await saved()).toEqual({ username: 'mds_test', by: 'Manual' });

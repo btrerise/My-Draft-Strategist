@@ -100,7 +100,7 @@ test('a rankings import shows the processing line, then a fresh age', async ({ p
     await page.route(/api\.sleeper\.app\/v1\/players\/nfl/, players.hold);
 
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     const processing = page.locator('#rankingsProcessingStatus');
     await expect(processing).toBeVisible();
     await expect(processing).toHaveText('Processing players and building database…');
@@ -126,7 +126,7 @@ test('a rankings import shows the processing line, then a fresh age', async ({ p
 test('Fetch Market Value shows the processing line, then the age; Fetch again asks the same source; a failed fetch clears it', async ({ page }) => {
     const state = await openApp(page, '/');
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await expect(toast(page, 'Loaded 24 players')).toBeVisible();
     await expect(page.locator('#adpStatusDisplay')).toHaveText('See where players go in real drafts.');
@@ -143,7 +143,7 @@ test('Fetch Market Value shows the processing line, then the age; Fetch again as
     });
 
     await page.selectOption('#adpFormatSelect', 'ffc|ppr');
-    const fetchBtn = page.getByRole('button', { name: 'Fetch Market Value' });
+    const fetchBtn = page.getByRole('button', { name: 'Fetch market value' });
     await fetchBtn.click();
     const processing = page.locator('#adpProcessingStatus');
     await expect(processing).toBeVisible();
@@ -151,7 +151,7 @@ test('Fetch Market Value shows the processing line, then the age; Fetch again as
     await expect(processing.locator('.m3-loading')).toHaveCount(1);
 
     ffc.release();
-    await expect(toast(page, 'Market Value (ADP) updated')).toBeVisible();
+    await expect(toast(page, 'Market value (ADP) updated')).toBeVisible();
     await expect(processing).toBeHidden();
     await expect(page.locator('#adpStatusDisplay')).toHaveText('FFC: Redraft - 1QB (PPR). Fetched today');
     const meta = await page.evaluate(() => JSON.parse(localStorage.getItem('mds_adp_meta')));
@@ -162,7 +162,7 @@ test('Fetch Market Value shows the processing line, then the age; Fetch again as
     status = 500;
     await page.waitForTimeout(2600); // let the button's "Complete!" flash restore its text
     await fetchBtn.click();
-    await expect(toast(page, 'Failed to fetch live Market Value.')).toBeVisible();
+    await expect(toast(page, 'Failed to fetch live market value.')).toBeVisible();
     await expect(processing).toBeHidden();
     await expect(page.locator('#adpStatusDisplay')).toHaveText('FFC: Redraft - 1QB (PPR). Fetched today');
 
@@ -170,11 +170,11 @@ test('Fetch Market Value shows the processing line, then the age; Fetch again as
     status = 200;
     await page.selectOption('#adpFormatSelect', 'ffc|standard');
     await page.locator('#setupAdpCard').evaluate(d => { d.open = false; document.getElementById('fetchAgainBtn').click(); });
-    await expect(toast(page, 'Market Value (ADP) updated').last()).toBeVisible();
+    await expect(toast(page, 'Market value (ADP) updated').last()).toBeVisible();
     await expect(page.locator('#adpStatusDisplay')).toHaveText('FFC: Redraft - 1QB (PPR). Fetched today');
 
     // The failed fetch's HTTP 500 and console.error (fetchMarketValue's catch) are expected here.
-    state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Fantasy Football Calculator Error: boom') && !e.includes('/api/ffc/')));
+    state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Fantasy Football Calculator error: boom') && !e.includes('/api/ffc/')));
     await expectClean(page, state);
 });
 

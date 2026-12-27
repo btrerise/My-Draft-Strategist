@@ -196,7 +196,7 @@ test('Draft Strategist: the T in "hut" does not filter tight ends, a T on its ow
     await openApp(page, '/');
     await countThrows(page);
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await showTab(page, 'tracker');
     const te = page.locator('[data-action="setPosFilter"][data-pos="TE"]');
@@ -216,7 +216,7 @@ test('the Draft Recap names a kicker taken in round 1; without one it has no suc
     const [head, ...rows] = RANKINGS_CSV.trim().split('\n');
     const draft = async (csv, count) => {
         await page.fill('#csvPasteArea', csv);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
         await showTab(page, 'tracker');
         for (let i = 0; i < count; i++) await page.locator('#trackerTab .btn-mine').first().click();

@@ -213,7 +213,7 @@ export function drawRookieStanding(team) {
     drawRookiePicks(team);
     card.hidden = !team;
     document.getElementById('rosterLimitsCard').hidden = !!team;
-    document.getElementById('myTeamTitle').textContent = team ? 'Your roster' : 'Starting Lineup & Bench';
+    document.getElementById('myTeamTitle').textContent = team ? 'Your roster' : 'Starting lineup & bench';
     if (!team) return;
     let html;
     if (team.state === 'ready') {

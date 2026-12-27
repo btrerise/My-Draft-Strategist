@@ -208,7 +208,7 @@ test('a preseason table sorts too, and "What the columns mean" lists its columns
     await page.locator('#valuesTab').getByRole('button', { name: 'What the columns mean' }).click();
     const sheet = page.getByRole('dialog', { name: 'What the columns mean' });
     await expect(sheet.locator('li')).toHaveCount(6);
-    await expect(sheet).toContainText('ADP: Average Draft Position');
+    await expect(sheet).toContainText('ADP: Average draft position');
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await expectClean(page, state);

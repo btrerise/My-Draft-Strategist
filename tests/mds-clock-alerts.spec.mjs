@@ -258,7 +258,7 @@ test.describe('On-the-clock alerts (improvements N4)', () => {
         await go(page, 'here');
         await setLive(page, false);
         await showTab(page, 'setup');
-        await page.getByRole('button', { name: 'Create Manual Draft' }).click();
+        await page.getByRole('button', { name: 'Create manual draft' }).click();
         await showTab(page, 'settings');
         await expect(page.locator('#clockAlertsNow')).toContainText("track by hand don't have them");
         await expectClean(page, state);

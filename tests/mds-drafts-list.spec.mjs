@@ -90,7 +90,7 @@ test.describe('Your drafts (S74, S42)', () => {
     test('Open syncs the draft and shows the Tracker; each draft keeps its own rankings', async ({ page }) => {
         const { state } = await open(page);
         await page.fill('#csvPasteArea', RANKINGS_CSV);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
         await page.fill('#newDraftName', 'half typed');
         await showAll(page);
@@ -184,7 +184,7 @@ test.describe('Your drafts (S74, S42)', () => {
 
     const load = async (page, csv) => {
         await page.fill('#csvPasteArea', csv);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
     };
     const openRow = async (page, name) => {
@@ -219,14 +219,14 @@ test.describe('Your drafts (S74, S42)', () => {
         const dialog = page.getByRole('dialog', { name: 'Use these rankings for My Clock too?' });
         await expect(dialog).toContainText('your other 1QB rookie draft.');
         await expect(dialog).not.toContainText('Later');
-        await dialog.getByRole('button', { name: 'Use for It Too' }).click();
+        await dialog.getByRole('button', { name: 'Use for it too' }).click();
         await expect(page.getByText('My Clock has these rankings now')).toBeVisible();
         expect(await savedList(page, '702')).toEqual({ top: ['Josh Allen', 'Bijan Robinson', 'Justin Jefferson'], drafted: ['Bijan Robinson', "Ja'Marr Chase"] });
         expect(await savedList(page, '703')).toEqual(later);
 
         // Only This Draft leaves the other as it is.
         await load(page, RANKINGS_CSV);
-        await dialog.getByRole('button', { name: 'Only This Draft' }).click();
+        await dialog.getByRole('button', { name: 'Only this draft' }).click();
         expect((await savedList(page, '702')).top[0]).toBe('Josh Allen');
         await expectClean(page, state);
     });
@@ -432,7 +432,7 @@ test.describe('Your drafts (S74, S42)', () => {
         await showTab(page, 'tracker');
         await showTab(page, 'setup');
         await expect(page.locator('#calloutsStatusDisplay')).toHaveText('Players to target or avoid. The same in every draft.'); // not saved yet
-        await page.getByRole('button', { name: 'Save Call Outs' }).click();
+        await page.getByRole('button', { name: 'Save call outs' }).click();
         await expect(page.locator('#calloutsStatusDisplay')).toHaveText('1 target. The same in every draft.');
         expect(await username(page)).toBe('mds_test');
         await expect(card(page)).toBeVisible();
@@ -502,7 +502,7 @@ test.describe('Your drafts (S74, S42)', () => {
         });
         sleeper.down.add('draft/708');
         await openRow(page, 'Friends');
-        await expect(page.getByText('Sleeper Sync Error')).toBeVisible();
+        await expect(page.getByText('Sleeper sync error')).toBeVisible();
         expect(await username(page)).toBe('mds_test');
         await showTab(page, 'setup');
         await expect(page.locator('#yourDraftsFrom')).toContainText('From mds_test on Sleeper');
