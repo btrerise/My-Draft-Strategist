@@ -415,10 +415,11 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 /* Position Toggle Styles */
 /* The connected button group (.segmented, css/base.css), as wide as its words. */
 .pos-toggle-wrapper {
+    flex-wrap: wrap; /* at large text sizes (improvements M7) */
     justify-content: center;
     margin: 1rem 0 1.5rem 0;
 }
-.pos-toggle-wrapper .pos-toggle-btn { flex: 0 1 auto; padding-inline: 1rem; }
+.pos-toggle-wrapper .pos-toggle-btn { flex: 0 1 auto; min-width: min-content; padding-inline: 1rem; overflow-wrap: normal; }
 
 /* At large text sizes a long word or the count link wraps instead of widening the page (improvements M7). */
 .article-content { overflow-wrap: break-word; }

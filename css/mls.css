@@ -1895,7 +1895,9 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 [data-waiver-modes][hidden] { display: none !important; }
 /* Position chips: Draft Strategist's .pos-filter buttons (css/base.css) in one row of eight, two rows of
    four on phones. */
-.mls-pos-filter-grid .pos-filter { min-height: 40px; justify-content: center; }
+/* On a computer the option buttons stop at a comfortable width instead of filling the card (owner, M4). */
+@media (min-width: 840px) { :is(#waiverModeToggle, #waiverCompareToggle, #waiverTopViewToggle, #waiverScopeToggle, #waiverIntentToggle) { max-width: 28rem; } }
+.mls-pos-filter-grid .pos-filter { min-height: 40px; padding-inline: 0.15rem; justify-content: center; }
 .mls-pos-filter-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.5rem; }
 @media (max-width: 520px) { .mls-pos-filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; } } /* two rows: room for each chip's 48px touch area */
 /* Top Available's compact list (js/mls/scout/topAvailable.js): one boxed list per position, two
@@ -2257,6 +2259,7 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-info { flex-shrink: 0; }
 /* Week | Season | Playoffs (improvements S47): the Scoreboard's view, a row of its own under the title. */
 .mls-week-modes { flex: 1 1 100%; }
+@media (max-width: 599.98px) { .mls-week-modes { margin-top: 0.35rem; } } /* clear of the record line above it (owner, M4) */
 .mls-week-modes .segmented { max-width: 22rem; }
 /* Four views: each as wide as its words, so all fit on one line at 375 px (equal shares wrapped "Reg. season"). */
 .mls-week-modes .segmented-btn:first-child:nth-last-child(4), .mls-week-modes .segmented-btn:first-child:nth-last-child(4) ~ .segmented-btn { flex: 1 1 auto; }
@@ -2872,6 +2875,7 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-poscount.pos-filter:disabled { cursor: default; transform: none; }
 @media (max-width: 520px) {
     .mls-roster-poscounts { gap: 3px; }
+    .mls-roster-poscounts .mls-poscount.pos-filter { padding-inline: 0; }
     .mls-poscount-name { font-size: var(--type-label-s); letter-spacing: 0; }
     .mls-poscount-num { font-size: var(--type-body-l); }
     .mls-poscount-note { font-size: var(--type-label-s); }
@@ -3348,7 +3352,14 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 /* The Roster tab's position counts (.mls-poscount): one row, one equal column per chip, a little shorter here. */
 .rset-chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.35rem; }
 .rset-chips .mls-poscount.pos-filter { padding: 0.2rem 0.1rem; }
-.rset-chips .mls-poscount-name { font-size: var(--type-label-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rset-chips .mls-poscount-name { font-size: var(--type-label-s); }
+.rset-chips .mls-poscount-name:not(.pick-check) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* Eight positions on a phone: every pixel for the name and its check ("FLEX" fills its chip). */
+@media (max-width: 599.98px) {
+    .rset-chips:not(.rset-owner-chips) { gap: 3px; }
+    .rset-chips:not(.rset-owner-chips) .mls-poscount.pos-filter { padding-inline: 0; }
+    .rset-chips:not(.rset-owner-chips) .pick-check::after { width: 0.8em; height: 0.8em; margin-left: 0.1em; }
+}
 .rset-chips .mls-poscount-num { font-size: var(--type-body-m); }
 .rset-owner-chips { margin: 0.1rem 0 0.2rem; background: var(--card-bg); }
 .rset-owner-chips[hidden] { display: none; }
@@ -3421,7 +3432,7 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 .faab-style-label { font-size: var(--type-label-m); font-weight: 600; color: var(--text-main); margin-top: 0.25rem; }
 .faab-bids-status { margin: 0; }
 .faab-style-options .segmented { justify-self: start; }
-.faab-style-options .segmented-btn { flex: 1 0 auto; padding-inline: 0.85rem; } /* as wide as "Conservative": equal shares broke the word */
+.faab-style-options .segmented-btn { flex: 1 1 auto; padding-inline: 0.85rem; } /* as wide as "Conservative": equal shares broke the word */
 /* --- The Final Window (improvements S36, week/thisWeek.js finalHTML): the Scoreboard's section when only the last night
    window is left. Tiles two across on phones, four from 900px; matchups one column, two from 900px. --- */
 .mls-fw .mls-week-section-title { display: inline-flex; align-items: center; gap: 0.4rem; }

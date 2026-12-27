@@ -1303,6 +1303,7 @@ label.toggle-title,
 /* --- THE CHECK ON A PICKED FILTER (improvements M4) ---
    Material 3's selected filter chip, with the check after the words (owner's choice): the chip's words are in .pick-check.
    It follows aria-pressed, so it needs no state of its own; .is-picked is for the Guide's samples, which aren't buttons. */
+.pick-check { max-width: 100%; text-align: center; white-space: normal; } /* the check goes under the words where a chip is too narrow for both (large text) */
 :is([aria-pressed="true"], .is-picked) > .pick-check::after {
     content: '';
     display: inline-block;
@@ -3398,6 +3399,9 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 /* The Tracker's and the Board's Live Sync switches are drawn at 85% (an inline transform in index.html): an area reaching past them changed how
    Chromium drew the scaled switch (a blurrier handle). They keep their own size; their label beside them toggles them. */
 #trackerSyncToggle::before, #boardSyncToggle::before { inset: 0; }
+/* Drawn 44px wide, they take 44px, not 52: the Tracker's row is full on a phone ("Reset picks" would wrap; M4). */
+#trackerSyncToggle, #boardSyncToggle { margin-block: -4px; margin-right: -4px; }
+#trackerSyncToggle { margin-left: -4px; }
 /* The Lineup tab's live matchup strip grows down into its own margin, not up: reaching above it changed how Chromium
    rasterised the rest of the tab (a few anti-aliased pixels in the screenshots). */
 .mls-matchup-strip::after { top: 0; bottom: min(0px, 100% - 48px); }

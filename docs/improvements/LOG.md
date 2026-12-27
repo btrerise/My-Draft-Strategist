@@ -5247,6 +5247,15 @@ the name ("RB ✓", his change; Material puts it before); switches at Material's
 - A ranking set's ownership chips have it after the count: "Other teams" fills its chip on a phone.
 - **Switch:** 52x32; the handle is drawn at 24px and scaled (16 off, 28 pressed), so only its transform moves. No slide with Reduce Motion.
 - "Buy & Sell only" is a filter chip (8px corners), no longer a pill.
+- **User pass, both picked:** on a computer Scout's option buttons stop at 28rem instead of filling the card; on phones the Scoreboard's
+  view buttons sit clear of the record line.
 - `touch-targets.spec.mjs`: option buttons, Scout's and the Tracker's chips now have full 48px targets. The Roster's counts stay on `ALLOW` (columns 3px apart).
 
+- **Fresh review**, all fixed: a ranking set's chips cut the check off ("FLEX"), so on phones they're 3px apart and a check that doesn't fit goes under
+  the name; at 200% text Scout's and the Roster's picked chips spilled over, the FAAB style buttons ran off the side, and T-Score's pair broke words.
+
 **Tests.** `tests/option-buttons.spec.mjs`.
+
+**Screenshots re-taken** (CI), 38: every tab with a switch, an option button or a position filter. `mds-*` 14 (Board, Tracker, Settings, setup forms, and
+the Guide's sample), `mls-*` 14 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, and the Guide from its sample down), `tscore-*` 10 (all but the
+research and 2024 tabs). Only these controls changed; what's below them on a tab moves by 6 to 22px.

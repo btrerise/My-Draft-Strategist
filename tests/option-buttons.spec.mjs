@@ -1,7 +1,7 @@
 // Option buttons, picked filters and switches (improvements M4): one connected button group on all three pages, a check after
 // the picked position, and Material 3's 52x32 switch.
 import { test, expect } from '@playwright/test';
-import { loadMlsRankings, openApp, seedMds, seedMls, showTab, showTScoreTab, stubInSeasonSheets } from './helpers.mjs';
+import { loadMlsRankings, openApp, seedMds, seedMls, showTab, showTScoreTab, stubInSeasonSheets, useSiteFont } from './helpers.mjs';
 
 // The corners (top left, top right), gap to the next button and height of each button in a group, at rest.
 const group = (loc) => loc.evaluate(async (el) => {
@@ -120,4 +120,80 @@ test('Buy & Sell only is a filter chip with the check', async ({ page }) => {
     expect(await checked(chip)).toEqual([]);
     await chip.click();
     expect(await checked(chip)).toEqual(['Buy & Sell only']);
+});
+
+// Every chip of a row picked in turn: how far (a word wider than its chip may use the chip's padding) its words or its check reach past the chip's own box, by its words.
+async function spills(page, chips) {
+    const out = [];
+    for (let i = 0; i < await chips.count(); i++) {
+        const c = chips.nth(i);
+        if (await c.isDisabled()) continue;
+        await c.click();
+        out.push(...await c.evaluate(e => {
+            const box = e.getBoundingClientRect(), w = e.querySelector('.pick-check'), r = document.createRange();
+            r.selectNodeContents(w);
+            const right = Math.max(w.getBoundingClientRect().right, ...[...r.getClientRects()].map(x => x.right));
+            return right > box.right + 0.5 || w.scrollWidth > w.clientWidth + 8 ? [`${w.textContent}: ${Math.round(right - box.right)}px`] : [];
+        }));
+    }
+    return out;
+}
+
+for (const [size, scale] of [['normal text', 1], ['text at 200%', 2]]) {
+    test(`a phone, ${size}: the words and the check stay inside every chip and nothing scrolls sideways`, async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await openApp(page, '/lineup/');
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await useSiteFont(page);
+        await page.addStyleTag({ content: `:root { font-size: ${16 * scale}px !important; }` });
+        const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        await showTab(page, 'scout');
+        expect(await spills(page, page.locator('#waiverPosChips .pos-filter'))).toEqual([]);
+        expect(await sideways()).toBeLessThanOrEqual(0);
+        await showTab(page, 'roster');
+        expect(await spills(page, page.locator('.mls-roster-poscounts .pos-filter'))).toEqual([]);
+        await showTab(page, 'settings');
+        await page.locator('#faabBidsToggle').evaluate(e => { e.disabled = false; });
+        await page.evaluate(() => { document.getElementById('faabStyleOptions').hidden = false; });
+        expect(await page.locator('#faabStyleOptions .segmented-btn').last().evaluate(e => e.getBoundingClientRect().right <= innerWidth)).toBe(true);
+
+        await openApp(page, '/t-score/', { beforeGoto: stubInSeasonSheets });
+        await showTScoreTab(page, 'top50Tab');
+        await page.addStyleTag({ content: `:root { font-size: ${16 * scale}px !important; }` });
+        // Each button holds whole words: as wide as its longest one, or more.
+        const cut = await page.locator('#top50Tab .segmented-btn').evaluateAll(els => els.filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth).length);
+        expect(cut).toBe(0);
+    });
+}
+
+test('a phone: a ranking set\'s eight position chips fit their names and the check on one line', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openApp(page, '/lineup/');
+    await seedMls(page);
+    await loadMlsRankings(page);
+    await useSiteFont(page);
+    await showTab(page, 'lineup');
+    await page.evaluate(() => { document.querySelector('[data-action="viewRankingSet"][data-type="weekly"]').click(); });
+    const row = page.locator('.rset-chips:not(.rset-owner-chips)');
+    await expect(row).toBeVisible();
+    // Eight chips (the fixture's file has five positions), each picked in turn.
+    const tall = await row.evaluate(el => {
+        const first = el.querySelector('.pos-filter'), names = ['All', 'QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'FLEX'];
+        el.replaceChildren(...names.map(n => {
+            const c = first.cloneNode(true);
+            c.setAttribute('aria-pressed', 'false');
+            c.querySelector('.mls-poscount-name').textContent = n;
+            return c;
+        }));
+        const height = (c) => c.querySelector('.pick-check').getBoundingClientRect().height;
+        return [...el.children].filter(c => {
+            const plain = height(c);
+            c.setAttribute('aria-pressed', 'true');
+            const picked = height(c), wide = c.querySelector('.pick-check').getBoundingClientRect().width > c.clientWidth;
+            c.setAttribute('aria-pressed', 'false');
+            return wide || picked > plain + 2;
+        }).map(c => c.textContent);
+    });
+    expect(tall).toEqual([]);
 });
