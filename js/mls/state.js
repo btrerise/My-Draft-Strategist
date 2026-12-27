@@ -5,7 +5,7 @@
 import { getNflState } from '../shared/api/sleeper.js';
 // readJSON is js/boot.js's window.readJSON (boot.js is a plain script, so it can't be imported).
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
-import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup, redrawForNewWeek, refreshLeaguePanel } from './main.js';
+import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup, redrawForNewWeek, refreshLeaguePanel, updateRankingsMetaDisplay } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { saveLineupsAnd, saveSetting } from './save.js';
 import { showToast } from '../shared/ui/toast.js';
@@ -288,7 +288,10 @@ export function applyLineupSettingsToUI() {
         return (answer && typeof answer.week === 'number' ? Promise.resolve(answer) : getNflState())
             .then(data => {
                 if (data && typeof data.week === 'number') {
+                    const newWeek = State.currentNflWeek !== data.week;
                     State.currentNflWeek = data.week;
+                    // Whether the Lineup tab's Weekly rankings are this week's goes by the week's number (improvements S80).
+                    if (newWeek) updateRankingsMetaDisplay();
                     State.recapNflWeek = recapWeekOf(data);
                     State.currentNflSeason = data.league_season || data.season || null;
                     State.currentSeasonType = data.season_type || null;

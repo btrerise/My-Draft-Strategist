@@ -11,16 +11,17 @@ import { SOS_SCALE_TEXT } from '../sosScale.js';
 import { analyzeRankingsFile, derivedRanksWording } from '../scout/waivers.js';
 import { createPreviewShell, formatUnmatchedNames } from '../../shared/rankings/uploadPreview.js';
 import { setRankingsCardExpanded } from './engine.js';
-import { resolveRankingsTarget, saveRankingsAsSet, renderLeaguePicker, readLeaguePicker, assignSetToLeagues, leagueCountText, seasonUseNote } from './sets.js';
+import { resolveRankingsTarget, saveRankingsAsSet, saveDashboardWeekly, renderLeaguePicker, readLeaguePicker, assignSetToLeagues, leagueCountText, seasonUseNote } from './sets.js';
 import { isNewWeekReplace, showRankingsChange } from './changeSummary.js';
-import { loadRosterTab, optimizeLineup } from '../main.js';
+import { dashChoice, dashSavedToast, hideDashSaveAs, showDashSaveAs, waitForBatch } from './dashWeekly.js';
+import { loadRosterTab, optimizeLineup, renderLeagueCards } from '../main.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { loadSheetJS } from '../../shared/ui/scriptLoader.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { formatRankingsDiagnostic } from '../../shared/rankings/diagnostics.js';
 import { enableFileDrop } from '../../shared/ui/fileDrop.js';
 import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback.js';
-    const parseFiles = async (filesWithContext, isWeekly, successMsgId, onProgress) => {
+    const parseFiles = async (filesWithContext, isWeekly, successMsgId, onProgress, dash = null) => {
         const { parsedData, hasNewSos, sosUpdates, diagnostics } = await parseRankingsFiles(filesWithContext, { loadSheetJS: loadSheetJS, onProgress, weekly: isWeekly });
 
         // The parser module returns SoS data rather than writing to State directly (it has no
@@ -29,7 +30,7 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
         // improvements S7 it was merged here, so a cancelled preview still changed the SoS on screen.
 
         const type = isWeekly ? 'weekly' : 'ros';
-        const fileInputIds = filesWithContext.map(f =>
+        const fileInputIds = dash ? ['dashWeeklyFileInput'] : filesWithContext.map(f =>
             f.context === 'SINGLE' ? `${type}FileInput` : `${type}FileInput-${f.context}`
         );
 
@@ -63,7 +64,7 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
         // noticing.
         // Which files, for the SoS card's "SoS updated today from your ROS rankings (…)" (round 6).
         const sosFileNames = filesWithContext.map(f => f.file && f.file.name).filter(Boolean).join(', ');
-        openRankingsPreview({ parsedData, hasNewSos, sosUpdates, sosFileNames, isWeekly, successMsgId, fileInputIds, target: resolveRankingsTarget(type), skipped: diagnostics });
+        openRankingsPreview({ parsedData, hasNewSos, sosUpdates, sosFileNames, isWeekly, successMsgId, fileInputIds, target: dash ? null : resolveRankingsTarget(type), skipped: diagnostics, dash });
     };
 
     // --- RANKINGS UPLOAD PREVIEW ---
@@ -78,8 +79,8 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
     // (createPreviewShell, js/shared/rankings/uploadPreview.js).
     const previewShell = createPreviewShell(() => document.getElementById('rankingsPreviewOverlay'), { onEscape: () => cancelRankingsPreview() });
 
-    function openRankingsPreview({ parsedData, hasNewSos, sosUpdates, sosFileNames, isWeekly, successMsgId, fileInputIds, target, skipped = [] }) {
-        pendingRankingsUpload = { parsedData, hasNewSos, sosUpdates, sosFileNames, isWeekly, successMsgId, fileInputIds, target };
+    function openRankingsPreview({ parsedData, hasNewSos, sosUpdates, sosFileNames, isWeekly, successMsgId, fileInputIds, target, skipped = [], dash = null }) {
+        pendingRankingsUpload = { parsedData, hasNewSos, sosUpdates, sosFileNames, isWeekly, successMsgId, fileInputIds, target, dash };
 
         const rankType = isWeekly ? "Weekly" : "ROS";
         const sorted = [...parsedData].sort((a, b) => a.rank - b.rank);
@@ -216,12 +217,12 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
                     : 'Saves as a new set. Nothing existing is changed.';
                 targetEl.className = 'preview-target';
             }
-            targetEl.style.display = 'block';
+            targetEl.style.display = dash ? 'none' : 'block';
         }
         // Other leagues to point at this set, chosen as it's added. Hidden with a single league.
         const leaguesEl = document.getElementById('rankingsPreviewLeagues');
         if (leaguesEl) {
-            if (State.leagues.length > 1) {
+            if (State.leagues.length > 1 && !dash) {
                 // An In-Season upload (S23, round 10): other dynasty and keeper leagues' In-Season slots.
                 const seasonSlot = !isWeekly && target && target.slot === 'season';
                 renderLeaguePicker(leaguesEl, isWeekly ? 'weekly' : 'ros', {
@@ -241,7 +242,10 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
             const isReplace = !!(target && target.mode === 'replace');
             confirmBtn.className = isReplace ? 'btn btn-danger' : 'btn btn-primary';
             confirmBtn.textContent = isReplace ? 'Replace Set' : 'Save Set';
+            confirmBtn.disabled = false;
         }
+        // From the Dashboard (improvements S80): "Save as" and its leagues instead of the two above.
+        if (dash) showDashSaveAs(dash.setId); else hideDashSaveAs();
 
         previewShell.open();
     }
@@ -261,7 +265,9 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
 
     export const confirmRankingsPreview = function() {
         if (!pendingRankingsUpload) return;
-        const { parsedData, hasNewSos, sosUpdates, sosFileNames, isWeekly, successMsgId, fileInputIds } = pendingRankingsUpload;
+        const upload = pendingRankingsUpload;
+        if (upload.dash && waitForBatch(confirmRankingsPreview, () => pendingRankingsUpload === upload)) return;
+        const { parsedData, hasNewSos, sosUpdates, sosFileNames, isWeekly, successMsgId, fileInputIds, dash } = pendingRankingsUpload;
         const type = isWeekly ? 'weekly' : 'ros';
 
         // Clear the file input(s) on save too, not just on cancel. Browsers only fire 'change'
@@ -278,13 +284,14 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
         const leagueChoice = (leaguesEl && leaguesEl.style.display !== 'none') ? readLeaguePicker(leaguesEl) : { add: [], remove: [] };
 
         const slot = leaguesEl && leaguesEl.dataset.slot === 'season' ? 'season' : null;
-        const savedSetId = saveRankingsAsSet(type, parsedData);
+        const dashSet = dash ? saveDashboardWeekly(parsedData, dashChoice()) : null;
+        const savedSetId = dash ? dashSet && dashSet.id : saveRankingsAsSet(type, parsedData);
         if (!savedSetId) { // no room (improvements F40): said by the save, and your old rankings stay
             pendingRankingsUpload = null;
             previewShell.close();
             return;
         }
-        assignSetToLeagues(type, savedSetId, { add: leagueChoice.add }, { slot });
+        if (!dash) assignSetToLeagues(type, savedSetId, { add: leagueChoice.add }, { slot });
         setRankingsCardExpanded(RANKING_TYPE_CONFIG[type].cardId, false);
 
         if (hasNewSos) {
@@ -313,7 +320,10 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
 
         const alsoText = leagueChoice.add.length ? ` Also applied to ${leagueCountText(leagueChoice.add.length)}.` : '';
 
-        if (isFirstTime) {
+        if (dash) {
+            dashSavedToast(dashSet);
+            renderLeagueCards();
+        } else if (isFirstTime) {
             showToast(`${rankType} Rankings loaded!${alsoText}${newWeekText} \n\nTip: We saved this as a reusable set. Use "Choose leagues…" under the set dropdown to share it with more of your leagues any time.`, { duration: 6000 });
             saveQuietly(KEYS.mls.hasSeenRankingsToast, 'true');
         } else {
@@ -358,6 +368,9 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
                 setUploadStatus(type, false);
             });
     };
+
+    // The Dashboard's Upload (improvements S80, dashWeekly.js): one file, for the Weekly set tapped ('' for none yet).
+    export const previewDashboardWeekly = (file, setId) => parseFiles([{ file, context: 'SINGLE' }], true, null, undefined, { setId });
 
     export const processMultiRankings = function(type, successMsgId) {
         const positions = ['QB', 'RB', 'WR', 'TE', 'FLEX', 'K', 'DEF'];

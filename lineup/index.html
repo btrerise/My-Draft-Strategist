@@ -429,7 +429,7 @@
             </h3>
             <div class="tooltip-container">
                 <div class="tooltip-icon">i</div>
-                <span class="tooltip-text"><span class="tt-lead">One card per league: what its lineup needs from you before kickoff, and the buttons that fix it.</span><ul><li>Tap a league's name to make it active. Edit moves, marks "$ Paid" or removes a league.</li><li>Chips show whether its Weekly rankings are fresh and whether its lineup matches Sleeper (tap one for more).</li><li><strong>Optimize All Lineups</strong> uses your latest Weekly rankings. <strong>Sync All Leagues</strong> also gets injury news.</li><li><strong>Best available:</strong> the top free-agent RBs, WRs and TEs in each Sleeper league. An upgrade beats one of your players at his position.</li></ul><button type="button" class="tt-more" data-action="openGuideSection" data-guide="guideCommand">More in the Guide</button></span>
+                <span class="tooltip-text"><span class="tt-lead">One card per league: what its lineup needs from you before kickoff, and the buttons that fix it.</span><ul><li>Tap a league's name to make it active. Edit moves, marks "$ Paid" or removes a league.</li><li>Chips show old or missing Weekly rankings, and whether its lineup matches Sleeper (tap one for more).</li><li><strong>Optimize All Lineups</strong> uses your latest Weekly rankings. <strong>Sync All Leagues</strong> also gets injury news.</li><li><strong>Best available:</strong> the top free-agent RBs, WRs and TEs in each Sleeper league. An upgrade beats one of your players at his position.</li></ul><button type="button" class="tt-more" data-action="openGuideSection" data-guide="guideCommand">More in the Guide</button></span>
             </div>
         </header>
         
@@ -446,6 +446,9 @@
         <!-- When you last synced (js/mls/render/dashboard.js renderLastSynced, improvements S46): the newest sync across
              your Sleeper leagues, amber when old, and any league whose last sync failed. -->
         <p id="lastSyncedLine" class="mls-last-synced" hidden></p>
+        <!-- Weekly rankings for every league (js/mls/rankings/dashWeekly.js, improvements S80): a line per set in use. -->
+        <ul id="dashWeekly" class="mls-weekly" aria-label="Weekly rankings" hidden></ul>
+        <input type="file" id="dashWeeklyFileInput" hidden accept=".csv, text/csv, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" aria-label="Upload Weekly rankings">
         <!-- Lineups that need you (js/mls/render/dashboard.js, improvements S11): since S12 a one-line strip (how many
              need you, ✕ and "Sync All again"); the to-dos themselves are in the league cards below. -->
         <div id="lineupNeedsBox" class="mls-needs-box" role="status" hidden></div>
@@ -1960,9 +1963,10 @@
             <!-- Step 2 -->
             <div class="guide-step">
                 <h4 class="step-title" id="guideCommand" tabindex="-1"><span class="step-num blue-step">2</span> League Command Center & Requirements</h4>
-                <p class="step-desc">The <strong class="text-main">League Command Center</strong> on the Dashboard has one card per league, in your order (Edit moves, marks paid or removes them; the chevron folds a card to its header, and a card with nothing to do starts folded). Each card shows whether its Weekly rankings are fresh, whether its lineup matches the one on Sleeper (tap a chip for more), what it needs from you before kickoff, and its best available free agents. Tap a league's name to make it the active league. On a computer, All leagues in the header (or the L key) lists them beside any other tab, the ones that need you first.</p>
+                <p class="step-desc">The <strong class="text-main">League Command Center</strong> on the Dashboard has one card per league, in your order (Edit moves, marks paid or removes them; the chevron folds a card to its header, and a card with nothing to do starts folded). Each card shows whether its Weekly rankings are old or missing, whether its lineup matches the one on Sleeper (tap a chip for more), what it needs from you before kickoff, and its best available free agents. Tap a league's name to make it the active league. On a computer, All leagues in the header (or the L key) lists them beside any other tab, the ones that need you first.</p>
                 <ul class="guide-list">
                     <li><strong class="text-main">Sync All Leagues:</strong> Refreshes rosters, waivers, and trades for all of your Sleeper leagues at once (manual leagues are skipped).</li>
+                    <li><strong class="text-main">Weekly rankings:</strong> The line under those buttons shows each Weekly set your leagues use, how many use it and its age, amber once a new week starts (Tuesday). <strong class="text-main">Upload</strong> takes one file for all of them (on a computer you can also drop it on the line): update the set, or save a new one ("Week 17") that the same leagues move to. Then tap Sync All, in the message or at the top, to redo your lineups. To upload a file per position, or rename or delete a set, use the Lineup tab.</li>
                     <li><strong class="text-main">Optimize All Lineups:</strong> Re-runs the Lineup Optimizer for every league using your latest Weekly rankings.</li>
                     <li><strong class="text-main">Best available:</strong> For each Sleeper-synced league, the three best-ranked RBs, WRs and TEs nobody has rostered, by that league's own Weekly or ROS rankings (the same Rank By switch the Waiver Wire Assistant uses; in a dynasty or keeper league with In-Season rankings, ROS uses those), as of the last sync. An upgrade is a ranked free agent who beats one of your players at his position: on Weekly, a starter in your best lineup this week (from Tuesday, once the week's games are over, next week's); on ROS, your weakest rostered player. He must be in a better tier when your rankings have tiers, otherwise at least 3 spots better. <strong class="text-main">FA</strong> or <strong class="text-main">W</strong> says whether he's a free agent or on waivers, by the league's waiver schedule (tap for when the claim runs); on Weekly, a player on waivers until after his game is greyed as too late for this week and not counted. On a computer, Sleeper opens the league's page on sleeper.com. View opens that league's full Top Available list on the Scout tab.</li>
                     <li><strong class="text-main">Week Recap:</strong> The line above your leagues ("Week 7 Recap · Record 9–6 · 4 still live") opens the <strong class="text-main">Scoreboard</strong> tab (the scoreboard icon in the tab bar). It loads when you open the Dashboard, the Scoreboard or the Lineup tab; tap Refresh for the latest (no background updates).</li>
@@ -2177,6 +2181,9 @@
             <!-- Says where this upload lands: a new set, or an in-place overwrite of an existing
                  one (and how many leagues follow that set). Filled by openRankingsPreview. -->
             <p id="rankingsPreviewTarget" class="preview-target" style="display: none;"></p>
+            <!-- An upload from the Dashboard (improvements S80): "Save as" and its leagues, instead of the line above and
+                 the list at the end. Filled by showDashSaveAs (js/mls/rankings/dashWeekly.js). -->
+            <div id="rankingsPreviewDash" hidden></div>
             <!-- Files that contributed no players (multi-file uploads) and workbook tabs skipped as
                  notes, each with the reason. Reuses the unmatched-names styling. Filled by
                  openRankingsPreview. -->

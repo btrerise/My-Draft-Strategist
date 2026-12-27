@@ -105,8 +105,9 @@ function rowsFromBaseline(rows) {
 
 // Called by saveRankingsAsSet when it makes a new set: nothing was replaced, so any earlier card for
 // this type goes, and a new Weekly set starts its week's baseline.
-export function noteNewRankingsSet(type, set, now = Date.now()) {
-    clearRankingsChange(type);
+// keepCard (improvements S80): the upload is for a set the open league doesn't use, so the card on screen stays.
+export function noteNewRankingsSet(type, set, now = Date.now(), { keepCard = false } = {}) {
+    clearRankingsChange(type, { keepCard });
     if (type === 'weekly' && set) set.weekBaseline = { at: now, rows: baselineRows(set.data) };
 }
 
@@ -116,9 +117,9 @@ export function noteNewRankingsSet(type, set, now = Date.now()) {
 //   Weekly, later in the week: the week's baseline, else (a set saved before baselines existed) the
 //     previous upload, which becomes the baseline.
 //   ROS: the previous upload.
-export function noteRankingsReplace(type, { set, newData, now = Date.now() }) {
+export function noteRankingsReplace(type, { set, newData, now = Date.now(), starters = true, keepCard = false }) {
     // An earlier card for this type described an earlier upload.
-    hideCard(type);
+    if (!keepCard) hideCard(type);
     let oldData = Array.isArray(set.data) ? set.data : [];
     let since = set.updatedAt || null;
     let sinceKind = 'previous';
@@ -149,7 +150,7 @@ export function noteRankingsReplace(type, { set, newData, now = Date.now() }) {
         leagueId: league ? league.leagueId : null,
         leagueName: league ? (league.name || 'This league') : null,
         // Only a Weekly replace re-optimizes (the Lineup tab), so only it gets a starters part.
-        startersBefore: type === 'weekly' && league ? currentStarters() : null
+        startersBefore: starters && type === 'weekly' && league ? currentStarters() : null
     };
 }
 
@@ -166,9 +167,9 @@ function hideCard(type) {
 
 // A save that made a new set: nothing was replaced. Any earlier summary for this type described a
 // different upload, so it goes too.
-export function clearRankingsChange(type) {
+export function clearRankingsChange(type, { keepCard = false } = {}) {
     pending[type] = null;
-    hideCard(type);
+    if (!keepCard) hideCard(type);
 }
 
 export function dismissRankingsChange(type) {
@@ -205,6 +206,8 @@ export async function showRankingsChange(type) {
         redrawPlayerRows();
     }
 
+    // An upload from the Dashboard may be for other leagues' set (improvements S80): the Lineup tab's card is for this one's.
+    if (type === 'weekly' && getActiveLeague()?.[cfg.leagueSetIdKey] !== p.setId) return;
     const el = containerFor(type);
     if (!el) return;
     el.innerHTML = renderCard(type, {

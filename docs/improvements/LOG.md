@@ -231,6 +231,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S42 | LOG.md | S42 — Draft Strategist's Dashboard: your drafts and a line per setup step
 - M7 | LOG.md | M7 — A type scale and sentence case, for Draft Strategist and T-Score
 - M5 | LOG.md | M5 — Dialogs that name things, full-screen preview, errors under fields, search bars
+- S80 | LOG.md | S80 — Weekly rankings on the Dashboard
 
 ## F23 — The flash when tapping things on phones
 
@@ -5164,3 +5165,32 @@ action in the title row); no toast when the error is under the field; search bar
 
 **Screenshots re-taken** on CI: `mds-draft-tracker` and `mds-empty-tracker` (search 48px tall), `mls-league-lineup` (the
 Simulator's search) and `mls-league-scout` (the two trade searches), both sizes (8 PNGs).
+
+## S80 — Weekly rankings on the Dashboard
+
+2026-12-27, branch `claude/project-thread-mn7y9y`. Benton's idea: Weekly rankings are mostly shared across leagues, so the
+Sunday upload shouldn't need the Lineup tab.
+
+**Benton's pick** (2026-12-27), from sketches: a row with an Upload button, not a small text line. ROS and dynasty uploads stay on
+the Roster tab. He uses one file for every league; several sets (PPR, Half PPR) and none are covered for others.
+
+- **The row** (`#dashWeekly`, under Last synced): a line per Weekly set in use, most leagues first.
+  `js/mls/rankings/dashWeekly.js`; the rules are in `weeklySets.js` (pure).
+- **"Save as" in the upload preview**, only for an upload from there: update a set, or a new one its leagues move to, with the leagues in a
+  fold. A set named for a week ("Week 16") gets a new one, named "Week 17", once that week is over; any other name is updated in place.
+- **No active league.** `saveDashboardWeekly` (`sets.js`) takes its set and leagues from the preview. The Lineup tab's upload is unchanged.
+- Saving doesn't redo lineups; the toast's button does (below). "What changed" shows on the Lineup tab only if the open league uses the set.
+- **League cards' Rankings chip** (and the All leagues panel's) shows only when rankings are from an earlier week or missing.
+- **After the user pass** Benton said "Do all 3": a Sync All button in the "saved" toast (Optimize All with only manual leagues); amber once a
+  new rankings week starts, Tuesday morning, not after 6 days (`isThisWeeks`: the row, the chips and the Lineup tab's card header); a file
+  can be dropped on the row. The starter alerts' "old Weekly rankings" option still means over 6 days.
+- One file per position, renaming and deleting stay on the Lineup tab.
+
+**Tests.** `tests/mls-dash-weekly.spec.mjs`, `tests/unit/weeklySets.test.mjs`; the league card and panel specs' chips updated.
+
+**Fresh review**, all fixed: a set uploaded on the Monday before stays this week's through Sunday; last season's "Week 5" gets a new set, not
+Replace; a save during Sync All waits for the run to end (`waitForBatch`); the Lineup tab's age is redrawn once the week is known
+(`refreshCurrentNflWeek`); another set's upload leaves the open league's "What changed" card; league choices survive switching "Save as".
+
+**Screenshots re-taken** (CI), both sizes: `mls-league-setup` (the row) and `mls-league-guide-part*` (3 desktop, 5 phone: the Guide's text on
+the row, the amber rule and the Rankings chip, which moves everything below it).

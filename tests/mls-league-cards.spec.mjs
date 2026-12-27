@@ -1,7 +1,7 @@
 // The League Command Center's league cards (improvements S12, js/mls/render/leagueCards.js). One card per league, in
 // your league order, at every width (owner's choice: one Command Center, in place of the table, the "lineups need
 // you" box and the Best Available card). Each card has its header (fold chevron, the name that switches to the
-// league, format and sync age, ▲ ▼ ✕), its status chips (Weekly rankings, the lineup against Sleeper; the tooltip
+// league, format and sync age, ▲ ▼ ✕), its status chips (Weekly rankings when old or missing, the lineup against Sleeper; the tooltip
 // opens on a tap), "N to fix", "1 to set" and "N upgrades", its to-dos with their buttons, its Sleeper changes (folded) and its
 // best available. Every card folds to its header, remembered per league (mls_league_cards_collapsed), and one with
 // nothing to do starts folded (round 4); ▲ ▼ ✕ show in Reorder mode (round 4). Fold all /
@@ -108,8 +108,8 @@ test.describe('League Command Center: one card per league', () => {
 
             // Status: rankings fresh in both; the Fixture League's lineup differs from Sleeper (red), the second
             // league has no Sleeper lineup to compare yet (amber).
-            expect(await chipTones(page, 'Fixture League')).toEqual(['Rankings:good', 'Lineup:danger']);
-            expect(await chipTones(page, SECOND)).toEqual(['Rankings:good', 'Lineup:warn']);
+            expect(await chipTones(page, 'Fixture League')).toEqual(['Lineup:danger']);
+            expect(await chipTones(page, SECOND)).toEqual(['Lineup:warn']);
             await expect(card(page, 'Fixture League').locator('.mls-lc-format')).toHaveText('Redraft 1QB PPR');
             // The Fixture League: its activation ("1 to fix") and its Sleeper changes ("1 to set"), both amber (F12).
             await expect(card(page, 'Fixture League').locator('.mls-lc-count-todo')).toHaveText('1 to fix');
@@ -153,7 +153,7 @@ test.describe('League Command Center: one card per league', () => {
                 }
             }
             // The Lineup chip's tooltip opens on a tap (phones have no hover) and stays on screen.
-            const chip = chips(page, 'Fixture League').nth(1);
+            const chip = chips(page, 'Fixture League').first();
             await chip.click();
             const tip = chip.locator('.tooltip-text');
             await expect(tip).toBeVisible();
@@ -240,7 +240,7 @@ test.describe('League Command Center: one card per league', () => {
         await expect(foldBtn(page, 'Fixture League')).toHaveAttribute('aria-expanded', 'false');
         await expect(foldBtn(page, 'Fixture League')).toHaveAttribute('aria-label', 'Unfold Fixture League');
         await expect(body(page, 'Fixture League')).toBeHidden();
-        await expect(chips(page, 'Fixture League')).toHaveCount(2);
+        await expect(chips(page, 'Fixture League')).toHaveCount(1);
         await expect(card(page, 'Fixture League').locator('.mls-lc-count-todo')).toBeVisible();
         await expect(body(page, SECOND)).toBeVisible();
         await page.reload();

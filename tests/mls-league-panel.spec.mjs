@@ -179,7 +179,7 @@ test.describe('beside the page (1280px)', () => {
         await showTab(page, 'lineup');
         await button(page).click();
         const chip = panel(page).locator(`.mls-lc-card[data-league-id="${SECOND}"] .mls-lc-chip`, { hasText: 'Rankings' });
-        await expect(chip).toHaveClass(/\bis-good\b/);
+        await expect(chip).toHaveCount(0); // fresh: no chip (improvements S80)
         const change = (kind) => page.evaluate(async ([id, how]) => {
             const { State } = await import('/js/mls/state.js');
             const { assignSetToLeagues } = await import('/js/mls/rankings/sets.js');
@@ -189,9 +189,9 @@ test.describe('beside the page (1280px)', () => {
             assignSetToLeagues('weekly', window.weeklySet, { [how]: [id] });
         }, [SECOND, kind]);
         await change('remove');
-        await expect(chip).not.toHaveClass(/\bis-good\b/);
+        await expect(chip).toHaveClass(/\bis-warn\b/);
         await change('add');
-        await expect(chip).toHaveClass(/\bis-good\b/);
+        await expect(chip).toHaveCount(0);
         await expectClean(page, state);
     });
 
