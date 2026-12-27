@@ -186,6 +186,8 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   requests). One retry: a test that passes the second time is listed as flaky.
 - **Cloud sessions have no WebKit**, and `playwright install` isn't for them: `npx playwright test -c webkit.config.mjs` says
   so and stops. A WebKit failure is worked on through CI (its `webkit-results-shard-N` artifact).
+  To look into a layout failure there, `apt-get install webkit2gtk-driver` gives a close relative: save the tab's HTML from Chromium (scripts
+  out, a `<base>` in), open it through `WebKitWebDriver`, and set `font-family: 'DejaVu Sans'`, CI's fallback font in that engine (M8).
 - **It isn't an iPhone.** Outside services are stubbed, the site's fonts are blocked as in the other specs (Linux's stand-in is
   wider), and the on-screen keyboard and VoiceOver aren't there. So, by hand, now and then:
 

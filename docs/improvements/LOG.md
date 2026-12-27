@@ -5220,8 +5220,8 @@ their capitals (the list is in `docs/TESTING.md`, "Text sizes and labels"), beca
 - **Coming back to the Dashboard** on a phone: parts of it aren't whole pixels tall now, so Chromium's scroll anchoring landed 1px off, and
   `holdSpot` (`js/mls/nav.js`) took that for someone scrolling and stopped holding your place. It now puts 1px right and goes on.
 - **Safari's engine** (CI only) found three more: the ROS switch's 48px tap area met Edit's below it, the Power Rankings table needed its
-  two-line rows from 16rem, and WebKit counts a long `<select>` choice as page width. A cloud session can reproduce these:
-  `apt-get install webkit2gtk-driver`, a saved copy of the tab, and DejaVu Sans, CI's fallback font there.
+  two-line rows from 16rem, and WebKit counts a long `<select>` choice as page width. How to reproduce these in a cloud
+  session: `docs/TESTING.md`, "Safari's engine".
 - `visual.spec.mjs` gives Lineup Strategist's tabs 60 s: S80's CI run took 29.9 s of the default 30.
 
 **Tests.** `typeScale.test.mjs` covers `css/mls.css`, `lineup/` and `js/mls/`; `type-scale.spec.mjs` covers Lineup Strategist's tabs. Labels updated in
