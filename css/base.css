@@ -2701,7 +2701,7 @@ a.nav-btn,
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
-    width: max(100%, 260px); /* wider than Add Player's narrow name field on a phone */
+    right: 0;
     z-index: 50;
     background: #111827;
     border: 1px solid var(--border);

@@ -1416,6 +1416,11 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
     grid-template-columns: 2fr 1fr 1fr;
     gap: 0.5rem;
 }
+/* Three across cut off "QB" and "Team" on a phone: the name gets its own row (improvements M5). */
+@media (max-width: 599.98px) {
+    .manual-player-grid { grid-template-columns: 1fr 1fr; }
+    .manual-player-grid > :first-child { grid-column: 1 / -1; }
+}
 
 .manual-add-feedback {
     color: var(--primary-green);

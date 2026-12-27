@@ -80,22 +80,24 @@ export async function getNflState() {
     return res.ok ? res.json() : null;
 }
 
+// A failed answer that isn't a 404 (an outage, a rate limit) says nothing about the name or ID that was typed.
+const NOT_ANSWERING = "Sleeper isn't answering right now. Try again in a few minutes.";
+
 /**
  * A name nobody has throws `No Sleeper user named "..."`, so a typo is easy to spot: Sleeper answers it with `null` and a
  * 200 (it used to fail later with "Cannot read properties of null"; improvements F41). Any other failed answer (an outage,
- * a rate limit) isn't about the name, and throws "User not found." as before.
- * Draft Strategist's draft sync passes its own wording as `notFoundMessage` (refactor 2C).
+ * a rate limit) isn't about the name, and says so (NOT_ANSWERING, improvements M5).
  */
-export async function getSleeperUser(username, { notFoundMessage = "User not found." } = {}) {
+export async function getSleeperUser(username) {
     const res = await sleeperFetch(sleeperUserUrl(username));
-    if (!res.ok && res.status !== 404) throw new Error(notFoundMessage);
+    if (!res.ok && res.status !== 404) throw new Error(NOT_ANSWERING);
     const user = res.ok ? await res.json() : null;
     if (!user || !user.user_id) throw Object.assign(new Error(`No Sleeper user named "${username}".`), { noSuchUser: true });
     return user;
 }
 
 /**
- * Throws "League ID not found." on a non-ok response. `nullIfNotOk` returns null instead:
+ * Throws "League ID not found." for a 404, NOT_ANSWERING for any other non-ok response. `nullIfNotOk` returns null instead:
  * Draft Strategist's draft sync treats the league as optional (a mock draft has none). `nullIfGone`
  * returns null only for a 404, a league deleted on Sleeper; anything else might work next time.
  */
@@ -103,7 +105,7 @@ export async function getSleeperLeague(leagueId, { nullIfNotOk = false, nullIfGo
     const res = await sleeperFetch(sleeperLeagueUrl(leagueId));
     if (!res.ok) {
         if (nullIfNotOk || (nullIfGone && res.status === 404)) return null;
-        throw Object.assign(new Error("League ID not found."), { noSuchLeague: res.status === 404 });
+        throw res.status === 404 ? Object.assign(new Error("League ID not found."), { noSuchLeague: true }) : new Error(NOT_ANSWERING);
     }
     return res.json();
 }
@@ -223,10 +225,10 @@ export async function getSleeperUserDrafts(userId, season) {
     return res.json();
 }
 
-/** One draft's settings, draft_order and league_id. Throws "Could not fetch Draft ID details." on a non-ok response. */
+/** One draft's settings, draft_order and league_id. Throws "Could not fetch Draft ID details." for a 404, NOT_ANSWERING for any other non-ok response. */
 export async function getSleeperDraft(draftId) {
     const res = await mdsFetch(sleeperDraftUrl(draftId));
-    if (!res.ok) throw Object.assign(new Error("Could not fetch Draft ID details."), { noSuchDraft: res.status === 404 });
+    if (!res.ok) throw res.status === 404 ? Object.assign(new Error("Could not fetch Draft ID details."), { noSuchDraft: true }) : new Error(NOT_ANSWERING);
     return res.json();
 }
 

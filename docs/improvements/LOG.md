@@ -5155,6 +5155,9 @@ action in the title row); no toast when the error is under the field; search bar
   option adds them. Every list's rows changed: photo or initials, name, team and tag, position badge. The arrows move the highlight without
   redrawing, which used to jump the list back to the top.
 
+- **After the user pass** Benton said "Do both": Add Player Manually's name has its own row under 600px (position and team were cut off), and a
+  failed answer that isn't a 404 says "Sleeper isn't answering right now" (`NOT_ANSWERING`, `sleeper.js`), not that the name or ID is wrong.
+
 **Tests.** `tests/dialogs-fields-search.spec.mjs`; older specs' texts updated.
 
 **Screenshots that change** (not re-taken yet): `mds-draft-tracker` and `mds-empty-tracker` (search 48px tall), `mls-league-lineup` (the

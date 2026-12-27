@@ -221,7 +221,7 @@ import { closeDraftForm } from './draftsCard.js';
         }
 
         try {
-            const userData = await fetchSleeperMeta(`user/${username}`, () => getSleeperUser(username, { notFoundMessage: "Could not find Sleeper User." }), {
+            const userData = await fetchSleeperMeta(`user/${username}`, () => getSleeperUser(username), {
                 force: forceMeta,
                 shouldCache: (d) => !!(d && d.user_id)
             });

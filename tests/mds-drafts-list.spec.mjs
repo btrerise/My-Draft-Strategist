@@ -164,7 +164,7 @@ test.describe('Your drafts (S74, S42)', () => {
         sleeper.down.add('draft/701');
         await showAll(page);
         await page.getByRole('button', { name: 'Open Next <Up>' }).click();
-        await expect(page.getByText('Could not fetch Draft ID details.')).toBeVisible();
+        await expect(page.getByText("Sleeper isn't answering right now.")).toBeVisible();
         await expect(page.locator('#setupTab')).toHaveClass(/active/);
     });
 

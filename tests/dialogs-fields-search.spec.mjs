@@ -122,6 +122,22 @@ test.describe('errors under the field', () => {
         await expectClean(page, state);
     });
 
+    test('Add Player Manually: the name, position and team all fit', async ({ page }) => {
+        await openApp(page, '/lineup/');
+        await openForms(page);
+        await page.locator('#newLeagueName').fill('Office');
+        await page.locator('[data-action="createManualLeague"]').click();
+        await page.locator('#manualAddCard summary').click();
+        await page.locator('#manualPos').selectOption('DEF');
+        const cut = await page.evaluate(() => ['manualName', 'manualPos', 'manualTeam'].filter((id) => {
+            const el = document.getElementById(id), css = getComputedStyle(el), pen = document.createElement('canvas').getContext('2d');
+            pen.font = css.font;
+            const room = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+            return pen.measureText(el.placeholder || 'DEF').width > room;
+        }));
+        expect(cut).toEqual([]);
+    });
+
     test('Sleeper not answering stays a message, and so does an error whose field is no longer on screen', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await openForms(page);
@@ -130,8 +146,16 @@ test.describe('errors under the field', () => {
         await page.route(/\/v1\/league\/999(\/.*)?$/, (r) => json(r, null, 404));
         await page.route(/\/v1\/user\/nobody$/, (r) => json(r, {}, 500));
         await page.click('#mainSyncBtn');
-        await expect(toasts(page).filter({ hasText: 'User not found.' })).toBeVisible();
+        await expect(toasts(page).filter({ hasText: "Sleeper isn't answering right now." })).toBeVisible();
         await gone(page, 'sleeperUsername');
+        // The league's answer failing says the same, not that its ID is wrong.
+        await page.evaluate(() => document.querySelectorAll('.mds-toast').forEach((t) => t.remove()));
+        await page.route(/\/v1\/user\/nobody$/, (r) => json(r, { user_id: '1', username: 'nobody', display_name: 'nobody' }));
+        await page.route(/\/v1\/league\/999(\/.*)?$/, (r) => json(r, {}, 500));
+        await page.click('#mainSyncBtn');
+        await expect(toasts(page).filter({ hasText: "Sleeper isn't answering right now." })).toBeVisible();
+        await gone(page, 'sleeperLeagueId');
+        await page.route(/\/v1\/league\/999(\/.*)?$/, (r) => json(r, null, 404));
 
         let answer;
         await page.route(/\/v1\/user\/nobody$/, (r) => { answer = () => json(r, null); });

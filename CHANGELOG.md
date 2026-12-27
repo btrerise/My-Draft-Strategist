@@ -399,6 +399,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Questions name what they're about:** "Remove Fixture League?", not "Remove this league?".
 - **The rankings preview and the league picker fill a phone's screen,** so most of your leagues show without scrolling.
 - **A wrong Sleeper username or league ID says so right under the field** until you change it. It was a pop-up that covered the Sync button.
+- **When Sleeper is down, a sync says so.** It used to say the league ID or username wasn't found.
+- **Add Player Manually fits a phone:** the name has its own row, so the position and team aren't cut off.
 - **Small text is easier to read.** Injury badges, the up and down chips, losses, DEF, the hints in empty fields and the position counts you haven't
   picked stand out more on the dark background. Colors keep their meanings. Rows that no longer count
   (finished players, free agents who are too late, Don't start) fade less. Arrows with nowhere to go (one league, the last week) are

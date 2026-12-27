@@ -46,7 +46,10 @@ test('a name nobody has: Sleeper answers null with a 200, which names him; an ou
     status = 404;
     await assert.rejects(api.getSleeperUser('nobody'), /No Sleeper user named "nobody"\./);
     status = 500;
-    await assert.rejects(api.getSleeperUser('nobody', { notFoundMessage: 'Could not find Sleeper User.' }), /Could not find Sleeper User\./);
+    await assert.rejects(api.getSleeperUser('nobody'), /Sleeper isn't answering/);
+    for (const ask of [api.getSleeperLeague, api.getSleeperDraft]) {
+        await assert.rejects(ask('123'), (e) => /Sleeper isn't answering/.test(e.message) && !e.noSuchLeague && !e.noSuchDraft);
+    }
     status = 200;
 });
 
