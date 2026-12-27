@@ -3241,8 +3241,9 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 /* His season (improvements U3b, js/shared/ui/seasonStats.js): the last weeks as bars, his totals, every game's line. */
 .pcard-bars { padding: 0.5rem 0.6rem 0.6rem; border-radius: 12px; background: rgba(148, 163, 184, 0.08); }
 .pcard-bars svg { display: block; width: 100%; max-width: 440px; margin: 0 auto; font-variant-numeric: tabular-nums; }
-.pcard-bars text { text-anchor: middle; fill: var(--text-muted); font-size: var(--ls-size-10-5px, var(--type-label-s)); stroke: #1c2433; stroke-width: 3px; paint-order: stroke; }
-.pcard-bars .pcard-bar-pts { fill: var(--text-main); font-weight: 600; font-size: var(--ls-size-11-5px, var(--type-label-m)); }
+/* The bars' words stay in px: the drawing has a fixed 320 units, so words that grew with the text's size would run together. */
+.pcard-bars text { text-anchor: middle; fill: var(--text-muted); font-size: var(--ls-size-10-5px, 11px); stroke: #1c2433; stroke-width: 3px; paint-order: stroke; }
+.pcard-bars .pcard-bar-pts { fill: var(--text-main); font-weight: 600; font-size: var(--ls-size-11-5px, 12px); }
 .pcard-bar { fill: #3b82f6; }
 .pcard-bar-avg { stroke: #cbd5e1; stroke-width: 1; stroke-dasharray: 4 3; }
 .pcard .pcard-bars-note { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.3rem; font-size: var(--ls-size-850, var(--type-body-m)); color: var(--text-muted); }

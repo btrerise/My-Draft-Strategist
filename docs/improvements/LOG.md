@@ -5128,12 +5128,15 @@ Board's "Auto-Sync" called Live Sync, as on the Tracker.
 - Sentence case in `index.html`, `t-score/index.html` and `js/mds/`. Kept: product and tab names, Live Sync, Quick-Start, Buy/Sell,
   T-Score's tier labels, small all-caps styling (TIER 1), "Main Draft" (a saved name). Saved ADP dates keep the old spelling; `cardFacts.js`
   reads both.
-- At 2x text on a phone, the Tracker (its header and card rows wrap, `@container`), the Guide and T-Score no longer scroll sideways.
-- Not tokens: the queue's star and grip (icons) and the one-time code (sized to fit).
+- With larger text on a phone (110% to 200%, 320px up), the Tracker, the Guide and T-Score no longer scroll sideways. The Tracker's rows wrap by
+  `@container` in rem (`mds.css`). At 320px and 200% three tabs are still 4 to 11px over, as before. So is an auction badge of "$1000, max $1000".
+- Not tokens: the queue's star and grip (icons), the one-time code (sized to fit) and the weekly bars' words (px, in a fixed-width drawing).
+- **`/code-review`** found four, all fixed: the Tracker's top row was too wide at 110% to 150% text, and at 320px with "Pick: 12.12" or "Draft
+  complete" (`.is-complete`); the weekly bars' numbers ran together with larger text; the Board's initials were cut off on phones (circle 22 to 28px).
 
-**Tests.** `tests/unit/typeScale.test.mjs`, `tests/type-scale.spec.mjs` (no text under 11px; no sideways scroll at 2x). Specs' labels updated.
+**Tests.** `tests/unit/typeScale.test.mjs`, `tests/type-scale.spec.mjs` (no text under 11px; no sideways scroll at 110% to 200%). Specs' labels updated.
 
-**Screenshots that change** (35, not re-taken yet): every `mds-*` and `tscore-*` PNG on both sizes: sizes and labels. No `mls-*` one.
+**Screenshots re-taken** on CI (35): every `mds-*` and `tscore-*` PNG on both sizes: sizes and labels. No `mls-*` one.
 
 ## M5 — Dialogs that name things, full-screen preview, errors under fields, search bars
 
