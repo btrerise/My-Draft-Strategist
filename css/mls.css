@@ -1905,7 +1905,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 .mls-ta-col { margin-left: auto; font-size: var(--type-body-s); color: var(--text-muted); white-space: nowrap; }
 .mls-ta-more-link + .mls-ta-col { margin-left: 0.5rem; }
 .mls-ta-list { list-style: none; margin: 0; padding: 0; }
-.mls-ta-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; font-size: var(--type-body-m); }
+.mls-ta-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0; font-size: var(--type-body-m); }
 .mls-ta-row + .mls-ta-row { border-top: 1px solid rgba(255, 255, 255, 0.05); }
 .mls-ta-idx { width: 1.6rem; flex-shrink: 0; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .mls-ta-player { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; }
@@ -3159,7 +3159,8 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
     max-width: 100%;
 }
 .mls-autofetch-settings-label { font-weight: 600; color: var(--text-main); }
-#marketSourceSettings .mls-autofetch-settings-label { white-space: nowrap; } /* "Market source" stays on one line (S38) */
+#marketSourceSettings .mls-autofetch-settings-label { white-space: nowrap; }
+#marketSourceSettings .mls-autofetch-settings-values { font-size: var(--type-body-s); } /* "Market source" stays on one line (S38) */
 .mls-autofetch-settings[open] > summary { padding-bottom: 0.75rem; }
 
 /* --- The Scoreboard's two halves and Who to root for (week/thisWeek.js, improvements S27) --- */
@@ -3608,6 +3609,7 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
         align-items: flex-start;
     }
     .mls-row-lead .mls-headshot { width: 36px; height: 36px; }
+    .mls-row-lead .mls-headshot-initials { transform: translateY(-5px); } /* clear of the badge over the photo's foot */
     .lineup-slot .mls-row-lead .slot-badge, .roster-item .mls-row-lead .pos-badge {
         position: absolute;
         left: 50%;

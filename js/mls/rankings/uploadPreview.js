@@ -88,7 +88,7 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
 
         const titleEl = document.getElementById('rankingsPreviewTitle');
         // An upload into a dynasty league's In-Season slot says so (S23, round 11).
-        if (titleEl) titleEl.textContent = `Preview: ${!isWeekly && target && target.slot === 'season' ? 'In-Season' : rankType} Rankings`;
+        if (titleEl) titleEl.textContent = `Preview: ${!isWeekly && target && target.slot === 'season' ? 'In-Season' : rankType} rankings`;
 
         const countEl = document.getElementById('rankingsPreviewCount');
         if (countEl) countEl.textContent = `${parsedData.length} player${parsedData.length === 1 ? '' : 's'} parsed`;
@@ -324,10 +324,10 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
             dashSavedToast(dashSet);
             renderLeagueCards();
         } else if (isFirstTime) {
-            showToast(`${rankType} Rankings loaded!${alsoText}${newWeekText} \n\nTip: We saved this as a reusable set. Use "Choose leagues…" under the set dropdown to share it with more of your leagues any time.`, { duration: 6000 });
+            showToast(`${rankType} rankings loaded!${alsoText}${newWeekText} \n\nTip: We saved this as a reusable set. Use "Choose leagues…" under the set dropdown to share it with more of your leagues any time.`, { duration: 6000 });
             saveQuietly(KEYS.mls.hasSeenRankingsToast, 'true');
         } else {
-            showToast(`${rankType} Rankings loaded successfully!${alsoText}${newWeekText}`);
+            showToast(`${rankType} rankings loaded successfully!${alsoText}${newWeekText}`);
         }
 
         pendingRankingsUpload = null;

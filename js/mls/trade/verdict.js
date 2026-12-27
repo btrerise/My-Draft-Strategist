@@ -62,7 +62,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             // Two matching tiles, Now (In-Season) and Long-term (Dynasty), side by side at every width, with the market as a
             // slim muted strip under them (round 4, owner's review of round 3: the card's small, tight text looked busy, the
             // market's full banner drew the eye, and the one-sentence headline didn't appeal; the tiles are the headline).
-            const now = renderTradeVerdict(`Your ${IN_SEASON} Rankings`, '', getResults, giveResults, "seasonValue", "seasonMatched", true, 'your In-Season rankings', true);
+            const now = renderTradeVerdict(`Your ${IN_SEASON} rankings`, '', getResults, giveResults, "seasonValue", "seasonMatched", true, 'your In-Season rankings', true);
             const later = renderTradeVerdict("Your dynasty rankings", '', getResults, giveResults, "userValue", "userMatched", true, 'your dynasty rankings', true);
             const waiver = { on: !!State.tradeSettings.waiverAdjustment, perSpot: State.tradeSettings.waiverAdjustmentValue };
             const both = dualVerdictNumbers(getResults, giveResults, waiver);

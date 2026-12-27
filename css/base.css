@@ -730,6 +730,7 @@ html { scrollbar-gutter: stable; }
     border: 1px solid var(--modal-edge, #374151);
 }
 .kofi-note {
+    text-wrap: balance;
     margin: 0;
     font-size: var(--type-body-s);
     color: var(--text-muted);

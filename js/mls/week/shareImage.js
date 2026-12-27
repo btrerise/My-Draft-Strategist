@@ -51,7 +51,7 @@ export function scoreboardImageHTML(d) {
         .map(([n, kind]) => `${n} ${kind} league${n === 1 ? '' : 's'}`).join(' · ');
     return `
         <div class="mls-share-head">
-            <span class="mls-share-title">My Lineup Strategist &middot; ${d.title ? escapeHtml(d.title) : `Week ${escapeHtml(d.week)} Recap`}</span>${d.statusHTML || ''}
+            <span class="mls-share-title">My Lineup Strategist &middot; ${d.title ? escapeHtml(d.title) : `Week ${escapeHtml(d.week)} recap`}</span>${d.statusHTML || ''}
         </div>
         ${summary ? `<div class="mls-share-summary">${summary}</div>` : ''}
         ${splits ? `<div class="mls-share-splits">${splits}</div>` : ''}

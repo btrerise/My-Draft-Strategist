@@ -1082,7 +1082,7 @@ function buildModel(ctx = weekCtx()) {
 }
 
 // "Week 7 Recap" once a game has kicked off, "Week 7 Matchups" before.
-const titleText = (m) => `Week ${m.ctx.week} ${m.started ? 'Recap' : 'Matchups'}`;
+const titleText = (m) => `Week ${m.ctx.week} ${m.started ? 'recap' : 'matchups'}`;
 function summaryText(m) {
     if (m.manualOnly && !m.final && !Object.keys(m.ctx.games).length) return view.loading ? 'Loading…' : '';
     if (m.pending && !m.listed.length) return isLoading(m.ctx) ? 'Loading matchups…' : (m.ctx.old ? '' : 'Open to load your matchups');
@@ -2069,7 +2069,7 @@ export function scoreboardSummary() {
     const splits = splitGroups(m).map(g => ({ label: g.label, groups: g.parts }));
     const rc = buildPlayerRecap(recapInput(m.ctx));
     return {
-        week: m.ctx.week, year, title: year ? `${year} Week ${m.ctx.week} Recap` : undefined, final: m.final, statusHTML: weekStatusMarkup(m.final),
+        week: m.ctx.week, year, title: year ? `${year} Week ${m.ctx.week} recap` : undefined, final: m.final, statusHTML: weekStatusMarkup(m.final),
         record: callable.length ? m.sum.all : null, recordLabel: m.playoffsOnly ? 'Playoffs' : 'Record', stillLive: m.sum.stillLive, tooEarly: m.sum.tooEarly,
         splits: callable.length || [...(m.consolation || []), ...(m.place || [])].some(r => !r.res.early) ? splits : [],
         mvps: rc.mvps.map(r => ({ name: r.name, pos: r.pos, started: r.started, own: r.own, value: rc.scale ? fmt(r.ref) : pointsRange(r) })),
@@ -2109,7 +2109,7 @@ export async function exportScoreboard() {
                 await fontsReady(clonedDoc);
             }
         });
-        shareOrSaveImage(canvas, exportFileName({ name: data.kind ? '' : data.year, week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ Recap$/, '')}_Recap` : 'Recap', app: 'MLS' }));
+        shareOrSaveImage(canvas, exportFileName({ name: data.kind ? '' : data.year, week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ recap$/, '')}_Recap` : 'Recap', app: 'MLS' }));
     } catch (err) {
         console.error('Export failed:', err);
         showToast('Export failed. Please try again.', { isError: true });

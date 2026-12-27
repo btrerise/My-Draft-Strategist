@@ -501,7 +501,7 @@ export function createSeasonView(host) {
         const scaleLabel = r.scale ? RECAP_SCALES[r.scale].label : null;
         const one = (p) => ({ name: p.name, pos: p.pos, detail: `started in ${plural(p.startedWeekCount, 'week')}`, value: `${signed(p.added)} pts` });
         return {
-            title: `${TITLES[st.mode]} Recap`, kind: st.mode, final: !m.provisional, leagueCount: r.leagueCount, weekCount: r.weekCount, scaleLabel,
+            title: `${TITLES[st.mode]} recap`, kind: st.mode, final: !m.provisional, leagueCount: r.leagueCount, weekCount: r.weekCount, scaleLabel,
             mvps: r.mvps.map(one), lvps: r.lvps.map(one),
         };
     }
