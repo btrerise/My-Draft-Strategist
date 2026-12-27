@@ -135,7 +135,7 @@ test.describe('Roster tab position counts', () => {
         await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + 1000));
         await showTab(page, 'setup');
         await page.fill('#newLeagueName', 'Bench League');
-        await page.getByRole('button', { name: 'Create Manual' }).click();
+        await page.getByRole('button', { name: 'Create manual' }).click();
         await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText('Bench League');
         await showTab(page, 'roster');
         await expect(strip(page)).toBeHidden();
@@ -154,13 +154,13 @@ test.describe('Roster tab position counts', () => {
         // A manual league counts the same way. No kicker slot and no kicker: no K chip.
         await showTab(page, 'setup');
         await page.fill('#reqK', '0');
-        await page.getByRole('button', { name: 'Save Requirements' }).click();
-        await page.locator('summary', { hasText: 'Add Player Manually' }).click();
+        await page.getByRole('button', { name: 'Save requirements' }).click();
+        await page.locator('summary', { hasText: 'Add player manually' }).click();
         for (const [name, pos, team] of [['Josh Allen', 'QB', 'BUF'], ['Baltimore Ravens', 'DEF', 'BAL']]) {
             await page.fill('#manualName', name);
             await page.selectOption('#manualPos', pos);
             await page.fill('#manualTeam', team);
-            await page.getByRole('button', { name: 'Add Player to Active Roster' }).click();
+            await page.getByRole('button', { name: 'Add player to active roster' }).click();
         }
         await showTab(page, 'roster');
         expect(await chipLabels(page)).toEqual(['All 2', 'QB 1', 'RB 0', 'WR 0', 'TE 0', 'DEF 1']);
@@ -304,8 +304,8 @@ test.describe('Roster tab position counts', () => {
         const benchOrder = () => page.locator('#benchContainer').evaluate(el => [...el.querySelectorAll('.lineup-slot, .bench-taxi-divider')]
             .map(e => e.classList.contains('bench-taxi-divider') ? `-- ${e.textContent.trim()} --` : e.querySelector('.player-name-wrap').firstChild.textContent.replace(/\s*\(\d+\)\s*$/, '').trim()));
         const before = await benchOrder();
-        const ir = before.indexOf('-- Injured Reserve --');
-        const taxi = before.indexOf('-- Taxi Squad --');
+        const ir = before.indexOf('-- Injured reserve --');
+        const taxi = before.indexOf('-- Taxi squad --');
         expect(ir).toBeGreaterThan(0); // healthy bench players first
         expect(before.slice(ir + 1, taxi).sort()).toEqual(['George Kittle', 'Justin Jefferson']);
         expect(before.slice(taxi + 1)).toEqual(['Trey McBride']);
@@ -328,8 +328,8 @@ test.describe('Roster tab position counts', () => {
         await expect(page.locator('#lineupTab .lineup-needs-item.is-ir')).toHaveCount(0);
         const after = await benchOrder();
         expect(after.indexOf(benched)).toBeGreaterThan(-1);
-        expect(after.indexOf(benched)).toBeLessThan(after.indexOf('-- Injured Reserve --'));
-        expect(after.slice(after.indexOf('-- Injured Reserve --') + 1, after.indexOf('-- Taxi Squad --'))).toEqual(['George Kittle']);
+        expect(after.indexOf(benched)).toBeLessThan(after.indexOf('-- Injured reserve --'));
+        expect(after.slice(after.indexOf('-- Injured reserve --') + 1, after.indexOf('-- Taxi squad --'))).toEqual(['George Kittle']);
         await expectClean(page, state);
     });
 

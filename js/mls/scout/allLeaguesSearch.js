@@ -37,10 +37,10 @@ import { switchActiveLeague } from '../main.js';
     }
 
     const LEAGUE_SEARCH_STATUS = {
-        free:    { cls: 'status-avail',       label: 'Free Agent' },
-        mine:    { cls: 'status-mine',        label: 'On Your Roster' },
+        free:    { cls: 'status-avail',       label: 'Free agent' },
+        mine:    { cls: 'status-mine',        label: 'On your roster' },
         taken:   { cls: 'status-owned',       label: 'Rostered' },
-        unknown: { cls: 'mls-status-unknown', label: 'Not Yours' }
+        unknown: { cls: 'mls-status-unknown', label: 'Not yours' }
     };
 
     // "Switch" on a league row. No re-render needed here: switchActiveLeague already re-runs
@@ -182,21 +182,21 @@ import { switchActiveLeague } from '../main.js';
         if (activeLeague && (State.rosRankings.length > 0 || State.weeklyRankings.length > 0)) {
             notes.push(`Wk/ROS ranks come from the rankings loaded for <strong>${escapeHtml(activeLeague.name)}</strong> (your active league); only the ownership rows below are per-league.`);
         }
-        notes.push(`Ownership is from your last sync of each league. Re-run <strong>Sync All</strong> on the Dashboard if a recent add or drop is missing.`);
+        notes.push(`Ownership is from your last sync of each league. Re-run <strong>Sync all</strong> on the Dashboard if a recent add or drop is missing.`);
 
         // Power-rank provenance, per the "say where the numbers came from" rule the Trade
         // Analyzer verdicts follow: whose rankings, and which leagues couldn't be scored.
         const powerCtxs = [...powerCtxByLeague.values()];
         const scoredCtxs = powerCtxs.filter(c => c && !c.missing);
         if (scoredCtxs.length > 0) {
-            let powerNote = `${intent === 'sell' ? '<strong>Sell / Drop</strong>' : '<strong>Buy / Add</strong>'} recommendations use each league's <strong>Positional Power Rankings</strong> (same math as that card), scored with that league's own ROS rankings.`;
+            let powerNote = `${intent === 'sell' ? '<strong>Sell / drop</strong>' : '<strong>Buy / add</strong>'} recommendations use each league's <strong>Positional Power Rankings</strong> (same math as that card), scored with that league's own ROS rankings.`;
             const mktCount = scoredCtxs.filter(c => c.source === 'market').length;
-            if (mktCount > 0) powerNote += ` ${plural(mktCount, 'league')} without ROS rankings used Market Consensus instead (marked <em>mkt</em>).`;
+            if (mktCount > 0) powerNote += ` ${plural(mktCount, 'league')} without ROS rankings used market consensus instead (marked <em>mkt</em>).`;
             const noRankCount = powerCtxs.filter(c => c && c.missing === 'rankings').length;
             if (noRankCount > 0) powerNote += ` ${plural(noRankCount, 'league')} ${noRankCount === 1 ? 'has' : 'have'} no rankings loaded, so no power rank.`;
             notes.push(powerNote);
         } else if (mappedCount > 0) {
-            notes.push(`Load ROS rankings (or pull Market Consensus data) to see your Positional Power Rank in each league and get Buy/Sell recommendations.`);
+            notes.push(`Load ROS rankings (or pull market consensus data) to see your positional power rank in each league and get Buy/Sell recommendations.`);
         }
 
         let html = `<div class="mls-scan-summary">Searched <strong>${plural(leagues.length, 'league')}</strong> for <strong>${plural(results.length, 'player')}</strong>.`;
@@ -308,8 +308,8 @@ import { switchActiveLeague } from '../main.js';
                             ${playerNameHTML({ name: res.displayName, pos: res.pos })}${teamTag}${injTag}
                         </div>
                         <div class="mls-meta-row mls-scan-ranks">
-                            <span>Wk Rank: <strong class="mls-stat-blue">${wRank}</strong>${tierTag(res.weekObj?.tier)}${posRankTag(res.weekObj, 'mls-stat-blue')}</span>
-                            <span>ROS Rank: <strong class="mls-stat-green">${rRank}</strong>${tierTag(res.rosObj?.tier)}${posRankTag(res.rosObj, 'mls-stat-green')}</span>
+                            <span>Wk rank: <strong class="mls-stat-blue">${wRank}</strong>${tierTag(res.weekObj?.tier)}${posRankTag(res.weekObj, 'mls-stat-blue')}</span>
+                            <span>ROS rank: <strong class="mls-stat-green">${rRank}</strong>${tierTag(res.rosObj?.tier)}${posRankTag(res.rosObj, 'mls-stat-green')}</span>
                         </div>
                         ${breakdown.length ? `<div class="mls-scan-verdict">${breakdown.join(' <span class="mls-rank-sep">&middot;</span> ')}</div>` : ''}
                         ${recHTML}

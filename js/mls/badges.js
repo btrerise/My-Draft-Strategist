@@ -155,8 +155,8 @@ export function leagueStatusChipMarkup(tone, label, tip, { sample = false } = {}
 // The player's spot on Sleeper differs from this lineup: on a starter row "Bench in Sleeper",
 // on a bench row "Starting in Sleeper" (starting = true).
 export const sleeperLineupBadgeMarkup = (starting) => starting
-    ? `<span class="badge mls-sleeper-lineup-badge" style="background: rgba(239, 68, 68, 0.15); color: var(--red-text); border: 1px solid #ef4444; font-size: 0.65rem; margin-left: 4px;">Starting in Sleeper</span>`
-    : `<span class="badge mls-sleeper-lineup-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid #f59e0b; font-size: 0.65rem; margin-left: 4px;">Bench in Sleeper</span>`;
+    ? `<span class="badge mls-sleeper-lineup-badge" style="background: rgba(239, 68, 68, 0.15); color: var(--red-text); border: 1px solid #ef4444; font-size: var(--type-label-s); margin-left: 4px;">Starting in Sleeper</span>`
+    : `<span class="badge mls-sleeper-lineup-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid #f59e0b; font-size: var(--type-label-s); margin-left: 4px;">Bench in Sleeper</span>`;
 
 // Phone Lineup rows (improvements S32). The padlock dot on the corner of a starter's photo: faint and open when he's
 // unlocked, solid green when you locked him, solid blue when his game has started (auto-locked). On a phone the photo

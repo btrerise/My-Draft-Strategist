@@ -38,7 +38,7 @@ test('a league where you co-manage a team syncs with that team as yours', async 
     await expectClean(page, state);
 });
 
-test('Import All fills in a team you co-manage', async ({ page }) => {
+test('Import all fills in a team you co-manage', async ({ page }) => {
     const state = await openApp(page, '/lineup/');
     await coManaged(page);
     const asked = [];

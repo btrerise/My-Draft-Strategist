@@ -133,7 +133,7 @@ async function moveLeagues(leagues, { id = null, toast = null } = {}) {
     if (back) switchActiveLeague(back.leagueId);
     const total = moved.length + failed.length;
     if (failed.length) {
-        showToast(`Moved ${total} to the new season. Couldn't sync ${formatNameList(failed)} yet: Sync All will try again.`, { isError: true, duration: 9000 });
+        showToast(`Moved ${total} to the new season. Couldn't sync ${formatNameList(failed)} yet: Sync all will try again.`, { isError: true, duration: 9000 });
     } else {
         showToast(toast || (total === 1 ? `Moved ${moved[0]} to the new season.` : `Moved ${total} leagues to the new season.`));
     }

@@ -59,7 +59,7 @@ test.describe('finished weeks are kept in the browser', () => {
         await expectClean(page, app);
     });
 
-    test('Sync All reads the most recent finished week again, and only that one; the quiet sync does not', async ({ page }) => {
+    test('Sync all reads the most recent finished week again, and only that one; the quiet sync does not', async ({ page }) => {
         const { asked } = await open(page, DEC);
         await visitRoster(page, asked);
         const syncAll = (quiet) => page.evaluate(async (q) => {
@@ -77,7 +77,7 @@ test.describe('finished weeks are kept in the browser', () => {
         expect(weeks(asked.transactions)).toEqual([13, 14]);
     });
 
-    test('a Sync All tapped while the quiet one runs, or before the week is known, still forgets it', async ({ page }) => {
+    test('a Sync all tapped while the quiet one runs, or before the week is known, still forgets it', async ({ page }) => {
         const { asked } = await open(page, DEC);
         await visitRoster(page, asked);
         await visitRoster(page, asked);

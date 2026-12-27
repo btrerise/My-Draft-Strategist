@@ -88,7 +88,7 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
 
         const titleEl = document.getElementById('rankingsPreviewTitle');
         // An upload into a dynasty league's In-Season slot says so (S23, round 11).
-        if (titleEl) titleEl.textContent = `Preview: ${!isWeekly && target && target.slot === 'season' ? 'In-Season' : rankType} Rankings`;
+        if (titleEl) titleEl.textContent = `Preview: ${!isWeekly && target && target.slot === 'season' ? 'In-Season' : rankType} rankings`;
 
         const countEl = document.getElementById('rankingsPreviewCount');
         if (countEl) countEl.textContent = `${parsedData.length} player${parsedData.length === 1 ? '' : 's'} parsed`;
@@ -142,8 +142,8 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
             noteEl.style.display = hasNewSos ? 'block' : 'none';
             // Which way round it will be read (improvements S7): the SoS card's switch decides.
             noteEl.textContent = State.sosReversed
-                ? `This file also includes Strength of Schedule data, which will be updated too. Its numbers will be flipped to ${SOS_SCALE_TEXT}, since your SoS setting on the Roster tab says your files rank 1 = hardest.`
-                : `This file also includes Strength of Schedule data, which will be updated too, read as ${SOS_SCALE_TEXT}. If your file ranks 1 = hardest, turn on "My SoS files rank 1 = hardest" on the Roster tab after saving.`;
+                ? `This file also includes strength of schedule data, which will be updated too. Its numbers will be flipped to ${SOS_SCALE_TEXT}, since your SoS setting on the Roster tab says your files rank 1 = hardest.`
+                : `This file also includes strength of schedule data, which will be updated too, read as ${SOS_SCALE_TEXT}. If your file ranks 1 = hardest, turn on "My SoS files rank 1 = hardest" on the Roster tab after saving.`;
         }
 
         // This week's opponents in a Weekly file (improvements S31), said like the SoS note above.
@@ -241,7 +241,7 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
         if (confirmBtn) {
             const isReplace = !!(target && target.mode === 'replace');
             confirmBtn.className = isReplace ? 'btn btn-danger' : 'btn btn-primary';
-            confirmBtn.textContent = isReplace ? 'Replace Set' : 'Save Set';
+            confirmBtn.textContent = isReplace ? 'Replace set' : 'Save set';
             confirmBtn.disabled = false;
         }
         // From the Dashboard (improvements S80): "Save as" and its leagues instead of the two above.
@@ -324,10 +324,10 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
             dashSavedToast(dashSet);
             renderLeagueCards();
         } else if (isFirstTime) {
-            showToast(`${rankType} Rankings loaded!${alsoText}${newWeekText} \n\nTip: We saved this as a reusable set. Use "Choose leagues…" under the set dropdown to share it with more of your leagues any time.`, { duration: 6000 });
+            showToast(`${rankType} rankings loaded!${alsoText}${newWeekText} \n\nTip: We saved this as a reusable set. Use "Choose leagues…" under the set dropdown to share it with more of your leagues any time.`, { duration: 6000 });
             saveQuietly(KEYS.mls.hasSeenRankingsToast, 'true');
         } else {
-            showToast(`${rankType} Rankings loaded successfully!${alsoText}${newWeekText}`);
+            showToast(`${rankType} rankings loaded successfully!${alsoText}${newWeekText}`);
         }
 
         pendingRankingsUpload = null;
@@ -432,7 +432,7 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
                 const wrap = e.target instanceof Element ? e.target.closest(`[id^="${type}-input-wrap-"]`) : null;
                 return (wrap && wrap.style.display !== 'none') ? wrap.querySelector('input[type="file"]') : null;
             },
-            refuseMessage: () => "You're in Multiple Files mode: drop each file onto its position's box. Tick a position above to show its box."
+            refuseMessage: () => "You're in Multiple files mode: drop each file onto its position's box. Tick a position above to show its box."
         });
     });
 

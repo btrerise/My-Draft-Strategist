@@ -56,7 +56,7 @@ test.describe('Lineup Strategist keyboard', () => {
         await page.keyboard.press('Tab');
         await expect(page.locator(':focus')).toHaveText('Find RB');
         await page.keyboard.press('Tab');
-        await expect(page.locator(':focus')).toHaveText('Unlock All (1)');
+        await expect(page.locator(':focus')).toHaveText('Unlock all (1)');
 
         await blur(page);
         await page.keyboard.press('Control+z');

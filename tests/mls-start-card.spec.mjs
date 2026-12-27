@@ -189,12 +189,12 @@ test('Upload my own goes to the Roster tab, and the card is over', async ({ page
     await expectClean(page, state);
 });
 
-test('Skip for now leaves the Dashboard with Setup Progress', async ({ page }) => {
+test('Skip for now leaves the Dashboard with Setup progress', async ({ page }) => {
     const { state } = await openEmpty(page);
     await find(page);
     await button(page, 'Skip for now').click();
     await expect(page.locator('#startCard')).toBeHidden();
-    await expect(page.locator('#setupChecklistTitle')).toHaveText('Setup Progress · 1 of 2 done');
+    await expect(page.locator('#setupChecklistTitle')).toHaveText('Setup progress · 1 of 2 done');
     await expectClean(page, state);
 });
 
@@ -209,7 +209,7 @@ test('Not on Sleeper? takes a name, then rankings, then the players', async ({ p
 
     await button(page, 'Not on Sleeper?').click();
     await button(page, 'Create league').click();
-    await expect(page.locator('.toast-message').filter({ hasText: 'League Name' })).toBeVisible();
+    await expect(page.locator('.toast-message').filter({ hasText: 'League name' })).toBeVisible();
     await name.fill('Office league');
     await button(page, 'Create league').click();
     await expect(ready(page)).toContainText('1 league added');
@@ -243,7 +243,7 @@ for (const [tab, text] of [['scoreboard', 'to see every matchup here'], ['scout'
     });
 }
 
-test("the Lineup tab's Setup Progress goes to it too", async ({ page }) => {
+test("the Lineup tab's Setup progress goes to it too", async ({ page }) => {
     await openEmpty(page);
     await showTab(page, 'lineup');
     await page.locator('#setupStepLeagues .setup-step-go').click();

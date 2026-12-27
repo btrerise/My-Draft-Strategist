@@ -43,7 +43,7 @@ const shared = (page) => page.evaluate(() => window.__shared);
 const LINEUP = 'Fixture_League_Week_2_Lineup_MLS.png';
 
 test.describe('on a phone', () => {
-    test('Export Lineup and Export Trade open the share sheet with the image, and save nothing', async ({ page }) => {
+    test('Export Lineup and Export trade open the share sheet with the image, and save nothing', async ({ page }) => {
         const { state, downloads } = await openLineup(page);
         await page.click('#exportBtn');
         await expect.poll(() => shared(page)).toEqual([`${LINEUP} image/png true`]);
@@ -110,7 +110,7 @@ test("an image that can't be saved says so", async ({ page }) => {
 });
 
 // Its text goes into html2canvas's copy at the last moment, so the copy has to wait for the site's font then.
-test('Export Trade is laid out in the site\'s font', async ({ page }) => {
+test('Export trade is laid out in the site\'s font', async ({ page }) => {
     const { state } = await openLineup(page, false, { fonts: true }); // from the start: Safari's engine remembers a failed font
     await showTab(page, 'scout');
     await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);

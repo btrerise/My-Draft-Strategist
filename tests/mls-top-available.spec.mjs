@@ -17,7 +17,7 @@ const mode = (page, m) => page.locator(`#waiverModeToggle [data-mode="${m}"]`);
 const rowNames = (page) => out(page).locator('.mls-ta-name').allInnerTexts();
 const group = (page, pos) => out(page).locator('.mls-ta-group').filter({ has: page.locator('.mls-ta-title', { hasText: new RegExp(`^${pos} `) }) });
 
-test.describe('Lineup Strategist Top Available', () => {
+test.describe('Lineup Strategist Top available', () => {
     test('empty states, redraws after an upload elsewhere, and the list by position', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await showTab(page, 'scout');
@@ -43,7 +43,7 @@ test.describe('Lineup Strategist Top Available', () => {
         await loadMlsRankings(page, WAIVER_RANKINGS_CSV, 30);
         await showTab(page, 'scout');
         await expect(out(page)).toContainText('Top available players in Fixture League by Weekly rank.');
-        await expect(out(page)).toContainText("Ownership is from this league's last sync (synced today at 4:00 PM). Re-run Sync All on the Dashboard");
+        await expect(out(page)).toContainText("Ownership is from this league's last sync (synced today at 4:00 PM). Re-run Sync all on the Dashboard");
 
         // All: grouped by position, best first; K and DEF aren't ranked, so they're left out.
         await expect(out(page).locator('.mls-ta-title')).toHaveText([
@@ -93,7 +93,7 @@ test.describe('Lineup Strategist Top Available', () => {
         // Check a List: the chips matter only for Whole Roster, so they show only then, as Compare Within.
         await expect(page.locator('#waiverPosChips')).toBeHidden();
         await callApp(page, 'setWaiverCompare', 'roster');
-        await expect(page.locator('#waiverPosLabel')).toHaveText('Compare Within');
+        await expect(page.locator('#waiverPosLabel')).toHaveText('Compare within');
         await expect(page.locator('#waiverPosHint')).toBeVisible();
         // Your roster's only RB is Derrick Henry; your weakest RB/WR/TE overall is George Kittle (TE).
         await page.fill('#waiverInput', 'Chase Brown');

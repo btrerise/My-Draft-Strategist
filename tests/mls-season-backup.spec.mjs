@@ -46,7 +46,7 @@ test.describe('with a league', () => {
         await comeBack(page);
         await expect(banner(page)).toContainText("Done for the season? Save a backup.");
         await expect(banner(page)).toContainText(/(Safari|Your browser) can delete this site's saved data/);
-        const [download] = await Promise.all([page.waitForEvent('download'), banner(page).getByRole('button', { name: 'Export Backup' }).click()]);
+        const [download] = await Promise.all([page.waitForEvent('download'), banner(page).getByRole('button', { name: 'Export backup' }).click()]);
         expect(download.suggestedFilename()).toMatch(/\.json$/);
         // The file carries the answer, so restoring it doesn't ask again.
         expect(JSON.parse(readFileSync(await download.path(), 'utf8')).data.mls_season_backup).toBe('2026');

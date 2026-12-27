@@ -104,7 +104,7 @@ import { getTopWaiverCandidatesByPosition } from '../trade/waiverValue.js';
                 // here (a rankings/market fetch hiccup, an unresolvable name) shouldn't take
                 // down the matchup simulation itself. The results card still says the check
                 // didn't finish, rather than letting silence read as "no upgrades found".
-                console.error('Waiver Insights failed:', err);
+                console.error('Waiver insights failed:', err);
                 waiverInsightsStatus.failed = true;
             }
             const POS_ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];

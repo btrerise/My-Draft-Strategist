@@ -39,7 +39,7 @@ export function ensurePowerAgeIndex() {
         _powerAgeState = 'ready';
         refreshPowerRankings();
     }).catch(err => {
-        console.warn('Power Rankings: Sleeper player ages unavailable; future value falls back to Market Consensus if loaded.', err);
+        console.warn('Power Rankings: Sleeper player ages unavailable; future value falls back to market consensus if loaded.', err);
         _powerAgeState = 'failed';
         refreshPowerRankings();
     });
@@ -85,8 +85,8 @@ export function powerPickRank(pick, league = null) {
 export function powerPicksNote(league, label) {
     if (!league || !league.picks) return '';
     return label === 'market'
-        ? "Draft picks each team holds (from Sleeper) count too, at their dynasty Market Consensus value (a set table by round for any pick the market doesn't price)."
-        : "Draft picks each team holds (from Sleeper) count too, by a set table: a 1st like the 48th-ranked player, a 2nd the 100th, a 3rd the 160th, a 4th the 230th, later drafts a little less. Pull Dynasty Market Consensus (Trade Finder, Scout tab) to use market values.";
+        ? "Draft picks each team holds (from Sleeper) count too, at their dynasty market consensus value (a set table by round for any pick the market doesn't price)."
+        : "Draft picks each team holds (from Sleeper) count too, by a set table: a 1st like the 48th-ranked player, a 2nd the 100th, a 3rd the 160th, a 4th the 230th, later drafts a little less. Pull Dynasty market consensus (Trade Finder, Scout tab) to use market values.";
 }
 
 // The right-hand text of a Future tooltip row: "24 yrs · #2" for a player (age when known), "Pick · like #48" for a

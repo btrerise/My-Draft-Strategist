@@ -27,7 +27,7 @@ test.describe('storage is full', () => {
         await openApp(page, '/lineup/');
         await seedMls(page);
         await loadMlsRankings(page);
-        await expect(page.locator('.toast-message').filter({ hasText: 'Weekly Rankings loaded' })).toBeVisible();
+        await expect(page.locator('.toast-message').filter({ hasText: 'Weekly rankings loaded' })).toBeVisible();
     });
 
     test('saving lineup requirements says it was not saved', async ({ page }) => {
@@ -64,7 +64,7 @@ test.describe('storage is full', () => {
         expect(await page.evaluate(() => localStorage.getItem('mls_locks_map') || '{}')).not.toContain('"4984"');
     });
 
-    test('Sync All says the leagues it synced were not saved', async ({ page }) => {
+    test('Sync all says the leagues it synced were not saved', async ({ page }) => {
         const before = await page.evaluate(() => localStorage.getItem('mls_leagues'));
         await blockLeagues(page); // a sync that changes nothing would still fit
         await page.click('#syncAllBtn');

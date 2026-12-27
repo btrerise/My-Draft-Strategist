@@ -48,10 +48,10 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         if (hint) hint.style.display = isPositional ? 'block' : 'none';
 
         if (mode === 'percent') {
-            label.innerText = "Min Percentage Shift (%)";
+            label.innerText = "Min percentage shift (%)";
             input.value = "20";
         } else {
-            label.innerText = isPositional ? "Minimum Rank Gap (within position)" : "Minimum Rank Gap";
+            label.innerText = isPositional ? "Minimum rank gap (within position)" : "Minimum rank gap";
             input.value = isPositional ? "3" : "10";
         }
     }
@@ -108,7 +108,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
                 showToast(`Couldn't load the Excel file reader, so "${file.name}" wasn't processed. Check your connection and try again, or save the file as .csv instead.`, { isError: true });
             });
         } else if (filename.endsWith('.numbers')) {
-            showToast("Numbers files aren't supported directly. In Numbers, use File > Export To > CSV, then upload that file instead.", { isError: true });
+            showToast("Numbers files aren't supported directly. In Numbers, use File > Export to > CSV, then upload that file instead.", { isError: true });
         } else {
             showToast("Unsupported file format. Please upload a .csv, .xlsx, or .xls file.", { isError: true });
         }
@@ -230,7 +230,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
 
         // Update UI
         updateMarketMetaDisplay(); 
-        showStatusFeedback(msgEl, `Market Data (${formatText}) Pulled Successfully!`, 3500);
+        showStatusFeedback(msgEl, `Market data (${formatText}) Pulled successfully!`, 3500);
         
         if (outputEl) outputEl.innerHTML = ''; 
 
@@ -255,7 +255,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         let posKey = Object.keys(sample).find(k => /^pos/i.test(k) || /position/i.test(k));
 
         if (!nameKey || !rankKey) {
-            showToast("Could not automatically detect 'Player' and 'Overall Rank' columns in your market file.", { isError: true });
+            showToast("Could not automatically detect 'Player' and 'Overall rank' columns in your market file.", { isError: true });
             return;
         }
 
@@ -356,7 +356,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         if (metaEl) {
             if (State.marketRankings.length > 0) {
                 metaEl.style.display = 'block';
-                const countText = `Market Consensus Loaded: ${State.marketRankings.length} players`;
+                const countText = `Market consensus loaded: ${State.marketRankings.length} players`;
                 // In-season market values shift within days (injuries, depth-chart news), so the
                 // stale line sits much tighter than ROS (14) or Weekly (6).
                 const fresh = getFreshness(State.marketUpdatedAt, 3);
@@ -399,7 +399,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         runMarketDisconnectAnalysis();
         const outputEl = document.getElementById('marketDisconnectOutput');
         if (outputEl && marketFetchFailed() && State.marketRankings.length > 0 && State.rosRankings.length > 0) {
-            outputEl.insertAdjacentHTML('afterbegin', `<div class="mls-trade-market-age is-stale" data-market-fail>Market values couldn't be refreshed: these are the ones loaded earlier. Tap Find Trade Targets to retry.</div>`);
+            outputEl.insertAdjacentHTML('afterbegin', `<div class="mls-trade-market-age is-stale" data-market-fail>Market values couldn't be refreshed: these are the ones loaded earlier. Tap Find trade targets to retry.</div>`);
         }
     }
 
@@ -409,12 +409,12 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
 
         if (State.marketRankings.length === 0) {
             outputEl.innerHTML = marketFetchFailed()
-                ? `<span class="mls-error-text" data-market-fail>Market values couldn't load. Tap Find Trade Targets to try again, or upload a market file above.</span>`
-                : `<span class="mls-error-text">Please upload a market consensus file (KTC/FantasyCalc) or tap Fetch Market Value first.</span>`;
+                ? `<span class="mls-error-text" data-market-fail>Market values couldn't load. Tap Find trade targets to try again, or upload a market file above.</span>`
+                : `<span class="mls-error-text">Please upload a market consensus file (KTC/FantasyCalc) or tap Fetch market value first.</span>`;
             return;
         }
         if (State.rosRankings.length === 0) {
-            outputEl.innerHTML = `<span class="mls-error-text">Please upload your Rest-of-Season (ROS) rankings on the Roster tab first.</span>`;
+            outputEl.innerHTML = `<span class="mls-error-text">Please upload your rest-of-season (ROS) rankings on the Roster tab first.</span>`;
             return;
         }
 
@@ -557,19 +557,19 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         if (buyItems.length > 0) {
             html += `<div style="font-weight:bold; color:var(--primary-green); margin: 0.75rem 0 0.5rem 0; display: flex; align-items: center; gap: 6px;">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
-                High-Value Targets (Market Sleeping)
+                High-value targets (Market sleeping)
             </div>`;
             buyItems.forEach(item => {
                 let ownerStr = item.owner === "You" ? `<span style="color:#60a5fa;">On your roster</span>`
                     : item.owner ? `Rostered by: ${escapeHtml(item.owner)}`
-                    : knowsWholeLeague ? `<span style="color:var(--primary-green);">Free Agent</span>`
+                    : knowsWholeLeague ? `<span style="color:var(--primary-green);">Free agent</span>`
                     : `<span style="color:var(--text-muted);" title="${notYoursTitle}">Not on your roster</span>`;
                 html += `
                 <div class="scout-result-card">
                     <div>
                         <div class="mls-item-name">${playerNameHTML(item)}</div>
                         <div class="mls-meta-row">
-                            <span>Your Board: <strong class="mls-stat-green">${formatDisconnectRank(item.userRank, item.pos, item.isPositional)}</strong>${tierTag(item.userTier)}${item.userAltHTML}</span>
+                            <span>Your board: <strong class="mls-stat-green">${formatDisconnectRank(item.userRank, item.pos, item.isPositional)}</strong>${tierTag(item.userTier)}${item.userAltHTML}</span>
                             <span>Market: <strong class="mls-stat-blue">${formatDisconnectRank(item.marketVal, item.pos, item.isPositional)}</strong></span>
                         </div>
                     </div>
@@ -584,7 +584,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         if (sellItems.length > 0) {
             html += `<div style="font-weight:bold; color:#fca5a5; margin: 1.25rem 0 0.5rem 0; display: flex; align-items: center; gap: 6px;">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>
-                Overvalued Assets (Sell High Opportunities)
+                Overvalued assets (Sell high opportunities)
             </div>`;
             sellItems.forEach(item => {
                 html += `
@@ -592,7 +592,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
                     <div>
                         <div class="mls-item-name">${playerNameHTML(item)}</div>
                         <div class="mls-meta-row">
-                            <span>Your Board: <strong class="mls-stat-red">${formatDisconnectRank(item.userRank, item.pos, item.isPositional)}</strong>${tierTag(item.userTier)}${item.userAltHTML}</span>
+                            <span>Your board: <strong class="mls-stat-red">${formatDisconnectRank(item.userRank, item.pos, item.isPositional)}</strong>${tierTag(item.userTier)}${item.userAltHTML}</span>
                             <span>Market: <strong class="mls-stat-blue">${formatDisconnectRank(item.marketVal, item.pos, item.isPositional)}</strong></span>
                         </div>
                     </div>

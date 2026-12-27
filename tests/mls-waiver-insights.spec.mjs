@@ -24,7 +24,7 @@ async function runSimWithWaiverInsights(page) {
     await showTab(page, 'lineup');
     await page.locator('#waiverInsightsToggle').check();
     await page.click('#run-sim-btn');
-    const insights = page.locator('#monte-carlo-results .sim-bench-insights').filter({ hasText: 'Waiver Insights' });
+    const insights = page.locator('#monte-carlo-results .sim-bench-insights').filter({ hasText: 'Waiver insights' });
     await expect(insights).toBeVisible();
     await expect(page.locator('#run-sim-btn')).toBeEnabled();
     return insights;
@@ -38,8 +38,8 @@ const COMPARED = [
     'Zay Flowers WR (available) outscored Justin Jefferson WR (starting) in 52.9% of simulated weeks.',
 ];
 
-test.describe('Lineup Strategist Waiver Insights', () => {
-    test('compares free agents after a Scan Pasted List run', async ({ page }) => {
+test.describe('Lineup Strategist Waiver insights', () => {
+    test('compares free agents after a Scan pasted list run', async ({ page }) => {
         const state = await openSeeded(page);
         // Scan Pasted List builds the position lookup (sleeperPosByName, js/mls/players.js) as a side effect.
         await showTab(page, 'scout');
@@ -50,8 +50,8 @@ test.describe('Lineup Strategist Waiver Insights', () => {
 
         const insights = await runSimWithWaiverInsights(page);
         const text = (await insights.textContent()).replace(/\s+/g, ' ').trim();
-        expect(text).toBe('Waiver Insights ' + COMPARED.join(' '));
-        await expect(page.locator('#monte-carlo-results')).toContainText('Your Team: 2.93% Opponent: 97.07%'); // 2.99% / 97.01% before Q4a
+        expect(text).toBe('Waiver insights ' + COMPARED.join(' '));
+        await expect(page.locator('#monte-carlo-results')).toContainText('Your team: 2.93% Opponent: 97.07%'); // 2.99% / 97.01% before Q4a
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);
         await expectClean(page, state);
     });
@@ -62,7 +62,7 @@ test.describe('Lineup Strategist Waiver Insights', () => {
 
         const insights = await runSimWithWaiverInsights(page);
         const text = (await insights.textContent()).replace(/\s+/g, ' ').trim();
-        expect(text).toBe('Waiver Insights ' + COMPARED.join(' '));
+        expect(text).toBe('Waiver insights ' + COMPARED.join(' '));
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);
         await expectClean(page, state);
     });

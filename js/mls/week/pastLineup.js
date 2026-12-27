@@ -210,5 +210,5 @@ function rowHTML(p, slotType, sub) {
 // An empty slot: its slot, or "—" when the league's saved slots don't match that week (its settings changed since).
 const emptyRowHTML = (slotType) => `<li class="lineup-slot empty mls-past-row">
         <span class="mls-row-lead">${slotType ? `<span class="slot-badge slot-${escapeHtml(slotType)}">${escapeHtml(slotDisplayName(slotType))}</span>` : '<span class="slot-badge" aria-label="Unknown slot">&mdash;</span>'}</span>
-        <div style="color:var(--text-muted); font-style:italic;">[ Empty Slot ]</div>
+        <div style="color:var(--text-muted); font-style:italic;">[ Empty slot ]</div>
     </li>`;

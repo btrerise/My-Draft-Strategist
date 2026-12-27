@@ -397,7 +397,7 @@ function renderCard(type, { result, setName, since, sinceKind, yourPlayers, star
     body += renderYourPlayers(yourPlayers, result.threshold);
     if (starters) body += renderStarters(starters);
     if (counts.moved > 0 || counts.added > 0) {
-        body += `<p class="mls-change-note">Rank changes also show as chips on your player cards and in the Scout tab's Top Available (free agents) until the next upload of this set.</p>`;
+        body += `<p class="mls-change-note">Rank changes also show as chips on your player cards and in the Scout tab's Top available (free agents) until the next upload of this set.</p>`;
     }
 
     // Everything else, folded.

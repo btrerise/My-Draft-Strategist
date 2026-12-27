@@ -69,7 +69,7 @@ test.describe('The Lineup tab for a past week', () => {
         await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE2_ID);
         await showTab(page, 'scoreboard');
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
-        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 1 Recap');
+        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 1 recap');
         const tile = page.locator('#thisWeekCard .mls-week-tile').filter({ has: page.locator('.mls-week-name', { hasText: /^Fixture League$/ }) });
         const btn = tile.locator('button.mls-week-tile-btn');
         await expect(btn).toHaveAttribute('data-week', '1');
@@ -93,7 +93,7 @@ test.describe('The Lineup tab for a past week', () => {
         await expect(rows(page, 'Starters').nth(0).locator('.slot-badge')).toHaveText('QB');
         await expect(rows(page, 'Starters').nth(0)).toContainText('Josh Allen');
         await expect(rows(page, 'Starters').nth(0).locator('.mls-past-pts-main')).toHaveText('22.0');
-        await expect(rows(page, 'Starters').nth(2)).toContainText('Empty Slot');
+        await expect(rows(page, 'Starters').nth(2)).toContainText('Empty slot');
         await expect(rowOf(page, 'Justin Jefferson').locator('.mls-past-pts-main')).toHaveText('20.0');
         await expect(rows(page, 'Starters').nth(6).locator('.slot-badge')).toHaveText('FLEX');
         await expect(rows(page, 'Starters').nth(6)).toContainText('CeeDee Lamb');
@@ -125,45 +125,45 @@ test.describe('The Lineup tab for a past week', () => {
         await showTab(page, 'scoreboard');
         const title = page.locator('#thisWeekCard .mls-week-title');
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
         const tile = (name) => page.locator('#thisWeekCard button.mls-week-tile-btn[data-week="1"]').and(page.getByRole('button', { name: `${name}: open its week 1 lineup`, exact: true }));
         for (const name of ['Fixture League', 'Second Fixture League']) {
             await tile(name).click();
             await expect(pastCard(page).locator('.mls-week-title')).toHaveText('Week 1 · final');
             await showTab(page, 'scoreboard');
-            await expect(title).toHaveText('Week 1 Recap');
+            await expect(title).toHaveText('Week 1 recap');
         }
         // The browser's Back does the same.
         await tile('Fixture League').click();
         await expect(pastCard(page)).toBeVisible();
         await page.goBack();
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
         // Meanwhile the Lineup tab's own week is this one: its strip, and what it loads.
         await showTab(page, 'lineup');
         await expect(page.locator('#lineupMatchupStrip')).toContainText('Week 2');
         await showTab(page, 'scoreboard');
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
         // The strip is this week's matchup, so it opens the Scoreboard on this week.
         await showTab(page, 'lineup');
         await page.locator('#lineupMatchupStrip').click();
         await expect(page.locator('#scoreboardTab')).toHaveClass(/\bactive\b/);
-        await expect(title).toHaveText('Week 2 Recap');
+        await expect(title).toHaveText('Week 2 recap');
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
         // Any other tab ends it, also by way of the Lineup tab.
         await showTab(page, 'lineup');
         await showTab(page, 'roster');
         await showTab(page, 'scoreboard');
-        await expect(title).toHaveText('Week 2 Recap');
+        await expect(title).toHaveText('Week 2 recap');
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
         // One tap still returns to this week, and it stays there.
         await page.locator('#thisWeekCard .mls-week-back').click();
-        await expect(title).toHaveText('Week 2 Recap');
+        await expect(title).toHaveText('Week 2 recap');
         await showTab(page, 'lineup');
         await expect(pastCard(page)).toBeHidden();
         await showTab(page, 'scoreboard');
-        await expect(title).toHaveText('Week 2 Recap');
+        await expect(title).toHaveText('Week 2 recap');
         await expectClean(page, state);
     });
 
@@ -179,17 +179,17 @@ test.describe('The Lineup tab for a past week', () => {
         }, [week, display]);
         await showTab(page, 'scoreboard');
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
         // Monday night: Sleeper's week has moved, the Scoreboard's own hasn't yet. The step back stays.
         await newWeek(3, 2);
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
         await expect(page.locator('#thisWeekCard .mls-week-back')).toHaveText('Back to week 2');
         await showTab(page, 'lineup');
         await newWeek(3);
         await showTab(page, 'scoreboard');
         await expect(title).toHaveText(/^Week 3 /);
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
-        await expect(title).toHaveText('Week 2 Recap');
+        await expect(title).toHaveText('Week 2 recap');
         await newWeek(4);
         await expect(title).toHaveText(/^Week 4 /);
         await expect(page.locator('#thisWeekCard .mls-week-back')).toHaveCount(0);

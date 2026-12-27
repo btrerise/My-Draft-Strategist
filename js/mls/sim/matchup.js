@@ -100,7 +100,7 @@ export const runMatchupSim = async function() {
         // used to throw a generic Error here, which the catch had no way to tell apart from a
         // bug -- so it's reported in place, like the other early exits in this function.
         if (!nflState || typeof nflState.week !== 'number') {
-            const msg = "Sleeper didn't return the current NFL week, so the simulation didn't run. Sleeper may be having problems - try Run Matchup Simulations again in a few minutes.";
+            const msg = "Sleeper didn't return the current NFL week, so the simulation didn't run. Sleeper may be having problems - try Run matchup simulations again in a few minutes.";
             showSimNotice(msg, { isError: true });
             showToast(msg, { isError: true });
             return;
@@ -109,7 +109,7 @@ export const runMatchupSim = async function() {
         // An answer with no season: the league's own (improvements F63). With neither, there's nothing right to ask for.
         const season = nflState.league_season || nflState.season || league.season;
         if (!season) {
-            const msg = "Sleeper didn't say which NFL season it is, so the simulation didn't run. Sleeper may be having problems - try Run Matchup Simulations again in a few minutes.";
+            const msg = "Sleeper didn't say which NFL season it is, so the simulation didn't run. Sleeper may be having problems - try Run matchup simulations again in a few minutes.";
             showSimNotice(msg, { isError: true });
             showToast(msg, { isError: true });
             return;
@@ -399,11 +399,11 @@ export const runMatchupSim = async function() {
         const leagueName = escapeHtml(league.name || 'this league');
         let msg;
         if (isConnectionError(err)) {
-            msg = `Couldn't reach Sleeper, so the simulation for ${leagueName} didn't run. Check your connection and tap Run Matchup Simulations again.`;
+            msg = `Couldn't reach Sleeper, so the simulation for ${leagueName} didn't run. Check your connection and tap Run matchup simulations again.`;
         } else if (err && (err.name === 'SyntaxError' || err.isSleeperResponseError)) {
             msg = `Sleeper sent back an unexpected response, so the simulation for ${leagueName} didn't run. Sleeper may be having problems - try again in a few minutes.`;
         } else {
-            msg = `Couldn't run the simulation for ${leagueName} - its saved lineup or roster data may be out of date. Tap Sync All Leagues on the Dashboard, then run it again.`;
+            msg = `Couldn't run the simulation for ${leagueName} - its saved lineup or roster data may be out of date. Tap Sync all leagues on the Dashboard, then run it again.`;
         }
         showSimNotice(msg, { isError: true });
         showToast(msg, { isError: true });

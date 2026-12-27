@@ -115,7 +115,7 @@ test('pickForSlot: a strict slot still takes a ranked player over an unranked on
     assert.equal((pickForSlot('WR', [P('wr40', 'WR', 40, 999, 20), P('wr12', 'WR', 12, 999, 3)], projOf) || {}).name, 'wr12');
 });
 
-test('fillLineup (Best Available) fills a strict slot with nobody ranked by projection, as the optimizer does', () => {
+test('fillLineup (Best available) fills a strict slot with nobody ranked by projection, as the optimizer does', () => {
     const c = (id, pos, proj) => ({ id, pos, posRank: 999, flexRank: 999, isLocked: false, unavailable: false, proj });
     const { starters } = fillLineup(['TE', 'DEF'], [c('higgins', 'TE', 3.8), c('loveland', 'TE', 8.7), c('dal', 'DEF', 4), c('pit', 'DEF', 7)]);
     assert.deepEqual(starters.map(s => s.player.id), ['loveland', 'pit']);

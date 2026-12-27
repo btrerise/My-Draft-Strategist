@@ -300,7 +300,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         if (!State.activeLeagueId) return;
         let locks = State.lockedPlayersMap[State.activeLeagueId] || [];
         if (locks.length === 0) return;
-        if (!await showConfirm(`This clears all ${locks.length} manual lock${locks.length === 1 ? '' : 's'} in this league. Players auto-locked because their game already started stay locked.`, { title: 'Unlock all locked players?', confirmText: 'Unlock All' })) return;
+        if (!await showConfirm(`This clears all ${locks.length} manual lock${locks.length === 1 ? '' : 's'} in this league. Players auto-locked because their game already started stay locked.`, { title: 'Unlock all locked players?', confirmText: 'Unlock all' })) return;
 
         pushLineupUndoSnapshot(State.activeLeagueId);
         State.lockedPlayersMap[State.activeLeagueId] = [];
@@ -430,11 +430,11 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
                 const setup = setupState();
                 container.innerHTML = welcomeListHTML('Welcome to the Lineup Optimizer', [
                     { text: 'Sync or create a league (Dashboard)', done: setup.leagues },
-                    { text: 'Upload Weekly Rankings (Above, optional)', done: setup.weekly },
-                    { text: "Click 'Optimize Lineup'", done: false },
+                    { text: 'Upload Weekly rankings (Above, optional)', done: setup.weekly },
+                    { text: "Click 'Optimize lineup'", done: false },
                 ]);
             }
-            if (benchContainer) benchContainer.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 1rem; font-size:0.9rem; font-style:italic;">No bench data yet.</div>`; 
+            if (benchContainer) benchContainer.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 1rem; font-size: var(--type-body-m); font-style:italic;">No bench data yet.</div>`; 
             return;
         }
 
@@ -630,7 +630,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         if (isManualAction) {
             let hasOptimizedBefore = localStorage.getItem(KEYS.mls.hasOptimized);
             if (!hasOptimizedBefore) {
-                showToast("Lineup Optimized! You've successfully completed the setup flow.", { duration: 6000 });
+                showToast("Lineup optimized! You've successfully completed the setup flow.", { duration: 6000 });
                 saveQuietly(KEYS.mls.hasOptimized, 'true');
             } else {
                 showToast("Optimal lineup set");
@@ -656,7 +656,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     //   ROS    -- Overall rank, any position. ROS exports carry Overall + Positional and no
     //             FLEX list; the parser stores Overall in flexRank for those files, so the
     //             number is right but "Flex" was the wrong name for it. Same wording as the
-    //             waiver cards ("ROS Overall").
+    //             waiver cards ("ROS overall").
     //
     // Position and FLEX numbers come from `display` (js/mls/rankings/displayRanks.js, improvements F6): with
     // a single file they're re-derived per group as the Waiver Wire shows them, where the player object
@@ -865,7 +865,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         // Only shown when there's actually something to clear -- avoids a dead/no-op button
         // taking up space on the common case where nobody has manually locked anyone.
         if (locksList.length > 0) {
-            html += `<div class="mb-3 text-center"><button class="mls-btn-sm btn-secondary" style="font-size: 0.75rem; padding: 4px 10px;" data-action="unlockAllPlayers" title="Clears your manual locks in this league only - does not affect players auto-locked because their game already started. Locks also clear on their own when a new NFL week starts.">Unlock All (${locksList.length})</button></div>`;
+            html += `<div class="mb-3 text-center"><button class="mls-btn-sm btn-secondary" style="font-size: var(--type-body-s); padding: 4px 10px;" data-action="unlockAllPlayers" title="Clears your manual locks in this league only - does not affect players auto-locked because their game already started. Locks also clear on their own when a new NFL week starts.">Unlock all (${locksList.length})</button></div>`;
         }
 
         // While a swap is pending, the source player's row gets an amber highlight and a snackbar at the bottom of the
@@ -988,7 +988,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
                 html += `
                 <div class="lineup-slot empty">
                     <span class="mls-row-lead"><span class="slot-badge slot-${slotType}">${slotDisplayName(slotType)}</span></span>
-                    <div style="color:var(--text-muted); font-style:italic;">[ Empty Slot ]</div>
+                    <div style="color:var(--text-muted); font-style:italic;">[ Empty slot ]</div>
                 </div>`;
             }
         });
@@ -1009,11 +1009,11 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
                 // Same for the IR group above it (groupBench puts IR-slot players there).
                 if (p.isReserve && !p.isTaxi && !irDividerShown) {
                     irDividerShown = true;
-                    benchHTML += `<div class="bench-taxi-divider bench-ir-divider"><span>Injured Reserve</span></div>`;
+                    benchHTML += `<div class="bench-taxi-divider bench-ir-divider"><span>Injured reserve</span></div>`;
                 }
                 if (p.isTaxi && !taxiDividerShown) {
                     taxiDividerShown = true;
-                    benchHTML += `<div class="bench-taxi-divider"><span>Taxi Squad</span></div>`;
+                    benchHTML += `<div class="bench-taxi-divider"><span>Taxi squad</span></div>`;
                 }
                 let lockClass = State.swapSourceId === p.id ? "swapping" : "";
                 // Don't start (improvements S56): a muted row, a badge, and the lead icon (phone) / button (desktop) that undoes it.
@@ -1092,7 +1092,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         } else { 
             benchContainer.classList.add('bench-empty-state');
             benchHTML = `
-                <div style="display:flex; justify-content:center; align-items:center; height: 60px; color:var(--text-muted); font-style:italic; font-size:0.9rem;">
+                <div style="display:flex; justify-content:center; align-items:center; height: 60px; color:var(--text-muted); font-style:italic; font-size: var(--type-body-m);">
                     [ No bench players available ]
                 </div>`; 
         }

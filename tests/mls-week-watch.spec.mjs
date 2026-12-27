@@ -354,7 +354,7 @@ test.describe('Monday night, the page still open', () => {
         await expectOptimal(page);
     });
 
-    test('the switch waits for a swap half made, and for Sync All', async ({ page }) => {
+    test('the switch waits for a swap half made, and for Sync all', async ({ page }) => {
         const run = await duringLastGame(page);
         await over(page, run);
         const before = run.seen.state;

@@ -76,7 +76,7 @@ async function upload(page, t, csv, { expectReplace, alsoLeague } = {}) {
     await page.setInputFiles(t.input, { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     const overlay = page.locator('#rankingsPreviewOverlay');
     await expect(overlay).toBeVisible();
-    await expect(page.locator('#rankingsPreviewConfirmBtn')).toHaveText(expectReplace ? 'Replace Set' : 'Save Set');
+    await expect(page.locator('#rankingsPreviewConfirmBtn')).toHaveText(expectReplace ? 'Replace set' : 'Save set');
     if (alsoLeague) await page.locator('#rankingsPreviewLeagues label').filter({ hasText: alsoLeague }).locator('input').check();
     await page.locator('#rankingsPreviewConfirmBtn').click();
     await expect(overlay).toBeHidden();
@@ -119,7 +119,7 @@ async function expectSummary(page, t) {
         /A\.J\. Brown\s*WR9 → WR4\s*\+5[\s\S]*Fixture League/,
         /Amon-Ra St\. Brown\s*WR6 → WR10\s*−4[\s\S]*Fixture League/
     ]);
-    await expect(c.getByText("Rank changes also show as chips on your player cards and in the Scout tab's Top Available (free agents) until the next upload of this set.")).toBeVisible();
+    await expect(c.getByText("Rank changes also show as chips on your player cards and in the Scout tab's Top available (free agents) until the next upload of this set.")).toBeVisible();
 
     // No free-agent section (round 4): those chips are on the Scout tab's Top Available rows instead.
     await expect(c.locator('.mls-change-group-title', { hasText: 'Free agents' })).toHaveCount(0);
@@ -183,7 +183,7 @@ async function expectChips(page, t, since = TUE) {
     await expect(toast(page, text)).toBeVisible();
 }
 
-test.describe('What changed after Replace Set', () => {
+test.describe('What changed after Replace set', () => {
     test('Weekly: your players, the lineup, free agents, details, chips; dismissed for good', async ({ page }) => {
         const state = await setUp(page);
         const t = TYPES.weekly;
@@ -195,7 +195,7 @@ test.describe('What changed after Replace Set', () => {
 
         await openCard(page, t);
         await upload(page, t, REPLACED, { expectReplace: true, alsoLeague: 'Bench League' });
-        await expect(toast(page, 'Weekly Rankings loaded')).not.toContainText('New week');
+        await expect(toast(page, 'Weekly rankings loaded')).not.toContainText('New week');
         await expectSummary(page, t);
         // The card sits under the Weekly rankings card, which collapsed after the save.
         await expect(page.locator(`#${t.card}`)).not.toHaveClass(/\bexpanded\b/);
@@ -248,7 +248,7 @@ test.describe('What changed after Replace Set', () => {
         await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + WEEK_MS));
         await openCard(page, t);
         await upload(page, t, RANKINGS_CSV, { expectReplace: true });
-        await expect(toast(page, 'Weekly Rankings loaded successfully!')).toContainText('New week: changes will show when you update these rankings.');
+        await expect(toast(page, 'Weekly rankings loaded successfully!')).toContainText('New week: changes will show when you update these rankings.');
         await expect(page.locator(t.change)).toBeHidden();
         await expect(page.locator('.mls-move-chip')).toHaveCount(0);
         const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('mls_ranking_sets_weekly'))[0]);
@@ -258,7 +258,7 @@ test.describe('What changed after Replace Set', () => {
         await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + WEEK_MS + 4 * 24 * 60 * 60 * 1000));
         await openCard(page, t);
         await upload(page, t, REPLACED, { expectReplace: true });
-        await expect(toast(page, 'Weekly Rankings loaded successfully!').last()).not.toContainText('New week');
+        await expect(toast(page, 'Weekly rankings loaded successfully!').last()).not.toContainText('New week');
         await expect(items(page, t, 'Your players')).toHaveText([/Garrett Wilson\s*\+8/, /A\.J\. Brown\s*\+5/, /Amon-Ra St\. Brown\s*−4/]);
         await expect(card(page, t).locator('.mls-change-since')).toHaveText("Compared with this week's first upload, Tue 9/22, 4:00 PM.");
         await expect(chip(page, t, 'Garrett Wilson')).toHaveAttribute('title', /since Tue 9\/22, 4:00 PM/);
@@ -399,7 +399,7 @@ test.describe('What changed after Replace Set', () => {
         await expectClean(page, state);
     });
 
-    test('Top Available: free agents who moved or are new get the same chips, by the Rank By rankings', async ({ page }) => {
+    test('Top available: free agents who moved or are new get the same chips, by the Rank by rankings', async ({ page }) => {
         const state = await setUp(page);
         const t = TYPES.weekly;
         const ta = page.locator('#waiverOutput');
@@ -508,7 +508,7 @@ test.describe('What changed after Replace Set', () => {
         await openCard(page, t);
         await page.locator('#autoFetchRosBtn').click();
         await expect(confirm).toBeVisible();
-        await confirm.getByRole('button', { name: 'Replace Set' }).click();
+        await confirm.getByRole('button', { name: 'Replace set' }).click();
         const c = card(page, t);
         await expect(c).toBeVisible();
         await expect(items(page, t, 'Your players')).toHaveText([/Garrett Wilson\s*\+8/]);

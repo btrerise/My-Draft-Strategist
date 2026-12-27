@@ -113,7 +113,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await openRosCard(page);
         await expect(page.locator('#seasonRankingsRow')).toBeVisible();
         await expect(page.locator('#rosRankingSetLabel')).toHaveText('Dynasty rankings for this league');
-        await expect(page.locator('#rosRankingsTitle')).toHaveText('Dynasty & In-Season Rankings');
+        await expect(page.locator('#rosRankingsTitle')).toHaveText('Dynasty & In-Season rankings');
         // Right under the dynasty picker, then a line saying the upload and Auto-Fetch below fill the dynasty set.
         expect(await page.evaluate(() => {
             const order = ['rosRankingSetSelect', 'seasonRankingsRow', 'rosUploadTarget', 'rosFileInput', 'autoFetchRosBtn']
@@ -190,7 +190,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await expectClean(page, state);
     });
 
-    test('the lineup with no Weekly set reads the In-Season set, and In-Season Rank shows in the Waiver Wire', async ({ page }) => {
+    test('the lineup with no Weekly set reads the In-Season set, and In-Season rank shows in the Waiver Wire', async ({ page }) => {
         const { state, ids } = await setUp(page);
         await showTab(page, 'lineup');
         await expect.poll(async () => (await lineupStarters(page)).filter(s => s.startsWith('TE:'))).toEqual(['TE:Brock Bowers']);
@@ -206,8 +206,8 @@ test.describe('In-Season rankings in a dynasty league', () => {
 
         await showTab(page, 'scout');
         const basis = page.locator('#waiverScanBasis');
-        await expect(basis.locator('option[value="season"]')).toHaveText('In-Season Rank');
-        await expect(basis.locator('option[value="ros"]')).toHaveText('Dynasty Rank');
+        await expect(basis.locator('option[value="season"]')).toHaveText('In-Season rank');
+        await expect(basis.locator('option[value="ros"]')).toHaveText('Dynasty rank');
         await expect(page.locator('#waiverScanBasisGroup')).toHaveClass(/mls-rank-by-wide/);
         expect(await basis.locator('option[value="season"]').evaluate(o => o.hidden || o.disabled)).toBe(false);
         await basis.selectOption('season');
@@ -223,7 +223,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await page.locator('[data-action="autoFindWaiverUpgrades"]').first().click();
         const out = page.locator('#waiverOutput');
         await expect(out).toContainText('starting lineup using In-Season ranks');
-        await expect(out).toContainText('the Would Start check uses In-Season ranks (same as the optimizer)');
+        await expect(out).toContainText('the Would start check uses In-Season ranks (same as the optimizer)');
         // The derived-ranks note is about the set the list is ranked by.
         await expect(out).toContainText('Your In-Season rankings ("Redraft ROS") don\'t include position ranks');
         await expect(out).not.toContainText('Your dynasty rankings ("Dynasty SF") don\'t include');
@@ -358,7 +358,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         const strip = page.locator('#rosterPowerStrip');
         // The fixture's synced record has one game: too early, so the label alone.
         await expect(line).toHaveText('Suggested: Rebuilding · from your roster (too early in the season for your record).');
-        await expect(pointer).toHaveText('Suggested: Rebuilding · why, under Your Team below.');
+        await expect(pointer).toHaveText('Suggested: Rebuilding · why, under Your team below.');
         await expect(strip).not.toContainText('with your record');
 
         // 6-1 and 1st in points for: the results move it one step, to Retool.
@@ -396,7 +396,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await expect(target.locator('.mls-upload-target-caption')).toHaveText("Saves a new In-\u2060Season set for this league. Auto-Fetch gets FantasyCalc's redraft values.");
         await page.setInputFiles('#rosFileInput', { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(SEASON_CSV) });
         await expect(page.locator('#rankingsPreviewOverlay')).toContainText("as this league's In-Season rankings");
-        await expect(page.locator('#rankingsPreviewTitle')).toHaveText('Preview: In-Season Rankings');
+        await expect(page.locator('#rankingsPreviewTitle')).toHaveText('Preview: In-Season rankings');
         await callApp(page, 'confirmRankingsPreview');
         await expect(page.locator('#rankingsPreviewOverlay')).toBeHidden();
         const league = await fixture(page);
@@ -470,9 +470,9 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await patchLeagues(page, { 'Fixture League': { leagueType: 'keeper', maxKeepers: 3, seasonRankingSetId: ids.season } });
         await powerTable(page);
         const note = page.locator('#keeperStyleNote');
-        await expect(note).toHaveText('Keeper league (each team keeps up to 3), treated as dynasty here. Change League style');
+        await expect(note).toHaveText('Keeper league (each team keeps up to 3), treated as dynasty here. Change league style');
         await expect(page.locator('#seasonRankingsRow')).toBeAttached();
-        await note.getByRole('button', { name: 'Change League style' }).click();
+        await note.getByRole('button', { name: 'Change league style' }).click();
         await expect(page.locator('#setupTab')).toHaveClass(/active/);
         const select = page.locator('#leagueStyleSelect');
         await expect(select).toBeVisible();
@@ -489,10 +489,10 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await expect(page.locator('#powerRankingsOutput thead th', { hasText: 'Future' })).toHaveCount(0);
         expect(table.key).toBe('');
         await expect(page.locator('#powerRankingsOutput .mls-power-you .mls-power-label')).toHaveText(/^(Contender|Bubble|Longshot)/);
-        await expect(note).toHaveText('Keeper league (each team keeps up to 3), treated as redraft here. Change League style');
+        await expect(note).toHaveText('Keeper league (each team keeps up to 3), treated as redraft here. Change league style');
         await openRosCard(page);
         await expect(page.locator('#seasonRankingsRow')).toBeHidden();
-        await expect(page.locator('#rosRankingsTitle')).toHaveText('Rest-of-Season (ROS) Rankings');
+        await expect(page.locator('#rosRankingsTitle')).toHaveText('Rest-of-season (ROS) rankings');
         // A redraft or dynasty league has no League style.
         await patchLeagues(page, { 'Fixture League': { leagueType: 'dynasty' } });
         await showTab(page, 'setup');
@@ -551,7 +551,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await showTab(page, 'settings');
         const [download] = await Promise.all([
             page.waitForEvent('download'),
-            page.getByRole('button', { name: 'Export Backup' }).click(),
+            page.getByRole('button', { name: 'Export backup' }).click(),
         ]);
         const backupPath = await download.path();
         const saved = JSON.parse(JSON.parse(readFileSync(backupPath, 'utf8')).data.mls_leagues).find(l => l.leagueId === FIXTURE_LEAGUE_ID);
@@ -579,8 +579,8 @@ test('a redraft league shows no In-Season picker and no switch', async ({ page }
     const { state } = await setUp(page, { dynasty: false });
     await openRosCard(page);
     await expect(page.locator('#seasonRankingsRow')).toBeHidden();
-    await expect(page.locator('#rosRankingSetLabel')).toHaveText('Ranking Set for this League');
-    await expect(page.locator('#rosRankingsTitle')).toHaveText('Rest-of-Season (ROS) Rankings');
+    await expect(page.locator('#rosRankingSetLabel')).toHaveText('Ranking set for this league');
+    await expect(page.locator('#rosRankingsTitle')).toHaveText('Rest-of-season (ROS) rankings');
     await expect(page.locator('#rosUploadTarget')).toBeHidden();
     await expect(page.locator('#rosHeaderSetName')).toHaveText('Set: Dynasty SF');
     const table = await powerTable(page, { future: false });
@@ -588,7 +588,7 @@ test('a redraft league shows no In-Season picker and no switch', async ({ page }
     await expect(page.locator('#powerCompetingWrap')).toBeHidden();
     await showTab(page, 'scout');
     expect(await page.locator('#waiverScanBasis option[value="season"]').evaluate(o => o.hidden && o.disabled)).toBe(true);
-    await expect(page.locator('#waiverScanBasis option[value="ros"]')).toHaveText('ROS Rank');
+    await expect(page.locator('#waiverScanBasis option[value="ros"]')).toHaveText('ROS rank');
     await expect(page.locator('#waiverScanBasisGroup')).not.toHaveClass(/mls-rank-by-wide/);
     await expectClean(page, state);
 });

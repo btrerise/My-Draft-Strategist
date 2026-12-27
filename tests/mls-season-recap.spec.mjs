@@ -265,7 +265,7 @@ test.describe('Season and Playoffs MVPs and LVPs', () => {
         await expect(card(page)).toContainText('None of your Sleeper leagues has you in a winners\' bracket game yet');
     });
 
-    test('Export Recap is there for the view, and leaving the tab goes back to the week', async ({ page }) => {
+    test('Export recap is there for the view, and leaving the tab goes back to the week', async ({ page }) => {
         await setup(page);
         await modes(page).nth(1).click();
         await expect(card(page).locator('#exportScoreboardBtn')).toBeVisible({ timeout: 20000 });

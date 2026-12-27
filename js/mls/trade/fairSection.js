@@ -97,11 +97,11 @@ function marketLine(getResults, giveResults) {
     const mkt = verdictFromValues(getResults.map(r => r.marketValue), giveResults.map(r => r.marketValue), waiver);
     if (!yours || !mkt || yours.verdict === mkt.verdict) return '';
     const pct = Math.round(mkt.swingPct);
-    if (mkt.verdict === 'fair') return 'By Market Consensus it\'s already fair as it stands.';
+    if (mkt.verdict === 'fair') return 'By market consensus it\'s already fair as it stands.';
     const g = gapToClose(getResults.map(r => r.marketValue), giveResults.map(r => r.marketValue), waiver);
     return mkt.verdict === 'you'
-        ? `By Market Consensus this favors you (${pct}%): they may ask you to add about ${fmt(g.gap)}.`
-        : `By Market Consensus this favors them (${pct}%): they may be open to adding about ${fmt(g.gap)}.`;
+        ? `By market consensus this favors you (${pct}%): they may ask you to add about ${fmt(g.gap)}.`
+        : `By market consensus this favors them (${pct}%): they may be open to adding about ${fmt(g.gap)}.`;
 }
 
 function fairBoxHTML(league, getNames, giveNames, getResults, giveResults, market) {
@@ -113,8 +113,8 @@ function fairBoxHTML(league, getNames, giveNames, getResults, giveResults, marke
     const seasonSet = State.rosRankings.length > 0 ? tradeSeasonSet() : null;
     const bySeason = !!seasonSet && basisFor(league).basis === 'season';
     if (bySeason) { valueKey = 'seasonValue'; label = 'your In-Season rankings'; }
-    else if (State.rosRankings.length > 0) { valueKey = 'userValue'; label = seasonSet ? 'your dynasty rankings' : 'Your Rankings'; }
-    else if (State.marketRankings.length > 0) { valueKey = 'marketValue'; label = 'Market Consensus'; }
+    else if (State.rosRankings.length > 0) { valueKey = 'userValue'; label = seasonSet ? 'your dynasty rankings' : 'your rankings'; }
+    else if (State.marketRankings.length > 0) { valueKey = 'marketValue'; label = 'Market consensus'; }
     else return '';
     // Nothing to suggest while the verdict waits (round 11): a name that matches no player, or, when the market is
     // what decides, a piece it doesn't value.

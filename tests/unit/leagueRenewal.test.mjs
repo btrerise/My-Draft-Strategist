@@ -45,7 +45,7 @@ describe('pendingRenewals', () => {
 });
 
 describe('nextSeasonLeagues', () => {
-    test('asked once for every league a Sync All follows, and a failure answers [] without being kept', async () => {
+    test('asked once for every league a Sync all follows, and a failure answers [] without being kept', async () => {
         clearNextSeasonCache();
         let calls = 0;
         const fetch = async () => { calls++; return [{ league_id: '2002', previous_league_id: '1001' }]; };

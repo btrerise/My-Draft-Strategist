@@ -25,10 +25,10 @@ import { showToast } from '../../shared/ui/toast.js';
     function bannerContent(payload) {
         const name = `"${escapeHtml((payload.sourceLeagueName || '').trim() || 'Drafted Team')}"`;
         if (!payload.leagueId) {
-            return { html: `<strong>Roster found from My Draft Strategist:</strong> ${name} (${payload.players.length} players). Import it as a new league here?`, button: 'Import as New League' };
+            return { html: `<strong>Roster found from My Draft Strategist:</strong> ${name} (${payload.players.length} players). Import it as a new league here?`, button: 'Import as new league' };
         }
         const saved = savedLeagueFor(payload);
-        const button = saved ? 'Open and Sync' : 'Add League';
+        const button = saved ? 'Open and Sync' : 'Add league';
         if (payload.stillDrafting) {
             return { html: `<strong>${name} is still drafting.</strong> ${saved ? 'Open it' : 'Add it'} now, and your picks show up when you sync after the draft.`, button };
         }
@@ -72,7 +72,7 @@ import { showToast } from '../../shared/ui/toast.js';
     // works, so a failed sync (which shows its own message) can be tried again from the banner.
     async function addHandoffFromSleeper(payload) {
         const username = payload.username || document.getElementById(isStarting() ? 'startUsername' : 'sleeperUsername')?.value.trim() || '';
-        if (!username) { showToast(`Enter your Sleeper username ${isStarting() ? 'below' : 'under Add/Sync League'}, then try again.`, { isError: true }); return; }
+        if (!username) { showToast(`Enter your Sleeper username ${isStarting() ? 'below' : 'under Add/sync league'}, then try again.`, { isError: true }); return; }
         const fromStartCard = isStarting(); // it shows the next step (improvements U2a)
         const saved = savedLeagueFor(payload);
         const leagueId = saved ? saved.leagueId : payload.leagueId;

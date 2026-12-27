@@ -9,7 +9,7 @@ const stored = (page, prefix) => page.evaluate((p) => JSON.parse(localStorage.ge
 
 async function makeManual(page, name) {
     await page.fill('#newLeagueName', name);
-    await page.getByRole('button', { name: 'Create Manual' }).click();
+    await page.getByRole('button', { name: 'Create manual' }).click();
     await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText(name);
 }
 
@@ -45,7 +45,7 @@ test('a manual league can be Redraft, Keeper or Dynasty, and the second ranking 
     await expect(page.locator('#leagueStyleWrap')).toBeHidden();
     await openRosCard(page);
     await expect(page.locator('#seasonRankingsRow')).toBeVisible();
-    await expect(page.locator('#rosRankingsTitle')).toHaveText('Dynasty & In-Season Rankings');
+    await expect(page.locator('#rosRankingsTitle')).toHaveText('Dynasty & In-Season rankings');
     await expect(page.locator('#rosUploadTarget [data-action="setRosUploadSlot"]')).toHaveText(['Dynasty', 'In-Season']);
 
     // Assign an In-Season set, go back to Redraft: slot hidden, assignment kept; Dynasty again restores it.
@@ -116,14 +116,14 @@ test('the Roster tab says what a manual league counts as, and links to League ty
     await showTab(page, 'roster');
     const note = page.locator('#manualTypeNote');
     await expect(note).toBeVisible();
-    await expect(note).toHaveText('Redraft league. Change League type');
-    await note.getByRole('button', { name: 'Change League type' }).click();
+    await expect(note).toHaveText('Redraft league. Change league type');
+    await note.getByRole('button', { name: 'Change league type' }).click();
     await expect(page.locator('#setupTab')).toHaveClass(/active/);
     await expect(page.locator('#leagueTypeSelect')).toBeVisible();
     await page.locator('#leagueTypeSelect').selectOption('dynasty');
     await expect(page.locator('.toast-message').filter({ hasText: 'Hand League is now a dynasty league.' })).toBeVisible();
     await showTab(page, 'roster');
-    await expect(note).toHaveText('Dynasty league. Change League type');
+    await expect(note).toHaveText('Dynasty league. Change league type');
     // Keeper: one helper line for the pair, the note is the keeper one.
     await pickType(page, 'keeper');
     await expect(page.locator('#leagueTypeHelper')).toBeHidden();

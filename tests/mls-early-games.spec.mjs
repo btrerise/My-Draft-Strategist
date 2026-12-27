@@ -63,7 +63,7 @@ const earlyNeeds = (page) => page.locator('#optimalLineupContainer .lineup-needs
 const toggle = (page) => page.locator('#earlyFromScheduleToggle');
 const stored = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
 
-test.describe('Early Games from the schedule', () => {
+test.describe('Early games from the schedule', () => {
     test('on by default: the week\'s early teams fill in, with kickoffs, the reminder and EARLY badges', async ({ page }) => {
         const state = await open(page);
         await seedMls(page);
@@ -285,7 +285,7 @@ test.describe('Early Games from the schedule', () => {
         await expectClean(page, state);
     });
 
-    test('a visit with nothing to keep writes no Early Games keys (a restored backup stays as it was)', async ({ page }) => {
+    test('a visit with nothing to keep writes no Early games keys (a restored backup stays as it was)', async ({ page }) => {
         const state = await open(page, { espn: false });
         await showTab(page, 'lineup');
         await expect(page.locator('#earlyTeamChips')).toContainText('haven\u2019t loaded yet');

@@ -68,7 +68,7 @@ test.describe('Dashboard setup folds', () => {
         await page.locator(`${REQS} .setup-fold-toggle`).click();
         await page.fill('#reqRB', '3');
         await page.fill('#reqSFLEX', '1');
-        await page.getByRole('button', { name: 'Save Requirements' }).click();
+        await page.getByRole('button', { name: 'Save requirements' }).click();
         await page.locator(`${REQS} .setup-fold-toggle`).click();
         await expect(page.locator(`${REQS} .setup-fold-summary`)).toContainText('RB 3');
         await expect(page.locator(`${REQS} .setup-fold-summary`)).toContainText('SFLEX 1');
@@ -84,7 +84,7 @@ test.describe('Scout banner and signposts', () => {
         await showTab(page, 'setup');
         await openForms(page);
         await page.fill('#newLeagueName', 'My Manual');
-        await page.getByRole('button', { name: 'Create Manual' }).click();
+        await page.getByRole('button', { name: 'Create manual' }).click();
         await showTab(page, 'scout');
         await expect(page.locator('#sleeperSyncBanner')).toBeVisible();
         await showTab(page, 'setup');
@@ -103,7 +103,7 @@ test.describe('Scout banner and signposts', () => {
         const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
         await openForms(page);
         await page.fill('#newLeagueName', 'My Manual');
-        await page.getByRole('button', { name: 'Create Manual' }).click();
+        await page.getByRole('button', { name: 'Create manual' }).click();
         await expect(page.locator('#headerLeagueSelect')).toContainText('My Manual');
         await showTab(page, 'scout');
         await expect(page.locator('#sleeperSyncBanner')).toBeVisible();

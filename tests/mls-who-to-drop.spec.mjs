@@ -72,7 +72,7 @@ test.describe('Lineup Strategist: who should I drop?', () => {
         await expectClean(page, state);
     });
 
-    test("the sheet's Find his replacement opens Auto-Find, Whole Roster, at his position", async ({ page }) => {
+    test("the sheet's Find his replacement opens Auto-Find, Whole roster, at his position", async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await loadMlsRankings(page, WAIVER_RANKINGS_CSV, N);

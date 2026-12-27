@@ -177,7 +177,7 @@ test('an auto-locked starter has one lock on a phone: the blue padlock on his ph
 
 // Owner, after the first round: the screen jumped when you tapped a lock or swap, because "Unlock All (1)" or the swap
 // hint appears above the rows (and goes again). The row you tapped stays where it was on the screen.
-test('the row you tap stays put when Unlock All or the swap hint comes and goes', async ({ page }, info) => {
+test('the row you tap stays put when Unlock all or the swap hint comes and goes', async ({ page }, info) => {
     test.skip(info.project.name !== 'phone', 'measured on a phone, where the lineup is taller than the screen');
     await page.setViewportSize({ width: 375, height: 812 });
     const state = await setUp(page);

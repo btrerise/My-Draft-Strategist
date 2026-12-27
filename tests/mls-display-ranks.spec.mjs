@@ -18,7 +18,7 @@ const rankBadge = (page, scope, name) =>
 const POSRANK_CSV = (() => {
     const seen = {};
     const [header, ...rows] = WAIVER_RANKINGS_CSV.trim().split('\n');
-    return [header + ',Pos Rank', ...rows.map(l => { const pos = l.split(',')[2]; seen[pos] = (seen[pos] || 0) + 1; return `${l},${seen[pos]}`; })].join('\n');
+    return [header + ',Pos rank', ...rows.map(l => { const pos = l.split(',')[2]; seen[pos] = (seen[pos] || 0) + 1; return `${l},${seen[pos]}`; })].join('\n');
 })();
 
 // Name -> position, from the CSV (the stored rankings don't carry positions).
@@ -101,7 +101,7 @@ test.describe('Lineup Strategist: position ranks on the Lineup and Roster tabs',
         await expect(rankBadge(page, '#lineupTab', 'Josh Allen')).toHaveText('Pos: #1 (T3)');
         await expect(rankBadge(page, '#lineupTab', 'George Kittle')).toHaveText('Pos: #3 (T4) | Flex: #19 (T4)');
         await expect(rankBadge(page, '#lineupTab', 'A.J. Brown')).toHaveText('Pos: #9 (T3) | Flex: #16 (T3)');
-        // The same numbers the Waiver Wire shows (tests/mls-waiver-tiers.spec.mjs: "Wk Flex #19 · T4" for Kittle).
+        // The same numbers the Waiver Wire shows (tests/mls-waiver-tiers.spec.mjs: "Wk flex #19 · T4" for Kittle).
 
         // Who starts, the bench order, and the optimizer's inputs are as on main.
         const lineup = await savedLineup(page);
@@ -156,7 +156,7 @@ test.describe('Lineup Strategist: position ranks on the Lineup and Roster tabs',
         await expectClean(page, state);
     });
 
-    test('Trade Finder\'s Positional Rank basis compares position ranks with a single file', async ({ page }) => {
+    test('Trade Finder\'s Positional rank basis compares position ranks with a single file', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         const names = Object.keys(POS);
         // The market agrees with the file, except that it has Derrick Henry first: RB1 against your RB5.
@@ -165,7 +165,7 @@ test.describe('Lineup Strategist: position ranks on the Lineup and Roster tabs',
         await uploadOne(page, 'ros', WAIVER_RANKINGS_CSV, 30);
         await showTab(page, 'scout');
         await fetchMarketValue(page);
-        await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled Successfully');
+        await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled successfully');
         await page.selectOption('#disconnectRankBasis', 'positional');
         await page.fill('#disconnectThreshold', '2');
         await page.click('[data-action="runMarketDisconnectAnalysis"]');
@@ -173,7 +173,7 @@ test.describe('Lineup Strategist: position ranks on the Lineup and Roster tabs',
         const cards = page.locator('#marketDisconnectOutput .scout-result-card');
         await expect(cards).toHaveCount(1);
         await expect(cards.first()).toContainText('Derrick Henry');
-        await expect(cards.first()).toContainText('Your Board: RB #5 (T3) · Ovr: #15 (T3)');
+        await expect(cards.first()).toContainText('Your board: RB #5 (T3) · Ovr: #15 (T3)');
         await expect(cards.first()).toContainText('Market: RB #1');
         await expect(cards.first()).toContainText('-4 Edge');
         await expectClean(page, state);
@@ -236,7 +236,7 @@ test.describe('Lineup Strategist: the Waiver Wire with per-position uploads', ()
         await runAutoFindRoster(page, 'RB');
         await expect(waiverOut(page).locator('.mls-scan-benchmark')).toContainText('If you need a spot at RB: Derrick Henry (ROS RB7).');
         await expect(waiverCard(page, 'James Cook').locator('.mls-scan-verdict')).toContainText('Upgrade over Derrick Henry');
-        await expect(waiverCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS Pos: Cook RB4, Henry RB7');
+        await expect(waiverCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS pos: Cook RB4, Henry RB7');
         await callApp(page, 'setWaiverMode', 'top');
         await expect(waiverOut(page).locator('.mls-ta-row').filter({ hasText: 'James Cook' }).locator('.mls-ta-pos')).toHaveText('RB4');
 

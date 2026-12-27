@@ -109,7 +109,7 @@ test('the headline: W-L split paid / free and redraft / dynasty, keeper with red
 
 // S28 (the owner's choice): dynasty and keeper leagues split by the Roster tab's "I'm competing this year"; on is
 // Competing, off (or never touched) Rebuilding; redraft leagues aren't in it.
-test('Competing / Rebuilding: dynasty and keeper leagues by the switch, off counting as Rebuilding; redraft left out', () => {
+test('Competing / rebuilding: dynasty and keeper leagues by the switch, off counting as Rebuilding; redraft left out', () => {
     assert.equal(leagueDirection('dynasty', true), 'competing');
     assert.equal(leagueDirection('dynasty', false), 'rebuilding');
     assert.equal(leagueDirection('dynasty', undefined), 'rebuilding'); // never touched

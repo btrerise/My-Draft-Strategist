@@ -42,7 +42,7 @@ test('the store keeps one set per format, the newest twelve', () => {
     assert.equal(putMarketSet(sets, { type: 'redraft' }, rows, NOW), sets);
 });
 
-test('Analyze Trade: nothing loaded, or old, or another format: fetch', () => {
+test('Analyze trade: nothing loaded, or old, or another format: fetch', () => {
     assert.equal(plan({ active: { rows: [], format: null, updatedAt: null } }), 'fetch');
     assert.equal(plan({ active: { rows, format: redraft, updatedAt: NOW - MARKET_MAX_AGE_MS - 1 } }), 'fetch');
     assert.equal(plan({ active: { rows, format: dynasty, updatedAt: NOW } }), 'fetch');
@@ -50,15 +50,15 @@ test('Analyze Trade: nothing loaded, or old, or another format: fetch', () => {
     assert.equal(plan({ active: { rows, format: { type: 'redraft', qbs: '1', ppr: '1', tep: false }, updatedAt: NOW } }), 'fetch');
 });
 
-test('Analyze Trade: this league\'s values, fresh: nothing to do', () => {
+test('Analyze trade: this league\'s values, fresh: nothing to do', () => {
     assert.equal(plan({ active: { rows, format: redraft, updatedAt: NOW - 60000 } }), 'none');
 });
 
-test('Analyze Trade: an uploaded file is never replaced', () => {
+test('Analyze trade: an uploaded file is never replaced', () => {
     assert.equal(plan({ active: { rows, format: null, updatedAt: NOW - 30 * 24 * 3600 * 1000 } }), 'none');
 });
 
-test('Analyze Trade: a stored set for this format is used before fetching', () => {
+test('Analyze trade: a stored set for this format is used before fetching', () => {
     const sets = putMarketSet({}, redraft, rows, NOW - 60000);
     assert.equal(plan({ sets, active: { rows, format: dynasty, updatedAt: NOW } }), 'cached');
     assert.equal(plan({ sets, active: { rows: [], format: null, updatedAt: null } }), 'cached');
@@ -67,7 +67,7 @@ test('Analyze Trade: a stored set for this format is used before fetching', () =
     assert.equal(plan({ sets: old, active: { rows, format: dynasty, updatedAt: NOW } }), 'fetch');
 });
 
-test('Analyze Trade with the switch off: no fetch; a stored set for this format still beats another format\'s', () => {
+test('Analyze trade with the switch off: no fetch; a stored set for this format still beats another format\'s', () => {
     assert.equal(plan({ auto: false, active: { rows: [], format: null, updatedAt: null } }), 'none');
     assert.equal(plan({ auto: false, active: { rows, format: redraft, updatedAt: NOW - MARKET_MAX_AGE_MS - 1 } }), 'none');
     const old = putMarketSet({}, redraft, rows, NOW - MARKET_MAX_AGE_MS - 1);

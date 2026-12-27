@@ -89,7 +89,7 @@ import { normalizeName } from '../../shared/names.js';
             try {
                 waiverCtx = await buildWaiverContext(league);
             } catch (e) {
-                console.warn('Scan Pasted List: lineup check unavailable.', e);
+                console.warn('Scan pasted list: lineup check unavailable.', e);
             }
         }
 
@@ -215,14 +215,14 @@ import { normalizeName } from '../../shared/names.js';
             let statusHTML = "";
             
             if (roleLabel === "GIVE") {
-                if (owner === "You") statusHTML = `<div class="scout-status status-owned">On Your Roster<br>(Ready to Send)</div>`;
-                else if (owner) statusHTML = `<div class="scout-status status-avail">Already Dropped<br>/ Traded</div>`;
+                if (owner === "You") statusHTML = `<div class="scout-status status-owned">On your roster<br>(ready to send)</div>`;
+                else if (owner) statusHTML = `<div class="scout-status status-avail">Already dropped<br>/ Traded</div>`;
                 else statusHTML = `<div class="scout-status status-avail">Not on your<br>roster</div>`;
             } else {
                 if (!owner) statusHTML = knowsWholeLeague
-                    ? `<div class="scout-status status-avail">Free Agent<br>(Available)</div>`
-                    : `<div class="scout-status mls-status-unknown" title="${notYoursTitle}">Not Yours</div>`;
-                else if (owner === "You") statusHTML = `<div class="scout-status status-mine">On Your<br>Roster</div>`;
+                    ? `<div class="scout-status status-avail">Free agent<br>(Available)</div>`
+                    : `<div class="scout-status mls-status-unknown" title="${notYoursTitle}">Not yours</div>`;
+                else if (owner === "You") statusHTML = `<div class="scout-status status-mine">On your<br>Roster</div>`;
                 else statusHTML = `<div class="scout-status status-owned">Rostered by:<br>${escapeHtml(owner)}</div>`;
             }
 
@@ -267,8 +267,8 @@ import { normalizeName } from '../../shared/names.js';
                         availabilityOrder = -0.5;
                     }
                     if (pill) statusHTML = knowsWholeLeague
-                        ? `<div class="scout-status status-avail mls-nowrap">Free Agent</div><div class="mls-scan-pill-stack">${pill}</div>`
-                        : `<div class="scout-status mls-status-unknown mls-nowrap" title="${notYoursTitle}">Not Yours</div><div class="mls-scan-pill-stack">${pill}</div>`;
+                        ? `<div class="scout-status status-avail mls-nowrap">Free agent</div><div class="mls-scan-pill-stack">${pill}</div>`
+                        : `<div class="scout-status mls-status-unknown mls-nowrap" title="${notYoursTitle}">Not yours</div><div class="mls-scan-pill-stack">${pill}</div>`;
                     if (line) verdictLineHTML = `<div class="mls-scan-verdict">${line}</div>`;
                     // A suggested FAAB bid (improvements S35), in a synced FAAB league, for a player on waivers.
                     if (knowsWholeLeague) verdictLineHTML += wrapBid(waiverCtx.bidHTML(clean, pos, row.verdict, displayName));
@@ -286,12 +286,12 @@ import { normalizeName } from '../../shared/names.js';
             let valueHTML = "";
             if (type === 'trade') {
                 valueHTML += userValueObj
-                    ? `<span>Your Value: <strong class="mls-stat-value">${userValueObj.value.toLocaleString()}</strong>${userValueObj.fromMarket ? ' <span style="color:var(--text-muted); font-size:0.75em;">(mkt - no ROS value for picks)</span>' : ''}</span>`
-                    : `<span style="color:var(--text-muted);">Your Value: Unranked</span>`;
+                    ? `<span>Your value: <strong class="mls-stat-value">${userValueObj.value.toLocaleString()}</strong>${userValueObj.fromMarket ? ' <span style="color:var(--text-muted); font-size: var(--type-label-s);">(mkt - no ROS value for picks)</span>' : ''}</span>`
+                    : `<span style="color:var(--text-muted);">Your value: Unranked</span>`;
                 if (State.marketRankings.length > 0) {
                     valueHTML += marketValueObj
-                        ? `<span>Mkt Value: <strong class="mls-stat-market">${marketValueObj.value.toLocaleString()}</strong></span>`
-                        : `<span style="color:var(--text-muted);">Mkt Value: N/A</span>`;
+                        ? `<span>Mkt value: <strong class="mls-stat-market">${marketValueObj.value.toLocaleString()}</strong></span>`
+                        : `<span style="color:var(--text-muted);">Mkt value: N/A</span>`;
                 }
             }
 
@@ -374,13 +374,13 @@ import { normalizeName } from '../../shared/names.js';
                 html: `
                 <div class="scout-result-card">
                     <div>
-                        <div style="font-weight:bold; font-size:0.95rem; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                        <div style="font-weight:bold; font-size: var(--type-title-m); margin-bottom:4px; display:flex; align-items:center; gap:6px;">
                             <span class="badge pos-badge ${badgeClass} mls-pos-badge-sizing">${displayPos}</span>
                             ${displayName} ${roleTag}${sosBadge}
                         </div>
                         ${ranksRowHTML || `<div class="mls-meta-row">
-                            <span>Wk Rank: <strong class="mls-stat-blue">${wRank}</strong>${tierTag(weekObj?.tier)}${posRankTag(weekObj, 'mls-stat-blue')}</span>
-                            <span>ROS Rank: <strong class="mls-stat-green">${rRank}</strong>${tierTag(rosObj?.tier)}${posRankTag(rosObj, 'mls-stat-green')}</span>
+                            <span>Wk rank: <strong class="mls-stat-blue">${wRank}</strong>${tierTag(weekObj?.tier)}${posRankTag(weekObj, 'mls-stat-blue')}</span>
+                            <span>ROS rank: <strong class="mls-stat-green">${rRank}</strong>${tierTag(rosObj?.tier)}${posRankTag(rosObj, 'mls-stat-green')}</span>
                             ${valueHTML}
                         </div>`}
                         ${verdictLineHTML}
@@ -442,12 +442,12 @@ import { normalizeName } from '../../shared/names.js';
             // and Power Rankings follow under "More analysis", as extras.
             html += `<div class="mls-trade-sides">`;
             if (targetNames.length > 0) {
-                html += `<div class="mls-trade-side"><div class="mls-trade-side-title mls-trade-side-get">You Receive</div>`;
+                html += `<div class="mls-trade-side"><div class="mls-trade-side-title mls-trade-side-get">You receive</div>`;
                 getResults.forEach(r => html += r.html);
                 html += `</div>`;
             }
             if (sellNames.length > 0) {
-                html += `<div class="mls-trade-side"><div class="mls-trade-side-title mls-trade-side-give">You Give Up</div>`;
+                html += `<div class="mls-trade-side"><div class="mls-trade-side-title mls-trade-side-give">You give up</div>`;
                 giveResults.forEach(r => html += r.html);
                 html += `</div>`;
             }
@@ -456,7 +456,7 @@ import { normalizeName } from '../../shared/names.js';
             if (isOneSided || !State.marketFormat) html += marketMovesCredit(html);
             // Picks valued by the market (round 18): said once, under the two sides.
             if (getResults.concat(giveResults).some(r => r.exportRow && r.exportRow.valueFromMarket)) {
-                html += `<div class="mls-trade-pick-note" data-pick-note>Picks are valued by Market Consensus: your rankings don't rank picks.</div>`;
+                html += `<div class="mls-trade-pick-note" data-pick-note>Picks are valued by market consensus: your rankings don't rank picks.</div>`;
             }
             html += moreAnalysisHTML(league, !!(fairHTML || impactHTML)) + fairHTML + impactHTML;
 
@@ -479,7 +479,7 @@ import { normalizeName } from '../../shared/names.js';
                     </label>
                     <button type="button" id="exportTradeBtn" class="btn btn-purple" data-action="exportTrade" title="Save the trade, each asset's value and the verdict as an image">
                         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                        Export Trade
+                        Export trade
                     </button>
                 </div>`;
             }
@@ -516,7 +516,7 @@ import { normalizeName } from '../../shared/names.js';
         if (waiverCtx && waiverScan) {
             const notes = [];
             if (waiverScan.note) notes.push(waiverScan.note);
-            if (waiverMode === 'lineup' && !waiverCtx.lineupReady) notes.push(`Couldn't build a starting lineup for this league yet, so there's no Would Start check - open the Lineup tab and tap Optimize Lineup.`);
+            if (waiverMode === 'lineup' && !waiverCtx.lineupReady) notes.push(`Couldn't build a starting lineup for this league yet, so there's no Would start check - open the Lineup tab and tap Optimize lineup.`);
             notes.push(...waiverDerivedNotes(waiverCtx));
             html += `
             <div class="mls-scan-summary">

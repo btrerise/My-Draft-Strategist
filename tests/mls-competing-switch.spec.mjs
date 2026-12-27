@@ -15,7 +15,7 @@ async function patch(page, changes) {
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues'))[0].powerCompeting);
 const card = (page) => page.locator('#leagueCards > .mls-lc-card').first();
 
-test.describe('Competing / Rebuilding switch placement', () => {
+test.describe('Competing / rebuilding switch placement', () => {
     test('Edit mode on the card flips it; the badge follows; none for redraft', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
@@ -81,7 +81,7 @@ test.describe('Competing / Rebuilding switch placement', () => {
     });
 });
 
-test('Settings page: Paid Leagues fold, one switch per Sleeper league, same setting as Edit mode', async ({ page }) => {
+test('Settings page: Paid leagues fold, one switch per Sleeper league, same setting as Edit mode', async ({ page }) => {
     const state = await openApp(page, '/lineup/');
     await seedMls(page);
     await showTab(page, 'settings');

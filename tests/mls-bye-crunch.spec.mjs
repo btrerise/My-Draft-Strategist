@@ -279,7 +279,7 @@ test.describe('Bye Crunch: the switch, in both places (round 8)', () => {
         await expectClean(page, state);
     });
 
-    test('Early Games\' "Fill in from the schedule" in Settings follows the card\'s, and the other way', async ({ page }) => {
+    test('Early games\' "Fill in from the schedule" in Settings follows the card\'s, and the other way', async ({ page }) => {
         const state = await open(page, 2);
         await showTab(page, 'settings');
         const adv = page.locator('#earlyFromScheduleToggleSettings');
@@ -304,7 +304,7 @@ test.describe('Waiver tools on Tuesday read next week\'s byes (S52, S34\'s lefto
         await showTab(page, 'lineup');
         await showTab(page, 'setup');
         await expect(upgradeCount(page)).toHaveText('1 upgrade');
-        await expect(await autoFindCook(page)).toContainText('Would Start');
+        await expect(await autoFindCook(page)).toContainText('Would start');
         await expectClean(page, state);
     });
 
@@ -320,7 +320,7 @@ test.describe('Waiver tools on Tuesday read next week\'s byes (S52, S34\'s lefto
         const cook = await autoFindCook(page);
         await expect(cook).toContainText('Bye');
         await expect(cook).toContainText('On bye next week - a stash, not a start.');
-        await expect(cook).not.toContainText('Would Start');
+        await expect(cook).not.toContainText('Would start');
         await expectClean(page, state);
     });
 });

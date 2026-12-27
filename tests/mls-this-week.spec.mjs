@@ -80,7 +80,7 @@ test.describe('This week: every league\'s matchup', () => {
     test('mid-Sunday: the W-L, the splits, the swing with its live players, the decided line, Provisional', async ({ page }) => {
         const { state } = await setup(page);
         const head = card(page).locator('.mls-week-head');
-        await expect(head.locator('.mls-week-title')).toHaveText('Week 2 Recap');
+        await expect(head.locator('.mls-week-title')).toHaveText('Week 2 recap');
         await expect(head).toContainText('Record 1–1 · 1 still live');
         await expect(head.locator('.mls-week-status')).toHaveText('Provisional');
 
@@ -125,7 +125,7 @@ test.describe('This week: every league\'s matchup', () => {
         // The Dashboard's line says the same and opens the Scoreboard.
         await showTab(page, 'setup');
         const line = page.locator('#weekSummaryLine');
-        await expect(line).toContainText('Week 2 Recap');
+        await expect(line).toContainText('Week 2 recap');
         await expect(line).toContainText('Record 1–1 · 1 still live');
         await line.click();
         await expect(page.locator('#scoreboardTab')).toHaveClass(/\bactive\b/);
@@ -215,14 +215,14 @@ test.describe('This week: every league\'s matchup', () => {
         await expectClean(page, state);
     });
 
-    test('before the first kickoff: Week 2 Matchups, the opponents, no scores', async ({ page }) => {
+    test('before the first kickoff: Week 2 matchups, the opponents, no scores', async ({ page }) => {
         // The default fixture: Tuesday of week 2, nobody has scored.
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await showTab(page, 'setup');
-        await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 Matchups');
+        await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 matchups');
         await showTab(page, 'scoreboard');
-        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Matchups');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 matchups');
         await expect(card(page).locator('.mls-week-status')).toHaveCount(0);
         await expect(tiles(page)).toHaveCount(1);
         await expect(tiles(page).first()).toContainText('vs Rival Team');
@@ -399,7 +399,7 @@ test.describe('This week: every league\'s matchup', () => {
         await page.goto('/lineup/?week=1');
         await page.waitForLoadState('networkidle');
         await showTab(page, 'scoreboard');
-        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 1 Recap');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 1 recap');
         await expect(card(page).locator('.mls-week-override')).toContainText('Showing week 1 because the address has ?week=1');
         await expect(card(page).locator('.mls-week-head .mls-week-status')).toHaveText('Final');
         expect(asked).toBe('1');
@@ -425,7 +425,7 @@ test.describe('This week: every league\'s matchup', () => {
         await page.goto('/lineup/');
         await page.waitForLoadState('networkidle');
         await showTab(page, 'scoreboard');
-        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Recap');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 recap');
         await expect(card(page).locator('.mls-week-head .mls-week-status')).toHaveText('Final');
         await expect(card(page).locator('.mls-week-override')).toHaveCount(0);
         expect(asked).toBe('2');
@@ -444,13 +444,13 @@ test.describe('This week: every league\'s matchup', () => {
         await expect(card(page).locator('.mls-week-step[data-step="1"]')).toBeDisabled();
         await expect(card(page).locator('.mls-week-back')).toHaveText('Back to week 2');
         await card(page).locator('.mls-week-back').click();
-        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Recap');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 recap');
         await showTab(page, 'setup');
-        await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 Recap');
+        await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 recap');
         await expectClean(page, state);
     });
 
-    // S28: the week is a control on the Scoreboard (‹ Week 2 Recap ›). Week 1 here: Fixture League's final matchups and a
+    // S28: the week is a control on the Scoreboard (‹ Week 2 recap ›). Week 1 here: Fixture League's final matchups and a
     // scoreboard with Sunday night's game still 'pre', which a past week ignores (it's final); week 2 as everywhere else.
     async function routeWeekOne(page, { empty = false } = {}) {
         const asked = { espn: [], matchups: [] };
@@ -473,14 +473,14 @@ test.describe('This week: every league\'s matchup', () => {
         const { state } = await setup(page);
         const asked = await routeWeekOne(page);
         const title = card(page).locator('.mls-week-title');
-        await expect(title).toHaveText('Week 2 Recap');
+        await expect(title).toHaveText('Week 2 recap');
         await expect(step(page, -1)).toHaveAttribute('aria-label', 'Previous week');
         await expect(step(page, 1)).toHaveAttribute('aria-label', 'Next week');
         await expect(step(page, 1)).toBeDisabled(); // this week
         await expect(card(page).locator('.mls-week-swing')).toHaveCount(1);
 
         await step(page, -1).click();
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
         await expect(step(page, -1)).toBeDisabled(); // week 1
         // Final, though its scoreboard still has a game 'pre': no Still in play, no win chance.
         await expect(card(page).locator('.mls-week-head .mls-week-status')).toHaveText('Final');
@@ -496,12 +496,12 @@ test.describe('This week: every league\'s matchup', () => {
         // Fixture League's week-1 file: Jefferson's 20 in, so 118.0 (98.0 in week 2's).
         await expect(pts(tiles(page).filter({ has: page.locator('.mls-week-name', { hasText: /^Fixture League$/ }) }))).toHaveText(['118.0', '110.0']);
         // Screen readers hear the week; focus moves to the arrow that's still enabled.
-        await expect(page.locator('#scoreboardWeekAnnouncer')).toHaveText('Week 1 Recap, final');
+        await expect(page.locator('#scoreboardWeekAnnouncer')).toHaveText('Week 1 recap, final');
         expect(await page.evaluate(() => document.activeElement && document.activeElement.dataset.step)).toBe('1');
         expect(asked.espn).toContain('1');
         expect(asked.matchups.length).toBe(2);
         // The Dashboard's line and the Lineup strip stay on this week.
-        await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 Recap');
+        await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 recap');
         // The app stays on Sleeper's week.
         expect(await page.evaluate(async () => (await import('/js/mls/state.js')).State.currentNflWeek)).toBe(2);
 
@@ -509,21 +509,21 @@ test.describe('This week: every league\'s matchup', () => {
         const back = card(page).locator('.mls-week-back');
         await expect(back).toHaveText('Back to week 2');
         await step(page, 1).click();
-        await expect(title).toHaveText('Week 2 Recap');
+        await expect(title).toHaveText('Week 2 recap');
         await expect(back).toHaveCount(0);
         await expect(tiles(page).locator('button.mls-week-tile-btn')).toHaveCount(2); // this week's open the lineup again
         await expect(card(page).locator('.mls-week-head .mls-week-status')).toHaveText('Provisional');
         await expect(card(page).locator('.mls-week-swing')).toHaveCount(1);
         // Back again inside 2 minutes: week 1 from memory, no second fetch; then "Back to week 2" in one tap.
         await step(page, -1).click();
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
         await expect(card(page).locator('.mls-week-head')).toContainText('Record 2–0');
         expect(asked.matchups.length).toBe(2);
         await back.click();
-        await expect(title).toHaveText('Week 2 Recap');
-        await expect(page.locator('#scoreboardWeekAnnouncer')).toHaveText('Week 2 Recap');
+        await expect(title).toHaveText('Week 2 recap');
+        await expect(page.locator('#scoreboardWeekAnnouncer')).toHaveText('Week 2 recap');
         await step(page, -1).click();
-        await expect(title).toHaveText('Week 1 Recap');
+        await expect(title).toHaveText('Week 1 recap');
 
         // A swipe across the header still switches tabs (the arrows only take taps), and leaving the tab ends the choice.
         await page.evaluate(() => {
@@ -536,7 +536,7 @@ test.describe('This week: every league\'s matchup', () => {
         });
         await expect(page.locator('#scoreboardTab')).not.toHaveClass(/\bactive\b/);
         await showTab(page, 'scoreboard');
-        await expect(title).toHaveText('Week 2 Recap');
+        await expect(title).toHaveText('Week 2 recap');
         await expectClean(page, state);
     });
 
@@ -551,7 +551,7 @@ test.describe('This week: every league\'s matchup', () => {
             return route.fulfill({ contentType: 'application/json', body: fixture(route.request().url().includes(FIXTURE_LEAGUE_ID + '/') ? 'league-matchups-final.json' : 'league2-matchups.json') });
         });
         await step(page, -1).click();
-        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 1 Recap');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 1 recap');
         await expect(card(page).locator('.mls-week-head')).toContainText('Loading matchups');
         const stale = card(page).locator('.mls-week-body.is-stale');
         await expect(stale).toHaveAttribute('inert', '');
@@ -567,7 +567,7 @@ test.describe('This week: every league\'s matchup', () => {
         const { state } = await setup(page);
         await routeWeekOne(page, { empty: true });
         await step(page, -1).click();
-        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 1 Recap');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 1 recap');
         await expect(card(page).locator('.mls-week-empty')).toHaveText('No matchups in week 1 in your Sleeper leagues.');
         await expect(tiles(page)).toHaveCount(0);
         await expect(card(page).locator('#exportScoreboardBtn')).toHaveCount(0);
@@ -579,7 +579,7 @@ test.describe('This week: every league\'s matchup', () => {
 
     // S28 (the owner's choice): dynasty and keeper leagues split Competing / Rebuilding by the Roster tab's "I'm competing
     // this year", which shows in every dynasty and keeper league now (Second Fixture League has no In-Season set).
-    test('Competing / Rebuilding: the dynasty league follows its Roster tab switch; the redraft league isn\'t in it', async ({ page }) => {
+    test('Competing / rebuilding: the dynasty league follows its Roster tab switch; the redraft league isn\'t in it', async ({ page }) => {
         const { state } = await setup(page);
         const splits = card(page).locator('.mls-week-split');
         await expect(splits).toHaveText(['Redraft 0–1', 'Dynasty 1–0', 'Competing 0–0', 'Rebuilding 1–0']);

@@ -34,7 +34,7 @@ export function renderRosterPowerStrip(teams, ctx = {}) {
     const label = ctx.competing
         ? `<button type="button" class="badge mls-direction-badge is-${ctx.competing.toLowerCase()}" data-action="scrollToCompetingSwitch" title="Your plan for this league: tap to change it" aria-label="${ctx.competing}: go to the switch">${ctx.competing}<svg class="mls-direction-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>`
         : (you.label ? `<span class="${labelCls}">${labelInner}</span>` : '');
-    const via = ctx.source && ctx.source.source === 'market' ? ' &middot; via Market Consensus' : '';
+    const via = ctx.source && ctx.source.source === 'market' ? ' &middot; via market consensus' : '';
     // A dynasty league's In-Season set gives Start (and more with "I'm competing"; improvements S23): ctx.tag says so.
     const tag = ctx.tag ? ` &middot; ${escapeHtml(ctx.tag)}` : '';
     el.innerHTML = `

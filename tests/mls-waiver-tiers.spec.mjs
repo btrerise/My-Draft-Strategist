@@ -37,7 +37,7 @@ const POS = Object.fromEntries(WAIVER_RANKINGS_CSV.trim().split('\n').slice(1).m
 const POSRANK_CSV = (() => {
     const seen = {};
     const [header, ...rows] = WAIVER_RANKINGS_CSV.trim().split('\n');
-    return [header + ',Pos Rank', ...rows.map(l => { const pos = l.split(',')[2]; seen[pos] = (seen[pos] || 0) + 1; return `${l},${seen[pos]}`; })].join('\n');
+    return [header + ',Pos rank', ...rows.map(l => { const pos = l.split(',')[2]; seen[pos] = (seen[pos] || 0) + 1; return `${l},${seen[pos]}`; })].join('\n');
 })();
 
 // Moves James Cook to ROS and Weekly overall rank `rank` in an untiered single file (position ranks are
@@ -148,22 +148,22 @@ test.describe('Lineup Strategist: the compared player\'s tier in the Waiver Wire
 
         // One file with a Tier column: its overall tier on every number, positions and FLEX included.
         await runAutoFind(page, { basis: 'ros', pos: 'FLEX', compare: 'roster' });
-        await expect(benchmark(page)).toContainText('Drop first at RB/WR/TE: Garrett Wilson (ROS Overall #21 · T4).');
-        await expect(benchmark(page)).toContainText('Next drops: A.J. Brown (ROS Overall #19 · T3), George Kittle (ROS Overall #23 · T4)');
+        await expect(benchmark(page)).toContainText('Drop first at RB/WR/TE: Garrett Wilson (ROS overall #21 · T4).');
+        await expect(benchmark(page)).toContainText('Next drops: A.J. Brown (ROS overall #19 · T3), George Kittle (ROS overall #23 · T4)');
         await expect(benchmark(page).locator('.mls-tier').first()).toHaveAttribute('title', 'Tier 4');
         await expectTiersUnbroken(page);
         await expectNextWeakestUnbroken(page);
         await runAutoFind(page, { basis: 'weekly', pos: 'FLEX', compare: 'roster' });
-        await expect(benchmark(page)).toContainText('Drop first at RB/WR/TE: Garrett Wilson (Wk Flex #');
+        await expect(benchmark(page)).toContainText('Drop first at RB/WR/TE: Garrett Wilson (Wk flex #');
         await runAutoFind(page, { basis: 'ros', pos: 'RB', compare: 'roster' });
         await expect(benchmark(page)).toContainText('If you need a spot at RB: Derrick Henry (ROS RB5 · T3).');
         await runAutoFind(page, { basis: 'weekly', pos: 'FLEX', compare: 'lineup' });
-        await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-scan-ranks')).toContainText('Wk Pos: WR11 (T4)Wk Flex: #22 (T4)');
+        await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-scan-ranks')).toContainText('Wk pos: WR11 (T4)Wk flex: #22 (T4)');
         await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-scan-verdict')).toContainText('Would need to pass CeeDee Lamb (your FLEX) · 3 tiers down');
-        await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-verdict-nums')).toHaveText('Wk Flex: Smith-Njigba #22 (T4), Lamb #5 (T1)');
+        await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-verdict-nums')).toHaveText('Wk flex: Smith-Njigba #22 (T4), Lamb #5 (T1)');
         await runCheckList(page, { basis: 'ros', pos: 'RB', compare: 'roster' }, ['James Cook']);
         await expect(listCard(page, 'James Cook')).toContainText("Doesn't pass Derrick Henry (your weakest RB) · 1 tier down");
-        await expect(listCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS Pos: Cook RB8 (T4), Henry RB5 (T3)');
+        await expect(listCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS pos: Cook RB8 (T4), Henry RB5 (T3)');
         await callApp(page, 'setWaiverMode', 'top');
         await callApp(page, 'setWaiverPos', 'RB');
         await expect(out(page).locator('.mls-ta-row').filter({ hasText: 'James Cook' }).locator('.mls-ta-pos')).toHaveText('RB8 T4');
@@ -178,9 +178,9 @@ test.describe('Lineup Strategist: the compared player\'s tier in the Waiver Wire
         await expect(cook.locator('.mls-scan-verdict')).toContainText('Upgrade over Derrick Henry · 1 tier up');
         await expect(cook.locator('.mls-tier-gap')).toHaveClass(/\bis-up\b/);
         await expect(cook.locator('.mls-tier-gap')).toHaveAttribute('title', 'Tier 3 against tier 4');
-        await expect(cook.locator('.mls-verdict-nums')).toHaveText('ROS Pos: Cook RB5 (T3), Henry RB8 (T4)');
+        await expect(cook.locator('.mls-verdict-nums')).toHaveText('ROS pos: Cook RB5 (T3), Henry RB8 (T4)');
         // His own rank row (unchanged) reads the same tier as the verdict line.
-        await expect(cook.locator('.mls-scan-ranks')).toContainText('ROS Pos: RB5 (T3)');
+        await expect(cook.locator('.mls-scan-ranks')).toContainText('ROS pos: RB5 (T3)');
         await expectTiersUnbroken(page);
 
         // All: the RB section counts Cook's tier jump as an upgrade.
@@ -189,9 +189,9 @@ test.describe('Lineup Strategist: the compared player\'s tier in the Waiver Wire
 
         // FLEX by ROS compares Overall ranks, with the overall list's tiers.
         await runAutoFind(page, { basis: 'ros', pos: 'FLEX', compare: 'roster' });
-        await expect(benchmark(page)).toContainText('Drop first at RB/WR/TE: Garrett Wilson (ROS Overall #21 · T4).');
-        await expect(benchmark(page)).toContainText('Next drops: A.J. Brown (ROS Overall #19 · T3), George Kittle (ROS Overall #23 · T4)');
-        await expect(cook.locator('.mls-verdict-nums')).toHaveText('ROS Overall: Cook #15 (T3), Wilson #21 (T4)');
+        await expect(benchmark(page)).toContainText('Drop first at RB/WR/TE: Garrett Wilson (ROS overall #21 · T4).');
+        await expect(benchmark(page)).toContainText('Next drops: A.J. Brown (ROS overall #19 · T3), George Kittle (ROS overall #23 · T4)');
+        await expect(cook.locator('.mls-verdict-nums')).toHaveText('ROS overall: Cook #15 (T3), Wilson #21 (T4)');
         await expect(cook.locator('.mls-tier-gap')).toHaveText('· 1 tier up');
         await expectNextWeakestUnbroken(page);
 
@@ -199,16 +199,16 @@ test.describe('Lineup Strategist: the compared player\'s tier in the Waiver Wire
         await runAutoFind(page, { basis: 'weekly', pos: 'FLEX', compare: 'lineup' });
         await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-scan-verdict')).toContainText('Would need to pass CeeDee Lamb (your FLEX) · 4 tiers down');
         await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-tier-gap')).toHaveClass(/\bis-down\b/);
-        await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-verdict-nums')).toHaveText('Wk Flex: Smith-Njigba #22 (T6), Lamb #5 (T2)');
-        await expect(scanCard(page, 'Sam LaPorta').locator('.mls-verdict-nums')).toHaveText('Wk Pos: LaPorta TE4 (T2), Bowers TE1 (T1)');
+        await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-verdict-nums')).toHaveText('Wk flex: Smith-Njigba #22 (T6), Lamb #5 (T2)');
+        await expect(scanCard(page, 'Sam LaPorta').locator('.mls-verdict-nums')).toHaveText('Wk pos: LaPorta TE4 (T2), Bowers TE1 (T1)');
         await expectTiersUnbroken(page);
 
         // Check a List, Whole Roster: Upgrade over and Doesn't pass.
         await runCheckList(page, { basis: 'ros', pos: 'RB', compare: 'roster' }, ['James Cook', 'Chase Brown']);
         await expect(listCard(page, 'James Cook')).toContainText('Upgrade over Derrick Henry (your weakest RB) · 1 tier up');
-        await expect(listCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS Pos: Cook RB5 (T3), Henry RB8 (T4)');
+        await expect(listCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS pos: Cook RB5 (T3), Henry RB8 (T4)');
         await expect(listCard(page, 'Chase Brown')).toContainText("Doesn't pass Derrick Henry (your weakest RB) · 1 tier down");
-        await expect(listCard(page, 'Chase Brown').locator('.mls-verdict-nums')).toHaveText('ROS Pos: Brown RB9 (T5), Henry RB8 (T4)');
+        await expect(listCard(page, 'Chase Brown').locator('.mls-verdict-nums')).toHaveText('ROS pos: Brown RB9 (T5), Henry RB8 (T4)');
         await expectTiersUnbroken(page);
 
         // Wider position tiers (4 players each): Cook RB5 and Henry RB8 are both T2, so the upgrade is a
@@ -218,7 +218,7 @@ test.describe('Lineup Strategist: the compared player\'s tier in the Waiver Wire
         await expect(listCard(page, 'James Cook')).toContainText('Ranked ahead of Derrick Henry (your weakest RB) · same tier');
         await expect(listCard(page, 'James Cook')).not.toContainText('Upgrade over');
         await expect(listCard(page, 'James Cook').locator('.mls-tier-gap')).toHaveClass(/\bis-same\b/);
-        await expect(listCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS Pos: Cook RB5 (T2), Henry RB8 (T2)');
+        await expect(listCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS pos: Cook RB5 (T2), Henry RB8 (T2)');
         await expect(listCard(page, 'Chase Brown')).toContainText("Doesn't pass Derrick Henry (your weakest RB) · 1 tier down");
         // Auto-Find says the same, and doesn't count him.
         await runAutoFind(page, { basis: 'ros', pos: 'RB', compare: 'roster' });
@@ -247,7 +247,7 @@ test.describe('Lineup Strategist: the compared player\'s tier in the Waiver Wire
         await expectClean(page, state);
     });
 
-    test('a Pos Rank column shows the overall tier beside position ranks on the Roster and Lineup tabs', async ({ page }) => {
+    test('a Pos rank column shows the overall tier beside position ranks on the Roster and Lineup tabs', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await loadMlsRankings(page, POSRANK_CSV, 30);
@@ -269,19 +269,19 @@ test.describe('Lineup Strategist: the compared player\'s tier in the Waiver Wire
         await loadMlsRankings(page, UNTIERED_CSV, 30);
 
         await runAutoFind(page, { basis: 'ros', pos: 'FLEX', compare: 'roster' });
-        await expect(benchmark(page)).toContainText('Drop first at RB/WR/TE: Garrett Wilson (ROS Overall #21).');
-        await expect(benchmark(page)).toContainText('Next drops: A.J. Brown (ROS Overall #19), George Kittle (ROS Overall #23)');
+        await expect(benchmark(page)).toContainText('Drop first at RB/WR/TE: Garrett Wilson (ROS overall #21).');
+        await expect(benchmark(page)).toContainText('Next drops: A.J. Brown (ROS overall #19), George Kittle (ROS overall #23)');
         // No wrapper is added without a tier, so the line's markup is what it was.
         await expect(benchmark(page).locator('.mls-nowrap')).toHaveCount(0);
         await expect(out(page).locator('.mls-tier')).toHaveCount(0);
         await expectNextWeakestUnbroken(page);
 
         await runAutoFind(page, { basis: 'weekly', pos: 'FLEX', compare: 'lineup' });
-        await expect(scanCard(page, 'Sam LaPorta').locator('.mls-verdict-nums')).toHaveText('Wk Pos: LaPorta TE4, Bowers TE1');
+        await expect(scanCard(page, 'Sam LaPorta').locator('.mls-verdict-nums')).toHaveText('Wk pos: LaPorta TE4, Bowers TE1');
         await expect(out(page).locator('.mls-tier')).toHaveCount(0);
 
         await runCheckList(page, { basis: 'ros', pos: 'RB', compare: 'roster' }, ['Chase Brown']);
-        await expect(listCard(page, 'Chase Brown').locator('.mls-verdict-nums')).toHaveText('ROS Pos: Brown RB9, Henry RB5');
+        await expect(listCard(page, 'Chase Brown').locator('.mls-verdict-nums')).toHaveText('ROS pos: Brown RB9, Henry RB5');
         await expect(out(page).locator('.mls-tier')).toHaveCount(0);
         await expect(out(page).locator('.mls-tier-gap')).toHaveCount(0);
 
@@ -298,7 +298,7 @@ test.describe('Lineup Strategist: the compared player\'s tier in the Waiver Wire
         await moveCook(page, 14);
         await runAutoFind(page, { basis: 'ros', pos: 'RB', compare: 'roster' });
         await expect(scanCard(page, 'James Cook').locator('.mls-scan-verdict')).toContainText('Ranked ahead of Derrick Henry');
-        await expect(scanCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS Pos: Cook RB5, Henry RB6');
+        await expect(scanCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS pos: Cook RB5, Henry RB6');
         await runAutoFind(page, { basis: 'ros', pos: 'ALL', compare: 'roster' });
         await expect(rbSection()).toHaveText('RB · no upgrades · 1 within 2 spots');
         await runCheckList(page, { basis: 'ros', pos: 'RB', compare: 'roster' }, ['James Cook']);
@@ -309,7 +309,7 @@ test.describe('Lineup Strategist: the compared player\'s tier in the Waiver Wire
         await runAutoFind(page, { basis: 'ros', pos: 'ALL', compare: 'roster' });
         await expect(rbSection()).toHaveText('RB · 1 upgrade');
         await expect(scanCard(page, 'James Cook').locator('.mls-scan-verdict')).toContainText('Upgrade over Derrick Henry');
-        await expect(scanCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS Pos: Cook RB2, Henry RB6');
+        await expect(scanCard(page, 'James Cook').locator('.mls-verdict-nums')).toHaveText('ROS pos: Cook RB2, Henry RB6');
         await runCheckList(page, { basis: 'ros', pos: 'RB', compare: 'roster' }, ['James Cook']);
         await expect(listCard(page, 'James Cook')).toContainText('Upgrade over Derrick Henry (your weakest RB)');
 

@@ -62,12 +62,12 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             // Two matching tiles, Now (In-Season) and Long-term (Dynasty), side by side at every width, with the market as a
             // slim muted strip under them (round 4, owner's review of round 3: the card's small, tight text looked busy, the
             // market's full banner drew the eye, and the one-sentence headline didn't appeal; the tiles are the headline).
-            const now = renderTradeVerdict(`Your ${IN_SEASON} Rankings`, '', getResults, giveResults, "seasonValue", "seasonMatched", true, 'your In-Season rankings', true);
-            const later = renderTradeVerdict("Your Dynasty Rankings", '', getResults, giveResults, "userValue", "userMatched", true, 'your dynasty rankings', true);
+            const now = renderTradeVerdict(`Your ${IN_SEASON} rankings`, '', getResults, giveResults, "seasonValue", "seasonMatched", true, 'your In-Season rankings', true);
+            const later = renderTradeVerdict("Your dynasty rankings", '', getResults, giveResults, "userValue", "userMatched", true, 'your dynasty rankings', true);
             const waiver = { on: !!State.tradeSettings.waiverAdjustment, perSpot: State.tradeSettings.waiverAdjustmentValue };
             const both = dualVerdictNumbers(getResults, giveResults, waiver);
             const market = State.marketRankings.length > 0
-                ? renderTradeVerdict("Market Consensus", '', getResults, giveResults, "marketValue", "marketMatched", true, '', true) : null;
+                ? renderTradeVerdict("Market consensus", '', getResults, giveResults, "marketValue", "marketMatched", true, '', true) : null;
             // Every note about the totals in one box under the tiles, each said once (round 10: a pick missing from the
             // market was said three times, in four boxes): the tiles', the superflex prices', the market's. Each starts
             // with the mark of the card(s) it's about, and those cards carry it (round 17).
@@ -84,15 +84,15 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             ]);
             const tiles = dualVerdictTiles(seasonSet, now, later, dualHeadline(both.now, both.later), box.marks, laterFirst);
             verdictHTML = tiles + box.html + oneQbNote(getResults, giveResults, seasonSet) + marketStrip(market, box.marks.market) + marketAgeHTML();
-            return (verdictHTML || `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS Rankings (Roster tab) and/or Market Value data (Trade Finder section below) to get a value total and fairness verdict.</div>`) + noMarketFailHTML();
+            return (verdictHTML || `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS rankings (Roster tab) and/or market value data (Trade Finder section below) to get a value total and fairness verdict.</div>`) + noMarketFailHTML();
         } else {
             yours = renderTradeVerdict(
-                "Your Rankings", YOUR_METHOD,
+                "Your rankings", YOUR_METHOD,
                 getResults, giveResults, "userValue", "userMatched", State.rosRankings.length > 0
             );
         }
         const market = renderTradeVerdict(
-            "Market Consensus",
+            "Market consensus",
             "Same estimate, applied to the market-consensus rank you loaded (Trade Finder section below). Only that source's overall rank is stored, not its own value points, so this estimates market value rather than quoting the source's official number.",
             getResults, giveResults, "marketValue", "marketMatched", State.marketRankings.length > 0
         );
@@ -112,7 +112,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         }
 
         if (!verdictHTML) {
-            verdictHTML = `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS Rankings (Roster tab) and/or Market Value data (Trade Finder section below) to get a value total and fairness verdict.</div>`; + fail;
+            verdictHTML = `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS rankings (Roster tab) and/or market value data (Trade Finder section below) to get a value total and fairness verdict.</div>`; + fail;
         }
         return verdictHTML;
     }
@@ -137,7 +137,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
     // Values with no saved format are an uploaded file, or a fetch from before formats were saved (S23 follow-up): the
     // app can't tell which, so it never replaces them by itself (improvements S38). Once they're a day old the line
     // says so and names the button that does.
-    const OLD_FILE_NOTE = ". They're from a file or an earlier fetch, so they aren't refreshed automatically: tap Fetch Market Value in Trade Finder (below) for current ones.";
+    const OLD_FILE_NOTE = ". They're from a file or an earlier fetch, so they aren't refreshed automatically: tap Fetch market value in Trade Finder (below) for current ones.";
 
     function marketAgeHTML() {
         if (State.marketRankings.length === 0) return '';
@@ -239,7 +239,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         return `
         <div class="mls-trade-market-strip ${p.verdictClass}" data-trade-market-strip>
             <span class="mls-trade-market-strip-head"><span class="mls-trade-market-strip-label">Market</span>
-                <span class="tooltip-container"><span class="tooltip-icon">i</span><span class="tooltip-text">By Market Consensus: the same estimate, applied to the market's ranks (Trade Finder below), for comparison.${totalsWaiver(nums)}</span></span></span>
+                <span class="tooltip-container"><span class="tooltip-icon">i</span><span class="tooltip-text">By market consensus: the same estimate, applied to the market's ranks (Trade Finder below), for comparison.${totalsWaiver(nums)}</span></span></span>
             <span class="mls-trade-market-strip-result">${p.verdictText}</span>
             ${p.incomplete ? '' : `<span class="mls-nowrap">${signedPts(nums.diff)} &middot; ${nums.swingPct.toFixed(0)}%</span>`}
             <span class="mls-nowrap">Get ${nums.getTotal.toLocaleString()} &middot; Give ${nums.giveTotal.toLocaleString()}${cardMark(mark)}</span>
@@ -336,7 +336,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         const marketPlayersMissing = matchedKey === 'marketMatched' && missing.length > 0;
         let unmatchedNote = !missing.length ? ""
             : marketPlayersMissing
-                ? `<div class="trade-verdict-note">${missing.join(', ')} ${plural ? "aren't" : "isn't"} in the Market Consensus data, so this total is missing ${plural ? 'them' : 'him'}.</div>`
+                ? `<div class="trade-verdict-note">${missing.join(', ')} ${plural ? "aren't" : "isn't"} in the market consensus data, so this total is missing ${plural ? 'them' : 'him'}.</div>`
                 : `<div class="trade-verdict-note">${missing.join(', ')} ${plural ? "aren't" : "isn't"} in ${setWord}, so ${plural ? 'they count' : 'he counts'} as 0.</div>`;
         if (picks.length) {
             // "both 2027 1sts" for a repeated pick, not "2027 1st, 2027 1st (2)". Where the values come from is said by the
@@ -345,7 +345,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             const names = listed.charAt(0).toUpperCase() + listed.slice(1);
             const many = picks.length > 1;
             unmatchedNote += State.marketRankings.length > 0
-                ? `<div class="trade-verdict-note" data-picks-unvalued>${names} ${many ? "aren't" : "isn't"} in the Market Consensus data, so this total is missing ${many ? 'them' : 'it'}.</div>`
+                ? `<div class="trade-verdict-note" data-picks-unvalued>${names} ${many ? "aren't" : "isn't"} in the market consensus data, so this total is missing ${many ? 'them' : 'it'}.</div>`
                 : `<div class="trade-verdict-note" data-picks-unvalued>${names} ${many ? 'need' : 'needs'} market values, so this total is missing ${many ? 'them' : 'it'}.${marketFetchFailed() ? '' : ' Turn on Auto-fetch market values (Value settings, above), or fetch them in Trade Finder (below).'}</div>`;
         }
 
@@ -355,13 +355,13 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             verdictText = "Incomplete";
         } else if (nums.verdict === 'fair') {
             verdictClass = "verdict-fair";
-            verdictText = "Fair Trade";
+            verdictText = "Fair trade";
         } else if (nums.verdict === 'you') {
             verdictClass = "verdict-favor-you";
-            verdictText = "Favors You";
+            verdictText = "Favors you";
         } else {
             verdictClass = "verdict-favor-them";
-            verdictText = "Favors Them";
+            verdictText = "Favors them";
         }
 
         if (asParts) return { nums, verdictClass, verdictText, unmatchedNote, incomplete };
@@ -369,7 +369,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         return `
         <div class="trade-verdict-banner ${verdictClass}">
             <div class="trade-verdict-source-label">
-                By ${label}
+                By ${label[0].toLowerCase()}${label.slice(1)}
                 <div class="tooltip-container">
                     <div class="tooltip-icon">i</div>
                     <span class="tooltip-text">${methodologyText}</span>
@@ -377,13 +377,13 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             </div>
             <div class="trade-verdict-totals">
                 <div class="trade-verdict-side">
-                    <span class="trade-verdict-label">You Receive</span>
+                    <span class="trade-verdict-label">You receive</span>
                     <span class="trade-verdict-amount"><span class="trade-verdict-est">est.</span>${getTotal.toLocaleString()}</span>
                     ${waiverSubnoteGet}
                 </div>
                 <div class="trade-verdict-vs">vs</div>
                 <div class="trade-verdict-side">
-                    <span class="trade-verdict-label">You Give</span>
+                    <span class="trade-verdict-label">You give</span>
                     <span class="trade-verdict-amount"><span class="trade-verdict-est">est.</span>${giveTotal.toLocaleString()}</span>
                     ${waiverSubnoteGive}
                 </div>

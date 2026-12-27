@@ -59,7 +59,7 @@ test.describe('an image export finishes when player photos never answer', () => 
         await exportsOnce(page, state, '#exportBtn');
     });
 
-    test('Export Trade', async ({ page }) => {
+    test('Export trade', async ({ page }) => {
         const state = await openLineup(page, 'scout');
         await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
         await callApp(page, 'setTradePlayers', 'give', ['Derrick Henry']);
@@ -68,7 +68,7 @@ test.describe('an image export finishes when player photos never answer', () => 
         await exportsOnce(page, state, '#exportTradeBtn');
     });
 
-    test('Export Recap', async ({ page }) => {
+    test('Export recap', async ({ page }) => {
         const state = await open(page, '/lineup/', { beforeGoto: async () => {
             await page.clock.setFixedTime(new Date('2026-09-20T22:00:00Z')); // Sunday of week 2
             await page.route(/sleeper\.app\/v1\/league\/\d+\/matchups\/\d+$/, (route) => route.fulfill({ contentType: 'application/json', body: read('./fixtures/sleeper/league-matchups-live.json') }));

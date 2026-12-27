@@ -233,7 +233,7 @@ test.describe('Lineup Strategist: this week\'s opponent strength', () => {
         await expectClean(page, state);
     });
 
-    test('Auto-Find\'s cards show it when Rank By is Weekly, not ROS; Top Available never', async ({ page }) => {
+    test('Auto-Find\'s cards show it when Rank by is Weekly, not ROS; Top available never', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await loadMlsRankings(page, WAIVER_RANKINGS_CSV, 30);

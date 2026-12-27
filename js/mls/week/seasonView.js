@@ -307,7 +307,7 @@ export function createSeasonView(host) {
         const head = `<li class="mls-recap-row mls-recap-headrow" role="row"><span class="mls-recap-cell mls-recap-player" role="columnheader">Player</span><span class="mls-recap-cell mls-recap-verdict" role="columnheader">${both ? 'Booms' : dv ? 'Spots' : 'Pts added'}</span><span class="mls-recap-cell mls-recap-pts" role="columnheader">${both ? 'Busts' : dv ? 'Pts/g' : 'Avg pts'}</span></li>`;
         const left = list.length - st.shown[which];
         const more = list.length <= ROWS ? '' : `<button type="button" class="btn-bare mls-week-show-all" data-action="showAllSeason" data-list="${which}" data-focus-key="more|season-${which}" aria-expanded="${left <= 0}">${left > 0 ? `Show ${Math.min(PAGE, left)} more (${left} left)` : 'Show less'}</button>`;
-        return `<ol class="mls-recap-table is-single is-season is-${which}" role="table" aria-label="${which === 'mvp' ? 'MVPs' : which === 'lvp' ? 'LVPs' : which === 'steal' ? 'Steals' : which === 'short' ? 'Fell short' : which === 'rock' ? 'Rock Steady' : 'Boom or bust'}">${head}${shown.map(row).join('')}</ol>${more}`;
+        return `<ol class="mls-recap-table is-single is-season is-${which}" role="table" aria-label="${which === 'mvp' ? 'MVPs' : which === 'lvp' ? 'LVPs' : which === 'steal' ? 'Steals' : which === 'short' ? 'Fell short' : which === 'rock' ? 'Rock steady' : 'Boom or bust'}">${head}${shown.map(row).join('')}</ol>${more}`;
     }
     // The top of the view: the MVP, the LVP and the most started, one line each.
     function strip(r, kind) {
@@ -315,7 +315,7 @@ export function createSeasonView(host) {
         const picks = [];
         if (r.mvps[0]) picks.push(pick('is-mvp', `${TITLES[kind]} MVP`, r.mvps[0], `${signed(r.mvps[0].added)} points added. ${saying(r.mvps[0], 'mvp')}`));
         if (r.lvps[0]) picks.push(pick('is-lvp', `${TITLES[kind]} LVP`, r.lvps[0], `${signed(r.lvps[0].added)} points added. ${saying(r.lvps[0], 'lvp')}`));
-        if (r.rocks[0]) picks.push(pick('is-rock', 'Rock Steady', r.rocks[0], saying(r.rocks[0], 'rock')));
+        if (r.rocks[0]) picks.push(pick('is-rock', 'Rock steady', r.rocks[0], saying(r.rocks[0], 'rock')));
         if (r.boomOrBust[0]) picks.push(pick('is-bb', 'Boom or bust', r.boomOrBust[0], saying(r.boomOrBust[0], 'bb')));
         if (r.biggestBoom) picks.push(pick('is-boom', 'Biggest boom', r.biggestBoom, `${fmt(r.biggestBoom.points)} points in week ${r.biggestBoom.week}`));
         return picks.length ? `<div class="mls-season-strip">${picks.join('')}</div>` : '';
@@ -420,11 +420,11 @@ export function createSeasonView(host) {
                 : 'No regular-season matchups loaded from your Sleeper leagues. Tap Refresh to try again.'}</p>`);
         } else {
             const scopeLine = kind === 'season' ? `Regular season: week 1 to the end of each league's regular season.` : kind === 'full' ? `Full season: the regular season plus every winners' bracket game you played (out in round 1 is one week, a first-round bye isn't a game).` : `Playoffs: only the weeks you were in a winners' bracket game; out in round 1 is one week, a first-round bye isn't a game.`;
-            const tip = `<span class="tt-lead"><strong>Pts added:</strong> his points above a typical start at his position (halfway between its Bust and Boom lines), added up over every league and week you started him: how much he moved your results.</span><ul>
+            const tip = `<span class="tt-lead"><strong>Pts added:</strong> his points above a typical start at his position (halfway between its Bust and boom lines), added up over every league and week you started him: how much he moved your results.</span><ul>
                 <li><strong>Avg pts:</strong> his points per start. Tap a player for the leagues and weeks.</li>
                 <li><strong>MVPs</strong> added points and boomed in a quarter of the weeks; <strong>LVPs</strong> lost points and busted in a quarter (games final).</li>
-                <li><strong>Rock Steady</strong> and <strong>Boom or bust</strong> have their own (i) when they show.</li>
-                <li>A player counts in the weeks he was on your roster. Lines and scale: Advanced Settings (Best Ball: the lineup it picks).</li></ul>${scopeLine}`;
+                <li><strong>Rock steady</strong> and <strong>Boom or bust</strong> have their own (i) when they show.</li>
+                <li>A player counts in the weeks he was on your roster. Lines and scale: Advanced settings (Best Ball: the lineup it picks).</li></ul>${scopeLine}`;
             out.push(strip(r, kind));
             out.push('<div class="mls-season-cols"><section class="mls-season-col" aria-label="MVPs">');
             out.push(`<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">MVPs</h4><span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${tip}</span></span></div>`);
@@ -436,7 +436,7 @@ export function createSeasonView(host) {
             if (r.rocks.length || r.boomOrBust.length) {
                 const tipOf = (t) => `<span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${t}</span></span>`;
                 out.push('<div class="mls-season-cols">');
-                out.push(`<section class="mls-season-col" aria-label="Rock Steady">${r.rocks.length ? `<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Rock Steady</h4>${tipOf(`Players who added points to your teams without enough boom weeks to be an MVP, and who busted in almost none of the weeks you started them (at most one in seven).`)}</div>${table(r.rocks, 'rock')}` : ''}</section>`);
+                out.push(`<section class="mls-season-col" aria-label="Rock steady">${r.rocks.length ? `<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Rock steady</h4>${tipOf(`Players who added points to your teams without enough boom weeks to be an MVP, and who busted in almost none of the weeks you started them (at most one in seven).`)}</div>${table(r.rocks, 'rock')}` : ''}</section>`);
                 out.push(`<section class="mls-season-col" aria-label="Boom or bust">${r.boomOrBust.length ? `<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">Boom or bust</h4>${tipOf(`Players who both boomed and busted in at least ${r.boomBustMin ?? 'a few'} weeks, neither more than twice the other. They're in neither list above.`)}</div>${table(r.boomOrBust, 'bb')}` : ''}</section>`);
                 out.push('</div>');
             }
@@ -458,7 +458,7 @@ export function createSeasonView(host) {
             }
             if (dv && dv.missed.length) ex.push(extra('Early picks who missed time', `under ${dv.minGames} games, so not ranked`,
                 dv.missed.map(x => `${playerNameHTML(x)} <span class="mls-week-pos">${escapeHtml(x.pos)}</span> ${plural(x.games, 'game')} <span class="mls-recap-league">· ${plural(x.picks.length, 'league')}</span>`), 'missed'));
-            if (!r.scale) ex.push(`<li><strong>Week stats didn't load</strong> <span class="mls-recap-extra-note">so Boom and Bust use each league's own points until the next Refresh.</span></li>`);
+            if (!r.scale) ex.push(`<li><strong>Week stats didn't load</strong> <span class="mls-recap-extra-note">so Boom and bust use each league's own points until the next Refresh.</span></li>`);
             if (ex.length) out.push(`<ul class="mls-recap-extra">${ex.join('')}</ul>`);
         }
         const notes = [];
@@ -501,7 +501,7 @@ export function createSeasonView(host) {
         const scaleLabel = r.scale ? RECAP_SCALES[r.scale].label : null;
         const one = (p) => ({ name: p.name, pos: p.pos, detail: `started in ${plural(p.startedWeekCount, 'week')}`, value: `${signed(p.added)} pts` });
         return {
-            title: `${TITLES[st.mode]} Recap`, kind: st.mode, final: !m.provisional, leagueCount: r.leagueCount, weekCount: r.weekCount, scaleLabel,
+            title: `${TITLES[st.mode]} recap`, kind: st.mode, final: !m.provisional, leagueCount: r.leagueCount, weekCount: r.weekCount, scaleLabel,
             mvps: r.mvps.map(one), lvps: r.lvps.map(one),
         };
     }

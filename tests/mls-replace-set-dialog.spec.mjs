@@ -68,7 +68,7 @@ async function openReplacePreview(page) {
     await page.setInputFiles('#rosFileInput', { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(RANKINGS_CSV) });
     const overlay = page.locator('#rankingsPreviewOverlay');
     await expect(overlay).toBeVisible();
-    await expect(page.locator('#rankingsPreviewConfirmBtn')).toHaveText('Replace Set');
+    await expect(page.locator('#rankingsPreviewConfirmBtn')).toHaveText('Replace set');
     return overlay;
 }
 
@@ -79,8 +79,8 @@ const inView = (loc) => loc.evaluate((el) => {
     return r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth && !!hit && el.contains(hit);
 });
 
-test.describe('the Replace Set dialog', () => {
-    test('on a 375×667 phone with nine leagues, Cancel and Replace Set show without scrolling', async ({ page }) => {
+test.describe('the Replace set dialog', () => {
+    test('on a 375×667 phone with nine leagues, Cancel and Replace set show without scrolling', async ({ page }) => {
         const { state } = await setUp(page);
         await page.setViewportSize({ width: 375, height: 667 });
         const overlay = await openReplacePreview(page);
@@ -259,14 +259,14 @@ test.describe('the upload preview and the rankings card, round 2', () => {
         await page.locator('#rosRankingSetSelect').selectOption('__new__');
         await page.setInputFiles('#rosFileInput', { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(RANKINGS_CSV) });
         await expect(overlay).toBeVisible();
-        await expect(page.locator('#rankingsPreviewConfirmBtn')).toHaveText('Save Set');
+        await expect(page.locator('#rankingsPreviewConfirmBtn')).toHaveText('Save set');
         // Reopened, it starts at the top.
         expect(await overlay.locator('.preview-body').evaluate((b) => b.scrollTop)).toBe(0);
         await overlay.getByRole('button', { name: 'Cancel' }).click();
         await expectClean(page, state);
     });
 
-    test('"+ Create New Set" says which set the league keeps until the upload', async ({ page }) => {
+    test('"+ Create new set" says which set the league keeps until the upload', async ({ page }) => {
         const { state } = await setUp(page);
         await openRosCard(page);
         const hint = page.locator('#rosNewSetHint');

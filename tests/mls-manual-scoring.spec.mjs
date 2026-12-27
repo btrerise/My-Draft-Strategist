@@ -19,7 +19,7 @@ const points = (page, name) => page.locator('#lineupTab .lineup-slot').filter({ 
 
 async function makeManual(page) {
     await page.fill('#newLeagueName', 'Work League');
-    await page.getByRole('button', { name: 'Create Manual' }).click();
+    await page.getByRole('button', { name: 'Create manual' }).click();
     await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText('Work League');
 }
 async function addPlayer(page, name, pos, team) {

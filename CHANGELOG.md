@@ -394,7 +394,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
-- **Upload Weekly rankings on the Dashboard.** A line under Sync All shows each Weekly set your leagues use, how many use it and its age.
+- **One set of text sizes, as in Draft Strategist.** Lineup Strategist used 32 text sizes; now there are six on screen, and nothing is under
+  11 pixels. Position badges, "proj", the Power Rankings table and the small print under scores gain the most. With your phone's text set very
+  large, the pages no longer run off the side of the screen.
+- **Labels in plain sentence case,** so "Sync All Leagues" is now "Sync all leagues". Tools such as the Trade Analyzer, Power Rankings and
+  Final Window keep their names' capitals.
+- **Upload Weekly rankings on the Dashboard.** A line under Sync all shows each Weekly set your leagues use, how many use it and its age.
   Upload one file there for all of them, as an update or as a new set for the new week. The league cards' Rankings chip now shows only when a
   league's rankings are from an earlier week or missing. Weekly rankings turn amber when a new week starts, not after 6 days.
 - **Player searches show who's who.** Results have a photo, the team and a position badge, in the Trade Analyzer, the Simulator, Add Player and
@@ -403,7 +408,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **The rankings preview and the league picker fill a phone's screen,** so most of your leagues show without scrolling.
 - **A wrong Sleeper username or league ID says so right under the field** until you change it. It was a pop-up that covered the Sync button.
 - **When Sleeper is down, a sync says so.** It used to say the league ID or username wasn't found.
-- **Add Player Manually fits a phone:** the name has its own row, so the position and team aren't cut off.
+- **Add player manually fits a phone:** the name has its own row, so the position and team aren't cut off.
 - **Small text is easier to read.** Injury badges, the up and down chips, losses, DEF, the hints in empty fields and the position counts you haven't
   picked stand out more on the dark background. Colors keep their meanings. Rows that no longer count
   (finished players, free agents who are too late, Don't start) fade less. Arrows with nowhere to go (one league, the last week) are

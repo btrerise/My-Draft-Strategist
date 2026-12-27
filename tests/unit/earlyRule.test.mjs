@@ -52,7 +52,7 @@ test('nothing or nonsense in, nothing out; a week with no Sunday games falls bac
     assert.deepEqual(earlyTeamsFromKickoffs({ BUF: '2026-11-20T01:15:00Z', KC: '2026-11-24T01:15:00Z' }), ['BUF']);
 });
 
-test('the new keys belong to Lineup Strategist, so Backup, Restore and Factory Reset pick them up', () => {
+test('the new keys belong to Lineup Strategist, so Backup, Restore and Factory reset pick them up', () => {
     for (const key of [KEYS.mls.earlyWeek, KEYS.mls.earlyFromSchedule, KEYS.mls.earlyTeams]) assert.equal(isMlsOwnedKey(key), true, key);
 });
 

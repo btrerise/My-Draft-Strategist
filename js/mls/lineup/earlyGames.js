@@ -85,7 +85,7 @@ import { sleeperLineup } from './starterAlertRules.js';
     export function populateEarlyGameDropdown() {
         const sel = document.getElementById('earlyTeamSelect');
         if (!sel) return;
-        let html = `<option value="">-- Add an Early Team --</option>`;
+        let html = `<option value="">-- Add an early team --</option>`;
         NFL_TEAMS.forEach(t => { html += `<option value="${t}">${t}</option>`; });
         sel.innerHTML = html;
         refreshEarlyGames(false);
@@ -214,12 +214,12 @@ import { sleeperLineup } from './starterAlertRules.js';
         };
         const teams = getEarlyTeams();
         if (teams.length === 0) {
-            container.innerHTML = `<span class="early-empty" style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">${escapeHtml(emptyText())}</span>`;
+            container.innerHTML = `<span class="early-empty" style="color: var(--text-muted); font-size: var(--type-body-m); font-style: italic;">${escapeHtml(emptyText())}</span>`;
             restoreChipFocus();
             return;
         }
         const html = earlyGroups(teams).map(g => `<div class="early-day" data-group="${g.key}"><span class="early-day-label">${escapeHtml(g.label)}</span><div class="early-day-teams">${
-            g.teams.map(({ team, source }) => `<div class="team-chip" data-source="${source}">${team}<button type="button" class="close-chip" data-action="removeEarlyTeam" data-team="${team}" aria-label="Remove ${team} (${source === 'schedule' ? 'from the schedule' : 'added by you'}) from Early Games"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div>`).join('')
+            g.teams.map(({ team, source }) => `<div class="team-chip" data-source="${source}">${team}<button type="button" class="close-chip" data-action="removeEarlyTeam" data-team="${team}" aria-label="Remove ${team} (${source === 'schedule' ? 'from the schedule' : 'added by you'}) from Early games"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div>`).join('')
         }</div></div>`).join('');
         container.innerHTML = html;
         restoreChipFocus();
@@ -233,7 +233,7 @@ import { sleeperLineup } from './starterAlertRules.js';
         const list = State.earlyFromSchedule ? removed.filter(t => schedule.includes(t) && !(State.earlyTeams || []).includes(t)) : [];
         line.hidden = list.length === 0;
         line.innerHTML = list.length === 0 ? '' : `Removed this week: ${list.map(t =>
-            `<span class="early-removed-team">${t} <button type="button" class="mls-btn-sm btn-link-inline" data-action="restoreEarlyTeam" data-team="${t}" aria-label="Put ${t} back in Early Games">Put back</button></span>`).join(' ')}`;
+            `<span class="early-removed-team">${t} <button type="button" class="mls-btn-sm btn-link-inline" data-action="restoreEarlyTeam" data-team="${t}" aria-label="Put ${t} back in Early games">Put back</button></span>`).join(' ')}`;
     }
 
     // The early-game swaps (round 3, owner's choice): the swaps that put the later game in a flex slot (earlyRule.js,

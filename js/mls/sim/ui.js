@@ -14,7 +14,7 @@ try {
     // Resolved against the page URL (/lineup/), not this file's: js/mls/sim/worker.js (refactor 3F).
     worker = new Worker('../js/mls/sim/worker.js');
 } catch (err) {
-    console.error('Monte Carlo Worker failed to load:', err);
+    console.error('Monte Carlo worker failed to load:', err);
 }
 
 // The worker only ever needs to report back win/loss/tie counts -- it has no reason to know
@@ -254,7 +254,7 @@ export const runMatchupSimulation = (team1Players, team2Players, options = {}) =
     clearResponseTimeout();
     responseTimeoutId = setTimeout(() => {
         responseTimeoutId = null;
-        console.error('Monte Carlo Worker did not respond within %dms.', WORKER_RESPONSE_TIMEOUT_MS);
+        console.error('Monte Carlo worker did not respond within %dms.', WORKER_RESPONSE_TIMEOUT_MS);
         renderSimMessage(WORKER_TIMEOUT_MESSAGE, { isError: true });
     }, WORKER_RESPONSE_TIMEOUT_MS);
 };
@@ -334,7 +334,7 @@ function renderBenchInsights(benchInsights) {
 
     return `
         <div class="sim-bench-insights">
-            <h4>Lineup Insights</h4>
+            <h4>Lineup insights</h4>
             <ul class="sim-bench-list">${rows}</ul>
         </div>`;
 }
@@ -364,11 +364,11 @@ function renderWaiverInsights(waiverInsights, status) {
     } else if (status.failed) {
         body = `<p class="sim-waiver-empty sim-waiver-empty-warn">Couldn't finish checking waivers this time (a rankings or Sleeper lookup failed). The matchup result above isn't affected - run it again to retry.</p>`;
     } else if (status.noRankings) {
-        body = `<p class="sim-waiver-empty sim-waiver-empty-warn">No free agents to check yet. Waiver Insights picks its candidates from your ROS rankings (or Market Consensus data), and neither is loaded for this league.</p>`;
+        body = `<p class="sim-waiver-empty sim-waiver-empty-warn">No free agents to check yet. Waiver insights picks its candidates from your ROS rankings (or market consensus data), and neither is loaded for this league.</p>`;
     } else if (status.checkedCount === 0 && status.startersAllStarted) {
         body = `<p class="sim-waiver-empty">All of your starters' games have already kicked off, so there's no lineup spot left for a free agent to take this week.</p>`;
     } else if (status.checkedCount === 0 && status.noCandidates) {
-        body = `<p class="sim-waiver-empty sim-waiver-empty-warn">No free agents to compare: none of the unrostered players in your rankings could be matched to a position. Waiver Insights looks each name up in Sleeper's player list (or Market Consensus data), so check that your rankings use the names Sleeper does. If every ranked player is already on a roster in this league, there's no one to check.</p>`;
+        body = `<p class="sim-waiver-empty sim-waiver-empty-warn">No free agents to compare: none of the unrostered players in your rankings could be matched to a position. Waiver insights looks each name up in Sleeper's player list (or market consensus data), so check that your rankings use the names Sleeper does. If every ranked player is already on a roster in this league, there's no one to check.</p>`;
     } else if (status.checkedCount === 0) {
         // Three things can leave a free agent uncompared: too little game history, his own
         // game already kicked off (locked on Sleeper), or every starter he could replace has
@@ -387,7 +387,7 @@ function renderWaiverInsights(waiverInsights, status) {
 
     return `
         <div class="sim-bench-insights">
-            <h4>Waiver Insights</h4>
+            <h4>Waiver insights</h4>
             ${body}
         </div>`;
 }
@@ -427,9 +427,9 @@ function renderResults(data) {
         // The legend is always full-width regardless of how lopsided the result is.
         simOutputDiv.innerHTML = `
             <div class="simulation-card">
-                <h3>Matchup Simulation</h3>
+                <h3>Matchup simulation</h3>
                 <div class="probability-bar-legend">
-                    <span class="legend-you">Your Team: ${team1WinProb}%</span>
+                    <span class="legend-you">Your team: ${team1WinProb}%</span>
                     <span class="legend-opp">Opponent: ${team2WinProb}%</span>
                 </div>
                 <div class="probability-bar">
@@ -445,7 +445,7 @@ function renderResults(data) {
                 ${lineupNote}
                 <div class="sim-team-columns">
                     <div class="sim-team-column">
-                        <h4>Your Team</h4>
+                        <h4>Your team</h4>
                         ${renderPlayerList(lastTeam1Profiles)}
                     </div>
                     <div class="sim-team-column">
@@ -478,7 +478,7 @@ if (worker) {
     };
 
     worker.onerror = function(error) {
-        console.error('Monte Carlo Worker Error:', error);
+        console.error('Monte Carlo worker error:', error);
         // The progress animation is almost certainly still running (or parked at its target)
         // when this fires, so the message has to replace it rather than just be logged.
         renderSimMessage(WORKER_FAILURE_MESSAGE, { isError: true });

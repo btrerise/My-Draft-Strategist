@@ -60,7 +60,7 @@ test('open the fold: a fair offer to Rival Team with both sides\' reasons; Open 
     await expect(page.locator('#tradeGetTeam')).toHaveValue('Rival Team');
     await expect(page.locator('#tradeGetTokens .mls-trade-token-name')).toHaveText(get);
     await expect(page.locator('#tradeGiveTokens .mls-trade-token-name')).toHaveText(give);
-    const market = page.locator('#tradeOutput .trade-verdict-banner', { hasText: 'Market Consensus' });
+    const market = page.locator('#tradeOutput .trade-verdict-banner', { hasText: 'Market consensus' });
     await expect(market).toContainText('Fair');
     await expect(page.locator('#tradeOutput .trade-verdict-banner').first()).toBeInViewport();
     await expect(page.locator('#tradeOutput')).toContainText('Power Rankings after the trade');

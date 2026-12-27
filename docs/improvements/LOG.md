@@ -232,6 +232,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M7 | LOG.md | M7 — A type scale and sentence case, for Draft Strategist and T-Score
 - M5 | LOG.md | M5 — Dialogs that name things, full-screen preview, errors under fields, search bars
 - S80 | LOG.md | S80 — Weekly rankings on the Dashboard
+- M8 | LOG.md | M8 — The type scale and sentence case, for Lineup Strategist
 
 ## F23 — The flash when tapping things on phones
 
@@ -5194,3 +5195,37 @@ Replace; a save during Sync All waits for the run to end (`waitForBatch`); the L
 
 **Screenshots re-taken** (CI), both sizes: `mls-league-setup` (the row) and `mls-league-guide-part*` (3 desktop, 5 phone: the Guide's text on
 the row, the amber rule and the Rankings chip, which moves everything below it).
+
+## M8 — The type scale and sentence case, for Lineup Strategist
+
+2026-12-27, branch `claude/project-thread-crawkm`, built on S80's.
+
+**Benton's pick** (2026-12-27): "Yes, as shown": M7's 11px floor and nearest step, every label in sentence case, and the tools' names keep
+their capitals (the list is in `docs/TESTING.md`, "Text sizes and labels"), because the Guide sends people to them by name.
+
+- `css/mls.css`, `lineup/index.html` and `js/mls/` use only `--type-…` tokens; 32 sizes became nine, six of them on screen. The `--ls-size-…`
+  block and its wrappers in `css/base.css` are gone.
+- **What gave at the floor on phones:** the initials in a row's photo circle sit 5px higher, clear of the position badge; the Scoreboard's
+  title has its own line above the year; Top available's rows are 1.6px tighter; Trade Finder's source line is 12px. A Lineup row is about 3px taller.
+- **User pass, all three picked** (2026-12-27): on phones, "Next lock" and the Roster record's PF and PA are 12px, so each fits one line again; the Roster's
+  Power Rankings tiles read "Start", "Ovr" and "Future" (FUTURE touched its tile's edges).
+- **Saved or compared names keep their old spelling:** "Unknown Team", "My League", "Drafted Team", new ranking sets' default names
+  ("Weekly Rankings – 9/15/2026") and export file names.
+- **Larger text** (110% to 200%, 320px up): the Dashboard's two buttons, the Power Rankings table (the manager gets a line of its own, by a
+  container query), the Lineup header, the trade verdict and the Guide's links no longer push the page sideways. Most did before M8.
+- **Left over:** at 320px and 200%, the Dashboard and Settings are still up to 9px over, and the Guide 44px. (`overflow-wrap: anywhere` on the
+  whole Guide fixes it, but Chromium then takes 6 s to paint 8,000px of it, so only its links and bold words have it.)
+- **Review, one finding, fixed:** the Power Rankings table's wrapper is its own layer now (container query), so an open tooltip in a trade lay
+  under the other team's table. The wrapper comes to the front while one is open.
+- **Coming back to the Dashboard** on a phone: parts of it aren't whole pixels tall now, so Chromium's scroll anchoring landed 1px off, and
+  `holdSpot` (`js/mls/nav.js`) took that for someone scrolling and stopped holding your place. It now puts 1px right and goes on.
+- **Safari's engine** (CI only) found three more: the ROS switch's 48px tap area met Edit's below it, the Power Rankings table needed its
+  two-line rows from 16rem, and WebKit counts a long `<select>` choice as page width. How to reproduce these in a cloud
+  session: `docs/TESTING.md`, "Safari's engine".
+- `visual.spec.mjs` gives Lineup Strategist's tabs 60 s: S80's CI run took 29.9 s of the default 30.
+
+**Tests.** `typeScale.test.mjs` covers `css/mls.css`, `lineup/` and `js/mls/`; `type-scale.spec.mjs` covers Lineup Strategist's tabs. Labels updated in
+about 90 specs.
+
+**Screenshots.** Re-taken by CI: all 24 of Lineup Strategist's (`desktop/mls-*` 11, `phone/mls-*` 13), since every tab's sizes and labels change.
+Draft Strategist's and T-Score's are identical.

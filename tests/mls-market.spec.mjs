@@ -28,7 +28,7 @@ test('a saved LeagueLogs market source becomes FantasyCalc, and the fetch works'
     // Neither Market Source select offers LeagueLogs any more, and both show FantasyCalc.
     for (const id of ['#marketSourceSelect', '#rosMarketSourceSelect']) {
         await expect(page.locator(id)).toHaveValue('fantasycalc');
-        await expect(page.locator(`${id} option`)).toHaveText(['FantasyCalc.com (Trade Value)']);
+        await expect(page.locator(`${id} option`)).toHaveText(['FantasyCalc.com (trade value)']);
     }
     await showTab(page, 'scout');
     // Folded under "Market source" (improvements S38, round 4), its summary naming the saved format.
@@ -42,7 +42,7 @@ test('a saved LeagueLogs market source becomes FantasyCalc, and the fetch works'
     await expect(page.locator('#attributionBrand')).toHaveText('FantasyCalc');
 
     await fetchMarketValue(page);
-    await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled Successfully');
+    await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled successfully');
     // The other saved settings were kept: dynasty, superflex, half PPR, TE premium.
     // TE premium goes as FantasyCalc's tep=te+ (it never read the isTEP the app used to send).
     expect(fcRequests.map(u => new URL(u).pathname + new URL(u).search)).toEqual(['/api/fantasycalc?isDynasty=true&numQbs=2&numTeams=12&ppr=0.5&tep=te%2B']);

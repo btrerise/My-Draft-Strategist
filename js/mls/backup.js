@@ -74,7 +74,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
             const exportedDate = payload.exportedAt ? new Date(payload.exportedAt).toLocaleDateString() : "an unknown date";
             const confirmMsg = `This replaces your current My Lineup Strategist data with this backup (from ${exportedDate}, ${keyCount} settings).\n\nYour current data will be lost unless you've backed it up separately.`;
 
-            if (!await showConfirm(confirmMsg, { title: 'Restore from backup?', confirmText: 'Replace My Data', danger: true })) {
+            if (!await showConfirm(confirmMsg, { title: 'Restore from backup?', confirmText: 'Replace my data', danger: true })) {
                 fileInput.value = "";
                 return;
             }
@@ -96,7 +96,7 @@ import { showConfirm } from '../shared/ui/confirm.js';
     };
 
     export const factoryReset = async function() {
-        if (await showConfirm("This clears every league, cached ranking set, custom SoS grid, and setting in My Lineup Strategist.\n\nMy Draft Strategist data is not affected. This cannot be undone.", { title: 'Factory reset this app?', confirmText: 'Factory Reset', danger: true })) {
+        if (await showConfirm("This clears every league, cached ranking set, custom SoS grid, and setting in My Lineup Strategist.\n\nMy Draft Strategist data is not affected. This cannot be undone.", { title: 'Factory reset this app?', confirmText: 'Factory reset', danger: true })) {
             getMlsOwnedOrLegacyKeys().forEach(k => localStorage.removeItem(k));
             window.location.reload();
         }

@@ -16,7 +16,7 @@ const UNRANKED = 999;
 const isRanked = (v) => v !== undefined && v !== null && v !== UNRANKED;
 const rankOr999 = (v) => (isRanked(v) ? v : UNRANKED);
 
-// --- DISPLAY RANKS (Wk Pos Rank / Wk Flex Rank) ---
+// --- DISPLAY RANKS (Wk pos Rank / Wk flex Rank) ---
 // js/shared/rankings/parse.js stores posRank/flexRank for every player, but for a SINGLE-file upload
 // without a Pos Rank column it backfills both with the player's overall rank (see its
 // "Fallback" branch). Shown as-is, that makes WR3 read as "Pos #9" and gives QBs a "Flex
@@ -79,7 +79,7 @@ export function buildRankDisplayIndex(rankings, getPos) {
             pos,
             // Overall rank, straight from the file. ROS exports carry Overall + Positional and no
             // FLEX list, so for ROS this -- not a derived flexRank -- is the cross-position number
-            // the UI shows ("ROS Overall #106"); see crossKind in waiverCompareLine (js/mls/scout/waivers.js).
+            // the UI shows ("ROS overall #106"); see crossKind in waiverCompareLine (js/mls/scout/waivers.js).
             rank: isRanked(r.rank) ? r.rank : null,
             tier: r.tier ?? null,
             posRank: isRanked(r.posRank) ? r.posRank : null,

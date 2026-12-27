@@ -98,7 +98,7 @@ export function dashSavedToast(set) {
     const used = State.leagues.filter(l => l.weeklyRankingSetId === set.id);
     const sync = State.leagues.some(l => !/^(manual|handoff)_/.test(l.leagueId));
     showToast(`"${set.name}" saved for ${leagueCountText(used.length)}. Next, update ${used.length === 1 ? 'its lineup' : 'their lineups'}.`, {
-        action: { label: sync ? 'Sync All' : 'Optimize All', onClick: () => document.getElementById(sync ? 'syncAllBtn' : 'optimizeAllBtn').click() },
+        action: { label: sync ? 'Sync all' : 'Optimize all', onClick: () => document.getElementById(sync ? 'syncAllBtn' : 'optimizeAllBtn').click() },
     });
 }
 
@@ -158,7 +158,7 @@ export function showDashSaveAs(source) {
         const name = document.getElementById('dashNewSetName');
         if (real.length) name.hidden = !!choice.setId;
         confirmBtn.className = choice.setId ? 'btn btn-danger' : 'btn btn-primary';
-        confirmBtn.textContent = choice.setId ? 'Replace Set' : 'Save Set';
+        confirmBtn.textContent = choice.setId ? 'Replace set' : 'Save set';
         count();
     };
     el.onchange = (e) => {

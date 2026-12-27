@@ -111,7 +111,7 @@ async function swap(page, starterName, benchName) {
 }
 
 test.describe('Lineups that need you', () => {
-    test('listed without a run; Optimize All says how many; each line opens its Lineup tab and its box', async ({ page }) => {
+    test('listed without a run; Optimize all says how many; each line opens its Lineup tab and its box', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await routeLeagues(page);
         await seedTwoLeagues(page);
@@ -224,7 +224,7 @@ test.describe('Lineups that need you', () => {
         await expectClean(page, state);
     });
 
-    test('an empty slot is a pickup: Find RB opens Top Available on RB, from either tab', async ({ page }) => {
+    test('an empty slot is a pickup: Find RB opens Top available on RB, from either tab', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await routeLeagues(page, { chaseInIrSlot: false, bijan: false });
         await seedTwoLeagues(page);
@@ -262,7 +262,7 @@ test.describe('Lineups that need you', () => {
         await expect(card(page, 'Fixture League').locator('.mls-lc-count-sleeper')).toHaveText('1 to set');
         await expect(card(page, 'Fixture League').locator('.mls-lc-count-todo')).toHaveCount(0);
         await expect(card(page, 'Fixture League')).toHaveClass(/\bneeds-you\b/);
-        await expect(box(page).locator('.mls-needs-check')).toHaveText('Set the lineup on Sleeper, then Sync All again to clear it.');
+        await expect(box(page).locator('.mls-needs-check')).toHaveText('Set the lineup on Sleeper, then Sync all again to clear it.');
         await expect(card(page, 'Fixture League').locator('.mls-lc-chip.is-danger .mls-lc-chip-label')).toHaveText('Lineup');
         // Optimize All's message says so (S12 round 6; it said "Successfully optimized 2 lineups!").
         await optimizeAll(page, 'Optimized 2 lineups · 1 needs you · 1 to set on Sleeper');
@@ -370,7 +370,7 @@ test.describe('Lineups that need you', () => {
     // S12 round 8 (found in a review as a user): Sync All's "3 with roster changes" pointed at the Sync Logs, which sit
     // under every card (thousands of pixels down on a phone). Each league's card now says what changed, folded too, for
     // the rest of the visit.
-    test("Sync All's roster changes show on each league's card", async ({ page }) => {
+    test("Sync all's roster changes show on each league's card", async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await routeLeagues(page, { chaseInIrSlot: false, lamarDoubtful: false });
         let pickedUp = false;
@@ -453,7 +453,7 @@ test.describe('Lineups that need you', () => {
         await expectClean(page, state);
     });
 
-    test('Sync All (or the box\'s "Sync All again") says how many need you and shows the box', async ({ page }) => {
+    test('Sync all (or the box\'s "Sync all again") says how many need you and shows the box', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await routeLeagues(page);
         await seedTwoLeagues(page);
@@ -465,14 +465,14 @@ test.describe('Lineups that need you', () => {
         await expect(page.locator('#syncAllBtn')).toBeEnabled();
         expect(await lineSummaries(page)).toEqual([CHASE_LINE, LAMAR_LINE]);
 
-        await box(page).getByRole('button', { name: 'Sync All again' }).click();
+        await box(page).getByRole('button', { name: 'Sync all again' }).click();
         await expect(page.locator('.toast-message').filter({ hasText: 'Synced 2 leagues · 2 lineups need you' })).toBeVisible();
         await expect(page.locator('#syncAllBtn')).toBeEnabled();
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);
         await expectClean(page, state);
     });
 
-    test("Sync All looks up a manual league's injuries by name, and the old Auditor's place points here", async ({ page }) => {
+    test("Sync all looks up a manual league's injuries by name, and the old Auditor's place points here", async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         let henryOut = false;
         await page.route(/sleeper\.app\/v1\/players\/nfl$/, route => {
@@ -483,14 +483,14 @@ test.describe('Lineups that need you', () => {
         await seedMls(page);
         // A manual league with Henry, typed by hand.
         await page.fill('#newLeagueName', 'Bench League');
-        await page.getByRole('button', { name: 'Create Manual' }).click();
+        await page.getByRole('button', { name: 'Create manual' }).click();
         await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText('Bench League');
-        await page.locator('summary', { hasText: 'Add Player Manually' }).click();
+        await page.locator('summary', { hasText: 'Add player manually' }).click();
         for (const [name, pos, team] of [['Derrick Henry', 'RB', 'BAL'], ['Zack Nobody', 'WR', 'FA']]) {
             await page.fill('#manualName', name);
             await page.selectOption('#manualPos', pos);
             await page.fill('#manualTeam', team);
-            await page.getByRole('button', { name: 'Add Player to Active Roster' }).click();
+            await page.getByRole('button', { name: 'Add player to active roster' }).click();
         }
         await showTab(page, 'lineup');
         await showTab(page, 'setup');
@@ -561,7 +561,7 @@ test.describe('Lineups that need you', () => {
         await expect(page.locator('.toast-message').filter({ hasText: "Your browser's storage is full, so your new lineups weren't saved" })).toBeVisible();
         await expect(page.locator('.toast-message').filter({ hasText: 'need you' })).toHaveCount(0);
         await expect(page.locator('#optimizeAllBtn')).toBeEnabled();
-        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Optimize All') && !e.includes('QuotaExceededError') && !e.includes('full')));
+        state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('Optimize all') && !e.includes('QuotaExceededError') && !e.includes('full')));
         await expectClean(page, state);
     });
 

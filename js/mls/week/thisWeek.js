@@ -1,6 +1,6 @@
 // --- THIS WEEK: EVERY LEAGUE'S MATCHUP, LIVE (improvements S21) ---
 // From the owner's weekly recap skill, drawn in three places (owner's plan, round 6):
-// - the Scoreboard tab (#thisWeekCard): "Week 7 Recap" ("Week 7 Matchups" before kickoff), "Record 9–6", how many
+// - the Scoreboard tab (#thisWeekCard): "Week 7 recap" ("Week 7 matchups" before kickoff), "Record 9–6", how many
 //   matchups are still in play, Provisional / Final, an info tooltip and Refresh; the record split paid / free (the
 //   "$ Paid" switch in the Dashboard's Edit mode, saved on the league) and redraft / dynasty (keeper and guillotine count with redraft);
 //   "Still in play": the swing matchups, most uncertain first, with both scores, the margin, your win chance from the
@@ -15,7 +15,7 @@
 // Owner's choices (S21): it loads when the Scoreboard, the Dashboard or the Lineup tab opens (reusing what it loaded in
 // the last 2 minutes) and with Refresh, never on a timer: run it before SNF, before MNF and after MNF. Matchups stay in
 // memory.
-// The week (S28, the owner's choice): arrows around the Scoreboard's title ("‹ Week 7 Recap ›") step back to earlier
+// The week (S28, the owner's choice): arrows around the Scoreboard's title ("‹ Week 7 recap ›") step back to earlier
 // weeks, each loaded with its own scoreboard and matchups (nothing else in the app changes), and kept 2 minutes like
 // this week's. A past week is final. The choice is in memory and lasts while you go to the Lineup tab and back (F36, the
 // owner's choice: several leagues' lineups for one week, without stepping back each time); any other tab, or a new NFL
@@ -93,7 +93,7 @@ const isSleeperLeague = (l) => l && l.leagueId && !/^(manual|handoff)_/.test(l.l
 export const REFRESH_ICON = (spin) => spin ? loadingShape(18) : `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.73-5.73"/></svg>`;
 // Short labelled lines, not one paragraph (owner, after the Thursday-night pass: on a phone it filled the screen).
 const TOOLTIP = `<span class="tt-lead">Your matchup in every Sleeper league this week, from Sleeper's live scores. Tap a league to open its lineup; tap Refresh for the latest.</span><ul>
-    <li><strong>Record / Median:</strong> how each head-to-head matchup stands (once at least 4 players a side have played), and your record against the league median in the leagues that play one. In playoff weeks it counts title games; consolation games have their own.</li>
+    <li><strong>Record / median:</strong> how each head-to-head matchup stands (once at least 4 players a side have played), and your record against the league median in the leagues that play one. In playoff weeks it counts title games; consolation games have their own.</li>
     <li><strong>Still in play:</strong> the side that's behind can still turn it around; your chance to win is the Matchup Simulator's (none for Best Ball). <strong>Effectively decided:</strong> the side that's behind has nobody left, or too little.</li>
     <li><strong>Who to root for:</strong> a paid league counts 1.5 times (a consolation game half), a close matchup more than a lopsided one, and a player more the bigger his share of his side's points still to come.</li>
     <li><strong>Provisional</strong> until the week's last game is final. Best Ball is scored by the lineup Best Ball would pick from the points so far, so it can differ from the Sleeper app until Sleeper sets it.</li></ul>
@@ -1081,8 +1081,8 @@ function buildModel(ctx = weekCtx()) {
     return { ctx, sleeperLeagues, manualLeagues, manualOnly, rows, h2h, consolation, consSum, place, placeSum, playoffsOnly, listed, started, final, sum, pending, manual, entered };
 }
 
-// "Week 7 Recap" once a game has kicked off, "Week 7 Matchups" before.
-const titleText = (m) => `Week ${m.ctx.week} ${m.started ? 'Recap' : 'Matchups'}`;
+// "Week 7 recap" once a game has kicked off, "Week 7 matchups" before.
+const titleText = (m) => `Week ${m.ctx.week} ${m.started ? 'recap' : 'matchups'}`;
 function summaryText(m) {
     if (m.manualOnly && !m.final && !Object.keys(m.ctx.games).length) return view.loading ? 'Loading…' : '';
     if (m.pending && !m.listed.length) return isLoading(m.ctx) ? 'Loading matchups…' : (m.ctx.old ? '' : 'Open to load your matchups');
@@ -1464,11 +1464,11 @@ function renderScoreboard(m) {
     const restoreMode = () => { if (yearFocus) el.querySelector('.mls-year-select')?.focus(); if (modeFocus) el.querySelector(`.mls-segmented-btn[data-mode="${modeFocus}"]`)?.focus(); };
     if (sv.active()) {
         el.innerHTML = sv.cardHTML({ refreshBtn, info: '', yearHTML: yearHTML(), statusMarkup: weekStatusMarkup,
-            exportHTML: `<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Save this view's MVPs and LVPs as an image">${CAMERA_ICON}<span class="mls-week-export-label">Export Recap</span></button></div>` });
+            exportHTML: `<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Save this view's MVPs and LVPs as an image">${CAMERA_ICON}<span class="mls-week-export-label">Export recap</span></button></div>` });
         restoreMode();
         return;
     }
-    // ‹ Week 7 Recap › (S28): real buttons, disabled at week 1 and at this week.
+    // ‹ Week 7 recap › (S28): real buttons, disabled at week 1 and at this week.
     const step = (dir, label, icon) => {
         const off = stepWeek(ctx.week, dir, ctx.last) == null;
         return `<button type="button" class="btn-bare mls-week-step" data-action="stepScoreboardWeek" data-step="${dir}" aria-label="${label}"${off ? ' disabled' : ''}>${icon}</button>`;
@@ -1587,7 +1587,7 @@ function renderScoreboard(m) {
     else if (!ctx.past && final && !manualOnly) parts.push(`<p class="text-helper mls-week-foot">Every game is final. Sleeper can still correct stats in the next few days.</p>`);
     // Export Recap (S22, rounds 2-3): a summary image for a group chat, once there are scores to sum up. The same
     // purple camera button at the bottom of its card as Export Trade.
-    const exportHTML = !hasRecap(m) ? '' : (`<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Save a summary of your week (record, MVPs and LVPs) as an image">${CAMERA_ICON}<span class="mls-week-export-label">Export Recap</span></button></div>`);
+    const exportHTML = !hasRecap(m) ? '' : (`<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Save a summary of your week (record, MVPs and LVPs) as an image">${CAMERA_ICON}<span class="mls-week-export-label">Export recap</span></button></div>`);
 
     // A redraw keeps focus on the week's arrow it was on (S28): the card's HTML is replaced, buttons and all.
     const active = document.activeElement;
@@ -2069,7 +2069,7 @@ export function scoreboardSummary() {
     const splits = splitGroups(m).map(g => ({ label: g.label, groups: g.parts }));
     const rc = buildPlayerRecap(recapInput(m.ctx));
     return {
-        week: m.ctx.week, year, title: year ? `${year} Week ${m.ctx.week} Recap` : undefined, final: m.final, statusHTML: weekStatusMarkup(m.final),
+        week: m.ctx.week, year, title: year ? `${year} Week ${m.ctx.week} recap` : undefined, final: m.final, statusHTML: weekStatusMarkup(m.final),
         record: callable.length ? m.sum.all : null, recordLabel: m.playoffsOnly ? 'Playoffs' : 'Record', stillLive: m.sum.stillLive, tooEarly: m.sum.tooEarly,
         splits: callable.length || [...(m.consolation || []), ...(m.place || [])].some(r => !r.res.early) ? splits : [],
         mvps: rc.mvps.map(r => ({ name: r.name, pos: r.pos, started: r.started, own: r.own, value: rc.scale ? fmt(r.ref) : pointsRange(r) })),
@@ -2109,7 +2109,7 @@ export async function exportScoreboard() {
                 await fontsReady(clonedDoc);
             }
         });
-        shareOrSaveImage(canvas, exportFileName({ name: data.kind ? '' : data.year, week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ Recap$/, '')}_Recap` : 'Recap', app: 'MLS' }));
+        shareOrSaveImage(canvas, exportFileName({ name: data.kind ? '' : data.year, week: data.kind ? '' : data.week, thing: data.kind ? `${data.title.replace(/ recap$/, '')}_Recap` : 'Recap', app: 'MLS' }));
     } catch (err) {
         console.error('Export failed:', err);
         showToast('Export failed. Please try again.', { isError: true });
@@ -2117,7 +2117,7 @@ export async function exportScoreboard() {
         const b = document.getElementById('exportScoreboardBtn');
         if (b) b.disabled = false;
         const l = b && b.querySelector('.mls-week-export-label');
-        if (l) l.textContent = 'Export Recap';
+        if (l) l.textContent = 'Export recap';
     }
 }
 
@@ -2332,14 +2332,14 @@ function recapHTML(m) {
     // Three short lines (round 10: five paragraphs filled a phone screen).
     const single = rc.leagueCount === 1;
     const lead = scaleLabel
-        ? `<strong>${scaleLabel}:</strong> his points this week from Sleeper's stats, the one number Boom and Bust are judged on, the same in every league.`
+        ? `<strong>${scaleLabel}:</strong> his points this week from Sleeper's stats, the one number Boom and bust are judged on, the same in every league.`
         : `<strong>Boomed / Busted:</strong> Sleeper's week stats didn't load, so ${single ? 'your league\'s' : 'each league\'s'} own points are judged.`;
     const items = [
         scaleLabel ? `<strong>Pts:</strong> what he scored in ${single ? 'your league' : 'your leagues, each in its own scoring'}.` : `<strong>Pts:</strong> what he scored.`,
         ...(single ? [] : [
             `<strong>Own:</strong> of your ${leaguesText(rc.leagueCount)} on Sleeper${offSleeper ? ' (manual ones aren\'t counted)' : ''}, those with him on your roster.`,
             `<strong>Started:</strong> of those, where you started him (Best Ball: the lineup it would pick so far).`]),
-        `<strong>MVPs</strong> reached their Boom line, <strong>LVPs</strong> finished under Bust (games over), started either way. Lines${scaleLabel ? ` (${scaleLabel})` : ''}: ${['QB', 'RB', 'WR', 'TE'].map(p => `${p} ${lines[p].boom} / ${lines[p].bust}`).join(', ')}; change them in Advanced Settings. No K or DEF.`,
+        `<strong>MVPs</strong> reached their Boom line, <strong>LVPs</strong> finished under Bust (games over), started either way. Lines${scaleLabel ? ` (${scaleLabel})` : ''}: ${['QB', 'RB', 'WR', 'TE'].map(p => `${p} ${lines[p].boom} / ${lines[p].bust}`).join(', ')}; change them in Advanced settings. No K or DEF.`,
     ];
     const tip = `<span class="tt-lead">${lead}</span><ul>${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
     parts.push(`<div class="mls-recap-subhead"><h4 class="mls-week-sub mls-recap-sub">MVPs</h4><span class="tooltip-container mls-week-info mls-recap-info"><span class="tooltip-icon">i</span><span class="tooltip-text">${tip}</span></span></div>`);
@@ -2368,7 +2368,7 @@ function recapHTML(m) {
     // Best Ball (round 3): Started there is the lineup it would pick from the points so far (said in the tip since round
     // 5), from the league's slot order; a league synced before the slot order was saved reads Sleeper's lineup until its
     // next sync.
-    if (!rc.scale) extra.push(`<li><strong>Week stats didn't load</strong> <span class="mls-recap-extra-note">so Boom and Bust use each league's own points until the next Refresh.</span></li>`);
+    if (!rc.scale) extra.push(`<li><strong>Week stats didn't load</strong> <span class="mls-recap-extra-note">so Boom and bust use each league's own points until the next Refresh.</span></li>`);
     if (rc.bestBallUnslotted.length) extra.push(`<li><strong>Sync again</strong> <span class="mls-recap-extra-note">to work out Best Ball's lineup in ${rc.bestBallUnslotted.map(escapeHtml).join(', ')}; until then, Sleeper's lineup as it stands.</span></li>`);
     if (extra.length) parts.push(`<ul class="mls-recap-extra">${extra.join('')}</ul>`);
     if (!m.final) parts.push(`<p class="text-helper mls-recap-foot">Provisional until the week's last game is final.</p>`);
@@ -2815,7 +2815,7 @@ export function showAllRoot(list) {
     renderThisWeek();
 }
 
-// The Dashboard's one line: "Week 7 Recap · Record 9–6 · 4 still live", opening the Scoreboard.
+// The Dashboard's one line: "Week 7 recap · Record 9–6 · 4 still live", opening the Scoreboard.
 function renderSummaryLine(m) {
     const el = document.getElementById('weekSummaryLine');
     if (!el) return;

@@ -119,7 +119,7 @@ export function replaces(parcel, here = readOwned()) {
 export function note(parcel, here = readOwned()) {
     if (parcel.what === 'all') return '';
     const { leagues, matched } = rankingsPlan(parcel, here);
-    if (!leagues.length) return "This device has no leagues yet. Send Everything to bring those too.";
+    if (!leagues.length) return "This device has no leagues yet. Send everything to bring those too.";
     const left = leagues.length - matched;
     return left ? `${plural(left, 'league')} here ${left === 1 ? "isn't" : "aren't"} on the other device, so ${left === 1 ? 'it keeps its' : 'they keep their'} own rankings.` : '';
 }

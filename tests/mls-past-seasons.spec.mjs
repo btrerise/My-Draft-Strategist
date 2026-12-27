@@ -73,7 +73,7 @@ test.describe('Past seasons on the Scoreboard', () => {
         expect(league.pastSeasons).toEqual([{ season: 2025, id: OLD_2025 }, { season: 2024, id: OLD_2024, away: true }]);
 
         await year(page).selectOption('2025');
-        await expect(title(page)).toHaveText('Week 17 Recap');
+        await expect(title(page)).toHaveText('Week 17 recap');
         const tiles = card(page).locator('.mls-week-tile');
         await expect(tiles).toHaveCount(1);
         await expect(tiles).toContainText('Old Fixture League');
@@ -87,12 +87,12 @@ test.describe('Past seasons on the Scoreboard', () => {
         await expect(card(page)).not.toContainText('Mark the leagues you pay for');
         await expect(page.locator('#supportAskCard')).toBeHidden();
         await expect(card(page).locator('.mls-week-fold-toggle').filter({ hasText: 'MVPs & LVPs' })).toBeVisible();
-        await expect(page.locator('#scoreboardWeekAnnouncer')).toHaveText('2025 Week 17 Recap, final');
+        await expect(page.locator('#scoreboardWeekAnnouncer')).toHaveText('2025 Week 17 recap, final');
         // Nothing of the season is copied into the saved league.
         expect(JSON.stringify(await saved(page))).not.toContain('Old Fixture League');
 
         await card(page).locator('.mls-week-step[data-step="-1"]').click();
-        await expect(title(page)).toHaveText('Week 16 Recap');
+        await expect(title(page)).toHaveText('Week 16 recap');
         await expect(year(page)).toHaveValue('2025');
         await card(page).getByRole('button', { name: 'Back to 2026' }).click();
         await expect(title(page)).toHaveText(/^Week 2 /);

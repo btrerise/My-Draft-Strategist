@@ -89,7 +89,7 @@ test.describe('Lineup Strategist', () => {
         await expectClean(page, state);
     });
 
-    test('a league switch starts no view transition, yours or Sync All\'s (improvements F22)', async ({ page }) => {
+    test('a league switch starts no view transition, yours or Sync all\'s (improvements F22)', async ({ page }) => {
         await countTransitions(page);
         const state = await openApp(page, '/lineup/');
         await page.route(new RegExp(`sleeper\\.app/v1/league/${SECOND_LEAGUE_ID}$`), route =>

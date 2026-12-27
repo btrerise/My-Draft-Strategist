@@ -157,21 +157,21 @@ test.describe('Lineup Strategist Free agent or Waivers', () => {
         await callApp(page, 'setWaiverCompare', 'lineup');
         await page.locator('[data-action="autoFindWaiverUpgrades"]').click();
         const cookCard = out(page).locator('.mls-scan-card').filter({ hasText: 'James Cook' });
-        await expect(cookCard).toContainText('Too Late');
-        await expect(cookCard).not.toContainText('Would Start');
+        await expect(cookCard).toContainText('Too late');
+        await expect(cookCard).not.toContainText('Would start');
         await expect(cookCard.locator('.mls-scan-verdict')).toHaveText(/^On waivers until Wed \d+ [AP]M, after his game - no help this week\.$/);
         await out(page).evaluate(el => { el.innerHTML = ''; });
         await callApp(page, 'setWaiverCompare', 'roster');
         await page.locator('[data-action="autoFindWaiverUpgrades"]').click();
         await expect(out(page).locator('.mls-scan-card').first()).toBeVisible();
         await expect(cookCard.locator('.mls-wv-chip')).toHaveText('W');
-        await expect(cookCard).toContainText('Too Late');
+        await expect(cookCard).toContainText('Too late');
         await callApp(page, 'setWaiverMode', 'list');
         await page.fill('#waiverInput', ['James Cook', 'Jaxon Smith-Njigba', 'Derrick Henry'].join('\n'));
         await page.click('#waiverScanBtn');
         const card = (n) => out(page).locator('.scout-result-card').filter({ hasText: n });
         await expect(card('James Cook').locator('.mls-wv-chip')).toHaveText('W');
-        await expect(card('James Cook')).toContainText('Too Late');
+        await expect(card('James Cook')).toContainText('Too late');
         await expect(card('Jaxon Smith-Njigba').locator('.mls-wv-chip')).toHaveText('FA');
         // Yours: no chip (the other cards mention him in their verdicts, so leave them out).
         await expect(card('Derrick Henry').filter({ hasNotText: 'James Cook' }).filter({ hasNotText: 'Smith-Njigba' }).locator('.mls-wv-chip')).toHaveCount(0);
@@ -203,7 +203,7 @@ test.describe('Lineup Strategist Free agent or Waivers', () => {
         await callApp(page, 'setWaiverCompare', 'lineup');
         await page.locator('[data-action="autoFindWaiverUpgrades"]').click();
         const cookCard = out(page).locator('.mls-scan-card').filter({ hasText: 'James Cook' });
-        await expect(cookCard).toContainText('Would Start');
+        await expect(cookCard).toContainText('Would start');
         await expect(cookCard).not.toContainText('Played');
         await expectClean(page, state);
     });

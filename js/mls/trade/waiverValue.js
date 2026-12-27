@@ -58,11 +58,11 @@ import { sleeperPosByName } from '../players.js';
         };
 
         if (State.rosRankings.length > 0) {
-            let result = buildResult(topFreeAgents(State.rosRankings, 'rank'), 'ROS Rankings');
+            let result = buildResult(topFreeAgents(State.rosRankings, 'rank'), 'ROS rankings');
             if (result) return result;
         }
         if (State.marketRankings.length > 0) {
-            let result = buildResult(topFreeAgents(State.marketRankings, 'marketVal'), 'Market Consensus');
+            let result = buildResult(topFreeAgents(State.marketRankings, 'marketVal'), 'Market consensus');
             if (result) return result;
         }
         return null;

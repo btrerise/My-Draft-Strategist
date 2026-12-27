@@ -35,16 +35,16 @@ const rankByChoices = (page) => page.locator('#waiverScanBasis option').evaluate
 const switchTo = (page, id) => page.selectOption('#headerLeagueSelect', id); // the header's league switcher, as a user does
 
 test.describe('Scout tab: a league switch made on the tab', () => {
-    test('Rank By changes with the league, in every Waiver Wire mode', async ({ page }) => {
+    test('Rank by changes with the league, in every Waiver Wire mode', async ({ page }) => {
         const state = await setUp(page);
         for (const mode of ['top', 'auto', 'list']) {
             await page.locator(`[data-action="setWaiverMode"][data-mode="${mode}"]`).click();
-            await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly Rank', 'ros:ROS Rank']);
+            await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly rank', 'ros:ROS rank']);
             await switchTo(page, FIXTURE_LEAGUE2_ID);
-            await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly Rank', 'ros:Dynasty Rank']);
+            await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly rank', 'ros:Dynasty rank']);
             await expect(page.locator('#waiverScanBasisGroup')).toHaveClass(/mls-rank-by-wide/);
             await switchTo(page, FIXTURE_LEAGUE_ID);
-            await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly Rank', 'ros:ROS Rank']);
+            await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly rank', 'ros:ROS rank']);
             await expect(page.locator('#waiverScanBasisGroup')).not.toHaveClass(/mls-rank-by-wide/);
         }
 
@@ -58,13 +58,13 @@ test.describe('Scout tab: a league switch made on the tab', () => {
         }, FIXTURE_LEAGUE2_ID);
         await page.locator('[data-action="setWaiverMode"][data-mode="top"]').click();
         await switchTo(page, FIXTURE_LEAGUE2_ID);
-        await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly Rank', 'ros:Dynasty Rank', 'season:In-Season Rank']);
+        await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly rank', 'ros:Dynasty rank', 'season:In-Season rank']);
         await page.selectOption('#waiverScanBasis', 'season');
         await expect(page.locator('#waiverOutput')).toContainText('In-Season');
         // The redraft league has no In-Season slot: ROS shows, and the list is ranked by it.
         await switchTo(page, FIXTURE_LEAGUE_ID);
         await expect(page.locator('#waiverScanBasis')).toHaveValue('ros');
-        await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly Rank', 'ros:ROS Rank']);
+        await expect.poll(() => rankByChoices(page)).toEqual(['weekly:Weekly rank', 'ros:ROS rank']);
         // Back in the dynasty league, the saved In-Season choice is picked again.
         await switchTo(page, FIXTURE_LEAGUE2_ID);
         await expect(page.locator('#waiverScanBasis')).toHaveValue('season');
@@ -79,12 +79,12 @@ test.describe('Scout tab: a league switch made on the tab', () => {
             delete State.leagues.find(l => l.leagueId === leagueId).globalRosterMap['bijanrobinson'];
         }, FIXTURE_LEAGUE2_ID);
         await fetchMarketValue(page);
-        await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled Successfully');
+        await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled successfully');
         await page.locator('[data-action="runMarketDisconnectAnalysis"]').click();
         const bijan = page.locator('#marketDisconnectOutput').locator('.scout-result-card', { hasText: 'Bijan Robinson' });
         await expect(bijan).toContainText('Rostered by: Rival');
         await switchTo(page, FIXTURE_LEAGUE2_ID);
-        await expect(bijan).toContainText('Free Agent');
+        await expect(bijan).toContainText('Free agent');
         await expectClean(page, state);
     });
 
@@ -101,7 +101,7 @@ test.describe('Scout tab: a league switch made on the tab', () => {
         });
         const meta = page.locator('#marketMetaDisplay');
         await fetchMarketValue(page); // in the redraft league
-        await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled Successfully');
+        await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled successfully');
         await expect(meta.locator('.mls-market-format-warning')).toHaveCount(0);
         await switchTo(page, FIXTURE_LEAGUE2_ID);
         await expect(meta.locator('.mls-market-format-warning')).toHaveText("Fetched for redraft; this league is dynasty. Fetch again for this league's values.");
@@ -122,7 +122,7 @@ test.describe('Scout tab: a league switch made on the tab', () => {
         await expect(meta.locator('.mls-market-format-warning')).toHaveCount(0);
         // A file upload's format is unknown: no warning.
         await page.setInputFiles('#marketFileInput', { name: 'market.csv', mimeType: 'text/csv', buffer: Buffer.from('Player,Overall Rank\nBijan Robinson,1\n') });
-        await expect(meta).toContainText('Market Consensus Loaded: 1 players');
+        await expect(meta).toContainText('Market consensus loaded: 1 players');
         await expect(meta.locator('.mls-market-format-warning')).toHaveCount(0);
         await expectClean(page, state);
     });
