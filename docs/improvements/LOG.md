@@ -5158,4 +5158,4 @@ action in the title row); no toast when the error is under the field; search bar
 **Tests.** `tests/dialogs-fields-search.spec.mjs`; older specs' texts updated.
 
 **Screenshots that change** (not re-taken yet): `mds-draft-tracker` and `mds-empty-tracker` (search 48px tall), `mls-league-lineup` (the
-Simulator's search) and `mls-league-scout` (the two trade searches), both sizes. To confirm by CI, after M7 merges.
+Simulator's search) and `mls-league-scout` (the two trade searches), both sizes (8 PNGs, confirmed against M7's branch).
