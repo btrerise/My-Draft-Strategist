@@ -396,7 +396,6 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         
         const pickTrackerEl = document.getElementById('pickTracker');
         if (pickTrackerEl) {
-            pickTrackerEl.classList.toggle('is-complete', isDraftOver(draft)); // its row wraps sooner on a phone (css/mds.css)
             if (isAuction(draft) && !isDraftOver(draft)) pickTrackerEl.innerHTML = auctionPickHTML(draft);
             else pickTrackerEl.innerText = isDraftOver(draft) ? 'Draft complete' : `Pick: ${round}.${pickInRound.toString().padStart(2, '0')}`;
         }

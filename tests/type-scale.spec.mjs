@@ -54,10 +54,7 @@ test("The Tracker's top row fits a phone with its longest badges", async ({ page
     await seedMds(page);
     await showTab(page, 'tracker');
     for (const badge of ['Pick: 12.12', 'Draft complete']) {
-        await page.locator('#pickTracker').evaluate((el, text) => {
-            el.textContent = text;
-            el.classList.toggle('is-complete', text === 'Draft complete'); // as js/mds/tracker.js sets it
-        }, badge);
+        await page.locator('#pickTracker').evaluate((el, text) => { el.textContent = text; }, badge);
         for (const width of [320, 344, 360, 375, 390, 412]) {
             for (const size of [100, 110, 125, 150]) {
                 expect(await overflowAt(page, size, width), `${badge}, ${width}px at ${size}%`).toBeLessThanOrEqual(0);
