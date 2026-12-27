@@ -54,7 +54,7 @@ test.describe('storage is full', () => {
         const picks = [pick(1, '9509', ME, 'Bijan', 'Robinson', 'RB', 'ATL')];
         await openApp(page, '/');
         await page.fill('#csvPasteArea', RANKINGS_CSV);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
         await page.waitForLoadState('networkidle');
         await page.route(new RegExp(`api\\.sleeper\\.app/v1/draft/${DRAFT_ID}(/picks)?$`), (route) => route.fulfill({
@@ -109,7 +109,7 @@ test.describe('storage is full: rankings, settings and the rest', () => {
         await page.fill('#targetList', 'Josh Allen, Bijan Robinson');
         const button = page.locator('[data-action="saveSettings"]').last();
         await button.click();
-        await expect(button).toHaveText('Not Saved');
+        await expect(button).toHaveText('Not saved');
         await expect(fullToast(page)).toContainText("that change wasn't saved");
         await page.locator('.toast-dismiss-btn').click();
         await showTab(page, 'settings');
@@ -129,7 +129,7 @@ test.describe('storage is full: rankings, settings and the rest', () => {
         await fillStorage(page);
         const extra = Array.from({ length: 40 }, (_, i) => `${i + 1},Test Player${i},WR,CIN,10,1`).join('\n');
         await page.fill('#csvPasteArea', 'Rank,Name,Pos,Team,Bye,Tier\n' + extra);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
         await expect(fullToast(page)).toContainText("these rankings weren't saved and nothing was changed");
         expect(await stored()).toEqual(before);

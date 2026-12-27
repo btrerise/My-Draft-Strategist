@@ -29,7 +29,7 @@ async function saved(page) {
 
 async function pasteRankings(page, csv) {
     await page.fill('#csvPasteArea', csv);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await expect(overlay(page)).toBeVisible();
 }
 
@@ -41,7 +41,7 @@ test.describe('Draft Strategist rankings upload preview', () => {
         const preview = overlay(page);
         await expect(preview).toBeVisible();
         await expect(preview).toHaveAttribute('role', 'dialog');
-        await expect(page.locator('#rankingsPreviewTitle')).toHaveText('Preview: Rankings');
+        await expect(page.locator('#rankingsPreviewTitle')).toHaveText('Preview: rankings');
         await expect(page.locator('#rankingsPreviewCount')).toHaveText('24 players parsed');
         const rows = page.locator('#rankingsPreviewList li');
         await expect(rows).toHaveCount(5);
@@ -118,9 +118,9 @@ test.describe('Draft Strategist rankings upload preview', () => {
         await expect(toast(page, 'Loaded 24 players')).toBeVisible();
         const before = await saved(page);
 
-        const pasteBtn = page.getByRole('button', { name: 'Process Pasted Data' });
+        const pasteBtn = page.getByRole('button', { name: 'Process pasted data' });
         await pasteRankings(page, THREE_CSV);
-        await expect(pasteBtn).toHaveText('Process Pasted Data'); // not left on "Processing…"
+        await expect(pasteBtn).toHaveText('Process pasted data'); // not left on "Processing…"
         await page.getByRole('button', { name: 'Cancel' }).click();
         await expect(overlay(page)).toBeHidden();
         await expect(pasteBtn).toBeFocused(); // focus goes back where it was

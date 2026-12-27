@@ -63,7 +63,7 @@
     text-align: center;
     font-weight: 400;
     font-size: var(--type-body-s);
-    line-height: 1.4;
+    line-height: var(--type-body-s-line);
     text-transform: none; /* Keeps original casing without forcing layout-breaking uppercase */
     
     /* Styling */
@@ -412,6 +412,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 /* Position Toggle Styles */
 .pos-toggle-wrapper {
     display: flex;
+    flex-wrap: wrap; /* at large text sizes (improvements M7) */
     justify-content: center;
     gap: 0.5rem;
     margin: 1rem 0 1.5rem 0;
@@ -439,6 +440,10 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     color: var(--primary-green);
     border-color: var(--primary-green);
 }
+
+/* At large text sizes a long word or the count link wraps instead of widening the page (improvements M7). */
+.article-content { overflow-wrap: break-word; }
+.article-content a[data-nocount-link] { white-space: normal; }
 
 /* The Research's last line: what the site's visitor counts record (improvements A1). */
 /* The support line and buttons at the end of The Research (improvements K2), just above Visitor counts. */

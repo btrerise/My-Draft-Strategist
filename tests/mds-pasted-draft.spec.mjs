@@ -19,7 +19,7 @@ async function start(page) {
 async function load(page, csv) {
     await showTab(page, 'setup');
     await page.fill('#csvPasteArea', csv);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
 }
 async function paste(page, id, name) {
@@ -28,7 +28,7 @@ async function paste(page, id, name) {
     await page.fill('#sleeperDraftId', id);
     await page.locator('#newDraftName').fill('');
     await page.click('#syncBtn');
-    await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+    await expect(page.locator('#syncBtn')).toContainText('Sync complete!');
     await expect(page.locator('#draftProfileLabel')).toHaveText(name);
     await page.waitForLoadState('networkidle');
 }

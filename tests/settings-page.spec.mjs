@@ -156,7 +156,7 @@ test.describe('Settings: the rail, the restore card, and every switch on one edg
             await expect(card).toBeVisible();
             // Its button opens the same file chooser as Backup & Restore's.
             const chooser = page.waitForEvent('filechooser');
-            await card.getByRole('button', { name: 'Import Backup' }).click();
+            await card.getByRole('button', { name: 'Import backup' }).click();
             await chooser;
             await seed(page);
             await showTab(page, 'setup');

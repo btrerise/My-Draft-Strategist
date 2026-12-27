@@ -16,7 +16,7 @@ const trade = (round, roster_id, owner_id, season = '2026') => ({ round, roster_
 async function syncDraft(page, { type = 'linear', settings = {}, picks = [], trades = [], draft = {} } = {}) {
     const state = await openApp(page, '/');
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await page.waitForLoadState('networkidle');
     const sleeper = {
@@ -31,7 +31,7 @@ async function syncDraft(page, { type = 'linear', settings = {}, picks = [], tra
     await page.fill('#sleeperUsername', 'mds_test');
     await page.fill('#sleeperDraftId', DRAFT_ID);
     await page.click('#syncBtn');
-    await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+    await expect(page.locator('#syncBtn')).toContainText('Sync complete!');
     await showTab(page, 'board');
     return { state, sleeper };
 }
@@ -71,7 +71,7 @@ test.describe('Draft Strategist: the Board\'s pick order (F65)', () => {
         expect(await rows(page)).toEqual([['Robinson', 'Chase'], ['Allen', '2.02'], ['3.01', '3.02'], ['4.01', '4.02']]);
         // Saving the settings form, which has no draft type, keeps it.
         await showTab(page, 'setup');
-        await page.getByRole('button', { name: 'Save Settings' }).first().click();
+        await page.getByRole('button', { name: 'Save settings' }).first().click();
         await showTab(page, 'board');
         expect((await rows(page))[1]).toEqual(['Allen', '2.02']);
         await expectClean(page, state);
@@ -193,7 +193,7 @@ test.describe('Draft Strategist: the Board\'s pick order (F65)', () => {
     test('a manual draft can run the same way every round', async ({ page }) => {
         const state = await openApp(page, '/');
         await page.fill('#csvPasteArea', RANKINGS_CSV);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
         await page.fill('#leagueTeams', '2');
         await page.fill('#leagueRounds', '3');

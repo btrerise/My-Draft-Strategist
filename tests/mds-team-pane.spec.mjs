@@ -116,12 +116,12 @@ test.describe('Your team beside the Tracker (M13)', () => {
         } });
         await wide(page);
         await page.fill('#csvPasteArea', RANKINGS_CSV);
-        await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+        await page.getByRole('button', { name: 'Process pasted data' }).click();
         await confirmMdsPreview(page);
         await page.fill('#sleeperUsername', 'mds_test');
         await page.fill('#sleeperDraftId', '701');
         await page.click('#syncBtn');
-        await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+        await expect(page.locator('#syncBtn')).toContainText('Sync complete!');
         await showTab(page, 'tracker');
         return state;
     }

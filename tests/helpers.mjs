@@ -324,7 +324,7 @@ export async function confirmMdsPreview(page) {
 export async function seedMds(page) {
     await openForms(page);
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await expect(page.locator('.toast-message').filter({ hasText: 'Loaded 24 players' })).toBeVisible();
     await showTab(page, 'tracker');

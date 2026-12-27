@@ -270,7 +270,7 @@ test('"How it differs from the preseason T-Score" opens The Research at its In-S
     await expect(page.locator('#researchTab')).toHaveClass(/\bactive\b/);
     await expect(page).toHaveURL(/#researchTab$/);
     const heading = page.locator('#inSeasonModel');
-    await expect(heading).toHaveText('The In-Season Model: Rest-of-Season Points per Game');
+    await expect(heading).toHaveText('The in-season model: rest-of-season points per game');
     await expect(heading).toBeInViewport();
     await expect(page.locator('#researchTab .tscore-compare-table')).toContainText('Points cutoffs, at the same percentiles of past projections');
 });

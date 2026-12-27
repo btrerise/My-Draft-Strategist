@@ -10,7 +10,7 @@ const add = async (page, name) => {
     await page.locator('[data-action="createManualDraft"]').click();
     await expect(page.locator('#draftProfileLabel')).toHaveText(name);
 };
-const remove = async (page, name, answer = 'Delete Draft') => {
+const remove = async (page, name, answer = 'Delete draft') => {
     await row(page, name).getByRole('button', { name: `Delete ${name}` }).click();
     await page.locator('#mds-confirm-overlay').getByRole('button', { name: answer }).click();
 };

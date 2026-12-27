@@ -9,7 +9,7 @@ const NEW_CSV = 'Rank,Player,Pos,Team\n1,Josh Allen,QB,BUF\n2,Jahmyr Gibbs,RB,DE
 async function load(page, csv) {
     await showTab(page, 'setup');
     await page.fill('#csvPasteArea', csv);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
 }
 /** The open draft's picks, team and queue, by name, and the names on its list, as saved. */

@@ -64,7 +64,7 @@ test.describe('Tooltip lists and budget', () => {
         }
         expect(bad).toEqual([]);
         await page.evaluate(() => document.querySelectorAll('[data-tab-content], .tab-content').forEach(() => {}));
-        const recap = await page.evaluate(() => { const t = [...document.querySelectorAll('.tooltip-text')].find(x => x.textContent.includes('Draft Archetype')); return t ? { lead: t.querySelectorAll(':scope > .tt-lead').length, bullets: t.querySelectorAll(':scope > ul > li').length } : null; });
+        const recap = await page.evaluate(() => { const t = [...document.querySelectorAll('.tooltip-text')].find(x => x.textContent.includes('Draft archetype')); return t ? { lead: t.querySelectorAll(':scope > .tt-lead').length, bullets: t.querySelectorAll(':scope > ul > li').length } : null; });
         expect(recap).toEqual({ lead: 1, bullets: 3 });
         await expectClean(page, state);
     });

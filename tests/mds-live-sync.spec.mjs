@@ -53,7 +53,7 @@ const board = (page) => page.evaluate(() => {
 async function startLive(page) {
     const state = await openApp(page, '/');
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
     await page.waitForLoadState('networkidle');
     const sleeper = await stubDraft(page);
@@ -298,7 +298,7 @@ test.describe('Live Sync (improvements Q2a)', () => {
         await expect(page.locator('#yourDraftsList li.is-open')).toContainText('2 of 30 picks made');
         await page.locator('#deleteDraftsBtn').click();
         await page.locator(`.draft-row-delete[data-draft-id="${DRAFT_ID}"]`).click();
-        await page.locator('#mds-confirm-overlay').getByRole('button', { name: 'Delete Draft' }).click();
+        await page.locator('#mds-confirm-overlay').getByRole('button', { name: 'Delete draft' }).click();
         await expect(page.locator('#draftProfileLabel')).toHaveText('Main Draft');
         await expect(page.locator('#autoSyncToggle')).not.toBeChecked();
         const asked = sleeper.asked;
@@ -315,7 +315,7 @@ test.describe('Live Sync (improvements Q2a)', () => {
         const syncBtn = page.locator('#syncBtn');
         const deleteIt = async () => {
             await page.locator(`.draft-row-delete[data-draft-id="${DRAFT_ID}"]`).click();
-            await page.locator('#mds-confirm-overlay').getByRole('button', { name: 'Delete Draft' }).click();
+            await page.locator('#mds-confirm-overlay').getByRole('button', { name: 'Delete draft' }).click();
             await expect(page.locator('#draftProfileSelect option')).toHaveCount(2);
         };
         await page.locator('[data-action="createManualDraft"]').click();
@@ -336,7 +336,7 @@ test.describe('Live Sync (improvements Q2a)', () => {
         await expect.poll(() => sleeper.asked).toBe(asked + 1);
         await deleteIt();
         release();
-        await expect(syncBtn).toHaveText('Sync Sleeper Draft');
+        await expect(syncBtn).toHaveText('Sync Sleeper draft');
         await page.waitForTimeout(300);
         await expect(page.locator('#draftProfileSelect option')).toHaveCount(2);
         await expectClean(page, state);

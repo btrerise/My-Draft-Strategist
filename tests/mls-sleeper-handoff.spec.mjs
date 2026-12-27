@@ -26,7 +26,7 @@ async function draftAndSend(page, { leagueId = FIXTURE_LEAGUE_ID, rounds = 1, st
     await page.fill('#sleeperUsername', 'mds_test');
     await page.fill('#sleeperDraftId', DRAFT_ID);
     await page.click('#syncBtn');
-    await expect(page.locator('#syncBtn')).toContainText('Sync Complete!');
+    await expect(page.locator('#syncBtn')).toContainText('Sync complete!');
     await showTab(page, 'team');
     await page.click('#sendToLineupBtn');
     await page.waitForURL('**/lineup/**');

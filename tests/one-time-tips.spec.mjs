@@ -16,7 +16,7 @@ const setSeen = (page, key, ids) => page.evaluate(([k, v]) => localStorage.setIt
 async function loadMds(page) {
     await openForms(page);
     await page.fill('#csvPasteArea', RANKINGS_CSV);
-    await page.getByRole('button', { name: 'Process Pasted Data' }).click();
+    await page.getByRole('button', { name: 'Process pasted data' }).click();
     await confirmMdsPreview(page);
 }
 async function loadMls(page) {

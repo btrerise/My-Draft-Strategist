@@ -229,6 +229,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M6 | LOG.md | M6 — Readable small text, and T-Score's tabs
 - F71 | LOG.md | F71 — Market values for the league's own size
 - S42 | LOG.md | S42 — Draft Strategist's Dashboard: your drafts and a line per setup step
+- M7 | LOG.md | M7 — A type scale and sentence case, for Draft Strategist and T-Score
 
 ## F23 — The flash when tapping things on phones
 
@@ -5108,3 +5109,25 @@ sync (`saveSleeperLogin`), never by Save Settings or by opening a draft synced a
 so; a saved draft opens when Sleeper doesn't answer; the form stays put while you type; call outs count what's saved.
 
 **Not checked:** real drafts running (none until spring). S79's look at S74 in late April covers this list too.
+
+## M7 — A type scale and sentence case, for Draft Strategist and T-Score
+
+2026-12-26, branch `claude/project-thread-h4wevb`.
+
+**Benton's pick** (2026-12-26): "Yes, as shown": 11px floor (not 12), each size to the nearer step, Outfit throughout, every label on the list
+in sentence case. He was told Lineup Strategist wouldn't change, so it doesn't.
+
+- `css/base.css`, TYPE SCALE: Material's sizes and line heights as `--type-…` and `--type-…-line`. 26 sizes on screen became nine.
+- **Lineup Strategist is pixel-identical.** Shared rules read `var(--ls-size-…, var(--type-…))`, and only `css/mls.css` sets those. **M8** deletes
+  that block and the wrappers.
+- Line heights: `mds.css` and `tscore.css` use the `-line` tokens where they set one for wrapping text. Single-line rows, `base.css`'s text and T-Score's
+  article (1.7) keep theirs, so lists are no longer.
+- Sentence case in `index.html`, `t-score/index.html` and `js/mds/`. Kept: product and tab names, Live Sync, Auto-Sync, Quick-Start, Buy/Sell,
+  T-Score's tier labels, small all-caps styling (TIER 1), "Main Draft" (a saved name). Saved ADP dates keep the old spelling; `cardFacts.js`
+  reads both.
+- At 2x text on a phone, the Tracker (its header and card rows wrap, `@container`), the Guide and T-Score no longer scroll sideways.
+- Not tokens: the queue's star and grip (icons) and the one-time code (sized to fit).
+
+**Tests.** `tests/unit/typeScale.test.mjs`, `tests/type-scale.spec.mjs` (no text under 11px; no sideways scroll at 2x). Specs' labels updated.
+
+**Screenshots that change** (35, not re-taken yet): every `mds-*` and `tscore-*` PNG on both sizes: sizes and labels. No `mls-*` one.
