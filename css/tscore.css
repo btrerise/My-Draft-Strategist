@@ -194,6 +194,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     color: var(--text-muted);
     max-width: 600px;
     margin: 0 auto;
+    text-wrap: balance;
 }
 
 /* The sections, as Material 3's primary tabs (improvements M6; pills before): 48px tall, words on the bar, and a 3px green
@@ -301,6 +302,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 
 .article-content h2 {
     font-size: var(--type-headline-m);
+    line-height: var(--type-headline-m-line);
     color: var(--text-main);
     margin: 2.5rem 0 1rem 0;
     padding-bottom: 0.5rem;
@@ -309,6 +311,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 
 .article-content h3 {
     font-size: var(--type-title-l);
+    line-height: var(--type-title-l-line);
     color: var(--text-main);
     margin: 1.5rem 0 0.75rem 0;
 }

@@ -5115,14 +5115,16 @@ so; a saved draft opens when Sleeper doesn't answer; the form stays put while yo
 2026-12-26, branch `claude/project-thread-h4wevb`.
 
 **Benton's pick** (2026-12-26): "Yes, as shown": 11px floor (not 12), each size to the nearer step, Outfit throughout, every label on the list
-in sentence case. He was told Lineup Strategist wouldn't change, so it doesn't.
+in sentence case. He was told Lineup Strategist wouldn't change, so it doesn't. After the user pass, "Do all four": T-Score's article headings
+on the scale's line heights, its intro balanced and in lower case, "Draft board grid" now "Draft board" with a plainer line, and the
+Board's "Auto-Sync" called Live Sync, as on the Tracker.
 
 - `css/base.css`, TYPE SCALE: Material's sizes and line heights as `--type-…` and `--type-…-line`. 26 sizes on screen became nine.
 - **Lineup Strategist is pixel-identical.** Shared rules read `var(--ls-size-…, var(--type-…))`, and only `css/mls.css` sets those. **M8** deletes
   that block and the wrappers.
 - Line heights: `mds.css` and `tscore.css` use the `-line` tokens where they set one for wrapping text. Single-line rows, `base.css`'s text and T-Score's
-  article (1.7) keep theirs, so lists are no longer.
-- Sentence case in `index.html`, `t-score/index.html` and `js/mds/`. Kept: product and tab names, Live Sync, Auto-Sync, Quick-Start, Buy/Sell,
+  article text (1.7) keep theirs, so lists are no longer.
+- Sentence case in `index.html`, `t-score/index.html` and `js/mds/`. Kept: product and tab names, Live Sync, Quick-Start, Buy/Sell,
   T-Score's tier labels, small all-caps styling (TIER 1), "Main Draft" (a saved name). Saved ADP dates keep the old spelling; `cardFacts.js`
   reads both.
 - At 2x text on a phone, the Tracker (its header and card rows wrap, `@container`), the Guide and T-Score no longer scroll sideways.

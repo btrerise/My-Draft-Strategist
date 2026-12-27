@@ -3273,7 +3273,7 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 .mls-week-fold-toggle::after { top: -4px; bottom: -4px; }
 /* "This lineup needs you" (a full-width title) sits right above its first fix button. */
 .lineup-needs-box .mls-btn-sm::after { top: 0; }
-/* Live Sync and Auto-Sync are drawn at 85% (an inline transform in index.html): an area reaching past them changed how
+/* The Tracker's and the Board's Live Sync switches are drawn at 85% (an inline transform in index.html): an area reaching past them changed how
    Chromium drew the scaled switch (a blurrier handle). They keep their own size; their label beside them toggles them. */
 #trackerSyncToggle::before, #boardSyncToggle::before { inset: 0; }
 /* The Lineup tab's live matchup strip grows down into its own margin, not up: reaching above it changed how Chromium

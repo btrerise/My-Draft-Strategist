@@ -6,7 +6,7 @@ import { isDraftOver, isSleeperDraft } from './cardFacts.js';
 
 export const tips = createTips(KEYS.mds.tipsSeen, {
     pick: '**Pick** puts a player on your team. **Taken** crosses off someone another team drafted.',
-    autosync: "Turn on **Auto-Sync** and your Sleeper draft's picks fill in by themselves.",
+    autosync: "Turn on **Live Sync** and your Sleeper draft's picks fill in by themselves.",
 });
 
 const spots = {
@@ -17,7 +17,7 @@ const spots = {
             { id: NAME_TIP, at: first.querySelector('.card-top-row'), point: first.querySelector('.player-name-btn') },
         ] : [];
     },
-    // Only for a Sleeper draft that's still on: without one, Auto-Sync has nothing to follow.
+    // Only for a Sleeper draft that's still on: without one, Live Sync has nothing to follow.
     board() {
         const draft = getActiveDraft();
         if (!draft || !draft.username || draft.username === 'Manual' || !draft.draftId || !isSleeperDraft(draft) || isDraftOver(draft)) return [];

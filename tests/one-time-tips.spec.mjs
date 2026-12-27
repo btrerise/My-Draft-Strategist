@@ -166,7 +166,7 @@ test('Tracker: it moves with the list, and none shows during Live Sync', async (
     await expect(page.locator('#playerPool .player-card').first().locator('.one-tip-box')).toBeVisible();
 });
 
-test('Board: Auto-Sync, only for a Sleeper draft that is still on', async ({ page }) => {
+test('Board: Live Sync, only for a Sleeper draft that is still on', async ({ page }) => {
     const state = await openApp(page, '/', { tips: true });
     await loadMds(page);
     await showTab(page, 'board');
