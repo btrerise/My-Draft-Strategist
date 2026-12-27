@@ -1186,7 +1186,7 @@ select.form-input { overflow: hidden; } /* Safari counts a long choice's text as
 .mls-trade-token-remove { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; color: var(--text-muted); font-size: var(--type-body-s); cursor: pointer; }
 .mls-trade-token-remove:hover, .mls-trade-token-remove:focus-visible { color: var(--text-main); background: rgba(255, 255, 255, 0.08); }
 .mls-trade-team { display: flex; align-items: center; gap: 0.5rem; font-size: var(--type-label-m); color: var(--text-muted); font-weight: 600; }
-.mls-trade-team select { flex: 1 1 auto; min-width: 0; }
+.mls-trade-team select { flex: 1 1 auto; align-self: stretch; min-width: 0; } /* stretched: level with the other side's name box at any font */
 .mls-trade-team[hidden], .mls-trade-pick-row[hidden] { display: none; }
 /* Give's From row (improvements F9): your name as plain text, the drop-down's height, one line ending in "…".
    Side by side only: phones stay as they were. */
