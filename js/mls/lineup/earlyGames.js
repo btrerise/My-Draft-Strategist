@@ -214,7 +214,7 @@ import { sleeperLineup } from './starterAlertRules.js';
         };
         const teams = getEarlyTeams();
         if (teams.length === 0) {
-            container.innerHTML = `<span class="early-empty" style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">${escapeHtml(emptyText())}</span>`;
+            container.innerHTML = `<span class="early-empty" style="color: var(--text-muted); font-size: var(--type-body-m); font-style: italic;">${escapeHtml(emptyText())}</span>`;
             restoreChipFocus();
             return;
         }

@@ -57,8 +57,8 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
                 totalChanges += (log.added.length + log.dropped.length + log.newlyOut.length);
                 html += `
                 <div style="background: rgba(0,0,0,0.2); padding: 0.6rem 0.8rem; border-radius: 6px; border-left: 2px solid #60a5fa;">
-                    <div style="font-weight: 600; color: var(--text-main); font-size: 0.85rem; margin-bottom: 0.3rem;">${escapeHtml(log.leagueName)}</div>
-                    <div style="font-size: 0.8rem; display: flex; flex-direction: column; gap: 0.2rem;">
+                    <div style="font-weight: 600; color: var(--text-main); font-size: var(--type-label-l); margin-bottom: 0.3rem;">${escapeHtml(log.leagueName)}</div>
+                    <div style="font-size: var(--type-body-s); display: flex; flex-direction: column; gap: 0.2rem;">
                         ${changes.join('')}
                     </div>
                 </div>`;
@@ -66,7 +66,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
         });
 
         if (totalChanges === 0) {
-            html = `<div style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">No roster changes detected in the last sync.</div>`;
+            html = `<div style="font-size: var(--type-body-m); color: var(--text-muted); font-style: italic;">No roster changes detected in the last sync.</div>`;
             summary.innerText = `Recent Sync Logs (No Changes)`;
         } else {
             summary.innerText = `Recent Sync Logs (${totalChanges} Change${totalChanges === 1 ? '' : 's'})`;

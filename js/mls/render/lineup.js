@@ -434,7 +434,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
                     { text: "Click 'Optimize Lineup'", done: false },
                 ]);
             }
-            if (benchContainer) benchContainer.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 1rem; font-size:0.9rem; font-style:italic;">No bench data yet.</div>`; 
+            if (benchContainer) benchContainer.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 1rem; font-size: var(--type-body-m); font-style:italic;">No bench data yet.</div>`; 
             return;
         }
 
@@ -865,7 +865,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         // Only shown when there's actually something to clear -- avoids a dead/no-op button
         // taking up space on the common case where nobody has manually locked anyone.
         if (locksList.length > 0) {
-            html += `<div class="mb-3 text-center"><button class="mls-btn-sm btn-secondary" style="font-size: 0.75rem; padding: 4px 10px;" data-action="unlockAllPlayers" title="Clears your manual locks in this league only - does not affect players auto-locked because their game already started. Locks also clear on their own when a new NFL week starts.">Unlock All (${locksList.length})</button></div>`;
+            html += `<div class="mb-3 text-center"><button class="mls-btn-sm btn-secondary" style="font-size: var(--type-body-s); padding: 4px 10px;" data-action="unlockAllPlayers" title="Clears your manual locks in this league only - does not affect players auto-locked because their game already started. Locks also clear on their own when a new NFL week starts.">Unlock All (${locksList.length})</button></div>`;
         }
 
         // While a swap is pending, the source player's row gets an amber highlight and a snackbar at the bottom of the
@@ -1092,7 +1092,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         } else { 
             benchContainer.classList.add('bench-empty-state');
             benchHTML = `
-                <div style="display:flex; justify-content:center; align-items:center; height: 60px; color:var(--text-muted); font-style:italic; font-size:0.9rem;">
+                <div style="display:flex; justify-content:center; align-items:center; height: 60px; color:var(--text-muted); font-style:italic; font-size: var(--type-body-m);">
                     [ No bench players available ]
                 </div>`; 
         }

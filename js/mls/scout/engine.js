@@ -286,7 +286,7 @@ import { normalizeName } from '../../shared/names.js';
             let valueHTML = "";
             if (type === 'trade') {
                 valueHTML += userValueObj
-                    ? `<span>Your Value: <strong class="mls-stat-value">${userValueObj.value.toLocaleString()}</strong>${userValueObj.fromMarket ? ' <span style="color:var(--text-muted); font-size:0.75em;">(mkt - no ROS value for picks)</span>' : ''}</span>`
+                    ? `<span>Your Value: <strong class="mls-stat-value">${userValueObj.value.toLocaleString()}</strong>${userValueObj.fromMarket ? ' <span style="color:var(--text-muted); font-size: var(--type-label-s);">(mkt - no ROS value for picks)</span>' : ''}</span>`
                     : `<span style="color:var(--text-muted);">Your Value: Unranked</span>`;
                 if (State.marketRankings.length > 0) {
                     valueHTML += marketValueObj
@@ -374,7 +374,7 @@ import { normalizeName } from '../../shared/names.js';
                 html: `
                 <div class="scout-result-card">
                     <div>
-                        <div style="font-weight:bold; font-size:0.95rem; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                        <div style="font-weight:bold; font-size: var(--type-title-m); margin-bottom:4px; display:flex; align-items:center; gap:6px;">
                             <span class="badge pos-badge ${badgeClass} mls-pos-badge-sizing">${displayPos}</span>
                             ${displayName} ${roleTag}${sosBadge}
                         </div>

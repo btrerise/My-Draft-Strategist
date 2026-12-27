@@ -27,7 +27,7 @@ export function welcomeListHTML(title, steps) {
     return `
             <div style="background: rgba(0,0,0,0.15); border: 1px dashed var(--border); border-radius: 8px; padding: 1.5rem; text-align: left; color: var(--text-muted);">
                 <div style="font-weight: 600; color: var(--text-main); margin-bottom: 1rem; text-align: center;">${escapeHtml(title)}</div>
-                <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">${steps.map((s, i) => `
+                <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: var(--type-body-m);">${steps.map((s, i) => `
                     <div class="welcome-step" style="display: flex; align-items: center; gap: 0.5rem;"><span style="color:var(--primary-green); display:flex;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${BOX}${s.done ? '<polyline points="7.5 12.5 10.5 15.5 16.5 9"></polyline>' : ''}</svg></span> ${s.done ? '<span class="sr-only">Done:</span>' : ''}${i + 1}. ${escapeHtml(s.text)}</div>`).join('')}
                 </div>
             </div>`;
