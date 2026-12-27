@@ -864,6 +864,7 @@ button.close-chip {
 .card-header > .header-actions-inline { margin-left: auto; }
 #setupTab .button-row-dual { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
 #marketSourceSettings summary { overflow-wrap: anywhere; }
+select.form-input { overflow: hidden; } /* Safari counts a long choice's text as part of the page's width */
 #guideTab a { white-space: normal; }
 #guideTab :is(a, strong) { overflow-wrap: anywhere; } /* not the whole Guide: Chromium then takes seconds to paint it */
 
@@ -2129,7 +2130,7 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
    order. A header (fold chevron, the name as the switch-league button with its format and sync age, ▲ ▼ ✕), a status
    row (chips, EARLY or BB, "2 to do" and "1 upgrade"), and a body with the to-dos and Best Available, side by side
    when there's room. The active league has the table's green edge; a league that needs you an amber border. */
-.mls-lc-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.75rem; margin-bottom: 0.6rem; font-size: var(--type-body-s); color: var(--text-muted); }
+.mls-lc-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem 0.75rem; /* on two rows: room for both rows' 48px tap areas */ margin-bottom: 0.6rem; font-size: var(--type-body-s); color: var(--text-muted); }
 .mls-lc-toolbar-ba { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.6rem; flex: 1 1 auto; min-width: 0; }
 .mls-lc-toolbar-ba[hidden] { display: none; }
 .mls-lc-toolbar-summary { min-width: 0; }
@@ -2751,8 +2752,8 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
     .mls-power-table .tooltip-container .mls-power-tooltip-right { left: 4px; right: 4px; width: auto; top: calc(100% - 2px); }
 }
 
-/* Text about half again as large, on a phone: the manager gets a line of its own above the ranks (improvements M8). */
-@container (max-width: 13.5rem) {
+/* Text about a third to half again as large, on a phone: the manager gets a line of its own above the ranks (improvements M8). */
+@container (max-width: 16rem) {
     .mls-power-table, .mls-power-table :is(thead, tbody) { display: block; }
     .mls-power-table tr { display: grid; grid-template-columns: 2.1fr 1.5fr repeat(4, 1fr); }
     .mls-power-table :is(th, td):first-child { grid-column: 1 / -1; }

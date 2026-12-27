@@ -9,7 +9,7 @@
 // Fixture League, where Josh Allen and Lamar Jackson have swapped teams. So Allen is yours in two and against you in one,
 // Lamar the reverse (Both sides); your other seven starters are Root for and Rival's other seven Against you.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID, routeScoreboard } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, FIXTURE_LEAGUE3_ID, routeScoreboard, useSiteFont } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const SUNDAY = new Date('2026-09-20T22:00:00Z');
@@ -162,7 +162,9 @@ test.describe('Scoreboard: who to root for', () => {
         await expect(both.filter({ hasText: 'Lamar Jackson' }).locator('.mls-root-count.is-both')).toHaveText('1 of 3 yours');
         await expect(allen.locator('.mls-root-share')).toHaveText('Your stake: 67%');
         await expect(both.filter({ hasText: 'Lamar Jackson' }).locator('.mls-root-share')).toHaveText('Your stake: 33%');
-        // Every row in the three groups is the same height.
+        // Every row in the three groups is the same height (in the site's font: Safari's engine in CI falls back to a wider
+        // one, where "Lamar Jackson 1 of 3 yours" takes two lines).
+        await useSiteFont(page);
         const heights = await board(page).locator('.mls-root-spot .mls-root-player').evaluateAll(els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().height)))]);
         expect(heights).toHaveLength(1);
         // The (i) beside Both sides explains the chip, the stake and the 75% / 25% lines.
