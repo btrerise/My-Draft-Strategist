@@ -8,7 +8,7 @@
 // order (▲▼); the separate box and the Best Available card go. Each card holds:
 // - its header: a fold chevron, the name (a button that makes it the active league), the format and the last
 //   sync, and ▲ ▼ ✕ (reorder, delete);
-// - its status: a chip each for Weekly rankings (fresh in the last 6 days) and the lineup against Sleeper, with
+// - its status: a chip each for Weekly rankings (only when over 6 days old or missing, S80) and the lineup against Sleeper, with
 //   the table's tooltips (they open on a tap, js/shared/ui/tooltips.js), EARLY or BB, and counts that stay
 //   readable with the card folded ("2 to fix", "1 to set", "1 upgrade");
 // - its to-dos and their buttons (render/dashboard.js, leagueTodoHTML: S11's items, and its Sleeper changes);
@@ -42,6 +42,7 @@ import { earlySwapCardLine, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { getValidSleeperStarterIds, hasKickedOff } from '../lineup/gameInfo.js';
 import { bestBallBadgeMarkup, directionBadgeMarkup, leagueStatusChipMarkup, paidBadgeMarkup, playoffChipMarkup } from '../badges.js';
 import { collectLineupNeeds, leagueFlagsHTML, leagueTodoHTML, lineupNeedsHidden, reoptimizeKickedOffLeagues, renderLastSynced, renderLineupNeeds, syncChangesFor, syncChangesHTML } from './dashboard.js';
+import { renderDashWeekly } from '../rankings/dashWeekly.js';
 import { renderBestAvailable } from '../scout/bestAvailable.js';
 import { refreshThisWeek, renderThisWeek } from '../week/thisWeek.js';
 import { ODDS_EVENT, cardOddsHTML, schedulePlayoffOdds } from '../sim/playoffOdds.js';
@@ -134,9 +135,8 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         const chips = po ? [playoffChipMarkup(po.kind, playoffLabel(po))] : [];
         // Season over (round 2, owner's pass): nothing to act on, so no Rankings or Lineup warnings.
         if (po && po.kind === 'out') return chips.join('');
-        chips.push(st.rankingsFresh
-            ? leagueStatusChipMarkup('good', 'Rankings', 'Weekly rankings are fresh (updated in the last 6 days)')
-            : leagueStatusChipMarkup('warn', 'Rankings', 'Weekly rankings are stale or missing: upload this week\'s on the Lineup tab'));
+        // Only when they need you (improvements S80, owner's choice): the row above the cards says how fresh they are.
+        if (!st.rankingsFresh) chips.push(leagueStatusChipMarkup('warn', 'Rankings', 'Weekly rankings are old or missing: upload this week\'s at the top of the Dashboard'));
         if (st.lineup === 'bestball') chips.push(bestBallBadgeMarkup('<span class="tooltip-text">Best Ball (no lineup to set)</span>'));
         else if (st.lineup === 'pending') chips.push(leagueStatusChipMarkup('pending', 'Lineup', 'Not optimized yet'));
         else if (st.lineup === 'matches') chips.push(leagueStatusChipMarkup('good', 'Lineup', 'Matches your Sleeper lineup'));
@@ -325,6 +325,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         const needs = collectLineupNeeds();
         renderLineupNeeds(needs);
         renderLastSynced();
+        renderDashWeekly();
 
         if (State.leagues.length === 0) {
             cmdCenter.style.display = 'none';

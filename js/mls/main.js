@@ -43,6 +43,7 @@ import { togglePosInput, toggleRankingsCard, toggleUploadMode } from './rankings
 import { deleteRankingSet, onRankingSetSelectChange, onSeasonSetChange, openRankingSetLeagues, openSeasonSetLeagues, renameRankingSet, setRosUploadSlot, useSeasonOffer } from './rankings/sets.js';
 import { openRankingSetView } from './rankings/setView.js';
 import { cancelRankingsPreview, confirmRankingsPreview, processMultiRankings } from './rankings/uploadPreview.js';
+import { uploadDashboardWeekly } from './rankings/dashWeekly.js';
 import { dismissRankingsChange } from './rankings/changeSummary.js';
 import { explainRankMove } from './rankings/moveChips.js';
 import { ensureMarketValues, fetchMarketValue, findTradeTargets, marketBusyButton, leagueMarketFormat, marketFetchFailed, marketFormatWarning, useLeagueMarketSet, runMarketDisconnectAnalysis, toggleDisconnectMode, toggleDisconnectRankBasis, updateMarketMetaDisplay } from './scout/marketDisconnect.js';
@@ -313,6 +314,7 @@ const clickActions = {
     // one tap: FantasyCalc's redraft values into the In-Season slot.
     setRosUploadSlot() { setRosUploadSlot(this.dataset.slot); },
     fetchSeasonFromMarket() { setRosUploadSlot('season'); autoFetchRosRankings(this); },
+    uploadDashboardWeekly() { uploadDashboardWeekly(this.dataset.setId); }, // the Dashboard's row (improvements S80)
     dismissRankingsChange() { dismissRankingsChange(this.dataset.type); },
     // A rank-change chip (js/mls/rankings/moveChips.js): its explanation, for phones with no hover.
     explainRankMove() { explainRankMove(this); },

@@ -116,7 +116,7 @@ export function noteNewRankingsSet(type, set, now = Date.now()) {
 //   Weekly, later in the week: the week's baseline, else (a set saved before baselines existed) the
 //     previous upload, which becomes the baseline.
 //   ROS: the previous upload.
-export function noteRankingsReplace(type, { set, newData, now = Date.now() }) {
+export function noteRankingsReplace(type, { set, newData, now = Date.now(), starters = true }) {
     // An earlier card for this type described an earlier upload.
     hideCard(type);
     let oldData = Array.isArray(set.data) ? set.data : [];
@@ -149,7 +149,7 @@ export function noteRankingsReplace(type, { set, newData, now = Date.now() }) {
         leagueId: league ? league.leagueId : null,
         leagueName: league ? (league.name || 'This league') : null,
         // Only a Weekly replace re-optimizes (the Lineup tab), so only it gets a starters part.
-        startersBefore: type === 'weekly' && league ? currentStarters() : null
+        startersBefore: starters && type === 'weekly' && league ? currentStarters() : null
     };
 }
 
@@ -205,6 +205,8 @@ export async function showRankingsChange(type) {
         redrawPlayerRows();
     }
 
+    // An upload from the Dashboard may be for other leagues' set (improvements S80): the Lineup tab's card is for this one's.
+    if (type === 'weekly' && getActiveLeague()?.[cfg.leagueSetIdKey] !== p.setId) return;
     const el = containerFor(type);
     if (!el) return;
     el.innerHTML = renderCard(type, {

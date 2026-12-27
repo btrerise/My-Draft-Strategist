@@ -2047,6 +2047,34 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
 .mls-last-synced[hidden] { display: none; }
 .mls-last-synced > span { display: inline-flex; align-items: center; gap: 0.3em; }
 .mls-last-synced svg { flex: none; }
+/* Weekly rankings on the Dashboard (improvements S80): a line per set in use, and the upload preview's "Save as". */
+.mls-weekly { list-style: none; margin: 0 0 0.75rem; padding: 0.35rem 0.7rem; border-radius: 8px; background: var(--surface-inset); }
+.mls-weekly[hidden] { display: none; }
+.mls-weekly-row { display: flex; align-items: center; gap: 0.6rem; min-height: 52px; }
+.mls-weekly-row + .mls-weekly-row { border-top: 1px solid var(--border); }
+.mls-weekly-icon { display: flex; flex: none; color: var(--primary-green); }
+.mls-weekly-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; flex: 1; min-width: 0; }
+.mls-weekly-name { font-weight: 700; overflow-wrap: anywhere; }
+.mls-weekly-meta { font-size: 0.85rem; color: var(--text-muted); }
+.btn.mls-weekly-upload { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; width: auto; min-height: 40px; margin: 0; padding: 0 0.8rem; font-size: 0.85rem; }
+.mls-weekly-upload svg { width: 16px; height: 16px; }
+@media (max-width: 599.98px) {
+    .mls-weekly-text { flex-direction: column; flex-wrap: nowrap; }
+    .mls-weekly-verb { display: none; } /* "19 leagues · 5 days ago" fits one line */
+}
+.mls-save-as-list { border: 0; margin: 0; padding: 0; min-width: 0; }
+.mls-save-as-list legend { padding: 0; margin-bottom: 0.45rem; font-size: 0.85rem; font-weight: 600; }
+.mls-save-as { margin-bottom: 0.5rem; padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 8px; }
+.mls-save-as:has(input:checked) { border-color: var(--primary-green); background: rgba(16, 185, 129, 0.07); }
+.mls-save-as label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0.1rem 0.6rem; padding: 0.7rem 0; cursor: pointer; }
+.mls-save-as input[type="radio"] { width: 18px; height: 18px; margin: 0.1rem 0 0; accent-color: var(--primary-green); }
+.mls-save-as-title { font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
+.mls-save-as-note { grid-column: 2; font-size: 0.8rem; line-height: 1.4; color: var(--text-muted); overflow-wrap: anywhere; }
+.mls-save-as .form-input { width: calc(100% - 20px - 0.6rem); margin: 0 0 0.75rem calc(20px + 0.6rem); }
+.mls-save-as .form-input[hidden] { display: none; }
+.mls-save-leagues { margin: 0.25rem 0 0.9rem; }
+.mls-save-leagues > summary { display: flex; align-items: center; gap: 0.4rem; min-height: 48px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.mls-save-leagues-count { flex: 1; font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
 .mls-needs-box { margin-bottom: 0.75rem; border-radius: 8px; background: var(--surface-inset); padding: 0.5rem 0.75rem; }
 .mls-needs-box[hidden] { display: none; }
 .mls-needs-head { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--text-main); }

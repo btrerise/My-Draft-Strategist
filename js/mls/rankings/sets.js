@@ -144,6 +144,42 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         return setId;
     }
 
+    // An upload from the Dashboard (improvements S80, rankings/dashWeekly.js): into a set or a new one, used by the leagues
+    // picked in the preview, whichever league is active. Returns the set, or null when there was no room to save it.
+    export function saveDashboardWeekly(parsedData, { setId, name, add }) {
+        const cfg = RANKING_TYPE_CONFIG.weekly;
+        let set = setId ? State.rankingSets.weekly.find(s => s.id === setId) : null;
+        let undoSet;
+        if (set) {
+            undoSet = putSetBack(set);
+            // No lineup is redone here, so its "What changed" card has no starters part.
+            noteRankingsReplace('weekly', { set, newData: parsedData, starters: false });
+            delete set.lastChanges;
+            set.data = parsedData;
+            set.updatedAt = Date.now();
+        } else {
+            set = { id: 'rset_' + Date.now(), name: name || `${cfg.label} Rankings – ${new Date().toLocaleDateString()}`, createdAt: Date.now(), updatedAt: Date.now(), data: parsedData };
+            State.rankingSets.weekly.push(set);
+            undoSet = () => { State.rankingSets.weekly = State.rankingSets.weekly.filter(s => s !== set); };
+            noteNewRankingsSet('weekly', set);
+        }
+        const moved = State.leagues.filter(l => add.includes(l.leagueId)).map(l => [l, l[cfg.leagueSetIdKey]]);
+        moved.forEach(([l]) => { l[cfg.leagueSetIdKey] = set.id; });
+        if (!saveRankingSets('weekly', { lost: RANKINGS_LOST }, ['leagues'])) {
+            undoSet();
+            moved.forEach(([l, before]) => { l[cfg.leagueSetIdKey] = before; });
+            clearRankingsChange('weekly');
+            return null;
+        }
+        const active = getActiveLeague();
+        if (active && active[cfg.leagueSetIdKey] === set.id) {
+            State.weeklyRankings = [...parsedData];
+            State.weeklyRankingsUpdatedAt = set.updatedAt;
+        }
+        updateRankingsMetaDisplay();
+        return set;
+    }
+
     // Fills a type's <select> with the active league's legacy data (if any), every named set,
     // and a "+ Create New Set" option -- then selects whichever one the active league is
     // actually using right now, and shows/hides the name input and the Rename/Delete buttons to match.
@@ -344,11 +380,13 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
     // shown locked on (upload preview).
     // slot 'season' (improvements S23): the In-Season slot of dynasty and keeper leagues, which are the
     // only ones listed.
-    export function renderLeaguePicker(container, type, { setId = null, allowRemove = false, heading = '', slot = null } = {}) {
+    // pick (improvements S80): the leagues checked to start with, for an upload from the Dashboard, where the active league
+    // is one like any other: not first, checked or locked.
+    export function renderLeaguePicker(container, type, { setId = null, allowRemove = false, heading = '', slot = null, pick = null } = {}) {
         const cfg = RANKING_TYPE_CONFIG[type];
         const isSeason = slot === 'season';
         const key = isSeason ? SEASON_SET_KEY : cfg.leagueSetIdKey;
-        const activeId = State.activeLeagueId;
+        const activeId = pick ? null : State.activeLeagueId;
         const leagues = [...State.leagues].filter(l => !isSeason || hasSeasonSlot(l))
             .sort((a, b) => (b.leagueId === activeId) - (a.leagueId === activeId));
 
@@ -373,7 +411,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
                 : `Currently: ${describeLeagueRankings(type, l)}`;
             return `
                 <label class="mls-league-picker-row${locked ? ' is-locked' : ''}">
-                    <input type="checkbox" value="${escapeHtml(l.leagueId)}" data-was-on="${onSet ? '1' : '0'}"${(isActive || onSet) ? ' checked' : ''}${locked ? ' disabled' : ''}>
+                    <input type="checkbox" value="${escapeHtml(l.leagueId)}" data-was-on="${onSet ? '1' : '0'}"${(isActive || onSet || (pick && pick.has(l.leagueId))) ? ' checked' : ''}${locked ? ' disabled' : ''}>
                     <span class="mls-league-picker-text">
                         <span class="mls-league-picker-name">${escapeHtml(l.name || 'Unnamed league')}</span>
                         ${note ? `<span class="mls-league-picker-note">${escapeHtml(note)}</span>` : ''}
