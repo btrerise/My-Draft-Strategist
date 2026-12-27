@@ -138,8 +138,10 @@
     align-items: stretch; 
     /* The pick badge, Live Sync and Reset picks can't shrink below their text, and a page wider than the screen makes Chrome
        abort a page-to-page transition (improvements S18). The gap closes up only below 352px; from there up it is the
-       0.75rem it always was. With larger text the button goes to a second line (@container, below). */
-    gap: clamp(0.125rem, calc(100vw - 340px), 0.75rem);
+       0.75rem it always was. Live Sync and the button count as their narrowest (0 up to min-content), so the button goes to a
+       second line only when the three can't share one: a very narrow phone, larger text, "Draft complete" (improvements M7). */
+    flex-wrap: wrap;
+    gap: 0.5rem clamp(0.125rem, calc(100vw - 340px), 0.75rem);
     margin-bottom: 0.75rem;
 }
 
@@ -164,7 +166,9 @@
     .pick-badge:has(.pick-badge-max) { padding-block: 0.2rem; text-align: center; line-height: 1.25; }
 }
 
-.tracker-sync { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex-grow: 1; }
+.tracker-header-actions > .btn { flex: 1000 1 0; width: auto; min-width: min-content; max-width: max-content; margin-left: auto; }
+.tracker-header-actions > .btn svg { flex: none; }
+.tracker-sync { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex: 1 1 0; min-width: min-content; }
 .tracker-sync .pulse-dot { flex: none; }
 /* Its own size at the end of the row, not a bar across it (improvements M13). */
 @media (min-width: 600px) {
@@ -912,20 +916,11 @@ button.edit-link {
 
 
 a[data-nocount-link] { white-space: normal; } /* wraps at large text (improvements M7) */
-/* A phone with its text set larger (improvements M7): the Tracker's tight rows wrap instead of running off the screen. Rem
-   counts the text's size, and the tab is 20rem wide on a 320px phone at normal text, so there "Pick: 12.12" stays on the
-   line, with less padding, and only "Draft complete", the longest badge, sends the button to a second one (up to 375px). */
+/* A phone with its text set larger (improvements M7). Rem counts the text's size: the tab is 20rem wide on a 320px phone at
+   normal text, where the pick badge gets less padding. Only much larger text wraps a card's bottom row. */
 #trackerTab { container-type: inline-size; }
 @container (max-width: 20.9rem) {
     .tracker-header-actions > .pick-badge { padding-inline: 0.625rem; }
-}
-@container (max-width: 19.9rem) {
-    .tracker-header-actions { flex-wrap: wrap; row-gap: 0.5rem; }
-    .tracker-header-actions > .btn { flex: none; width: auto; margin-left: auto; }
-}
-@container (max-width: 24rem) {
-    .tracker-header-actions:has(> .is-complete) { flex-wrap: wrap; row-gap: 0.5rem; }
-    .tracker-header-actions:has(> .is-complete) > .btn { flex: none; width: auto; margin-left: auto; }
 }
 @container (max-width: 16rem) {
     .card-bottom-row { flex-wrap: wrap; }
