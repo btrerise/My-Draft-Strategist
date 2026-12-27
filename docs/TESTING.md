@@ -188,6 +188,8 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   so and stops. A WebKit failure is worked on through CI (its `webkit-results-shard-N` artifact).
   To look into a layout failure there, `apt-get install webkit2gtk-driver` gives a close relative: save the tab's HTML from Chromium (scripts
   out, a `<base>` in), open it through `WebKitWebDriver`, and set `font-family: 'DejaVu Sans'`, CI's fallback font in that engine (M8).
+  A Chromium failure that only CI shows is often its fonts, too: point `FONTCONFIG_FILE` at a file that names only
+  `/usr/share/fonts/truetype/liberation` and prefers Liberation Sans for `sans-serif`, and run the spec again.
 - **It isn't an iPhone.** Outside services are stubbed, the site's fonts are blocked as in the other specs (Linux's stand-in is
   wider), and the on-screen keyboard and VoiceOver aren't there. So, by hand, now and then:
 
