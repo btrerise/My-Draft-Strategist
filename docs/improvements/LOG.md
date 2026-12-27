@@ -230,6 +230,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F71 | LOG.md | F71 — Market values for the league's own size
 - S42 | LOG.md | S42 — Draft Strategist's Dashboard: your drafts and a line per setup step
 - M7 | LOG.md | M7 — A type scale and sentence case, for Draft Strategist and T-Score
+- M5 | LOG.md | M5 — Dialogs that name things, full-screen preview, errors under fields, search bars
 
 ## F23 — The flash when tapping things on phones
 
@@ -5133,3 +5134,25 @@ Board's "Auto-Sync" called Live Sync, as on the Tracker.
 **Tests.** `tests/unit/typeScale.test.mjs`, `tests/type-scale.spec.mjs` (no text under 11px; no sideways scroll at 2x). Specs' labels updated.
 
 **Screenshots that change** (35, not re-taken yet): every `mds-*` and `tscore-*` PNG on both sizes: sizes and labels. No `mls-*` one.
+
+## M5 — Dialogs that name things, full-screen preview, errors under fields, search bars
+
+2026-12-27, branch `claude/project-thread-csfnyo`, built on M7's.
+
+**Benton's pick** (2026-12-26): "Build all with your picks", from sketches: the preview's buttons stay at the bottom (not Material's ✕ and
+action in the title row); no toast when the error is under the field; search bars with the site's corners, not round.
+
+- **Confirms.** Every one already had its own headline, so the card's "Are you sure?" was out of date. Now the headline names the league,
+  player, draft or set. `tests/unit/confirmTitles.test.mjs` fails on a `showConfirm` without a title.
+- **Upload previews and the league picker** fill the window under 600px (`.preview-modal`, `css/base.css`). Confirms and prompts don't.
+- **`js/shared/ui/fieldError.js`** (`showFieldError`, `clearFieldError`): used by Add/Sync League, Import All, and Draft Strategist's link form
+  and Find my drafts. It returns false when the field isn't on screen, and the caller falls back to a toast. Only errors about a field go
+  there: `noSuchUser`, and `noSuchLeague` / `noSuchDraft` (a 404). The start card keeps its own line, which has no icon.
+- **Search.** `.search-wrapper`, `.search-icon`, `.search-input`, `.search-clear` in `css/base.css`; `attachPlayerAutocomplete`'s `searchBar`
+  option adds them. Every list's rows changed: photo or initials, name, team and tag, position badge. The arrows move the highlight without
+  redrawing, which used to jump the list back to the top.
+
+**Tests.** `tests/dialogs-fields-search.spec.mjs`; older specs' texts updated.
+
+**Screenshots that change** (not re-taken yet): `mds-draft-tracker` and `mds-empty-tracker` (search 48px tall), `mls-league-lineup` (the
+Simulator's search) and `mls-league-scout` (the two trade searches), both sizes. To confirm by CI, after M7 merges.

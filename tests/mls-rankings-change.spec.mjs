@@ -1,5 +1,5 @@
 // "What changed" after replacing a ranking set (improvements S3). Replace Set in the upload preview,
-// or the ROS auto-fetch's "Replace saved set?", shows a card under that set's rankings card: your
+// or the ROS auto-fetch's confirm window, shows a card under that set's rankings card: your
 // players' changes, (Weekly only) the active league's starters that changed,
 // and a Details fold with the counts, top 5 risers and fallers, every move by position and the added
 // and dropped players. Your moved players get a chip on their Lineup / Roster rows until the set's
@@ -498,7 +498,7 @@ test.describe('What changed after Replace Set', () => {
         }));
         const t = TYPES.ros;
         await openCard(page, t);
-        const confirm = page.locator('.mds-modal-overlay').filter({ hasText: 'Replace saved set?' });
+        const confirm = page.locator('.mds-modal-overlay').filter({ has: page.locator('h3', { hasText: /^Replace "/ }) });
 
         await page.locator('#autoFetchRosBtn').click();
         await expect(confirm).toBeVisible();

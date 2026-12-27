@@ -172,27 +172,6 @@
     .tracker-header-actions > .btn { flex: none; width: auto; margin-left: auto; }
 }
 
-/* Search Bar Wrapper */
-.search-wrapper {
-    position: relative;
-    width: 100%;
-}
-
-.search-icon {
-    position: absolute;
-    left: 0.85rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-muted);
-    pointer-events: none; /* Let clicks pass through to the input */
-}
-
-.search-input {
-    margin: 0;
-    padding-left: 2.5rem; /* Make room for the icon */
-    width: 100%;
-}
-
 /* Position Filters Grid */
 .tier-grid { 
     display: grid; 

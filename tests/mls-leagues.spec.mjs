@@ -9,7 +9,7 @@ test.describe('Lineup Strategist league entry', () => {
     test('Import All Leagues finds and syncs every league for a username', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await page.click('#importAllLeaguesBtn');
-        await expect(toast(page, 'Please enter your Sleeper Username first.')).toBeVisible();
+        await expect(page.locator('#sleeperUsername-error')).toHaveText('Type your Sleeper username first.');
 
         await page.fill('#sleeperUsername', 'mds_test');
         await page.click('#importAllLeaguesBtn');

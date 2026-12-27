@@ -250,8 +250,8 @@ test.describe('the upload preview and the rankings card, round 2', () => {
         await expect(modal).not.toHaveClass(/is-scrolled-down/);
         await overlay.locator('.preview-body').evaluate((b) => { b.scrollTop = 200; });
         await expect(modal).toHaveClass(/is-scrolled-down/);
-        // 520px on a computer, the phone's width less the margins on a phone.
-        expect((await modal.boundingBox()).width).toBe(phone ? 327 : 520);
+        // 520px on a computer, the whole window on a phone (M5).
+        expect((await modal.boundingBox()).width).toBe(phone ? 375 : 520);
         await overlay.getByRole('button', { name: 'Cancel' }).click();
         await expect(overlay).toBeHidden();
         // A new set: "Save Set".

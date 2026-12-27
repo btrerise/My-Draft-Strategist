@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Clearer windows, errors and search.** Questions name the draft they're about ("Reset picks in Main Draft?"). On phones the rankings
+  preview fills the screen. A wrong username or draft link says so right under the field, not in a pop-up over the button. The Tracker's search
+  is a little taller, with a clear button in every browser.
 - **One set of text sizes.** Draft Strategist and T-Score used 26 text sizes, some too small to read comfortably; now there are nine, and
   nothing is under 11 pixels. The Draft Board's pick numbers and the small badges gain the most. With your phone's text set very large, the pages
   no longer run off the side of the screen.
@@ -391,6 +394,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Player searches show who's who.** Results have a photo, the team and a position badge, in the Trade Analyzer, the Simulator, Add Player and
+  the Scoreboard's Find a player. The Trade Analyzer's and Simulator's fields also have a search icon and a button to clear them.
+- **Questions name what they're about:** "Remove Fixture League?", not "Remove this league?".
+- **The rankings preview and the league picker fill a phone's screen,** so most of your leagues show without scrolling.
+- **A wrong Sleeper username or league ID says so right under the field** until you change it. It was a pop-up that covered the Sync button.
 - **Small text is easier to read.** Injury badges, the up and down chips, losses, DEF, the hints in empty fields and the position counts you haven't
   picked stand out more on the dark background. Colors keep their meanings. Rows that no longer count
   (finished players, free agents who are too late, Don't start) fade less. Arrows with nowhere to go (one league, the last week) are

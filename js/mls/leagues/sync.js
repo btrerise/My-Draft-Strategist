@@ -4,6 +4,7 @@
 // league), and the Sleeper sync (processSleeperData and its roster diff, addAndSyncLeague,
 // syncActiveLeague), which sat under ADD PLAYER MANUALLY and IMPORT ALL LEAGUES.
 import { findUserRoster, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser, getSleeperUserLeagues } from '../../shared/api/sleeper.js';
+import { clearFieldError, showFieldError } from '../../shared/ui/fieldError.js';
 import { mayBeRenewed, nextSeasonLeagues, noteRenewal, renewalFrom, renewedLeagueId } from './renewal.js';
 import { previousLeagueId } from './pastSeasons.js';
 import { askAboutRenewals } from './renewalPrompt.js';
@@ -98,20 +99,17 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
     };
 
     export const deleteLeagueManager = async function(leagueId) {
-        // Name the league being removed. The dashboard is a stack of identical ✕ buttons, so
-        // "Remove this league?" asked you to trust you'd clicked the right row -- and getting
-        // it wrong costs that league's rankings assignment and sync history. The name goes in
-        // the body rather than the title: dialogMessageHTML escapes it (Sleeper league names
-        // are set by whoever created the league, so they're outside text) and a long one wraps
-        // better in a paragraph than in the h3.
+        // Name the league being removed, in the headline (improvements M5). The dashboard is a stack of
+        // identical ✕ buttons, so "Remove this league?" asked you to trust you'd clicked the right row --
+        // and getting it wrong costs that league's rankings assignment and sync history.
         const league = State.leagues.find(l => l.leagueId === leagueId);
-        const leagueLabel = league && league.name ? `"${league.name}"` : 'this league';
+        const leagueLabel = league && league.name ? league.name : 'this league';
         // Manual and Draft Strategist handoff leagues have no Sleeper league behind them, so
         // don't offer a re-sync that can't happen -- rebuilding one means entering it by hand.
         const recovery = /^(manual|handoff)_/.test(leagueId)
             ? "It wasn't synced from Sleeper, so you'd have to set it up again by hand."
             : 'You can sync it again from Sleeper later.';
-        if (!await showConfirm(`This removes ${leagueLabel} and its saved settings from the app. ${recovery}`, { title: 'Remove this league?', confirmText: 'Remove League', danger: true })) return;
+        if (!await showConfirm(`Its saved settings go too. ${recovery}`, { title: `Remove ${leagueLabel}?`, confirmText: 'Remove league', danger: true })) return;
         State.leagues = State.leagues.filter(l => l.leagueId !== leagueId);
         if (State.activeLeagueId === leagueId) {
             State.activeLeagueId = State.leagues.length > 0 ? State.leagues[0].leagueId : null;
@@ -456,6 +454,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         renderManualScoring(league);
         renderManualResults(league);
         setVal('sleeperUsername', league.username !== "Manual" ? league.username : "");
+        clearFieldError(document.getElementById('sleeperUsername'));
         renderManualAddLog(); // show only this league's session adds
         renderSetupFolds(); // the Requirements line names these slots
     }
@@ -652,7 +651,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         return `${names.slice(0, 4).join(', ')} +${names.length - 4} more`;
     }
 
-    export async function processSleeperData(username, leagueId, btn, isRefresh = false, preloaded = {}, suppressErrorToast = false, showChangeSummary = false, skipSave = false, { toastPrefix = '' } = {}) {
+    export async function processSleeperData(username, leagueId, btn, isRefresh = false, preloaded = {}, suppressErrorToast = false, showChangeSummary = false, skipSave = false, { toastPrefix = '', onError = null } = {}) {
         // Flipped once the fresh leagueObj is in State.leagues. The catch below covers steps
         // that run after that (optimizeLineup, loadRosterTab...), and a throw there doesn't mean
         // the stored roster is behind -- so it mustn't earn the "Last sync failed" flag.
@@ -1029,15 +1028,22 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 console.error(e);
             }
             if (btn) flashButton(btn, "Sync Failed", true, isRefresh ? 'Sync Sleeper Waivers & Trades' : "Sync Sleeper");
-            if (!suppressErrorToast) showToast(`Sync Error:\n${err.message}`, { isError: true });
+            // onError (improvements M5): the form shows an error about one of its fields under it, and returns true.
+            if (!suppressErrorToast && !(onError && onError(err))) showToast(`Sync Error:\n${err.message}`, { isError: true });
             return false;
         }
     }
 
     export const addAndSyncLeague = function(btn) {
-        const username = document.getElementById('sleeperUsername')?.value.trim() || "";
-        const leagueId = document.getElementById('sleeperLeagueId')?.value.trim() || "";
-        if (!username || !leagueId) { showToast("Please enter both Sleeper Username and League ID to sync.", { isError: true }); return; }
+        const userField = document.getElementById('sleeperUsername');
+        const idField = document.getElementById('sleeperLeagueId');
+        const username = userField?.value.trim() || "";
+        const leagueId = idField?.value.trim() || "";
+        clearFieldError(userField);
+        clearFieldError(idField);
+        if (!leagueId) showFieldError(idField, 'Type the league ID, or use Import All My Leagues below.', { focus: !!username });
+        if (!username) showFieldError(userField, 'Type your Sleeper username first.');
+        if (!username || !leagueId) return;
         // Just the label changes here -- flashButton (called inside processSleeperData once
         // the sync finishes) handles the actual color flash and restores the button to its
         // "Sync Sleeper" text afterward. Previously this line also force-set an inline
@@ -1045,7 +1051,9 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         // once its flash finished -- permanently overriding the button's real ".btn-blue" CSS
         // color with this purple for the rest of the session after the first sync.
         if (btn) { btn.innerText = "Syncing…"; }
-        processSleeperData(username, leagueId, btn, false);
+        const onError = (err) => (err.noSuchUser && showFieldError(userField, err.message))
+            || (err.noSuchLeague && showFieldError(idField, 'Sleeper has no league with this ID.'));
+        processSleeperData(username, leagueId, btn, false, {}, false, false, false, { onError });
     };
 
     // "Added: A, B · Dropped: C · Now OUT: D", the single-league sync's summary.

@@ -7,7 +7,7 @@ import { State } from './state.js';
 import { normalizeName } from '../shared/names.js';
 import { FANTASY_POSITIONS, fantasyPosition } from './constants.js';
 import { showToast } from '../shared/ui/toast.js';
-import { runScout } from './main.js';
+import { playerHeadshotHTML, runScout } from './main.js';
 
 // --- INDEXEDDB CACHE FOR THE SLEEPER PLAYER MAP ---
 // Moved to js/shared/api/sleeper.js -- getSleeperPlayerMap is now imported at the top of this file.
@@ -132,6 +132,10 @@ export async function ensureSleeperPosByName() {
 //                     find field: a small pool in the board's order, and a pick only shows something). The other
 //                     fields keep "Enter picks only an arrowed-to row or the only row": their list is the whole
 //                     player index in Sleeper's order, and a pick there adds to a roster or a trade, or runs a lookup.
+//   searchBar -> the field looks like a search (improvements M5): a magnifier in front, a button to clear it at the end.
+// Each row: photo (or initials), name, team and tag, position badge.
+const SEARCH_ICON = '<svg aria-hidden="true" class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+const CLEAR_ICON = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
 export function attachPlayerAutocomplete(inputEl, onSelect, opts = {}) {
     if (!inputEl || inputEl.dataset.autocompleteAttached) return;
     inputEl.dataset.autocompleteAttached = '1';
@@ -140,6 +144,22 @@ export function attachPlayerAutocomplete(inputEl, onSelect, opts = {}) {
     wrap.className = 'autocomplete-wrap';
     inputEl.parentNode.insertBefore(wrap, inputEl);
     wrap.appendChild(inputEl);
+    if (opts.searchBar) {
+        wrap.classList.add('search-wrapper');
+        inputEl.classList.add('search-input');
+        inputEl.insertAdjacentHTML('beforebegin', SEARCH_ICON);
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'btn-bare search-clear'; // hidden while the field is empty (css/base.css)
+        clear.setAttribute('aria-label', 'Clear the search');
+        clear.innerHTML = CLEAR_ICON;
+        clear.addEventListener('click', () => {
+            inputEl.value = '';
+            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+            inputEl.focus();
+        });
+        wrap.appendChild(clear);
+    }
 
     const dropdown = document.createElement('div');
     dropdown.className = 'autocomplete-dropdown';
@@ -156,13 +176,35 @@ export function attachPlayerAutocomplete(inputEl, onSelect, opts = {}) {
 
     function render() {
         if (matches.length === 0) { dropdown.style.display = 'none'; dropdown.innerHTML = ''; return; }
-        dropdown.innerHTML = matches.map((p, i) => `
-            <div class="autocomplete-item${i === highlightedIdx ? ' highlighted' : ''}" role="option" data-idx="${i}">
-                <span>${escapeHtml(p.name)}</span>
-                <span class="autocomplete-meta">${escapeHtml(p.pos)} · ${escapeHtml(p.team)}${opts.tag && opts.tag(p) ? ` · ${escapeHtml(opts.tag(p))}` : ''}</span>
-            </div>
-        `).join('');
+        dropdown.innerHTML = matches.map((p, i) => {
+            const pos = p.pos === 'D/ST' ? 'DEF' : p.pos;
+            const meta = [p.team, opts.tag && opts.tag(p)].filter(Boolean).join(' · ');
+            return `
+            <div class="autocomplete-item" role="option" data-idx="${i}">
+                ${playerHeadshotHTML({ ...p, pos })}
+                <span class="autocomplete-text">
+                    <span class="autocomplete-name">${escapeHtml(p.name)}</span>
+                    <span class="autocomplete-meta">${escapeHtml(meta)}</span>
+                </span>
+                ${pos ? `<span class="badge pos-badge ${escapeHtml(pos)}">${escapeHtml(p.pos)}</span>` : ''}
+            </div>`;
+        }).join('');
         dropdown.style.display = 'block';
+        dropdown.scrollTop = 0;
+        highlight(highlightedIdx);
+    }
+
+    // Marks a row and keeps it in view, without redrawing the list: that put it back at the top, and asked for the photos again.
+    function highlight(idx) {
+        highlightedIdx = idx;
+        [...dropdown.children].forEach((row, i) => {
+            row.classList.toggle('highlighted', i === idx);
+            row.setAttribute('aria-selected', String(i === idx));
+        });
+        const row = dropdown.children[idx];
+        if (!row) return;
+        if (row.offsetTop < dropdown.scrollTop) dropdown.scrollTop = row.offsetTop;
+        else if (row.offsetTop + row.offsetHeight > dropdown.scrollTop + dropdown.clientHeight) dropdown.scrollTop = row.offsetTop + row.offsetHeight - dropdown.clientHeight;
     }
 
     function close() {
@@ -218,8 +260,8 @@ export function attachPlayerAutocomplete(inputEl, onSelect, opts = {}) {
 
     inputEl.addEventListener('keydown', (e) => {
         if (matches.length === 0) return;
-        if (e.key === 'ArrowDown') { e.preventDefault(); highlightedIdx = Math.min(highlightedIdx + 1, matches.length - 1); render(); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); highlightedIdx = Math.max(highlightedIdx - 1, 0); render(); }
+        if (e.key === 'ArrowDown') { e.preventDefault(); highlight(Math.min(highlightedIdx + 1, matches.length - 1)); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(Math.max(highlightedIdx - 1, 0)); }
         else if (e.key === 'Enter') {
             // Enter takes the arrowed-to row, or the only row when the search has narrowed to
             // one -- so "type a name, Enter" works without reaching for the arrow keys. With

@@ -45,8 +45,8 @@ export async function deleteDraft(draftId) {
     const draft = State.drafts.find(d => d.draftId === draftId);
     if (!draft) return;
     const back = isSleeperDraft(draft) ? 'To get the picks back, sync it from Sleeper again.' : "It isn't from Sleeper, so this can't be undone.";
-    if (!await showConfirm(`This deletes ${draft.name}: its picks, its queue and its own copy of your rankings. ${back}\n\nLeagues in Lineup Strategist aren't affected.`,
-        { title: 'Delete this draft?', confirmText: 'Delete draft', danger: true })) return;
+    if (!await showConfirm(`This deletes its picks, its queue and its own copy of your rankings. ${back}\n\nLeagues in Lineup Strategist aren't affected.`,
+        { title: `Delete ${draft.name}?`, confirmText: 'Delete draft', danger: true })) return;
 
     // Live Sync may have replaced the draft's object, or you may have switched, while the question was open.
     const index = State.drafts.findIndex(d => d.draftId === draftId);

@@ -1,5 +1,6 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3B: IMPORT ALL LEAGUES.
 import { endFetchAhead, fetchAhead, getNflState, getSleeperPlayerMap, getSleeperUser, getSleeperUserLeagues, sleeperLeagueSyncUrls } from '../../shared/api/sleeper.js';
+import { clearFieldError, showFieldError } from '../../shared/ui/fieldError.js';
 import { State } from '../state.js';
 import { SYNC_LOST, saveLineupsAnd, saveQuietly } from '../save.js';
 import { updatePulsePrompts } from '../init.js';
@@ -12,6 +13,10 @@ import { showToast } from '../../shared/ui/toast.js';
 import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.js';
 
     // --- IMPORT ALL LEAGUES (by username only) ---
+    function importFailed(text, { aboutUser = false } = {}) {
+        if (!aboutUser || !showFieldError(document.getElementById('sleeperUsername'), text)) showToast(text, { isError: true });
+    }
+
     // Pulls every league a Sleeper username belongs to for the current NFL season and syncs
     // each one, so the user doesn't have to find and paste in each League ID individually.
     // Reuses processSleeperData() per league (same logic as the single-league sync above) but
@@ -20,14 +25,17 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
     // own docs ask callers not to hit the players endpoint more than once a day.
     // quiet: from the start card (improvements U2a), which says how many were added (a miss is still named) and goes on to
     // a lineup: the first league's, not the last one synced.
-    // onError: shows why nothing was imported somewhere other than a message at the bottom (the card, under its field).
-    export const importAllSleeperLeagues = async function(btn, { quiet = false, onError = (text) => showToast(text, { isError: true }) } = {}) {
+    // onError: shows why nothing was imported: under the card's field, or by default under this form's (`aboutUser`: it's the
+    // username that's wrong; improvements M5), else in a message at the bottom.
+    export const importAllSleeperLeagues = async function(btn, { quiet = false, onError = importFailed } = {}) {
         const username = document.getElementById('sleeperUsername')?.value.trim() || "";
         if (!username) {
-            showToast("Please enter your Sleeper Username first.", { isError: true });
+            onError('Type your Sleeper username first.', { aboutUser: true });
             return;
         }
 
+        clearFieldError(document.getElementById('sleeperUsername'));
+        clearFieldError(document.getElementById('sleeperLeagueId')); // not needed here
         // The whole label, icon included: restoring innerText left the button without its icon after an import.
         const origHTML = btn ? btn.innerHTML : "";
         if (btn) { btn.innerText = "Finding your leagues…"; btn.disabled = true; btn.style.opacity = "0.7"; }
@@ -48,7 +56,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             const leagues = await getSleeperUserLeagues(userId, season);
 
             if (!leagues || leagues.length === 0) {
-                onError(`No ${season} NFL leagues found for that username.`);
+                onError(`No ${season} NFL leagues found for that username.`, { aboutUser: true });
                 return;
             }
 
@@ -110,7 +118,8 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
 
         } catch (err) {
             console.error(err);
-            onError(`Could not import leagues:\n${err.message}`);
+            if (err.noSuchUser) onError(err.message, { aboutUser: true });
+            else onError(`Could not import leagues:\n${err.message}`);
         } finally {
             endFetchAhead();
             endProgress(progressBar);

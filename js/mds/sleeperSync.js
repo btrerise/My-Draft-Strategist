@@ -4,6 +4,7 @@
 import { keepOpenPool, savePlayerPool } from './storage.js';
 import { saveEntries } from './save.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { clearFieldError, showFieldError } from '../shared/ui/fieldError.js';
 import { State, getActiveDraft, listMeta, refreshDraftDropdown, saveActiveDraftState, saveAndRenderDraftState, switchDraftProfile } from './state.js';
 import { getByeWeek } from '../shared/data/byes.js';
 import { fillOrderToggles, initSettingsUI, saveSettings, saveSleeperLogin } from './settings.js';
@@ -137,13 +138,13 @@ import { closeDraftForm } from './draftsCard.js';
     let restartWaiting = null;   // asks for Live Sync's first sync again: coming back doesn't wait for one from before you left
     let timesHidden = 0;         // a request cut off by leaving the page isn't a missed check
 
-    async function processSleeperDraftData(username, draftId, btn, isSilent = false, { live = isSilent } = {}) {
+    async function processSleeperDraftData(username, draftId, btn, isSilent = false, { live = isSilent, onError = null } = {}) {
         const id = ++latestSync;
         waitingSync = id;
         waitingSince = Date.now();
         restartWaiting = live && !isSilent ? () => processSleeperDraftData(username, draftId, btn, isSilent, { live }) : null;
         try {
-            return await syncSleeperDraft(username, draftId, btn, isSilent, { live, id });
+            return await syncSleeperDraft(username, draftId, btn, isSilent, { live, id, onError });
         } finally {
             if (waitingSync === id) waitingSync = 0;
         }
@@ -203,7 +204,7 @@ import { closeDraftForm } from './draftsCard.js';
         else say();
     }
 
-    async function syncSleeperDraft(username, draftId, btn, isSilent, { live, id }) {
+    async function syncSleeperDraft(username, draftId, btn, isSilent, { live, id, onError }) {
         const activeAtStart = State.activeDraftId;
         const hadDraft = State.drafts.some(d => d.draftId === draftId);
         const hiddenAtStart = timesHidden;
@@ -629,12 +630,14 @@ import { closeDraftForm } from './draftsCard.js';
                 btn.style.opacity = '1';
                 flashButton(btn, "Sync failed", true, originalBtnHTML);
             }
-            if (!isSilent && !stale) showToast(`Sleeper sync error:\n${err.message}`, { isError: true });
+            // onError: the form shows an error about one of its fields under it, and returns true (improvements M5).
+            if (!isSilent && !stale && !(onError && onError(err))) showToast(`Sleeper sync error:\n${err.message}`, { isError: true });
         }
     }
 
     export const addAndSyncSleeperDraft = function(btn) {
-        const username = document.getElementById('sleeperUsername')?.value.trim();
+        const userField = document.getElementById('sleeperUsername');
+        const username = userField?.value.trim();
         let draftIdEl = document.getElementById('sleeperDraftId');
         let draftId = draftIdEl ? draftIdEl.value.trim() : "";
         
@@ -645,16 +648,19 @@ import { closeDraftForm } from './draftsCard.js';
             if (draftIdEl) draftIdEl.value = draftId;
         }
 
-        if (!username || !draftId) {
-            showToast("Please enter both username and draft ID.", { isError: true });
-            return;
-        }
+        clearFieldError(userField);
+        clearFieldError(draftIdEl);
+        if (!draftId) showFieldError(draftIdEl, "Paste the draft's link or ID.", { focus: !!username });
+        if (!username) showFieldError(userField, 'Type your Sleeper username first.');
+        if (!username || !draftId) return;
         
         // Force a save to lock in the new credentials instantly
         saveSleeperLogin();
         saveSettings(null, true);
 
-        processSleeperDraftData(username, draftId, btn, false).then((synced) => {
+        const onError = (err) => (err.noSuchUser && showFieldError(userField, err.message))
+            || (err.noSuchDraft && showFieldError(draftIdEl, 'Sleeper has no draft with this link or ID.'));
+        processSleeperDraftData(username, draftId, btn, false, { onError }).then((synced) => {
             if (!synced) return;
             closeDraftForm(); // the button that would say so is in it
             showToast(`${getActiveDraft().name} is synced`);

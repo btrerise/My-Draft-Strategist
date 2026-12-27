@@ -103,7 +103,7 @@ export async function getSleeperLeague(leagueId, { nullIfNotOk = false, nullIfGo
     const res = await sleeperFetch(sleeperLeagueUrl(leagueId));
     if (!res.ok) {
         if (nullIfNotOk || (nullIfGone && res.status === 404)) return null;
-        throw new Error("League ID not found.");
+        throw Object.assign(new Error("League ID not found."), { noSuchLeague: res.status === 404 });
     }
     return res.json();
 }
@@ -226,7 +226,7 @@ export async function getSleeperUserDrafts(userId, season) {
 /** One draft's settings, draft_order and league_id. Throws "Could not fetch Draft ID details." on a non-ok response. */
 export async function getSleeperDraft(draftId) {
     const res = await mdsFetch(sleeperDraftUrl(draftId));
-    if (!res.ok) throw new Error("Could not fetch Draft ID details.");
+    if (!res.ok) throw Object.assign(new Error("Could not fetch Draft ID details."), { noSuchDraft: res.status === 404 });
     return res.json();
 }
 

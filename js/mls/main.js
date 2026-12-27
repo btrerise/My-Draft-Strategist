@@ -110,6 +110,7 @@ export { confirmRankingsPreview, createManualLeague, leaveLineupWeek, leaveScore
 // The Trade Analyzer's picker, for tests (callApp) to set a whole trade at once.
 export { setTradePlayers };
 export { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert }; // init.js, and the tests (mls-starter-alert.spec.mjs)
+export { playerHeadshotHTML } from './lineup/headshots.js'; // the search lists (players.js, M5)
 export { fitRankBadges } from './render/lineup.js'; // the Roster tab's two-set badge (render/roster.js, S24)
 export { refreshLeaguePanel, openCompetingSwitch }; // render/leaguePanel.js (improvements M20)
 export { ensureMarketMoves, marketMoveChip, marketMovesCredit, marketMovesLine } from './scout/marketSince.js';
