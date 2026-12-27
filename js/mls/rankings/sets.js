@@ -148,12 +148,15 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
     // picked in the preview, whichever league is active. Returns the set, or null when there was no room to save it.
     export function saveDashboardWeekly(parsedData, { setId, name, add }) {
         const cfg = RANKING_TYPE_CONFIG.weekly;
+        const active = getActiveLeague();
+        // The Lineup tab's "What changed" card is about the open league's set, so it stays unless that's the one saved.
+        const keepCard = !!active && !add.includes(active.leagueId) && (!setId || active[cfg.leagueSetIdKey] !== setId);
         let set = setId ? State.rankingSets.weekly.find(s => s.id === setId) : null;
         let undoSet;
         if (set) {
             undoSet = putSetBack(set);
             // No lineup is redone here, so its "What changed" card has no starters part.
-            noteRankingsReplace('weekly', { set, newData: parsedData, starters: false });
+            noteRankingsReplace('weekly', { set, newData: parsedData, starters: false, keepCard });
             delete set.lastChanges;
             set.data = parsedData;
             set.updatedAt = Date.now();
@@ -161,17 +164,16 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
             set = { id: 'rset_' + Date.now(), name: name || `${cfg.label} Rankings – ${new Date().toLocaleDateString()}`, createdAt: Date.now(), updatedAt: Date.now(), data: parsedData };
             State.rankingSets.weekly.push(set);
             undoSet = () => { State.rankingSets.weekly = State.rankingSets.weekly.filter(s => s !== set); };
-            noteNewRankingsSet('weekly', set);
+            noteNewRankingsSet('weekly', set, Date.now(), { keepCard });
         }
         const moved = State.leagues.filter(l => add.includes(l.leagueId)).map(l => [l, l[cfg.leagueSetIdKey]]);
         moved.forEach(([l]) => { l[cfg.leagueSetIdKey] = set.id; });
         if (!saveRankingSets('weekly', { lost: RANKINGS_LOST }, ['leagues'])) {
             undoSet();
             moved.forEach(([l, before]) => { l[cfg.leagueSetIdKey] = before; });
-            clearRankingsChange('weekly');
+            clearRankingsChange('weekly', { keepCard });
             return null;
         }
-        const active = getActiveLeague();
         if (active && active[cfg.leagueSetIdKey] === set.id) {
             State.weeklyRankings = [...parsedData];
             State.weeklyRankingsUpdatedAt = set.updatedAt;

@@ -13,7 +13,7 @@ import { createPreviewShell, formatUnmatchedNames } from '../../shared/rankings/
 import { setRankingsCardExpanded } from './engine.js';
 import { resolveRankingsTarget, saveRankingsAsSet, saveDashboardWeekly, renderLeaguePicker, readLeaguePicker, assignSetToLeagues, leagueCountText, seasonUseNote } from './sets.js';
 import { isNewWeekReplace, showRankingsChange } from './changeSummary.js';
-import { dashChoice, dashSavedToast, hideDashSaveAs, showDashSaveAs } from './dashWeekly.js';
+import { dashChoice, dashSavedToast, hideDashSaveAs, showDashSaveAs, waitForBatch } from './dashWeekly.js';
 import { loadRosterTab, optimizeLineup, renderLeagueCards } from '../main.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { loadSheetJS } from '../../shared/ui/scriptLoader.js';
@@ -265,6 +265,8 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
 
     export const confirmRankingsPreview = function() {
         if (!pendingRankingsUpload) return;
+        const upload = pendingRankingsUpload;
+        if (upload.dash && waitForBatch(confirmRankingsPreview, () => pendingRankingsUpload === upload)) return;
         const { parsedData, hasNewSos, sosUpdates, sosFileNames, isWeekly, successMsgId, fileInputIds, dash } = pendingRankingsUpload;
         const type = isWeekly ? 'weekly' : 'ros';
 

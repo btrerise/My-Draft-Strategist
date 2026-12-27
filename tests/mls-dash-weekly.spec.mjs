@@ -194,3 +194,68 @@ test('a file dropped on a line goes to that set; between lines it says where to 
     await expect(page.getByRole('radio', { name: /Update "Half PPR"/ })).toBeChecked();
     await expectClean(page, state);
 });
+
+test('league choices survive switching between Update and a new set', async ({ page }) => {
+    const state = await setUp(page, [{ id: 'a', name: 'Week 1', daysAgo: 5, leagues: [0, 1, 2] }]);
+    await pickFile(page, upload(page));
+    await page.locator('.mls-save-leagues > summary').click();
+    await page.getByRole('checkbox', { name: /League 2/ }).uncheck();
+    await page.getByRole('checkbox', { name: /League 4/ }).check();
+    await page.getByRole('radio', { name: /Update "Week 1"/ }).check();
+    await page.getByRole('radio', { name: /Save as a new set/ }).check();
+    await expect(page.getByRole('checkbox', { name: /League 2/ })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /League 4/ })).toBeChecked();
+    await expectClean(page, state);
+});
+
+test('saved during Sync All: it waits for the run to end, and Cancel still works', async ({ page }) => {
+    const state = await setUp(page, [{ id: 'a', name: 'PPR', daysAgo: 0, leagues: [0, 1, 2, 3] }]);
+    const running = (on) => page.evaluate((v) => { document.getElementById('syncAllBtn').disabled = v; }, on);
+    await pickFile(page, upload(page));
+    await running(true);
+    await confirm(page).click();
+    await expect(confirm(page)).toHaveText('Waiting for your leagues…');
+    await expect(confirm(page)).toBeDisabled();
+    expect((await saved(page)).sets).toEqual([['PPR', 1]]);
+    await page.locator('#rankingsPreviewOverlay').getByRole('button', { name: 'Cancel' }).click();
+    await expect(overlay(page)).toBeHidden();
+    await pickFile(page, upload(page));
+    await confirm(page).click();
+    await running(false);
+    await expect(toast(page)).toContainText('"PPR" saved for 4 leagues.');
+    expect((await saved(page)).sets).toEqual([['PPR', 24]]);
+    await expectClean(page, state);
+});
+
+test("another set's upload leaves the open league's \"What changed\" card alone", async ({ page }) => {
+    const state = await setUp(page, [{ id: 'p', name: 'PPR', daysAgo: 0, leagues: [0, 1] }, { id: 'h', name: 'Half PPR', daysAgo: 0, leagues: [2, 3] }]);
+    const card = page.locator('#weeklyRankingsChange');
+    await pickFile(page, upload(page, 0));
+    await confirm(page).click();
+    await expect(card).toContainText('PPR');
+    const before = await card.innerHTML();
+    await pickFile(page, upload(page, 1));
+    await confirm(page).click();
+    await expect(toast(page).last()).toContainText('"Half PPR" saved for 2 leagues.');
+    expect(await card.innerHTML()).toBe(before);
+    await expect(card).not.toHaveAttribute('hidden');
+    await expectClean(page, state);
+});
+
+test("the Lineup tab's age is judged again once the week is known", async ({ page }) => {
+    const state = await setUp(page, [{ id: 'a', name: 'Week 2', daysAgo: 1, leagues: [0, 1, 2, 3] }]);
+    const header = page.locator('#weeklyHeaderFreshness');
+    await page.evaluate(async () => {
+        const { State, refreshCurrentNflWeek } = await import('/js/mls/state.js');
+        const { hydrateRankingsForLeague } = await import('/js/mls/leagues/sync.js');
+        const { updateRankingsMetaDisplay } = await import('/js/mls/rankings/engine.js');
+        State.currentNflWeek = null;
+        hydrateRankingsForLeague(State.leagues[0]);
+        updateRankingsMetaDisplay();
+        window.wasStale = document.getElementById('weeklyHeaderFreshness').classList.contains('freshness-stale');
+        await refreshCurrentNflWeek({ week: 2, season: '2026', season_type: 'regular' });
+    });
+    expect(await page.evaluate(() => window.wasStale)).toBe(true);
+    await expect(header).not.toHaveClass(/freshness-stale/);
+    await expectClean(page, state);
+});

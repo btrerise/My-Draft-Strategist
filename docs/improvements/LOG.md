@@ -5188,4 +5188,9 @@ the Roster tab. He uses one file for every league; several sets (PPR, Half PPR) 
 
 **Tests.** `tests/mls-dash-weekly.spec.mjs`, `tests/unit/weeklySets.test.mjs`; the league card and panel specs' chips updated.
 
-**Left before the pull request:** re-take the changed screenshots on CI (Dashboard and Guide), the full suite, `/code-review`.
+**Fresh review**, all fixed: a set uploaded on the Monday before stays this week's through Sunday; last season's "Week 5" gets a new set, not
+Replace; a save during Sync All waits for the run to end (`waitForBatch`); the Lineup tab's age is redrawn once the week is known
+(`refreshCurrentNflWeek`); another set's upload leaves the open league's "What changed" card; league choices survive switching "Save as".
+
+**Screenshots re-taken** (CI), both sizes: `mls-league-setup` (the row) and `mls-league-guide-part*` (3 desktop, 5 phone: the Guide's text on
+the row, the amber rule and the Rankings chip, which moves everything below it).

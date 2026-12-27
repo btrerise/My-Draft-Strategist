@@ -9,7 +9,7 @@ import { getFreshness } from '../../shared/freshness.js';
 import { State } from '../state.js';
 import { RANKING_SET_NAME_MAX, leagueCountText, readLeaguePicker, renderLeaguePicker } from './sets.js';
 import { enableFileDrop } from '../../shared/ui/fileDrop.js';
-import { showToast } from '../../shared/ui/toast.js';
+import { showToast, toastsAreSuppressed } from '../../shared/ui/toast.js';
 import { LEGACY, isThisWeeks, newSetName, suggestNewSet, weeklyGroups } from './weeklySets.js';
 import { previewDashboardWeekly } from './uploadPreview.js';
 
@@ -76,6 +76,22 @@ enableFileDrop(document.getElementById('dashWeekly'), {
     refuseMessage: () => "Drop the file on the line of the set it's for.",
 });
 
+// While Sync All or Optimize All runs, a save would miss the leagues it has already done, and say nothing (toasts are held).
+// So the save waits for it: returns true, locks the choices, and calls `then` once it's over, unless the preview was closed.
+export function waitForBatch(then, stillOpen) {
+    const busy = () => toastsAreSuppressed() || ['syncAllBtn', 'optimizeAllBtn'].some(id => document.getElementById(id)?.disabled);
+    if (!busy()) return false;
+    const btn = document.getElementById('rankingsPreviewConfirmBtn');
+    btn.disabled = true;
+    btn.textContent = 'Waiting for your leagues…';
+    document.getElementById('rankingsPreviewDash').inert = true;
+    const timer = setInterval(() => {
+        if (!stillOpen()) clearInterval(timer);
+        else if (!busy()) { clearInterval(timer); then(); }
+    }, 200);
+    return true;
+}
+
 // After a save: the lineups still follow the old rankings, so the next step is in the message (owner's pick). Sync All
 // redoes every lineup; with only manual leagues there's nothing to sync, so it's Optimize All.
 export function dashSavedToast(set) {
@@ -110,7 +126,7 @@ export function showDashSaveAs(source) {
     const startNew = !from || from.id === LEGACY || suggestNewSet(from, State.currentNflWeek);
     choice = { setId: startNew ? null : from.id };
 
-    const nameField = (label) => `<input type="text" id="dashNewSetName" class="form-input" maxlength="${RANKING_SET_NAME_MAX}" value="${escapeHtml(from ? newSetName(from.name, State.currentNflWeek) : '')}" placeholder="e.g. Week 5" aria-label="${label}">`;
+    const nameField = (label) => `<input type="text" id="dashNewSetName" class="form-input" maxlength="${RANKING_SET_NAME_MAX}" value="${escapeHtml(from ? newSetName(from, State.currentNflWeek) : '')}" placeholder="e.g. Week 5" aria-label="${label}">`;
     const option = (value, title, note, extra = '') => `<div class="mls-save-as">
             <label><input type="radio" name="dashSaveAs" value="${escapeHtml(value)}"${(choice.setId || '') === value ? ' checked' : ''}><span class="mls-save-as-title">${escapeHtml(title)}</span><span class="mls-save-as-note">${escapeHtml(note)}</span></label>${extra}
         </div>`;
@@ -122,9 +138,12 @@ export function showDashSaveAs(source) {
         : `<div class="input-group mb-3"><label for="dashNewSetName">Set name (optional)</label>${nameField('Set name')}</div>`)
         + `<details class="mls-save-leagues"><summary class="chevron-summary"><span>Leagues</span><span id="dashLeagueCount" class="mls-save-leagues-count"></span><svg class="chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></summary><div id="dashSaveLeagues" class="mls-league-picker"></div></details>`;
     el.hidden = false;
+    el.inert = false;
 
     const picker = document.getElementById('dashSaveLeagues');
     const confirmBtn = document.getElementById('rankingsPreviewConfirmBtn');
+    const edits = new Map(); // leagueId -> checked, for the leagues you changed
+    const boxes = () => [...picker.querySelectorAll('input:not(:disabled)')];
     const count = () => {
         const n = picker.querySelectorAll('input:checked').length, all = State.leagues.length;
         document.getElementById('dashLeagueCount').textContent = n === all ? (all === 1 ? '1 league' : `all ${all}`) : `${n} of ${all}`;
@@ -134,6 +153,8 @@ export function showDashSaveAs(source) {
         // A new set goes to the leagues on the set you tapped; with none yet, to every league.
         const pick = new Set(choice.setId ? [] : from ? from.leagueIds : State.leagues.map(l => l.leagueId));
         renderLeaguePicker(picker, 'weekly', { setId: choice.setId, pick, heading: 'Use this set in' });
+        // Your own checks survive switching between Update and a new set (leagues already on the set stay locked on).
+        boxes().forEach(b => { if (edits.has(b.value)) b.checked = edits.get(b.value); });
         const name = document.getElementById('dashNewSetName');
         if (real.length) name.hidden = !!choice.setId;
         confirmBtn.className = choice.setId ? 'btn btn-danger' : 'btn btn-primary';
@@ -141,8 +162,14 @@ export function showDashSaveAs(source) {
         count();
     };
     el.onchange = (e) => {
-        if (e.target.name === 'dashSaveAs') { choice.setId = e.target.value || null; apply(); } else count();
+        if (e.target.name === 'dashSaveAs') { choice.setId = e.target.value || null; apply(); return; }
+        if (picker.contains(e.target)) edits.set(e.target.value, e.target.checked);
+        count();
     };
-    el.onclick = (e) => { if (e.target.closest('[data-picker-all]')) count(); };
+    el.onclick = (e) => {
+        if (!e.target.closest('[data-picker-all]')) return;
+        boxes().forEach(b => edits.set(b.value, b.checked));
+        count();
+    };
     apply();
 }
