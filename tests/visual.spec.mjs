@@ -84,6 +84,7 @@ test('MLS empty setup', async ({ page }) => {
 });
 
 test('MLS synced league tabs', async ({ page }) => {
+    test.setTimeout(60_000); // seven tabs, the Guide in parts: 29.9 s of the default 30 s in CI before M8, and one run went over
     await openApp(page, '/lineup/', { setupFolds: 'default' });
     // Sync's button reads "Synced Successfully" for 2.5s (flashButton), then goes back to "Sync Sleeper". The Dashboard
     // baseline has the flash, so hold it: cancel the reset timer the moment the flash text is set (improvements W2).
