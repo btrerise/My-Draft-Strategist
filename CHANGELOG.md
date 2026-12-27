@@ -396,7 +396,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **Upload Weekly rankings on the Dashboard.** A line under Sync All shows each Weekly set your leagues use, how many use it and its age.
   Upload one file there for all of them, as an update or as a new set for the new week. The league cards' Rankings chip now shows only when a
-  league's rankings are old or missing.
+  league's rankings are from an earlier week or missing. Weekly rankings turn amber when a new week starts, not after 6 days.
 - **Player searches show who's who.** Results have a photo, the team and a position badge, in the Trade Analyzer, the Simulator, Add Player and
   the Scoreboard's Find a player. The Trade Analyzer's and Simulator's fields also have a search icon and a button to clear them.
 - **Questions name what they're about:** "Remove Fixture League?", not "Remove this league?".

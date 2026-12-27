@@ -8,6 +8,9 @@ import { updatePulsePrompts } from '../init.js';
 import { populateRankingSetDropdown } from './sets.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { renderLineupSettings } from '../opponent.js';
+import { getActiveLeague } from '../helpers.js';
+import { getLeagueRankings } from '../main.js';
+import { isThisWeeks } from './weeklySets.js';
 
     export const toggleRankingsCard = function(cardId) {
         const card = document.getElementById(cardId);
@@ -57,7 +60,10 @@ import { renderLineupSettings } from '../opponent.js';
         if (weeklyMetaEl) {
             if (State.weeklyRankings.length > 0) {
                 weeklyMetaEl.style.display = 'block';
-                const fresh = getFreshness(State.weeklyRankingsUpdatedAt, 6); // Weekly: expected to refresh every week
+                const fresh = getFreshness(State.weeklyRankingsUpdatedAt, 6);
+                // Amber once a new week starts, as on the Dashboard (improvements S80).
+                const inUse = getLeagueRankings(getActiveLeague(), 'weekly');
+                if (fresh) fresh.isStale = !isThisWeeks({ name: inUse && inUse.setName, updatedAt: State.weeklyRankingsUpdatedAt }, State.currentNflWeek);
                 const countText = `Loaded: ${State.weeklyRankings.length} players`;
                 if (fresh) {
                     weeklyMetaEl.innerHTML = `${countText} <span class="${fresh.isStale ? 'freshness-stale' : 'freshness-ok'}">• ${fresh.detail}${fresh.isStale ? ' — likely stale, re-upload for this week' : ''}</span>`;

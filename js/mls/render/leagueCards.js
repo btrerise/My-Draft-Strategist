@@ -8,7 +8,7 @@
 // order (▲▼); the separate box and the Best Available card go. Each card holds:
 // - its header: a fold chevron, the name (a button that makes it the active league), the format and the last
 //   sync, and ▲ ▼ ✕ (reorder, delete);
-// - its status: a chip each for Weekly rankings (only when over 6 days old or missing, S80) and the lineup against Sleeper, with
+// - its status: a chip each for Weekly rankings (only when from an earlier week or missing, S80) and the lineup against Sleeper, with
 //   the table's tooltips (they open on a tap, js/shared/ui/tooltips.js), EARLY or BB, and counts that stay
 //   readable with the card folded ("2 to fix", "1 to set", "1 upgrade");
 // - its to-dos and their buttons (render/dashboard.js, leagueTodoHTML: S11's items, and its Sleeper changes);
@@ -36,7 +36,8 @@ import { getFreshness } from '../../shared/freshness.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { State } from '../state.js';
 import { saveLeagues } from '../save.js';
-import { refreshLeaguePanel } from '../main.js';
+import { getLeagueRankings, refreshLeaguePanel } from '../main.js';
+import { isThisWeeks } from '../rankings/weeklySets.js';
 import { isBestBallLeague } from '../helpers.js';
 import { earlySwapCardLine, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { getValidSleeperStarterIds, hasKickedOff } from '../lineup/gameInfo.js';
@@ -90,13 +91,9 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     // the EARLY badge, the format and the sync age). sleeper: the league's Sleeper changes from
     // collectLineupNeeds, or null when it matches or there's nothing to compare.
     export function leagueStatus(l, sleeper) {
-        // Weekly rankings: fresh within 6 days.
-        let wDate = null;
-        const wSet = l.weeklyRankingSetId ? State.rankingSets.weekly.find(s => s.id === l.weeklyRankingSetId) : null;
-        if (wSet) wDate = wSet.updatedAt;
-        else if (l.weeklyRankingsUpdatedAt) wDate = l.weeklyRankingsUpdatedAt;
-        const wFresh = getFreshness(wDate, 6);
-        const rankingsFresh = !!wFresh && !wFresh.isStale;
+        // Weekly rankings: this week's or not (improvements S80; before, fresh within 6 days).
+        const weekly = getLeagueRankings(l, 'weekly');
+        const rankingsFresh = !!weekly && isThisWeeks({ name: weekly.setName, updatedAt: weekly.updatedAt }, State.currentNflWeek);
 
         // The lineup against your Sleeper lineup (the same comparison as the Sleeper changes).
         const starters = State.manualStartersMap[l.leagueId] || [];
@@ -136,7 +133,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         // Season over (round 2, owner's pass): nothing to act on, so no Rankings or Lineup warnings.
         if (po && po.kind === 'out') return chips.join('');
         // Only when they need you (improvements S80, owner's choice): the row above the cards says how fresh they are.
-        if (!st.rankingsFresh) chips.push(leagueStatusChipMarkup('warn', 'Rankings', 'Weekly rankings are old or missing: upload this week\'s at the top of the Dashboard'));
+        if (!st.rankingsFresh) chips.push(leagueStatusChipMarkup('warn', 'Rankings', 'Weekly rankings are from an earlier week, or missing: upload this week\'s at the top of the Dashboard'));
         if (st.lineup === 'bestball') chips.push(bestBallBadgeMarkup('<span class="tooltip-text">Best Ball (no lineup to set)</span>'));
         else if (st.lineup === 'pending') chips.push(leagueStatusChipMarkup('pending', 'Lineup', 'Not optimized yet'));
         else if (st.lineup === 'matches') chips.push(leagueStatusChipMarkup('good', 'Lineup', 'Matches your Sleeper lineup'));

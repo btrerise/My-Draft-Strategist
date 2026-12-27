@@ -2,7 +2,7 @@
 // upload updates one or starts the new week's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEGACY, newSetName, suggestNewSet, weeklyGroups } from '../../js/mls/rankings/weeklySets.js';
+import { LEGACY, isThisWeeks, newSetName, suggestNewSet, weeklyGroups } from '../../js/mls/rankings/weeklySets.js';
 
 const at = (d) => Date.parse(`${d}T18:00:00Z`);
 const TUE = at('2026-12-22'), SUN = at('2026-12-27'), NEXT_WED = at('2026-12-30');
@@ -23,6 +23,13 @@ test('a set named for a week: updated that week, a new one after it', () => {
     assert.equal(suggestNewSet(set, 17, NEXT_WED), true);
     assert.equal(suggestNewSet(set, null, NEXT_WED), true, 'week not known yet');
     assert.equal(suggestNewSet({ name: 'Week 17', updatedAt: at('2026-12-28') }, 17, NEXT_WED), false, 'uploaded the Monday before');
+});
+
+test("this week's rankings: since Tuesday, or the Monday before under this week's name", () => {
+    assert.equal(isThisWeeks({ name: 'PPR', updatedAt: TUE }, 16, SUN), true);
+    assert.equal(isThisWeeks({ name: 'PPR', updatedAt: SUN }, 17, NEXT_WED), false, "Sunday's are last week's by Wednesday");
+    assert.equal(isThisWeeks({ name: 'Week 17', updatedAt: at('2026-12-28') }, 17, at('2026-12-29')), true);
+    assert.equal(isThisWeeks({ name: null, updatedAt: null }, 17, SUN), false);
 });
 
 test('any other set is updated in place', () => {

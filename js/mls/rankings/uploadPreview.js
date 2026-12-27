@@ -13,7 +13,7 @@ import { createPreviewShell, formatUnmatchedNames } from '../../shared/rankings/
 import { setRankingsCardExpanded } from './engine.js';
 import { resolveRankingsTarget, saveRankingsAsSet, saveDashboardWeekly, renderLeaguePicker, readLeaguePicker, assignSetToLeagues, leagueCountText, seasonUseNote } from './sets.js';
 import { isNewWeekReplace, showRankingsChange } from './changeSummary.js';
-import { dashChoice, hideDashSaveAs, showDashSaveAs } from './dashWeekly.js';
+import { dashChoice, dashSavedToast, hideDashSaveAs, showDashSaveAs } from './dashWeekly.js';
 import { loadRosterTab, optimizeLineup, renderLeagueCards } from '../main.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { loadSheetJS } from '../../shared/ui/scriptLoader.js';
@@ -319,8 +319,7 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
         const alsoText = leagueChoice.add.length ? ` Also applied to ${leagueCountText(leagueChoice.add.length)}.` : '';
 
         if (dash) {
-            const n = State.leagues.filter(l => l.weeklyRankingSetId === savedSetId).length;
-            showToast(`"${dashSet.name}" saved for ${leagueCountText(n)}. Sync All Leagues redoes ${n === 1 ? 'its lineup' : 'their lineups'}.`);
+            dashSavedToast(dashSet);
             renderLeagueCards();
         } else if (isFirstTime) {
             showToast(`${rankType} Rankings loaded!${alsoText}${newWeekText} \n\nTip: We saved this as a reusable set. Use "Choose leagues…" under the set dropdown to share it with more of your leagues any time.`, { duration: 6000 });

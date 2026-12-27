@@ -8,7 +8,9 @@ import { escapeHtml } from '../../shared/html.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { State } from '../state.js';
 import { RANKING_SET_NAME_MAX, leagueCountText, readLeaguePicker, renderLeaguePicker } from './sets.js';
-import { LEGACY, newSetName, suggestNewSet, weeklyGroups } from './weeklySets.js';
+import { enableFileDrop } from '../../shared/ui/fileDrop.js';
+import { showToast } from '../../shared/ui/toast.js';
+import { LEGACY, isThisWeeks, newSetName, suggestNewSet, weeklyGroups } from './weeklySets.js';
 import { previewDashboardWeekly } from './uploadPreview.js';
 
 const svg = (d) => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -21,7 +23,7 @@ const withRankings = (name) => (/ranking/i.test(name) ? name : `${name} rankings
 const lineHTML = ({ id, title, meta, primary, label }) => `<li class="mls-weekly-row">
         <span class="mls-weekly-icon">${LIST_ICON}</span>
         <span class="mls-weekly-text"><span class="mls-weekly-name">${escapeHtml(title)}</span><span class="mls-weekly-meta">${meta}</span></span>
-        <button type="button" class="btn ${primary ? 'btn-primary' : 'btn-secondary'} mls-weekly-upload" data-action="uploadDashboardWeekly" data-set-id="${escapeHtml(id)}" aria-label="${escapeHtml(label)}">${UPLOAD_ICON}Upload</button>
+        <button type="button" class="btn ${primary ? 'btn-primary' : 'btn-secondary'} mls-weekly-upload" data-action="uploadDashboardWeekly" data-set-id="${escapeHtml(id)}" title="Choose a file, or drop one on this line" aria-label="${escapeHtml(label)}">${UPLOAD_ICON}Upload</button>
     </li>`;
 
 export function renderDashWeekly() {
@@ -35,7 +37,7 @@ export function renderDashWeekly() {
             // "17 of 19 leagues" with one set, so leagues without rankings aren't overlooked.
             const count = groups.length === 1 && n < all ? `${n} of ${all} leagues` : leagueCountText(n);
             const title = withRankings(g.name);
-            const age = fresh ? ` · <span class="${fresh.isStale ? 'freshness-stale' : ''}" title="${escapeHtml(fresh.title)}">${fresh.label.replace('Updated ', '<span class="mls-weekly-verb">Updated </span>')}</span>` : '';
+            const age = fresh ? ` · <span class="${isThisWeeks(g, State.currentNflWeek) ? '' : 'freshness-stale'}" title="${escapeHtml(fresh.title)}">${fresh.label.replace('Updated ', '<span class="mls-weekly-verb">Updated </span>')}</span>` : '';
             return lineHTML({ id: g.id, title, meta: count + age, label: `Upload ${title}` });
         }).join('')
         : lineHTML({ id: '', title: 'Weekly rankings', meta: '<span class="freshness-stale">None yet.</span> They set your lineups.', primary: true, label: 'Upload Weekly rankings' });
@@ -60,6 +62,29 @@ if (fileInput) fileInput.addEventListener('change', () => {
     fileInput.disabled = true; // one upload at a time
     previewDashboardWeekly(fileInput.files[0], sourceId).finally(() => { fileInput.disabled = false; });
 });
+
+// A file dropped on a line (a computer), as on the Lineup tab's card. With several sets, the line says which one it's for.
+enableFileDrop(document.getElementById('dashWeekly'), {
+    pickInput: (e) => {
+        const buttons = [...document.querySelectorAll('#dashWeekly .mls-weekly-upload')];
+        const row = e.target instanceof Element ? e.target.closest('.mls-weekly-row') : null;
+        const btn = row ? row.querySelector('.mls-weekly-upload') : buttons.length === 1 ? buttons[0] : null;
+        if (!btn) return null;
+        sourceId = btn.dataset.setId || '';
+        return fileInput;
+    },
+    refuseMessage: () => "Drop the file on the line of the set it's for.",
+});
+
+// After a save: the lineups still follow the old rankings, so the next step is in the message (owner's pick). Sync All
+// redoes every lineup; with only manual leagues there's nothing to sync, so it's Optimize All.
+export function dashSavedToast(set) {
+    const used = State.leagues.filter(l => l.weeklyRankingSetId === set.id);
+    const sync = State.leagues.some(l => !/^(manual|handoff)_/.test(l.leagueId));
+    showToast(`"${set.name}" saved for ${leagueCountText(used.length)}. Next, update ${used.length === 1 ? 'its lineup' : 'their lineups'}.`, {
+        action: { label: sync ? 'Sync All' : 'Optimize All', onClick: () => document.getElementById(sync ? 'syncAllBtn' : 'optimizeAllBtn').click() },
+    });
+}
 
 // --- THE PREVIEW'S "SAVE AS" ---
 // The upload preview's choice while one from the Dashboard is open: { mode: 'replace' | 'new', setId, name, add }.

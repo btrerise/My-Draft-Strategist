@@ -32,6 +32,10 @@ export function suggestNewSet(group, week, now = Date.now()) {
     return named !== week; // "Week 17" uploaded on the Monday before is still this week's
 }
 
+// Whether Weekly rankings are this week's: uploaded since Tuesday morning, or the Monday before under this week's name.
+export const isThisWeeks = ({ name, updatedAt }, week, now = Date.now()) => isSameRankingsWeek(Number(updatedAt), now)
+    || (!!week && weekInName(name) === week && now - updatedAt < 2 * 24 * 60 * 60 * 1000);
+
 // The new set's name, spelled like the old one: "Wk 16" -> "Wk 17". '' when there's no week to go by.
 export function newSetName(name, week) {
     const named = weekInName(name);

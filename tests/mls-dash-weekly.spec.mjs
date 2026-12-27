@@ -153,3 +153,44 @@ test("the Lineup tab's upload keeps its own destination line and league list", a
     await expect(page.locator('#rankingsPreviewLeagues')).toBeVisible();
     await expectClean(page, state);
 });
+
+test("after saving: the message's Sync All runs it; with only manual leagues it's Optimize All", async ({ page }) => {
+    const state = await setUp(page, [{ id: 'a', name: 'Week 2', daysAgo: 0, leagues: [0, 1, 2, 3] }]);
+    await page.evaluate(() => { window.taps = []; for (const id of ['syncAllBtn', 'optimizeAllBtn']) document.getElementById(id).click = () => window.taps.push(id); });
+    const action = page.locator('.toast-action-btn');
+    await pickFile(page, upload(page));
+    await confirm(page).click();
+    await expect(action).toHaveText('Sync All');
+    await action.click();
+    await page.evaluate(async () => { (await import('/js/mls/state.js')).State.leagues.forEach((l, i) => { l.leagueId = `manual_${i}`; }); });
+    await pickFile(page, upload(page));
+    await confirm(page).click();
+    await expect(action).toHaveText('Optimize All');
+    await action.click();
+    expect(await page.evaluate(() => window.taps)).toEqual(['syncAllBtn', 'optimizeAllBtn']);
+    await expectClean(page, state);
+});
+
+test('a new week: Sunday\'s rankings turn amber on the row, the cards and the Lineup tab', async ({ page }) => {
+    const state = await setUp(page, [{ id: 'a', name: 'PPR', daysAgo: 2, leagues: [0, 1, 2, 3] }]);
+    await expect(rows(page).locator('.freshness-stale')).toHaveText('Updated 2 days ago');
+    await expect(page.locator('#leagueCards .mls-lc-chip.is-warn', { hasText: 'Rankings' })).toHaveCount(4);
+    await page.reload();
+    await showTab(page, 'lineup');
+    await expect(page.locator('#weeklyHeaderFreshness')).toHaveClass(/freshness-stale/);
+    await expectClean(page, state);
+});
+
+test('a file dropped on a line goes to that set; between lines it says where to drop it', async ({ page }) => {
+    const state = await setUp(page, [{ id: 'p', name: 'PPR', daysAgo: 0, leagues: [0, 1, 2] }, { id: 'h', name: 'Half PPR', daysAgo: 8, leagues: [3] }]);
+    const drop = (sel) => page.evaluate(([sel, csv]) => {
+        const data = new DataTransfer();
+        data.items.add(new File([csv], 'rankings.csv', { type: 'text/csv' }));
+        document.querySelector(sel).dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+    }, [sel, RANKINGS_CSV]);
+    await drop('#dashWeekly');
+    await expect(toast(page)).toHaveText("Drop the file on the line of the set it's for.");
+    await drop('#dashWeekly .mls-weekly-row:nth-child(2) .mls-weekly-name');
+    await expect(page.getByRole('radio', { name: /Update "Half PPR"/ })).toBeChecked();
+    await expectClean(page, state);
+});

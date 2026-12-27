@@ -5174,13 +5174,16 @@ Sunday upload shouldn't need the Lineup tab.
 **Benton's pick** (2026-12-27), from sketches: a row with an Upload button, not a small text line. ROS and dynasty uploads stay on
 the Roster tab. He uses one file for every league; several sets (PPR, Half PPR) and none are covered for others.
 
-- **The row** (`#dashWeekly`, under Last synced): a line per Weekly set in use, most leagues first, amber after 6 days like the chips.
+- **The row** (`#dashWeekly`, under Last synced): a line per Weekly set in use, most leagues first.
   `js/mls/rankings/dashWeekly.js`; the rules are in `weeklySets.js` (pure).
 - **"Save as" in the upload preview**, only for an upload from there: update a set, or a new one its leagues move to, with the leagues in a
   fold. A set named for a week ("Week 16") gets a new one, named "Week 17", once that week is over; any other name is updated in place.
 - **No active league.** `saveDashboardWeekly` (`sets.js`) takes its set and leagues from the preview. The Lineup tab's upload is unchanged.
-- Saving doesn't redo lineups; the toast says Sync All does. "What changed" shows on the Lineup tab only if the open league uses the set.
-- **League cards' Rankings chip** (and the All leagues panel's) shows only when rankings are old or missing.
+- Saving doesn't redo lineups; the toast's button does (below). "What changed" shows on the Lineup tab only if the open league uses the set.
+- **League cards' Rankings chip** (and the All leagues panel's) shows only when rankings are from an earlier week or missing.
+- **After the user pass** Benton said "Do all 3": a Sync All button in the "saved" toast (Optimize All with only manual leagues); amber once a
+  new rankings week starts, Tuesday morning, not after 6 days (`isThisWeeks`: the row, the chips and the Lineup tab's card header); a file
+  can be dropped on the row. The starter alerts' "old Weekly rankings" option still means over 6 days.
 - One file per position, renaming and deleting stay on the Lineup tab.
 
 **Tests.** `tests/mls-dash-weekly.spec.mjs`, `tests/unit/weeklySets.test.mjs`; the league card and panel specs' chips updated.
