@@ -369,7 +369,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         return `
         <div class="trade-verdict-banner ${verdictClass}">
             <div class="trade-verdict-source-label">
-                By ${label}
+                By ${label[0].toLowerCase()}${label.slice(1)}
                 <div class="tooltip-container">
                     <div class="tooltip-icon">i</div>
                     <span class="tooltip-text">${methodologyText}</span>

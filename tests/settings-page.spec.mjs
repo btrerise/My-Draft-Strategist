@@ -32,7 +32,7 @@ test.describe('Lineup Strategist: Settings', () => {
         expect(headings).toEqual(['Lineup', 'Notifications', 'FAAB bids', 'Backup & restore']);
         for (const h of ['Lineup', 'Notifications', 'FAAB bids', 'Backup & restore']) await expect(settings.locator('.settings-group-title', { hasText: h })).toBeVisible();
         const folds = await settings.locator('details > summary').allInnerTexts();
-        expect(folds.map(f => f.trim().split('\n')[0])).toEqual(['Paid leagues', 'Competing or Rebuilding', 'MVP / LVP lines', 'Danger zone']);
+        expect(folds.map(f => f.trim().split('\n')[0])).toEqual(['Paid leagues', 'Competing or rebuilding', 'MVP / LVP lines', 'Danger zone']);
         // A fold says what it does without opening (owner, S45).
         await expect(settings.locator('summary', { hasText: 'MVP / LVP lines' }).locator('.sos-summary-tag')).toBeVisible();
         await expect(settings.locator('summary', { hasText: 'MVP / LVP lines' }).locator('.sos-summary-tag')).toContainText('MVP or LVP');

@@ -45,7 +45,7 @@ test('a manual league can be Redraft, Keeper or Dynasty, and the second ranking 
     await expect(page.locator('#leagueStyleWrap')).toBeHidden();
     await openRosCard(page);
     await expect(page.locator('#seasonRankingsRow')).toBeVisible();
-    await expect(page.locator('#rosRankingsTitle')).toHaveText('Dynasty & In-Season Rankings');
+    await expect(page.locator('#rosRankingsTitle')).toHaveText('Dynasty & In-Season rankings');
     await expect(page.locator('#rosUploadTarget [data-action="setRosUploadSlot"]')).toHaveText(['Dynasty', 'In-Season']);
 
     // Assign an In-Season set, go back to Redraft: slot hidden, assignment kept; Dynasty again restores it.

@@ -44,7 +44,7 @@ async function expectNoRankingsLoaded(page) {
 async function expectOnlyRos(page, league) {
     await showTab(page, 'lineup');
     await expect(page.locator('#weeklyRankingSetSelect option:checked')).toHaveText('+ Create new set');
-    await expect(page.locator('#weeklyRankingSetSelect')).not.toContainText('Unassigned Upload (legacy)');
+    await expect(page.locator('#weeklyRankingSetSelect')).not.toContainText('Unassigned upload (legacy)');
     await expect(page.locator('#weeklyMetaDisplay')).toBeHidden();
     expect(league.weeklyRankings).toEqual([]);
     expect(league.weeklyRankingSetId).toBeNull();
@@ -60,7 +60,7 @@ test.describe('A new league starts with no rankings', () => {
 
         await showTab(page, 'setup');
         await createManualLeague(page, 'Bench League');
-        await expect(page.locator('#manualAddMsg')).toHaveText("Manual League 'Bench League' created");
+        await expect(page.locator('#manualAddMsg')).toHaveText("Manual league 'Bench League' created");
         await expectNoRankingsLoaded(page);
 
         await uploadRos(page);
@@ -68,7 +68,7 @@ test.describe('A new league starts with no rankings', () => {
 
         // The Fixture League keeps its own Weekly set.
         await callApp(page, 'switchActiveLeague', FIXTURE_LEAGUE_ID);
-        await expect(page.locator('#weeklyRankingSetSelect option:checked')).toContainText('Weekly rankings');
+        await expect(page.locator('#weeklyRankingSetSelect option:checked')).toContainText('Weekly Rankings');
         await expectClean(page, state);
     });
 
@@ -152,7 +152,7 @@ test.describe('After a reload', () => {
         await uploadRos(page);
         await expectOnlyRos(page, await storedLeague(page, { prefix: 'manual_' }));
         await callApp(page, 'switchActiveLeague', FIXTURE_LEAGUE_ID);
-        await expect(page.locator('#weeklyRankingSetSelect option:checked')).toContainText('Weekly rankings');
+        await expect(page.locator('#weeklyRankingSetSelect option:checked')).toContainText('Weekly Rankings');
         await expectClean(page, state);
     });
 

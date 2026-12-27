@@ -1,6 +1,6 @@
 // Auto-Find's FLEX comparison when a player has a position rank but no FLEX rank (improvements F8). The owner's case
 // (week 6, Weekly, Auto-Find, Starting Lineup, FLEX): Treylon Burks was WR69 (T13) in the Weekly rankings but not in
-// the file's FLEX list. DeMario Douglas (Wk Flex #98) read "Replaces Treylon Burks (your FLEX)" with "Wk Flex: Douglas
+// the file's FLEX list. DeMario Douglas (Wk flex #98) read "Replaces Treylon Burks (your FLEX)" with "Wk flex: Douglas
 // #98, Burks unranked", and Jake Ferguson (TE19, T7, no FLEX rank) "Replaces Treylon Burks · 6 tiers up". The verdicts
 // are right (a FLEX slot goes by FLEX rank, then any rank, then projections: js/mls/lineup/flexChoice.js); the words
 // weren't. Burks is ranked, just not in that list, and "6 tiers up" was Ferguson's TE tier against Burks's WR tier:
@@ -127,8 +127,8 @@ const BEFORE = {
         'TE Sam LaPorta DET Wk pos: TE5 (T2)Wk flex: URROS: UR Replaces CeeDee Lamb (your FLEX) Would start',
     ],
     listLineup: [
-        'TE Sam LaPorta Wk pos: TE5 (T2)Wk flex: URROS: UR Replaces CeeDee Lamb (your FLEX) Free AgentWould Start',
-        'WR Jaxon Smith-Njigba Wk pos: WR20 (T5)Wk flex: #5ROS: UR Replaces CeeDee Lamb (your FLEX) Free AgentWould Start',
+        'TE Sam LaPorta Wk pos: TE5 (T2)Wk flex: URROS: UR Replaces CeeDee Lamb (your FLEX) Free agentWould start',
+        'WR Jaxon Smith-Njigba Wk pos: WR20 (T5)Wk flex: #5ROS: UR Replaces CeeDee Lamb (your FLEX) Free agentWould start',
     ],
     autoRoster: [
         'WR Jaxon Smith-Njigba SEA Wk pos: WR20 (T5)Wk flex: #5ROS: UR Upgrade over CeeDee Lamb Would start',
@@ -137,7 +137,7 @@ const BEFORE = {
 };
 
 test.describe('Lineup Strategist: Auto-Find with a player outside the FLEX list', () => {
-    test('a position rank without a FLEX rank is "not in Flex list", and no tier gap crosses lists', async ({ page }) => {
+    test('a position rank without a FLEX rank is "not in flex list", and no tier gap crosses lists', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await setup(page);
 
@@ -146,8 +146,8 @@ test.describe('Lineup Strategist: Auto-Find with a player outside the FLEX list'
         expect(await listed(page)).toEqual(BEFORE.autoLineup);
         const sn = scanCard(page, 'Jaxon Smith-Njigba');
         const laporta = scanCard(page, 'Sam LaPorta');
-        await expect(sn.locator('.mls-verdict-nums')).toHaveText('Wk flex: Smith-Njigba #5, Lamb not in Flex list (WR30 T8)');
-        await expect(laporta.locator('.mls-verdict-nums')).toHaveText('Wk flex: LaPorta not in Flex list (TE5 T2), Lamb not in Flex list (WR30 T8)');
+        await expect(sn.locator('.mls-verdict-nums')).toHaveText('Wk flex: Smith-Njigba #5, Lamb not in flex list (WR30 T8)');
+        await expect(laporta.locator('.mls-verdict-nums')).toHaveText('Wk flex: LaPorta not in flex list (TE5 T2), Lamb not in flex list (WR30 T8)');
         // Main read "6 tiers up": LaPorta's TE tier (2) against Lamb's WR tier (8), two different lists.
         await expect(out(page).locator('.mls-tier-gap')).toHaveCount(0);
         await expect(out(page).locator('.mls-verdict-nums')).not.toContainText(['unranked']);
@@ -160,7 +160,7 @@ test.describe('Lineup Strategist: Auto-Find with a player outside the FLEX list'
         await runCheckList(page, 'lineup', ['Sam LaPorta', 'Jaxon Smith-Njigba']);
         expect(await listed(page)).toEqual(BEFORE.listLineup);
         await expect(out(page).locator('.scout-result-card').filter({ hasText: 'Sam LaPorta' }).locator('.mls-verdict-nums'))
-            .toHaveText('Wk flex: LaPorta not in Flex list (TE5 T2), Lamb not in Flex list (WR30 T8)');
+            .toHaveText('Wk flex: LaPorta not in flex list (TE5 T2), Lamb not in flex list (WR30 T8)');
         await expect(out(page).locator('.mls-tier-gap')).toHaveCount(0);
 
         // Whole Roster, FLEX: Lamb is your top drop (S54) once everyone else has a FLEX rank. The header names the list.
@@ -175,7 +175,7 @@ test.describe('Lineup Strategist: Auto-Find with a player outside the FLEX list'
         await expect(header).not.toContainText('unranked');
         expect(await nowrapLines(header)).toEqual([1]);
         expect(await listed(page)).toEqual(BEFORE.autoRoster);
-        await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-verdict-nums')).toHaveText('Wk flex: Smith-Njigba #5, Lamb not in Flex list (WR30 T8)');
+        await expect(scanCard(page, 'Jaxon Smith-Njigba').locator('.mls-verdict-nums')).toHaveText('Wk flex: Smith-Njigba #5, Lamb not in flex list (WR30 T8)');
 
         await expectClean(page, state);
     });

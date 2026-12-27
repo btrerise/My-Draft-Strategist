@@ -454,10 +454,11 @@ shot and S10 took four runs for 14.)
   Media queries use Material's window sizes, `max-width: 599.98px` / `min-width: 600px` and `839.98px` / `840px`, plus
   the few content tweaks listed in `tests/unit/motionTokens.test.mjs`, which fails on anything else. Material values
   come from `docs/improvements/material3-review-3.md`, which names the source files.
-- **Text sizes and labels** (improvements M7, Material 3): every `font-size` in `css/base.css`, `mds.css`, `tscore.css` and in those pages'
-  markup is a `--type-…` token (`css/base.css`, TYPE SCALE; 11px is the floor). `tests/unit/typeScale.test.mjs` fails otherwise. Until M8, a
-  shared rule whose size differs on Lineup Strategist reads `var(--ls-size-…, var(--type-…))`, set in `css/mls.css`. Headings, buttons and labels
-  are in sentence case; names keep capitals (products, tabs, Live Sync, Quick-Start, T-Score's tier labels).
+- **Text sizes and labels** (improvements M7 and M8, Material 3): every `font-size` in the stylesheets and the pages' markup is a
+  `--type-…` token (`css/base.css`, TYPE SCALE; 11px is the floor). `tests/unit/typeScale.test.mjs` fails otherwise. Headings, buttons and
+  labels are in sentence case; names keep capitals (products, tabs, Live Sync, Quick-Start, T-Score's tier labels, and Lineup Strategist's
+  tools: Trade Analyzer, Trade Finder, Waiver Wire Assistant, Matchup Simulator, Power Rankings, League Command Center, Lineup Optimizer,
+  Final Window, Clinch Watch, Bye Crunch, League Scoreboard, Player Scoreboard).
 - **A new image export** draws with `drawImage(element, options)` (`js/shared/ui/exportImage.js`, improvements F60), never
   `html2canvas()` itself: that copies the whole page, waits for every player photo, and throws on a `color-mix()` anywhere in
   the element, hidden or not. Its `onclone` finds nothing outside the element.

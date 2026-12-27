@@ -183,7 +183,8 @@
 .mls-meta-row { font-size: var(--type-body-s); color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; }
 .mls-text-right { text-align: right; }
 .mls-player-row-info { display: flex; align-items: center; gap: 0.6rem; overflow: hidden; }
-.mls-player-row-text { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.mls-player-row-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
+.mls-player-row-meta .mls-rank-badge { white-space: normal; } /* only text about twice as large needs a second line (improvements M8) */
 
 /* MLS player headshots (Roster list + Lineup starters/bench) -- see playerHeadshotHTML in
    js/mls/lineup/headshots.js. The circle always renders at a fixed size with the player's initials inside;

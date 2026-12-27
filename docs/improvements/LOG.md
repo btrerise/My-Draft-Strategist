@@ -232,6 +232,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M7 | LOG.md | M7 — A type scale and sentence case, for Draft Strategist and T-Score
 - M5 | LOG.md | M5 — Dialogs that name things, full-screen preview, errors under fields, search bars
 - S80 | LOG.md | S80 — Weekly rankings on the Dashboard
+- M8 | LOG.md | M8 — The type scale and sentence case, for Lineup Strategist
 
 ## F23 — The flash when tapping things on phones
 
@@ -5194,3 +5195,23 @@ Replace; a save during Sync All waits for the run to end (`waitForBatch`); the L
 
 **Screenshots re-taken** (CI), both sizes: `mls-league-setup` (the row) and `mls-league-guide-part*` (3 desktop, 5 phone: the Guide's text on
 the row, the amber rule and the Rankings chip, which moves everything below it).
+
+## M8 — The type scale and sentence case, for Lineup Strategist
+
+2026-12-27, branch `claude/project-thread-crawkm`, built on S80's.
+
+**Benton's pick** (2026-12-27): "Yes, as shown": M7's 11px floor and nearest step, every label in sentence case, and the tools' names keep
+their capitals (the list is in `docs/TESTING.md`, "Text sizes and labels"), because the Guide sends people to them by name.
+
+- `css/mls.css`, `lineup/index.html` and `js/mls/` use only `--type-…` tokens; 32 sizes became nine, six of them on screen. The `--ls-size-…`
+  block and its wrappers in `css/base.css` are gone.
+- **What gave at the floor on phones:** the initials in a row's photo circle sit 5px higher, clear of the position badge; the Scoreboard's
+  title has its own line above the year; Top available's rows are 1.6px tighter; Trade Finder's source line is 12px. A Lineup row is about 3px taller.
+- **Saved or compared names keep their old spelling:** "Unknown Team", "My League", "Drafted Team", new ranking sets' default names
+  ("Weekly Rankings – 9/15/2026") and export file names.
+- **Larger text** (110% to 200%, 320px up): the Dashboard's two buttons, the Power Rankings table (the manager gets a line of its own, by a
+  container query), the Lineup header, the trade verdict and the Guide's links no longer push the page sideways. Most did before M8.
+- **Left over:** at 320px and 200%, long Roster rows are still up to 49px over.
+
+**Tests.** `typeScale.test.mjs` covers `css/mls.css`, `lineup/` and `js/mls/`; `type-scale.spec.mjs` covers Lineup Strategist's tabs. Labels updated in
+about 90 specs.

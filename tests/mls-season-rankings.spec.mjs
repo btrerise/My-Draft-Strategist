@@ -113,7 +113,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await openRosCard(page);
         await expect(page.locator('#seasonRankingsRow')).toBeVisible();
         await expect(page.locator('#rosRankingSetLabel')).toHaveText('Dynasty rankings for this league');
-        await expect(page.locator('#rosRankingsTitle')).toHaveText('Dynasty & In-Season Rankings');
+        await expect(page.locator('#rosRankingsTitle')).toHaveText('Dynasty & In-Season rankings');
         // Right under the dynasty picker, then a line saying the upload and Auto-Fetch below fill the dynasty set.
         expect(await page.evaluate(() => {
             const order = ['rosRankingSetSelect', 'seasonRankingsRow', 'rosUploadTarget', 'rosFileInput', 'autoFetchRosBtn']
@@ -396,7 +396,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await expect(target.locator('.mls-upload-target-caption')).toHaveText("Saves a new In-\u2060Season set for this league. Auto-Fetch gets FantasyCalc's redraft values.");
         await page.setInputFiles('#rosFileInput', { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(SEASON_CSV) });
         await expect(page.locator('#rankingsPreviewOverlay')).toContainText("as this league's In-Season rankings");
-        await expect(page.locator('#rankingsPreviewTitle')).toHaveText('Preview: In-Season Rankings');
+        await expect(page.locator('#rankingsPreviewTitle')).toHaveText('Preview: In-Season rankings');
         await callApp(page, 'confirmRankingsPreview');
         await expect(page.locator('#rankingsPreviewOverlay')).toBeHidden();
         const league = await fixture(page);

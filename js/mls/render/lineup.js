@@ -656,7 +656,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     //   ROS    -- Overall rank, any position. ROS exports carry Overall + Positional and no
     //             FLEX list; the parser stores Overall in flexRank for those files, so the
     //             number is right but "Flex" was the wrong name for it. Same wording as the
-    //             waiver cards ("ROS Overall").
+    //             waiver cards ("ROS overall").
     //
     // Position and FLEX numbers come from `display` (js/mls/rankings/displayRanks.js, improvements F6): with
     // a single file they're re-derived per group as the Waiver Wire shows them, where the player object

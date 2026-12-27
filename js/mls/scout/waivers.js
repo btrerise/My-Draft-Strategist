@@ -493,7 +493,7 @@ import { protectedText } from './droppable.js';
 
         // *Cross: which number a cross-position head-to-head (FLEX slot, WR vs RB) is shown in.
         // Weekly files carry a FLEX list, so 'flex'; ROS files carry Overall instead, so
-        // 'overall' -- "ROS Flex" isn't a number any ROS source actually publishes.
+        // 'overall' -- "ROS flex" isn't a number any ROS source actually publishes.
         return {
             league, meta, getPos, evaluate, hasPlayed, lineupReady, checkIsWeekly, waiverStatusOf, bidHTML,
             // The week the verdicts are about: next week's byes once this week's games are over (improvements S52).
@@ -600,15 +600,15 @@ import { protectedText } from './droppable.js';
     }
 
     // The rank line every waiver card shows, led by whichever set Rank By resolved to:
-    //   Weekly -- Wk Pos / Wk Flex / ROS overall (ROS kept as rest-of-season context).
-    //   ROS    -- ROS Pos / ROS Overall, the two numbers ROS sources actually publish (no
+    //   Weekly -- Wk pos / Wk flex / ROS overall (ROS kept as rest-of-season context).
+    //   ROS    -- ROS pos / ROS overall, the two numbers ROS sources actually publish (no
     //             FLEX list -- the parser stores Overall in flexRank for those files, which is
-    //             why "ROS Flex" isn't shown). Overall is shown for every position, QBs
+    //             why "ROS flex" isn't shown). Overall is shown for every position, QBs
     //             included, since the overall list covers them. Weekly numbers are left off:
     //             with ROS picked they read as the basis. The Starting Lineup verdict line
     //             below still cites its Wk numbers, since that check is a this-week question
     //             (see buildWaiverContext's checkRankings).
-    // Wk Flex only for RB/WR/TE.
+    // Wk flex only for RB/WR/TE.
     export function waiverRanksRowHTML(ctx, cleanName, pos) {
         const wk = ctx.wkDisplay[cleanName] || {};
         const ros = ctx.rosDisplay[cleanName] || {};
@@ -621,7 +621,7 @@ import { protectedText } from './droppable.js';
             const raw = ctx.scan.season ? ctx.scan.byName[cleanName] : rosRaw;
             const lbl = ctx.scan.label;
             const rosPos = d.posRank ? `<strong class="mls-stat-green">${escapeHtml(pos)}${d.posRank}</strong>${tierTag(d.posTier)}` : `<strong class="mls-muted-rank">UR</strong>`;
-            return `<div class="mls-meta-row mls-scan-ranks"><span>${lbl} Pos: ${rosPos}</span><span>${lbl} Overall: ${waiverRankHTML(raw ? raw.rank : null, raw ? raw.tier : null)}</span></div>`;
+            return `<div class="mls-meta-row mls-scan-ranks"><span>${lbl} pos: ${rosPos}</span><span>${lbl} overall: ${waiverRankHTML(raw ? raw.rank : null, raw ? raw.tier : null)}</span></div>`;
         }
 
         const rosCell = rosRaw
@@ -677,7 +677,7 @@ import { protectedText } from './droppable.js';
     // choice): the free agent's tier against his, from the same list as the numbers under it, said in
     // words so a tier jump reads at a glance. Display only: the verdict itself doesn't change. "" unless
     // both are tiered.
-    // " T13" inside a parenthesis that's already open ("not in Flex list (WR69 T13)"), the same tier span
+    // " T13" inside a parenthesis that's already open ("not in flex list (WR69 T13)"), the same tier span
     // without tierTag's own parentheses. "" without a tier.
     const plainTier = (tier) => isTiered(tier) ? ` <span class="mls-tier" title="Tier ${tier}">T${tier}</span>` : '';
 
@@ -721,7 +721,7 @@ import { protectedText } from './droppable.js';
         return upgradeGap({ faRank: faD[field], faTier, benchRank: oD[field], benchTier: oTier }) !== null;
     }
 
-    // "Replaces Mike Evans (your FLEX) -- Wk Flex: Dobbins #58, Evans #20". Both numbers carry
+    // "Replaces Mike Evans (your FLEX) -- Wk flex: Dobbins #58, Evans #20". Both numbers carry
     // the name they belong to: an earlier "#58 vs #20" left it to the reader to work out which
     // rank was whose, and the starter's number reads as the free agent's at a glance.
     // basis: 'flex' | 'pos' | 'auto'. Auto picks the number that actually decides that
@@ -738,9 +738,9 @@ import { protectedText } from './droppable.js';
         // Each number carries the tier of the list it came from (improvements S8), like the card's rank
         // row: Overall -> tier, Flex -> flexTier, position -> posTier. Untiered files add nothing.
         const { useFlex, crossField, faD, oD, faTier, oTier } = comparedTiers(faPlayer, other, slotType, display, basis, crossKind);
-        const crossName = crossKind === 'overall' ? 'Overall' : 'Flex';
+        const crossName = crossKind === 'overall' ? 'overall' : 'flex';
         // No number in this list: "unranked" only when he's in none of the file's lists. A player with a
-        // position rank but no Flex (or Overall) rank reads "not in Flex list (WR69 T13)" (improvements F8,
+        // position rank but no Flex (or Overall) rank reads "not in flex list (WR69 T13)" (improvements F8,
         // owner's choice): it names what decided the FLEX slot and still shows his rank.
         const fmt = (v, pos, tier, d) => (v === null || v === undefined)
             ? (useFlex && d.posRank ? `not in ${crossName} list (${escapeHtml(pos)}${d.posRank}${plainTier(d.posTier)})` : 'unranked')
@@ -751,7 +751,7 @@ import { protectedText } from './droppable.js';
         // The two ranks go on their own line under the verdict (see .mls-verdict-nums), and each
         // label/name+rank pair is kept unbreakable -- at phone width this line otherwise wrapped
         // mid-phrase ("Wk" on one line, "Flex: Dobbins #58" on the next), which read as garbled.
-        const nums = `<span class="mls-nowrap">${label} ${useFlex ? crossName : 'Pos'}:</span> `
+        const nums = `<span class="mls-nowrap">${label} ${useFlex ? crossName : 'pos'}:</span> `
             + `<span class="mls-nowrap">${shortPlayerName(faPlayer.name)} ${fmt(faVal, faPlayer.pos, faTier, faD)}</span>, `
             + `<span class="mls-nowrap">${shortPlayerName(other.name)} ${fmt(oVal, other.pos, oTier, oD)}</span>`;
         // His SoS badge beside his name (improvements S7), so both schedules sit side by side.
@@ -1046,13 +1046,13 @@ import { protectedText } from './droppable.js';
                     const field = basisKind === 'flex' ? (crossOverall ? 'rank' : 'flexRank') : 'posRank';
                     const v = d[field];
                     // Ranked at his position but not in the Flex (or Overall) list (improvements F8, owner's choice):
-                    // "Wk Flex: not in list · WR30 · T8", the line's "not in Flex list" in the header's form.
+                    // "Wk flex: not in list · WR30 · T8", the line's "not in flex list" in the header's form.
                     if (!v && field !== 'posRank' && d.posRank) {
                         const tier = d.posTier;
-                        return `<span class="mls-nowrap">${basisLabel} ${crossOverall ? 'Overall' : 'Flex'}: not in list <span class="mls-rank-sep">&middot;</span> ${escapeHtml(p.pos)}${d.posRank}${isTiered(tier) ? ` <span class="mls-rank-sep">&middot;</span> <span class="mls-tier" title="Tier ${tier}">T${tier}</span>` : ''}</span>`;
+                        return `<span class="mls-nowrap">${basisLabel} ${crossOverall ? 'overall' : 'flex'}: not in list <span class="mls-rank-sep">&middot;</span> ${escapeHtml(p.pos)}${d.posRank}${isTiered(tier) ? ` <span class="mls-rank-sep">&middot;</span> <span class="mls-tier" title="Tier ${tier}">T${tier}</span>` : ''}</span>`;
                     }
                     if (!v) return `unranked by ${basisName}`;
-                    const text = `${basisLabel} ${basisKind === 'flex' ? `${crossOverall ? 'Overall' : 'Flex'} #${v}` : `${escapeHtml(p.pos)}${v}`}`;
+                    const text = `${basisLabel} ${basisKind === 'flex' ? `${crossOverall ? 'overall' : 'flex'} #${v}` : `${escapeHtml(p.pos)}${v}`}`;
                     // His tier for that number (improvements S8), kept on one line with it: "ROS RB8 · T4"
                     // (round 2: no parentheses inside the line's own). Without a tier the text is as before.
                     const tier = d[DISPLAY_TIER_FIELD[field]];

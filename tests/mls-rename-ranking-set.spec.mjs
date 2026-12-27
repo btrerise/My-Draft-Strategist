@@ -233,7 +233,7 @@ test.describe('Rename', () => {
         await page.reload();
         await page.waitForLoadState('networkidle');
         await openCard(page, t);
-        await expect(page.locator(`${t.select} option:checked`)).toHaveText('Unassigned Upload (legacy) — 1 players');
+        await expect(page.locator(`${t.select} option:checked`)).toHaveText('Unassigned upload (legacy) — 1 players');
         await expect(page.locator(t.rename)).toBeHidden();
         await expect(page.locator(t.del)).toBeHidden();
         await expectClean(page, state);
