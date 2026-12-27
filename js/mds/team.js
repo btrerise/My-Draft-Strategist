@@ -63,7 +63,7 @@ import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
                         </div>
                     </div>
                     <div style="text-align: right;">
-                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Bye: ${escapeHtml(p.bye)}</div>
+                        <div style="font-size: var(--type-body-s); color: var(--text-muted); margin-bottom: 4px;">Bye: ${escapeHtml(p.bye)}</div>
                         <button class="mds-btn-sm btn-draft" style="padding: 2px 6px;" data-action="undoDraft" data-id="${p.id}">Undo</button>
                     </div>
                 </div>`;
@@ -73,7 +73,7 @@ import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
                     <div class="roster-slot-label-row">
                         <span class="roster-label" style="color:var(--text-muted)">${label}</span>
                         <div class="roster-avatar placeholder"></div>
-                        <div style="color:var(--text-muted); font-style:italic;">[ Empty Slot ]</div>
+                        <div style="color:var(--text-muted); font-style:italic;">[ Empty slot ]</div>
                     </div>
                     <div></div>
                 </div>`;
@@ -84,7 +84,7 @@ import { byeWarningMarkup, slotLabelMarkup } from './badges.js';
         slots.forEach(({ label, color, textClass, player }) => { rosterSlotsHTML += buildSlotHTML(label, color, player, textClass); });
 
         if (bench.length > 0) {
-            rosterSlotsHTML += `<div style="font-weight:bold; margin: 0.8rem 0 0.4rem 0; font-size: 0.85rem; color:var(--text-muted);">BENCH</div>`;
+            rosterSlotsHTML += `<div style="font-weight:bold; margin: 0.8rem 0 0.4rem 0; font-size: var(--type-label-l); color:var(--text-muted);">BENCH</div>`;
             bench.forEach(p => { rosterSlotsHTML += buildSlotHTML('BN', 'var(--text-muted)', p); });
         }
 

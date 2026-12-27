@@ -155,7 +155,7 @@ const changeActions = {
 };
 
 const inputActions = {
-    updateWeightLabels() { document.getElementById('weightLabelOld').innerText = (100 - this.value) + '% Existing'; document.getElementById('weightLabelNew').innerText = this.value + '% New Upload'; this.setAttribute('aria-valuetext', this.value + '% new, ' + (100 - this.value) + '% existing'); },
+    updateWeightLabels() { document.getElementById('weightLabelOld').innerText = (100 - this.value) + '% Existing'; document.getElementById('weightLabelNew').innerText = this.value + '% new upload'; this.setAttribute('aria-valuetext', this.value + '% new, ' + (100 - this.value) + '% existing'); },
 };
 
 // The hero logo hides itself if it fails to load; a Draft Board or Team tab headshot (headshots.js)

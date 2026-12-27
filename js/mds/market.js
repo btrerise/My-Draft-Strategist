@@ -81,7 +81,7 @@ import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
         btn.innerHTML = "Building Quick-Start…";
 
         try {
-            const res = await fetchFfcAdp(format, { errorPrefix: 'Fantasy Football Calculator Error' });
+            const res = await fetchFfcAdp(format, { errorPrefix: 'Fantasy Football Calculator error' });
             if (res.players.length === 0) throw new Error(`${emptyFfcMessage(label)} Upload your own rankings instead.`);
 
             let sleeperMap = {};
@@ -98,7 +98,7 @@ import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
                 headers: ['Name', 'Pos', 'Team', 'Bye', 'ADP'],
                 replace: true,
                 skipPreview: true, // refactor 8C: Quick-Start loads at once, with no upload preview
-                successLabel: "Quick-Start Loaded!",
+                successLabel: "Quick-Start loaded!",
                 successToast: res.short
                     ? { text: `Quick-Start loaded only {count} players. ${note} Upload your own rankings for a full player pool.`, opts: { isError: true, duration: 12000 } }
                     : { text: `Quick-Start loaded {count} players from Fantasy Football Calculator (${label} ADP).${note ? '\n\n' + note : ''}`, opts: note ? { duration: 9000 } : undefined,
@@ -117,7 +117,7 @@ import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
             updateSetupGuidance();
         } catch(err) {
             console.error(err);
-            flashButton(btn, "Fetch Error", true, originalText);
+            flashButton(btn, "Fetch error", true, originalText);
             showToast(`Failed to load Quick-Start.\n\n${err.message}`, { isError: true });
         } finally {
             quickStarting = false;
@@ -165,8 +165,8 @@ import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
 
     export const fetchMarketValue = async function(btn) {
     if (State.players.length === 0) {
-        flashButton(btn, "Load Rankings First", true);
-        showToast("You must load a set of player rankings before fetching Market Value.", { isError: true });
+        flashButton(btn, "Load rankings first", true);
+        showToast("You must load a set of player rankings before fetching market value.", { isError: true });
         return;
     }
 
@@ -193,7 +193,7 @@ import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
         // FFC rows carry no Sleeper ID, so they're matched by name (normalizeName, which also
         // drops suffixes like "III"), and team defenses by team code.
         if (source === 'ffc') {
-            const res = await fetchFfcAdp(profileKey, { errorPrefix: 'Fantasy Football Calculator Error' });
+            const res = await fetchFfcAdp(profileKey, { errorPrefix: 'Fantasy Football Calculator error' });
             const label = FFC_FORMAT_LABELS[profileKey] || profileKey;
             if (res.players.length === 0) throw new Error(`${emptyFfcMessage(label)} ${VALUES_KEPT}`);
             res.players.forEach(item => {
@@ -239,14 +239,14 @@ import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
         setProcessingStatus(processingEl, false);
 
         flashButton(btn, "Complete!", false, originalText);
-        if (note) showToast(`Market Value (ADP) updated.\n\n${note}`, { duration: 9000 });
-        else showToast("Market Value (ADP) updated");
+        if (note) showToast(`Market value (ADP) updated.\n\n${note}`, { duration: 9000 });
+        else showToast("Market value (ADP) updated");
         
     } catch(err) {
             console.error(err);
             setProcessingStatus(processingEl, false);
-            flashButton(btn, "Fetch Error", true, originalText);
-            showToast(`Failed to fetch live Market Value.\n\n${err.message}`, { isError: true });
+            flashButton(btn, "Fetch error", true, originalText);
+            showToast(`Failed to fetch live market value.\n\n${err.message}`, { isError: true });
         }
 };
 
@@ -274,7 +274,7 @@ import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
     export const processManualADP = function(btn) {
         const text = document.getElementById('adpPasteArea')?.value;
         if (!text) {
-            flashButton(btn, "Paste Rank First", true);
+            flashButton(btn, "Paste rank first", true);
             return;
         }
 
@@ -311,6 +311,6 @@ import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
             renderBoard();
             flashButton(btn, "Updated!");
         } else {
-            flashButton(btn, "No Matches", true);
+            flashButton(btn, "No matches", true);
         }
     };

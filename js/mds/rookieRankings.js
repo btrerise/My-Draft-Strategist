@@ -41,7 +41,7 @@ export async function offerToOtherRookieDrafts() {
     if (!asked.length) return;
     const many = asked.length > 1;
     const yes = await showConfirm(`This replaces the rankings in your other ${kind} rookie draft${many ? 's' : ''}. ${many ? 'Their' : 'Its'} picks and queue${many ? 's' : ''} stay.\n\n${namesOf(asked)}`,
-        { title: `Use these rankings for ${many ? `${asked.length} other drafts` : asked[0].name} too?`, confirmText: many ? 'Use for These Too' : 'Use for It Too', cancelText: 'Only This Draft' });
+        { title: `Use these rankings for ${many ? `${asked.length} other drafts` : asked[0].name} too?`, confirmText: many ? 'Use for these too' : 'Use for it too', cancelText: 'Only this draft' });
     if (!yes || State.activeDraftId !== open.draftId) return;
 
     const ids = new Set(asked.map(d => d.draftId));

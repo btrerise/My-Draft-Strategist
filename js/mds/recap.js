@@ -96,17 +96,17 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
             if (rd < firstPosRound[p.posGroup]) firstPosRound[p.posGroup] = rd;
         });
 
-        let archetype = "Balanced Build";
+        let archetype = "Balanced build";
         let rbCountRds12 = myPlayers.filter(p => {
             let pNum = getPickNumberForPlayer(draft, p, pickIndex);
             return p.posGroup === 'RB' && Math.ceil(pNum / teams) <= 2;
         }).length;
 
-        if (rbCountRds12 >= 2) archetype = "Robust / Heavy RB";
-        else if (rbCountRds12 === 1) archetype = "Hero RB Strategy";
-        else if (firstPosRound.RB >= 5) archetype = "Zero RB Build";
-        else if (firstPosRound.QB <= 3) archetype = "Early QB Build";
-        else if (firstPosRound.TE <= 4) archetype = "Elite TE Build";
+        if (rbCountRds12 >= 2) archetype = "Robust / heavy RB";
+        else if (rbCountRds12 === 1) archetype = "Hero RB strategy";
+        else if (firstPosRound.RB >= 5) archetype = "Zero RB build";
+        else if (firstPosRound.QB <= 3) archetype = "Early QB build";
+        else if (firstPosRound.TE <= 4) archetype = "Elite TE build";
 
         // Position Grades evaluated across ALL drafted players using Median Value
         let gradesHTML = "";
@@ -128,7 +128,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
             if (posPlayers.length === 0) {
                 gradesHTML += `<div class="recap-grade-box">
                     <div class="roster-slot-pos-caption">${pos}</div>
-                    <div style="font-size: 1.25rem; font-weight: bold; color: var(--text-muted);">—</div>
+                    <div style="font-size: var(--type-title-l); font-weight: bold; color: var(--text-muted);">—</div>
                 </div>`;
                 return;
             }
@@ -149,7 +149,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
 
             gradesHTML += `<div class="recap-grade-box">
                 <div class="roster-slot-pos-caption">${pos}</div>
-                <div style="font-size: 1.25rem; font-weight: bold; color: ${gInfo.color};">${gInfo.grade}</div>
+                <div style="font-size: var(--type-title-l); font-weight: bold; color: ${gInfo.color};">${gInfo.grade}</div>
             </div>`;
         });
 
@@ -159,12 +159,12 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
         let html = `
             <div style="display:flex; justify-content:space-between; align-items:center; background: rgba(59, 130, 246, 0.1); padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid rgba(59, 130, 246, 0.3);">
                 <div>
-                    <div class="recap-label">Draft Archetype</div>
-                    <div style="font-size: 1.05rem; font-weight: bold; color: var(--text-main);">${archetype}</div>
+                    <div class="recap-label">Draft archetype</div>
+                    <div style="font-size: var(--type-title-m); font-weight: bold; color: var(--text-main);">${archetype}</div>
                 </div>
                 <div style="text-align: right;">
-                    <div class="recap-label">Overall Grade</div>
-                    <div style="font-size: 1.4rem; font-weight: bold; color: ${overallG.color};">${overallG.grade}</div>
+                    <div class="recap-label">Overall grade</div>
+                    <div style="font-size: var(--type-title-l); font-weight: bold; color: ${overallG.color};">${overallG.grade}</div>
                 </div>
             </div>
         `;
@@ -173,7 +173,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
             html += `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--target-bg); padding:0.6rem 0.8rem; border-radius:6px; border:1px solid var(--target-border); margin-top:0.5rem;">
                 <span class="recap-callout-label">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary-green);"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
-                    <strong>Biggest Steal:</strong> ${nameOf(bestSteal.player)} (${escapeHtml(bestSteal.player.posDisplay)})
+                    <strong>Biggest steal:</strong> ${nameOf(bestSteal.player)} (${escapeHtml(bestSteal.player.posDisplay)})
                 </span>
                 <span class="badge badge-value">+${Math.abs(bestSteal.diff)} Value</span>
             </div>`;
@@ -183,13 +183,13 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
             html += `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--avoid-bg); padding:0.6rem 0.8rem; border-radius:6px; border:1px solid var(--avoid-border); margin-top:0.5rem;">
                 <span class="recap-callout-label">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--avoid-border);"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                    <strong>Biggest Reach:</strong> ${nameOf(worstReach.player)} (${escapeHtml(worstReach.player.posDisplay)})
+                    <strong>Biggest reach:</strong> ${nameOf(worstReach.player)} (${escapeHtml(worstReach.player.posDisplay)})
                 </span>
                 <span class="badge badge-reach">${worstReach.diff} Reach</span>
             </div>`;
         }
 
-        html += `<div style="margin-top: 0.25rem; font-weight: 600; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Positional Grades (Draft Value Efficiency)</div>`;
+        html += `<div style="margin-top: 0.25rem; font-weight: 600; color: var(--text-muted); font-size: var(--type-label-m); text-transform: uppercase;">Positional grades (draft value efficiency)</div>`;
         html += `<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 0.25rem;">`;
         html += gradesHTML;
         html += `</div>`;
@@ -237,11 +237,11 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
 
         if (breakdown.style.display === 'none') {
             breakdown.style.display = 'block';
-            if (btnText) btnText.innerText = 'Hide Value Breakdown';
+            if (btnText) btnText.innerText = 'Hide value breakdown';
             if (btn) btn.setAttribute('aria-expanded', 'true');
         } else {
             breakdown.style.display = 'none';
-            if (btnText) btnText.innerText = 'Show Value Breakdown';
+            if (btnText) btnText.innerText = 'Show value breakdown';
             if (btn) btn.setAttribute('aria-expanded', 'false');
         }
     };
