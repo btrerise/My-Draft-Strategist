@@ -5128,7 +5128,7 @@ Board's "Auto-Sync" called Live Sync, as on the Tracker.
   T-Score's tier labels, small all-caps styling (TIER 1), "Main Draft" (a saved name). Saved ADP dates keep the old spelling; `cardFacts.js`
   reads both.
 - With larger text on a phone (110% to 200%, 320px up), the Tracker, the Guide and T-Score no longer scroll sideways. The Tracker's top
-  row wraps when its narrowest forms don't fit (no width to keep up to date). At 320px and 200% three tabs are still 4 to 11px over, as before.
+  row wraps when its narrowest forms don't fit (Safari draws it wider: widths set by hand from Chromium failed there). At 320px and 200% three tabs are still 4 to 11px over, as before.
 - Not tokens: the queue's star and grip (icons), the one-time code (sized to fit) and the weekly bars' words (px, in a fixed-width drawing).
 - **`/code-review`** found four, all fixed: the Tracker's top row was too wide at 110% to 150% text, and at 320px with "Pick: 12.12" or "Draft
   complete"; the weekly bars' numbers ran together with larger text; the Board's initials were cut off on phones (circle 22 to 28px).
