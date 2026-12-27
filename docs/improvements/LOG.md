@@ -5211,7 +5211,7 @@ their capitals (the list is in `docs/TESTING.md`, "Text sizes and labels"), beca
   ("Weekly Rankings – 9/15/2026") and export file names.
 - **Larger text** (110% to 200%, 320px up): the Dashboard's two buttons, the Power Rankings table (the manager gets a line of its own, by a
   container query), the Lineup header, the trade verdict and the Guide's links no longer push the page sideways. Most did before M8.
-- **Left over:** at 320px and 200%, long Roster rows are still up to 49px over.
+- **Left over:** at 320px and 200%, the Dashboard and Settings are still up to 9px over.
 
 **Tests.** `typeScale.test.mjs` covers `css/mls.css`, `lineup/` and `js/mls/`; `type-scale.spec.mjs` covers Lineup Strategist's tabs. Labels updated in
 about 90 specs.
