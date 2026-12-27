@@ -5207,6 +5207,8 @@ their capitals (the list is in `docs/TESTING.md`, "Text sizes and labels"), beca
   block and its wrappers in `css/base.css` are gone.
 - **What gave at the floor on phones:** the initials in a row's photo circle sit 5px higher, clear of the position badge; the Scoreboard's
   title has its own line above the year; Top available's rows are 1.6px tighter; Trade Finder's source line is 12px. A Lineup row is about 3px taller.
+- **User pass, all three picked** (2026-12-27): on phones, "Next lock" and the Roster record's PF and PA are 12px, so each fits one line again; the Roster's
+  Power Rankings tiles read "Start", "Ovr" and "Future" (FUTURE touched its tile's edges).
 - **Saved or compared names keep their old spelling:** "Unknown Team", "My League", "Drafted Team", new ranking sets' default names
   ("Weekly Rankings – 9/15/2026") and export file names.
 - **Larger text** (110% to 200%, 320px up): the Dashboard's two buttons, the Power Rankings table (the manager gets a line of its own, by a

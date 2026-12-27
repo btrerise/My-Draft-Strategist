@@ -156,6 +156,10 @@
 .lock-countdown-header .chevron {
     flex-shrink: 0;
 }
+/* On a phone, 12px keeps "Next lock: Travis Kelce · Sun 2:25 PM (in 3h 21m)" on one line (improvements M8). */
+@media (max-width: 599.98px) {
+    .lineup-lock-countdown, .lineup-lock-countdown-collapsible { font-size: var(--type-body-s); }
+}
 .lineup-lock-countdown-collapsible:not(.expanded) .lock-countdown-detail {
     display: none;
 }
@@ -2475,6 +2479,9 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
 .mls-roster-record-wl { color: var(--text-main); font-size: var(--type-body-l); }
 .mls-roster-record abbr { text-decoration: none; }
 .mls-roster-record-odds .mls-week-chance { margin-left: 0; }
+@media (max-width: 599.98px) {
+    .mls-roster-record-points { font-size: var(--type-body-s); } /* fits beside the record (improvements M8) */
+}
 /* A link to the Playoff picture (round 7): the record's own text, underlined like a link. */
 .mls-roster-odds-link { font: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .mls-roster-odds-link:hover { color: var(--text-main); }
@@ -2810,7 +2817,7 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
     border-radius: 6px;
     background: rgba(0, 0, 0, 0.18);
 }
-.mls-roster-power-stat-name { font-size: var(--type-label-s); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); }
+.mls-roster-power-stat-name { font-size: var(--type-label-s); font-weight: 700; color: var(--text-muted); }
 .mls-roster-power-stat-rank { font-size: var(--type-title-m); font-weight: 800; line-height: 1.1; }
 .mls-roster-power-link { display: inline-block; margin-top: 0.55rem; font-size: var(--type-label-m); font-weight: 600; color: #c4b5fd; text-decoration: underline; }
 .mls-roster-power-link:hover { color: #ddd6fe; }
