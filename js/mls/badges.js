@@ -117,11 +117,11 @@ export const DISMISS_ICON = `<svg aria-hidden="true" width="12" height="12" view
 // One chip: label ("RB"), count, notes (["1 IR", "1 taxi"]), colorClass ("pos-badge RB", "badge-all").
 // lit: drawn in full color; on: the picked filter; extra: e.g. ' disabled'.
 export function posCountChipMarkup(pos, label, count, notes, colorClass, { lit = true, on = false, extra = '', sample = false } = {}) {
-    const inner = `<span class="mls-poscount-name">${escapeHtml(label)}</span>`
+    const inner = `<span class="mls-poscount-name pick-check">${escapeHtml(label)}</span>`
         + `<span class="mls-poscount-num">${count}</span>`
         + (notes.length ? `<span class="mls-poscount-notes">${notes.map(n => `<span class="mls-poscount-note">${escapeHtml(n)}</span>`).join('')}</span>` : '');
     const cls = `badge ${colorClass} pos-filter mls-poscount${lit ? ' active-filter' : ''}`;
-    if (sample) return `<span class="${cls}">${inner}</span>`;
+    if (sample) return `<span class="${cls}${on ? ' is-picked' : ''}">${inner}</span>`;
     const spoken = `${label} ${count}${notes.length ? ` (${notes.join(' · ')})` : ''}`;
     return `<button type="button" class="${cls}" data-action="setRosterPos" data-pos="${escapeHtml(pos)}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${escapeHtml(spoken)}"${extra}>`
         + inner

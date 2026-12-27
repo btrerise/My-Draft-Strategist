@@ -252,9 +252,9 @@ export function moreAnalysisHTML(league, show) {
     if (seasonSet) {
         const { basis, chosen } = basisFor(league);
         const bySeason = basis === 'season';
-        const btn = (b, text, on) => `<button type="button" class="mls-segmented-btn${on ? ' active' : ''}" data-action="setFairBasis" data-basis="${b}" aria-pressed="${on}">${text}</button>`;
+        const btn = (b, text, on) => `<button type="button" class="segmented-btn${on ? ' active' : ''}" data-action="setFairBasis" data-basis="${b}" aria-pressed="${on}">${text}</button>`;
         const caption = bySeason && !chosen ? `<div class="mls-trade-more-caption" data-basis-caption>In-Season since I'm competing is on.</div>` : '';
-        controls = `<div class="mls-trade-fair-basis"><span>Value by</span><div class="mls-segmented" role="group" aria-label="Value the analysis by">${btn('dynasty', 'Dynasty', !bySeason)}${btn('season', '<span class="mls-nowrap">In-Season</span>', bySeason)}</div></div>${caption}`;
+        controls = `<div class="mls-trade-fair-basis"><span>Value by</span><div class="segmented" role="group" aria-label="Value the analysis by">${btn('dynasty', 'Dynasty', !bySeason)}${btn('season', '<span class="mls-nowrap">In-Season</span>', bySeason)}</div></div>${caption}`;
     }
     return `<div class="mls-trade-more" data-trade-more><h4 class="mls-trade-more-title">More analysis</h4>${controls}</div>`;
 }

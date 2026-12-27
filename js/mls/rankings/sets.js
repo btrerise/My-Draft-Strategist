@@ -815,9 +815,9 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
             caption = set ? `Updates your dynasty set, <strong>${escapeHtml(set.name)}</strong>.`
                 : val === '__legacy__' ? 'Saves your dynasty rankings as a set.' : 'Saves a new dynasty set.';
         }
-        const btn = (slot, label) => `<button type="button" class="mls-segmented-btn${(slot === 'season') === intoSeason ? ' active' : ''}" data-action="setRosUploadSlot" data-slot="${slot}" aria-pressed="${(slot === 'season') === intoSeason}">${label}</button>`;
+        const btn = (slot, label) => `<button type="button" class="segmented-btn${(slot === 'season') === intoSeason ? ' active' : ''}" data-action="setRosUploadSlot" data-slot="${slot}" aria-pressed="${(slot === 'season') === intoSeason}">${label}</button>`;
         el.innerHTML = `<div class="mls-upload-target-row"><span>Upload or Auto-Fetch into:</span>`
-            + `<div class="mls-segmented" role="group" aria-label="Upload or Auto-Fetch into">${btn('dynasty', 'Dynasty')}${btn('season', '<span class="mls-nowrap">In-Season</span>')}</div></div>`
+            + `<div class="segmented" role="group" aria-label="Upload or Auto-Fetch into">${btn('dynasty', 'Dynasty')}${btn('season', '<span class="mls-nowrap">In-Season</span>')}</div></div>`
             + `<div class="mls-upload-target-caption">${caption}</div>`;
         el.hidden = false;
     }

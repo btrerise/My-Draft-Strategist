@@ -110,6 +110,14 @@
        surface tokens. */
     --surface-inset: #182237;
     --divider: #2a3546;
+    /* Option buttons and switches (improvements M4): not picked, and picked (soft green, owner's choice, so it doesn't
+       compete with a card's main button). */
+    --control-bg: #22304a;
+    --control-text: #d3dae6;
+    --control-on-bg: #134e45;
+    --control-on-text: #6ee7b7;
+    --switch-off: #6b7a90;
+    --icon-check: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23047857' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='20 6 9 17 4 12'/%3e%3c/svg%3e");
 
     /* Premium Accents (Desaturated for better contrast) */
     --primary-green: #10b981; 
@@ -1226,16 +1234,19 @@ label.toggle-title,
     font-size: var(--type-body-s);
     color: var(--text-muted);
 }
+/* Material 3's switch (improvements M4): a 52x32 track; the handle is 16px off, 24px on with a check, 28px while pressed.
+   It's drawn 24px and scaled, so nothing but its transform moves. */
 .toggle-switch {
     appearance: none;
     -webkit-appearance: none;
-    width: 44px;
-    height: 24px;
-    background: var(--border);
-    border-radius: 12px;
+    width: 52px;
+    height: 32px;
+    background: var(--control-bg);
+    border: 2px solid var(--switch-off);
+    border-radius: 16px;
     position: relative;
     cursor: pointer;
-    transition: background var(--motion-effects-fast-ms) var(--motion-effects-fast);
+    transition: background-color var(--motion-effects-fast-ms) var(--motion-effects-fast), border-color var(--motion-effects-fast-ms) var(--motion-effects-fast);
     flex-shrink: 0;
 }
 .toggle-switch::after {
@@ -1243,18 +1254,65 @@ label.toggle-title,
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 20px;
-    height: 20px;
-    background: #fff;
+    width: 24px;
+    height: 24px;
+    background: var(--text-muted) center / 16px no-repeat;
     border-radius: 50%;
-    transition: transform var(--motion-spatial-fast-ms) var(--motion-spatial-fast);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transform: scale(0.6667);
+    transition: transform var(--motion-spatial-fast-ms) var(--motion-spatial-fast), background-color var(--motion-effects-fast-ms) var(--motion-effects-fast);
 }
 .toggle-switch:checked {
     background: var(--primary-green);
+    border-color: var(--primary-green);
 }
 .toggle-switch:checked::after {
+    background-color: #fff;
+    background-image: var(--icon-check);
     transform: translateX(20px);
+}
+.toggle-switch:active:not(:disabled)::after { transform: scale(1.1667); }
+.toggle-switch:checked:active:not(:disabled)::after { transform: translateX(20px) scale(1.1667); }
+
+/* --- CONNECTED BUTTON GROUP (improvements M4) ---
+   One choice of two to five: Material 3's connected button group, on all three pages. The buttons sit 2px apart with 8px
+   inner corners (4px while pressed) and round outer ends; the picked one (.active, aria-pressed="true") is soft green and
+   round all over. No overflow: hidden on the group: it would clip the buttons' 48px touch areas. */
+.segmented { display: flex; gap: 2px; }
+.segmented-btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0.4rem 0.5rem;
+    background: var(--control-bg);
+    color: var(--control-text);
+    border: none;
+    border-radius: 8px;
+    font: inherit;
+    font-size: var(--type-label-l);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: background-color var(--motion-effects-fast-ms) var(--motion-effects-fast), color var(--motion-effects-fast-ms) var(--motion-effects-fast), border-radius var(--press-morph);
+}
+.segmented-btn:active { border-radius: 4px; }
+.segmented-btn:first-child { border-top-left-radius: 20px; border-bottom-left-radius: 20px; }
+.segmented-btn:last-child { border-top-right-radius: 20px; border-bottom-right-radius: 20px; }
+.segmented-btn.active { background: var(--control-on-bg); color: var(--control-on-text); border-radius: 20px; }
+.segmented-btn:focus-visible { outline: 3px solid var(--primary-green); outline-offset: -3px; }
+
+/* --- THE CHECK ON A PICKED FILTER (improvements M4) ---
+   Material 3's selected filter chip, with the check after the words (owner's choice): the chip's words are in .pick-check.
+   It follows aria-pressed, so it needs no state of its own; .is-picked is for the Guide's samples, which aren't buttons. */
+:is([aria-pressed="true"], .is-picked) > .pick-check::after {
+    content: '';
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-left: 0.25em;
+    vertical-align: -0.08em;
+    background: currentColor;
+    -webkit-mask: var(--icon-check) center / contain no-repeat;
+    mask: var(--icon-check) center / contain no-repeat;
 }
 
 /* --- BUTTONS --- */
@@ -2797,6 +2855,8 @@ a.nav-btn,
 
 /* Position filters used to be <div>s and are now <button>s: strip the browser's button font and
    chrome so they look exactly as before. */
+/* ALL has no second line on the Tracker: it sits in the middle. */
+.pos-filter.badge-all:not(.mls-poscount) { justify-content: center; }
 button.pos-filter {
   font-family: inherit;
   line-height: inherit;
@@ -3398,6 +3458,7 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 @media (prefers-reduced-motion: reduce) {
     :where(button, [role=button], a.btn, a.btn-sm, summary, .guide-banner > a, a.nav-btn)::before,
     :where(.rankings-card-toggle)::after { transition: none; }
+    .toggle-switch::after, .segmented-btn { transition: none; }
     :is(.btn, .btn-sm, .mds-btn-sm, .mls-btn-sm, .btn-header) { transition-property: none; }
 }
 

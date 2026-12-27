@@ -233,6 +233,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M5 | LOG.md | M5 — Dialogs that name things, full-screen preview, errors under fields, search bars
 - S80 | LOG.md | S80 — Weekly rankings on the Dashboard
 - M8 | LOG.md | M8 — The type scale and sentence case, for Lineup Strategist
+- M4 | LOG.md | M4 — Connected option buttons, a check on picked filters, bigger switches
 
 ## F23 — The flash when tapping things on phones
 
@@ -5229,3 +5230,23 @@ about 90 specs.
 
 **Screenshots.** Re-taken by CI: all 24 of Lineup Strategist's (`desktop/mls-*` 11, `phone/mls-*` 13), since every tab's sizes and labels change.
 Draft Strategist's and T-Score's are identical.
+
+## M4 — Connected option buttons, a check on picked filters, bigger switches
+
+2026-12-27, branch `claude/project-thread-f230ie`, built on M8's.
+
+**Benton's pick** (2026-12-27, from mock-ups): look A: the picked option button soft green (not solid, which competes with a card's main
+button) and round, with no check (it pushed "Top available" onto two lines at 375px); position filters keep their colors and get a check **after**
+the name ("RB ✓", his change; Material puts it before); switches at Material's size with a check when on.
+
+- **One group:** `.segmented` / `.segmented-btn` in `css/base.css` (was `.mls-segmented`, Lineup Strategist only), used by T-Score's pairs too:
+  40px tall, 2px apart, 8px inner corners (4px pressed), 20px ends. Colors are `--control-…` in `:root`, for M14 to fold in.
+- **The check:** `.pick-check` on a chip's words, drawn by CSS from `aria-pressed="true"` (`.is-picked` for the Guide's samples). A button's own
+  `::before` and `::after` are the state layer and the touch area, so the words need their own span. With All picked every chip is lit but only All
+  has the check.
+- A ranking set's ownership chips have it after the count: "Other teams" fills its chip on a phone.
+- **Switch:** 52x32; the handle is drawn at 24px and scaled (16 off, 28 pressed), so only its transform moves. No slide with Reduce Motion.
+- "Buy & Sell only" is a filter chip (8px corners), no longer a pill.
+- `touch-targets.spec.mjs`: option buttons, Scout's and the Tracker's chips now have full 48px targets. The Roster's counts stay on `ALLOW` (columns 3px apart).
+
+**Tests.** `tests/option-buttons.spec.mjs`.

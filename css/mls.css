@@ -1144,8 +1144,8 @@ select.form-input { overflow: hidden; } /* Safari counts a long choice's text as
 .mls-trade-ideas-plan, .mls-trade-ideas-note { margin: 0.35rem 0 0; }
 .mls-trade-ideas-change { color: var(--text-main); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
 .mls-trade-ideas-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin-top: 0.6rem; font-size: var(--type-body-s); color: var(--text-muted); }
-.mls-trade-ideas-choice .mls-segmented { flex: 0 1 19rem; }
-.mls-trade-ideas-choice .mls-segmented-btn { padding: 0.4rem 0.5rem; font-size: var(--type-body-s); }
+.mls-trade-ideas-choice .segmented { flex: 0 1 19rem; }
+.mls-trade-ideas-choice .segmented-btn { font-size: var(--type-body-s); }
 .mls-trade-ideas-empty { margin-top: 0.5rem; font-size: var(--type-body-m); color: var(--text-muted); line-height: 1.5; }
 .mls-trade-ideas-empty p { margin: 0 0 0.5rem; }
 .mls-trade-ideas-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
@@ -1654,8 +1654,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 }
 .mls-upload-target strong { color: var(--text-main); font-weight: 600; }
 .mls-upload-target-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin-bottom: 0.4rem; }
-.mls-upload-target-row .mls-segmented { flex: 0 1 15rem; }
-.mls-upload-target-row .mls-segmented-btn { padding: 0.4rem 0.5rem; }
+.mls-upload-target-row .segmented { flex: 0 1 15rem; }
 /* "Keeper league (each team keeps up to 3), treated as dynasty here. Change League style" (S23 round 10). */
 .mls-keeper-style-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: var(--type-body-s); color: var(--text-muted); }
 .mls-keeper-style-note[hidden] { display: none; }
@@ -1889,16 +1888,6 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 /* "· 1 tier up" after a comparison verdict (improvements S8, round 2): green when he'd jump a tier. */
 .mls-tier-gap { white-space: nowrap; font-weight: 600; color: var(--text-muted); }
 .mls-tier-gap.is-up { color: var(--primary-green); }
-/* Two-option segmented toggle (Compare Against: Starting Lineup | Whole Roster). */
-/* No overflow: hidden (improvements M2): it clipped the buttons' 48px hit areas. The end buttons round their own corners
-   to match the group's (8px outside, 7px inside the border). */
-.mls-segmented { display: flex; border: 1px solid var(--border); border-radius: 8px; background: rgba(0, 0, 0, 0.15); }
-.mls-segmented-btn:first-child { border-radius: 7px 0 0 7px; }
-.mls-segmented-btn:last-child { border-radius: 0 7px 7px 0; }
-.mls-segmented-btn { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 0.6rem 0.5rem; background: transparent; color: var(--text-muted); border: none; font: inherit; font-size: var(--type-label-l); font-weight: 600; cursor: pointer; transition: background var(--motion-effects-fast-ms) var(--motion-effects-fast), color var(--motion-effects-fast-ms) var(--motion-effects-fast); }
-.mls-segmented-btn + .mls-segmented-btn { border-left: 1px solid var(--border); }
-.mls-segmented-btn.active { background: var(--target-bg); color: var(--primary-green); }
-.mls-segmented-btn:focus-visible { outline: 3px solid var(--primary-green); outline-offset: -3px; }
 .mls-nowrap { white-space: nowrap; }
 
 /* --- WAIVER WIRE ASSISTANT MODES and TOP AVAILABLE (Scout tab, improvements S1) ---
@@ -1906,8 +1895,9 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 [data-waiver-modes][hidden] { display: none !important; }
 /* Position chips: Draft Strategist's .pos-filter buttons (css/base.css) in one row of eight, two rows of
    four on phones. */
+.mls-pos-filter-grid .pos-filter { min-height: 40px; justify-content: center; }
 .mls-pos-filter-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.5rem; }
-@media (max-width: 520px) { .mls-pos-filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .mls-pos-filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; } } /* two rows: room for each chip's 48px touch area */
 /* Top Available's compact list (js/mls/scout/topAvailable.js): one boxed list per position, two
    columns on desktop in All, one column on phones. */
 .mls-ta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.75rem 1rem; }
@@ -1941,7 +1931,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 /* Best available in your leagues (js/mls/scout/bestAvailable.js, improvements S5): since S12 a fold in each league
    card (.mls-lc-ba), its top 3 RB/WR/TE with Top Available's rank chips, and a View button. */
 .mls-ba-basis { flex: 0 0 auto; }
-.mls-ba-basis .mls-segmented-btn { flex: 0 0 auto; padding: 0.3rem 0.85rem; }
+.mls-ba-basis .segmented-btn { flex: 0 0 auto; padding-inline: 0.85rem; }
 .mls-ba-excluded { margin: 0.5rem 0 0.2rem; font-size: var(--type-body-s); color: var(--text-muted); }
 .mls-ba-fold { margin: 0; padding: 0.45rem 0 0.2rem; }
 .mls-ba-title { color: var(--text-main); }
@@ -2267,10 +2257,9 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-info { flex-shrink: 0; }
 /* Week | Season | Playoffs (improvements S47): the Scoreboard's view, a row of its own under the title. */
 .mls-week-modes { flex: 1 1 100%; }
-.mls-week-modes .mls-segmented { max-width: 22rem; }
-.mls-week-modes .mls-segmented-btn { padding: 0.45rem 0.5rem; }
+.mls-week-modes .segmented { max-width: 22rem; }
 /* Four views: each as wide as its words, so all fit on one line at 375 px (equal shares wrapped "Reg. season"). */
-.mls-week-modes .mls-segmented-btn:first-child:nth-last-child(4), .mls-week-modes .mls-segmented-btn:first-child:nth-last-child(4) ~ .mls-segmented-btn { flex: 1 1 auto; }
+.mls-week-modes .segmented-btn:first-child:nth-last-child(4), .mls-week-modes .segmented-btn:first-child:nth-last-child(4) ~ .segmented-btn { flex: 1 1 auto; }
 /* Provisional / Final and Refresh wrap together, so Refresh never sits on a line alone. */
 .mls-week-actions { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.6rem; }
 .mls-week-refresh { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--primary-green); font-size: var(--type-label-m); font-weight: 600; cursor: pointer; padding: 0.2rem 0.1rem; }
@@ -2339,7 +2328,7 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-manual-row .mls-week-tile-who { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .mls-week-manual-past { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.2rem; font-size: var(--type-label-m); font-weight: 600; color: var(--primary-green); cursor: pointer; }
 .mls-week-manual-go { opacity: 0.75; }
-.mls-week-manual-seg .mls-segmented-btn { padding: 0.45rem 0.25rem; font-size: var(--type-body-s); }
+.mls-week-manual-seg .segmented-btn { padding-inline: 0.25rem; font-size: var(--type-body-s); }
 /* The name runs as text with the "$" badge after its last word, so a paid league's name starts where every other
    one does (round 9: a badge before it, or a flex column beside it, made the names look uneven). */
 .mls-week-tile-top { grid-area: top; min-width: 0; line-height: 1.25; }
@@ -3068,8 +3057,8 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 /* Roster tab: both sets' ranks in one badge (render/roster.js dualRankBadge), split at the bar on a narrow row. */
 .mls-player-row-meta:has(.mls-rank-dual) { row-gap: 3px; }
 .mls-roster-sort { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; font-size: var(--type-body-s); color: var(--text-muted); }
-.mls-roster-sort .mls-segmented { flex: 0 1 14rem; }
-.mls-roster-sort .mls-segmented-btn { padding: 0.3rem 0.6rem; font-size: var(--type-body-s); }
+.mls-roster-sort .segmented { flex: 0 1 14rem; }
+.mls-roster-sort .segmented-btn { font-size: var(--type-body-s); }
 /* Trade Analyzer: each row's In-Season value under its dynasty one. */
 .mls-trade-row-now { display: block; font-size: var(--type-label-m); color: var(--text-muted); font-weight: 600; white-space: nowrap; }
 /* A dynasty or keeper league with no In-Season set: how to get both (Roster tab, Trade Analyzer). */
@@ -3119,8 +3108,8 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-trade-row-dyn { font-size: var(--type-label-s); font-weight: 600; color: var(--text-muted); margin-right: 3px; }
 /* "To make it fair": Value by: Dynasty | In-Season (S24, round 3). */
 .mls-trade-fair-basis { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-size: var(--type-body-s); color: var(--text-muted); }
-.mls-trade-fair-basis .mls-segmented { flex: 0 1 13rem; }
-.mls-trade-fair-basis .mls-segmented-btn { padding: 0.25rem 0.5rem; font-size: var(--type-body-s); }
+.mls-trade-fair-basis .segmented { flex: 0 1 13rem; }
+.mls-trade-fair-basis .segmented-btn { font-size: var(--type-body-s); }
 /* "More analysis" (S24, round 16): a quiet divider between the two sides and the extras under them (To make it fair,
    Power Rankings after the trade), with the Value by switch on the same line where it fits. */
 .mls-trade-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; margin: 1.25rem 0 0.75rem; padding-top: 0.85rem; border-top: 1px solid var(--border); }
@@ -3431,7 +3420,8 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 .faab-style-options[hidden] { display: none; }
 .faab-style-label { font-size: var(--type-label-m); font-weight: 600; color: var(--text-main); margin-top: 0.25rem; }
 .faab-bids-status { margin: 0; }
-.faab-style-options .mls-segmented { justify-self: start; }
+.faab-style-options .segmented { justify-self: start; }
+.faab-style-options .segmented-btn { flex: 1 0 auto; padding-inline: 0.85rem; } /* as wide as "Conservative": equal shares broke the word */
 /* --- The Final Window (improvements S36, week/thisWeek.js finalHTML): the Scoreboard's section when only the last night
    window is left. Tiles two across on phones, four from 900px; matchups one column, two from 900px. --- */
 .mls-fw .mls-week-section-title { display: inline-flex; align-items: center; gap: 0.4rem; }

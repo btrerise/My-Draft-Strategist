@@ -25,7 +25,7 @@ const ALLOW = [
     { sel: '.mls-lc-status > .tooltip-container, .mls-power-table td .tooltip-container', why: "League card status chips and Power Rankings cells: position: static so their tooltip is placed against the card or table, which an ::after would follow too" },
     // Neighbours closer than 48px: they split the gap (css/base.css, TOUCH TARGETS; LOG M2).
     { sel: '.header .hamburger-btn, .header .logo-container', why: 'the phone header is full: the menu button touches the league arrow (Lineup) or the draft menu (Draft), or sits 8px from the logo (T-Score)' },
-    { sel: '.pos-filter, .badge-legend-link, .badge-legend-link ~ .tooltip-container .tooltip-icon', why: 'position chips in rows 8px apart (Scout) or columns 3px apart (Roster counts), with the Badges link and its "i" right beside them; M4 resizes the chips' },
+    { sel: '.mls-poscount, .badge-legend-link, .badge-legend-link ~ .tooltip-container .tooltip-icon', why: "the Roster's position counts: columns 3px apart, as wide as a phone allows; the Badges link and its \"i\" sit right beside each other" },
     { sel: '.mls-root-player, .mls-root-window-head, .mls-week-fold-toggle', why: "Scoreboard lists: rows 2 to 6px apart, each row's full width its target" },
     { sel: '.mls-week-refresh, .mls-week-info .tooltip-icon', why: "the Scoreboard's \"i\" and Refresh sit side by side" },
     { sel: '.mls-lc-fold-all, .mls-lc-fold, .mls-lc-name-btn', why: "League Command Center: Edit and Fold all 14px apart, right above the first card's fold button and name" },

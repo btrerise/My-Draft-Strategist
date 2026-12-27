@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Option buttons, filters and switches are easier to read.** The position you've picked on the Tracker has a check after its name, "All"
+  included. Switches are bigger, with a check when they're on. T-Score's Wide receivers / Running backs and its position buttons are one
+  joined set, the picked one filled in soft green, and "Buy & Sell only" has a check when it's on.
 - **Clearer windows, errors and search.** Questions name the draft they're about ("Reset picks in Main Draft?"). On phones the rankings
   preview fills the screen. A wrong username or draft link says so right under the field, not in a pop-up over the button. The Tracker's search
   is a little taller, with a clear button in every browser.
@@ -394,6 +397,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Option buttons, filters and switches are easier to read.** Choices such as Top available / Auto-Find / Check a list, Dynasty / In-Season
+  and Week / Playoffs are one joined set of taller buttons, the picked one filled in soft green. The position you've picked on Scout, the
+  Roster and a ranking set's list has a check. Switches are bigger, with a check when they're on.
 - **One set of text sizes, as in Draft Strategist.** Lineup Strategist used 32 text sizes; now there are six on screen, and nothing is under
   11 pixels. Position badges, "proj", the Power Rankings table and the small print under scores gain the most. With your phone's text set very
   large, the pages no longer run off the side of the screen.
