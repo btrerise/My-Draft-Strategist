@@ -188,8 +188,8 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
             const by = howFarOff();
             if (Math.abs(by) >= 1) {
                 // Scrolled further than the height changed: by someone, not by the browser's own anchoring or a page that
-                // got shorter.
-                if (Math.abs(window.scrollY - y) > Math.abs(tab.offsetHeight - height) + 1) return stop();
+                // got shorter. 1px off is that anchoring's rounding (parts of the page aren't whole pixels tall): put right.
+                if (Math.abs(by) > 1 && Math.abs(window.scrollY - y) > Math.abs(tab.offsetHeight - height) + 1) return stop();
                 window.scrollBy(0, by);
             }
             y = window.scrollY;

@@ -5217,6 +5217,9 @@ their capitals (the list is in `docs/TESTING.md`, "Text sizes and labels"), beca
   whole Guide fixes it, but Chromium then takes 6 s to paint 8,000px of it, so only its links and bold words have it.)
 - **Review, one finding, fixed:** the Power Rankings table's wrapper is its own layer now (container query), so an open tooltip in a trade lay
   under the other team's table. The wrapper comes to the front while one is open.
+- **Coming back to the Dashboard** on a phone: parts of it aren't whole pixels tall now, so Chromium's scroll anchoring landed 1px off, and
+  `holdSpot` (`js/mls/nav.js`) took that for someone scrolling and stopped holding your place. It now puts 1px right and goes on.
+- `visual.spec.mjs` gives Lineup Strategist's tabs 60 s: S80's CI run took 29.9 s of the default 30.
 
 **Tests.** `typeScale.test.mjs` covers `css/mls.css`, `lineup/` and `js/mls/`; `type-scale.spec.mjs` covers Lineup Strategist's tabs. Labels updated in
 about 90 specs.
