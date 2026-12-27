@@ -55,7 +55,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         const select = document.getElementById('headerLeagueSelect');
         if (!select) return;
         if (State.leagues.length === 0) {
-            select.innerHTML = `<option value="">No Leagues</option>`;
+            select.innerHTML = `<option value="">No leagues</option>`;
             syncHeaderLeagueLabel();
             return;
         }
@@ -590,7 +590,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             K: getInt('reqK'), DEF: getInt('reqDEF')
         };
         saveLeagues();
-        if (btn) flashButton(btn, "Requirements Saved");
+        if (btn) flashButton(btn, "Requirements saved");
         optimizeLineup(true);
         // The Roster tab's position counts show a position you have none of only when a slot takes it
         // (improvements S9), so a new K or DEF count shows up, or goes, right away.
@@ -601,7 +601,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
     export const createManualLeague = function() {
         const nameInput = document.getElementById('newLeagueName');
         const name = nameInput ? nameInput.value.trim() : "";
-        if (!name) { showToast("Please enter a League Name to create a manual league.", { isError: true }); return; }
+        if (!name) { showToast("Please enter a League name to create a manual league.", { isError: true }); return; }
 
         let newId = 'manual_' + Date.now();
         let leagueObj = {
@@ -613,7 +613,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         if (nameInput) nameInput.value = "";
         addLeagueAndOpen(leagueObj);
 
-        setManualAddMsg(`Manual League '${name}' Created`, { clearAfterMs: 3000 });
+        setManualAddMsg(`Manual league '${name}' Created`, { clearAfterMs: 3000 });
     };
 
     // Compares two roster arrays (same shape as rosterDetails: {cleanName, name, inj, ...}) by
@@ -740,7 +740,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
 
             const { rosters, startersAt } = await rostersAsked;
             
-            if (btn) btn.innerText = "Loading Players…";
+            if (btn) btn.innerText = "Loading players…";
             const playerMap = preloaded.playerMap || await getSleeperPlayerMap();
 
             const myTeam = findUserRoster(rosters, userId);
@@ -942,7 +942,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             if (background) {
                 saveLeagues();
                 refreshLeaguePanel(); // its record, status and to-dos (improvements M20)
-                if (btn) { btn.innerText = 'Sync Sleeper Waivers & Trades'; btn.disabled = false; }
+                if (btn) { btn.innerText = 'Sync Sleeper waivers & trades'; btn.disabled = false; }
                 if (rosterDiff && (rosterDiff.added.length || rosterDiff.dropped.length || rosterDiff.newlyOut.length)) {
                     showToast(`${leagueName}: ${toastPrefix}${rosterChangeText(rosterDiff)}`);
                 }
@@ -983,7 +983,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
             optimizeLineup(true, false, { batch: skipSave });
             if (!skipSave) { loadRosterTab(); syncTradeIdeas(); } // Trade ideas on screen read the new rosters (S61)
             
-            if (btn) flashButton(btn, isRefresh ? "Sync Complete" : "Synced Successfully", false, isRefresh ? 'Sync Sleeper Waivers & Trades' : "Sync Sleeper");
+            if (btn) flashButton(btn, isRefresh ? "Sync complete" : "Synced successfully", false, isRefresh ? 'Sync Sleeper waivers & trades' : "Sync Sleeper");
 
             if (rosterDiff && (rosterDiff.added.length || rosterDiff.dropped.length || rosterDiff.newlyOut.length)) {
                 showToast(toastPrefix + rosterChangeText(rosterDiff));
@@ -1027,9 +1027,9 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 // is the part the user actually needs.
                 console.error(e);
             }
-            if (btn) flashButton(btn, "Sync Failed", true, isRefresh ? 'Sync Sleeper Waivers & Trades' : "Sync Sleeper");
+            if (btn) flashButton(btn, "Sync failed", true, isRefresh ? 'Sync Sleeper waivers & trades' : "Sync Sleeper");
             // onError (improvements M5): the form shows an error about one of its fields under it, and returns true.
-            if (!suppressErrorToast && !(onError && onError(err))) showToast(`Sync Error:\n${err.message}`, { isError: true });
+            if (!suppressErrorToast && !(onError && onError(err))) showToast(`Sync error:\n${err.message}`, { isError: true });
             return false;
         }
     }
@@ -1041,7 +1041,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         const leagueId = idField?.value.trim() || "";
         clearFieldError(userField);
         clearFieldError(idField);
-        if (!leagueId) showFieldError(idField, 'Type the league ID, or use Import All My Leagues below.', { focus: !!username });
+        if (!leagueId) showFieldError(idField, 'Type the league ID, or use Import all my leagues below.', { focus: !!username });
         if (!username) showFieldError(userField, 'Type your Sleeper username first.');
         if (!username || !leagueId) return;
         // Just the label changes here -- flashButton (called inside processSleeperData once

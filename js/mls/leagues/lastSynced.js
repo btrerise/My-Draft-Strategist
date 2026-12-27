@@ -71,7 +71,7 @@ export function lastSyncedSummary(leagues, nowMs, gameTimesByTeam = {}) {
     if (synced.length === 0 && failedNames.length === 0) return null;
 
     const failed = failedNames.length
-        ? { text: failedText(failedNames), title: `Last sync failed: ${failedNames.join(', ')}. Sync All Leagues to try again.` }
+        ? { text: failedText(failedNames), title: `Last sync failed: ${failedNames.join(', ')}. Sync all leagues to try again.` }
         : null;
     if (synced.length === 0) return { text: '', title: '', stale: true, failed };
 
@@ -79,8 +79,8 @@ export function lastSyncedSummary(leagues, nowMs, gameTimesByTeam = {}) {
     const when = new Date(latest);
     const full = `${when.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} at ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
     const reason = staleReason(latest, nowMs, gameTimesByTeam);
-    const why = reason === 'kickoff' ? ' A kickoff is less than 3 hours away: Sync All Leagues for the latest injury news.'
-        : reason === 'day' ? ' Over a day ago: Sync All Leagues for the latest rosters and injury news.' : '';
+    const why = reason === 'kickoff' ? ' A kickoff is less than 3 hours away: Sync all leagues for the latest injury news.'
+        : reason === 'day' ? ' Over a day ago: Sync all leagues for the latest rosters and injury news.' : '';
     return {
         text: `Last synced ${syncTimeText(latest, nowMs)}`,
         title: `Your most recent Sleeper sync: ${full}.${why}`,

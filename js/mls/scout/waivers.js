@@ -107,7 +107,7 @@ import { protectedText } from './droppable.js';
         const rosOpt = document.querySelector('#waiverScanBasis option[value="ros"]');
         const seasonHere = !!seasonSetFor(league, State.rankingSets.ros);
         if (seasonOpt) { seasonOpt.hidden = !seasonHere; seasonOpt.disabled = !seasonHere; }
-        if (rosOpt) rosOpt.textContent = hasSeasonSlot(league) ? 'Dynasty Rank' : 'ROS Rank';
+        if (rosOpt) rosOpt.textContent = hasSeasonSlot(league) ? 'Dynasty rank' : 'ROS rank';
         document.getElementById('waiverScanBasisGroup')?.classList.toggle('mls-rank-by-wide', hasSeasonSlot(league));
         set('waiverScanBasis', 'value', s.basis === 'season' && !seasonHere ? 'ros' : s.basis);
         set('waiverScanLimit', 'value', String(s.limit));
@@ -140,7 +140,7 @@ import { protectedText } from './droppable.js';
         // show there only with Whole Roster, under a label that says what they do.
         const posWrap = document.getElementById('waiverPosWrap');
         if (posWrap && mode === 'list' && s.compare !== 'roster') posWrap.hidden = true;
-        set('waiverPosLabel', 'innerText', mode === 'list' ? 'Compare Within' : 'Position');
+        set('waiverPosLabel', 'innerText', mode === 'list' ? 'Compare within' : 'Position');
         document.querySelectorAll('#waiverCompareToggle [data-compare]').forEach(b => {
             const on = b.dataset.compare === s.compare;
             b.classList.toggle('active', on);
@@ -167,11 +167,11 @@ import { protectedText } from './droppable.js';
         const scopeHint = document.getElementById('waiverScopeHint');
         if (scopeHint) scopeHint.innerText = allLeagues
             ? "Checks every league you've synced at once: where each player is a free agent, where you already own him, and who has him elsewhere."
-            : 'Checks these players against the league you have active, using the Compare Against and Rank By settings above.';
+            : 'Checks these players against the league you have active, using the Compare against and Rank by settings above.';
         // The button label doubles as the reminder of which mode is armed -- the results
         // below it look different enough between the two that "Scan Pasted List" alone would
         // leave someone guessing which one they just ran.
-        set('waiverScanBtn', 'innerText', allLeagues ? 'Search All My Leagues' : 'Scan Pasted List');
+        set('waiverScanBtn', 'innerText', allLeagues ? 'Search all my leagues' : 'Scan pasted list');
 
         // --- LOOKING TO (Buy / Add | Sell / Drop) ---
         // Only means anything to the All My Leagues search, so it's hidden in This League mode
@@ -527,12 +527,12 @@ import { protectedText } from './droppable.js';
         if (derivedPos && flexNotable) return {
             title: 'Position and FLEX ranks will be derived',
             short: 'position ranks (WR1, RB2, …) or FLEX ranks',
-            detail: `This file is one overall list with no positional rank column and no FLEX list, so both are derived from its order - positions by ordering each position group, FLEX by ordering RB/WR/TE. ${typeName} exports usually include both; re-exporting with a "Pos Rank" column and a FLEX list (or uploading per-position files) would use your source's own numbers.`
+            detail: `This file is one overall list with no positional rank column and no FLEX list, so both are derived from its order - positions by ordering each position group, FLEX by ordering RB/WR/TE. ${typeName} exports usually include both; re-exporting with a "Pos rank" column and a FLEX list (or uploading per-position files) would use your source's own numbers.`
         };
         if (derivedPos) return {
             title: 'Position ranks will be derived',
             short: 'position ranks (WR1, RB2, …)',
-            detail: `This file has no positional rank column, so position ranks are derived by ordering each position group by overall rank. ${typeName} exports usually include one; re-exporting with a "Pos Rank" column, or uploading per-position files, would use your source's own numbers.`
+            detail: `This file has no positional rank column, so position ranks are derived by ordering each position group by overall rank. ${typeName} exports usually include one; re-exporting with a "Pos rank" column, or uploading per-position files, would use your source's own numbers.`
         };
         return {
             title: 'FLEX ranks will be derived',
@@ -627,9 +627,9 @@ import { protectedText } from './droppable.js';
         const rosCell = rosRaw
             ? `<span>ROS: <strong class="mls-stat-green">#${rosRaw.rank}</strong>${tierTag(rosRaw.tier)}${ros.posRank ? ` <span class="mls-rank-sep">&middot;</span> ${escapeHtml(pos)}${ros.posRank}` : ''}</span>`
             : `<span>ROS: <strong class="mls-muted-rank">UR</strong></span>`;
-        const flexCell = isFlexPos ? `<span>Wk Flex: ${waiverRankHTML(wk.flexRank, wk.flexTier)}</span>` : '';
+        const flexCell = isFlexPos ? `<span>Wk flex: ${waiverRankHTML(wk.flexRank, wk.flexTier)}</span>` : '';
         const wkPos = wk.posRank ? `<strong class="mls-stat-blue">${escapeHtml(pos)}${wk.posRank}</strong>${tierTag(wk.posTier)}` : `<strong class="mls-muted-rank">UR</strong>`;
-        return `<div class="mls-meta-row mls-scan-ranks"><span>Wk Pos: ${wkPos}</span>${flexCell}${rosCell}</div>`;
+        return `<div class="mls-meta-row mls-scan-ranks"><span>Wk pos: ${wkPos}</span>${flexCell}${rosCell}</div>`;
     }
 
     // Whole Roster verdict for ONE player off a pasted list -- the per-card version of what
@@ -770,7 +770,7 @@ import { protectedText } from './droppable.js';
         switch (verdict.status) {
             case 'starts':
                 return {
-                    pill: pill('mls-verdict-start', 'Would Start'),
+                    pill: pill('mls-verdict-start', 'Would start'),
                     line: verdict.displaced
                         ? waiverCompareLine(player, verdict.displaced, verdict.displacedSlotType, 'Replaces', ctx.checkDisplay, ctx.checkLabel, 'auto', ctx.checkCross, withMatchup)
                         : 'Fills an empty lineup slot'
@@ -782,13 +782,13 @@ import { protectedText } from './droppable.js';
             case 'kickedOff':
                 return { pill: pill('mls-verdict-out', 'Played'), line: 'His game already kicked off - no help this week.' };
             case 'tooLate':
-                return { pill: pill('mls-verdict-out', 'Too Late'), line: `On waivers until ${escapeHtml(shortWhen(verdict.clearsAt))}, after his game - no help this week.` };
+                return { pill: pill('mls-verdict-out', 'Too late'), line: `On waivers until ${escapeHtml(shortWhen(verdict.clearsAt))}, after his game - no help this week.` };
             case 'locked':
                 return { pill: pill('mls-verdict-bench', 'Locked'), line: `Every ${escapeHtml(player.pos)}-eligible lineup spot is locked (manual lock or game started).` };
             case 'noTeam':
-                return { pill: pill('mls-verdict-out', 'No Team'), line: 'Not on an NFL roster per Sleeper.' };
+                return { pill: pill('mls-verdict-out', 'No team'), line: 'Not on an NFL roster per Sleeper.' };
             default:
-                return { pill: pill('mls-verdict-bench', 'No Slot'), line: `Your lineup has no ${escapeHtml(player.pos)}-eligible slot.` };
+                return { pill: pill('mls-verdict-bench', 'No slot'), line: `Your lineup has no ${escapeHtml(player.pos)}-eligible slot.` };
         }
     }
 
@@ -1112,10 +1112,10 @@ import { protectedText } from './droppable.js';
             const notes = [];
             if (!knowsWholeLeague) notes.push(`This is a manual league, so the app only knows your own roster. Everyone below is off your roster, but some may be on other teams - check your league before putting in a claim.`);
             if (basisNote) notes.push(basisNote);
-            if (mode === 'lineup' && playedExcluded > 0) notes.push(`${playedExcluded} player${playedExcluded === 1 ? "'s game has" : "s' games have"} already kicked off this week, so ${playedExcluded === 1 ? 'he was' : 'they were'} left out; everyone below can still help you this week. Switch to Whole Roster to include ${playedExcluded === 1 ? 'him' : 'them'}.`);
+            if (mode === 'lineup' && playedExcluded > 0) notes.push(`${playedExcluded} player${playedExcluded === 1 ? "'s game has" : "s' games have"} already kicked off this week, so ${playedExcluded === 1 ? 'he was' : 'they were'} left out; everyone below can still help you this week. Switch to Whole roster to include ${playedExcluded === 1 ? 'him' : 'them'}.`);
             if (mode === 'lineup' && allPlayed) notes.push(`Every available player's game has already kicked off this week, so they're shown anyway - treat these as adds for next week.`);
-            if (mode === 'lineup' && !ctx.lineupReady) notes.push(`Couldn't build a starting lineup for this league yet, so there's no Would Start check - open the Lineup tab and tap Optimize Lineup.`);
-            else if (!ctx.checkIsWeekly) notes.push(`No Weekly rankings loaded, so the Would Start check uses ${ctx.checkName} ranks (same as the optimizer).`);
+            if (mode === 'lineup' && !ctx.lineupReady) notes.push(`Couldn't build a starting lineup for this league yet, so there's no Would start check - open the Lineup tab and tap Optimize lineup.`);
+            else if (!ctx.checkIsWeekly) notes.push(`No Weekly rankings loaded, so the Would start check uses ${ctx.checkName} ranks (same as the optimizer).`);
             notes.push(...waiverDerivedNotes(ctx));
             if (unrankedPositions.length > 0) {
                 const list = unrankedPositions.length === 1 ? unrankedPositions[0] : `${unrankedPositions.slice(0, -1).join(', ')} or ${unrankedPositions[unrankedPositions.length - 1]}`;
@@ -1167,7 +1167,7 @@ import { protectedText } from './droppable.js';
             const leagueName = escapeHtml(league.name || 'this league');
             outputEl.innerHTML = isConnectionError(err)
                 ? `<span class="mls-error-text">Couldn't reach Sleeper to finish the waiver scan for ${leagueName}. Check your connection and tap Auto-Find again.</span>`
-                : `<span class="mls-error-text">Couldn't finish the waiver scan for ${leagueName} - its saved roster data may be out of date. Tap Sync All Leagues on the Dashboard, then run Auto-Find again.</span>`;
+                : `<span class="mls-error-text">Couldn't finish the waiver scan for ${leagueName} - its saved roster data may be out of date. Tap Sync all leagues on the Dashboard, then run Auto-Find again.</span>`;
         } finally {
             if (btn) { btn.disabled = false; btn.innerText = origText; }
         }

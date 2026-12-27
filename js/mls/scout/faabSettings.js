@@ -74,7 +74,7 @@ export function applyFaabSettingsToUI(hasFaab) {
 export function updateFaabStatus({ shown = 0, loading = false, failed = 0, total = 0 } = {}) {
     const el = document.getElementById('faabBidsStatus');
     if (!el) return;
-    const rest = 'Auto-Find and Check a List show one for every player on waivers.';
+    const rest = 'Auto-Find and Check a list show one for every player on waivers.';
     const failedText = failed > 0 && failed >= total ? 'Couldn\'t read your leagues\' bids from Sleeper; they\'ll load on your next visit.'
         : failed > 0 ? `Couldn't read ${failed} ${failed === 1 ? 'league\'s' : 'leagues\''} bids from Sleeper; they'll load on your next visit.` : '';
     el.textContent = failedText && failed >= total ? failedText

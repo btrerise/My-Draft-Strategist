@@ -140,10 +140,10 @@ export function qbMarketPricing(league, data, posOf, market, marketReady) {
 // The note and its switch (Trade Analyzer, Power Rankings), for qbMarketPricing's result. setWord: "ROS" | "dynasty".
 // button: the "Change on the Roster tab" button's markup, or ''.
 export function qbMarketNoteHTML(q, setWord, button) {
-    const toggle = `<label class="mls-qb-market-toggle"><input type="checkbox" class="toggle-switch" data-action="setQbMarketPrices"${q.on ? ' checked' : ''}> Price QBs by Market Consensus (superflex)</label>`;
-    if (q.active) return `<div class="mls-qb-market-note" data-one-qb-note data-qb-market="on"><span>QBs priced by Market Consensus (superflex), in your order.</span>${toggle}</div>`;
+    const toggle = `<label class="mls-qb-market-toggle"><input type="checkbox" class="toggle-switch" data-action="setQbMarketPrices"${q.on ? ' checked' : ''}> Price QBs by market consensus (superflex)</label>`;
+    if (q.active) return `<div class="mls-qb-market-note" data-one-qb-note data-qb-market="on"><span>QBs priced by market consensus (superflex), in your order.</span>${toggle}</div>`;
     const text = q.on
-        ? 'QBs can\'t be priced by Market Consensus yet: fetch superflex market values for this league in Trade Finder (Scout tab).'
+        ? 'QBs can\'t be priced by market consensus yet: fetch superflex market values for this league in Trade Finder (Scout tab).'
         : oneQbRankingsNote(setWord);
     return `<div class="mls-qb-market-note is-warning" data-one-qb-note data-qb-market="${q.on ? 'waiting' : 'off'}"><span>${text}</span>${q.on ? '' : ` ${button}`}${toggle}</div>`;
 }

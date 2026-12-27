@@ -163,8 +163,8 @@ import { activePowerRankings, leagueQbMarketPricing, computePositionalPower, POW
         if (!read) return '';
         const tierCls = { strong: 'mls-power-strong', middle: 'mls-power-middle', weak: 'mls-power-weak' };
         const mkt = read.source === 'market'
-            ? ` <span class="mls-power-src" title="This league has no ROS rankings of its own, so its power ranks use Market Consensus data.">mkt</span>` : '';
-        let line = `Your ${read.pos} Power Rank: <strong class="${tierCls[read.tier]}">${ordinal(read.myRank)}</strong> of ${read.N}${mkt}`;
+            ? ` <span class="mls-power-src" title="This league has no ROS rankings of its own, so its power ranks use market consensus data.">mkt</span>` : '';
+        let line = `Your ${read.pos} power rank: <strong class="${tierCls[read.tier]}">${ordinal(read.myRank)}</strong> of ${read.N}${mkt}`;
         if (intent === 'sell' && read.withoutRank != null) {
             line += ` <span class="mls-power-arrow">&rarr;</span> <strong class="${tierCls[read.withoutTier]}">${ordinal(read.withoutRank)}</strong> without him`;
         } else if (intent !== 'sell' && read.withRank != null && read.withRank !== read.myRank) {
@@ -206,7 +206,7 @@ import { activePowerRankings, leagueQbMarketPricing, computePositionalPower, POW
             return `<div class="mls-power-note">No ROS rankings for this league yet, so Buy/Sell can't be evaluated here. Switch to it and add ROS rankings on the Roster tab.</div>`;
         }
         if (!ctx.missing && ctx.source === 'market') {
-            return `<div class="mls-power-note">No ROS rankings for this league yet, so it's evaluated with Market Consensus instead. Add ROS rankings on the Roster tab for a board built for this league.</div>`;
+            return `<div class="mls-power-note">No ROS rankings for this league yet, so it's evaluated with market consensus instead. Add ROS rankings on the Roster tab for a board built for this league.</div>`;
         }
         return '';
     }

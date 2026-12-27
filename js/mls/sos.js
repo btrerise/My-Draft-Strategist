@@ -168,7 +168,7 @@ import { sosBadgeMarkup } from './badges.js';
         // The grid is always 1 = easiest (its note says so), so its numbers are saved as typed.
         saveSoS({ kind: 'grid' });
         
-        if (btn) flashButton(btn, "SoS Saved");
+        if (btn) flashButton(btn, "SoS saved");
         refreshSoSViews();
     };
 

@@ -87,7 +87,7 @@ import { showToast } from '../../shared/ui/toast.js';
             if (!savedSetId) return; // no room (improvements F40): said by the save, and your old rankings stay
             setRankingsCardExpanded('rosRankingsCard', false);
 
-            showToast(`ROS Rankings pulled: ${rosRankings.length} players (${formatText})`);
+            showToast(`ROS rankings pulled: ${rosRankings.length} players (${formatText})`);
 
             const activeTab = document.querySelector('.tab-content.active');
             if (activeTab && activeTab.id === 'rosterTab') loadRosterTab();
@@ -114,7 +114,7 @@ import { showToast } from '../../shared/ui/toast.js';
                     title: 'Use this set in other leagues?',
                     intro: `"${newSet.name}" is saved for this league. Check any others that should use it too.`,
                     confirmText: 'Apply',
-                    cancelText: 'Just This League'
+                    cancelText: 'Just this league'
                 });
                 if (choice && choice.add.length) {
                     assignSetToLeagues('ros', newSet.id, { add: choice.add });

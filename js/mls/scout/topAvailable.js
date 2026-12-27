@@ -226,7 +226,7 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
         : pos === 'FLEX' ? `<span class="badge flex-blend mls-ta-title-badge">FLEX</span>` : pos;
 
     function listHTML(ctx, items, title, countText, extra = '') {
-        const crossLabel = ctx.scanCross === 'overall' ? `${ctx.scan.label} Ovr` : 'Wk Flex';
+        const crossLabel = ctx.scanCross === 'overall' ? `${ctx.scan.label} Ovr` : 'Wk flex';
         return `<div class="mls-ta-group">
             <div class="mls-ta-head">
                 <h4 class="mls-ta-title">${posTitle(title)} <span class="mls-ta-count">&middot; ${countText}</span></h4>
@@ -366,7 +366,7 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
             const notes = [];
             if (knowsWholeLeague) {
                 const fresh = getFreshness(league.lastSyncedAt, 2, 'synced');
-                notes.push(`Ownership is from this league's last sync${fresh ? ` (${fresh.detail})` : ''}. Re-run <strong>Sync All</strong> on the Dashboard if a recent add or drop is missing.`);
+                notes.push(`Ownership is from this league's last sync${fresh ? ` (${fresh.detail})` : ''}. Re-run <strong>Sync all</strong> on the Dashboard if a recent add or drop is missing.`);
             } else {
                 notes.push(`This is a manual league, so the app only knows your own roster. Everyone below is off your roster, but some may be on other teams - check your league before putting in a claim.`);
             }
@@ -422,10 +422,10 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
                 <ul class="mls-scan-notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>
             </div>${body}`;
         } catch (err) {
-            console.error('Top Available failed:', err);
+            console.error('Top available failed:', err);
             const leagueName = escapeHtml(league.name || 'this league');
             out.innerHTML = isConnectionError(err)
                 ? `<span class="mls-error-text">Couldn't reach Sleeper to list the top available players in ${leagueName}. Check your connection and try again.</span>`
-                : `<span class="mls-error-text">Couldn't list the top available players in ${leagueName} - its saved roster data may be out of date. Tap Sync All Leagues on the Dashboard, then try again.</span>`;
+                : `<span class="mls-error-text">Couldn't list the top available players in ${leagueName} - its saved roster data may be out of date. Tap Sync all leagues on the Dashboard, then try again.</span>`;
         }
     }

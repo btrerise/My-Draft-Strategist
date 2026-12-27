@@ -101,17 +101,17 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
                 if (li) li.style.display = visibleSteps.includes(step) ? '' : 'none';
             });
             const title = document.getElementById('setupChecklistTitle');
-            if (title) title.textContent = `Setup Progress · ${needed.filter(Boolean).length} of ${needed.length} done`;
+            if (title) title.textContent = `Setup progress · ${needed.filter(Boolean).length} of ${needed.length} done`;
             renderSetupStep('setupStepLeagues', 'leagues', hasLeagues,
                 hasLeagues ? `${leagueCount} league${leagueCount === 1 ? '' : 's'} synced` : 'Sync or create a league',
-                "In Add/Sync League, enter your Sleeper username and tap Import All My Leagues. Not on Sleeper? Tap Create Manual instead.",
+                "In Add/sync league, enter your Sleeper username and tap Import all my leagues. Not on Sleeper? Tap Create manual instead.",
                 activeTabId);
             // Rankings belong to each league, so with several leagues the ROS/Weekly steps name
             // the active one -- otherwise switching to a new league reads as "1 of 3 done" for
             // the whole app. renderSetupStep appends labels as text, so no escaping needed.
             const forLeague = leagueCount > 1 && activeLeague ? ` for ${activeLeague.name || 'this league'}` : '';
             renderSetupStep('setupStepRos', 'ros', hasRos, `ROS rankings${forLeague}`,
-                hasLeagues ? "Upload a .csv or .xlsx of rest-of-season rankings, or tap Auto-Fetch ROS Rankings to pull market values." : null,
+                hasLeagues ? "Upload a .csv or .xlsx of rest-of-season rankings, or tap Auto-Fetch ROS rankings to pull market values." : null,
                 activeTabId);
             renderSetupStep('setupStepWeekly', 'weekly', hasWeekly,
                 weeklyNotNeeded ? `Weekly rankings${forLeague}: not needed for Best Ball` : `Weekly rankings${forLeague} (optional)`,

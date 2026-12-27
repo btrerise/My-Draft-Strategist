@@ -204,7 +204,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
             // Set names are typed by the user (or defaulted from a file name), so escaped.
             optionsHTML += `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${s.data.length} players)</option>`;
         });
-        optionsHTML += `<option value="__new__">+ Create New Set</option>`;
+        optionsHTML += `<option value="__new__">+ Create new set</option>`;
         selectEl.innerHTML = optionsHTML;
 
         let selectedVal = '__new__';
@@ -567,7 +567,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
 
         const asSeason = type === 'ros' ? setUsage(setId, State.leagues).asSeason : 0;
         const seasonLine = asSeason ? ` ${leagueCountText(asSeason)} using it as ${IN_SEASON} rankings will go back to their dynasty rankings.` : '';
-        if (!await showConfirm(`Any league using this set will need a new one selected.${seasonLine} This can't be undone.`, { title: `Delete "${set.name}"?`, confirmText: 'Delete Set', danger: true })) return;
+        if (!await showConfirm(`Any league using this set will need a new one selected.${seasonLine} This can't be undone.`, { title: `Delete "${set.name}"?`, confirmText: 'Delete set', danger: true })) return;
 
         // Only when this delete empties the active league's own slot (not one that was already empty).
         const activeBefore = getActiveLeague();
@@ -672,10 +672,10 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         const label = document.getElementById('rosRankingSetLabel');
         const league = getActiveLeague();
         const show = hasSeasonSlot(league);
-        if (label) label.textContent = show ? 'Dynasty rankings for this league' : 'Ranking Set for this League';
+        if (label) label.textContent = show ? 'Dynasty rankings for this league' : 'Ranking set for this league';
         const title = document.getElementById('rosRankingsTitle');
         // "In-Season" kept whole: a phone wrapped the title at its hyphen.
-        if (title) title.innerHTML = show ? 'Dynasty &amp; <span class="mls-nowrap">In-Season</span> Rankings' : 'Rest-of-Season (ROS) Rankings';
+        if (title) title.innerHTML = show ? 'Dynasty &amp; <span class="mls-nowrap">In-Season</span> Rankings' : 'Rest-of-season (ROS) Rankings';
         if (!row) return;
         row.hidden = !show;
         if (!show) return;

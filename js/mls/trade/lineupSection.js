@@ -134,11 +134,11 @@ async function powerSection(league, title, give, get, notes, cards, tradedPicks)
         : 'Start by In-Season; value, Ovr, position rooms and Future by dynasty';
     if (rankings.length === 0) {
         if (State.marketRankings.length === 0) {
-            return oneLine(title, 'Load your ROS rankings (Roster tab) or Market Consensus data (Trade Finder below) to see how this trade changes your Power Rankings.');
+            return oneLine(title, 'Load your ROS rankings (Roster tab) or market consensus data (Trade Finder below) to see how this trade changes your Power Rankings.');
         }
         rankings = State.marketRankings;
-        via = 'by Market Consensus';
-        notes.unshift(about('No ROS rankings loaded, so this uses Market Consensus. Upload ROS rankings on the Roster tab for your own board.'));
+        via = 'by market consensus';
+        notes.unshift(about('No ROS rankings loaded, so this uses market consensus. Upload ROS rankings on the Roster tab for your own board.'));
     }
     const idx = rankingIndex(rankings);
     const rosterMap = league.globalRosterMap || {};
@@ -165,16 +165,16 @@ async function powerSection(league, title, give, get, notes, cards, tradedPicks)
     const columns = hasFuture ? [...POWER_COLUMNS, FUTURE_COLUMN] : POWER_COLUMNS;
     if (hasFuture) {
         notes.push(about(futureInfo.label === 'market'
-            ? "<strong>Future</strong> is each roster's dynasty Market Consensus value (player ages from Sleeper couldn't be loaded), as on the Roster tab."
+            ? "<strong>Future</strong> is each roster's dynasty market consensus value (player ages from Sleeper couldn't be loaded), as on the Roster tab."
             : `<strong>Future</strong> is each roster's value from ${own && own.start !== own.future ? 'your dynasty rankings' : 'these rankings'}, adjusted for player age (from Sleeper), as on the Roster tab: younger players count a bit more, older players less.`));
         const picksNote = powerPicksNote(league, futureInfo.picks);
         if (picksNote) notes.push(about(picksNote));
     } else if (dynasty) {
-        notes.push(about("Couldn't load player ages from Sleeper, so there's no Future column. Dynasty Market Consensus data (Trade Finder below) gives a fallback."));
+        notes.push(about("Couldn't load player ages from Sleeper, so there's no Future column. Dynasty market consensus data (Trade Finder below) gives a fallback."));
     }
 
     // Which set the rooms read, by name (round 14: "these rankings" sat under a tile note naming the In-Season set).
-    const roomsSet = rankings === State.marketRankings ? 'Market Consensus'
+    const roomsSet = rankings === State.marketRankings ? 'Market consensus'
         : own && (State.rosRankings.length === 0 || (own.start !== own.future && own.rooms === own.start)) ? 'your In-Season rankings'
         : own && own.start !== own.future ? 'your dynasty rankings' : 'your ROS rankings';
     const unranked = give.concat(get).filter(p => !idx.get(p.cleanName)).map(p => p.name);
@@ -305,7 +305,7 @@ function manualSection(league, title, give, get, notes, getPos) {
         return oneLine(title, 'Load your ROS rankings (Roster tab) to see how this trade changes your starting lineup.');
     }
     if (!league.reqs || lineupSlotCount(league.reqs) === 0) {
-        return oneLine(title, "Set this league's lineup slots (Active League Requirements, Settings tab) to see how this trade changes your starting lineup.");
+        return oneLine(title, "Set this league's lineup slots (Active league requirements, Settings tab) to see how this trade changes your starting lineup.");
     }
     const byName = {};
     State.rosRankings.forEach(r => { if (r && r.cleanName && !byName[r.cleanName]) byName[r.cleanName] = r; });

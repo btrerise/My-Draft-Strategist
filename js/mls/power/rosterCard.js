@@ -47,10 +47,10 @@ export function resolvePowerRankingsSource() {
     const fromMine = (note) => ({ rankings: mine, start: own.start, future: own.future, source: 'custom', note, sfQbPrices: own.sfQbPrices });
     if (wantMarket) {
         if (market.length > 0) return { rankings: market, source: 'market', note: '' };
-        if (mine.length > 0) return fromMine('No Market Consensus data loaded yet, so this uses your own rankings instead.');
+        if (mine.length > 0) return fromMine('No market consensus data loaded yet, so this uses your own rankings instead.');
     } else {
         if (mine.length > 0) return fromMine('');
-        if (market.length > 0) return { rankings: market, source: 'market', note: 'No rankings of your own loaded for this league, so this uses Market Consensus instead. Upload rankings above for a board built for this league.' };
+        if (market.length > 0) return { rankings: market, source: 'market', note: 'No rankings of your own loaded for this league, so this uses market consensus instead. Upload rankings above for a board built for this league.' };
     }
     return null;
 }
@@ -67,7 +67,7 @@ function renderKeeperStyleNote(league) {
         const dynasty = !!league && league.leagueType === 'dynasty';
         manualNote.innerHTML = manual
             ? `<span>${dynasty ? 'Dynasty league.' : 'Redraft league.'}</span> `
-              + `<button type="button" class="mls-btn-sm btn-link-inline" data-action="goToLeagueType">Change League type</button>`
+              + `<button type="button" class="mls-btn-sm btn-link-inline" data-action="goToLeagueType">Change league type</button>`
             : '';
         manualNote.hidden = !manual;
     }
@@ -75,7 +75,7 @@ function renderKeeperStyleNote(league) {
     const style = league.keeperStyle === 'redraft' ? 'redraft' : 'dynasty';
     const keeps = league.maxKeepers ? ` (each team keeps up to ${league.maxKeepers})` : '';
     el.innerHTML = `<span>Keeper league${keeps}, treated as <strong>${style}</strong> here.</span> `
-        + `<button type="button" class="mls-btn-sm btn-link-inline" data-action="goToLeagueStyle">Change League style</button>`;
+        + `<button type="button" class="mls-btn-sm btn-link-inline" data-action="goToLeagueStyle">Change league style</button>`;
     el.hidden = false;
 }
 
@@ -196,7 +196,7 @@ function renderCompetingPointer(s) {
     const el = document.getElementById('powerCompetingSuggestion');
     if (!el) return;
     if (!s) { el.hidden = true; el.innerHTML = ''; return; }
-    el.innerHTML = `Suggested: <strong>${COMPETING_WORDS[s.verdict]}</strong> &middot; why, under Your Team below.`;
+    el.innerHTML = `Suggested: <strong>${COMPETING_WORDS[s.verdict]}</strong> &middot; why, under Your team below.`;
     el.hidden = false;
 }
 
@@ -220,11 +220,11 @@ function seasonSourceKey(league, src, futureLabel) {
     if (competing) {
         parts.push(part(`Start, labels, Ovr and position rooms by ${inSeason}`));
         if (future) parts.push(part(`Future by dynasty${named(dyn)}`));
-        else if (futureLabel === 'market') parts.push(part('Future by dynasty Market Consensus'));
+        else if (futureLabel === 'market') parts.push(part('Future by dynasty market consensus'));
     } else {
         parts.push(part(`Start and labels by ${inSeason}`));
         parts.push(part(`Ovr, position rooms${future ? ' and Future' : ''} by dynasty${named(dyn)}`));
-        if (futureLabel === 'market') parts.push(part('Future by dynasty Market Consensus'));
+        if (futureLabel === 'market') parts.push(part('Future by dynasty market consensus'));
     }
     return parts.join(sep);
 }
@@ -369,7 +369,7 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
             return `<span class="mls-power-balance-item"${capped}>${pos} <strong class="${ratioCls(r)}">${Math.round(r * 100)}%</strong>${r > POWER_STARTER_CARRY_CAP ? '*' : ''}</span>`;
         }).join('');
         let html = `<div class="tooltip-text mls-power-tooltip mls-power-tooltip-left">`;
-        html += `<div class="mls-power-tooltip-title">Starting Lineup</div>`;
+        html += `<div class="mls-power-tooltip-title">Starting lineup</div>`;
         html += `<div class="mls-power-balance-label">Starters vs. league average</div><div class="mls-power-balance">${balance}</div>`;
         if (POWER_POSITIONS.some(pos => t.starterRatios && t.starterRatios[pos] > POWER_STARTER_CARRY_CAP)) {
             html += `<div class="mls-power-balance-foot">* capped at 150% - one position can only carry so much</div>`;
@@ -386,7 +386,7 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
     const futureTooltip = (t) => {
         const players = (t.futurePlayers || []).slice(0, 8);
         let html = `<div class="tooltip-text mls-power-tooltip mls-power-tooltip-right">`;
-        html += `<div class="mls-power-tooltip-title">Future Value (age-adjusted)</div>`;
+        html += `<div class="mls-power-tooltip-title">Future value (age-adjusted)</div>`;
         html += players.map(p => `
             <div class="mls-power-tooltip-row">
                 <span class="mls-power-tooltip-name">${p.pos === 'Pick' || p.isPick ? escapeHtml(p.name) : playerNameHTML(p)}</span>
@@ -404,7 +404,7 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
         if (hasFuture) facts.push(`<strong>${ordinal(you.futureRank)}</strong> in future value`);
         summaryHTML = `
         <div class="mls-power-summary-card mls-power-summary-${String(you.label).toLowerCase()}">
-            <div class="mls-power-summary-head">Your Team: ${labelChip(you)}</div>
+            <div class="mls-power-summary-head">Your team: ${labelChip(you)}</div>
             <div class="mls-power-summary-facts">${facts.join(' <span class="mls-rank-sep">&middot;</span> ')}</div>
             <div class="mls-power-summary-advice">${escapeHtml(powerLabelAdvice(you))}</div>
             ${ctx.suggestion ? `<div class="mls-power-summary-suggestion">${suggestionHTML(ctx.suggestion, ctx.league)}</div>` : ''}
@@ -459,14 +459,14 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
     notes.push(`Ranked 1-${totalTeams} (1 = strongest). <strong>Start</strong> is each team's best legal lineup under this league's roster settings, with each position's starters measured against the league average and weighted by how many lineup spots it fills - so a stud at one position can't hide empty rooms at the others. <strong>Ovr</strong> is the whole roster, depth included.`);
     if (ctx.kind === 'dynasty') {
         if (ctx.futureLabel === 'age') notes.push(`<strong>Future</strong> is each roster's future value: its value from ${seasonKey && State.rosRankings.length > 0 ? 'your dynasty rankings' : 'these rankings'}, adjusted for player age (from Sleeper) with rough positional age curves - younger players count a bit more, older players less.`);
-        else if (ctx.futureLabel === 'market') notes.push(`<strong>Future</strong> is each roster's future value. Couldn't load player ages from Sleeper, so it uses dynasty Market Consensus values instead.`);
+        else if (ctx.futureLabel === 'market') notes.push(`<strong>Future</strong> is each roster's future value. Couldn't load player ages from Sleeper, so it uses dynasty market consensus values instead.`);
         // Draft picks in the Future column (improvements S19, round 3), when this league's picks were synced.
         if (ctx.futureLabel === 'age' || ctx.futureLabel === 'market') {
             const picksNote = powerPicksNote(ctx.league, ctx.picksLabel);
             if (picksNote) notes.push(picksNote);
         }
         else if (ctx.futureLabel === 'loading') notes.push(`Loading player ages from Sleeper for the Future column…`);
-        else notes.push(`Couldn't load player ages from Sleeper, so there's no Future column; labels use the starting lineup alone. Pulling Dynasty Market Consensus data (Trade Finder on the Scout tab) gives a fallback.`);
+        else notes.push(`Couldn't load player ages from Sleeper, so there's no Future column; labels use the starting lineup alone. Pulling Dynasty market consensus data (Trade Finder on the Scout tab) gives a fallback.`);
         notes.push(`Labels: <strong>Contender</strong> = top-third starting lineup; <strong>Retool</strong> = mid-pack lineup with a decent future; <strong>Rebuild</strong> = bottom-third lineup, or mid-pack with a bottom-third future.`);
     } else {
         notes.push(`Labels: <strong>Contender</strong> / <strong>Bubble</strong> / <strong>Longshot</strong> = top / middle / bottom third in starting lineup strength.`);

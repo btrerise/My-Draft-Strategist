@@ -106,7 +106,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
 
             const failCount = failedLeagueNames.length;
             const summary = failCount > 0
-                ? `Imported ${successCount} of ${leagues.length}. Couldn't reach: ${formatNameList(failedLeagueNames)} — try Import All again.`
+                ? `Imported ${successCount} of ${leagues.length}. Couldn't reach: ${formatNameList(failedLeagueNames)} — try Import all again.`
                 : `Imported ${successCount} league${successCount === 1 ? '' : 's'}!`;
             // A partial import gets the longer window (and with it the dismiss button), matching
             // syncAllLeagues: there are league names in there to read and act on, and the

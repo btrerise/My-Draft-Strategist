@@ -67,9 +67,9 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
 
         if (totalChanges === 0) {
             html = `<div style="font-size: var(--type-body-m); color: var(--text-muted); font-style: italic;">No roster changes detected in the last sync.</div>`;
-            summary.innerText = `Recent Sync Logs (No Changes)`;
+            summary.innerText = `Recent sync logs (no changes)`;
         } else {
-            summary.innerText = `Recent Sync Logs (${totalChanges} Change${totalChanges === 1 ? '' : 's'})`;
+            summary.innerText = `Recent sync logs (${totalChanges} Change${totalChanges === 1 ? '' : 's'})`;
         }
 
         content.innerHTML = html;
@@ -189,7 +189,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
             : `<span class="mls-needs-item is-${i.kind}">${linkPlayerNames(escapeHtml(i.text), league.roster)}</span>`);
         // "Set on Sleeper:" says what kind of job it is, under the one "Needs you" label (improvements F12). An injured or
         // bye player starting there is urgent (S12 round 6): the item takes the injury color.
-        if (sl) items.push(`<span class="mls-needs-item is-sleeper${urgentSleeper ? ' is-urgent' : ''}" title="As of your last sync: set it on Sleeper, then Sync All to clear this.">Set on Sleeper: ${sleeperChangesHTML(sl.changes)}</span>`);
+        if (sl) items.push(`<span class="mls-needs-item is-sleeper${urgentSleeper ? ' is-urgent' : ''}" title="As of your last sync: set it on Sleeper, then Sync all to clear this.">Set on Sleeper: ${sleeperChangesHTML(sl.changes)}</span>`);
         const buttons = [];
         if ((n && needsLineupButton(n.issues)) || sl) buttons.push(`<button type="button" class="btn btn-secondary mls-btn-sm mls-needs-open" data-action="openLeagueLineup" data-league-id="${id}" aria-label="Open ${name}'s lineup">Open lineup</button>`);
         (n ? findChips(n.items) : []).forEach(chip => {
@@ -238,7 +238,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
         const leagues = new Set([...needs.lines, ...needs.sleeper].map(n => n.league.leagueId)).size;
         const jump = `<button type="button" class="btn-bare mls-needs-jump" data-action="jumpToLeagueNeeds" aria-label="${leagues === 1 ? 'Show the league that needs you' : 'Show the next league that needs you'}">${leagues === 1 ? 'Show' : 'Show next'}${JUMP_ICON}</button>`;
         // The next step (owner's choice, round 5): with lineups to set, that's setting them on Sleeper, then syncing.
-        const syncLink = `<button type="button" class="btn-bare mls-needs-check-link" data-action="checkSleeperNow">Sync All again</button>`;
+        const syncLink = `<button type="button" class="btn-bare mls-needs-check-link" data-action="checkSleeperNow">Sync all again</button>`;
         const checkLine = `<p class="mls-needs-check">${sl > 0
             ? `Set ${sl === 1 ? 'the lineup' : 'the lineups'} on Sleeper, then ${syncLink} to clear ${sl === 1 ? 'it' : 'them'}.`
             : `${syncLink} to get the latest injury news and your current Sleeper lineups for every league.`}</p>`;
@@ -338,7 +338,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
     export const optimizeAllLineups = function(btn) {
         if (!State.leagues || State.leagues.length === 0) return;
         const origText = btn.innerHTML;
-        btn.innerHTML = `${loadingShape(20)} Optimizing All…`;
+        btn.innerHTML = `${loadingShape(20)} Optimizing all…`;
         btn.disabled = true;
         btn.style.opacity = '0.8';
 
@@ -383,7 +383,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
                 // A bad ranking set used to throw
                 // straight out of this timeout: toasts stayed stubbed for the rest of the session
                 // and the button sat disabled reading "Optimizing All..." with no way back.
-                console.error("Optimize All Error:", err);
+                console.error("Optimize all error:", err);
                 failed = true;
             } finally {
                 // However the run ended, the app has to come back usable: toasts on, the user's
@@ -398,7 +398,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
                 try {
                     switchActiveLeague(originalActiveId);
                 } catch (err) {
-                    console.error("Optimize All: failed to restore the active league", err);
+                    console.error("Optimize all: failed to restore the active league", err);
                     failed = true;
                 }
 
@@ -410,8 +410,8 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
             if (failed) {
                 // showToast renders plain text, so the (Sleeper-set) league name needs no escaping.
                 const msg = workingOn
-                    ? `Stopped at "${workingOn.name || 'Unnamed league'}", so leagues after it weren't re-optimized. Try Optimize All again.`
-                    : "Lineups were optimized, but saving them or restoring your league didn't finish. Try Optimize All again.";
+                    ? `Stopped at "${workingOn.name || 'Unnamed league'}", so leagues after it weren't re-optimized. Try Optimize all again.`
+                    : "Lineups were optimized, but saving them or restoring your league didn't finish. Try Optimize all again.";
                 showToast(msg, { isError: true });
             } else if (!saved) {
                 showLineupNeedsAfterRun(); // the save says why (improvements F40)
@@ -531,7 +531,7 @@ export function reoptimizeProjectionlessLeagues() {
         });
         saveLineups({ auto: true });
     } catch (err) {
-        console.warn('Re-optimizing with projections did not finish; Optimize All redoes every league.', err);
+        console.warn('Re-optimizing with projections did not finish; Optimize all redoes every league.', err);
     } finally {
         setToastsSuppressed(wereSuppressed);
         if (State.leagues.some(x => x.leagueId === originalActiveId)) switchActiveLeague(originalActiveId);
@@ -566,7 +566,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
         // not a spinner: one step per league synced.
         let progressBar = null;
         if (btn) {
-            btn.innerHTML = `<span class="sync-progress-label">Syncing All…</span>`;
+            btn.innerHTML = `<span class="sync-progress-label">Syncing all…</span>`;
             btn.disabled = true;
             btn.style.opacity = '0.8';
             // Indeterminate until the first league starts (the player file comes first, seconds on a phone).
@@ -696,7 +696,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 if (sleeperLeagues.length === 0) {
                     summaryMsg = [`Checked injuries in ${plural(manualChecked.length, 'manual league')}`, ...extras].join(' · ');
                 } else if (failedCount > 0) {
-                    summaryMsg = `Synced ${successCount} of ${sleeperLeagues.length}. Couldn't reach: ${formatNameList(failedLeagueNames)} — try Sync All again.`;
+                    summaryMsg = `Synced ${successCount} of ${sleeperLeagues.length}. Couldn't reach: ${formatNameList(failedLeagueNames)} — try Sync all again.`;
                     if (extras.length) summaryMsg += `\n\n${extras.join(' · ')}`;
                 } else if (extras.length === 0 && !manualPart) {
                     summaryMsg = `Successfully synced ${plural(successCount, 'league')}!`;
@@ -721,7 +721,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 const accordion = document.getElementById('syncLogAccordion');
                 if (accordion && !quiet) accordion.open = newLogs.length > 0;
             } catch (err) {
-                console.error("Sync All Error:", err);
+                console.error("Sync all error:", err);
                 if (!quiet) showToast("An error occurred while syncing leagues.", { isError: true, force: true });
             } finally {
                 endFetchAhead();
@@ -743,7 +743,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // A league that moved to its renewed id: the header's list names it by its old one until redrawn.
                 if (State.leagues.map(l => l.leagueId).join() !== idsBefore) refreshLeagueDropdown();
                 if (originalActiveId && restoreId) {
-                    try { switchActiveLeague(restoreId); } catch (e) { console.error('Sync All: could not restore the active league.', e); }
+                    try { switchActiveLeague(restoreId); } catch (e) { console.error('Sync all: could not restore the active league.', e); }
                 }
 
                 // Refresh data states natively
@@ -759,6 +759,6 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // starter alert's quiet refresh.
                 if (!quiet) askAboutRenewals();
             }
-        })().catch(err => console.error('Sync All: could not finish.', err)).finally(() => { syncAllRunning = null; finished(); }), 50);
+        })().catch(err => console.error('Sync all: could not finish.', err)).finally(() => { syncAllRunning = null; finished(); }), 50);
         return syncAllRunning;
     };

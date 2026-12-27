@@ -160,7 +160,7 @@ import { dropBadgeMarkup } from '../badges.js';
 
         // Dynamically update the header
         if (headerNameEl) {
-            headerNameEl.innerText = league ? league.name : "Active Roster";
+            headerNameEl.innerText = league ? league.name : "Active roster";
         }
         if (headerFormatEl) {
             headerFormatEl.innerText = league && league.formatBadge ? `(${league.formatBadge})` : "(Sorted by ROS)";
@@ -185,7 +185,7 @@ import { dropBadgeMarkup } from '../badges.js';
             const setup = setupState();
             rosterListEl.innerHTML = welcomeListHTML('Welcome to your Roster', [
                 { text: 'Sync or create a league (Dashboard)', done: setup.leagues },
-                { text: 'Upload ROS Rankings (Above)', done: setup.ros },
+                { text: 'Upload ROS rankings (Above)', done: setup.ros },
                 { text: 'Evaluate your team', done: false },
             ]);
             return;
