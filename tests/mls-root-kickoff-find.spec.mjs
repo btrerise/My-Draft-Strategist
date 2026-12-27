@@ -198,7 +198,7 @@ test.describe('Player Scoreboard: find a player', () => {
         // A suggestion's position, team and standing sit under the name, so a long name has the row's width.
         await input(page).fill('ja');
         const item = board(page).locator('.autocomplete-item').first();
-        const [nameBox, metaBox] = [await item.locator('span').first().boundingBox(), await item.locator('.autocomplete-meta').boundingBox()];
+        const [nameBox, metaBox] = [await item.locator('.autocomplete-name').boundingBox(), await item.locator('.autocomplete-meta').boundingBox()];
         expect(metaBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height - 1);
         await input(page).fill('Justin Jefferson');
         await found(page).locator('.mls-root-player').focus();
@@ -227,8 +227,8 @@ test.describe('Player Scoreboard: find a player', () => {
         const list = board(page).locator('.autocomplete-item');
         await expect(list).toHaveCount(4);
         await expect(list.first()).toHaveClass(/highlighted/);
-        const top = (await list.first().locator('span').first().textContent()).trim();
-        await expect(list.first().locator('.autocomplete-meta')).toContainText(/^(QB|RB|WR|TE|K|D\/ST) · [A-Z]{2,3} · /);
+        const top = (await list.first().locator('.autocomplete-name').textContent()).trim();
+        await expect(list.first().locator('.autocomplete-meta')).toContainText(/^[A-Z]{2,3} · /);
         await page.keyboard.press('Enter');
         await expect(found(page).locator('.mls-root-name')).toContainText(top);
         // Escape while typing a new search: the first closes the suggestions and keeps the result and the text; the

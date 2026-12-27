@@ -183,7 +183,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         initTradeIdeas();
         attachPlayerAutocomplete(document.getElementById('simPlayerSearch'), (p) => {
             lookupSimPlayer(p);
-        });
+        }, { searchBar: true });
         attachScoutSuggestionHandler('waiverOutput');
         attachScoutSuggestionHandler('tradeOutput');
         populateEarlyGameDropdown();

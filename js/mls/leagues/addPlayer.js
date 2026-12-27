@@ -195,11 +195,10 @@ import { showConfirm } from '../../shared/ui/confirm.js';
         if (!league) return;
         // Name the player, for the same reason deleteLeagueManager names the league: the roster
         // is a column of identical ✕ buttons, and on a phone the dialog covers the row you just
-        // tapped, so "Remove player?" gave you nothing to check the tap against. The name comes
-        // from Sleeper; dialogMessageHTML escapes the body, so it goes in raw here.
+        // tapped, so "Remove player?" gave you nothing to check the tap against.
         const player = (league.roster || []).find(p => p.id === playerId);
-        const playerLabel = player && player.name ? `"${player.name}"` : 'this player';
-        if (await showConfirm(`This takes ${playerLabel} off your active roster in this league. You can add them back from the Roster tab.`, { title: 'Remove player?', confirmText: 'Remove', danger: true })) {
+        const playerLabel = player && player.name ? player.name : 'this player';
+        if (await showConfirm('This takes them off your active roster in this league. You can add them back from the Roster tab.', { title: `Remove ${playerLabel}?`, confirmText: 'Remove', danger: true })) {
             removePlayerFromLeague(league, playerId);
             optimizeLineup(true);
             loadRosterTab();

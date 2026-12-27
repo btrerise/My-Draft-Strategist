@@ -59,7 +59,7 @@ test('a username with a space or slash is asked for as typed, and says it was no
     const users = [];
     await page.route(/api\.sleeper\.app\/v1\/user\//, (route) => { users.push(new URL(route.request().url()).pathname); return json(route, null); });
     await sync(page, 'mds test/x');
-    await expect(toast(page, 'Sync Error:')).toContainText('No Sleeper user named "mds test/x".');
+    await expect(page.locator('#sleeperUsername-error')).toContainText('No Sleeper user named "mds test/x".');
     expect(users).toEqual(['/v1/user/mds%20test%2Fx']);
     expect(await savedLeagues(page)).toEqual([]);
     state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('No Sleeper user named')));
@@ -71,7 +71,7 @@ test('a wrong league id says so, not something about its teams', async ({ page }
     await page.route(/api\.sleeper\.app\/v1\/league\/999(\/.*)?$/, (route) =>
         (route.request().url().endsWith('/users') ? json(route, []) : json(route, null, 404)));
     await sync(page, 'mds_test', '999');
-    await expect(toast(page, 'Sync Error:')).toContainText('League ID not found.');
+    await expect(page.locator('#sleeperLeagueId-error')).toHaveText('Sleeper has no league with this ID.');
     state.errors.splice(0, state.errors.length, ...state.errors.filter(e => !e.includes('League ID not found.')));
     await expectClean(page, state);
 });

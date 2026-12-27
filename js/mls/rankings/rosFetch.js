@@ -73,8 +73,8 @@ import { showToast } from '../../shared/ui/toast.js';
                     : target.leagueCount === 1 ? 'It is used by 1 league.' : `It is used by ${target.leagueCount} leagues.`;
                 const what = target.slot === 'season' ? `your ${IN_SEASON} set` : 'the saved set';
                 const confirmed = await showConfirm(
-                    `The ${rosRankings.length} players just fetched (${formatText}) will replace ${what} "${target.name}".\n\n${leagueNote} This can't be undone.`,
-                    { title: 'Replace saved set?', confirmText: 'Replace Set', danger: true }
+                    `The ${rosRankings.length} players just fetched (${formatText}) will replace ${what}.\n\n${leagueNote} This can't be undone.`,
+                    { title: `Replace "${target.name}"?`, confirmText: 'Replace set', danger: true }
                 );
                 if (!confirmed) {
                     showToast(`Nothing was changed — "${target.name}" is untouched.`);

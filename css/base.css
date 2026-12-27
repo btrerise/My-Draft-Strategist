@@ -459,6 +459,23 @@ html { scrollbar-gutter: stable; }
 /* The title is the top edge of the scrolling middle: its 0.5rem gap is padding on the card's colour (was a margin),
    drawn above the body, so content scrolled up passes under it. With content above the fold (watchModal's
    .is-scrolled-down) it gets the same line as the pinned button row. */
+/* On phones they fill the screen (Material 3's full-screen dialog, improvements M5), so the leagues to pick show without
+   scrolling; the buttons stay at the bottom, for thumbs. The confirm and prompt cards don't. */
+@media (max-width: 599.98px) {
+    .preview-overlay { padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .preview-modal {
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+                 max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    }
+    .preview-body { margin-inline: -1rem; padding-inline: 1rem; }
+}
+
 .preview-modal > h3,
 .mds-modal > h3 {
     position: relative;
@@ -473,6 +490,7 @@ html { scrollbar-gutter: stable; }
 
 .preview-modal h3,
 .mds-modal h3 {
+    overflow-wrap: anywhere; /* a league's or draft's name (improvements M5) */
     margin: 0; /* its 0.5rem gap below is padding now (see above) */
     font-size: var(--ls-size-1100, var(--type-body-l));
 }
@@ -1114,6 +1132,48 @@ html { scrollbar-gutter: stable; }
     transition: border-color var(--motion-effects-fast-ms) var(--motion-effects-fast), box-shadow var(--motion-effects-fast-ms) var(--motion-effects-fast);
     font-family: inherit;
 }
+/* An error under its field (improvements M5, js/shared/ui/fieldError.js), until the field changes. */
+.form-input[aria-invalid="true"], .form-input[aria-invalid="true"]:focus { border-color: var(--error-text); }
+.form-input[aria-invalid="true"]:focus-visible { outline-color: var(--error-text); }
+.form-input[aria-invalid="true"] { scroll-margin: 100px; }
+.field-error {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0;
+    color: var(--error-text);
+    font-size: var(--type-body-m);
+    line-height: var(--type-body-m-line);
+    overflow-wrap: anywhere;
+}
+.field-error svg { flex: none; margin-top: 2px; }
+
+/* A search field (Material 3's search bar with the site's corners, improvements M5): the magnifier, the field, and a button
+   that clears it, there only while there's something to clear. The Tracker's, and Lineup Strategist's player searches
+   (attachPlayerAutocomplete's searchBar). */
+.search-wrapper { position: relative; width: 100%; }
+.search-icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 15px;
+    color: var(--text-muted);
+    pointer-events: none; /* Let clicks pass through to the input */
+}
+.search-input.form-input { margin: 0; height: 48px; padding-left: 2.65rem; padding-right: 3rem; }
+.search-input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+.search-clear {
+    position: absolute;
+    right: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.search-clear:hover { color: var(--text-main); }
+.search-input:placeholder-shown ~ .search-clear { display: none; }
 /* Focus: the 2px green outline from FOCUS (end of this file) on the field's border (improvements M2). */
 .form-input:focus { border-color: var(--primary-green); }
 .text-center { text-align: center; }
@@ -2646,26 +2706,29 @@ a.nav-btn,
     background: #111827;
     border: 1px solid var(--border);
     border-radius: 6px;
-    max-height: 220px;
+    max-height: 300px;
     overflow-y: auto;
     box-shadow: 0 8px 20px rgba(0,0,0,0.4);
 }
 .autocomplete-item {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 0.5rem 0.75rem;
+    gap: 0.75rem;
+    min-height: 56px;
+    padding: 0.35rem 0.75rem;
     cursor: pointer;
-    font-size: var(--ls-size-850, var(--type-body-m));
 }
+.autocomplete-item .mls-headshot { width: 36px; height: 36px; }
+.autocomplete-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.autocomplete-name { font-size: var(--type-body-l); line-height: 1.35; overflow-wrap: anywhere; }
+.autocomplete-item > .pos-badge { flex: none; font-size: var(--type-label-m); padding: 3px 7px; }
 .autocomplete-item:hover, .autocomplete-item.highlighted {
     background: rgba(16, 185, 129, 0.12);
 }
 .autocomplete-meta {
     color: var(--text-muted);
     font-size: var(--type-body-s);
-    margin-left: 0.75rem;
-    white-space: nowrap;
+    line-height: var(--type-body-s-line);
 }
 
 /* --- ALL-LEAGUES PLAYER SEARCH (Scout tab, Scan Pasted List -> "All My Leagues") ---

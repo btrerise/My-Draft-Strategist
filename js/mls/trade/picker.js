@@ -281,7 +281,7 @@ export function initTradePicker() {
             search.value = '';
             // The list doesn't reopen by itself (round 8): on a phone it covered the other side's search, where a
             // tap meant for that box picked a player. Tapping this search again shows it.
-        }, { pool: POOLS[side], tag: ownerTag, limit: 30 });
+        }, { pool: POOLS[side], tag: ownerTag, limit: 30, searchBar: true });
         _search[side] = ac;
         // Enter with no suggestion to pick: add what's typed (a player the search doesn't know, or a pick
         // typed out). The autocomplete's own Enter runs first and marks a pick as handled.

@@ -263,7 +263,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await expect(offer).toContainText('Your redraft leagues use Redraft ROS.');
         await offer.getByRole('button', { name: 'Use it here' }).click();
         const confirm = page.locator('#mds-confirm-overlay');
-        await expect(confirm).toContainText('Also use "Redraft ROS" in "Keeper League" too?');
+        await expect(confirm).toContainText('Use "Redraft ROS" in more leagues?');
         await confirm.getByRole('button', { name: 'Use in that one too' }).click();
         await expect(toast(page, '"Redraft ROS" is now the In-\u2060Season set in 2 leagues.')).toBeVisible();
         const leagues = await storedLeagues(page);
@@ -441,7 +441,7 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await page.locator('#rosUploadTarget [data-slot="season"]').click();
         await page.locator('#autoFetchRosBtn').click();
         const confirm = page.locator('#mds-confirm-overlay');
-        await expect(confirm).toContainText('will replace your In-\u2060Season set "FantasyCalc Redraft');
+        await expect(confirm).toContainText('Replace "FantasyCalc Redraft');
         await expect(confirm).toContainText("It's the In-\u2060Season set in 1 league.");
         await confirm.getByRole('button', { name: 'Cancel' }).click();
         await expect(page.locator('#autoFetchRosBtn svg')).toHaveCount(1);

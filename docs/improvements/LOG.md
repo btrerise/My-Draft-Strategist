@@ -230,6 +230,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F71 | LOG.md | F71 — Market values for the league's own size
 - S42 | LOG.md | S42 — Draft Strategist's Dashboard: your drafts and a line per setup step
 - M7 | LOG.md | M7 — A type scale and sentence case, for Draft Strategist and T-Score
+- M5 | LOG.md | M5 — Dialogs that name things, full-screen preview, errors under fields, search bars
 
 ## F23 — The flash when tapping things on phones
 
@@ -5136,3 +5137,30 @@ Board's "Auto-Sync" called Live Sync, as on the Tracker.
 **Tests.** `tests/unit/typeScale.test.mjs`, `tests/type-scale.spec.mjs` (no text under 11px; no sideways scroll at 110% to 200%). Specs' labels updated.
 
 **Screenshots re-taken** on CI (35): every `mds-*` and `tscore-*` PNG on both sizes: sizes and labels. No `mls-*` one.
+
+## M5 — Dialogs that name things, full-screen preview, errors under fields, search bars
+
+2026-12-27, branch `claude/project-thread-csfnyo`, built on M7's.
+
+**Benton's pick** (2026-12-26): "Build all with your picks", from sketches: the preview's buttons stay at the bottom (not Material's ✕ and
+action in the title row); no toast when the error is under the field; search bars with the site's corners, not round.
+
+- **Confirms.** Every one already had its own headline, so the card's "Are you sure?" was out of date. Now the headline names the league,
+  player, draft or set. `tests/unit/confirmTitles.test.mjs` fails on a `showConfirm` without a title.
+- **Upload previews and the league picker** fill the window under 600px (`.preview-modal`, `css/base.css`). Confirms and prompts don't.
+- **`js/shared/ui/fieldError.js`** (`showFieldError`, `clearFieldError`): used by Add/Sync League, Import All, and Draft Strategist's link form
+  and Find my drafts. It returns false when the field isn't on screen, and the caller falls back to a toast. Only errors about a field go
+  there: `noSuchUser`, and `noSuchLeague` / `noSuchDraft` (a 404). The start card keeps its own line, which has no icon.
+- **Search.** `.search-wrapper`, `.search-icon`, `.search-input`, `.search-clear` in `css/base.css`; `attachPlayerAutocomplete`'s `searchBar`
+  option adds them. Every list's rows changed: photo or initials, name, team and tag, position badge. The arrows move the highlight without
+  redrawing, which used to jump the list back to the top.
+
+- **After the user pass** Benton said "Do both": Add Player Manually's name has its own row under 600px (position and team were cut off), and a
+  failed answer that isn't a 404 says "Sleeper isn't answering right now" (`NOT_ANSWERING`, `sleeper.js`), not that the name or ID is wrong.
+- **`/code-review`** found two, both fixed: no message at all if the card was folded while Sleeper answered, and a name or ID corrected
+  meanwhile was marked wrong (`asked`). Both now show the toast.
+
+**Tests.** `tests/dialogs-fields-search.spec.mjs`; older specs' texts updated.
+
+**Screenshots re-taken** on CI: `mds-draft-tracker` and `mds-empty-tracker` (search 48px tall), `mls-league-lineup` (the
+Simulator's search) and `mls-league-scout` (the two trade searches), both sizes (8 PNGs).

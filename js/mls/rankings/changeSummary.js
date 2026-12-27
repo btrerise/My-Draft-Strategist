@@ -1,5 +1,5 @@
 // --- WHAT CHANGED: A SUMMARY AFTER REPLACING A RANKING SET (improvements S3) ---
-// Replace Set (the upload preview) and the ROS auto-fetch's "Replace saved set?" overwrite a saved
+// Replace Set (the upload preview) and the ROS auto-fetch's confirm window overwrite a saved
 // set's rankings in place, and nothing said what moved. After a replace, a "What changed" card shows
 // under that set's rankings card (Lineup tab for Weekly, Roster tab for ROS), and each of your players
 // whose rank moved gets a chip on his row ("up 8") until the set is uploaded again.

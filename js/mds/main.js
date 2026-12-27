@@ -18,7 +18,7 @@ import { handleQueueDragEnd, handleQueueDragOver, handleQueueDragStart, handleQu
 import { processPaste } from './import.js';
 import { cancelRankingsPreview, confirmRankingsPreview } from './uploadPreview.js';
 import { fetchMarketValue, processManualADP, quickStartFfc } from './market.js';
-import { toggleHeadshots, toggleQueueCollapse } from './tracker.js';
+import { renderBoard, toggleHeadshots, toggleQueueCollapse } from './tracker.js';
 import { sendRosterToLineupStrategist } from './handoff.js';
 import { toggleRecapMath } from './recap.js';
 import { openPlayerCard } from './playerCard.js';
@@ -79,6 +79,7 @@ async function alertMe() {
 // that used to be literals in the handler. Numbers go through Number(), since the handlers
 // compare ids with ===. See js/shared/ui/delegate.js for how the walk works.
 const clickActions = {
+    clearSearch() { const field = document.getElementById('searchBar'); field.value = ''; renderBoard(); field.focus(); },
     toggleMenu() { toggleMenu(); },
     showTab() { showTab(this.dataset.tab); },
     // "Share this site" (drawer), "Share with your league" (Guide note, Dashboard foot): improvements K2

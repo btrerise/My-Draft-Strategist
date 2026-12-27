@@ -3,6 +3,7 @@
 import { State, getActiveDraft, saveActiveDraftState, saveAndRenderDraftState } from './state.js';
 import { renderBoard } from './tracker.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { clearFieldError } from '../shared/ui/fieldError.js';
 import { saveEntries } from './save.js';
 import { flashButton } from '../shared/ui/flashButton.js';
 import { showConfirm } from '../shared/ui/confirm.js';
@@ -23,6 +24,7 @@ import { isSleeperDraft } from './cardFacts.js';
         const its = draft && draft.username !== "Manual" ? draft.username || "" : "";
         setVal('sleeperUsername', draft && isSleeperDraft(draft) ? its || yours : yours || its);
         setVal('sleeperDraftId', draft && !draft.draftId.startsWith('manual_') && !draft.draftId.startsWith('draft_') ? draft.draftId : (localStorage.getItem(KEYS.mds.draftId) || ""));
+        ['sleeperUsername', 'sleeperDraftId'].forEach(id => clearFieldError(document.getElementById(id)));
         setVal('targetList', localStorage.getItem(KEYS.mds.targets) || "");
         setVal('avoidList', localStorage.getItem(KEYS.mds.avoids) || "");
         setVal('dartList', localStorage.getItem(KEYS.mds.darts) || "");
@@ -130,8 +132,8 @@ import { isSleeperDraft } from './cardFacts.js';
     export const resetPicksOnly = async function() {
         let draft = getActiveDraft();
         if (!draft) return;
-        const what = isAuction(draft) ? `This clears every player bought in '${draft.name}'.` : `This puts '${draft.name}' back at pick 1.01.`;
-        if (await showConfirm(`${what} Your rankings and settings aren't affected.`, { title: 'Reset draft picks?', confirmText: 'Reset picks', danger: true })) {
+        const what = isAuction(draft) ? 'This clears every player bought.' : 'This puts the draft back at pick 1.01.';
+        if (await showConfirm(`${what} Your rankings and settings aren't affected.`, { title: `Reset picks in ${draft.name}?`, confirmText: 'Reset picks', danger: true })) {
             draft.draftedPlayers = [];
             draft.myTeam = [];
             draft.rawDraftPicks = [];

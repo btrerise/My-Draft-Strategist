@@ -17,7 +17,7 @@ import { register } from 'node:module';
 
 const stub = (code) => 'data:text/javascript,' + encodeURIComponent(code);
 const STUBS = {
-    './main.js': stub('export const runScout = () => {};'),
+    './main.js': stub("export const runScout = () => {}; export const playerHeadshotHTML = () => '';"),
     './state.js': stub('export const State = {};'),
     '../shared/ui/toast.js': stub('export const showToast = () => {};'),
     '../shared/api/sleeper.js': stub('export const getSleeperPlayerMap = () => globalThis.__playersEnv.getMap();'),

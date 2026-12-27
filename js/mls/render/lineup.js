@@ -274,9 +274,9 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         let starters = State.manualStartersMap[State.activeLeagueId] || [];
         let bench = State.manualBenchMap[State.activeLeagueId] || [];
         let found = starters.find(s => s.player && s.player.id === playerId);
-        let playerName = found ? found.player.name : (bench.find(p => p.id === playerId) || {}).name || 'This player';
+        let playerName = found ? found.player.name : (bench.find(p => p.id === playerId) || {}).name || 'this player';
 
-        if (!await showConfirm(`${playerName}'s game shows as already started. Only override this if that's wrong; doing so lets the optimizer freely move or bench them again.`, { title: 'Override the auto-lock?', confirmText: 'Override Lock' })) return;
+        if (!await showConfirm("Their game shows as already started. Only override this if that's wrong; doing so lets the optimizer freely move or bench them again.", { title: `Override the auto-lock on ${playerName}?`, confirmText: 'Override lock' })) return;
 
         pushLineupUndoSnapshot(State.activeLeagueId);
         let entry = State.autoLockOverridesMap[State.activeLeagueId];

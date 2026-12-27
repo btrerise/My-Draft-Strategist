@@ -846,8 +846,8 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         const where = others.length <= 3
             ? `in ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`} too`
             : `in the ${others.length} other dynasty and keeper leagues without ${IN_SEASON} rankings`;
-        const all = await showConfirm(`Also use "${set.name}" ${where}?`,
-            { title: `${IN_SEASON} rankings`, confirmText: others.length === 1 ? 'Use in that one too' : `Use in all ${others.length}`, cancelText: 'Just this league' });
+        const all = await showConfirm(`It can be the ${IN_SEASON} set ${where}.`,
+            { title: `Use "${set.name}" in more leagues?`, confirmText: others.length === 1 ? 'Use in that one too' : `Use in all ${others.length}`, cancelText: 'Just this league' });
         if (!all) { showToast(`"${set.name}" is now this league's ${IN_SEASON} set.`); return; }
         assignSetToLeagues('ros', set.id, { add: others.map(l => l.leagueId) }, { slot: 'season' });
         showToast(`"${set.name}" is now the ${IN_SEASON} set in ${leagueCountText(others.length + 1)}.`);

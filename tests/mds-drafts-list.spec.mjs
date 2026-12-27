@@ -164,7 +164,7 @@ test.describe('Your drafts (S74, S42)', () => {
         sleeper.down.add('draft/701');
         await showAll(page);
         await page.getByRole('button', { name: 'Open Next <Up>' }).click();
-        await expect(page.getByText('Could not fetch Draft ID details.')).toBeVisible();
+        await expect(page.getByText("Sleeper isn't answering right now.")).toBeVisible();
         await expect(page.locator('#setupTab')).toHaveClass(/active/);
     });
 
@@ -380,9 +380,9 @@ test.describe('Your drafts (S74, S42)', () => {
 
     test('Find my drafts: a username, and its drafts are listed; Open goes to the Tracker', async ({ page }) => {
         const { state } = await openToFind(page);
-        const find = page.locator('#findDraftsBtn'), status = page.locator('#findDraftsStatus');
+        const find = page.locator('#findDraftsBtn'), wrong = page.locator('#sleeperUsername-error');
         await find.click();
-        await expect(status).toHaveText('Type your Sleeper username first.');
+        await expect(wrong).toHaveText('Type your Sleeper username first.');
         await expect(page.locator('#sleeperUsername')).toBeFocused();
         await page.fill('#sleeperUsername', 'mds_test');
         await find.click();
@@ -406,14 +406,14 @@ test.describe('Your drafts (S74, S42)', () => {
         const find = async (name) => { await page.fill('#sleeperUsername', name); await page.locator('#findDraftsBtn').click(); };
         await page.route(/api\.sleeper\.app\/v1\/user\/nobody$/, (route) => route.fulfill({ json: null }));
         await find('nobody');
-        await expect(status).toHaveText('Sleeper has no user named "nobody". Check the spelling.');
+        await expect(page.locator('#sleeperUsername-error')).toHaveText('Sleeper has no user named "nobody". Check the spelling.');
         expect(await page.evaluate(() => localStorage.mds_username ?? null)).toBe(null);
         sleeper.down.add('drafts/nfl');
         await find('mds_test');
         await expect(status).toHaveText("Couldn't reach Sleeper. Try again in a moment.");
         sleeper.down.clear();
         await find('mds_test');
-        await expect(status).toContainText('mds_test has no drafts coming or running in Sleeper leagues.');
+        await expect(page.locator('#sleeperUsername-error')).toContainText('mds_test has no drafts coming or running in Sleeper leagues.');
         await expect(page.locator('#findDraftsBtn')).toBeEnabled();
         await expect(page.locator('#yourDrafts')).toBeHidden();
     });
@@ -460,8 +460,8 @@ test.describe('Your drafts (S74, S42)', () => {
         await page.waitForTimeout(200);
         expect(sleeper.asked.length).toBe(before);
         answer();
-        await expect(page.locator('#findDraftsStatus')).toContainText('bob has no drafts coming or running');
-        await expect(page.locator('#findDraftsStatus')).toBeVisible();
+        await expect(page.locator('#sleeperUsername-error')).toContainText('bob has no drafts coming or running');
+        await expect(page.locator('#sleeperUsername-error')).toBeVisible();
         expect(await username(page)).toBe('mds_test');
         await expect(page.locator('#yourDraftsFrom')).toContainText('From mds_test on Sleeper');
         expect((await rows(page)).length).toBe(6);

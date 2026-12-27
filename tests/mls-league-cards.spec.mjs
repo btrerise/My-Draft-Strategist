@@ -285,7 +285,7 @@ test.describe('League Command Center: one card per league', () => {
         // ✕ (in Reorder mode) asks first, naming the league; Remove League deletes it and its card.
         await reorder.click();
         await card(page, SECOND).getByRole('button', { name: `Remove ${SECOND}` }).click();
-        await expect(page.getByRole('dialog')).toContainText(`This removes "${SECOND}"`);
+        await expect(page.getByRole('dialog')).toContainText(`Remove ${SECOND}?`);
         await page.getByRole('button', { name: 'Remove League' }).click();
         await expect(cardNames(page)).toHaveText(['Fixture League', 'Bench League']);
         await expect(page.locator('#lineupNeedsBox .mls-needs-title')).toHaveText('1 lineup needs you · 1 to fix · 1 to set on Sleeper');

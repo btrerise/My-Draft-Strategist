@@ -13,6 +13,7 @@ import { isSleeperDraft } from './cardFacts.js';
 import { saveQuietly } from './save.js';
 import { clockLeft, draftRow, holdsText, isFast, isOpenDraft, isRookieDraft, sortDrafts, timeText } from './draftRows.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { clearFieldError, showFieldError } from '../shared/ui/fieldError.js';
 import { eachLimited } from '../shared/eachLimited.js';
 import { escapeHtml } from '../shared/html.js';
 import { getFreshness } from '../shared/freshness.js';
@@ -372,6 +373,7 @@ export function setDraftForm(mode, { focus = true } = {}) {
     const form = document.getElementById('draftForm');
     form.dataset.mode = mode;
     sayFindDrafts('');
+    clearFieldError(document.getElementById('sleeperDraftId'));
     if (!focus) return;
     const username = document.getElementById('sleeperUsername');
     const first = mode === 'hand' ? 'newDraftName' : mode === 'link' && username.value.trim() ? 'sleeperDraftId' : 'sleeperUsername';
@@ -387,15 +389,18 @@ export function goToDraftForm(mode) {
 /** A draft was added from the form. */
 export const closeDraftForm = () => showAddDraft(false);
 
-function sayFindDrafts(text) {
-    document.getElementById('findDraftsStatus').textContent = text;
-    document.getElementById('sleeperUsername').toggleAttribute('aria-invalid', !!text);
+// Under the username when that's what's wrong (improvements M5), else under the button. '' clears both.
+function sayFindDrafts(text, { aboutUser = false, asked = null } = {}) {
+    const field = document.getElementById('sleeperUsername');
+    clearFieldError(field);
+    const shown = aboutUser && showFieldError(field, text, { asked });
+    document.getElementById('findDraftsStatus').textContent = shown ? '' : text;
 }
 /** "Find my drafts": every draft that username has coming or running, in the list. */
 export async function findDrafts(btn) {
     const field = document.getElementById('sleeperUsername');
     const username = field.value.trim();
-    if (!username) { sayFindDrafts('Type your Sleeper username first.'); field.focus(); return; }
+    if (!username) { sayFindDrafts('Type your Sleeper username first.', { aboutUser: true }); return; }
     if (btn.disabled) return;
     const label = btn.textContent;
     const hadFocus = document.activeElement === btn;
@@ -416,8 +421,8 @@ export async function findDrafts(btn) {
         const n = list.rows.length;
         showToast(`Found ${n} draft${n === 1 ? '' : 's'}`);
         scrollToCard(document.getElementById('yourDrafts'), document.getElementById('yourDraftsTitle'));
-    } else if (answer === 'none') sayFindDrafts(`${username} has no drafts coming or running in Sleeper leagues. For a mock draft or an old one, use its link.`);
-    else if (answer === 'noUser') sayFindDrafts(`Sleeper has no user named "${username}". Check the spelling.`);
+    } else if (answer === 'none') sayFindDrafts(`${username} has no drafts coming or running in Sleeper leagues. For a mock draft or an old one, use its link.`, { aboutUser: true, asked: username });
+    else if (answer === 'noUser') sayFindDrafts(`Sleeper has no user named "${username}". Check the spelling.`, { aboutUser: true, asked: username });
     else sayFindDrafts("Couldn't reach Sleeper. Try again in a moment.");
 }
 
