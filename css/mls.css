@@ -863,8 +863,9 @@ button.close-chip {
 .card-header:has(> .header-actions-inline) { flex-wrap: wrap; row-gap: 0.25rem; }
 .card-header > .header-actions-inline { margin-left: auto; }
 #setupTab .button-row-dual { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
-#guideTab, #marketSourceSettings summary { overflow-wrap: anywhere; }
+#marketSourceSettings summary { overflow-wrap: anywhere; }
 #guideTab a { white-space: normal; }
+#guideTab :is(a, strong) { overflow-wrap: anywhere; } /* not the whole Guide: Chromium then takes seconds to paint it */
 
 /* Trade Analyzer Section Headers */
 .trade-group-header {
@@ -2667,6 +2668,9 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
    colors are the same green / neutral / red thirds powerTier() uses everywhere else.
    overflow: visible so the player tooltips aren't clipped by the table wrapper. */
 .mls-power-table-wrap { overflow: visible; container-type: inline-size; position: relative; z-index: 1; } /* no frame inside its card (improvements M17): the rows' dividers do */
+/* container-type makes the wrapper its own layer, so while one of its tooltips is open the wrapper has to stand over what
+   follows it (a trade's second table). */
+.mls-power-table-wrap:has(.tooltip-container:hover, .tooltip-container:focus-visible, .mobile-visible, .tt-linger) { z-index: 1005; }
 .mls-power-table { width: 100%; border-collapse: collapse; text-align: center; font-size: var(--type-body-m); }
 .mls-power-table th {
     padding: 10px 6px;
@@ -3952,6 +3956,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
    then the Dashboard. */
 .mls-starting .start-card, .mls-ready .start-card { display: block; }
 .mls-starting .start-ready, .mls-ready .start-load, .start-card [hidden] { display: none; }
+.kofi-note { text-wrap: balance; } /* at 14px a phone left one word on the second line (improvements M8) */
 .mls-starting #setupTab > :not(.sr-only, .start-card, #handoffBanner, .hero-kofi, .app-version),
 .mls-ready #setupTab > .guide-banner { display: none !important; }
 /* The button and, while it works, its progress bar under it (.m3-progress-under: nothing below moves). */

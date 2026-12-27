@@ -5213,7 +5213,13 @@ their capitals (the list is in `docs/TESTING.md`, "Text sizes and labels"), beca
   ("Weekly Rankings – 9/15/2026") and export file names.
 - **Larger text** (110% to 200%, 320px up): the Dashboard's two buttons, the Power Rankings table (the manager gets a line of its own, by a
   container query), the Lineup header, the trade verdict and the Guide's links no longer push the page sideways. Most did before M8.
-- **Left over:** at 320px and 200%, the Dashboard and Settings are still up to 9px over.
+- **Left over:** at 320px and 200%, the Dashboard and Settings are still up to 9px over, and the Guide 44px. (`overflow-wrap: anywhere` on the
+  whole Guide fixes it, but Chromium then takes 6 s to paint 8,000px of it, so only its links and bold words have it.)
+- **Review, one finding, fixed:** the Power Rankings table's wrapper is its own layer now (container query), so an open tooltip in a trade lay
+  under the other team's table. The wrapper comes to the front while one is open.
 
 **Tests.** `typeScale.test.mjs` covers `css/mls.css`, `lineup/` and `js/mls/`; `type-scale.spec.mjs` covers Lineup Strategist's tabs. Labels updated in
 about 90 specs.
+
+**Screenshots.** Re-taken by CI: all 24 of Lineup Strategist's (`desktop/mls-*` 11, `phone/mls-*` 13), since every tab's sizes and labels change.
+Draft Strategist's and T-Score's are identical.

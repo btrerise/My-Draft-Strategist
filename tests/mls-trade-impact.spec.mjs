@@ -127,6 +127,15 @@ test.describe('Trade Analyzer: how your team changes', () => {
         await expect(partner).not.toHaveAttribute('open', '');
         await partner.locator('summary').click();
         await expect(partner.locator('.mls-trade-impact-lines dd').nth(1)).toHaveText('RB 1st → 2nd · WR 2nd → 1st');
+        // Your table's open tooltip lies over what follows it, their table included (each wrapper is its own layer, M8).
+        await you.locator('td').nth(4).locator('.tooltip-container').click();
+        await expect(rbTip).toBeVisible();
+        expect(await rbTip.evaluate((tip) => {
+            const layer = (el) => Number(getComputedStyle(el.closest('.mls-power-table-wrap')).zIndex);
+            const theirs = tip.closest('[data-trade-impact]').querySelector('.mls-trade-impact-partner table');
+            return layer(tip) > layer(theirs);
+        })).toBe(true);
+        await page.locator('.mls-trade-impact-head').click();
         await expect(s).toContainText('2027 1st is a draft pick: no lineup spot.');
         await expect(s).toContainText('Injuries and byes are left out');
         // Explanations like this one sit behind "How this is worked out" (i), not in the bullets (improvements S19, round 5).
