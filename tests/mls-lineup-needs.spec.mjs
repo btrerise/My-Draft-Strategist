@@ -686,7 +686,7 @@ test.describe('Sleeper changes after kickoff (F7)', () => {
         // All four games have started: nobody in the change can move.
         await kickoffs(page, { CIN: PAST, LV: PAST, NYJ: PAST, SF: PAST });
         expect(await lineSummaries(page)).toEqual([]);
-        await expect(card(page, 'Fixture League').locator('.mls-lc-chip.is-good .mls-lc-chip-label')).toHaveText(['Rankings', 'Lineup']);
+        await expect(card(page, 'Fixture League').locator('.mls-lc-chip.is-good .mls-lc-chip-label')).toHaveText(['Lineup']);
         await expect(card(page, 'Fixture League').locator('.mls-lc-count-sleeper')).toHaveCount(0);
         await expect(box(page)).toBeHidden();
         // Nor the Lineup tab's fold.
