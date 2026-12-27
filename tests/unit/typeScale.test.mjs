@@ -19,7 +19,10 @@ const SCALE = {
 };
 
 const ALLOWED = {
-    'css/base.css': ['clamp(1.2rem, 6.6vw, 1.6rem)'], // the one-time code: as big as fits its 14 characters on one line (S69)
+    'css/base.css': [
+        'clamp(1.2rem, 6.6vw, 1.6rem)', // the one-time code: as big as fits its 14 characters on one line (S69)
+        'var(--ls-size-10-5px, 11px)', 'var(--ls-size-11-5px, 12px)', // the weekly bars' words, in a drawing of fixed width
+    ],
     'js/mds/tracker.js': ['1.15rem', '1.1rem'], // the queue's star and drag grip: text characters drawn as icons
 };
 

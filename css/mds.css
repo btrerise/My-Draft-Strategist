@@ -136,9 +136,9 @@
     display: flex; 
     justify-content: space-between; 
     align-items: stretch; 
-    /* The pick badge, Live Sync and Reset Picks can't shrink below their text, and at 320px they were 16px wider than the
-       screen (improvements S18: a page wider than the screen makes Chrome abort a page-to-page transition). The gap
-       closes up only below 352px; from there up it is the 0.75rem it always was (no wrapping: the button is 100% wide). */
+    /* The pick badge, Live Sync and Reset picks can't shrink below their text, and a page wider than the screen makes Chrome
+       abort a page-to-page transition (improvements S18). The gap closes up only below 352px; from there up it is the
+       0.75rem it always was. With larger text the button goes to a second line (@container, below). */
     gap: clamp(0.125rem, calc(100vw - 340px), 0.75rem);
     margin-bottom: 0.75rem;
 }
@@ -756,8 +756,8 @@
     }
 }
 .draft-cell-img {
-    width: 22px;
-    height: 22px;
+    width: 1.75rem; /* fits "WAS" at the initials' 11px, at any text size */
+    height: 1.75rem;
     border-radius: 50%;
     background-color: var(--card-bg);
 }
@@ -933,11 +933,23 @@ button.edit-link {
 
 
 a[data-nocount-link] { white-space: normal; } /* wraps at large text (improvements M7) */
-/* A phone with its text set very large (improvements M7): the Tracker's two tight rows wrap instead of running off the
-   screen. Rem counts the text's size, so no phone from 320px up gets here at normal text (it's 18rem wide or more). */
+/* A phone with its text set larger (improvements M7): the Tracker's tight rows wrap instead of running off the screen. Rem
+   counts the text's size, and the tab is 20rem wide on a 320px phone at normal text, so there "Pick: 12.12" stays on the
+   line, with less padding, and only "Draft complete", the longest badge, sends the button to a second one (up to 375px). */
 #trackerTab { container-type: inline-size; }
+@container (max-width: 20.9rem) {
+    .tracker-header-actions > .pick-badge { padding-inline: 0.625rem; }
+}
+@container (max-width: 19.9rem) {
+    .tracker-header-actions { flex-wrap: wrap; row-gap: 0.5rem; }
+    .tracker-header-actions > .btn { flex: none; width: auto; margin-left: auto; }
+}
+@container (max-width: 24rem) {
+    .tracker-header-actions:has(> .is-complete) { flex-wrap: wrap; row-gap: 0.5rem; }
+    .tracker-header-actions:has(> .is-complete) > .btn { flex: none; width: auto; margin-left: auto; }
+}
 @container (max-width: 16rem) {
-    .tracker-header-actions, .card-bottom-row { flex-wrap: wrap; }
+    .card-bottom-row { flex-wrap: wrap; }
 }
 
 /* --- MOBILE COLLAPSIBLE CARDS CONDITIONAL LAYOUT --- */
