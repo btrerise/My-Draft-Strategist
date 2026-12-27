@@ -91,12 +91,12 @@ for (const [app, path] of [['Draft', '/'], ['Lineup', '/lineup/']]) {
 }
 
 test.describe('errors under the field', () => {
-    test('Add/Sync League: empty fields, a wrong username, a wrong ID; typing clears each', async ({ page }) => {
+    test('Add/sync league: empty fields, a wrong username, a wrong ID; typing clears each', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await openForms(page);
         await page.click('#mainSyncBtn');
         await says(page, 'sleeperUsername', 'Type your Sleeper username first.');
-        await says(page, 'sleeperLeagueId', 'Type the league ID, or use Import All My Leagues below.');
+        await says(page, 'sleeperLeagueId', 'Type the league ID, or use Import all my leagues below.');
         await expect(page.locator('#sleeperUsername')).toBeFocused();
 
         await page.route(/\/v1\/user\/<i>nobody$|\/v1\/user\/%3Ci%3Enobody$/, (r) => json(r, null));
@@ -140,7 +140,7 @@ test.describe('errors under the field', () => {
         await expectClean(page, state);
     });
 
-    test('Add Player Manually: the name, position and team all fit', async ({ page }) => {
+    test('Add player manually: the name, position and team all fit', async ({ page }) => {
         await openApp(page, '/lineup/');
         await openForms(page);
         await page.locator('#newLeagueName').fill('Office');

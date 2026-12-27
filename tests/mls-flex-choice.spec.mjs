@@ -139,7 +139,7 @@ test.describe('Lineup Optimizer: FLEX without FLEX ranks', () => {
         const lineup = await starters(page);
         expect(lineup).toContain('QB:Josh Allen');
         expect(lineup.filter(s => s.endsWith(':-'))).toEqual([]);
-        await expect(page.locator('#optimalLineupContainer')).not.toContainText('Empty Slot');
+        await expect(page.locator('#optimalLineupContainer')).not.toContainText('Empty slot');
 
         // A lineup the bug already saved with empty slots fills them the next time it's shown, without a tap (Optimize
         // All skips Best Ball leagues).
@@ -150,7 +150,7 @@ test.describe('Lineup Optimizer: FLEX without FLEX ranks', () => {
         await showTab(page, 'setup');
         await showTab(page, 'lineup');
         expect(await starters(page)).toContain('QB:Josh Allen');
-        await expect(page.locator('#optimalLineupContainer')).not.toContainText('Empty Slot');
+        await expect(page.locator('#optimalLineupContainer')).not.toContainText('Empty slot');
         await expectClean(page, state);
     });
 
@@ -158,7 +158,7 @@ test.describe('Lineup Optimizer: FLEX without FLEX ranks', () => {
     // opening the app picked between positions by position rank alone. It now loads them first. One FLEX slot:
     // CeeDee Lamb (WR3) projects 10, Trey McBride (TE2) 6; by projection Lamb, by position rank McBride.
     // (Since round 7 the Dashboard's best available loads them too, so here Sleeper doesn't answer until the tap.)
-    test('Optimize All from the Dashboard loads projections first', async ({ page }) => {
+    test('Optimize all from the Dashboard loads projections first', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         let projUp = false;
         await setup(page, { positions: ['QB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DEF', 'BN', 'BN', 'BN', 'BN', 'BN', 'BN', 'BN', 'BN'],
@@ -215,7 +215,7 @@ test.describe('Lineup Optimizer: FLEX without FLEX ranks', () => {
     // them out). A starter whose game has kicked off is auto-locked only once the app knows the kickoff time (ESPN's
     // scoreboard, fetched at startup, in the background). Optimize All now fetches it when it's missing and waits, so a
     // startup fetch that failed or hadn't answered yet doesn't bench him.
-    test('Optimize All waits for kickoff times: a Thursday starter missing from the rankings stays locked in', async ({ page }) => {
+    test('Optimize all waits for kickoff times: a Thursday starter missing from the rankings stays locked in', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         // ESPN doesn't answer while the app starts (a slow or failed request), only by the time you tap Optimize All.
         let espnUp = false;

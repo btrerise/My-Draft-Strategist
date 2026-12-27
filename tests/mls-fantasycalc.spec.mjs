@@ -31,7 +31,7 @@ test('market values come from /api/fantasycalc, and the Trade Analyzer credits F
 
     await showTab(page, 'scout');
     await fetchMarketValue(page);
-    await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled Successfully');
+    await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled successfully');
     expect(proxied).toEqual(['?isDynasty=false&numQbs=1&numTeams=8&ppr=1&tep=none']); // the fixture league has 2 teams
 
     await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
@@ -63,7 +63,7 @@ async function sized(page, total) {
 }
 const inUse = (page) => page.evaluate(async () => (await import('/js/mls/state.js')).State.marketFormat?.teams);
 
-test('TE Premium on asks FantasyCalc for tep=te+, and a 16-team league for 14 teams', async ({ page }) => {
+test('TE premium on asks FantasyCalc for tep=te+, and a 16-team league for 14 teams', async ({ page }) => {
     const state = await openApp(page, '/lineup/');
     const { asked } = await sized(page, 16);
     await seedMls(page);
@@ -71,7 +71,7 @@ test('TE Premium on asks FantasyCalc for tep=te+, and a 16-team league for 14 te
     await openMarketSource(page);
     await page.locator('#marketTep').check();
     await fetchMarketValue(page);
-    await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled Successfully');
+    await expect(page.locator('#marketSuccessMsg')).toContainText('Pulled successfully');
     expect(asked).toEqual(['?isDynasty=false&numQbs=1&numTeams=14&ppr=1&tep=te%2B']);
     await expectClean(page, state);
 });
@@ -106,7 +106,7 @@ test.describe('a 10-team league asks for 10 teams', () => {
         await expectClean(page, state);
     });
 
-    test('in Auto-Fetch ROS Rankings', async ({ page }) => {
+    test('in Auto-Fetch ROS rankings', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         const { asked } = await sized(page, 10);
         await seedMls(page);
@@ -144,7 +144,7 @@ test.describe('a 10-team league asks for 10 teams', () => {
         await fetchMarketValue(page);
         await expect.poll(() => inUse(page)).toBe(14);
         const warning = page.locator('#marketMetaDisplay .mls-market-format-warning');
-        await expect(page.locator('#marketMetaDisplay')).toContainText('Market Consensus Loaded');
+        await expect(page.locator('#marketMetaDisplay')).toContainText('Market consensus loaded');
         await expect(warning).toHaveCount(0); // FantasyCalc's 14 is the nearest to 16
 
         await page.evaluate(async () => { (await import('/js/mls/state.js')).State.tradeSettings.autoMarket = false; });

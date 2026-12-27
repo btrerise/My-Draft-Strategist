@@ -112,7 +112,7 @@ test.describe('Lineup Strategist SoS scale and age', () => {
         await page.reload();
         await showTab(page, 'roster');
         await expect(status(page)).toContainText('SoS updated 3 days ago (Sat, Sep 12 at 4:00 PM)');
-        await page.locator('.sos-details-accordion summary', { hasText: 'Edit Manual SoS Grid' }).click();
+        await page.locator('.sos-details-accordion summary', { hasText: 'Edit manual SoS grid' }).click();
         await expect(page.locator('.sos-grid-note')).toHaveText('Each team\'s matchup rank at each position: 1 = easiest, 32 = hardest.');
         await page.fill('#sos_BUF_QB', '20');
         await page.locator('[data-action="saveManualSoS"]').click();

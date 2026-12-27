@@ -198,6 +198,6 @@ test('qbMarketNoteHTML: the three states', () => {
     assert.match(waiting, /fetch superflex market values for this league in Trade Finder/);
     assert.match(waiting, / checked/);
     const on = qbMarketNoteHTML({ applies: true, on: true, active: true }, 'ROS', '');
-    assert.match(on, /QBs priced by Market Consensus \(superflex\), in your order\./);
+    assert.match(on, /QBs priced by market consensus \(superflex\), in your order\./);
     assert.match(on, /data-action="setQbMarketPrices" checked/);
 });

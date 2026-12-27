@@ -1,6 +1,6 @@
 // --- THIS WEEK: EVERY LEAGUE'S MATCHUP, LIVE (improvements S21) ---
 // From the owner's weekly recap skill, drawn in three places (owner's plan, round 6):
-// - the Scoreboard tab (#thisWeekCard): "Week 7 Recap" ("Week 7 Matchups" before kickoff), "Record 9–6", how many
+// - the Scoreboard tab (#thisWeekCard): "Week 7 recap" ("Week 7 matchups" before kickoff), "Record 9–6", how many
 //   matchups are still in play, Provisional / Final, an info tooltip and Refresh; the record split paid / free (the
 //   "$ Paid" switch in the Dashboard's Edit mode, saved on the league) and redraft / dynasty (keeper and guillotine count with redraft);
 //   "Still in play": the swing matchups, most uncertain first, with both scores, the margin, your win chance from the
@@ -15,7 +15,7 @@
 // Owner's choices (S21): it loads when the Scoreboard, the Dashboard or the Lineup tab opens (reusing what it loaded in
 // the last 2 minutes) and with Refresh, never on a timer: run it before SNF, before MNF and after MNF. Matchups stay in
 // memory.
-// The week (S28, the owner's choice): arrows around the Scoreboard's title ("‹ Week 7 Recap ›") step back to earlier
+// The week (S28, the owner's choice): arrows around the Scoreboard's title ("‹ Week 7 recap ›") step back to earlier
 // weeks, each loaded with its own scoreboard and matchups (nothing else in the app changes), and kept 2 minutes like
 // this week's. A past week is final. The choice is in memory and lasts while you go to the Lineup tab and back (F36, the
 // owner's choice: several leagues' lineups for one week, without stepping back each time); any other tab, or a new NFL
@@ -1081,7 +1081,7 @@ function buildModel(ctx = weekCtx()) {
     return { ctx, sleeperLeagues, manualLeagues, manualOnly, rows, h2h, consolation, consSum, place, placeSum, playoffsOnly, listed, started, final, sum, pending, manual, entered };
 }
 
-// "Week 7 Recap" once a game has kicked off, "Week 7 Matchups" before.
+// "Week 7 recap" once a game has kicked off, "Week 7 matchups" before.
 const titleText = (m) => `Week ${m.ctx.week} ${m.started ? 'recap' : 'matchups'}`;
 function summaryText(m) {
     if (m.manualOnly && !m.final && !Object.keys(m.ctx.games).length) return view.loading ? 'Loading…' : '';
@@ -1468,7 +1468,7 @@ function renderScoreboard(m) {
         restoreMode();
         return;
     }
-    // ‹ Week 7 Recap › (S28): real buttons, disabled at week 1 and at this week.
+    // ‹ Week 7 recap › (S28): real buttons, disabled at week 1 and at this week.
     const step = (dir, label, icon) => {
         const off = stepWeek(ctx.week, dir, ctx.last) == null;
         return `<button type="button" class="btn-bare mls-week-step" data-action="stepScoreboardWeek" data-step="${dir}" aria-label="${label}"${off ? ' disabled' : ''}>${icon}</button>`;
@@ -2815,7 +2815,7 @@ export function showAllRoot(list) {
     renderThisWeek();
 }
 
-// The Dashboard's one line: "Week 7 Recap · Record 9–6 · 4 still live", opening the Scoreboard.
+// The Dashboard's one line: "Week 7 recap · Record 9–6 · 4 still live", opening the Scoreboard.
 function renderSummaryLine(m) {
     const el = document.getElementById('weekSummaryLine');
     if (!el) return;

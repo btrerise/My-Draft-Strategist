@@ -16,7 +16,7 @@ async function runTrade(page, get, give) {
     await callApp(page, 'setTradePlayers', 'get', get.split('\n').filter(Boolean));
     await callApp(page, 'setTradePlayers', 'give', give.split('\n').filter(Boolean));
     await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
-    await expect(page.locator('#tradeOutput')).toContainText('You Receive');
+    await expect(page.locator('#tradeOutput')).toContainText('You receive');
 }
 
 // Makes the active league read as a manual one (only your roster known), in memory only.
@@ -201,7 +201,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         await expectClean(page, state);
     });
 
-    test('Export Trade: each asset with its value and the verdict; Power Rankings only when switched on', async ({ page }) => {
+    test('Export trade: each asset with its value and the verdict; Power Rankings only when switched on', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await page.route(/\/js\/vendor\/html2canvas\.min\.js$/,
             (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: HTML2CANVAS }));
@@ -211,7 +211,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         await runTrade(page, 'Bijan Robinson\nJahmyr Gibbs\nSaquon Barkley\n2027 1st', "Ja'Marr Chase\nJustin Jefferson\nCeeDee Lamb");
         const btn = page.locator('#exportTradeBtn');
         const toggle = page.locator('#tradeExportPower');
-        await expect(btn).toHaveText('Export Trade');
+        await expect(btn).toHaveText('Export trade');
         // At the bottom of the card, after the player cards; the switch is off by default.
         expect(await page.locator('#tradeOutput').evaluate(el => {
             const cards = el.querySelectorAll('.mls-trade-row');
@@ -236,7 +236,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         expect(clone.assets[4]).toMatch(/^WR Ja'Marr Chase [\d,]+$/);
         expect(clone.text).toMatch(/You get/i);
         expect(clone.text).toMatch(/You give/i);
-        expect(clone.text).toMatch(/By Your Rankings/i);
+        expect(clone.text).toMatch(/By your rankings/i);
         expect(clone.cards).toBe(0);
         expect(clone.text).not.toContain('Power Rankings after the trade');
         expect(clone.tooltips).toBe(0);
@@ -255,7 +255,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         expect(clone.text).not.toContain('How this is worked out');
         // The page is unchanged, and the switch is remembered for the next trade.
         await expect(page.locator('#tradeOutput details')).not.toHaveAttribute('open', '');
-        await expect(btn).toHaveText('Export Trade');
+        await expect(btn).toHaveText('Export trade');
         await runTrade(page, 'Bijan Robinson', 'Derrick Henry');
         await expect(page.locator('#tradeExportPower')).toBeChecked();
 
@@ -424,9 +424,9 @@ test.describe('Trade Analyzer: how your team changes', () => {
             State.marketUpdatedAt = String(Date.now() - 3 * 24 * 3600 * 1000);
         });
         await analyze(page);
-        await expect(out.locator('.mls-trade-market-age')).toHaveText('Market values: Updated 3 days ago (Sat, Sep 12 at 4:00 PM). They\'re from a file or an earlier fetch, so they aren\'t refreshed automatically: tap Fetch Market Value in Trade Finder (below) for current ones.');
+        await expect(out.locator('.mls-trade-market-age')).toHaveText('Market values: Updated 3 days ago (Sat, Sep 12 at 4:00 PM). They\'re from a file or an earlier fetch, so they aren\'t refreshed automatically: tap Fetch market value in Trade Finder (below) for current ones.');
         await expect(out.locator('.mls-trade-market-age')).toHaveClass(/is-stale/);
-        await expect(out).toContainText("2027 1st isn't in the Market Consensus data");
+        await expect(out).toContainText("2027 1st isn't in the market consensus data");
         // Fresh today: dated, not amber.
         await page.evaluate(async () => {
             const { State } = await import('/js/mls/state.js');
@@ -445,7 +445,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         });
         await analyze(page);
         await expect(pickRow.locator('.mls-trade-row-value .mls-stat-value')).toHaveText(Math.round(10000 * Math.pow(0.982, 29)).toLocaleString('en-US'));
-        await expect(out.locator('[data-pick-note]')).toHaveText("Picks are valued by Market Consensus: your rankings don't rank picks.");
+        await expect(out.locator('[data-pick-note]')).toHaveText("Picks are valued by market consensus: your rankings don't rank picks.");
         await expectClean(page, state);
     });
 
@@ -526,7 +526,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         await seedMls(page);
         await showTab(page, 'scout');
         await runTrade(page, 'Bijan Robinson', 'Derrick Henry');
-        await expect(section(page)).toHaveText(/Load your ROS rankings \(Roster tab\) or Market Consensus data \(Trade Finder below\) to see how this trade changes your Power Rankings\./);
+        await expect(section(page)).toHaveText(/Load your ROS rankings \(Roster tab\) or market consensus data \(Trade Finder below\) to see how this trade changes your Power Rankings\./);
         await expect(section(page).locator('table')).toHaveCount(0);
         await expectClean(page, state);
     });
@@ -562,7 +562,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         // No lineup slots set: say where to set them.
         await asManualLeague(page, { QB: 0, RB: 0, WR: 0, TE: 0, FLEX: 0, SFLEX: 0, K: 0, DEF: 0 });
         await runTrade(page, 'Bijan Robinson', 'Derrick Henry');
-        await expect(s).toHaveText(/Set this league's lineup slots \(Active League Requirements, Settings tab\)/);
+        await expect(s).toHaveText(/Set this league's lineup slots \(Active league requirements, Settings tab\)/);
         await expectClean(page, state);
     });
 

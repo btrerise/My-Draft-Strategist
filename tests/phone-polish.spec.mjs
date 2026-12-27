@@ -9,7 +9,7 @@ test.use({ launchOptions: { ...chromiumLaunchOptions(), ignoreDefaultArgs: ['--h
 const createManual = async (page, name) => {
     await showTab(page, 'setup');
     await page.fill('#newLeagueName', name);
-    await page.getByRole('button', { name: 'Create Manual' }).click();
+    await page.getByRole('button', { name: 'Create manual' }).click();
     await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText(name);
 };
 
@@ -28,7 +28,7 @@ test('Optimize says why it can\'t run: no league, then a league with no players'
     await expectClean(page, state);
 });
 
-test('the welcome lists tick the steps Setup Progress counts as done', async ({ page }) => {
+test('the welcome lists tick the steps Setup progress counts as done', async ({ page }) => {
     const state = await openApp(page, '/lineup/', { scrollbars: true });
     await showTab(page, 'roster');
     const roster = page.locator('#rosterList .welcome-step');
@@ -53,12 +53,12 @@ test('the welcome lists tick the steps Setup Progress counts as done', async ({ 
     const weeklyCard = page.locator('#weeklyRankingsCard');
     if (!await page.locator('#weeklyDeleteSetBtn').isVisible()) await weeklyCard.locator('[aria-controls="weeklyRankingsBody"]').first().click();
     await page.click('#weeklyDeleteSetBtn');
-    await page.getByRole('button', { name: 'Delete Set' }).click();
+    await page.getByRole('button', { name: 'Delete set' }).click();
     await expect(lineup.nth(1)).not.toContainText('Done:');
     await showTab(page, 'roster');
     if (!await page.locator('#rosDeleteSetBtn').isVisible()) await page.locator('#rosRankingsCard [aria-controls="rosRankingsBody"]').first().click();
     await page.click('#rosDeleteSetBtn');
-    await page.getByRole('button', { name: 'Delete Set' }).click();
+    await page.getByRole('button', { name: 'Delete set' }).click();
     await expect(roster.nth(1)).not.toContainText('Done:');
     await expectClean(page, state);
 });
@@ -83,7 +83,7 @@ test('slot boxes show their whole number, in both apps', async ({ page }) => {
     }
 });
 
-test('New Set Name keeps its distance from the drop-down above it', async ({ page }) => {
+test('New set name keeps its distance from the drop-down above it', async ({ page }) => {
     const state = await openApp(page, '/lineup/', { scrollbars: true });
     await seedMls(page);
     for (const [tab, type] of [['roster', 'ros'], ['lineup', 'weekly']]) {

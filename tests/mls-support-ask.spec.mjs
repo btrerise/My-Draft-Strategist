@@ -25,7 +25,7 @@ function scoreboard(kick, state = 'post', open = null, rest = '2026-10-18T17:00:
 // opts: week (Sleeper's week) / recap (display_week); board: (espnWeek) => scoreboard JSON; seed: the stored ask (or null);
 // matchups: 'final' | 'live'; at: the clock.
 async function setup(page, opts = {}) {
-    const o = { title: 'Week 5 Recap', week: 6, recap: 5, matchups: 'final', seed: { season: 2026, moments: { weeks: [4] } }, at: TUESDAY, board: (w) => w === 5 ? scoreboard('2026-10-11T17:00:00Z') : scoreboard('2026-10-16T00:15:00Z', 'pre'), ...opts };
+    const o = { title: 'Week 5 recap', week: 6, recap: 5, matchups: 'final', seed: { season: 2026, moments: { weeks: [4] } }, at: TUESDAY, board: (w) => w === 5 ? scoreboard('2026-10-11T17:00:00Z') : scoreboard('2026-10-16T00:15:00Z', 'pre'), ...opts };
     const state = await openApp(page, '/lineup/', {
         beforeGoto: async (p) => {
             await p.route(/api\.sleeper\.app\/v1\/state\/nfl$/, route => route.fulfill({ json: { ...JSON.parse(fixture('state-nfl.json')), week: o.week, display_week: o.recap } }));
@@ -56,7 +56,7 @@ async function reopen(page) {
     await page.waitForLoadState('networkidle');
     await page.clock.setFixedTime(TUESDAY);
     await showTab(page, 'scoreboard');
-    await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 5 Recap');
+    await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 5 recap');
 }
 const ask = (page) => page.locator('#supportAskCard');
 const stored = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
@@ -101,7 +101,7 @@ test.describe('The Final-week ask', () => {
     });
 
     test('not before week 4', async ({ page }) => {
-        await setup(page, { week: 4, recap: 3, seed: { season: 2026, moments: { weeks: [2] } }, board: (w) => w === 3 ? scoreboard('2026-09-27T17:00:00Z') : scoreboard('2026-10-02T00:15:00Z', 'pre'), title: 'Week 3 Recap' });
+        await setup(page, { week: 4, recap: 3, seed: { season: 2026, moments: { weeks: [2] } }, board: (w) => w === 3 ? scoreboard('2026-09-27T17:00:00Z') : scoreboard('2026-10-02T00:15:00Z', 'pre'), title: 'Week 3 recap' });
         await expect(ask(page)).toBeHidden();
         expect((await stored(page)).moments.weeks).toEqual([2, 3]);
     });
@@ -133,10 +133,10 @@ test.describe('The Final-week ask', () => {
         await setup(page);
         await expect(ask(page)).toBeVisible();
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
-        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 4 Recap');
+        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 4 recap');
         await expect(ask(page)).toBeHidden();
         await page.locator('#thisWeekCard [data-action="scoreboardThisWeek"]').click();
-        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 5 Recap');
+        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 5 recap');
         await expect(ask(page)).toBeVisible();
     });
 
@@ -202,7 +202,7 @@ test.describe('The Final-week ask', () => {
     test('the thank-you after the championship week, once, when the last ask was 30+ days ago', async ({ page }) => {
         const at = new Date('2026-12-29T15:00:00Z');
         const seed = { season: 2026, moments: { weeks: [8, 9, 16] }, asksThisSeason: 1, lastAskAt: at.getTime() - 50 * 24 * 3600 * 1000, snoozeUntil: at.getTime() - 20 * 24 * 3600 * 1000 };
-        await setup(page, { week: 18, recap: 17, at, seed, title: 'Week 17 Recap',
+        await setup(page, { week: 18, recap: 17, at, seed, title: 'Week 17 recap',
             board: (w) => w === 17 ? scoreboard('2026-12-27T17:00:00Z') : scoreboard('2027-01-03T18:00:00Z', 'pre', null, '2027-01-03T18:00:00Z') });
         await expect(ask(page).locator('.mls-support-ask-title')).toHaveText('That’s a wrap on the season.');
         await expect(ask(page).locator('a.kofi-btn')).toHaveAttribute('data-umami-event-where', 'thanks');

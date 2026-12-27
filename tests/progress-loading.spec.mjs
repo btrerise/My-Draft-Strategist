@@ -28,7 +28,7 @@ const gate = () => {
 const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
 
 test.describe('Progress and loading indicators', () => {
-    test('Sync All: a bar under the button follows the leagues, with its name and value', async ({ page }) => {
+    test('Sync all: a bar under the button follows the leagues, with its name and value', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await page.fill('#sleeperLeagueId', SECOND_LEAGUE_ID);
@@ -99,7 +99,7 @@ test.describe('Progress and loading indicators', () => {
         releaseSecond();
         await expect(page.locator('.toast-message').filter({ hasText: 'Synced 2 leagues' })).toBeVisible();
         await expect(page.locator('.m3-progress')).toHaveCount(0);
-        await expect(btn).toContainText('Sync All Leagues');
+        await expect(btn).toContainText('Sync all leagues');
         // Its description goes with the bar.
         await expect(btn).not.toHaveAttribute('aria-describedby');
         await expect(page.locator('[id^="m3-progress-desc-"]')).toHaveCount(0);
@@ -107,7 +107,7 @@ test.describe('Progress and loading indicators', () => {
         await expectClean(page, state);
     });
 
-    test('Import All My Leagues: a bar under the button, indeterminate until the leagues are known', async ({ page }) => {
+    test('Import all my leagues: a bar under the button, indeterminate until the leagues are known', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         const user = gate();
         await page.route(/api\.sleeper\.app\/v1\/user\//, user.hold);
@@ -211,7 +211,7 @@ test.describe('Progress and loading indicators', () => {
         await expectClean(page, state);
     });
 
-    test('a wait under 200 ms shows nothing; a longer one shows the shape (Optimize All)', async ({ page }) => {
+    test('a wait under 200 ms shows nothing; a longer one shows the shape (Optimize all)', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await showTab(page, 'setup');
@@ -251,7 +251,7 @@ test.describe('Progress and loading indicators', () => {
         await expect(page.locator('#optimizeAllBtn .m3-loading')).toHaveCount(1);
         await page.waitForTimeout(600);
         projections.release();
-        await expect(page.locator('#optimizeAllBtn')).toContainText('Optimize All Lineups');
+        await expect(page.locator('#optimizeAllBtn')).toContainText('Optimize all lineups');
         const held = await seen();
         expect(held[0]).toBe(0);
         expect(Math.max(...held)).toBe(1);

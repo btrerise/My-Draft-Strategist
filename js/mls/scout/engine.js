@@ -215,7 +215,7 @@ import { normalizeName } from '../../shared/names.js';
             let statusHTML = "";
             
             if (roleLabel === "GIVE") {
-                if (owner === "You") statusHTML = `<div class="scout-status status-owned">On your roster<br>(Ready to Send)</div>`;
+                if (owner === "You") statusHTML = `<div class="scout-status status-owned">On your roster<br>(ready to send)</div>`;
                 else if (owner) statusHTML = `<div class="scout-status status-avail">Already dropped<br>/ Traded</div>`;
                 else statusHTML = `<div class="scout-status status-avail">Not on your<br>roster</div>`;
             } else {

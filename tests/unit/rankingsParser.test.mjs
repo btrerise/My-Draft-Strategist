@@ -38,8 +38,8 @@ describe('vertical CSV, single-file upload', () => {
         const file = csvFile('week3-ppr.csv', dedent(`
             Week 3 PPR Rankings
 
-            Source: Example Analyst (updated 9/22)
-             Rank , Player ,Team,Pos,Tier,Pos Rank
+            source: Example Analyst (updated 9/22)
+             Rank , Player ,Team,Pos,Tier,Pos rank
             1,Ja'Marr Chase,CIN,WR,1,7
             2,Bijan Robinson,ATL,RB,1,1
             3,Kenneth Walker III,SEA,RB,Tier 2,
@@ -64,7 +64,7 @@ describe('vertical CSV, single-file upload', () => {
         assert.deepEqual(pick(p.nathanieldell), { name: 'Tank Dell', rank: 5, tier: null, posRank: 5, posTier: null, flexRank: 5, flexTier: null });
     });
 
-    test('Pos Rank cells with the position in front: WR2, RB14, D/ST3, WR-2, lower case', async () => {
+    test('Pos rank cells with the position in front: WR2, RB14, D/ST3, WR-2, lower case', async () => {
         const file = csvFile('posrank.csv', dedent(`
             Rank,Player,Pos Rank
             1,Bijan Robinson,RB1
@@ -115,7 +115,7 @@ describe('vertical CSV, single-file upload', () => {
         assert.deepEqual(pick(p.drakelondon, ['rank', 'tier']), { rank: 3, tier: null });
     });
 
-    test('a POS cell like WR12 is the position rank when there is no Pos Rank column', async () => {
+    test('a POS cell like WR12 is the position rank when there is no Pos rank column', async () => {
         const file = csvFile('FantasyPros_2026_Draft_PPR_Overall_Rankings.csv', dedent(`
             RK,TIERS,PLAYER NAME,TEAM,POS
             1,1,Ja'Marr Chase,CIN,WR1
@@ -140,7 +140,7 @@ describe('vertical CSV, single-file upload', () => {
         assert.deepEqual(pr('travishunter'), { rank: 50, posRank: 50, posTier: 6 });
         assert.deepEqual(pr('drakelondon'), { rank: 51, posRank: 51, posTier: 6 });
     });
-    test('a Pos Rank column wins over the POS cell, even where its cell is blank', async () => {
+    test('a Pos rank column wins over the POS cell, even where its cell is blank', async () => {
         const file = csvFile('both.csv', dedent(`
             Rank,Player,Pos,Pos Rank
             1,Ja'Marr Chase,WR1,4
@@ -637,7 +637,7 @@ describe('MDS title lines: findHeaderRowIndex / stripTitleLines', () => {
         assert.equal(findHeaderRowIndex([['Updated Tuesday'], ["'Name'", 'Pos']]), 1);
     });
 
-    test('only Player / Name / Player Name mark a header; a position-named column does not', () => {
+    test('only Player / Name / Player name mark a header; a position-named column does not', () => {
         // MLS would take "Quarterback" as a name header. MDS can't read that column, so the
         // header row is the fallback: the first row with 2+ cells.
         assert.equal(findHeaderRowIndex(rows('Week 3\nRank,Quarterback,Team\n1,Josh Allen,BUF')), 1);

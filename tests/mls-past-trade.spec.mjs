@@ -150,7 +150,7 @@ test.describe('Roster tab: what a past trade did to your Power Rankings', () => 
         // The sync's own summary, as the Sync button gives it; the roster below has the new players.
         // It says why it synced (round 7).
         await expect(page.locator('.toast-message').filter({ hasText: 'Synced for your trade on Sep 8: Added: ' })).toBeVisible();
-        await expect(page.locator('#rosterSyncBtn')).toHaveText('Sync Sleeper Waivers & Trades');
+        await expect(page.locator('#rosterSyncBtn')).toHaveText('Sync Sleeper waivers & trades');
         await expect(page.locator('#rosterTab')).toContainText('Bijan Robinson');
         await page.waitForLoadState('networkidle');
         // One sync (the rosters once more), and the moves weren't read again after it.

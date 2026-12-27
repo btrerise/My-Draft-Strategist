@@ -56,7 +56,7 @@ test.describe('Lineup Strategist Last synced on the Dashboard', () => {
         expect(box.y - (buttons.y + buttons.height)).toBeLessThan(24);
     });
 
-    test('yesterday, last week in amber, a failed league named, and Sync All brings it up to date', async ({ page }) => {
+    test('yesterday, last week in amber, a failed league named, and Sync all brings it up to date', async ({ page }) => {
         await openApp(page, '/lineup/');
         await seedMls(page);
 

@@ -238,7 +238,7 @@ test.describe('Scoreboard: who to root for', () => {
     test('a past week: every game final, the board open with final points', async ({ page }) => {
         const state = await setup(page);
         await card(page).locator('.mls-week-step[data-step="-1"]').click();
-        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 1 Recap');
+        await expect(card(page).locator('.mls-week-title')).toHaveText('Week 1 recap');
         await expect(card(page).locator('.mls-week-head .mls-week-status')).toHaveText('Final');
         const windows = board(page).locator('.mls-root-window');
         await expect(windows).toHaveCount(1);

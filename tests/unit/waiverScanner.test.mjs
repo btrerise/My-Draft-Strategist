@@ -126,7 +126,7 @@ describe('buildRankDisplayIndex', () => {
         assert.deepEqual([idx.wr.flexRank, idx.wr.flexTier, idx.wr.flexDerived], [2, null, true]);
     });
 
-    test('a position rank with no tier of its own (a Pos Rank column) shows the overall tier', () => {
+    test('a position rank with no tier of its own (a Pos rank column) shows the overall tier', () => {
         // What the parser stores for a single file with a Pos Rank column: posTier null, tier = the list's.
         const rankings = [
             { cleanName: 'rb1', rank: 1, tier: 1, posRank: 1, posTier: null, flexRank: 999 },

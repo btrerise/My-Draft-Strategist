@@ -15,7 +15,7 @@ async function runTrade(page, get, give) {
     const btn = page.locator('[data-action="runScout"][data-scout-type="trade"]');
     await btn.evaluate(el => el.scrollIntoView({ block: 'center' }));
     await btn.click();
-    await expect(page.locator('#tradeOutput')).toContainText('You Receive');
+    await expect(page.locator('#tradeOutput')).toContainText('You receive');
 }
 const setMarket = (page, rows) => page.evaluate(async (rows) => {
     const { State } = await import('/js/mls/state.js');
@@ -44,7 +44,7 @@ test.describe('Trade verdicts with a name or a value missing', () => {
         await expect(held).toHaveCount(1);
         await expect(held).toContainText('No verdict yet');
         await expect(held).toContainText("Couldn't match Jahmry Gibbs to a player.");
-        await expect(banners(page).filter({ hasText: /Fair Trade|Favors/ })).toHaveCount(0);
+        await expect(banners(page).filter({ hasText: /Fair trade|Favors/ })).toHaveCount(0);
         // Nothing built on the totals: no "To make it fair", no value headline.
         await expect(page.locator('#tradeOutput [data-trade-fair]')).toHaveCount(0);
         await expect(page.locator('#tradeOutput .mls-trade-impact-headline')).toHaveCount(0);
@@ -52,7 +52,7 @@ test.describe('Trade verdicts with a name or a value missing', () => {
         await page.locator('#tradeOutput .scout-suggest-link').first().click();
         await runTrade(page, ['Bijan Robinson', 'Jahmyr Gibbs'], ["Ja'Marr Chase", 'Justin Jefferson']);
         await expect(held).toHaveCount(0);
-        await expect(banners(page).filter({ hasText: /Fair Trade|Favors/ })).toHaveCount(2);
+        await expect(banners(page).filter({ hasText: /Fair trade|Favors/ })).toHaveCount(2);
         await expectClean(page, state);
     });
 
@@ -64,10 +64,10 @@ test.describe('Trade verdicts with a name or a value missing', () => {
         const market = banners(page).filter({ hasText: /by market consensus/i });
         await expect(market).toHaveClass(/verdict-incomplete/);
         await expect(market.locator('.trade-verdict-result')).toHaveText('Incomplete');
-        await expect(market).toContainText("Saquon Barkley isn't in the Market Consensus data");
+        await expect(market).toContainText("Saquon Barkley isn't in the market consensus data");
         await expect(market).not.toContainText('Favors');
         const yours = banners(page).filter({ hasText: /by your rankings/i });
-        await expect(yours.locator('.trade-verdict-result')).toContainText(/Fair Trade|Favors/);
+        await expect(yours.locator('.trade-verdict-result')).toContainText(/Fair trade|Favors/);
         await expectClean(page, state);
     });
 
@@ -77,7 +77,7 @@ test.describe('Trade verdicts with a name or a value missing', () => {
         await runTrade(page, ['Bijan Robinson', 'Tre Tucker'], ["Ja'Marr Chase"]);
         await expect(page.locator('#tradeOutput [data-verdict-held]')).toHaveCount(0);
         const yours = banners(page).filter({ hasText: /by your rankings/i });
-        await expect(yours.locator('.trade-verdict-result')).toContainText(/Fair Trade|Favors/);
+        await expect(yours.locator('.trade-verdict-result')).toContainText(/Fair trade|Favors/);
         await expect(yours).toContainText("Tre Tucker isn't in your ROS rankings, so he counts as 0.");
         await expectClean(page, state);
     });

@@ -72,7 +72,7 @@ test('a new week: a new set is picked and named, and the leagues on the old one 
     await expect(page.getByRole('radio', { name: /Save as a new set/ })).toBeChecked();
     await expect(page.locator('#dashNewSetName')).toHaveValue('Week 2');
     await expect(page.locator('#dashLeagueCount')).toHaveText('3 of 4');
-    await expect(confirm(page)).toHaveText('Save Set');
+    await expect(confirm(page)).toHaveText('Save set');
     // The leagues can be changed: here League 4 joins and League 2 stays behind.
     await page.locator('.mls-save-leagues > summary').click();
     await page.getByRole('checkbox', { name: /League 4/ }).check();
@@ -89,7 +89,7 @@ test('the same week: the set is updated for its leagues', async ({ page }) => {
     await pickFile(page, upload(page));
     await expect(page.getByRole('radio', { name: /Update "Week 2"/ })).toBeChecked();
     await expect(page.locator('#dashNewSetName')).toBeHidden();
-    await expect(confirm(page)).toHaveText('Replace Set');
+    await expect(confirm(page)).toHaveText('Replace set');
     await confirm(page).click();
     await expect(toast(page)).toContainText('"Week 2" saved for 4 leagues.');
     expect(await saved(page)).toEqual({ sets: [['Week 2', 24]], leagues: ['Week 2', 'Week 2', 'Week 2', 'Week 2'] });
@@ -154,18 +154,18 @@ test("the Lineup tab's upload keeps its own destination line and league list", a
     await expectClean(page, state);
 });
 
-test("after saving: the message's Sync All runs it; with only manual leagues it's Optimize All", async ({ page }) => {
+test("after saving: the message's Sync all runs it; with only manual leagues it's Optimize all", async ({ page }) => {
     const state = await setUp(page, [{ id: 'a', name: 'Week 2', daysAgo: 0, leagues: [0, 1, 2, 3] }]);
     await page.evaluate(() => { window.taps = []; for (const id of ['syncAllBtn', 'optimizeAllBtn']) document.getElementById(id).click = () => window.taps.push(id); });
     const action = page.locator('.toast-action-btn');
     await pickFile(page, upload(page));
     await confirm(page).click();
-    await expect(action).toHaveText('Sync All');
+    await expect(action).toHaveText('Sync all');
     await action.click();
     await page.evaluate(async () => { (await import('/js/mls/state.js')).State.leagues.forEach((l, i) => { l.leagueId = `manual_${i}`; }); });
     await pickFile(page, upload(page));
     await confirm(page).click();
-    await expect(action).toHaveText('Optimize All');
+    await expect(action).toHaveText('Optimize all');
     await action.click();
     expect(await page.evaluate(() => window.taps)).toEqual(['syncAllBtn', 'optimizeAllBtn']);
     await expectClean(page, state);
@@ -208,7 +208,7 @@ test('league choices survive switching between Update and a new set', async ({ p
     await expectClean(page, state);
 });
 
-test('saved during Sync All: it waits for the run to end, and Cancel still works', async ({ page }) => {
+test('saved during Sync all: it waits for the run to end, and Cancel still works', async ({ page }) => {
     const state = await setUp(page, [{ id: 'a', name: 'PPR', daysAgo: 0, leagues: [0, 1, 2, 3] }]);
     const running = (on) => page.evaluate((v) => { document.getElementById('syncAllBtn').disabled = v; }, on);
     await pickFile(page, upload(page));

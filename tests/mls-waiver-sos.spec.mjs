@@ -52,7 +52,7 @@ async function runCheckList(page, names) {
 }
 
 test.describe('Lineup Strategist SoS badge in the Waiver Wire Assistant', () => {
-    test('shows each player\'s SoS in Auto-Find and Check a List, not in Top Available, and nothing without SoS', async ({ page }, testInfo) => {
+    test('shows each player\'s SoS in Auto-Find and Check a list, not in Top available, and nothing without SoS', async ({ page }, testInfo) => {
         const isPhone = testInfo.project.name === 'phone';
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
@@ -163,7 +163,7 @@ test.describe('Lineup Strategist SoS badge in the Waiver Wire Assistant', () => 
         await showTab(page, 'scout');
         await runAutoFind(page, 'lineup');
         await expect(cardBadge(page, 'James Cook')).toHaveText('SoS: 3');
-        await expect(scanCard(page, 'Chase Brown')).toContainText('No Team');
+        await expect(scanCard(page, 'Chase Brown')).toContainText('No team');
         await expect(sos(scanCard(page, 'Chase Brown'))).toHaveCount(0);
 
         await expectClean(page, state);

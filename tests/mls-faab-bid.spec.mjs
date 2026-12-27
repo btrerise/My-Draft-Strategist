@@ -84,7 +84,7 @@ async function setup(page, opts = {}) {
 }
 
 test.describe('Lineup Strategist suggested FAAB bid', () => {
-    test('a waiver upgrade in a FAAB league: a bid range on Best Available and Auto-Find, and a tap says why', async ({ page }) => {
+    test('a waiver upgrade in a FAAB league: a bid range on Best available and Auto-Find, and a tap says why', async ({ page }) => {
         const state = await setup(page);
         const cook = player(page, 'James Cook');
         await expect(cook.locator('.mls-wv-chip')).toHaveText('W');
@@ -129,7 +129,7 @@ test.describe('Lineup Strategist suggested FAAB bid', () => {
         await callApp(page, 'setWaiverCompare', 'lineup');
         await page.locator('[data-action="autoFindWaiverUpgrades"]').click();
         const cookCard = out(page).locator('.mls-scan-card').filter({ hasText: 'James Cook' });
-        await expect(cookCard).toContainText('Would Start');
+        await expect(cookCard).toContainText('Would start');
         await expect(cookCard.locator('.mls-scan-bid .mls-faab-bid')).toHaveText('Bid $13–$21 (of your $63 left)');
         // Its sheet names him and whom he'd replace, from the lineup check (round 3).
         await cookCard.locator('.mls-faab-bid').click();
@@ -233,7 +233,7 @@ test.describe('Lineup Strategist suggested FAAB bid', () => {
         expect(JSON.parse(await page.evaluate(() => localStorage.getItem('mls_faab_settings')))).toMatchObject({ on: true, style: 'conservative' });
         await showTab(page, 'settings');
         // Round 7: the line under the switch says how many bids the Dashboard shows, and the style choice has a label.
-        await expect(page.locator('#faabBidsStatus')).toHaveText('1 bid on the Dashboard now (upgrades on waivers only). Auto-Find and Check a List show one for every player on waivers.');
+        await expect(page.locator('#faabBidsStatus')).toHaveText('1 bid on the Dashboard now (upgrades on waivers only). Auto-Find and Check a list show one for every player on waivers.');
         await expect(page.locator('#faabStyleLabel')).toHaveText('Bidding style');
         await expect(page.locator('#faabStyleOptions [role="group"]')).toHaveAttribute('aria-labelledby', 'faabStyleLabel');
         await expectClean(page, state);
@@ -277,7 +277,7 @@ test.describe('Lineup Strategist suggested FAAB bid', () => {
         await expectClean(page, state);
     });
 
-    test('round 6: the toast after Check a List too, and only once', async ({ page }) => {
+    test('round 6: the toast after Check a list too, and only once', async ({ page }) => {
         const state = await setup(page, { on: false });
         await showTab(page, 'scout');
         await callApp(page, 'setWaiverMode', 'list');

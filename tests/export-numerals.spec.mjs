@@ -40,7 +40,7 @@ async function exportAndCheck(page, buttonSelector) {
 }
 
 test.describe('Exported images use proportional digits', () => {
-    test('Lineup Strategist: Export Trade and Export Lineup', async ({ page }) => {
+    test('Lineup Strategist: Export trade and Export Lineup', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await serveHtml2Canvas(page); // after helpers.mjs's catch-all, so it answers this script
         await seedMls(page);
@@ -49,7 +49,7 @@ test.describe('Exported images use proportional digits', () => {
         await callApp(page, 'setTradePlayers', 'get', ['Saquon Barkley']);
         await callApp(page, 'setTradePlayers', 'give', ["Ja'Marr Chase"]);
         await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
-        await expect(page.locator('#tradeOutput')).toContainText('You Receive');
+        await expect(page.locator('#tradeOutput')).toContainText('You receive');
         await exportAndCheck(page, '#exportTradeBtn');
         // The page itself keeps its tabular digits.
         expect(await page.locator('#tradeOutput .trade-verdict-amount').first().evaluate(el => getComputedStyle(el).fontVariantNumeric)).toContain('tabular');

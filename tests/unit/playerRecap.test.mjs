@@ -14,7 +14,7 @@ const PLAYERS = {
     jj: { name: 'Justin Jefferson', pos: 'WR', team: 'MIN' },
     nacua: { name: 'Puka Nacua', pos: 'WR', team: 'LAR' },
     bye: { name: 'On Bye', pos: 'WR', team: 'SEA' },
-    fa: { name: 'No Team', pos: 'RB', team: null },
+    fa: { name: 'No team', pos: 'RB', team: null },
     kick: { name: 'Kicker', pos: 'K', team: 'BAL' },
 };
 const GAMES = { CIN: { state: 'post' }, DAL: { state: 'post' }, ARI: { state: 'post' }, BAL: { state: 'post' }, BUF: { state: 'post' }, MIN: { state: 'pre' }, LAR: { state: 'post' }, SEA: { state: 'pre' } };

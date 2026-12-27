@@ -28,7 +28,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
     // Migration note: leagues that accumulated their own rankings copy under the old model
     // (league.rosRankings / league.weeklyRankings, still populated from before this existed)
     // are NOT auto-converted into a named set. That legacy data stays available as a distinct
-    // "Unassigned Upload (legacy)" option in the dropdown until the user picks or creates a
+    // "Unassigned upload (legacy)" option in the dropdown until the user picks or creates a
     // real named set for that league -- nothing is silently discarded, but nothing is silently
     // promoted into the new system either.
     //
@@ -198,7 +198,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
 
         let optionsHTML = '';
         if (hasLegacy) {
-            optionsHTML += `<option value="__legacy__">Unassigned Upload (legacy) — ${legacyData.length} players</option>`;
+            optionsHTML += `<option value="__legacy__">Unassigned upload (legacy) — ${legacyData.length} players</option>`;
         }
         sets.forEach(s => {
             // Set names are typed by the user (or defaulted from a file name), so escaped.
@@ -243,7 +243,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
     }
 
     // Rename and Delete act on a saved set, so they show only while one is selected: not for
-    // "+ Create New Set" or "Unassigned Upload (legacy)".
+    // "+ Create New Set" or "Unassigned upload (legacy)".
     function showSavedSetButtons(cfg, isSavedSet) {
         const deleteBtn = document.getElementById(cfg.deleteBtnId);
         const renameBtn = document.getElementById(cfg.renameBtnId);
@@ -675,7 +675,7 @@ import { IN_SEASON, SEASON_SET_KEY, hasSeasonSlot, leaguesWithoutSeason, rosSetU
         if (label) label.textContent = show ? 'Dynasty rankings for this league' : 'Ranking set for this league';
         const title = document.getElementById('rosRankingsTitle');
         // "In-Season" kept whole: a phone wrapped the title at its hyphen.
-        if (title) title.innerHTML = show ? 'Dynasty &amp; <span class="mls-nowrap">In-Season</span> Rankings' : 'Rest-of-season (ROS) Rankings';
+        if (title) title.innerHTML = show ? 'Dynasty &amp; <span class="mls-nowrap">In-Season</span> rankings' : 'Rest-of-season (ROS) rankings';
         if (!row) return;
         row.hidden = !show;
         if (!show) return;

@@ -49,7 +49,7 @@ test.describe('Sleeper draft hand-off', () => {
         const state = await openApp(page, '/');
         await draftAndSend(page);
         await expect(banner(page)).toContainText('"Fixture League" is drafted. Add it from Sleeper?');
-        await banner(page).getByRole('button', { name: 'Add League' }).click();
+        await banner(page).getByRole('button', { name: 'Add league' }).click();
         await expect(toast(page, /Added "Fixture League" from Sleeper with \d+ players\./)).toBeVisible();
         await expect(banner(page)).toBeHidden();
         expect(await pending(page)).toBeNull();
@@ -71,7 +71,7 @@ test.describe('Sleeper draft hand-off', () => {
     test('a hand-off whose players could not be named still offers its league', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await arriveWith(page, { players: [] });
-        await expect(banner(page).getByRole('button', { name: 'Add League' })).toBeVisible();
+        await expect(banner(page).getByRole('button', { name: 'Add league' })).toBeVisible();
         await expectClean(page, state);
     });
 
@@ -106,7 +106,7 @@ test.describe('Sleeper draft hand-off', () => {
         });
         await page.route(new RegExp(`/v1/league/${FIXTURE_LEAGUE_ID}$`), (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...LEAGUE, previous_league_id: '999' }) }));
         await arriveWith(page);
-        const add = banner(page).getByRole('button', { name: 'Add League' });
+        const add = banner(page).getByRole('button', { name: 'Add league' });
         await add.click();
         await page.getByRole('button', { name: 'Not now' }).click();
         await expect(add).toBeVisible();
@@ -121,7 +121,7 @@ test.describe('Sleeper draft hand-off', () => {
     test('a mock draft from Sleeper still becomes a manual league', async ({ page }) => {
         const state = await openApp(page, '/');
         await draftAndSend(page, { leagueId: null });
-        await banner(page).getByRole('button', { name: 'Import as New League' }).click();
+        await banner(page).getByRole('button', { name: 'Import as new league' }).click();
         await expect(toast(page, /Imported ".*" with 1 players\./)).toBeVisible();
         expect((await leagues(page))[0].leagueId).toMatch(/^handoff_/);
         await expectClean(page, state);
@@ -159,7 +159,7 @@ test.describe('Sleeper draft hand-off', () => {
         await arriveWith(page);
         const button = await page.locator('#handoffBannerBtn').boundingBox();
         if (page.viewportSize().width < 600) expect(button.height).toBeGreaterThanOrEqual(44);
-        await banner(page).getByRole('button', { name: 'Add League' }).click();
+        await banner(page).getByRole('button', { name: 'Add league' }).click();
         await expect(toast(page, 'Added "Fixture League" from Sleeper')).toBeVisible();
         const card = page.locator(`.mls-lc-card[data-league-id="${FIXTURE_LEAGUE_ID}"]`);
         await expect.poll(() => card.evaluate(el => Math.abs(el.getBoundingClientRect().top - document.querySelector('.header').getBoundingClientRect().bottom - 8))).toBeLessThan(3);
@@ -187,7 +187,7 @@ test.describe('Sleeper draft hand-off', () => {
             body: JSON.stringify([{ roster_id: 1, owner_id: '900001', players: null, starters: null, settings: {} }, { roster_id: 2, owner_id: '900002', players: null, starters: null, settings: {} }]) }));
         await draftAndSend(page, { rounds: 15, status: 'drafting' });
         await expect(banner(page)).toContainText('"Fixture League" is still drafting. Add it now, and your picks show up when you sync after the draft.');
-        await banner(page).getByRole('button', { name: 'Add League' }).click();
+        await banner(page).getByRole('button', { name: 'Add league' }).click();
         await expect(toast(page, 'Your roster is empty on Sleeper until the draft is over')).toBeVisible();
         const saved = await leagues(page);
         expect(saved.map(l => l.leagueId)).toEqual([FIXTURE_LEAGUE_ID]);
@@ -201,7 +201,7 @@ test.describe('Sleeper draft hand-off', () => {
         await page.route(new RegExp(`/v1/league/${FIXTURE_LEAGUE_ID}/rosters$`), (route) => route.fulfill({ status: 200, contentType: 'application/json',
             body: JSON.stringify([{ roster_id: 1, owner_id: '900001', players: [], starters: [], settings: {} }]) }));
         await arriveWith(page);
-        await banner(page).getByRole('button', { name: 'Add League' }).click();
+        await banner(page).getByRole('button', { name: 'Add league' }).click();
         await expect(toast(page, 'Added "Fixture League" from Sleeper. Your roster there is empty right now.')).toBeVisible();
         await expectClean(page, state);
     });
@@ -211,12 +211,12 @@ test.describe('Sleeper draft hand-off', () => {
         await arriveWith(page);
         const url = new RegExp(`/v1/league/${FIXTURE_LEAGUE_ID}$`);
         await page.route(url, (route) => route.abort());
-        await banner(page).getByRole('button', { name: 'Add League' }).click();
-        await expect(toast(page, 'Sync Error:')).toBeVisible();
+        await banner(page).getByRole('button', { name: 'Add league' }).click();
+        await expect(toast(page, 'Sync error:')).toBeVisible();
         expect(await leagues(page)).toEqual([]);
         expect(await pending(page)).not.toBeNull();
         await page.unroute(url);
-        await banner(page).getByRole('button', { name: 'Add League' }).click();
+        await banner(page).getByRole('button', { name: 'Add league' }).click();
         await expect(toast(page, 'Added "Fixture League" from Sleeper')).toBeVisible();
         expect(await pending(page)).toBeNull();
         state.errors.length = 0; // the refused request, logged on purpose

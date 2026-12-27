@@ -1,11 +1,12 @@
-// The type scale on screen (improvements M7): on every tab of Draft Strategist and T-Score no text is under 11px, and with
+// The type scale on screen (improvements M7, M8): on every tab of the three pages no text is under 11px, and with
 // larger text, up to twice its size (WCAG 1.4.4), a phone's page still doesn't scroll sideways.
 // tests/unit/typeScale.test.mjs checks the stylesheets.
 import { test, expect } from '@playwright/test';
-import { openApp, seedMds, showTab, showTScoreTab, stubInSeasonSheets, MDS_TABS, TSCORE_TABS } from './helpers.mjs';
+import { openApp, seedMds, seedMls, loadMlsRankings, showTab, showTScoreTab, stubInSeasonSheets, MDS_TABS, MLS_TABS, TSCORE_TABS } from './helpers.mjs';
 
 const PAGES = [
     { name: 'Draft Strategist', path: '/', tabs: MDS_TABS, show: showTab },
+    { name: 'Lineup Strategist', path: '/lineup/', tabs: MLS_TABS, show: showTab },
     { name: 'T-Score', path: '/t-score/', tabs: TSCORE_TABS, show: showTScoreTab },
 ];
 
@@ -23,6 +24,7 @@ for (const { name, path, tabs, show } of PAGES) {
     const open = async (page) => {
         await openApp(page, path, { setupFolds: 'default', beforeGoto: path === '/t-score/' ? (p) => stubInSeasonSheets(p) : undefined });
         if (path === '/') await seedMds(page);
+        if (path === '/lineup/') { await seedMls(page); await loadMlsRankings(page); }
     };
 
     test(`${name}: no text under 11px`, async ({ page }) => {

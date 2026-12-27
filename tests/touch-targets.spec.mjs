@@ -34,7 +34,7 @@ const ALLOW = [
     { sel: '.player-name-btn', why: "a player's name opens his card (U3a). It's a word in a row, list or sentence, as a link in a sentence is, 8px taller than its line; rows and their own buttons sit closer than 48px. On a phone's Lineup row it has the whole column (tests/player-card.spec.mjs)" },
     { sel: '.lineup-needs-title, .lineup-needs-box .mls-btn-sm', why: '"This lineup needs you" sits right above its first fix button' },
     { sel: '.mls-rank-dual-tip, .mls-gap-chip', why: "a dynasty league's Roster row: the In-Season | Dyn badge 3px above the gap chip (not in this spec's fixture; mls-now-and-later.spec.mjs clicks both)" },
-    { sel: '.mls-ba-actions .mls-btn-sm, .mls-ba-restore, #fetchMarketValueBtn, .market-attribution a', why: "Best available's View 6px under its Restore line (phones), and Fetch Market Value 16px above \"Powered by FantasyCalc\": they split the gap" },
+    { sel: '.mls-ba-actions .mls-btn-sm, .mls-ba-restore, #fetchMarketValueBtn, .market-attribution a', why: "Best available's View 6px under its Restore line (phones), and Fetch market value 16px above \"Powered by FantasyCalc\": they split the gap" },
     { sel: '.mls-trade-side .mls-btn-sm', why: "the Trade Analyzer's Clear sits right above its player search" },
     { sel: '#teamTab .btn-draft', why: "Draft Strategist's Team tab: Undo buttons in rows closer than 48px" },
     { sel: '#trackerSyncToggle, #boardSyncToggle', why: "Live Sync on the Tracker and the Board, drawn at 85% (an inline transform): an area past them blurred the scaled switch, so they keep their size; their label beside them toggles them too" },
@@ -192,7 +192,7 @@ test('Lineup Strategist: every control has a 48px target', async ({ page }) => {
     await page.locator('#faabBidsToggle').check();
     await expect(page.locator('#faabStyleOptions')).toBeVisible();
     await page.locator('#faabSettingsGroup').scrollIntoViewIfNeeded();
-    await check(page, 'MLS FAAB Bids settings', '#faabSettingsGroup');
+    await check(page, 'MLS FAAB bids settings', '#faabSettingsGroup');
     await page.evaluate(async () => (await import('/js/shared/ui/toast.js')).showToast('Need help with FAAB bids?', { action: { label: 'Turn on', onClick: () => {} } }));
     await expect(page.locator('#mds-toast .toast-action-btn')).toBeVisible();
     await check(page, 'a toast with an action', '#mds-toast');

@@ -73,7 +73,7 @@ async function setUp(page, opts) {
     return state;
 }
 
-test.describe('FLEX Kickoff Optimization in a 2-QB league (F17)', () => {
+test.describe('FLEX kickoff optimization in a 2-QB league (F17)', () => {
     test('the QB slots read earliest kickoff first, as the RB and WR slots do', async ({ page }) => {
         const state = await setUp(page);
         await callApp(page, 'optimizeLineup', true);

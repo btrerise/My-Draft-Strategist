@@ -100,7 +100,7 @@ async function runTrade(page, get, give) {
     const btn = page.locator('[data-action="runScout"][data-scout-type="trade"]');
     await btn.evaluate(el => el.scrollIntoView({ block: 'center' }));
     await btn.click();
-    await expect(page.locator('#tradeOutput')).toContainText('You Receive');
+    await expect(page.locator('#tradeOutput')).toContainText('You receive');
 }
 
 const value = (rank) => Math.round(10000 * Math.pow(0.982, rank - 1)); // rankToTradeValue
@@ -125,12 +125,12 @@ test.describe('Now and long-term side by side', () => {
         await expect(tiles).toHaveCount(2);
         await expect(tiles.nth(0)).toHaveClass(/verdict-favor-you/);
         await expect(tiles.nth(0).locator('.mls-trade-tile-label')).toContainText('Now');
-        await expect(tiles.nth(0).locator('.mls-trade-tile-result')).toHaveText('Favors You');
+        await expect(tiles.nth(0).locator('.mls-trade-tile-result')).toHaveText('Favors you');
         await expect(tiles.nth(0).locator('.mls-trade-tile-diff')).toContainText(`+${fmt(nowDiff)} pts`);
         await expect(tiles.nth(0).locator('.mls-trade-tile-totals')).toHaveText(`Get ${fmt(value(6))} · Give ${fmt(value(14))}`);
         await expect(tiles.nth(1)).toHaveClass(/verdict-favor-them/);
         await expect(tiles.nth(1).locator('.mls-trade-tile-label')).toContainText('Long-term');
-        await expect(tiles.nth(1).locator('.mls-trade-tile-result')).toHaveText('Favors Them');
+        await expect(tiles.nth(1).locator('.mls-trade-tile-result')).toHaveText('Favors them');
         await expect(tiles.nth(1).locator('.mls-trade-tile-diff')).toContainText(`\u2212${fmt(-laterDiff)} pts`);
         await expect(tiles.nth(1).locator('.mls-trade-tile-totals')).toHaveText(`Get ${fmt(value(12))} · Give ${fmt(value(1))}`);
         // Side by side from tablet width; on a phone one over the other (round 5), each short: verdict on the label's line.
@@ -209,7 +209,7 @@ test.describe('Now and long-term side by side', () => {
         await expectClean(page, state);
     });
 
-    test('Export Trade shows both verdicts, the headline and both values', async ({ page }) => {
+    test('Export trade shows both verdicts, the headline and both values', async ({ page }) => {
         const { state } = await setUp(page, 'both', { html2canvas: true });
         await runTrade(page, ['Nico Collins'], ["Ja'Marr Chase"]);
         const download = page.waitForEvent('download');
@@ -217,7 +217,7 @@ test.describe('Now and long-term side by side', () => {
         await download;
         const text = await page.evaluate(() => window.__tradeCloneText);
         // The two tiles (round 4), as on screen.
-        expect(text).toMatch(/Now[\s\S]*Favors You[\s\S]*Long-term[\s\S]*Favors Them/i);
+        expect(text).toMatch(/Now[\s\S]*Favors you[\s\S]*Long-term[\s\S]*Favors them/i);
         expect(text).toContain('Dyn: estimated from my dynasty rankings, Now: from my In-Season rankings');
         expect(text).toContain(fmt(value(6)));
         expect(text).toContain(fmt(value(12)));
@@ -336,10 +336,10 @@ test.describe('Now and long-term side by side', () => {
             await expect(out.locator('[data-trade-verdict-dual]')).toHaveCount(0);
             await expect(out.locator('.mls-trade-row-dyn, [data-action="setFairBasis"]')).toHaveCount(0);
             await expect(out.locator('.trade-verdict-banner')).toHaveCount(1);
-            await expect(out.locator('.trade-verdict-banner')).toContainText('By Your Rankings');
+            await expect(out.locator('.trade-verdict-banner')).toContainText('By your rankings');
             await expect(out.locator('.mls-trade-row-now')).toHaveCount(0);
             await expect(out.locator('.mls-trade-row').filter({ hasText: 'Nico Collins' }).locator('.mls-trade-row-meta')).toContainText('ROS 12');
-            await expect(out.locator('[data-trade-fair]')).toContainText(/by Your Rankings/);
+            await expect(out.locator('[data-trade-fair]')).toContainText(/by your rankings/);
             // A dynasty league with no In-Season set says how to get the second verdict and both ranks (owner's report:
             // a restored backup opened on such a league, and S24 looked broken). A redraft league doesn't.
             const hint = kind === 'dynasty' ? 1 : 0;
@@ -552,7 +552,7 @@ test('players missing from the dynasty set: no Long-term tile, one notes box say
 });
 
 // Round 9: the switch in that note prices QBs by Market Consensus (superflex), per league.
-test('the note\'s switch prices QBs by superflex Market Consensus, and waits for superflex market values', async ({ page }) => {
+test('the note\'s switch prices QBs by superflex market consensus, and waits for superflex market values', async ({ page }) => {
     const { state, ids } = await setUp(page, 'redraft');
     await page.evaluate(async (id) => {
         const { State } = await import('/js/mls/state.js');
@@ -581,7 +581,7 @@ test('the note\'s switch prices QBs by superflex Market Consensus, and waits for
     // On: Lamar, your QB1, takes the market's QB1 price (#1); the note says where QBs are priced; saved on the league.
     await note.locator('[data-action="setQbMarketPrices"]').check();
     await expect(page.locator('#tradeOutput [data-one-qb-note]')).toHaveAttribute('data-qb-market', 'on');
-    await expect(page.locator('#tradeOutput [data-one-qb-note]')).toContainText('QBs priced by Market Consensus (superflex), in your order.');
+    await expect(page.locator('#tradeOutput [data-one-qb-note]')).toContainText('QBs priced by market consensus (superflex), in your order.');
     await expect(lamarValue()).toHaveText(fmt(value(1)));
     expect((await fixture(page)).qbMarketPrices).toBe(true);
     // The trade redrew; focus is on the new switch, not the top of the page (round 10).
@@ -623,8 +623,8 @@ test('a pick missing from the market is said once, in the one notes box under th
     await runTrade(page, ['Nico Collins'], ["Ja'Marr Chase", '2029 1st']);
     const out = page.locator('#tradeOutput');
     await expect(out.locator('[data-tile-notes]')).toHaveCount(1);
-    await expect(out.locator('.trade-verdict-note').filter({ hasText: "2029 1st isn't in the Market Consensus data" })).toHaveCount(1);
-    await expect(out.locator('[data-tile-notes] .trade-verdict-note').filter({ hasText: "2029 1st isn't in the Market Consensus data" })).toHaveCount(1);
+    await expect(out.locator('.trade-verdict-note').filter({ hasText: "2029 1st isn't in the market consensus data" })).toHaveCount(1);
+    await expect(out.locator('[data-tile-notes] .trade-verdict-note').filter({ hasText: "2029 1st isn't in the market consensus data" })).toHaveCount(1);
     // Nothing loose under the market line.
     await expect(out.locator(':scope > .trade-verdict-note')).toHaveCount(0);
     await expectClean(page, state);
@@ -660,7 +660,7 @@ test('a note under the tiles starts with the mark of the card it\'s about, and t
 });
 
 // Round 11: Export Trade leaves out the note about your own rankings' format; a two-QB league reads "2QB".
-test('Export Trade leaves out the superflex QB note, and keeps the notes about the totals', async ({ page }) => {
+test('Export trade leaves out the superflex QB note, and keeps the notes about the totals', async ({ page }) => {
     const { state, ids } = await setUp(page, 'both', { html2canvas: true });
     await page.evaluate(async (id) => {
         const { State } = await import('/js/mls/state.js');

@@ -601,7 +601,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
     export const createManualLeague = function() {
         const nameInput = document.getElementById('newLeagueName');
         const name = nameInput ? nameInput.value.trim() : "";
-        if (!name) { showToast("Please enter a League name to create a manual league.", { isError: true }); return; }
+        if (!name) { showToast("Please enter a league name to create a manual league.", { isError: true }); return; }
 
         let newId = 'manual_' + Date.now();
         let leagueObj = {
@@ -613,7 +613,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         if (nameInput) nameInput.value = "";
         addLeagueAndOpen(leagueObj);
 
-        setManualAddMsg(`Manual league '${name}' Created`, { clearAfterMs: 3000 });
+        setManualAddMsg(`Manual league '${name}' created`, { clearAfterMs: 3000 });
     };
 
     // Compares two roster arrays (same shape as rosterDetails: {cleanName, name, inj, ...}) by
@@ -731,7 +731,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 autoReqs = { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 2, SFLEX: 0, K: 1, DEF: 1 };
             }
 
-            if (btn) btn.innerText = "Mapping League…";
+            if (btn) btn.innerText = "Mapping league…";
             const usersData = await usersAsked;
             let userMap = {};
             // Each team by the name it goes by in Sleeper, else its manager's (owner's choice, S59: one name a team

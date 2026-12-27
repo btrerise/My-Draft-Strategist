@@ -69,7 +69,7 @@ async function setUp(page, ranks, count) {
     return state;
 }
 
-test.describe('FLEX Kickoff Optimization in a superflex league', () => {
+test.describe('FLEX kickoff optimization in a superflex league', () => {
     test('a QB who plays later than the QB-slot QB moves to SFLEX', async ({ page }) => {
         const state = await setUp(page, RANKS_TWO_QBS, 9);
         await setKickoffs(page, { BUF: SNF, PHI: ONE_PM, CIN: ONE_PM, DET: ONE_PM, MIN: ONE_PM, BAL: ONE_PM, LV: FOUR_05, DAL: FOUR_25, LAR: ONE_PM });

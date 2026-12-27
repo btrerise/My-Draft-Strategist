@@ -25,7 +25,7 @@ async function uploadRos(page) {
 
 async function createManualLeague(page, name) {
     await page.fill('#newLeagueName', name);
-    await page.getByRole('button', { name: 'Create Manual' }).click();
+    await page.getByRole('button', { name: 'Create manual' }).click();
     await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText(name);
 }
 
@@ -33,17 +33,17 @@ async function createManualLeague(page, name) {
 // the Roster tab (ROS). Soft, so a failure here still runs the stored-data checks below.
 async function expectNoRankingsLoaded(page) {
     await showTab(page, 'lineup');
-    await expect.soft(page.locator('#weeklyRankingSetSelect option:checked')).toHaveText('+ Create New Set');
+    await expect.soft(page.locator('#weeklyRankingSetSelect option:checked')).toHaveText('+ Create new set');
     await expect.soft(page.locator('#weeklyMetaDisplay')).toBeHidden();
     await showTab(page, 'roster');
-    await expect.soft(page.locator('#rosRankingSetSelect option:checked')).toHaveText('+ Create New Set');
+    await expect.soft(page.locator('#rosRankingSetSelect option:checked')).toHaveText('+ Create new set');
     await expect.soft(page.locator('#rosMetaDisplay')).toBeHidden();
 }
 
 // After a ROS-only upload in the new league: its own ROS set, and still no Weekly rankings.
 async function expectOnlyRos(page, league) {
     await showTab(page, 'lineup');
-    await expect(page.locator('#weeklyRankingSetSelect option:checked')).toHaveText('+ Create New Set');
+    await expect(page.locator('#weeklyRankingSetSelect option:checked')).toHaveText('+ Create new set');
     await expect(page.locator('#weeklyRankingSetSelect')).not.toContainText('Unassigned Upload (legacy)');
     await expect(page.locator('#weeklyMetaDisplay')).toBeHidden();
     expect(league.weeklyRankings).toEqual([]);
@@ -60,7 +60,7 @@ test.describe('A new league starts with no rankings', () => {
 
         await showTab(page, 'setup');
         await createManualLeague(page, 'Bench League');
-        await expect(page.locator('#manualAddMsg')).toHaveText("Manual League 'Bench League' Created");
+        await expect(page.locator('#manualAddMsg')).toHaveText("Manual League 'Bench League' created");
         await expectNoRankingsLoaded(page);
 
         await uploadRos(page);
@@ -68,7 +68,7 @@ test.describe('A new league starts with no rankings', () => {
 
         // The Fixture League keeps its own Weekly set.
         await callApp(page, 'switchActiveLeague', FIXTURE_LEAGUE_ID);
-        await expect(page.locator('#weeklyRankingSetSelect option:checked')).toContainText('Weekly Rankings');
+        await expect(page.locator('#weeklyRankingSetSelect option:checked')).toContainText('Weekly rankings');
         await expectClean(page, state);
     });
 
@@ -89,7 +89,7 @@ test.describe('A new league starts with no rankings', () => {
         await expectClean(page, state);
     });
 
-    test('Import All after a league with rankings', async ({ page }) => {
+    test('Import all after a league with rankings', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await createManualLeague(page, 'Bench League');
         await loadMlsRankings(page);
@@ -122,7 +122,7 @@ test.describe('A new league starts with no rankings', () => {
         await page.click('#sendToLineupBtn');
         await page.waitForURL('**/lineup/**');
         await page.waitForLoadState('networkidle');
-        await page.locator('#handoffBanner').getByRole('button', { name: 'Import as New League' }).click();
+        await page.locator('#handoffBanner').getByRole('button', { name: 'Import as new league' }).click();
         await expect(toast(page, /Imported ".*" with \d+ players\./)).toBeVisible();
         await expectNoRankingsLoaded(page);
 
@@ -152,7 +152,7 @@ test.describe('After a reload', () => {
         await uploadRos(page);
         await expectOnlyRos(page, await storedLeague(page, { prefix: 'manual_' }));
         await callApp(page, 'switchActiveLeague', FIXTURE_LEAGUE_ID);
-        await expect(page.locator('#weeklyRankingSetSelect option:checked')).toContainText('Weekly Rankings');
+        await expect(page.locator('#weeklyRankingSetSelect option:checked')).toContainText('Weekly rankings');
         await expectClean(page, state);
     });
 

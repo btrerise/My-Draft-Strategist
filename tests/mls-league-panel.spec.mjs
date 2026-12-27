@@ -154,7 +154,7 @@ test.describe('beside the page (1280px)', () => {
         await expectClean(page, state);
     });
 
-    test('Sync All passing through another league: the panel marks the one in the header, and a pick of any other works', async ({ page }) => {
+    test('Sync all passing through another league: the panel marks the one in the header, and a pick of any other works', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await twoLeagues(page, { flagged: false });
         await showTab(page, 'lineup');

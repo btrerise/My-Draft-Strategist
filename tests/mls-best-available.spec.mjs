@@ -92,7 +92,7 @@ async function createManualLeague(page, name) {
 }
 
 test.describe('Lineup Strategist Best available in your leagues', () => {
-    test('empty states, manual leagues left out, and Sync All redraws', async ({ page }) => {
+    test('empty states, manual leagues left out, and Sync all redraws', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await oneRbSlot(page);
         await showTab(page, 'setup');

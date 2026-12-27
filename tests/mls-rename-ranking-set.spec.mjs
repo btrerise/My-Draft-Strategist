@@ -215,12 +215,12 @@ test.describe('Rename', () => {
         await expectClean(page, state);
     });
 
-    test('shows only for a saved set: not for "+ Create New Set" or legacy data', async ({ page }) => {
+    test('shows only for a saved set: not for "+ Create new set" or legacy data', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         const t = TYPES.weekly;
         await openCard(page, t);
-        await expect(page.locator(`${t.select} option:checked`)).toHaveText('+ Create New Set');
+        await expect(page.locator(`${t.select} option:checked`)).toHaveText('+ Create new set');
         await expect(page.locator(t.rename)).toBeHidden();
 
         // A legacy per-league upload (from before named sets), written straight into storage.

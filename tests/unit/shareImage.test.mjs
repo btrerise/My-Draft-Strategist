@@ -18,7 +18,7 @@ const count = (html, re) => (html.match(re) || []).length;
 
 test('a summary: the record, the splits, 3 MVPs and 3 LVPs, however many leagues; no league names (round 3)', () => {
     const html = scoreboardImageHTML(base);
-    assert.match(html, /Week 7 Recap/);
+    assert.match(html, /Week 7 recap/);
     assert.match(html, /Record 12–7 · 2 still live/);
     assert.match(html, /Redraft<\/span> 7–4/);
     assert.ok(!/Still in play|Biggest win|Worst loss|to win/i.test(html));

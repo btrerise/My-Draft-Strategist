@@ -854,6 +854,12 @@ button.close-chip {
     align-items: center;
     gap: 0.75rem;
 }
+/* Larger text on a phone (improvements M8): what doesn't fit beside the rest goes under it, not off the page. */
+.card-header:has(> .header-actions-inline) { flex-wrap: wrap; row-gap: 0.25rem; }
+.card-header > .header-actions-inline { margin-left: auto; }
+#setupTab .button-row-dual { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+#guideTab, #marketSourceSettings summary { overflow-wrap: anywhere; }
+#guideTab a { white-space: normal; }
 
 /* Trade Analyzer Section Headers */
 .trade-group-header {
@@ -986,9 +992,10 @@ button.close-chip {
 
 .trade-verdict-totals {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 1.25rem;
+    gap: 0.25rem 1.25rem;
     margin-bottom: 0.5rem;
 }
 
@@ -1881,7 +1888,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 .mls-segmented { display: flex; border: 1px solid var(--border); border-radius: 8px; background: rgba(0, 0, 0, 0.15); }
 .mls-segmented-btn:first-child { border-radius: 7px 0 0 7px; }
 .mls-segmented-btn:last-child { border-radius: 0 7px 7px 0; }
-.mls-segmented-btn { flex: 1; padding: 0.6rem 0.5rem; background: transparent; color: var(--text-muted); border: none; font: inherit; font-size: var(--type-label-l); font-weight: 600; cursor: pointer; transition: background var(--motion-effects-fast-ms) var(--motion-effects-fast), color var(--motion-effects-fast-ms) var(--motion-effects-fast); }
+.mls-segmented-btn { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 0.6rem 0.5rem; background: transparent; color: var(--text-muted); border: none; font: inherit; font-size: var(--type-label-l); font-weight: 600; cursor: pointer; transition: background var(--motion-effects-fast-ms) var(--motion-effects-fast), color var(--motion-effects-fast-ms) var(--motion-effects-fast); }
 .mls-segmented-btn + .mls-segmented-btn { border-left: 1px solid var(--border); }
 .mls-segmented-btn.active { background: var(--target-bg); color: var(--primary-green); }
 .mls-segmented-btn:focus-visible { outline: 3px solid var(--primary-green); outline-offset: -3px; }
@@ -2651,7 +2658,7 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
    Markup from renderPowerRankingsTable in js/mls/power/rosterCard.js. Replaces the old inline-styled table. Cell
    colors are the same green / neutral / red thirds powerTier() uses everywhere else.
    overflow: visible so the player tooltips aren't clipped by the table wrapper. */
-.mls-power-table-wrap { overflow: visible; } /* no frame inside its card (improvements M17): the rows' dividers do */
+.mls-power-table-wrap { overflow: visible; container-type: inline-size; position: relative; z-index: 1; } /* no frame inside its card (improvements M17): the rows' dividers do */
 .mls-power-table { width: 100%; border-collapse: collapse; text-align: center; font-size: var(--type-body-m); }
 .mls-power-table th {
     padding: 10px 6px;
@@ -2730,6 +2737,14 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
     .mls-power-table .tooltip-container .mls-power-tooltip,
     .mls-power-table .tooltip-container .mls-power-tooltip-left,
     .mls-power-table .tooltip-container .mls-power-tooltip-right { left: 4px; right: 4px; width: auto; top: calc(100% - 2px); }
+}
+
+/* Text about half again as large, on a phone: the manager gets a line of its own above the ranks (improvements M8). */
+@container (max-width: 13.5rem) {
+    .mls-power-table, .mls-power-table :is(thead, tbody) { display: block; }
+    .mls-power-table tr { display: grid; grid-template-columns: 2.1fr 1.5fr repeat(4, 1fr); }
+    .mls-power-table :is(th, td):first-child { grid-column: 1 / -1; }
+    .mls-power-table td:first-child { padding-bottom: 0; border-bottom: 0; }
 }
 
 /* Team direction labels (see assignPowerLabels in js/mls/power/directionLabels.js). Green = win now, blue = close,

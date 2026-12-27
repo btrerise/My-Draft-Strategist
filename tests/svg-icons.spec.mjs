@@ -9,13 +9,13 @@ import { openApp, expectClean, showTab, seedMls, confirmMdsPreview, RANKINGS_CSV
 
 const EMOJI = /\p{Emoji_Presentation}|️/u;
 
-test('Lineup Strategist: the first Optimize Lineup toast has no emoji', async ({ page }) => {
+test('Lineup Strategist: the first Optimize lineup toast has no emoji', async ({ page }) => {
     const state = await openApp(page, '/lineup/');
     await seedMls(page);
     await showTab(page, 'lineup');
     await page.locator('#lineupTab [data-action="optimizeLineup"]').first().click();
-    const toast = page.locator('.toast-message').filter({ hasText: 'Lineup Optimized!' });
-    await expect(toast).toHaveText("Lineup Optimized! You've successfully completed the setup flow.");
+    const toast = page.locator('.toast-message').filter({ hasText: 'Lineup optimized!' });
+    await expect(toast).toHaveText("Lineup optimized! You've successfully completed the setup flow.");
     expect(await toast.textContent()).not.toMatch(EMOJI);
     await expectClean(page, state);
 });

@@ -19,7 +19,7 @@ const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('ml
 async function makeManual(page) {
     await openForms(page); // past the start card, after a reload (U2a)
     await page.fill('#newLeagueName', 'Hand League');
-    await page.getByRole('button', { name: 'Create Manual' }).click();
+    await page.getByRole('button', { name: 'Create manual' }).click();
     await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText('Hand League');
 }
 
@@ -158,7 +158,7 @@ test('Backup and Restore carry the results', async ({ page }) => {
     await page.locator('#manualResultsGrid [data-week="3"]').click();
     await page.locator('#manualPlayoffStart').selectOption('14');
     await showTab(page, 'settings');
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export Backup' }).click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export backup' }).click()]);
     const path = await download.path();
     // Lose them, then restore.
     await page.evaluate(() => {
@@ -233,7 +233,7 @@ test('only manual leagues: the Scoreboard waits for Final, then takes the result
 
     // While games are on: when to come back, and none of what only Sleeper leagues have.
     await showTab(page, 'scoreboard');
-    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Recap'); // games are on
+    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 recap'); // games are on
     await expect(card(page)).toContainText("Once week 2's last game is final, say here how Hand League went.");
     await expect(card(page)).not.toContainText('Sync a Sleeper league');
     await expect(card(page)).not.toContainText('Player Scoreboard');
@@ -270,7 +270,7 @@ test('only manual leagues: entering one result leaves the next league where it w
     await makeManual(page);
     await page.clock.setFixedTime(new Date(Date.parse(MONDAY_NIGHT) + 1000)); // a manual league's id is the time it was made
     await page.fill('#newLeagueName', 'Second Hand');
-    await page.getByRole('button', { name: 'Create Manual' }).click();
+    await page.getByRole('button', { name: 'Create manual' }).click();
     await showTab(page, 'scoreboard');
     const tiles = card(page).locator('.mls-week-manual');
     await expect(tiles).toHaveCount(2);
@@ -292,7 +292,7 @@ test("only manual leagues: the Dashboard's week line says what's left to enter a
     await expect(line).toBeHidden(); // no league at all
     await makeManual(page);
     await reloadAt(page, SUNDAY);
-    await expect(line).toContainText("Week 2 Recapenter results once it's Final");
+    await expect(line).toContainText("Week 2 recapenter results once it's Final");
     final = true;
     await reloadAt(page, MONDAY_NIGHT);
     await expect(line).toContainText('Record 0–0 · 1 to enter');
@@ -329,9 +329,9 @@ test("only manual leagues, on a Tuesday the scores don't load: last week is over
     await nflState(page, { week: 3, display_week: 2 });
     await routeScoreboard(page, route => route.abort());
     await reloadAt(page, '2026-09-22T17:00:00Z');
-    await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 Recap');
+    await expect(page.locator('#weekSummaryLine')).toContainText('Week 2 recap');
     await showTab(page, 'scoreboard');
-    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 Recap');
+    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 2 recap');
     await card(page).locator('.mls-week-manual').getByRole('button', { name: 'Won' }).click();
     await expect(card(page).locator('.mls-week-head')).toContainText('Record 1–0');
 });
@@ -369,7 +369,7 @@ async function recapText(page) {
 }
 
 for (const withSleeper of [true, false]) {
-    test(`Export Recap shows the manual leagues' results, ${withSleeper ? 'beside Sleeper leagues' : 'with no Sleeper league'}`, async ({ page }) => {
+    test(`Export recap shows the manual leagues' results, ${withSleeper ? 'beside Sleeper leagues' : 'with no Sleeper league'}`, async ({ page }) => {
         test.skip(test.info().project.name === 'phone', 'a phone shares the image; the picture is the same');
         const state = await openApp(page, '/lineup/');
         await routeScoreboard(page, route => route.fulfill({ json: scoreboard(true) }));

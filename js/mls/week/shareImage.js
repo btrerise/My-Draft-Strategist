@@ -3,7 +3,7 @@
 // (with 21 leagues, 21 tiles would be too much to share), and nothing that names your leagues (round 3: in a Discord
 // server nobody has context for them; round 2's Still in play, Biggest win and Worst loss are gone). So, at any number
 // of leagues, one phone-width image:
-//     My Lineup Strategist · Week 7 Recap                      [Provisional]
+//     My Lineup Strategist · Week 7 recap                      [Provisional]
 //     Record 12–7 · 2 still live
 //     Paid 4–2 | Free 8–5   Redraft 7–4 | Dynasty 5–3   Competing 3–1 | Rebuilding 2–2   Median 6–3
 //     MVPs               top 3: boomed X of N, points
@@ -25,7 +25,7 @@ const rec = (r) => `${r.W}–${r.L}${r.T ? `–${r.T}` : ''}`;
 //   league's range without one; scaleLabel ("Half PPR") or null, single (one league counted), leagueCount (on Sleeper),
 //   manual: { count, record } for the manual leagues' entered results (F37), or null,
 // }
-// Season and Playoffs (S47): `title` ("Season Recap") replaces "Week 7 Recap", `weekCount` joins the summary line, and each
+// Season and Playoffs (S47): `title` ("Season Recap") replaces "Week 7 recap", `weekCount` joins the summary line, and each
 // player brings `detail` ("started 11") with `value` ("9 booms").
 // Round 8: both lists read "started X of N" and the number Boom / Bust was judged on; the footer names the scale.
 export function scoreboardImageHTML(d) {

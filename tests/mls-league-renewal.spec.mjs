@@ -101,7 +101,7 @@ test.describe('A renewed Sleeper league', () => {
         await expectClean(page, state);
     });
 
-    test('Sync All asks once for all of them, and you stay on your league', async ({ page }) => {
+    test('Sync all asks once for all of them, and you stay on your league', async ({ page }) => {
         const { state, sleeper } = await syncedDynasty(page);
         sleeper.status = 'complete';
         sleeper.nextSeason = RENEWED;
@@ -119,7 +119,7 @@ test.describe('A renewed Sleeper league', () => {
         await expectClean(page, state);
     });
 
-    test('Import All meets the renewed league by its new id: it asks, and doesn\'t add a second copy', async ({ page }) => {
+    test('Import all meets the renewed league by its new id: it asks, and doesn\'t add a second copy', async ({ page }) => {
         const { state } = await syncedDynasty(page);
         await page.route(/api\.sleeper\.app\/v1\/user\/\d+\/leagues\/nfl\/\d+$/, r => r.fulfill({ json: RENEWED }));
         await page.click('#importAllLeaguesBtn');
@@ -139,7 +139,7 @@ test.describe('A renewed Sleeper league', () => {
         sleeper.status = 'post_season';
         await syncRoster(page);
         await page.waitForLoadState('networkidle');
-        await expect(page.locator('#rosterSyncBtn')).toHaveText('Sync Sleeper Waivers & Trades');
+        await expect(page.locator('#rosterSyncBtn')).toHaveText('Sync Sleeper waivers & trades');
         expect(sleeper.asked).toBe(0);
         await expect(dialog(page)).toBeHidden();
         expect((await saved(page)).leagues.map(l => l.id)).toEqual([FIXTURE_LEAGUE_ID]);

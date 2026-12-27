@@ -6,7 +6,7 @@ import { openApp, expectClean, showTab, seedMds } from './helpers.mjs';
 const toast = (page, text) => page.locator('.toast-message').filter({ hasText: text });
 
 test.describe('Lineup Strategist league entry', () => {
-    test('Import All Leagues finds and syncs every league for a username', async ({ page }) => {
+    test('Import all leagues finds and syncs every league for a username', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await page.click('#importAllLeaguesBtn');
         await expect(page.locator('#sleeperUsername-error')).toHaveText('Type your Sleeper username first.');
@@ -22,7 +22,7 @@ test.describe('Lineup Strategist league entry', () => {
         await expectClean(page, state);
     });
 
-    test('Import All Leagues gets its icon back afterwards', async ({ page }) => {
+    test('Import all leagues gets its icon back afterwards', async ({ page }) => {
         // It restored its innerText, which dropped the icon (found in improvements M3's review).
         const state = await openApp(page, '/lineup/');
         const btn = page.locator('#importAllLeaguesBtn');
@@ -46,7 +46,7 @@ test.describe('Lineup Strategist league entry', () => {
 
         await expect(page.locator('#handoffBanner')).toBeVisible();
         await expect(page.locator('#handoffBannerText')).toContainText('Roster found from My Draft Strategist');
-        await page.locator('#handoffBanner').getByRole('button', { name: 'Import as New League' }).click();
+        await page.locator('#handoffBanner').getByRole('button', { name: 'Import as new league' }).click();
         await expect(toast(page, /Imported ".*" with \d+ players\./)).toBeVisible();
         await expect(page.locator('#handoffBanner')).toBeHidden();
         expect(await page.evaluate(() => localStorage.getItem('shared_handoff_roster'))).toBeNull();

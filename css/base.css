@@ -77,11 +77,9 @@
     --motion-loading-delay-ms: 200ms;
     /* A pressed button's corners tighten (improvements M2): the fast spatial spring. */
     --press-morph: var(--motion-spatial-fast-ms) var(--motion-spatial-fast);
-    /* TYPE SCALE (Material 3's md.sys.typescale; improvements M7). Every font size in base.css, mds.css and tscore.css, and
-       in Draft Strategist's and T-Score's markup, is one of these (tests/unit/typeScale.test.mjs checks). 11px is the
-       floor. Styles that share a size differ in weight or use; -line is Material's line height, for text that wraps.
-       Rem, so they follow the reader's text size. Lineup Strategist keeps its old sizes until M8: a shared rule reads
-       var(--ls-size-…, var(--type-…)), and only css/mls.css defines the --ls-size-… values. */
+    /* TYPE SCALE (Material 3's md.sys.typescale; improvements M7, M8). Every font size in the stylesheets and in the pages'
+       markup is one of these (tests/unit/typeScale.test.mjs checks). 11px is the floor. Styles that share a size differ in
+       weight or use; -line is Material's line height, for text that wraps. Rem, so they follow the reader's text size. */
     --type-label-s: 0.6875rem; --type-label-s-line: 1rem; /* 11 / 16 */
     --type-label-m: 0.75rem; --type-label-m-line: 1rem; /* 12 / 16 */
     --type-body-s: 0.75rem; --type-body-s-line: 1rem; /* 12 / 16 */

@@ -16,8 +16,8 @@ test.use({ timezoneId: 'UTC', locale: 'en-US' });
 const analyzeBtn = (page) => page.locator('#analyzeTradeBtn');
 const out = (page) => page.locator('#tradeOutput');
 const failLine = (page) => page.locator('#tradeOutput [data-market-fail]');
-const marketBanner = (page) => page.locator('#tradeOutput .trade-verdict-banner', { hasText: 'Market Consensus' });
-const yourBanner = (page) => page.locator('#tradeOutput .trade-verdict-banner', { hasText: 'Your Rankings' });
+const marketBanner = (page) => page.locator('#tradeOutput .trade-verdict-banner', { hasText: 'Market consensus' });
+const yourBanner = (page) => page.locator('#tradeOutput .trade-verdict-banner', { hasText: 'Your rankings' });
 const value = (rank) => Math.round(10000 * Math.pow(0.982, rank - 1));
 const fmt = (n) => n.toLocaleString('en-US');
 
@@ -135,7 +135,7 @@ test.describe('Trade Analyzer: the same draft pick more than once', () => {
         await page.locator('#tradeGetTeam').selectOption('Rival Team');
         await setTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", '2027 1st', '2027 1st']);
         await analyze(page);
-        await expect(yourBanner(page)).toContainText('Favors Them');
+        await expect(yourBanner(page)).toContainText('Favors them');
         const removal = page.locator('#tradeOutput [data-fair-removals] [data-action="removeFairPiece"]').first();
         await expect(removal).toHaveAttribute('data-name', /^2027 1st/);
         await removal.click();
@@ -148,12 +148,12 @@ test.describe('Trade Analyzer: the same draft pick more than once', () => {
         await setMarket([['2027 2nd', 64], ['2028 2nd', 64]]);
         await setTrade(page, ['Bijan Robinson', 'Kyren Williams', '2027 2nd'], ["Ja'Marr Chase", 'Justin Jefferson', '2028 2nd']);
         await analyze(page);
-        await expect(yourBanner(page)).toContainText('Favors Them');
+        await expect(yourBanner(page)).toContainText('Favors them');
         const add = page.locator('#tradeOutput [data-fair-adds] .mls-trade-fair-item', { hasText: '2027 2nd' }).locator('[data-action="addFairSuggestion"]');
         await expect(add).toHaveCount(1);
         await add.click();
         await expect(page.locator('#tradeGetTokens .mls-trade-token-name')).toHaveText(['Bijan Robinson', 'Kyren Williams', '2027 2nd', '2027 2nd (2)']);
-        await expect(yourBanner(page)).toContainText('Fair Trade');
+        await expect(yourBanner(page)).toContainText('Fair trade');
         // Both of Rival's are in the trade now: with one more needed, there's no third to offer.
         await setTrade(page, ['Bijan Robinson', '2027 2nd', '2027 2nd'], ["Ja'Marr Chase", '2028 2nd', '2028 2nd']);
         await analyze(page);
@@ -188,14 +188,14 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await expect(marketBanner(page)).toHaveCount(1);
         await expect(yourBanner(page)).toHaveCount(1);
         await expect(analyzeBtn(page)).toBeEnabled();
-        await expect(analyzeBtn(page)).toHaveText('Analyze Trade');
+        await expect(analyzeBtn(page)).toHaveText('Analyze trade');
         await expect(analyzeBtn(page)).not.toHaveAttribute('aria-busy', 'true');
         // For the league's own format, through the site's function; credited under the verdicts.
         expect(asked).toEqual(['?isDynasty=false&numQbs=1&numTeams=8&ppr=1&tep=none']);
         await expect(out(page).locator('.mls-trade-market-age').first()).toHaveText(/^Market values from FantasyCalc for 8 teams, updated today at \d/);
         await expect(failLine(page)).toHaveCount(0);
         // Trade Finder shows them as loaded too.
-        await expect(page.locator('#marketMetaDisplay')).toContainText(`Market Consensus Loaded: ${rows.length} players`);
+        await expect(page.locator('#marketMetaDisplay')).toContainText(`Market consensus loaded: ${rows.length} players`);
 
         // Analyzing again, or changing the trade (it re-runs), fetches nothing while they're under three hours old.
         await analyze(page);
@@ -230,7 +230,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await expect(analyzeBtn(page)).toBeEnabled();
         // The line sits right under the verdict it explains.
         expect(await page.evaluate(() => document.querySelector('#tradeOutput [data-market-fail]').previousElementSibling.className)).toContain('trade-verdict-banner');
-        await expect(analyzeBtn(page)).toHaveText('Analyze Trade');
+        await expect(analyzeBtn(page)).toHaveText('Analyze trade');
         await expect(page.locator('.mds-toast.show')).toHaveCount(0);
 
         // Changing the trade re-runs it without asking again right away; the line stays.
@@ -297,7 +297,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await page.locator('.mls-trade-value-settings > summary').click();
         await page.locator('#tradeAutoMarketToggle').check();
         await page.setInputFiles('#marketFileInput', { name: 'market.csv', mimeType: 'text/csv', buffer: Buffer.from("Player,Overall Rank\nBijan Robinson,3\nJa'Marr Chase,1\n") });
-        await expect(page.locator('#marketMetaDisplay')).toContainText('Market Consensus Loaded: 2 players');
+        await expect(page.locator('#marketMetaDisplay')).toContainText('Market consensus loaded: 2 players');
         await setTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase"]);
         await analyze(page);
         await expect(marketBanner(page)).toHaveCount(1);
@@ -337,7 +337,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE2_ID);
         await setTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase"]);
         await analyze(page);
-        await expect(out(page)).toContainText('You Receive');
+        await expect(out(page)).toContainText('You receive');
         expect(asked.length).toBe(2);
         await expect(meta.locator('.mls-market-format-warning')).toHaveCount(0);
         await expect(out(page).locator('.mls-trade-market-age.is-stale')).toHaveCount(0);
@@ -357,12 +357,12 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
     });
 
     // Trade Finder's Find Trade Targets works the same way (owner, after S38).
-    test('Find Trade Targets: fetches the league\'s market values once, busy meanwhile; a failed fetch says so', async ({ page }) => {
+    test('Find trade targets: fetches the league\'s market values once, busy meanwhile; a failed fetch says so', async ({ page }) => {
         const state = await setup(page); // /api/fantasycalc aborted: offline
         const btn = page.locator('#findTradeTargetsBtn');
         const report = page.locator('#marketDisconnectOutput');
         await btn.click();
-        await expect(report.locator('[data-market-fail]')).toHaveText("Market values couldn't load. Tap Find Trade Targets to try again, or upload a market file above.");
+        await expect(report.locator('[data-market-fail]')).toHaveText("Market values couldn't load. Tap Find trade targets to try again, or upload a market file above.");
         await expect(btn).toBeEnabled();
         await expect(page.locator('.mds-toast.show')).toHaveCount(0);
 
@@ -376,7 +376,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         release();
         await expect(report.locator('.scout-result-card').first()).toBeVisible();
         await expect(btn).toBeEnabled();
-        await expect(btn).toHaveText('Find Trade Targets');
+        await expect(btn).toHaveText('Find trade targets');
         await expect(report.locator('[data-market-fail]')).toHaveCount(0);
         expect(asked).toEqual(['?isDynasty=false&numQbs=1&numTeams=8&ppr=1&tep=none']);
         // Again, and Analyze Trade after it: the same values, no new request.
@@ -390,7 +390,7 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await page.unroute(/\/api\/fantasycalc\?/);
         await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + 4 * 60 * 60 * 1000));
         await btn.click();
-        await expect(report.locator('[data-market-fail]')).toHaveText("Market values couldn't be refreshed: these are the ones loaded earlier. Tap Find Trade Targets to retry.");
+        await expect(report.locator('[data-market-fail]')).toHaveText("Market values couldn't be refreshed: these are the ones loaded earlier. Tap Find trade targets to retry.");
         await expect(report.locator('.scout-result-card').first()).toBeVisible();
 
         // The switch off: nothing is fetched.
@@ -423,8 +423,8 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await page.route(/\/api\/fantasycalc\?/, (route) => route.fulfill({ status: 200, contentType: 'application/json',
             body: JSON.stringify(JSON.parse(FC_BODY).concat([{ player: { name: '2027 1st', position: 'PICK' }, overallRank: 12 }])) }));
         await analyze(page);
-        await expect(yourBanner(page).locator('.trade-verdict-result')).toContainText('Favors Them');
-        await expect(marketBanner(page).locator('.trade-verdict-result')).toContainText('Favors Them');
+        await expect(yourBanner(page).locator('.trade-verdict-result')).toContainText('Favors them');
+        await expect(marketBanner(page).locator('.trade-verdict-result')).toContainText('Favors them');
         await expect(page.locator('#tradeOutput [data-picks-unvalued]')).toHaveCount(0);
         await expectClean(page, state);
     });

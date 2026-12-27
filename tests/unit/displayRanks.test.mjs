@@ -37,10 +37,10 @@ const singleFile = () => PLAYERS.map(([n], i) => row(n, { rank: i + 1, tier: 1 +
 const league = { globalPosMap: Object.fromEntries(PLAYERS.map(([n, p]) => [n.toLowerCase(), p])), roster: [] };
 
 describe('singleFileFallback', () => {
-    it('a single file without a Pos Rank column: positions and FLEX', () => {
+    it('a single file without a Pos rank column: positions and FLEX', () => {
         assert.deepEqual(singleFileFallback(singleFile()), { positions: true, flex: true });
     });
-    it('a Pos Rank column: FLEX only (its FLEX rank is still the overall one)', () => {
+    it('a Pos rank column: FLEX only (its FLEX rank is still the overall one)', () => {
         const seen = {};
         const data = singleFile().map(r => { const p = POS[r.name]; seen[p] = (seen[p] || 0) + 1; return { ...r, posRank: seen[p], posTier: null }; });
         assert.deepEqual(singleFileFallback(data), { positions: false, flex: true });
@@ -77,7 +77,7 @@ describe('leagueRankDisplayIndex and displayRanksFor', () => {
         // The player objects aren't touched: they're the optimizer's inputs.
         assert.equal(henry.posRank, 5);
     });
-    it('a Pos Rank column keeps its position ranks and derives FLEX', () => {
+    it('a Pos rank column keeps its position ranks and derives FLEX', () => {
         const data = singleFile().map(r => ({ ...r, posRank: r.name === 'Henry' ? 9 : r.posRank, posTier: null }));
         const idx = leagueRankDisplayIndex(league, data);
         const henry = data.find(r => r.name === 'Henry');

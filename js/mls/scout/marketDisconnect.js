@@ -356,7 +356,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         if (metaEl) {
             if (State.marketRankings.length > 0) {
                 metaEl.style.display = 'block';
-                const countText = `Market consensus Loaded: ${State.marketRankings.length} players`;
+                const countText = `Market consensus loaded: ${State.marketRankings.length} players`;
                 // In-season market values shift within days (injuries, depth-chart news), so the
                 // stale line sits much tighter than ROS (14) or Weekly (6).
                 const fresh = getFreshness(State.marketUpdatedAt, 3);
@@ -414,7 +414,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
             return;
         }
         if (State.rosRankings.length === 0) {
-            outputEl.innerHTML = `<span class="mls-error-text">Please upload your Rest-of-season (ROS) rankings on the Roster tab first.</span>`;
+            outputEl.innerHTML = `<span class="mls-error-text">Please upload your rest-of-season (ROS) rankings on the Roster tab first.</span>`;
             return;
         }
 

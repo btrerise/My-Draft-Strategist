@@ -20,7 +20,7 @@ async function gateRosters(page, leagueId) {
 }
 
 test.describe('Counting spinners', () => {
-    test('Sync All keeps one label element while the count goes from 1/2 to 2/2', async ({ page }) => {
+    test('Sync all keeps one label element while the count goes from 1/2 to 2/2', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
 
@@ -51,14 +51,14 @@ test.describe('Counting spinners', () => {
         const sameLabel = await labelHandle.evaluate((el) => el.isConnected && el === document.querySelector('#syncAllBtn .sync-progress-label'));
         expect(sameLabel, 'the label element on screen at 2/2 is the one that was there at 1/2').toBe(true);
         const sameButton = await buttonHandle.evaluate((el) => el === document.querySelector('#syncAllBtn'));
-        expect(sameButton, 'a re-render during the loop did not replace the Sync All button').toBe(true);
+        expect(sameButton, 'a re-render during the loop did not replace the Sync all button').toBe(true);
 
         releaseSecond();
         // "Synced 2 leagues · …": the fixture lineup's empty RB slot adds "2 lineups need you" (improvements S11).
         await expect(page.locator('.toast-message').filter({ hasText: 'Synced 2 leagues' })).toBeVisible();
 
         // Restored as before: label back, clickable.
-        await expect(btn).toContainText('Sync All Leagues');
+        await expect(btn).toContainText('Sync all leagues');
         await expect(btn.locator('.sync-progress-label')).toHaveCount(0);
         await expect(btn).toBeEnabled();
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);
@@ -89,7 +89,7 @@ test.describe('Counting spinners', () => {
 
         await page.click('#weeklyMultiProcessBtn');
         await expect(page.locator('#rankingsPreviewOverlay')).toBeVisible();
-        await expect(page.locator('#weeklyMultiProcessBtn')).toContainText('Combine & Process Files');
+        await expect(page.locator('#weeklyMultiProcessBtn')).toContainText('Combine & process files');
 
         const seen = await page.evaluate(() => window.__spinnersSeen.size);
         expect(seen, 'spinner elements created during the run').toBe(1);

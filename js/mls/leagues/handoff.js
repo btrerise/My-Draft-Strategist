@@ -25,7 +25,7 @@ import { showToast } from '../../shared/ui/toast.js';
     function bannerContent(payload) {
         const name = `"${escapeHtml((payload.sourceLeagueName || '').trim() || 'Drafted Team')}"`;
         if (!payload.leagueId) {
-            return { html: `<strong>Roster found from My Draft Strategist:</strong> ${name} (${payload.players.length} players). Import it as a new league here?`, button: 'Import as New league' };
+            return { html: `<strong>Roster found from My Draft Strategist:</strong> ${name} (${payload.players.length} players). Import it as a new league here?`, button: 'Import as new league' };
         }
         const saved = savedLeagueFor(payload);
         const button = saved ? 'Open and Sync' : 'Add league';

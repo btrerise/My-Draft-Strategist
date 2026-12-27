@@ -56,7 +56,7 @@ test.describe('image exports are the same at 390px and 1280px', () => {
         await expectClean(page, state);
     });
 
-    test('Export Trade', async ({ page }) => {
+    test('Export trade', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         await serveHtml2canvas(page);
         await seedMls(page);

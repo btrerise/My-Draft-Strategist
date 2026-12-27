@@ -142,7 +142,7 @@ describe('swaps and pickups', () => {
         assert.deepEqual(texts(lineupIssues([s('WR1', higgins)], ctx(), [lamb])), ['Tee Higgins is on bye: start CeeDee Lamb instead?']);
     });
 
-    test('pickups: empty slots and starters nobody can replace, as Top Available chips', () => {
+    test('pickups: empty slots and starters nobody can replace, as Top available chips', () => {
         const out = pl('Out RB', 'RB', { inj: 'OUT' });
         const issues = lineupIssues([s('RB1', out), s('RB2', null), s('WRTE1', null), s('SFLEX1', null), s('K1', null), s('FLEX1', null), s('FLEX2', null)], ctx(), []);
         assert.deepEqual(texts(issues), ['Out RB is Out: no healthy RB on your bench', 'RB slot is empty', 'W/T slot is empty',

@@ -47,7 +47,7 @@ async function setUp(page) {
     return state;
 }
 
-test.describe('FLEX Kickoff Optimization with a player you locked (F13)', () => {
+test.describe('FLEX kickoff optimization with a player you locked (F13)', () => {
     test('a locked player still to play is placed by kickoff', async ({ page }) => {
         const state = await setUp(page);
         await callApp(page, 'optimizeLineup', true);

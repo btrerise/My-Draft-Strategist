@@ -89,11 +89,11 @@ test('MLS synced league tabs', async ({ page }) => {
     // baseline has the flash, so hold it: cancel the reset timer the moment the flash text is set (improvements W2).
     await page.evaluate(() => {
         const btn = document.getElementById('mainSyncBtn');
-        new MutationObserver(() => { if (btn.textContent.includes('Synced Successfully')) clearTimeout(btn.flashTimeout); })
+        new MutationObserver(() => { if (btn.textContent.includes('Synced successfully')) clearTimeout(btn.flashTimeout); })
             .observe(btn, { childList: true, characterData: true, subtree: true });
     });
     await seedMls(page);
-    await expect(page.locator('#mainSyncBtn')).toHaveText('Synced Successfully');
+    await expect(page.locator('#mainSyncBtn')).toHaveText('Synced successfully');
     for (const tab of MLS_TABS) {
         await showTab(page, tab);
         await shotTab(page, tab, `mls-league-${tab}`);

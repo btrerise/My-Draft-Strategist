@@ -35,7 +35,7 @@ test.describe('Lineup Strategist Scout tab', () => {
         await callApp(page, 'setTradePlayers', 'get', ["Ja'Marr Chase"]);
         await callApp(page, 'setTradePlayers', 'give', ['Josh Allen', 'Bijan Robinson']);
         await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
-        await expect(page.locator('#tradeOutput')).toContainText('Favors Them');
+        await expect(page.locator('#tradeOutput')).toContainText('Favors them');
         await page.waitForLoadState('networkidle');
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);
         await expectClean(page, state);

@@ -196,7 +196,7 @@ import { switchActiveLeague } from '../main.js';
             if (noRankCount > 0) powerNote += ` ${plural(noRankCount, 'league')} ${noRankCount === 1 ? 'has' : 'have'} no rankings loaded, so no power rank.`;
             notes.push(powerNote);
         } else if (mappedCount > 0) {
-            notes.push(`Load ROS rankings (or pull market consensus data) to see your Positional power rank in each league and get Buy/Sell recommendations.`);
+            notes.push(`Load ROS rankings (or pull market consensus data) to see your positional power rank in each league and get Buy/Sell recommendations.`);
         }
 
         let html = `<div class="mls-scan-summary">Searched <strong>${plural(leagues.length, 'league')}</strong> for <strong>${plural(results.length, 'player')}</strong>.`;

@@ -74,12 +74,12 @@ test.describe('A sync that finishes after you switch league', () => {
         await showTab(page, 'roster');
         await expect(page.locator('[data-trade-syncing]')).toBeVisible();
         // The Roster tab's Sync button shows the sync running, as when you tap it (round 7).
-        await expect(page.locator('#rosterSyncBtn')).toHaveText(/Syncing|Mapping League|Loading Players/);
+        await expect(page.locator('#rosterSyncBtn')).toHaveText(/Syncing|Mapping league|Loading players/);
         await callApp(page, 'switchActiveLeague', FIXTURE_LEAGUE2_ID);
         release();
         await expectStillOnSecondLeague(page);
         await expect(page.locator('.toast-message').filter({ hasText: 'Fixture League: Synced for your trade on Sep 8: Added:' })).toBeVisible();
-        await expect(page.locator('#rosterSyncBtn')).toHaveText('Sync Sleeper Waivers & Trades');
+        await expect(page.locator('#rosterSyncBtn')).toHaveText('Sync Sleeper waivers & trades');
         // Back on Fixture League, the box shows the trade without another sync.
         await callApp(page, 'switchActiveLeague', FIXTURE_LEAGUE_ID);
         await expect(page.locator('#rosterTradeLine .mls-roster-trade-title')).toHaveText('Your trade with Rival Team · Sep 8');

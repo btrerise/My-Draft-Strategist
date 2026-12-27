@@ -40,7 +40,7 @@ test("Export Lineup works with this week's opponents on the rows", async ({ page
     await expectClean(page, state);
 });
 
-test('Export Trade works with a mixed color in it', async ({ page }) => {
+test('Export trade works with a mixed color in it', async ({ page }) => {
     const state = await openLineup(page);
     await showTab(page, 'scout');
     await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);

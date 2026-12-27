@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { openApp, expectClean, showTab, seedMls, loadMlsRankings, callApp, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
 
-test('Sync All saves every league\'s new lineup and draws the Lineup tab only at the end', async ({ page }) => {
+test('Sync all saves every league\'s new lineup and draws the Lineup tab only at the end', async ({ page }) => {
     const state = await openApp(page, '/lineup/');
     await seedMls(page);
     await page.fill('#sleeperLeagueId', FIXTURE_LEAGUE2_ID);

@@ -117,7 +117,7 @@ test.describe('Restricted flex slots (W/T, W/R)', () => {
         await page.click('#sendToLineupBtn');
         await page.waitForURL('**/lineup/**');
         await page.waitForLoadState('networkidle');
-        await page.locator('#handoffBanner').getByRole('button', { name: 'Import as New League' }).click();
+        await page.locator('#handoffBanner').getByRole('button', { name: 'Import as new league' }).click();
         await expect(page.locator('#handoffBanner')).toBeHidden();
         const reqs = await page.evaluate(() => JSON.parse(localStorage.getItem('mls_leagues')).at(-1).reqs);
         expect(reqs).toMatchObject({ WRRB: 1, FLEX: 1 });

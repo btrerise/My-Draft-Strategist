@@ -13,7 +13,7 @@ async function runTrade(page, get, give) {
     const btn = page.locator('[data-action="runScout"][data-scout-type="trade"]');
     await btn.evaluate(el => el.scrollIntoView({ block: 'center' }));
     await btn.click();
-    await expect(page.locator('#tradeOutput')).toContainText(get.length && give.length ? 'You Receive' : 'only one side');
+    await expect(page.locator('#tradeOutput')).toContainText(get.length && give.length ? 'You receive' : 'only one side');
 }
 
 const fair = (page) => page.locator('#tradeOutput [data-trade-fair]');
@@ -82,12 +82,12 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         const state = await setup(page);
         // Bijan (Rival's) for your two best: Favors Them by Your Rankings.
         await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", 'Justin Jefferson']);
-        await expect(yourVerdict(page)).toContainText('Favors Them');
+        await expect(yourVerdict(page)).toContainText('Favors them');
         const box = fair(page);
         await expect(box).toHaveCount(1);
         await expect(box).toContainText(/To make it fair, they'd add [\d,]+–[\d,]+/);
         // 1 for 2: one more player on your side ends the waiver credit, so the "about" figure is bigger than the gap.
-        await expect(box).toContainText("By Your Rankings, from Rival Team's roster (waiver adjustment included):");
+        await expect(box).toContainText("By your rankings, from Rival Team's roster (waiver adjustment included):");
         const items = adds(page);
         const count = await items.count();
         expect(count).toBeGreaterThan(0);
@@ -145,14 +145,14 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await expect(page.locator('#tradeGetTokens .mls-trade-token')).toHaveCount(2);
         await expect(page.locator('#tradeGetTokens')).toContainText(first);
         await expect(page.locator('#tradeOutput .mls-trade-row')).toHaveCount(4);
-        await expect(yourVerdict(page)).toContainText('Fair Trade');
+        await expect(yourVerdict(page)).toContainText('Fair trade');
         await expect(fair(page)).toHaveCount(0);
 
         // Undo (round 5): a line where the box was puts the trade back as it was.
         await expect(undoLine(page)).toContainText(`Added ${first}.`);
         await undoLine(page).locator('[data-action="undoFairChange"]').click();
         await expect(page.locator('#tradeGetTokens .mls-trade-token')).toHaveCount(1);
-        await expect(yourVerdict(page)).toContainText('Favors Them');
+        await expect(yourVerdict(page)).toContainText('Favors them');
         await expect(fair(page)).toHaveCount(1);
         await expect(undoLine(page)).toHaveCount(0);
 
@@ -163,7 +163,7 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await removals(page).first().locator('[data-action="removeFairPiece"]').click();
         await expect(page.locator('#tradeGiveTokens .mls-trade-token')).toHaveCount(1);
         await expect(page.locator('#tradeGiveTokens')).not.toContainText(off);
-        await expect(yourVerdict(page)).toContainText('Fair Trade');
+        await expect(yourVerdict(page)).toContainText('Fair trade');
         await expect(undoLine(page)).toContainText(`Took off ${off}.`);
         // The search didn't take focus (a phone's keyboard would cover the result).
         expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).not.toBe('tradeGiveSearch');
@@ -178,7 +178,7 @@ test.describe('Trade Analyzer: what would make it fair', () => {
     test('favors you: you\'d add, from your roster', async ({ page }) => {
         const state = await setup(page);
         await runTrade(page, ['Bijan Robinson', 'Jahmyr Gibbs'], ["Ja'Marr Chase"]);
-        await expect(yourVerdict(page)).toContainText('Favors You');
+        await expect(yourVerdict(page)).toContainText('Favors you');
         await expect(fair(page)).toContainText(/To make it fair, you'd add [\d,]+–[\d,]+/);
         await expect(fair(page)).toContainText('from your roster');
         const owners = await ownerMap(page);
@@ -190,7 +190,7 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         names.forEach(n => { expect(byClean[clean(n)]).toBe('You'); expect(n).not.toBe("Ja'Marr Chase"); });
         await adds(page).first().locator('[data-action="addFairSuggestion"]').click();
         await expect(page.locator('#tradeGiveTokens .mls-trade-token')).toHaveCount(2);
-        await expect(yourVerdict(page)).toContainText('Fair Trade');
+        await expect(yourVerdict(page)).toContainText('Fair trade');
         await expect(fair(page)).toHaveCount(0);
         await expectClean(page, state);
     });
@@ -198,7 +198,7 @@ test.describe('Trade Analyzer: what would make it fair', () => {
     test('a fair trade, a one-sided entry and no rankings show none', async ({ page }) => {
         const state = await setup(page);
         await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase"]);
-        await expect(yourVerdict(page)).toContainText('Fair Trade');
+        await expect(yourVerdict(page)).toContainText('Fair trade');
         await expect(fair(page)).toHaveCount(0);
         await runTrade(page, ['Bijan Robinson'], []);
         await expect(fair(page)).toHaveCount(0);
@@ -216,10 +216,10 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         const state = await setup(page);
         await page.evaluate(async () => { (await import('/js/mls/state.js')).State.tradeSettings.waiverAdjustment = false; });
         await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", 'Justin Jefferson', 'CeeDee Lamb']);
-        await expect(yourVerdict(page)).toContainText('Favors Them');
+        await expect(yourVerdict(page)).toContainText('Favors them');
         // The same numbers as the head's range (round 10: it said "closes a 19,100 gap" under "16,220–22,340").
         const range = await fair(page).locator('.mls-trade-fair-head strong').innerText();
-        await expect(fair(page)).toContainText(`No single player on Rival Team's roster is worth ${range.split('–')[0]} or more. By Your Rankings, these pairs would:`);
+        await expect(fair(page)).toContainText(`No single player on Rival Team's roster is worth ${range.split('–')[0]} or more. By your rankings, these pairs would:`);
         // Round 10 (my review as a user): at 375px a pair's names ran over its value. Nothing in a line may overlap.
         expect(await rowOverlaps(adds(page))).toEqual([]);
         const pair = adds(page).first();
@@ -228,7 +228,7 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await expect(pair.locator('button')).toHaveText('Add both');
         await pair.locator('button').click();
         await expect(page.locator('#tradeGetTokens .mls-trade-token')).toHaveCount(3);
-        await expect(yourVerdict(page)).toContainText('Fair Trade');
+        await expect(yourVerdict(page)).toContainText('Fair trade');
         await expect(fair(page)).toHaveCount(0);
         await expectClean(page, state);
     });
@@ -245,8 +245,8 @@ test.describe('Trade Analyzer: what would make it fair', () => {
             Object.keys(league.globalRosterMap).forEach(k => { if (league.globalRosterMap[k] === 'Rival Team' && !keep.has(k)) delete league.globalRosterMap[k]; });
         });
         await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", 'Justin Jefferson', 'CeeDee Lamb']);
-        await expect(yourVerdict(page)).toContainText('Favors Them');
-        await expect(fair(page)).toContainText(/No player or pair on Rival Team's roster adds up to [\d,]+–[\d,]+ by Your Rankings\./);
+        await expect(yourVerdict(page)).toContainText('Favors them');
+        await expect(fair(page)).toContainText(/No player or pair on Rival Team's roster adds up to [\d,]+–[\d,]+ by your rankings\./);
         await expect(adds(page)).toHaveCount(0);
         await expectClean(page, state);
     });
@@ -272,7 +272,7 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await expectClean(page, state);
     });
 
-    test('Export Trade leaves the suggestions out', async ({ page }) => {
+    test('Export trade leaves the suggestions out', async ({ page }) => {
         const here = (p) => fileURLToPath(new URL(p, import.meta.url));
         const body = readFileSync(here('./node_modules/html2canvas/dist/html2canvas.min.js'), 'utf8') + `
 ;(() => { const o = window.html2canvas; window.html2canvas = (el, opts = {}) => o(el, { ...opts, onclone: async (doc) => {
@@ -296,11 +296,11 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await page.locator('#exportTradeBtn').click();
         await download;
         const text = await page.evaluate(() => window.__tradeCloneText);
-        expect(text).toContain('Favors Them');
+        expect(text).toContain('Favors them');
         expect(text).toMatch(/by your rankings/i);
         expect(text).toMatch(/by market consensus/i);
         expect(text).not.toContain('To make it fair');
-        expect(text).not.toContain('By Market Consensus it');
+        expect(text).not.toContain('By market consensus it');
         // F14: FantasyCalc's credit is on the image only when the market values came from FantasyCalc (a fetch sets
         // State.marketFormat; an uploaded file leaves it null), beside the market column's legend.
         expect(text).not.toContain('Market values: FantasyCalc');
@@ -334,14 +334,14 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         await showTab(page, 'scout');
         // 2 for 2, Favors Them by about 3,200; Rival's other players are all worth too much to add alone.
         await runTrade(page, ['Bijan Robinson', 'Kyren Williams'], ["Ja'Marr Chase", 'Justin Jefferson']);
-        await expect(yourVerdict(page)).toContainText('Favors Them');
+        await expect(yourVerdict(page)).toContainText('Favors them');
         const box = fair(page);
         await expect(adds(page).locator('.mls-trade-fair-names')).toHaveText([/^2027 2nd\*/]);
         await expect(box).toContainText('* Market value. Picks as of the last sync.');
         await expect(box).not.toContainText('2027 1st');
         await box.locator('[data-action="addFairSuggestion"]').click();
         await expect(page.locator('#tradeGetTokens')).toContainText('2027 2nd');
-        await expect(yourVerdict(page)).toContainText('Fair Trade');
+        await expect(yourVerdict(page)).toContainText('Fair trade');
         await expect(fair(page)).toHaveCount(0);
 
         // The rows: a pick you hold, one you traded away, and one Rival doesn't hold.
@@ -440,15 +440,15 @@ test.describe('Trade Analyzer: what would make it fair', () => {
         // Bijan for Chase is fair by your rankings (9,820 vs 10,000); the market has Bijan 1st and Chase 20th.
         await setMarket([['Bijan Robinson', 1], ["Ja'Marr Chase", 20], ['Justin Jefferson', 2]]);
         await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase"]);
-        await expect(yourVerdict(page)).toContainText('Fair Trade');
+        await expect(yourVerdict(page)).toContainText('Fair trade');
         await expect(fair(page)).toHaveCount(0);
-        await expect(note).toHaveText(/^By Market Consensus this favors you \(\d+%\): they may ask you to add about [\d,]+\.$/);
+        await expect(note).toHaveText(/^By market consensus this favors you \(\d+%\): they may ask you to add about [\d,]+\.$/);
         // Lopsided by yours, fair by the market: the line sits in the box.
         await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", 'Justin Jefferson']);
-        await expect(yourVerdict(page)).toContainText('Favors Them');
+        await expect(yourVerdict(page)).toContainText('Favors them');
         await setMarket([['Bijan Robinson', 1], ["Ja'Marr Chase", 30], ['Justin Jefferson', 35]]);
         await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", 'Justin Jefferson']);
-        await expect(fair(page).locator('[data-trade-market-note]')).toHaveText("By Market Consensus it's already fair as it stands.");
+        await expect(fair(page).locator('[data-trade-market-note]')).toHaveText("By market consensus it's already fair as it stands.");
         // The market can't price every piece: no line.
         await setMarket([['Bijan Robinson', 1], ["Ja'Marr Chase", 20]]);
         await runTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase", 'Justin Jefferson']);

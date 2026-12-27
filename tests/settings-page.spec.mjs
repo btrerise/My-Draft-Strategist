@@ -29,13 +29,13 @@ test.describe('Lineup Strategist: Settings', () => {
         await expect(settings.locator('#mlsHeadshotsToggle')).toBeAttached();
         // Open sections under headings; only the long MVP / LVP form and the erase button stay folded (owner, S45).
         const headings = await settings.locator('.settings-group-title').allInnerTexts();
-        expect(headings).toEqual(['Lineup', 'Notifications', 'FAAB Bids', 'Backup & Restore']);
-        for (const h of ['Lineup', 'Notifications', 'FAAB Bids', 'Backup & Restore']) await expect(settings.locator('.settings-group-title', { hasText: h })).toBeVisible();
+        expect(headings).toEqual(['Lineup', 'Notifications', 'FAAB bids', 'Backup & restore']);
+        for (const h of ['Lineup', 'Notifications', 'FAAB bids', 'Backup & restore']) await expect(settings.locator('.settings-group-title', { hasText: h })).toBeVisible();
         const folds = await settings.locator('details > summary').allInnerTexts();
-        expect(folds.map(f => f.trim().split('\n')[0])).toEqual(['Paid Leagues', 'Competing or Rebuilding', 'MVP / LVP Lines', 'Danger Zone']);
+        expect(folds.map(f => f.trim().split('\n')[0])).toEqual(['Paid leagues', 'Competing or Rebuilding', 'MVP / LVP lines', 'Danger zone']);
         // A fold says what it does without opening (owner, S45).
-        await expect(settings.locator('summary', { hasText: 'MVP / LVP Lines' }).locator('.sos-summary-tag')).toBeVisible();
-        await expect(settings.locator('summary', { hasText: 'MVP / LVP Lines' }).locator('.sos-summary-tag')).toContainText('MVP or LVP');
+        await expect(settings.locator('summary', { hasText: 'MVP / LVP lines' }).locator('.sos-summary-tag')).toBeVisible();
+        await expect(settings.locator('summary', { hasText: 'MVP / LVP lines' }).locator('.sos-summary-tag')).toContainText('MVP or LVP');
         await expect(settings.locator('#starterAlertsToggle')).toBeVisible();
         await expect(settings.locator('[data-action="exportMlsSettings"]')).toBeVisible();
 
@@ -60,7 +60,7 @@ test.describe('Lineup Strategist: Settings', () => {
         await expectClean(page, state);
     });
 
-    test('Add Player Manually: hidden with no league and on a Sleeper league, shown on a manual one', async ({ page }) => {
+    test('Add player manually: hidden with no league and on a Sleeper league, shown on a manual one', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         const card = page.locator('#manualAddCard');
         await expect(card).toBeHidden(); // no league yet
@@ -68,14 +68,14 @@ test.describe('Lineup Strategist: Settings', () => {
         await expect(card).toBeHidden();
 
         await page.fill('#newLeagueName', 'Typed League');
-        await page.getByRole('button', { name: 'Create Manual' }).click();
+        await page.getByRole('button', { name: 'Create manual' }).click();
         await expect(page.locator('#headerLeagueSelect option:checked')).toHaveText('Typed League');
         await expect(card).toBeVisible();
         await card.locator('summary').click();
         await page.fill('#manualName', 'James Cook');
         await page.selectOption('#manualPos', 'RB');
         await page.fill('#manualTeam', 'BUF');
-        await page.getByRole('button', { name: 'Add Player to Active Roster' }).click();
+        await page.getByRole('button', { name: 'Add player to active roster' }).click();
         await expect(page.locator('#manualAddLog')).toContainText('James Cook');
 
         // Back to the Sleeper league: the card goes again.
@@ -149,7 +149,7 @@ test.describe('Settings: the rail, the restore card, and every switch on one edg
         }
     });
 
-    test('Dashboard: "Already use it? Import Backup" shows only while nothing is set up', async ({ page }) => {
+    test('Dashboard: "Already use it? Import backup" shows only while nothing is set up', async ({ page }) => {
         for (const [path, seed] of [['/lineup/', seedMls], ['/', seedMds]]) {
             const state = await openApp(page, path);
             const card = page.locator('#restoreCard');

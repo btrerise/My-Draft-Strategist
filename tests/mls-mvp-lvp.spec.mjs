@@ -108,7 +108,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
         await openRecap(page);
         // What the columns mean is in the (i) beside MVPs (round 5), not a paragraph above the table.
         await expect(section(page).locator('.mls-recap-info .tooltip-text')).toContainText('Own: of your 2 leagues on Sleeper');
-        await expect(section(page).locator('.mls-recap-info .tooltip-text')).toContainText('the one number Boom and Bust are judged on, the same in every league');
+        await expect(section(page).locator('.mls-recap-info .tooltip-text')).toContainText('the one number Boom and bust are judged on, the same in every league');
         // A lead line and four bullets (round 10, then F19), not five paragraphs.
         expect(await section(page).locator('.mls-recap-info .tooltip-text').evaluate(el => el.querySelectorAll(':scope > .tt-lead').length + el.querySelectorAll(':scope > ul > li').length)).toBe(5);
         await expect(section(page).locator('.mls-recap-intro')).toHaveCount(0);
@@ -154,7 +154,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
         });
         await page.route(/api\.sleeper\.app\/scores\/nfl\/regular\/\d+\/1$/, route => route.abort());
         await page.locator('#thisWeekCard .mls-week-step[data-step="-1"]').click();
-        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 1 Recap');
+        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 1 recap');
         await expect(page.locator('#thisWeekCard .mls-week-head .mls-week-status')).toHaveText('Final');
         await openRecap(page);
         // Week 1 serves the same matchups here, with Jefferson's game never played (0.0): over, so he busted too.
@@ -222,7 +222,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
         const state = await setup(page, { league2Points: { 6794: 3 }, statsHalf: { 6794: 3 } });
         await openRecap(page);
         await showTab(page, 'settings');
-        await page.locator('summary', { hasText: 'MVP / LVP Lines' }).click();
+        await page.locator('summary', { hasText: 'MVP / LVP lines' }).click();
         await expect(page.locator('#recapLineWRBoom')).toHaveValue('20');
         await expect(page.locator('#recapLineWRBust')).toHaveValue('7.5');
 
@@ -277,7 +277,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
 
     // Export Recap (rounds 2-3): a summary image, not a tile per league (owner: "a TL;DR"), with no league named in it,
     // from a purple camera button at the bottom of the card like Export Trade, saved under a matching name.
-    test('Export Recap saves a summary image: record, splits, MVPs and LVPs, no league names; the page is unchanged', async ({ page }) => {
+    test('Export recap saves a summary image: record, splits, MVPs and LVPs, no league names; the page is unchanged', async ({ page }) => {
         const state = await setup(page, { jefferson: 12.5 });
         await expect(page.locator('#thisWeekCard .mls-week-swing .mls-week-chance')).toHaveText(/^\d+% to win$/, { timeout: 15000 });
         await page.route(/\/js\/vendor\/html2canvas\.min\.js$/, (route) => route.fulfill({
@@ -293,13 +293,13 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
     } });
 })();` }));
         const btn = page.locator('#thisWeekCard .mls-week-export #exportScoreboardBtn');
-        await expect(btn).toHaveText('Export Recap');
+        await expect(btn).toHaveText('Export recap');
         await expect(btn).toHaveClass(/\bbtn-purple\b/);
         const download = page.waitForEvent('download');
         await btn.click();
         expect((await download).suggestedFilename()).toBe('Week_2_Recap_MLS.png');
         const text = (await page.evaluate(() => window.__shareText)).replace(/\s+/g, ' ');
-        for (const part of ['Week 2 Recap', 'Record 1–1 · 1 still live', 'Redraft 0–1', 'Dynasty 1–0', 'Competing 0–0', 'Rebuilding 1–0',
+        for (const part of ['Week 2 recap', 'Record 1–1 · 1 still live', 'Redraft 0–1', 'Dynasty 1–0', 'Competing 0–0', 'Rebuilding 1–0',
             'MVPs Josh Allen QB started 2 of 2 25.0', "Ja'Marr Chase WR started 2 of 2 21.0", '2 Sleeper leagues · Boom / Bust on Half PPR points · provisional']) {
             expect(text).toContain(part);
         }
@@ -422,7 +422,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await showTab(page, 'scoreboard');
-        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 2 Matchups');
+        await expect(page.locator('#thisWeekCard .mls-week-title')).toHaveText('Week 2 matchups');
         await expect(section(page)).toHaveCount(0);
         await expect(page.locator('#exportScoreboardBtn')).toHaveCount(0);
         await expectClean(page, state);

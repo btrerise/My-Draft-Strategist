@@ -113,7 +113,7 @@ function fairBoxHTML(league, getNames, giveNames, getResults, giveResults, marke
     const seasonSet = State.rosRankings.length > 0 ? tradeSeasonSet() : null;
     const bySeason = !!seasonSet && basisFor(league).basis === 'season';
     if (bySeason) { valueKey = 'seasonValue'; label = 'your In-Season rankings'; }
-    else if (State.rosRankings.length > 0) { valueKey = 'userValue'; label = seasonSet ? 'your dynasty rankings' : 'Your rankings'; }
+    else if (State.rosRankings.length > 0) { valueKey = 'userValue'; label = seasonSet ? 'your dynasty rankings' : 'your rankings'; }
     else if (State.marketRankings.length > 0) { valueKey = 'marketValue'; label = 'Market consensus'; }
     else return '';
     // Nothing to suggest while the verdict waits (round 11): a name that matches no player, or, when the market is
