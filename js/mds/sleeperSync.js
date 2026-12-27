@@ -658,8 +658,8 @@ import { closeDraftForm } from './draftsCard.js';
         saveSleeperLogin();
         saveSettings(null, true);
 
-        const onError = (err) => (err.noSuchUser && showFieldError(userField, err.message))
-            || (err.noSuchDraft && showFieldError(draftIdEl, 'Sleeper has no draft with this link or ID.'));
+        const onError = (err) => (err.noSuchUser && showFieldError(userField, err.message, { asked: username }))
+            || (err.noSuchDraft && showFieldError(draftIdEl, 'Sleeper has no draft with this link or ID.', { asked: draftId }));
         processSleeperDraftData(username, draftId, btn, false, { onError }).then((synced) => {
             if (!synced) return;
             closeDraftForm(); // the button that would say so is in it

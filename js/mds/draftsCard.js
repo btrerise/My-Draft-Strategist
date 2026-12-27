@@ -390,10 +390,10 @@ export function goToDraftForm(mode) {
 export const closeDraftForm = () => showAddDraft(false);
 
 // Under the username when that's what's wrong (improvements M5), else under the button. '' clears both.
-function sayFindDrafts(text, { aboutUser = false } = {}) {
+function sayFindDrafts(text, { aboutUser = false, asked = null } = {}) {
     const field = document.getElementById('sleeperUsername');
     clearFieldError(field);
-    const shown = aboutUser && showFieldError(field, text);
+    const shown = aboutUser && showFieldError(field, text, { asked });
     document.getElementById('findDraftsStatus').textContent = shown ? '' : text;
 }
 /** "Find my drafts": every draft that username has coming or running, in the list. */
@@ -421,8 +421,8 @@ export async function findDrafts(btn) {
         const n = list.rows.length;
         showToast(`Found ${n} draft${n === 1 ? '' : 's'}`);
         scrollToCard(document.getElementById('yourDrafts'), document.getElementById('yourDraftsTitle'));
-    } else if (answer === 'none') sayFindDrafts(`${username} has no drafts coming or running in Sleeper leagues. For a mock draft or an old one, use its link.`, { aboutUser: true });
-    else if (answer === 'noUser') sayFindDrafts(`Sleeper has no user named "${username}". Check the spelling.`, { aboutUser: true });
+    } else if (answer === 'none') sayFindDrafts(`${username} has no drafts coming or running in Sleeper leagues. For a mock draft or an old one, use its link.`, { aboutUser: true, asked: username });
+    else if (answer === 'noUser') sayFindDrafts(`Sleeper has no user named "${username}". Check the spelling.`, { aboutUser: true, asked: username });
     else sayFindDrafts("Couldn't reach Sleeper. Try again in a moment.");
 }
 

@@ -5157,6 +5157,8 @@ action in the title row); no toast when the error is under the field; search bar
 
 - **After the user pass** Benton said "Do both": Add Player Manually's name has its own row under 600px (position and team were cut off), and a
   failed answer that isn't a 404 says "Sleeper isn't answering right now" (`NOT_ANSWERING`, `sleeper.js`), not that the name or ID is wrong.
+- **`/code-review`** found two, both fixed: no message at all if the card was folded while Sleeper answered, and a name or ID corrected
+  meanwhile was marked wrong (`asked`). Both now show the toast.
 
 **Tests.** `tests/dialogs-fields-search.spec.mjs`; older specs' texts updated.
 

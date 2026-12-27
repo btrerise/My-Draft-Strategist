@@ -13,8 +13,8 @@ import { showToast } from '../../shared/ui/toast.js';
 import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.js';
 
     // --- IMPORT ALL LEAGUES (by username only) ---
-    function importFailed(text, { aboutUser = false } = {}) {
-        if (!aboutUser || !showFieldError(document.getElementById('sleeperUsername'), text)) showToast(text, { isError: true });
+    function importFailed(text, { aboutUser = false, asked = null } = {}) {
+        if (!aboutUser || !showFieldError(document.getElementById('sleeperUsername'), text, { asked })) showToast(text, { isError: true });
     }
 
     // Pulls every league a Sleeper username belongs to for the current NFL season and syncs
@@ -56,7 +56,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             const leagues = await getSleeperUserLeagues(userId, season);
 
             if (!leagues || leagues.length === 0) {
-                onError(`No ${season} NFL leagues found for that username.`, { aboutUser: true });
+                onError(`No ${season} NFL leagues found for that username.`, { aboutUser: true, asked: username });
                 return;
             }
 
@@ -118,7 +118,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
 
         } catch (err) {
             console.error(err);
-            if (err.noSuchUser) onError(err.message, { aboutUser: true });
+            if (err.noSuchUser) onError(err.message, { aboutUser: true, asked: username });
             else onError(`Could not import leagues:\n${err.message}`);
         } finally {
             endFetchAhead();

@@ -122,6 +122,24 @@ test.describe('errors under the field', () => {
         await expectClean(page, state);
     });
 
+    test("Draft Strategist: the step folded while Sleeper answered: the error is a message", async ({ page }) => {
+        const state = await openApp(page, '/', { setupFolds: 'default' }); // the default opens a closed step again
+        await openForms(page);
+        await page.locator('#setupDraftCard').evaluate((el) => { el.open = true; });
+        await page.getByRole('button', { name: 'Use a draft link or ID' }).click();
+        await page.locator('#sleeperUsername').fill('nobody');
+        await page.locator('#sleeperDraftId').fill('999');
+        let answer;
+        await page.route(/\/v1\/user\/nobody$/, (r) => { answer = () => json(r, null); });
+        await page.click('#syncBtn');
+        await expect.poll(() => !!answer).toBe(true);
+        await page.locator('#sleeperUsername').evaluate((el) => { el.closest('details').open = false; });
+        await answer();
+        await expect(toasts(page).filter({ hasText: 'No Sleeper user named "nobody".' })).toBeVisible();
+        state.errors.length = 0;
+        await expectClean(page, state);
+    });
+
     test('Add Player Manually: the name, position and team all fit', async ({ page }) => {
         await openApp(page, '/lineup/');
         await openForms(page);
@@ -164,6 +182,17 @@ test.describe('errors under the field', () => {
         await showTab(page, 'roster');
         await answer();
         await expect(toasts(page).filter({ hasText: 'No Sleeper user named "nobody".' })).toBeVisible();
+
+        // Corrected while Sleeper answered: the right name isn't marked wrong.
+        await page.evaluate(() => document.querySelectorAll('.mds-toast').forEach((t) => t.remove()));
+        await showTab(page, 'setup');
+        answer = null;
+        await page.click('#mainSyncBtn');
+        await expect.poll(() => !!answer).toBe(true);
+        await page.locator('#sleeperUsername').fill('somebody');
+        await answer();
+        await expect(toasts(page).filter({ hasText: 'No Sleeper user named "nobody".' })).toBeVisible();
+        await gone(page, 'sleeperUsername');
         state.errors.length = 0;
         await expectClean(page, state);
     });

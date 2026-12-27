@@ -1051,8 +1051,8 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         // once its flash finished -- permanently overriding the button's real ".btn-blue" CSS
         // color with this purple for the rest of the session after the first sync.
         if (btn) { btn.innerText = "Syncing…"; }
-        const onError = (err) => (err.noSuchUser && showFieldError(userField, err.message))
-            || (err.noSuchLeague && showFieldError(idField, 'Sleeper has no league with this ID.'));
+        const onError = (err) => (err.noSuchUser && showFieldError(userField, err.message, { asked: username }))
+            || (err.noSuchLeague && showFieldError(idField, 'Sleeper has no league with this ID.', { asked: leagueId }));
         processSleeperData(username, leagueId, btn, false, {}, false, false, false, { onError });
     };
 

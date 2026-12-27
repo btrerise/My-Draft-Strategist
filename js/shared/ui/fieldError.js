@@ -4,8 +4,8 @@
 // clearFieldError, which code that fills in the field itself calls. The page isn't told in advance where errors go, so any
 // field works. Styles: .field-error and .form-input[aria-invalid] in css/base.css.
 //
-// Returns false, and shows nothing, when the field isn't on screen (another tab, a folded card, a sync that took a while):
-// the caller falls back to a toast.
+// Returns false, and shows nothing, when the field isn't on screen (another tab, a folded card) or no longer holds what the
+// error is about (`asked`: corrected while Sleeper answered): the caller falls back to a toast.
 const ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
 
 const errorId = (input) => `${input.id}-error`;
@@ -24,9 +24,13 @@ export function clearFieldError(input) {
     setDescribedBy(input, describedBy(input).filter(id => id !== errorId(input)));
 }
 
+// An input in a closed <details> still has a box in Chromium, so getClientRects alone isn't enough.
+const onScreen = (input) => (input.checkVisibility ? input.checkVisibility()
+    : input.getClientRects().length > 0 && !input.closest('details:not([open])'));
+
 /** focus: false for a second field with an error, so the first keeps the focus. */
-export function showFieldError(input, text, { focus = true } = {}) {
-    if (!input || !input.getClientRects().length) return false;
+export function showFieldError(input, text, { focus = true, asked = null } = {}) {
+    if (!input || !onScreen(input) || (asked !== null && input.value.trim() !== asked)) return false;
     clearFieldError(input);
     const error = document.createElement('p');
     error.id = errorId(input);
