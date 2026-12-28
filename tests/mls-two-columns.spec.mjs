@@ -182,7 +182,7 @@ test('the trade search boxes\' hints fit at 1200px', async ({ page }) => {
         const [room, need] = await page.locator(id).evaluate(e => {
             const s = getComputedStyle(e), c = document.createElement('canvas').getContext('2d');
             c.font = s.font;
-            return [e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), c.measureText(e.placeholder).width];
+            return [e.offsetWidth - 2 - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), c.measureText(e.placeholder).width];
         });
         expect(need).toBeLessThanOrEqual(room);
     }
