@@ -294,8 +294,10 @@
 :root[data-theme="light"] .pos-filter:not(.active-filter) { opacity: 0.92; }
 :root[data-theme="light"] .draft-cell-num { opacity: 0.72; }
 :root[data-theme="light"] .roster-slot.empty { opacity: 0.92; }
-/* Draft Strategist's logo is see-through with a shadow and white arrows; this copy is solid, with Lineup Strategist's colors and gray arrows. */
+/* Draft Strategist's logo is see-through with a shadow and white arrows; this copy is solid.
+   Both apps' light copies have black arrows and lines (owner's choice). */
 :root[data-theme="light"] .hero-logo[src$="mds-logo.webp"] { content: url("../images/mds-logo-light.webp"); }
+:root[data-theme="light"] .hero-logo[src$="mls-logo.svg"] { content: url("../images/mls-logo-light.svg"); }
 /* Browsers without linear() easings (Safari before 17.2): the cubic-bezier curves Material 3 Expressive gives for the web,
    with the same overshoot and length as each spring (the fast spatial one is labs/gb's pressed-button curve). */
 @supports not (transition-timing-function: linear(0, 1)) {

@@ -5548,8 +5548,8 @@ page). Shared images follow the theme in use. One choice for the whole site. Lig
   tint and true white, so tints are now `--c-tint`. New: `--c-menu`, `--scrim`, `--icon-select`, `--cell-hover`, `--sos-word` / `--sos-fill`.
 - **Only in light:** faded words fade less (4.5:1), DEF's name is rust, position badges over a photo are opaque. TE's box and border are a
   real amber (`--c-te`, `--c-te-edge`) and filled buttons a brighter green (`--c-green-button`). Flex borders pick up that amber; the Team tab's flex
-  words keep the darker one, to be readable (`--flex-words`). Draft Strategist's logo is a solid copy without the shadow, its arrows gray
-  (`images/mds-logo-light.webp`), as the original looked washed out on a light page.
+  words keep the darker one, to be readable (`--flex-words`). Both logos have a light copy with black arrows (Benton's pick;
+  `images/mds-logo-light.webp`, `images/mls-logo-light.svg`). Draft Strategist's is also solid, without the shadow: it looked washed out on a light page.
 - Dark is pixel-identical, but for the new row on the two Settings pages.
 
 **Tests.** `tests/theme.spec.mjs`, `tests/unit/theme.test.mjs`; `contrast.spec.mjs` and `visual.spec.mjs` run light too.
