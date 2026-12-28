@@ -5303,8 +5303,10 @@ runs everything (CLAUDE.md, "Before pushing"; `docs/TESTING.md`, "While iteratin
 - **Tests made steady** (they lost a race with the Scoreboard's redraw when its scores come in): `export-hangs.spec.mjs`, `tooltips-onscreen.spec.mjs`.
 - No gain, so not done: shorter waits for the network to go quiet, Chromium's `--disable-gpu` flags.
 
-**Left over, found on the way (not fixed; Benton to decide):**
-- **Back loses your place with Reduce Motion on.** Lineup Strategist, Scoreboard, scroll, tap a league, then the browser's Back: the Scoreboard
+**Fresh review:** no important findings.
+
+**Left over, found on the way:**
+- **Back loses your place with Reduce Motion on** (F72, Benton's yes 2026-12-27). Lineup Strategist, Scoreboard, scroll, tap a league, then the browser's Back: the Scoreboard
   opens at the top, not at that league (F36). Without a view transition `applyTab` runs inside `popstate`, and the browser's own scroll
   restoration comes after it; with `history.scrollRestoration = 'manual'` it stayed put. `mls-past-lineup.spec.mjs` has the test, with
   `emulateMedia` to remove once it's fixed. Browsers without View Transitions take the same path.
