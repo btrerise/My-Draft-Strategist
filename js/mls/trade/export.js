@@ -8,7 +8,7 @@ import { showToast } from '../../shared/ui/toast.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { flashButton } from '../../shared/ui/flashButton.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, drawImage, fitClonedPseudoElements, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, drawImage, surfaceColor, fitClonedPseudoElements, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
 
 // The FLEX, SFLEX, W/T and W/R slot badges draw a blended border with two background layers: the dark fill
 // clipped to the padding box over the gradient clipped to the border box (css/mls.css, --*-blend in
@@ -107,7 +107,7 @@ function splitBlendedBorders(root) {
 
     try {
         const canvas = await drawImage(container, { 
-            backgroundColor: '#1c2541', 
+            backgroundColor: surfaceColor('surface-main'), 
             onclone: (clonedDoc) => {
                 const clonedContainer = clonedDoc.getElementById('optimalLineupContainer');
                 if (clonedContainer) {
@@ -133,8 +133,8 @@ function splitBlendedBorders(root) {
                     clonedContainer.style.maxWidth = 'none';
                     clonedContainer.style.margin = '0 auto';
                     clonedContainer.style.padding = '1rem';
-                    clonedContainer.style.borderRadius = '8px';
-                    clonedContainer.style.background = '#1c2541';
+                    clonedContainer.style.borderRadius = 'var(--corner-m)';
+                    clonedContainer.style.background = surfaceColor('surface-main');
                     clonedContainer.style.boxSizing = 'border-box';
                 }
             }
@@ -214,7 +214,7 @@ export const exportTrade = async function() {
     label.textContent = ' Capturing…';
     try {
         const canvas = await drawImage(out, {
-            backgroundColor: '#1c2541',
+            backgroundColor: surfaceColor('surface-main'),
             swapped: true,
             onclone: async (clonedDoc) => {
                 const clone = clonedDoc.getElementById('tradeOutput');
@@ -244,12 +244,13 @@ export const exportTrade = async function() {
                 clone.querySelectorAll('[data-card-mark]').forEach(m => { if (!marksLeft.includes(m.textContent)) m.remove(); });
                 clone.querySelectorAll('li .mls-trade-impact-help').forEach(el => el.closest('li').remove());
                 clone.querySelectorAll('.mls-trade-impact-notes').forEach(ul => { if (!ul.children.length) ul.remove(); });
+                clone.classList.add('main-card'); // its blocks and lines step up with it, as on a tab's main card (M14)
                 clone.style.width = '480px';
                 clone.style.maxWidth = 'none';
                 clone.style.margin = '0';
                 clone.style.padding = '1rem';
-                clone.style.borderRadius = '8px';
-                clone.style.background = '#1c2541';
+                clone.style.borderRadius = 'var(--corner-m)';
+                clone.style.background = surfaceColor('surface-main');
                 clone.style.boxSizing = 'border-box';
                 await fontsReady(clonedDoc);
             }

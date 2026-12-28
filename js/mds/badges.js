@@ -10,19 +10,19 @@
 export function valueBadgeMarkup(diff) {
     if (diff > 0) return `<span class="badge badge-value">+${diff} Value</span>`;
     if (diff < 0) return `<span class="badge badge-reach">${diff} Reach</span>`;
-    return `<span class="badge" style="background:#3a506b;">At rank</span>`;
+    return `<span class="badge" style="background:rgb(var(--c-team-chip));">At rank</span>`;
 }
 
 // T-Score's label for a WR or RB (Elite, High-End Starter...), colored by its class (label-elite...).
 const TSCORE_COLORS = {
-    'label-elite': ['var(--purple-text)', 'rgba(168, 85, 247, 0.15)', 'rgba(168, 85, 247, 0.3)'],
-    'label-high': ['var(--blue-text)', 'rgba(59, 130, 246, 0.15)', 'rgba(59, 130, 246, 0.3)'],
-    'label-strong': ['#10b981', 'rgba(16, 185, 129, 0.15)', 'rgba(16, 185, 129, 0.3)'],
-    'label-quality': ['#f59e0b', 'rgba(245, 158, 11, 0.15)', 'rgba(245, 158, 11, 0.3)'],
-    'label-boom': ['var(--red-text)', 'rgba(239, 68, 68, 0.15)', 'rgba(239, 68, 68, 0.3)'],
+    'label-elite': ['var(--purple-text)', 'rgb(var(--c-violet) / 0.15)', 'rgb(var(--c-violet) / 0.3)'],
+    'label-high': ['var(--blue-text)', 'rgb(var(--c-blue) / 0.15)', 'rgb(var(--c-blue) / 0.3)'],
+    'label-strong': ['rgb(var(--c-green))', 'rgb(var(--c-green) / 0.15)', 'rgb(var(--c-green) / 0.3)'],
+    'label-quality': ['rgb(var(--c-amber))', 'rgb(var(--c-amber) / 0.15)', 'rgb(var(--c-amber) / 0.3)'],
+    'label-boom': ['var(--red-text)', 'rgb(var(--c-red) / 0.15)', 'rgb(var(--c-red) / 0.3)'],
 };
 export function tScoreBadgeMarkup(cls, label) {
-    const [tsColor, tsBg, tsBorder] = TSCORE_COLORS[cls] || ['#9ca3af', 'rgba(255,255,255,0.1)', 'var(--border)'];
+    const [tsColor, tsBg, tsBorder] = TSCORE_COLORS[cls] || ['rgb(var(--c-text-muted))', 'rgb(var(--c-white) / 0.1)', 'var(--border)'];
     return `<span class="badge" style="background: ${tsBg}; color: ${tsColor}; border: 1px solid ${tsBorder}; font-weight: 700;">${label}</span>`;
 }
 

@@ -234,6 +234,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S80 | LOG.md | S80 — Weekly rankings on the Dashboard
 - M8 | LOG.md | M8 — The type scale and sentence case, for Lineup Strategist
 - M4 | LOG.md | M4 — Connected option buttons, a check on picked filters, bigger switches
+- M14 | LOG.md | M14 — Surface tones, corners and colors on tokens
 
 ## F23 — The flash when tapping things on phones
 
@@ -5259,3 +5260,27 @@ the name ("RB ✓", his change; Material puts it before); switches at Material's
 **Screenshots re-taken** (CI), 37: every tab with a switch, an option button or a position filter. `mds-*` 14 (Board, Tracker, Settings, setup forms, and
 the Guide's sample), `mls-*` 13 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, and the Guide from its sample down), `tscore-*` 10 (all but the
 research and 2024 tabs). Only these controls changed; what's below them on a tab moves by 6 to 22px.
+
+## M14 — Surface tones, corners and colors on tokens
+
+2026-12-28, branch `claude/project-thread-5neslv`.
+
+**Benton's pick** (2026-12-27, from mock-ups): A + C. Each tab's main card is a lighter navy (not B, a faint green one), cards keep a thin line and
+lose the shadow, and buttons get 12px corners, 8px pressed (not D, 8 and 4). After the user pass: 8px on small buttons
+(`.btn-sm`, `.mds-btn-sm`, `.mls-btn-sm`, Choose File), 4 pressed, since 12px made them look like pills.
+
+- **Tokens** in `css/base.css`: COLOR (`--c-…`, written as channels so one entry gives the color and its tints; `color-mix()` isn't used because
+  html2canvas can't read it), SURFACES and CORNERS. Every color and radius in the stylesheets, markup and scripts uses them. A light theme (M19) is a
+  second set of the `--c-…` values. M17's `--surface-inset` / `--divider` and M4's `--control-…` are part of the set.
+- **Main card:** `.main-card` moves the surfaces inside it one step up (was `.highlight-card`, a shadow only). T-Score has none: one card a tab.
+- **Fields and boxes** that sit on any surface use `--surface-raise`, a tint, in place of black overlays and faint white.
+- **Shadows** only on what lies over the page. The hover lifts on player cards and the guide banner are gone (M2's item in `docs/TESTING.md`).
+- **Readable text** on the lighter card: position names use lighter steps (`--pos-…-text`), and faded rows are at 0.87 (was 0.85).
+- **Shared images** take their background from the tokens with `surfaceColor()` (`js/shared/ui/exportImage.js`) and look like a main card.
+- Left as they were: `js/boot.js`'s error banner (it must work without the stylesheet), the football easter egg and the theme-color metas.
+
+**Tests.** `tests/unit/colorTokens.test.mjs`, `tests/surfaces.spec.mjs`.
+
+**Screenshots:** all 59 change (every page has the header, buttons or cards). No page changes height.
+
+**Fresh review:** nothing to fix. The full suite ran on the pull request only, not in the session (Benton, 2026-12-27).

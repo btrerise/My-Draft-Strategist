@@ -277,7 +277,7 @@ import { normalizeName } from '../../shared/names.js';
             let rosSortRank = (rRank !== "UR") ? rRank : Infinity;
             let weekSortRank = (wRank !== "UR") ? wRank : Infinity;
 
-            let roleTag = roleLabel ? `<span class="badge" style="background:#112233;">${roleLabel === "GET" ? "Receiving" : "Giving"}</span>` : "";
+            let roleTag = roleLabel ? `<span class="badge" style="background:rgb(var(--c-surface-chip));">${roleLabel === "GET" ? "Receiving" : "Giving"}</span>` : "";
 
             // Value badges only show on the Trade Analyzer. "Your Value" shows whenever the
             // player is (or isn't) in the user's own ROS rankings; "Mkt Value" only appears once
