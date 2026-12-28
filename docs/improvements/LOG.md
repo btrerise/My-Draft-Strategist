@@ -5527,3 +5527,5 @@ the page allows itself (10 s). Not a problem here: playoff chances redraw the Sc
 
 **Left over, for W7's question on Jan 6:** now and then WebKit's first page on a CI machine never finishes loading (`webkit.config.mjs` notes it), and
 the test passes on its second try. It hit 5 of the first tests in these runs, which had no second try.
+
+**Fresh review:** nothing to fix.
