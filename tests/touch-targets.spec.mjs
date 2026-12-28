@@ -202,6 +202,36 @@ test('Lineup Strategist: every control has a 48px target', async ({ page }) => {
     await check(page, 'a toast with an action', '#mds-toast');
 });
 
+// What the tabs' first view doesn't show (M16's review).
+test('Lineup Strategist: rows and modes the tabs open without', async ({ page }) => {
+    await openApp(page, '/lineup/');
+    await seedMls(page);
+    await loadMlsRankings(page);
+    // Scout's other two modes, whose Clear sits between the Badges link and the "i".
+    await showTab(page, 'scout');
+    for (const mode of ['auto', 'list']) {
+        await page.locator(`#waiverCard .segmented-btn[data-mode="${mode}"]`).click();
+        await expect(page.locator('#waiverCard [data-action="clearWaiverScout"]')).toBeVisible();
+        await check(page, `Scout's ${mode} mode`, '#waiverCard .card-header');
+    }
+    // The Trade Analyzer's two sides line up when they're side by side.
+    const [get, give] = await page.locator('.mls-trade-form-sides .trade-group-header').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y }; }));
+    if (give.x !== get.x) expect.soft(give.y).toBeCloseTo(get.y, 0);
+    // A taxi squad row has points and no swap button: they stay inside the row, in line with the others.
+    await page.evaluate(async () => {
+        const { State } = await import('/js/mls/state.js');
+        State.leagues.find(l => l.name === 'Fixture League').roster.find(p => p.name === 'Garrett Wilson').isTaxi = true;
+    });
+    await showTab(page, 'lineup');
+    await callApp(page, 'renderLineupUI');
+    const ends = await page.locator('.lineup-slot.taxi-row').evaluateAll(rows => rows.map(r => {
+        const box = r.getBoundingClientRect(), css = getComputedStyle(r);
+        return r.querySelector('.mls-pts-btn').getBoundingClientRect().right - (box.right - parseFloat(css.paddingRight) - parseFloat(css.borderRightWidth));
+    }));
+    expect(ends).toHaveLength(1);
+    expect(ends[0]).toBeLessThanOrEqual(4.5); // a phone's chevron hangs 4px past the column
+});
+
 test('T-Score: every control has a 48px target', async ({ page }) => {
     // The tab strip glides to the picked tab (js/tscore/main.js, showNavButton). Measured mid-glide, a tab half past the left
     // edge read as covered by its neighbour. With Reduce Motion the strip jumps, in the frame after the click.

@@ -5444,6 +5444,12 @@ Also still there, outside this card's list: text fields, league status chips, Po
 steps), sampled a pixel in, since Chromium rounds a tap to a whole pixel. A tap on a league card's header around its name counts for
 the name, since both open the league. The credit links' `ALLOW` entry was redundant with `[data-inline-link]` and is gone.
 
-**Screenshots** (compared with `main` in one container): no desktop PNG changes. The phone ones that do are the header's 8px, plus those spots.
+**Screenshots re-taken** (phone only; no desktop PNG changes). The header's 8px: `mds-draft-{board,tracker}`, `mds-empty-{board,guide-part1,settings,setup,team,tracker}`,
+`mds-forms-setup`, `mls-empty-setup`, `mls-forms-setup`, `mls-league-guide-part1`, `mls-league-settings`. The header and a spot above: `mds-draft-team`,
+`mls-league-{lineup,roster,scoreboard,scout,setup}`.
+
+**`/code-review`** found four, all fixed, the first three with tests: Scout's "i" took the right edge of Clear in its Auto-Find and Check a list modes; the
+Trade Analyzer's two sides were 18px out of line side by side on a touch screen; a taxi row's points hung 12px past the row; and the
+Scoreboard's "i" could reach over the next week's arrow on a very narrow phone (the arrows now lie on top).
 
 **User pass** (his own leagues, 375 and 1280px): one fix, room inside a Scoreboard heading whose words wrap onto two lines. Nothing else to pick.

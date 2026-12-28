@@ -4100,6 +4100,7 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
     /* Its "i" grows left and Refresh right. */
     .mls-week-info .tooltip-icon::after { left: -31px; right: -1px; }
     .mls-week-refresh::after { left: -9px; right: -15.5px; }
+    .mls-week-step { z-index: 1; } /* the arrows keep their own box where the "i" would reach them (a narrow phone, larger text) */
 
     /* Command Center: Edit and Fold all, then the first league's arrow. */
     .mls-lc-toolbar { margin-bottom: 17px; }
@@ -4122,17 +4123,19 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
 
     /* Trade Analyzer: Clear, between one side's search and its own. */
     .mls-trade-form-sides .trade-group-header .mls-btn-sm::after { top: -17px; bottom: -8px; }
-    .mls-trade-form-sides > .mls-trade-side + .mls-trade-side > .trade-group-header { margin-top: 18px; }
 
-    /* The "i" after the Badges link. */
-    .header-actions-inline .badge-legend-link { margin-right: 4px; }
+    /* The "i" after the Badges link, or after Scout's Clear between them. */
+    .header-actions-inline .badge-legend-link ~ .tooltip-container { margin-left: 4px; }
     .header-actions-inline .badge-legend-link ~ .tooltip-container .tooltip-icon::after { left: -16px; right: -16px; }
+}
+@media (max-width: 599.98px), (max-width: 839.98px) and (pointer: coarse) { /* the two sides stacked */
+    .mls-trade-form-sides > .mls-trade-side + .mls-trade-side > .trade-group-header { margin-top: 18px; }
 }
 /* A phone on its side has the computer's Lineup row: points, swap and lock side by side, 48px apart. */
 @media (min-width: 600px) and (pointer: coarse) {
     .rankings-card > .card-header { min-height: 48px; }
     .lineup-slot .mls-row-actions { gap: 21px; }
-    .lineup-slot .mls-row-actions .mls-pts-btn { margin-right: -12px; }
+    .lineup-slot .mls-row-actions .mls-pts-btn:has(+ .swap-btn) { margin-right: -12px; } /* not a taxi row's, which has no swap */
     .lineup-slot .mls-row-actions .mls-pts-btn::after { right: 0; }
     .lineup-slot :is(.swap-btn, .mls-row-lock) { position: relative; }
     .lineup-slot :is(.swap-btn, .mls-row-lock)::after { content: ''; position: absolute; inset: min(0px, (100% - 48px) / 2); }
