@@ -1898,7 +1898,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 /* On a computer the option buttons stop at a comfortable width instead of filling the card (owner, M4). */
 @media (min-width: 840px) { :is(#waiverModeToggle, #waiverCompareToggle, #waiverTopViewToggle, #waiverScopeToggle, #waiverIntentToggle) { max-width: 28rem; } }
 .mls-pos-filter-grid .pos-filter { min-height: 40px; padding-inline: 0.15rem; justify-content: center; }
-.mls-pos-filter-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.5rem; }
+.mls-pos-filter-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: min(0.5rem, 8px); } /* 8px at any text size: with large text the names need the room */
 @media (max-width: 520px) { .mls-pos-filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; } } /* two rows: room for each chip's 48px touch area */
 /* Top Available's compact list (js/mls/scout/topAvailable.js): one boxed list per position, two
    columns on desktop in All, one column on phones. */
