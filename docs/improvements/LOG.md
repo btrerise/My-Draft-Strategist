@@ -5475,4 +5475,6 @@ nothing was logged. Now the line is placed a frame later.
 
 **Visible effect:** none. The line sits under its tab at 375 and 1280px, at normal and larger text. **Screenshots:** none should change.
 
+**Fresh review:** no important findings.
+
 **Left over:** nothing.
