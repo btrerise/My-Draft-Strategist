@@ -25,6 +25,12 @@ const LITERAL = /(?<![&\w/])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b(?![-\w]
 // In markup a # also starts an id or a player's rank ("#101"), so only one in a color's place counts.
 const IN_PLACE = /(?:(?:color|background|border(?:-\w+)*|fill|stroke|shadow)["']?\s*[:=][^;"`]*?)((?<![&\w/])#(?:[0-9a-f]{6}|[0-9a-f]{3})\b)/gi;
 
+// Not a color, but the same sweep: with a [style] selector anywhere, Safari's engine looks at it again for every inline style
+// that changes, and an image export writes thousands (a lineup image took 10 s instead of 1; improvements M12).
+test('no selector reads the style attribute', () => {
+    for (const f of CSS) assert.deepEqual(css(f).match(/\[style\b[^\]]*\]/g), null, `${f}: use a class, [hidden] or :has() instead`);
+});
+
 test('every color is a token', () => {
     const bad = [];
     for (const f of CSS) for (const [m] of css(f).matchAll(LITERAL)) bad.push(`${f}: ${m}`);

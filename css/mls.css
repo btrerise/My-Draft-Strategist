@@ -4056,8 +4056,8 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
     .mls-trade-pick-row { flex-wrap: wrap; }
     .mls-below { display: none; } /* "below ↓": Power Rankings is beside the roster here */
     /* Dashboard: once there are leagues, Add/sync league and Active league requirements share a row under them. */
-    #dashboardCommandCenter:not([style*="none"]) ~ :is(#setupSyncCard, #activeReqCard) { float: left; width: calc(50% - 12px); }
-    #dashboardCommandCenter:not([style*="none"]) ~ #activeReqCard { float: right; }
+    #dashboardCommandCenter:has(#leagueCards > li) ~ :is(#setupSyncCard, #activeReqCard) { float: left; width: calc(50% - 12px); }
+    #dashboardCommandCenter:has(#leagueCards > li) ~ #activeReqCard { float: right; }
     #setupTab > .hero-kofi { clear: both; }
     #leagueCards:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
     #leagueCards > .mls-lc-card:nth-child(2)::before { content: none; } /* the first row has no divider */

@@ -5379,6 +5379,8 @@ two even columns, and the Dashboard lists its leagues two across. Nothing change
 - A past week on the Lineup tab: starters beside the bench (`.mls-past-cols`).
 - `/code-review` found one bug, fixed: "What changed" (after Replace set) floated by itself and pushed the lineup down. It shares a `.pane-group` with
   Weekly rankings now.
+- No `[style…]` selectors in the CSS: with one anywhere, every image export of the lineup took 10 s instead of 1 in Safari's engine (Chromium didn't
+  show it), because it is re-checked on each inline style html2canvas writes. `colorTokens.test.mjs` fails on one now.
 - `motionTokens.test.mjs` allows `max-width: 1599.98px`.
 
 **Sizes.** 1200 and not Material's 840, which leaves 744px beside the rail, too little for two.
