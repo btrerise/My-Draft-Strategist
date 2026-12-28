@@ -1,7 +1,7 @@
 // Clearer main buttons (improvements M9): one filled green button per area, and the Lineup card's Share button with its
 // menu (js/shared/ui/menu.js, openLineupShare in js/mls/trade/export.js) in place of Copy and PNG.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMds, seedMls, loadMlsRankings, shareLineup } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMds, seedMls, loadMlsRankings, shareLineup, useSiteFont } from './helpers.mjs';
 
 const button = (page) => page.locator('#shareLineupBtn');
 const menu = (page) => page.locator('#shareLineupMenu');
@@ -131,14 +131,15 @@ test('one filled green button per area in Draft Strategist', async ({ page }) =>
 test('the Dashboard buttons keep their names on one line on the smallest phones', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     const state = await openLineup(page);
+    await useSiteFont(page); // whether a name fits depends on the font, and WebKit's fallback is a wide one
     await showTab(page, 'setup');
     for (const id of ['#syncAllBtn', '#optimizeAllBtn']) {
-        expect(await page.locator(id).evaluate((el) => {
+        const [lines, fits] = await page.locator(id).evaluate((el) => {
             const range = document.createRange();
-            range.selectNodeContents(el);
-            return new Set([...range.getClientRects()].filter(r => r.width && r.height < 40).map(r => Math.round((r.top + r.bottom) / 2 / 8))).size;
-        }), id).toBe(1);
-        expect(await page.locator(id).evaluate(el => el.scrollWidth <= el.clientWidth), id).toBe(true);
+            range.selectNodeContents([...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()));
+            return [range.getClientRects().length, el.scrollWidth <= el.clientWidth];
+        });
+        expect([lines, fits], id).toEqual([1, true]);
     }
     await expectClean(page, state);
 });
