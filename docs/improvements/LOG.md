@@ -5296,7 +5296,7 @@ not at that league (F36). The Dashboard (F22) did the same. Browsers without Vie
 **Cause.** `applyTab` (`js/mls/nav.js`) pushes the new tab's history entry after scrolling it to the top, so the browser saved 0 as the old entry's place.
 Without a view transition the tab changes inside `popstate`, and the browser's restore came after the app's. With one, the app's came last.
 
-**Fix.** On Back and Forward the tab changes a frame later, after the browser's restore, as it already does with a view transition.
+**Fix.** Without a view transition, the tab changes a frame later on Back and Forward, after the browser's restore, as it already does with a view transition.
 
 - Checked at 375 and 1280, old and new: reloading, and going to T-Score and back, keep the place as before.
 - With Reduce Motion, Back to a tab with no remembered place now starts at the top, as it already did with animations on.
