@@ -447,7 +447,7 @@ shot and S10 took four runs for 14.)
   wins. Don't give a control its own focus outline, hover tint or press transform; don't put `overflow: hidden` on a
   group of buttons (it clips their areas; round the end buttons instead, as `.segmented` does). Where two controls
   sit closer than 48px, they split the gap (rules after the shared one). `touch-targets.spec.mjs` hit-tests every
-  tab at 375px and fails on a control under 48px that isn't on its `ALLOW` list (with a reason), on a hit area that
+  tab at 375px and at 844x390 (a phone on its side) and fails on a control under 48px that isn't on its `ALLOW` list (with a reason), on a hit area that
   covers part of a neighbour, or on a page that scrolls sideways; `focus-ring.spec.mjs` tabs through every tab and
   fails on a focused control without a 2px outline. A hit area that reaches up out of the Lineup tab's matchup strip, or
   past a switch drawn with `transform: scale()`, changed a few anti-aliased pixels in the screenshots: if a new area
@@ -546,17 +546,6 @@ The card named does the item in its own session; remove the line when it's done.
   css/mds.css, `min-width: 44px`). Then remove the `input:not([type=checkbox]), select, textarea` entry from `ALLOW`
   in tests/touch-targets.spec.mjs (the spec must still pass), and re-take the screenshots this changes (most of both
   apps': every form and the header).
-- **No card yet (a Dashboard card, or M16):** the other dense spots on `ALLOW`, each with its reason there: the phone
-  header's menu button, the Scoreboard's lists and fold toggles (rows 2 to 6px apart), the Command Center's Edit /
-  Fold all and first card, "This lineup needs you" above its fix button, the Trade Analyzer's Clear above its search,
-  the Team tab's Undo buttons, a dynasty Roster row's badge above its gap chip. (The Lineup row's swap and lock left
-  `ALLOW` in S32.)
-
-**From S32's reviews as a user (owner, 2026-11-15)**
-- **M16 (the last dense touch targets): a phone on its side.** From 600px wide the Lineup rows keep the computer layout
-  (S32 left tablets and computers unchanged), so a phone turned sideways (about 844x390) gets the ~30px swap and lock
-  buttons; `tests/touch-targets.spec.mjs` only measures at 375px. Measure at 844x390 too, and give those buttons 48px
-  areas (they're left out of the shared hit-area rule, css/base.css TOUCH TARGETS).
 
 **From the starter alert (improvements N2)**
 - **M10 (nav badges): one count for the badge and the title.** N2's alerts flash the tab title while it's hidden

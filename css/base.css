@@ -3388,10 +3388,10 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
    :where() keeps both at zero specificity, so a component's own position or ::after wins. Not for .rankings-card-toggle,
    whose ::after already stretches over its whole card header and whose chevron is placed against that header. Inputs and selects can't have an
    ::after; the toggle switches use ::before instead (their ::after is the handle). Left out: the Lineup row's swap and
-   lock (side by side on wider screens, where nothing measures them; on phones the lock is the photo and the swap has its
-   own area, css/mls.css PHONE ROWS, improvements S32), and tooltip containers that are position: static
+   lock (on phones the lock is the photo and the swap has its own area, css/mls.css PHONE ROWS, improvements S32; on a phone
+   on its side both do, css/mls.css ROOM FOR 48PX TAPS, M16), and tooltip containers that are position: static
    on purpose (their popup is placed against the card or table, and so would the area be). tests/touch-targets.spec.mjs
-   measures every tab at 375px and fails when an area covers a neighbour. */
+   measures every tab on a phone, upright and on its side, and fails when an area covers a neighbour. */
 :where(button, a[href], summary, [role=button], [role=tab]):where(:not(.rankings-card-toggle, .skip-link, .swap-btn, .lock-btn, .mls-lc-status > .tooltip-container, .mls-power-table td .tooltip-container)) { position: relative; }
 :where(button, a[href], summary, [role=button], [role=tab]):where(:not(.rankings-card-toggle, .skip-link, .swap-btn, .lock-btn, .mls-lc-status > .tooltip-container, .mls-power-table td .tooltip-container))::after,
 .toggle-switch::before {
@@ -3410,18 +3410,19 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
    size: without it Chromium anti-aliased the ")" right after a link differently (T-Score's Research screenshots). */
 :where(p, li) > :where(a[href])::after { inset: 0; }
 /* Where neighbours sit closer than 48px, they split the gap (LOG M2). A close button grows away from what it closes (a
-   banner's link or text sits to its left). The phone header's menu button sits right before the league arrow
-   (Lineup) or 8px before the logo (T-Score). */
+   banner's link or text sits to its left). */
 .close-banner-btn::after { left: 0; right: min(0px, 100% - 48px); }
-.header #prevLeagueBtn::after { left: 0; right: -4px; }   /* touches the menu button; 8px before the league menu */
-.header .logo-container::after { left: -4px; }            /* 8px after the menu button */
-/* The menu button sits 8px from the top-left corner; its area stops 4px short of it, so the corner (where the
-   screenshots park the mouse, tests/visual.spec.mjs) hovers nothing. */
-.header .hamburger-btn::after { top: -4px; }
+.header #prevLeagueBtn::after { left: min(0px, 100% - 44px); right: -4px; } /* 8px before the league menu */
+.header .logo-container::after { left: 0; right: min(0px, 100% - 48px); } /* 8px after the menu button, which takes the gap */
+/* The menu button sits 8px from the top-left corner; its area stops short of it, so the corner (where the screenshots park
+   the mouse, tests/visual.spec.mjs) hovers nothing. */
+.header .hamburger-btn::after { top: -4px; bottom: -12px; }
+/* On a phone the league arrow or the draft menu starts where the button's 48px end (improvements M16). */
+@media (max-width: 599.98px) { .header:has(.header-picker) .hamburger-btn { margin-right: 8px; } }
 /* Draft Strategist's Tracker card: the queue star and the colour dot sit 2px apart, so the star grows left and the dot
    right. */
 .player-card [data-action="toggleQueue"]::after { left: min(0px, 100% - 47px); right: -1px; }
-.player-card [data-action="cycleAffinity"]::after { left: -1px; right: min(0px, 100% - 47px); }
+.player-card [data-action="cycleAffinity"]::after { left: -1px; right: min(0px, 100% - 48px); }
 /* A card header's "i" 12px after the Badges link (half the gap each), and the Scoreboard's Refresh right after its "i"
    (Refresh doesn't grow toward it). */
 .header-actions-inline .badge-legend-link ~ .tooltip-container .tooltip-icon::after { left: -6px; }
@@ -3441,6 +3442,10 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
    2px shorter than in a cloud session). */
 .mls-ba-actions .mls-btn-sm::after { top: -3px; }
 .market-attribution a::after { top: -12px; bottom: -16px; }
+@media (max-width: 599.98px), (pointer: coarse) { /* room for its 48px (improvements M16) */
+    .market-attribution { margin-block: 18px; }
+    .market-attribution a::after { top: -17px; bottom: -17px; }
+}
 .mls-week-fold-toggle::after { top: -4px; bottom: -4px; }
 /* "This lineup needs you" (a full-width title) sits right above its first fix button. */
 .lineup-needs-box .mls-btn-sm::after { top: 0; }
