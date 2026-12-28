@@ -241,6 +241,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M12 | LOG.md | M12 — Two columns on a computer
 - F73 | LOG.md | F73 — Larger text on a small phone: nothing slides sideways
 - M16 | LOG.md | M16 — Room for 48px taps in the last crowded spots
+- W15 | LOG.md | W15 — Test tidy-ups after W14 and F72
 
 ## F23 — The flash when tapping things on phones
 
@@ -5457,3 +5458,23 @@ Scoreboard's "i" could reach over the next week's arrow on a very narrow phone (
 Chromium in CI's fonts drew the Trade Analyzer's Clear 1px shorter, so its second side sits 4px lower than first built.
 
 **User pass** (his own leagues, 375 and 1280px): one fix, room inside a Scoreboard heading whose words wrap onto two lines. Nothing else to pick.
+
+## W15 — Test tidy-ups after W14 and F72
+
+2026-12-28, branch `claude/project-thread-zse3p1`, v3.1.21.
+
+- **F72's leftover:** W14's `emulateMedia` line in `mls-past-lineup.spec.mjs` was already gone on `main`. The F36 tests pass with and without motion.
+  The one `emulateMedia` line left there belongs to F72's own test and stays: it needs Reduce Motion in `TEST_MOTION` runs too.
+- **W14's leftover:** `tscore-tabs`, `tscore-table-phone` and `tscore-sort-filter` run with Reduce Motion like the rest (no `MOTION`).
+
+**Cause of the "ResizeObserver loop" notice.** Two observers met on T-Score's tab strip: `js/tscore/main.js` resized the green line inside its own
+observer, and `scrollShadows.js` watches everything in the strip, the line included. With animations on, the line's width changes later, so
+nothing was logged. Now the line is placed a frame later.
+
+**Benton's decision** (2026-12-28): yes to that one-line app change; the card had been described to him as tests only.
+
+**Visible effect:** none. The line sits under its tab at 375 and 1280px, at normal and larger text. **Screenshots:** none should change.
+
+**Fresh review:** no important findings.
+
+**Left over:** nothing.

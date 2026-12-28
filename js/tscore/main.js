@@ -165,9 +165,10 @@ function placeNavMarker() {
     marker.setAttribute('aria-hidden', 'true');
     strip.append(marker);
 }
-// The words change width when the site's font arrives, or with the text size.
+// The words change width when the site's font arrives, or with the text size. A frame later: scrollShadows.js watches
+// everything in the strip, the line too, so resizing it in here logged "ResizeObserver loop" with Reduce Motion (W15).
 if (typeof ResizeObserver === 'function') {
-    const observer = new ResizeObserver(placeNavMarker);
+    const observer = new ResizeObserver(() => requestAnimationFrame(placeNavMarker));
     document.querySelectorAll('.tscore-nav-btn').forEach(btn => observer.observe(btn));
 }
 

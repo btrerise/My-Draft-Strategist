@@ -6,10 +6,7 @@
 //   least three stat columns show; the rest scroll sideways inside the table.
 // - The Buy/Sell tooltip says what decides it: the position's line from Model Weights (WR 48, RB 36, TE 18).
 import { test, expect } from '@playwright/test';
-import { openApp, stubInSeasonSheets, useSiteFont, expectClean, MOTION } from './helpers.mjs';
-
-// With Reduce Motion Chrome logs a harmless "ResizeObserver loop" notice here, which the tests count as an error.
-test.use(MOTION);
+import { openApp, stubInSeasonSheets, useSiteFont, expectClean } from './helpers.mjs';
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 
