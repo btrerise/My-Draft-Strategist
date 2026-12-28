@@ -198,7 +198,7 @@ Settings > Accessibility > VoiceOver. On a Mac: Cmd+F5. On a Windows PC, NVDA is
 arrow) to move, double-tap (or Enter) to open.
 
 1. **Snackbar.** Lineup Strategist, load rankings: "Rankings loaded" is read out without moving you, and its ✕ can be reached.
-2. **Sync All's progress bar.** Dashboard, Sync All Leagues: it says it's syncing and how far now and then, not at every step.
+2. **Sync All's progress bar.** Dashboard, Sync and optimize: it says it's syncing and how far now and then, not at every step.
 3. **A tooltip with bullets.** Any "i" with a list: the text is read as a list, and you can leave it.
 4. **A sheet.** Lineup tab, tap a player's name: the title is read first, you can't swipe out to the page behind, and closing puts
    you back on the name.

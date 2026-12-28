@@ -164,7 +164,7 @@ const GROUPS = [
         ['<span class="rset-rank-chip is-mine">4</span>',
             'When you view a ranking set\'s players: one of yours (his rank in blue). Pick other teams there to see who has the rest.'],
         [`<span class="freshness-stale">Synced 3 days ago</span> <span class="sync-failed">Last sync failed</span>`,
-            'Amber: this information is a few days old, so refresh it (Sync all leagues for rosters). Red: the last sync failed. The Dashboard\'s "Last synced" line under Sync all turns amber once your newest sync is over a day old, or when a kickoff is less than 3 hours away and you haven\'t synced since 6 AM that day.'],
+            'Amber: this information is a few days old, so refresh it (Sync and optimize for rosters). Red: the last sync failed. The Dashboard\'s "Last synced" line under Sync and optimize turns amber once your newest sync is over a day old, or when a kickoff is less than 3 hours away and you haven\'t synced since 6 AM that day.'],
         [leagueStatusChipMarkup('warn', 'Rankings', '', SAMPLE) + leagueStatusChipMarkup('good', 'Lineup', '', SAMPLE) + leagueStatusChipMarkup('danger', 'Lineup', '', SAMPLE) + leagueStatusChipMarkup('pending', 'Lineup', '', SAMPLE) + bestBallBadgeMarkup(),
             'On each league\'s card on the Dashboard. Rankings: its Weekly rankings are from an earlier week, or it has none (no chip means they\'re this week\'s). Lineup: green, it matches your Sleeper lineup; red, it differs (the changes are in the card); amber, there\'s no Sleeper lineup to compare yet; grey, not optimized yet. BB: a Best Ball league, with no lineup to set. Tap a chip for more.'],
         [paidBadgeMarkup({ sample: true }),

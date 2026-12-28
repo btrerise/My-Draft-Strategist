@@ -172,7 +172,7 @@ test.describe('Playoff weeks on the Lineup tab\'s strip (S64)', () => {
         for (const sel of ['#weeklyRankingsCard', '[data-action="optimizeLineup"]', '.lineup-needs-box', '.lineup-lock-countdown', '#setupChecklist']) {
             await expect(page.locator(sel)).toBeHidden();
         }
-        await expect(page.locator('#copyLineupBtn')).toBeVisible();
+        await expect(page.locator('#shareLineupBtn')).toBeVisible();
         // Another league's Lineup tab is as before.
         await strip(page, FIXTURE_LEAGUE_ID);
         await expect(page.locator('#lineupRestNote')).toBeHidden();

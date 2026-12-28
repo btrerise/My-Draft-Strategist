@@ -304,20 +304,13 @@ button.mls-drop-badge { font-family: inherit; line-height: inherit; cursor: poin
     margin-bottom: 1.25rem;
 }
 
-.btn-flex-2 { flex: 2; margin-top: 0 !important; }
-.btn-flex-1 { flex: 1; margin-top: 0 !important; }
-/* Phones: the three buttons kept 1.5rem of padding each side and wouldn't shrink, so the row needed about 400px and
-   made the Lineup tab 8px wider than a 390px screen. A mobile browser then widened the page while the tab showed, which
-   also aborted every view transition into it (improvements S16, found with the owner's data). Less padding, and allowed
-   to shrink. */
-@media (max-width: 480px) {
-    .lineup-action-row { gap: 0.5rem; }
-    .lineup-action-row > .btn { min-width: 0; padding-left: 0.75rem; padding-right: 0.75rem; }
-}
-/* Phones (S41 round 5): Copy and PNG are their icons (named by aria-label and title), so Optimize gets the width. */
+.lineup-action-row > .btn { flex: 1; min-width: 0; margin: 0; }
+#shareLineupBtn { min-width: 9.5rem; margin: 0; } /* room for "Capturing…", so Optimize doesn't move */
+/* Phones (S41 round 5, M9): Share is its icon (named by aria-label and title), so Optimize gets the width. */
 @media (max-width: 599.98px) {
-    .lineup-action-row > .btn-flex-1 { flex: 0 0 48px; padding-left: 0; padding-right: 0; }
-    .lineup-action-row .lineup-action-label { display: none; }
+    .lineup-action-row { gap: 0.5rem; }
+    #shareLineupBtn { width: 48px; min-width: 48px; height: 100%; padding-inline: 0; }
+    .lineup-action-label { display: none; }
 }
 
 .lineup-container-wrapper {
@@ -863,6 +856,13 @@ button.close-chip {
 .card-header:has(> .header-actions-inline) { flex-wrap: wrap; row-gap: 0.25rem; }
 .card-header > .header-actions-inline { margin-left: auto; }
 #setupTab .button-row-dual { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+/* Sync and optimize is the main action, Optimize only the small one beside it (improvements M9). */
+#setupTab .dash-actions { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+@media (min-width: 600px) { #setupTab .dash-actions { grid-template-columns: 2fr 1fr; } }
+@media (max-width: 599.98px) {
+    .dash-actions .btn { padding-inline: 0.5rem; }
+    #optimizeAllBtn > svg { display: none; }
+}
 #marketSourceSettings summary { overflow-wrap: anywhere; }
 select.form-input { overflow: hidden; } /* Safari counts a long choice's text as part of the page's width */
 #guideTab a { white-space: normal; }
@@ -1737,12 +1737,10 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
     color: var(--text-muted);
 }
 
-/* Rename button beside a saved set's delete button (improvements S2). The border matches its fill
-   so it stands as tall as the bordered .btn-danger beside it. */
+/* Rename button beside a saved set's delete button (improvements S2). */
 .mls-rename-set-btn {
     flex-shrink: 0;
     gap: 0.3rem;
-    border: 1px solid var(--border);
 }
 
 /* League checklist (upload preview + standalone picker dialog) */

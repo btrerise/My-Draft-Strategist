@@ -335,6 +335,12 @@ export async function seedMds(page) {
     await page.waitForLoadState('networkidle');
 }
 
+/** MLS: the Lineup card's Share menu (improvements M9): opens it and taps a choice, the image or '#copyLineupBtn'. */
+export async function shareLineup(page, choice = '#exportBtn') {
+    await page.click('#shareLineupBtn');
+    await page.click(choice);
+}
+
 /** MLS: syncs the fixture Sleeper league (fixtures/sleeper/) as user mds_test. */
 export async function seedMls(page) {
     await openForms(page);

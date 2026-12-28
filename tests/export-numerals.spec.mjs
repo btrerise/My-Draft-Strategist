@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMds, seedMls, loadMlsRankings, callApp } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMds, seedMls, loadMlsRankings, callApp, shareLineup } from './helpers.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const HTML2CANVAS = readFileSync(here('./node_modules/html2canvas/dist/html2canvas.min.js'), 'utf8') + `
@@ -33,7 +33,7 @@ const serveHtml2Canvas = (page) => page.route(/\/js\/vendor\/html2canvas\.min\.j
 
 async function exportAndCheck(page, buttonSelector) {
     const download = page.waitForEvent('download');
-    await page.locator(buttonSelector).click();
+    await (buttonSelector === '#exportBtn' ? shareLineup(page) : page.click(buttonSelector));
     expect((await download).suggestedFilename()).toMatch(/^[A-Za-z0-9_]+_(Trade|Lineup|Team)_(MLS|MDS)\.png$/); // F14: one pattern
     const tabular = await page.evaluate(() => window.__tabular);
     expect(tabular, 'text drawn with tabular digits (gaps after numbers in the image)').toEqual([]);

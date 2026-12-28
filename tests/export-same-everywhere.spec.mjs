@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, callApp, seedMds, seedMls, loadMlsRankings } from './helpers.mjs';
+import { openApp, expectClean, showTab, callApp, seedMds, seedMls, loadMlsRankings, shareLineup } from './helpers.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const { PNG } = createRequire(import.meta.url)(here('./node_modules/playwright-core/lib/utilsBundle.js'));
@@ -25,9 +25,9 @@ async function exportAt(page, button, widths) {
     for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
         const download = page.waitForEvent('download');
-        await page.click(button);
+        await (button === '#exportBtn' ? shareLineup(page) : page.click(button));
         images.push(PNG.sync.read(readFileSync(await (await download).path())));
-        await expect(page.locator(button)).not.toContainText('Capturing');
+        await expect(page.locator(button === '#exportBtn' ? '#shareLineupBtn' : button)).not.toContainText('Capturing');
     }
     return images;
 }

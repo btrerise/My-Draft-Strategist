@@ -24,7 +24,7 @@ import { injuryBadgeMarkup } from '../badges.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { flashButton } from '../../shared/ui/flashButton.js';
 import { openSheet } from '../../shared/ui/sheet.js';
-import { SHARE_DATA } from '../../shared/ui/share.js';
+import { SHARE_DATA, SHARE_ICON } from '../../shared/ui/share.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
 import { useProportionalDigits, drawImage, surfaceColor, fitClonedPseudoElements, canShareFiles, saveImage } from '../../shared/ui/exportImage.js';
@@ -149,7 +149,6 @@ export async function drawRosterImage(league, opts = {}) {
 
 export const rosterImageName = (league) => exportFileName({ name: league && league.sharedTeam ? league.sharedTeam : (league && league.name && !league.name.includes('Manual') ? league.name : ''), week: State.currentNflWeek, thing: 'Roster', app: 'MLS' });
 
-const SHARE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>';
 const TEXT_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="14" y2="18"></line></svg>';
 
 const CHECK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
@@ -196,7 +195,7 @@ async function openShareSheet(league, btn, load = null) {
     const body = `
         ${hasRanks ? `<div class="toggle-row mls-roster-share-ranks"><div class="toggle-info"><label class="toggle-title" for="rosterShareRanks">Show my ranks</label><span class="toggle-desc">Your own rankings' position rank and tier on each player.</span></div><input type="checkbox" id="rosterShareRanks" class="toggle-switch"></div>` : ''}
         <div class="mls-roster-share-actions">
-            <button type="button" class="btn btn-purple" data-roster-share="image" disabled>${SHARE_ICON}<span>${files ? 'Share image' : 'Save image'}</span></button>
+            <button type="button" class="btn btn-primary" data-roster-share="image" disabled>${SHARE_ICON}<span>${files ? 'Share image' : 'Save image'}</span></button>
             <button type="button" class="btn btn-secondary" data-roster-share="text"${load ? ' disabled' : ''}>${TEXT_ICON}<span>${typeof navigator.share === 'function' ? 'Share text' : 'Copy text'}</span></button>
         </div>
         <div class="mls-roster-share-preview" aria-live="polite"><p class="mls-roster-share-wait">${load ? 'Getting the roster from Sleeper…' : 'Drawing your roster…'}</p></div>`;

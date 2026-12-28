@@ -74,6 +74,7 @@ import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
 import { useProportionalDigits, drawImage, surfaceColor, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
 import { canViewTransition, withViewTransition } from '../../shared/ui/viewTransition.js';
 import { showToast } from '../../shared/ui/toast.js';
+import { SHARE_ICON } from '../../shared/ui/share.js';
 import {
     MIN_PLAYED, classifyMatchup, guillotinePlace, isGuillotine, medianPlace, ordinal, playsMedian, recordText, resultOf,
     leagueDirection, sideSummary, stepWeek, summarize, swingOrder, teamNamesFrom, tooEarlyToCall, weekFromSearch,
@@ -1464,7 +1465,7 @@ function renderScoreboard(m) {
     const restoreMode = () => { if (yearFocus) el.querySelector('.mls-year-select')?.focus(); if (modeFocus) el.querySelector(`.segmented-btn[data-mode="${modeFocus}"]`)?.focus(); };
     if (sv.active()) {
         el.innerHTML = sv.cardHTML({ refreshBtn, info: '', yearHTML: yearHTML(), statusMarkup: weekStatusMarkup,
-            exportHTML: `<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Save this view's MVPs and LVPs as an image">${CAMERA_ICON}<span class="mls-week-export-label">Export recap</span></button></div>` });
+            exportHTML: `<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Share this view's MVPs and LVPs as an image">${SHARE_ICON}<span class="mls-week-export-label">Share recap</span></button></div>` });
         restoreMode();
         return;
     }
@@ -1586,8 +1587,8 @@ function renderScoreboard(m) {
     if (!ctx.past && started && listed.length && !Object.keys(ctx.games).length) parts.push(`<p class="text-helper mls-week-foot">Game status didn't load, so everyone still counts as live.</p>`);
     else if (!ctx.past && final && !manualOnly) parts.push(`<p class="text-helper mls-week-foot">Every game is final. Sleeper can still correct stats in the next few days.</p>`);
     // Export Recap (S22, rounds 2-3): a summary image for a group chat, once there are scores to sum up. The same
-    // purple camera button at the bottom of its card as Export Trade.
-    const exportHTML = !hasRecap(m) ? '' : (`<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Save a summary of your week (record, MVPs and LVPs) as an image">${CAMERA_ICON}<span class="mls-week-export-label">Export recap</span></button></div>`);
+    // purple Share button at the bottom of its card as Export Trade.
+    const exportHTML = !hasRecap(m) ? '' : (`<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Share a summary of your week (record, MVPs and LVPs) as an image">${SHARE_ICON}<span class="mls-week-export-label">Share recap</span></button></div>`);
 
     // A redraw keeps focus on the week's arrow it was on (S28): the card's HTML is replaced, buttons and all.
     const active = document.activeElement;
@@ -2054,7 +2055,6 @@ const ARROW_ICON = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 
 // week/shareImage.js's; it's drawn from html2canvas's clone of #thisWeekCard, whose content is swapped for the image's,
 // so the page doesn't change (as Export Trade does with #tradeOutput). Nothing that names your leagues (owner, round 3:
 // in a Discord server nobody has context for them): the record, the splits and the MVPs and LVPs.
-const CAMERA_ICON = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
 
 // Scores or entered results to sum up: whether there's an Export Recap.
 const hasRecap = (m) => !!(m.started && (m.listed.length || m.entered.length));
@@ -2117,7 +2117,7 @@ export async function exportScoreboard() {
         const b = document.getElementById('exportScoreboardBtn');
         if (b) b.disabled = false;
         const l = b && b.querySelector('.mls-week-export-label');
-        if (l) l.textContent = 'Export recap';
+        if (l) l.textContent = 'Share recap';
     }
 }
 

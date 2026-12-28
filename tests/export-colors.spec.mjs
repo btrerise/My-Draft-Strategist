@@ -4,7 +4,7 @@
 // rewrites such colors in the copy.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, callApp, seedMds, seedMls, loadMlsRankings } from './helpers.mjs';
+import { openApp, expectClean, showTab, callApp, seedMds, seedMls, loadMlsRankings, shareLineup } from './helpers.mjs';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -24,7 +24,7 @@ const mixEverywhere = (page) => page.addStyleTag({ content: '* { text-decoration
 
 async function exports(page, selector) {
     const download = page.waitForEvent('download', { timeout: 12_000 });
-    await page.locator(selector).click();
+    await (selector === '#exportBtn' ? shareLineup(page) : page.click(selector));
     expect((await download).suggestedFilename()).toMatch(/\.png$/);
     await expect(page.locator('.mds-toast.toast-error.show')).toHaveCount(0);
 }
