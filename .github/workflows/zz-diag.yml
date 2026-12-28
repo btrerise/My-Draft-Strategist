@@ -28,6 +28,8 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps webkit
-      - run: npx playwright test -c webkit.config.mjs zz-diag --repeat-each=25 --retries=0
+      - run: npx playwright test -c webkit.config.mjs zz-diag --repeat-each=15 --retries=0
+      - if: always()
+        run: npx playwright test -c webkit.config.mjs type-scale --repeat-each=12 --retries=0 -g "sideways|row you're on"
       - if: always()
         run: npx playwright test -c webkit.config.mjs contrast --repeat-each=3 --retries=0

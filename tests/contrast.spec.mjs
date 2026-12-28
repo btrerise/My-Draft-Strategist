@@ -62,22 +62,32 @@ test('Draft Strategist: every tab', async ({ page }) => {
     expect(found).toEqual([]);
 });
 
-test('Lineup Strategist: every tab', async ({ page }) => {
+// Two tests, so each takes about half as long (improvements W17): one took up to 27 s in Safari's engine on CI.
+const MLS_HALVES = [MLS_TABS.slice(0, 3), MLS_TABS.slice(3)];
+// Rows that no longer count are faded; the fixtures have none, so these get the classes.
+const FADED = {
+    lineup: ['#optimalLineupContainer .lineup-slot', 'dont-start'],
+    scoreboard: ['.mls-root-row', 'is-settled'],
+};
+for (const tabs of MLS_HALVES) test(`Lineup Strategist: ${tabs.join(', ')}`, async ({ page }) => {
     test.slow();
     const found = [];
     await openApp(page, '/lineup/');
-    found.push(...await lowContrast(page, 'empty setup'));
+    if (tabs.includes('setup')) found.push(...await lowContrast(page, 'empty setup'));
     await seedMls(page);
     await loadMlsRankings(page);
-    await showTab(page, 'scout');
-    await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
-    await callApp(page, 'setTradePlayers', 'give', ['Derrick Henry']);
-    await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
-    await expect(page.locator('#exportTradeBtn')).toBeVisible();
-    for (const tab of MLS_TABS) { await showTab(page, tab); found.push(...await lowContrast(page, tab)); }
-    // Rows that no longer count are faded; the fixtures have none, so these get the classes.
-    for (const [tab, sel, cls] of [['lineup', '#optimalLineupContainer .lineup-slot', 'dont-start'], ['scoreboard', '.mls-root-row', 'is-settled']]) {
+    if (tabs.includes('scout')) {
+        await showTab(page, 'scout');
+        await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
+        await callApp(page, 'setTradePlayers', 'give', ['Derrick Henry']);
+        await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
+        await expect(page.locator('#exportTradeBtn')).toBeVisible();
+    }
+    for (const tab of tabs) {
         await showTab(page, tab);
+        found.push(...await lowContrast(page, tab));
+        if (!FADED[tab]) continue;
+        const [sel, cls] = FADED[tab];
         expect(await page.locator(sel).evaluateAll((els, c) => { els.forEach(e => e.classList.add(c)); return els.length; }, cls), sel).toBeGreaterThan(0);
         found.push(...await lowContrast(page, `${tab}, faded rows`));
     }
