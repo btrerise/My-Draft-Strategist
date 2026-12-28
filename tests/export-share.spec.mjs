@@ -3,7 +3,7 @@
 // out what's only for you: the "Next lock" countdown and the "Bench in Sleeper" badges.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, callApp, seedMds, seedMls, loadMlsRankings } from './helpers.mjs';
+import { openApp, expectClean, showTab, callApp, seedMds, seedMls, loadMlsRankings, shareLineup } from './helpers.mjs';
 
 const HTML2CANVAS = readFileSync(new URL('./node_modules/html2canvas/dist/html2canvas.min.js', import.meta.url), 'utf8');
 
@@ -45,7 +45,7 @@ const LINEUP = 'Fixture_League_Week_2_Lineup_MLS.png';
 test.describe('on a phone', () => {
     test('Export Lineup and Export trade open the share sheet with the image, and save nothing', async ({ page }) => {
         const { state, downloads } = await openLineup(page);
-        await page.click('#exportBtn');
+        await shareLineup(page);
         await expect.poll(() => shared(page)).toEqual([`${LINEUP} image/png true`]);
         await showTab(page, 'scout');
         await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
@@ -69,24 +69,24 @@ test.describe('on a phone', () => {
 
     test('closing it saves nothing; when the tap has run out, a toast offers Share; anything else saves the file', async ({ page }) => {
         const { state, downloads } = await openLineup(page);
-        const btn = page.locator('#exportBtn'), toastShare = page.locator('.toast-action-btn', { hasText: 'Share' });
+        const btn = page.locator('#shareLineupBtn'), toastShare = page.locator('.toast-action-btn', { hasText: 'Share' });
         const fail = (...names) => page.evaluate((n) => { window.__shared = []; window.__failShare = n; }, names);
 
         await fail('AbortError');
-        await btn.click();
+        await shareLineup(page);
         await expect.poll(() => shared(page)).toEqual(['AbortError']);
         await expect(btn).not.toContainText('Capturing');
         await expect(toastShare).toBeHidden();
 
         await fail('NotAllowedError');
-        await btn.click();
+        await shareLineup(page);
         await expect(toastShare).toBeVisible();
         await toastShare.click();
         await expect.poll(() => shared(page)).toEqual(['NotAllowedError', `${LINEUP} image/png true`]);
         expect(downloads).toEqual([]);
 
         await fail('DataError');
-        await btn.click();
+        await shareLineup(page);
         await expect.poll(() => downloads).toEqual([LINEUP]);
         await expectClean(page, state);
     });
@@ -94,7 +94,7 @@ test.describe('on a phone', () => {
 
 test('on a computer that could share files, the image is still saved', async ({ page }) => {
     const { state, downloads } = await openLineup(page, false);
-    await page.click('#exportBtn');
+    await shareLineup(page);
     await expect.poll(() => downloads).toEqual([LINEUP]);
     expect(await shared(page)).toEqual([]);
     await expectClean(page, state);
@@ -103,9 +103,9 @@ test('on a computer that could share files, the image is still saved', async ({ 
 test("an image that can't be saved says so", async ({ page }) => {
     const { downloads } = await openLineup(page, false);
     await page.evaluate(() => { HTMLCanvasElement.prototype.toDataURL = () => { throw new Error('stub'); }; });
-    await page.click('#exportBtn');
+    await shareLineup(page);
     await expect(page.locator('.toast-message')).toHaveText('Export failed. Please try again.');
-    await expect(page.locator('#exportBtn')).not.toContainText('Capturing');
+    await expect(page.locator('#shareLineupBtn')).not.toContainText('Capturing');
     expect(downloads).toEqual([]);
 });
 
@@ -151,7 +151,7 @@ test('Export Lineup leaves out Next lock and Bench in Sleeper; the page keeps th
     const onPage = await page.locator(`#optimalLineupContainer :is(${NOTES})`).count();
     expect(onPage).toBeGreaterThanOrEqual(3);
     const download = page.waitForEvent('download');
-    await page.click('#exportBtn');
+    await shareLineup(page);
     await download;
     const copy = await page.evaluate((sel) => { const d = document.createElement('template'); d.innerHTML = window.__copy; return [d.content.querySelectorAll('.lineup-slot').length > 0, d.content.querySelectorAll(sel).length]; }, NOTES);
     expect(copy).toEqual([true, 0]);

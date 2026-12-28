@@ -60,7 +60,7 @@ test.describe('Counting spinners', () => {
         await expect(page.locator('.toast-message').filter({ hasText: 'Synced 2 leagues' })).toBeVisible();
 
         // Restored as before: label back, clickable.
-        await expect(btn).toContainText('Sync all leagues');
+        await expect(btn).toContainText('Sync and optimize');
         await expect(btn.locator('.sync-progress-label')).toHaveCount(0);
         await expect(btn).toBeEnabled();
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);

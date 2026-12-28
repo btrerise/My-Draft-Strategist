@@ -6,7 +6,7 @@
 // WR 2, TE 1, FLEX 1, K 1, DEF 1.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, loadMlsRankings, callApp, FIXED_NOW, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, loadMlsRankings, callApp, FIXED_NOW, FIXTURE_LEAGUE_ID, shareLineup } from './helpers.mjs';
 
 const strip = (page) => page.locator('#rosterPosCounts');
 const chip = (page, pos) => strip(page).locator(`[data-pos="${pos}"]`);
@@ -362,7 +362,7 @@ test.describe('Roster tab position counts', () => {
         await expect(page.locator('#lineupTab .lineup-needs-item.is-injured')).toContainText('Josh\u00a0Allen is Doubtful');
 
         const download = page.waitForEvent('download');
-        await page.locator('#exportBtn').click();
+        await shareLineup(page);
         await download;
         expect(await page.evaluate(() => window.__irExport)).toEqual({ warnings: 0, irBadges: 1, injuryBadges: 1 });
         // Only the image changes: the page still shows the box with both items (and the fixture's empty RB slot).

@@ -138,7 +138,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         else if (st.lineup === 'pending') chips.push(leagueStatusChipMarkup('pending', 'Lineup', 'Not optimized yet'));
         else if (st.lineup === 'matches') chips.push(leagueStatusChipMarkup('good', 'Lineup', 'Matches your Sleeper lineup'));
         else if (st.lineup === 'differs') chips.push(leagueStatusChipMarkup('danger', 'Lineup', 'Differs from your Sleeper lineup: the changes are in this card'));
-        else chips.push(leagueStatusChipMarkup('warn', 'Lineup', 'No Sleeper lineup to compare yet: Sync all gets it'));
+        else chips.push(leagueStatusChipMarkup('warn', 'Lineup', 'No Sleeper lineup to compare yet: Sync and optimize gets it'));
         if (st.early) chips.push(`<span class="badge early-badge tooltip-container">EARLY<span class="tooltip-text">A starter has an early game</span></span>`);
         return chips.join('');
     }

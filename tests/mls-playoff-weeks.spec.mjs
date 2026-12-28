@@ -172,7 +172,13 @@ test.describe('Playoff weeks on the Lineup tab\'s strip (S64)', () => {
         for (const sel of ['#weeklyRankingsCard', '[data-action="optimizeLineup"]', '.lineup-needs-box', '.lineup-lock-countdown', '#setupChecklist']) {
             await expect(page.locator(sel)).toBeHidden();
         }
-        await expect(page.locator('#copyLineupBtn')).toBeVisible();
+        await expect(page.locator('#shareLineupBtn')).toBeVisible();
+        // Share is alone on its row here: its menu still opens inside the window (M9).
+        await page.click('#shareLineupBtn');
+        const menu = await page.locator('#shareLineupMenu').boundingBox();
+        expect(menu.x).toBeGreaterThanOrEqual(0);
+        expect(menu.x + menu.width).toBeLessThanOrEqual(page.viewportSize().width);
+        await page.keyboard.press('Escape');
         // Another league's Lineup tab is as before.
         await strip(page, FIXTURE_LEAGUE_ID);
         await expect(page.locator('#lineupRestNote')).toBeHidden();

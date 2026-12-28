@@ -1167,7 +1167,7 @@ import { protectedText } from './droppable.js';
             const leagueName = escapeHtml(league.name || 'this league');
             outputEl.innerHTML = isConnectionError(err)
                 ? `<span class="mls-error-text">Couldn't reach Sleeper to finish the waiver scan for ${leagueName}. Check your connection and tap Auto-Find again.</span>`
-                : `<span class="mls-error-text">Couldn't finish the waiver scan for ${leagueName} - its saved roster data may be out of date. Tap Sync all leagues on the Dashboard, then run Auto-Find again.</span>`;
+                : `<span class="mls-error-text">Couldn't finish the waiver scan for ${leagueName} - its saved roster data may be out of date. Tap Sync and optimize on the Dashboard, then run Auto-Find again.</span>`;
         } finally {
             if (btn) { btn.disabled = false; btn.innerText = origText; }
         }

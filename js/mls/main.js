@@ -51,7 +51,7 @@ import { autoFetchRosRankings } from './rankings/rosFetch.js';
 import { updateMarketSetting, updateSimSetting, updateTradeSetting } from './settings.js';
 import './trade/valueCurve.js';
 import './trade/waiverValue.js';
-import { copyLineupAsText, exportLineup, exportTrade } from './trade/export.js';
+import { copyLineupAsText, exportLineup, exportTrade, openLineupShare } from './trade/export.js';
 import { addTradeNames, addTradePick, clearTradeSide, removeTradeNames, removeTradeToken, restoreTrade, setTradePlayers, tradeNames, tradeTeamChanged } from './trade/picker.js';
 import { rememberFairChange, setFairBasis, takeFairUndo } from './trade/fairSection.js';
 import { backToTradeIdeas, openTradeIdea, refreshTradeIdeas, setIdeasSeasonFirst } from './trade/ideasSection.js';
@@ -365,7 +365,8 @@ const clickActions = {
     openPlayoffPicture() { updateDrawerActiveState('scoreboard'); showTab('scoreboard').then(() => setScoreboardMode('playoffs')); },
     // Lineup tab (and render/lineup.js, lineup/earlyGames.js, lineup/gameInfo.js)
     optimizeLineup() { optimizeLineup(true, true); },
-    copyLineupAsText() { copyLineupAsText(this); },
+    openLineupShare() { openLineupShare(this); },
+    copyLineupAsText() { copyLineupAsText(document.getElementById('shareLineupBtn')); },
     exportLineup() { exportLineup(); },
     // Scout tab: Trade Analyzer's Export Trade (improvements S14)
     exportTrade() { exportTrade(); },

@@ -220,7 +220,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         await runTrade(page, 'Bijan Robinson\nJahmyr Gibbs\nSaquon Barkley\n2027 1st', "Ja'Marr Chase\nJustin Jefferson\nCeeDee Lamb");
         const btn = page.locator('#exportTradeBtn');
         const toggle = page.locator('#tradeExportPower');
-        await expect(btn).toHaveText('Export trade');
+        await expect(btn).toHaveText('Share trade');
         // At the bottom of the card, after the player cards; the switch is off by default.
         expect(await page.locator('#tradeOutput').evaluate(el => {
             const cards = el.querySelectorAll('.mls-trade-row');
@@ -264,7 +264,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         expect(clone.text).not.toContain('How this is worked out');
         // The page is unchanged, and the switch is remembered for the next trade.
         await expect(page.locator('#tradeOutput details')).not.toHaveAttribute('open', '');
-        await expect(btn).toHaveText('Export trade');
+        await expect(btn).toHaveText('Share trade');
         await runTrade(page, 'Bijan Robinson', 'Derrick Henry');
         await expect(page.locator('#tradeExportPower')).toBeChecked();
 

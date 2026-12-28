@@ -62,7 +62,6 @@
 }
 
 /* --- BUTTONS --- */
-.btn-warning { background: rgb(var(--c-amber) / 0.15); color: rgb(var(--c-yellow)); border: 1px solid rgb(var(--c-amber)); }
 .btn-header { 
     background-color: var(--primary-green); 
     color: rgb(var(--c-on-accent)); /* Dark text on bright button for high contrast */

@@ -160,12 +160,12 @@ test("after saving: the message's Sync all runs it; with only manual leagues it'
     const action = page.locator('.toast-action-btn');
     await pickFile(page, upload(page));
     await confirm(page).click();
-    await expect(action).toHaveText('Sync all');
+    await expect(action).toHaveText('Sync and optimize');
     await action.click();
     await page.evaluate(async () => { (await import('/js/mls/state.js')).State.leagues.forEach((l, i) => { l.leagueId = `manual_${i}`; }); });
     await pickFile(page, upload(page));
     await confirm(page).click();
-    await expect(action).toHaveText('Optimize all');
+    await expect(action).toHaveText('Optimize only');
     await action.click();
     expect(await page.evaluate(() => window.taps)).toEqual(['syncAllBtn', 'optimizeAllBtn']);
     await expectClean(page, state);
