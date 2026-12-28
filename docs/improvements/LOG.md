@@ -5296,12 +5296,15 @@ not at that league (F36). The Dashboard (F22) did the same. Browsers without Vie
 **Cause.** `applyTab` (`js/mls/nav.js`) pushes the new tab's history entry after scrolling it to the top, so the browser saved 0 as the old entry's place.
 Without a view transition the tab changes inside `popstate`, and the browser's restore came after the app's. With one, the app's came last.
 
-**Fix.** `history.scrollRestoration = 'manual'` for the page: the app already keeps every place itself (tabs, and reloads since W7 / F64).
+**Fix.** On Back and Forward the tab changes a frame later, after the browser's restore, as it already does with a view transition.
 
 - Checked at 375 and 1280, old and new: reloading, and going to T-Score and back, keep the place as before.
 - With Reduce Motion, Back to a tab with no remembered place now starts at the top, as it already did with animations on.
 
-**Tests.** One in `mls-past-lineup.spec.mjs` (Scoreboard) and one in `league-switch.spec.mjs` (Dashboard); both failed before the fix.
+**Fresh review**, fixed: the first version set `history.scrollRestoration = 'manual'`, which also took away the browser's own restoring on loads where
+the app has no saved place (an earlier visit to Lineup in the same browser tab). Switching it on and off around `popstate` or `pagehide` is too late.
+
+**Tests.** One in `mls-past-lineup.spec.mjs` (Scoreboard) and two in `league-switch.spec.mjs` (Dashboard; an earlier visit to the page).
 
 **Screenshots:** none change.
 

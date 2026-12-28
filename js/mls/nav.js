@@ -208,15 +208,13 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
         stopHolding = stop;
     }
 
-    // Reloading the page keeps your place in it. Safari put it back by itself before the app drew
-    // anything, and then lost it to the first tab's scroll to the top (improvements W7). So the app keeps the place itself, in this browser tab's own storage, and uses it only when the page's history entry
+    // Reloading the page keeps your place in it. Chrome puts it back by itself once the page has loaded; Safari does so
+    // before the app draws anything, and then lost it to the first tab's scroll to the top (improvements W7). So the app
+    // keeps the place itself, in this browser tab's own storage, and uses it only when the page's history entry
     // is one it has shown before (history.state is empty on a fresh visit). Also saved when the page is hidden: a phone can
     // drop a page in the background without a pagehide, and load it again later (improvements F64). It names its tab, as
     // you may have changed tabs since then.
     // On the Dashboard it's kept as dashboardSpot is, by what was just under the header.
-    // The browser's own scroll restoring is off. On Back it ran after a tab switch without a view transition (Reduce Motion,
-    // older browsers) and put the Scoreboard and the Dashboard at the top, not where you left them (improvements F72).
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     let reloadedAt = null;
     try {
         if (history.state?.tab) reloadedAt = JSON.parse(sessionStorage.getItem(KEYS.mls.reloadSpot));
@@ -320,12 +318,13 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
 
     // Catches the native back/forward button and replays it as a tab switch, passing
     // skipHistory=true so we don't push a duplicate entry back onto the history stack.
+    // The switch waits for the next frame, as a view transition's does: the browser puts back its own saved scroll right
+    // after this event. Without a transition (Reduce Motion, older browsers) that came last, and the Scoreboard and the
+    // Dashboard opened at the top, not where you left them (improvements F72). A hidden page draws no frames.
     window.addEventListener('popstate', (e) => {
-        if (e.state && e.state.tab) {
-            showTab(e.state.tab, true);
-        } else {
-            // No state = an entry we didn't push (a hand-edited hash), so honor its hash if
-            // it names a real tab.
-            showTab(getTabFromHash() || 'setup', true);
-        }
+        // No state = an entry we didn't push (a hand-edited hash), so honor its hash if
+        // it names a real tab.
+        const tabId = (e.state && e.state.tab) || getTabFromHash() || 'setup';
+        if (document.visibilityState === 'visible') requestAnimationFrame(() => showTab(tabId, true));
+        else showTab(tabId, true);
     });
