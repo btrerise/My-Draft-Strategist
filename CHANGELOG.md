@@ -405,6 +405,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 - **Two columns on a computer.** Your lineup sits beside your bench, your roster beside Power Rankings, and waivers beside trades, so there's
   half as much scrolling. The Dashboard lists your leagues two across, with the setup cards side by side under them. On a big monitor
   the page is wider and leagues go three across. Phones and tablets don't change.
+- **Back keeps your place with Reduce Motion on.** With your device set to reduce motion, or in an older browser, going Back to the Scoreboard or
+  the Dashboard put you at the top. Now you land at the league you tapped, or where you left the Dashboard.
 - **"Sync and optimize" is the Dashboard's main button.** It's the old Sync all, which already redid every lineup after syncing, with a name that says
   so. "Optimize only" beside it is for when you've just uploaded new rankings.
 - **One Share button on the Lineup tab,** in place of the two small icons: share or save the image, or copy the lineup as text. The trade and
