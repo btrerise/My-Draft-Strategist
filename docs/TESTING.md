@@ -150,6 +150,8 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 - **Waiting for a layout** (improvements F66): don't count `requestAnimationFrame` calls. On a busy computer Chrome can run
   five before it lays the page out, so a `ResizeObserver` in the app hasn't run yet. Wait for one of your own on the same
   element (`fillIn` in `league-switch.spec.mjs`), or poll.
+- **The mouse stays where a test last clicked** (improvements W17): what's under it is hovered, and in Safari's engine the hover
+  moves on a moment after the page has. Before measuring a page's width, `page.mouse.move(0, 0)`.
 - **Holding on to an element after a sync** (improvements F68): `seedMls()` can return before the week's scores are in, and
   they redraw the League Command Center once. Locators find the new element by themselves; a DevTools node id or an
   element handle doesn't. Wait for `mls:playoff-brackets` first, as `tap-feedback.spec.mjs` does.

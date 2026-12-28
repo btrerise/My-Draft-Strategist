@@ -2,7 +2,7 @@
 // larger text, up to twice its size (WCAG 1.4.4), a phone's page still doesn't scroll sideways.
 // tests/unit/typeScale.test.mjs checks the stylesheets.
 import { test, expect } from '@playwright/test';
-import { openApp, seedMds, seedMls, loadMlsRankings, showTab, showTScoreTab, stubInSeasonSheets, MDS_TABS, MLS_TABS, TSCORE_TABS } from './helpers.mjs';
+import { openApp, seedMds, seedMls, loadMlsRankings, showTab, showTScoreTab, stubInSeasonSheets, useSiteFont, MDS_TABS, MLS_TABS, TSCORE_TABS } from './helpers.mjs';
 
 const PAGES = [
     { name: 'Draft Strategist', path: '/', tabs: MDS_TABS, show: showTab },
@@ -42,6 +42,9 @@ for (const { name, path, tabs, show } of PAGES) {
     test(`${name}: with larger text a phone's page doesn't scroll sideways`, async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 812 });
         await open(page);
+        // Off the player rows, where seeding left it (improvements W17): a hovered row on the Tracker shows what sticks out of it
+        // (css/mds.css, content-visibility), and in Safari's engine the hover moves on only some time after the row has.
+        await page.mouse.move(0, 0);
         for (const tab of tabs) {
             await show(page, tab);
             for (const [size, width] of [[110, 375], [125, 375], [130, 375], [150, 375], [200, 375], [110, 320], [150, 320], [200, 320]]) {
@@ -58,6 +61,20 @@ for (const { name, path, tabs, show } of PAGES) {
         }
     });
 }
+
+// In the site's own font: in Safari's engine on CI the stand-in one is wider, and a row's buttons are 11px too wide at 200%.
+test("A Tracker row you're on fits a phone with larger text", async ({ page }) => {
+    await openApp(page, '/', { setupFolds: 'default' });
+    await seedMds(page);
+    await useSiteFont(page);
+    const row = page.locator('#playerPool .player-card').first();
+    for (const size of [150, 200]) {
+        await overflowAt(page, size, 320);
+        await row.hover();
+        await expect(row).toHaveCSS('content-visibility', 'visible');
+        expect(await overflowAt(page, size, 320), `320px at ${size}%`).toBeLessThanOrEqual(0);
+    }
+});
 
 test("The Tracker's top row fits a phone with its longest badges", async ({ page }) => {
     await openApp(page, '/', { setupFolds: 'default' });
