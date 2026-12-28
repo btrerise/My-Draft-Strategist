@@ -50,9 +50,12 @@ for (const [app, { path, tab, other, seed, key, row }] of Object.entries(APPS)) 
             const state = await start(page);
             await expect(nameTip(page)).toHaveCount(1);
             const first = page.locator(row).first();
-            const [name, tip] = [await first.locator('.player-name-btn').boundingBox(), await first.locator('.one-tip').boundingBox()];
-            expect(tip.y).toBeGreaterThanOrEqual(name.y + name.height);
-            expect(tip.height).toBeGreaterThanOrEqual(44);
+            // Again if a redraw (the week's numbers coming in) took the row away between the two.
+            await expect(async () => {
+                const [name, tip] = [await first.locator('.player-name-btn').boundingBox(), await first.locator('.one-tip').boundingBox()];
+                expect(tip.y).toBeGreaterThanOrEqual(name.y + name.height);
+                expect(tip.height).toBeGreaterThanOrEqual(44);
+            }).toPass({ timeout: 5000 });
             await nameTip(page).click();
             await expect(anyTip(page)).toHaveCount(0);
             await expect(page.locator('.sheet-host')).toHaveCount(0); // the tip, not the name behind it

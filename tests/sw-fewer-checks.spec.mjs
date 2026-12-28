@@ -22,10 +22,17 @@ async function visit(page, path) {
 /** The paths the service worker asks the network for while `action` runs and the page settles. */
 async function askedDuring(page, action) {
     const asked = [];
-    const note = (r) => { if (r.serviceWorker() && r.url().startsWith('http://localhost')) asked.push(new URL(r.url()).pathname); };
+    let last = Date.now();
+    const note = (r) => {
+        if (!r.serviceWorker() || !r.url().startsWith('http://localhost')) return;
+        asked.push(new URL(r.url()).pathname);
+        last = Date.now();
+    };
     page.context().on('request', note);
     await action();
     await page.waitForLoadState('networkidle');
+    // The page's idle doesn't wait for the service worker's own checks, and a late one would count in the next load.
+    await expect.poll(() => Date.now() - last, { timeout: 10_000 }).toBeGreaterThan(500);
     page.context().off('request', note);
     return asked;
 }

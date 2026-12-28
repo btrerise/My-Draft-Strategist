@@ -5300,8 +5300,9 @@ runs everything (CLAUDE.md, "Before pushing"; `docs/TESTING.md`, "While iteratin
 - **Reduce Motion by default**: 110 s, then about 84. Specs about motion opt back in (`MOTION` in `helpers.mjs`). CI's run on `main` and the
   WebKit checks keep the animations on (`TEST_MOTION`).
 - The whole suite in a cloud session: 31 minutes. In CI, its first run: 8.6 to 11.3 minutes a shard (was 14 to 21).
-- **Tests made steady** (they lost a race with the Scoreboard's redraw when its scores come in): `export-hangs.spec.mjs`, `tooltips-onscreen.spec.mjs`. Two more from CI's
-  first run: `mls-season-rankings.spec.mjs` (order of two requests), `mls-week-watch.spec.mjs` (the setup's last tap still counting).
+- **Tests made steady** (quicker runs showed races they'd always had: a redraw, a late request, the mouse left over a card, a toast half
+  faded): `export-hangs`, `tooltips-onscreen`, `one-time-tips`, `surfaces`, `sw-fewer-checks`, `mls-week-watch`, `mls-season-rankings`, `contrast`.
+  `serve.mjs` no longer drops idle connections. To look for more, run with `--workers 8`: that found 2 in the whole suite.
 - No gain, so not done: shorter waits for the network to go quiet, Chromium's `--disable-gpu` flags.
 
 **Fresh review:** no important findings.
