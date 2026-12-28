@@ -5454,5 +5454,6 @@ Scoreboard's "i" could reach over the next week's arrow on a very narrow phone (
 
 **Safari's engine** (CI's check) found two on a sideways phone: the Tracker's queue star reached under the player's name, and a Lineup row's swap
 1px over the points. Fixed with a 32px button row and 1px of gap; reproduced and checked with `WebKitWebDriver` (`docs/TESTING.md`).
+Chromium in CI's fonts drew the Trade Analyzer's Clear 1px shorter, so its second side sits 4px lower than first built.
 
 **User pass** (his own leagues, 375 and 1280px): one fix, room inside a Scoreboard heading whose words wrap onto two lines. Nothing else to pick.
