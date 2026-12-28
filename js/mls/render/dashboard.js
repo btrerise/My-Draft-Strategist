@@ -49,14 +49,14 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
 
         State.syncLogs.forEach(log => {
             let changes = [];
-            if (log.added.length) changes.push(`<span style="color: #86efac; font-weight: 500;">+ ${log.added.map(escapeHtml).join(', ')}</span>`);
-            if (log.dropped.length) changes.push(`<span style="color: #9ca3af; text-decoration: line-through;">- ${log.dropped.map(escapeHtml).join(', ')}</span>`);
-            if (log.newlyOut.length) changes.push(`<span style="color: #fca5a5;">Out: ${log.newlyOut.map(escapeHtml).join(', ')}</span>`);
+            if (log.added.length) changes.push(`<span style="color: rgb(var(--c-green-soft)); font-weight: 500;">+ ${log.added.map(escapeHtml).join(', ')}</span>`);
+            if (log.dropped.length) changes.push(`<span style="color: rgb(var(--c-text-muted)); text-decoration: line-through;">- ${log.dropped.map(escapeHtml).join(', ')}</span>`);
+            if (log.newlyOut.length) changes.push(`<span style="color: rgb(var(--c-red-soft));">Out: ${log.newlyOut.map(escapeHtml).join(', ')}</span>`);
             
             if (changes.length > 0) {
                 totalChanges += (log.added.length + log.dropped.length + log.newlyOut.length);
                 html += `
-                <div style="background: rgba(0,0,0,0.2); padding: 0.6rem 0.8rem; border-radius: 6px; border-left: 2px solid #60a5fa;">
+                <div style="background: var(--surface-raise); padding: 0.6rem 0.8rem; border-radius: var(--corner-s); border-left: 2px solid rgb(var(--c-blue-text));">
                     <div style="font-weight: 600; color: var(--text-main); font-size: var(--type-label-l); margin-bottom: 0.3rem;">${escapeHtml(log.leagueName)}</div>
                     <div style="font-size: var(--type-body-s); display: flex; flex-direction: column; gap: 0.2rem;">
                         ${changes.join('')}

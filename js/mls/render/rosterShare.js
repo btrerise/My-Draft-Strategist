@@ -27,7 +27,7 @@ import { openSheet } from '../../shared/ui/sheet.js';
 import { SHARE_DATA } from '../../shared/ui/share.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, drawImage, fitClonedPseudoElements, canShareFiles, saveImage } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, drawImage, surfaceColor, fitClonedPseudoElements, canShareFiles, saveImage } from '../../shared/ui/exportImage.js';
 
 const POS_ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 
@@ -133,7 +133,7 @@ export async function drawRosterImage(league, opts = {}) {
     await Promise.all([...host.querySelectorAll('img')].map(asPngImage));
     try {
         return await drawImage(host, {
-            backgroundColor: '#1c2541',
+            backgroundColor: surfaceColor('surface-main'),
             onclone: (doc) => {
                 const clone = doc.getElementById('rosterShareImage');
                 if (!clone) return;

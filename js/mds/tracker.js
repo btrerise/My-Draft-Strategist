@@ -150,7 +150,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
 
         let isQueued = draft.queue && draft.queue.includes(p.id);
         let queueStarIcon = isQueued ? "★" : "☆";
-        let queueStarColor = isQueued ? "#f59e0b" : "var(--text-muted)";
+        let queueStarColor = isQueued ? "rgb(var(--c-amber))" : "var(--text-muted)";
 
         return `
             <div class="player-card${expandedClass}" data-player-id="${p.id}" style="${customStyle}" role="group" aria-label="${unranked ? 'Not ranked' : escapeHtml(p.rank)}. ${escapeHtml(p.name)}">
@@ -178,9 +178,9 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                             <div style="display: flex; align-items: center; gap: 2px;">
                                 <button type="button" data-action="toggleQueue" data-id="${p.id}" style="background: none; border: none; font-size: 1.15rem; color: ${queueStarColor}; cursor: pointer; padding: 0 4px; transform: translateY(-1px);" title="Toggle queue" aria-label="Queue ${escapeHtml(p.name)}" aria-pressed="${isQueued ? 'true' : 'false'}">${queueStarIcon}</button>
                                 <button data-action="cycleAffinity" data-id="${p.id}" style="background: transparent; border: none; padding: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Toggle color label" aria-label="Color label: ${['None', 'Green', 'Yellow', 'Orange', 'Red', 'Purple'][p.affinity || 0]}. Change color">
-                                    <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; 
-                                                 border: 2px solid ${['var(--text-muted)', '#10b981', '#eab308', '#f97316', '#ef4444', '#a855f7'][p.affinity || 0]}; 
-                                                 background-color: ${['transparent', '#10b981', '#eab308', '#f97316', '#ef4444', '#a855f7'][p.affinity || 0]}; 
+                                    <span style="display: inline-block; width: 12px; height: 12px; border-radius: var(--corner-full); 
+                                                 border: 2px solid ${['var(--text-muted)', 'rgb(var(--c-green))', 'rgb(var(--c-yellow))', 'rgb(var(--c-orange))', 'rgb(var(--c-red))', 'rgb(var(--c-violet))'][p.affinity || 0]}; 
+                                                 background-color: ${['transparent', 'rgb(var(--c-green))', 'rgb(var(--c-yellow))', 'rgb(var(--c-orange))', 'rgb(var(--c-red))', 'rgb(var(--c-violet))'][p.affinity || 0]}; 
                                                  opacity: ${p.affinity ? '1' : '0.4'}; transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;">
                                     </span>
                                 </button>
@@ -238,7 +238,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                  data-player-id="${p.id}"
                  draggable="true" 
                  data-action="queueDrag" data-index="${idx}"
-                 style="border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.04); padding: 0.75rem; text-align: left;">
+                 style="border-color: rgb(var(--c-amber) / 0.4); background: rgb(var(--c-amber) / 0.04); padding: 0.75rem; text-align: left;">
                  
                 <div style="display: flex; flex-direction: column; gap: 0.6rem; width: 100%; align-items: stretch;">
                     
@@ -260,11 +260,11 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                             <button class="mds-btn-sm btn-secondary queue-arrow-btn" data-action="moveQueueItem" data-index="${idx}" data-direction="1" ${isLast ? 'disabled' : ''} aria-label="Move ${escapeHtml(p.name)} down the queue">▼</button>
                             <span class="badge pos-badge ${escapeHtml(p.posGroup)}">${escapeHtml(p.posDisplay)}</span>
                             <div style="display: flex; align-items: center; gap: 2px;">
-                                <button data-action="toggleQueue" data-id="${p.id}" style="background: none; border: none; font-size: 1.15rem; color: #f59e0b; cursor: pointer; padding: 0 4px; transform: translateY(-1px);" title="Remove from queue" aria-label="Remove ${escapeHtml(p.name)} from queue">★</button>
+                                <button data-action="toggleQueue" data-id="${p.id}" style="background: none; border: none; font-size: 1.15rem; color: rgb(var(--c-amber)); cursor: pointer; padding: 0 4px; transform: translateY(-1px);" title="Remove from queue" aria-label="Remove ${escapeHtml(p.name)} from queue">★</button>
                                 <button data-action="cycleAffinity" data-id="${p.id}" style="background: transparent; border: none; padding: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Toggle color label" aria-label="Color label: ${['None', 'Green', 'Yellow', 'Orange', 'Red', 'Purple'][p.affinity || 0]}. Change color">
-                                    <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; 
-                                                 border: 2px solid ${['var(--text-muted)', '#10b981', '#eab308', '#f97316', '#ef4444', '#a855f7'][p.affinity || 0]}; 
-                                                 background-color: ${['transparent', '#10b981', '#eab308', '#f97316', '#ef4444', '#a855f7'][p.affinity || 0]}; 
+                                    <span style="display: inline-block; width: 12px; height: 12px; border-radius: var(--corner-full); 
+                                                 border: 2px solid ${['var(--text-muted)', 'rgb(var(--c-green))', 'rgb(var(--c-yellow))', 'rgb(var(--c-orange))', 'rgb(var(--c-red))', 'rgb(var(--c-violet))'][p.affinity || 0]}; 
+                                                 background-color: ${['transparent', 'rgb(var(--c-green))', 'rgb(var(--c-yellow))', 'rgb(var(--c-orange))', 'rgb(var(--c-red))', 'rgb(var(--c-violet))'][p.affinity || 0]}; 
                                                  opacity: ${p.affinity ? '1' : '0.4'}; transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;">
                                     </span>
                                 </button>
@@ -470,7 +470,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         });
         if (newPoolHTML === '') {
             newPoolHTML = `
-                <div style="text-align: center; padding: 2rem; color: var(--text-muted); background: rgba(0,0,0,0.1); border-radius: 8px; margin-top: 1rem;">
+                <div style="text-align: center; padding: 2rem; color: var(--text-muted); background: var(--surface-raise); border-radius: var(--corner-s); margin-top: 1rem;">
                     <h4>No players found</h4>
                     <p style="font-size: var(--type-body-m);">Try clearing your search term or adjusting your position filter.</p>
                 </div>`;
@@ -578,7 +578,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
 
             if (activeQueue.length > 0) {
                 let queueExpandedClass = isQueueCollapsed ? "" : " is-expanded";
-                newQueueHTML += `<button type="button" class="queue-header btn-bare${queueExpandedClass}" data-action="toggleQueueCollapse" aria-expanded="${isQueueCollapsed ? 'false' : 'true'}" aria-label="Toggle queue">                    <span class="queue-header-title"><span class="pulse-dot" style="background-color: #f59e0b; box-shadow: none; animation: none;"></span> My queue (${activeQueue.length})</span>
+                newQueueHTML += `<button type="button" class="queue-header btn-bare${queueExpandedClass}" data-action="toggleQueueCollapse" aria-expanded="${isQueueCollapsed ? 'false' : 'true'}" aria-label="Toggle queue">                    <span class="queue-header-title"><span class="pulse-dot" style="background-color: rgb(var(--c-amber)); box-shadow: none; animation: none;"></span> My queue (${activeQueue.length})</span>
                     <svg aria-hidden="true" class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>`;
 

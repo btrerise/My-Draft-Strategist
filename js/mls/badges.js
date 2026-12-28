@@ -136,9 +136,9 @@ export const STATUS_WARN_ICON = `<svg aria-hidden="true" width="14" height="14" 
 export const STATUS_PENDING_ICON = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
 // The grey "not optimized yet" icon, and "BB" for a Best Ball league. tooltip: its .tooltip-text span.
 export const pendingStatusIconMarkup = (tooltip = '') =>
-    `<span class="status-icon${tooltip ? ' tooltip-container' : ''}" style="background: rgba(255,255,255,0.05); color: var(--text-muted);">${STATUS_PENDING_ICON}${tooltip}</span>`;
+    `<span class="status-icon${tooltip ? ' tooltip-container' : ''}" style="background: rgb(var(--c-white) / 0.05); color: var(--text-muted);">${STATUS_PENDING_ICON}${tooltip}</span>`;
 export const bestBallBadgeMarkup = (tooltip = '') =>
-    `<span class="badge${tooltip ? ' tooltip-container' : ''}" style="background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--border); padding: 2px 6px;">BB${tooltip}</span>`;
+    `<span class="badge${tooltip ? ' tooltip-container' : ''}" style="background: rgb(var(--c-white) / 0.05); color: var(--text-muted); border: 1px solid var(--border); padding: 2px 6px;">BB${tooltip}</span>`;
 // A league card's status chip (improvements S12): the status icon and a one-word label ("Rankings",
 // "Lineup"), so a phone shows what each icon is about without hover. tone: 'good' | 'warn' | 'danger' |
 // 'pending'. tip: the sentence (plain, escaped here), shown on hover, focus or a tap (js/shared/ui/tooltips.js).
@@ -155,8 +155,8 @@ export function leagueStatusChipMarkup(tone, label, tip, { sample = false } = {}
 // The player's spot on Sleeper differs from this lineup: on a starter row "Bench in Sleeper",
 // on a bench row "Starting in Sleeper" (starting = true).
 export const sleeperLineupBadgeMarkup = (starting) => starting
-    ? `<span class="badge mls-sleeper-lineup-badge" style="background: rgba(239, 68, 68, 0.15); color: var(--red-text); border: 1px solid #ef4444; font-size: var(--type-label-s); margin-left: 4px;">Starting in Sleeper</span>`
-    : `<span class="badge mls-sleeper-lineup-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid #f59e0b; font-size: var(--type-label-s); margin-left: 4px;">Bench in Sleeper</span>`;
+    ? `<span class="badge mls-sleeper-lineup-badge" style="background: rgb(var(--c-red) / 0.15); color: var(--red-text); border: 1px solid rgb(var(--c-red)); font-size: var(--type-label-s); margin-left: 4px;">Starting in Sleeper</span>`
+    : `<span class="badge mls-sleeper-lineup-badge" style="background: rgb(var(--c-amber) / 0.15); color: rgb(var(--c-amber)); border: 1px solid rgb(var(--c-amber)); font-size: var(--type-label-s); margin-left: 4px;">Bench in Sleeper</span>`;
 
 // Phone Lineup rows (improvements S32). The padlock dot on the corner of a starter's photo: faint and open when he's
 // unlocked, solid green when you locked him, solid blue when his game has started (auto-locked). On a phone the photo
@@ -204,7 +204,7 @@ export function rankGapChipMarkup(kind, tip, { sample = false } = {}) {
 // How far the market's rank is from yours: green for a buy-low target (+12), red for a sell-high one (-9).
 export const edgeBadgeMarkup = (delta, buyLow) => buyLow
     ? `<span class="badge" style="background:var(--target-bg); color:var(--primary-green); border:1px solid var(--target-border);">+${delta} Edge</span>`
-    : `<span class="badge" style="background:var(--avoid-bg); color:#fca5a5; border:1px solid var(--avoid-border);">${delta} Edge</span>`;
+    : `<span class="badge" style="background:var(--avoid-bg); color:rgb(var(--c-red-soft)); border:1px solid var(--avoid-border);">${delta} Edge</span>`;
 
 // --- THIS WEEK (week/thisWeek.js, improvements S21) ---
 // "$" on a league you marked paid (Edit on the League Command Center): on its card's header and its line in the

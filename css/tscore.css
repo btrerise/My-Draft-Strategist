@@ -8,8 +8,8 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--bg-surface, #121212);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1); 
+  background-color: var(--card-bg);
+  box-shadow: 0 1px 0 rgb(var(--c-white) / 0.1); 
 }
 
 .table-container th:first-child, 
@@ -17,8 +17,8 @@
   position: sticky;
   left: 0;
   z-index: 5;
-  background-color: var(--bg-surface, #121212);
-  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.1); 
+  background-color: var(--card-bg);
+  box-shadow: 1px 0 0 rgb(var(--c-white) / 0.1); 
 }
 
 .table-container th:first-child {
@@ -67,11 +67,11 @@
     text-transform: none; /* Keeps original casing without forcing layout-breaking uppercase */
     
     /* Styling */
-    background: #e5e7eb;
-    color: #111827;
+    background: rgb(var(--c-inverse));
+    color: rgb(var(--c-on-accent));
     padding: 4px 8px;
     min-height: 24px;
-    border-radius: 4px;
+    border-radius: var(--corner-xs);
     border: 0;
     box-shadow: none;
     opacity: 0;
@@ -177,7 +177,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 .tscore-hero {
     padding: 3rem 1.5rem;
     text-align: center;
-    background: linear-gradient(180deg, rgba(16, 185, 129, 0.05) 0%, var(--bg-color) 100%);
+    background: linear-gradient(180deg, rgb(var(--c-green) / 0.05) 0%, var(--bg-color) 100%);
     border-bottom: 1px solid var(--border);
 }
 
@@ -203,7 +203,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     --nav-pad: 0.5rem; /* a tab's own 16px of padding makes 24px, the header's */
     position: sticky;
     top: 60px;
-    background: rgba(10, 14, 23, 0.85);
+    background: rgb(var(--c-page) / 0.85);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
@@ -223,7 +223,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     right: calc(-1 * var(--nav-pad));
     flex: 0 0 3rem;
     margin: 0 calc(-1 * var(--nav-pad)) 0 calc(var(--nav-pad) - 3rem);
-    background: linear-gradient(to right, rgba(10, 14, 23, 0), var(--bg-color) 85%);
+    background: linear-gradient(to right, rgb(var(--c-page) / 0), var(--bg-color) 85%);
     pointer-events: none;
     opacity: 0;
     transition: opacity var(--motion-effects-fast-ms) var(--motion-effects-fast);
@@ -258,7 +258,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     left: 0;
     width: 0;
     height: 3px;
-    border-radius: 3px 3px 0 0;
+    border-radius: var(--corner-xs) var(--corner-xs) 0 0;
     background: var(--primary-green);
     pointer-events: none;
 }
@@ -277,16 +277,16 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 
 .settings-card {
     display: block !important;
-    background: var(--card-bg, #131b2c);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-    border-radius: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--corner-m);
     padding: 1.5rem;
     margin-bottom: 2rem;
-    color: var(--text-main, #f3f4f6);
+    color: var(--text-main);
 }
 
 .card-desc {
-    color: var(--text-muted, #9ca3af);
+    color: var(--text-muted);
     font-size: var(--type-body-l);
     margin-bottom: 1rem;
 }
@@ -297,7 +297,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     margin: 0 auto;
     font-size: var(--type-body-l);
     line-height: 1.7;
-    color: #d1d5db;
+    color: rgb(var(--c-text-soft));
 }
 
 .article-content h2 {
@@ -330,14 +330,14 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 }
 
 .math-block {
-    background: rgba(0, 0, 0, 0.3);
-    border-left: 3px solid #60a5fa;
+    background: var(--surface-raise);
+    border-left: 3px solid rgb(var(--c-blue-text));
     padding: 1rem 1.5rem;
-    border-radius: 0 8px 8px 0;
+    border-radius: 0 var(--corner-s) var(--corner-s) 0;
     font-family: monospace;
     font-size: var(--type-body-l);
     margin: 1.5rem 0;
-    color: #93c5fd;
+    color: rgb(var(--c-blue-soft));
     overflow-x: auto;
 }
 
@@ -345,7 +345,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 .data-table-wrapper {
     width: 100%;
     overflow-x: auto;
-    border-radius: 8px;
+    border-radius: var(--corner-s);
     border: 1px solid var(--border);
     background: var(--card-bg);
     margin-bottom: 2rem;
@@ -359,7 +359,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 }
 
 .data-table th {
-    background: rgba(0, 0, 0, 0.2);
+    background: var(--surface-raise);
     padding: 1rem;
     font-size: var(--type-body-s);
     text-transform: uppercase;
@@ -370,8 +370,8 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     position: sticky;
     top: 0;
     z-index: 10;
-    background-color: var(--card-bg, #131b2c);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1);
+    background-color: var(--card-bg);
+    box-shadow: 0 1px 0 rgb(var(--c-white) / 0.1);
 }
 
 .data-table th:nth-child(2),
@@ -379,8 +379,8 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     position: sticky;
     left: 0;
     z-index: 5;
-    background-color: var(--card-bg, #1a1a1a);
-    box-shadow: 1px 0 0 rgba(255, 255, 255, 0.1);
+    background-color: var(--card-bg);
+    box-shadow: 1px 0 0 rgb(var(--c-white) / 0.1);
 }
 
 .data-table th:nth-child(2) {
@@ -390,27 +390,27 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 .data-table td {
     padding: 1rem;
     font-size: var(--type-body-l);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgb(var(--c-white) / 0.03);
     color: var(--text-main);
     white-space: nowrap;
 }
 
 .data-table tbody tr:hover {
-    background: rgba(255, 255, 255, 0.02);
+    background: rgb(var(--c-white) / 0.02);
 }
 
 /* Label Badges */
-.label-elite { color: var(--purple-text); background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); padding: 2px 6px; border-radius: 4px; font-size: var(--type-label-m); font-weight: 700; }
-.label-high { color: var(--blue-text); background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); padding: 2px 6px; border-radius: 4px; font-size: var(--type-label-m); font-weight: 700; }
-.label-strong { color: #10b981; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 6px; border-radius: 4px; font-size: var(--type-label-m); font-weight: 700; }
-.label-quality { color: #f59e0b; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); padding: 2px 6px; border-radius: 4px; font-size: var(--type-label-m); font-weight: 700; }
-.label-boom { color: var(--red-text); background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); padding: 2px 6px; border-radius: 4px; font-size: var(--type-label-m); font-weight: 700; }
-.label-depth { color: var(--text-muted); background: rgba(255, 255, 255, 0.1); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; font-size: var(--type-label-m); font-weight: 700; }
+.label-elite { color: var(--purple-text); background: rgb(var(--c-violet) / 0.15); border: 1px solid rgb(var(--c-violet) / 0.3); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
+.label-high { color: var(--blue-text); background: rgb(var(--c-blue) / 0.15); border: 1px solid rgb(var(--c-blue) / 0.3); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
+.label-strong { color: rgb(var(--c-green)); background: rgb(var(--c-green) / 0.15); border: 1px solid rgb(var(--c-green) / 0.3); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
+.label-quality { color: rgb(var(--c-amber)); background: rgb(var(--c-amber) / 0.15); border: 1px solid rgb(var(--c-amber) / 0.3); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
+.label-boom { color: var(--red-text); background: rgb(var(--c-red) / 0.15); border: 1px solid rgb(var(--c-red) / 0.3); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
+.label-depth { color: var(--text-muted); background: rgb(var(--c-white) / 0.1); border: 1px solid var(--border); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
 
 /* Value Badges */
-.val-badge { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: var(--type-label-l); }
-.val-fire { color: #10b981; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); }
-.val-warn { color: var(--red-text); background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); }
+.val-badge { padding: 2px 6px; border-radius: var(--corner-xs); font-weight: 700; font-size: var(--type-label-l); }
+.val-fire { color: rgb(var(--c-green)); background: rgb(var(--c-green) / 0.15); border: 1px solid rgb(var(--c-green) / 0.3); }
+.val-warn { color: var(--red-text); background: rgb(var(--c-red) / 0.15); border: 1px solid rgb(var(--c-red) / 0.3); }
 
 /* Position Toggle Styles */
 /* The connected button group (.segmented, css/base.css), as wide as its words. */
@@ -433,7 +433,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     font-size: var(--type-body-m);
     color: var(--text-muted);
 }
-.article-content .tscore-support .kofi-btn { color: #0a0e17; }
+.article-content .tscore-support .kofi-btn { color: rgb(var(--c-on-accent)); }
 .article-content .tscore-support + p.tscore-privacy { margin-top: 1.25rem; }
 
 .article-content p.tscore-privacy {
@@ -466,9 +466,9 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 .tscore-buysell-btn {
     min-height: 40px;
     padding: 0.4rem 1rem;
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    background: var(--surface-raise);
+    border: 1px solid transparent;
+    border-radius: var(--corner-s);
     color: var(--text-muted);
     font-family: inherit;
     font-size: var(--type-body-m);
@@ -476,14 +476,14 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     cursor: pointer;
     transition: color var(--motion-effects-fast-ms) var(--motion-effects-fast), background-color var(--motion-effects-fast-ms) var(--motion-effects-fast), border-color var(--motion-effects-fast-ms) var(--motion-effects-fast);
 }
-.tscore-buysell-btn:hover { color: var(--text-main); border-color: rgba(255, 255, 255, 0.3); }
-.tscore-buysell-btn.active { background: rgba(16, 185, 129, 0.15); color: var(--primary-green); border-color: var(--primary-green); }
+.tscore-buysell-btn:hover { color: var(--text-main); border-color: rgb(var(--c-white) / 0.3); }
+.tscore-buysell-btn.active { background: rgb(var(--c-green) / 0.15); color: var(--primary-green); border-color: var(--primary-green); }
 .tscore-inseason-message {
     margin: 0 0 1rem;
     padding: 0.75rem 1rem;
-    border: 1px solid rgba(245, 158, 11, 0.4);
-    background: rgba(245, 158, 11, 0.1);
-    border-radius: 8px;
+    border: 1px solid rgb(var(--c-amber) / 0.4);
+    background: rgb(var(--c-amber) / 0.1);
+    border-radius: var(--corner-s);
     color: var(--text-main);
     font-size: var(--type-body-m);
 }
@@ -512,12 +512,12 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     gap: 2px;
     font-weight: 700;
 }
-.tscore-move.is-up { color: #10b981; }
+.tscore-move.is-up { color: rgb(var(--c-green)); }
 .tscore-move.is-down { color: var(--red-text); }
 .tscore-move.is-flat { color: var(--text-muted); font-weight: 400; }
-.tscore-chip { padding: 2px 8px; border-radius: 4px; font-size: var(--type-label-m); font-weight: 700; }
-.tscore-chip-buy { color: #10b981; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); }
-.tscore-chip-sell { color: var(--red-text); background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); }
+.tscore-chip { padding: 2px 8px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
+.tscore-chip-buy { color: rgb(var(--c-green)); background: rgb(var(--c-green) / 0.15); border: 1px solid rgb(var(--c-green) / 0.3); }
+.tscore-chip-sell { color: var(--red-text); background: rgb(var(--c-red) / 0.15); border: 1px solid rgb(var(--c-red) / 0.3); }
 .tscore-inseason-note {
     font-size: var(--type-body-m);
     color: var(--text-muted);

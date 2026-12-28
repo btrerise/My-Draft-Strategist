@@ -560,7 +560,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
                 High-value targets (Market sleeping)
             </div>`;
             buyItems.forEach(item => {
-                let ownerStr = item.owner === "You" ? `<span style="color:#60a5fa;">On your roster</span>`
+                let ownerStr = item.owner === "You" ? `<span style="color:rgb(var(--c-blue-text));">On your roster</span>`
                     : item.owner ? `Rostered by: ${escapeHtml(item.owner)}`
                     : knowsWholeLeague ? `<span style="color:var(--primary-green);">Free agent</span>`
                     : `<span style="color:var(--text-muted);" title="${notYoursTitle}">Not on your roster</span>`;
@@ -582,7 +582,7 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         }
 
         if (sellItems.length > 0) {
-            html += `<div style="font-weight:bold; color:#fca5a5; margin: 1.25rem 0 0.5rem 0; display: flex; align-items: center; gap: 6px;">
+            html += `<div style="font-weight:bold; color:rgb(var(--c-red-soft)); margin: 1.25rem 0 0.5rem 0; display: flex; align-items: center; gap: 6px;">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>
                 Overvalued assets (Sell high opportunities)
             </div>`;
