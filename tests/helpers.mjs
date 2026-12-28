@@ -518,7 +518,12 @@ export async function ageSavedFiles(page) {
     });
     // The running worker remembers when it was installed: stop it, and the next load starts it afresh.
     const devtools = await page.context().newCDPSession(page);
+    // The call returns while the worker is still stopping; a load that starts then can reach both the old one and the new.
+    const running = new Map();
+    devtools.on('ServiceWorker.workerVersionUpdated', ({ versions }) => versions.forEach((v) => running.set(v.versionId, v.runningStatus)));
     await devtools.send('ServiceWorker.enable');
     await devtools.send('ServiceWorker.stopAllWorkers');
+    const deadline = Date.now() + 5000;
+    while ([...running.values()].some((status) => status !== 'stopped') && Date.now() < deadline) await new Promise((done) => setTimeout(done, 20));
     await devtools.detach();
 }

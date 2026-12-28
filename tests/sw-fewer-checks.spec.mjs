@@ -49,7 +49,7 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
         const daily = (await reload()).filter((p) => CODE.test(p));
         expect(daily).toContain('/css/base.css');
         expect(daily).toContain('/js/shared/globals.js');
-        expect(new Set(daily).size).toBe(daily.length); // each once
+        expect(daily.filter((p, i) => daily.indexOf(p) !== i), 'asked for twice').toEqual([]);
 
         const settled = await reload();
         expect(settled).toContain(path); // the page itself always comes fresh
