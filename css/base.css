@@ -3489,8 +3489,8 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 /* :is(), not :where(): the corners must beat each button's own border-radius. */
 :is(.btn, .btn-header):active:not(:disabled) { border-radius: var(--corner-s); }
 :is(.btn-sm, .mds-btn-sm, .mls-btn-sm):active:not(:disabled) { border-radius: var(--corner-xs); }
-/* On phones the league arrows are full size, beside the league menu: its corners. */
-@media (max-width: 599.98px) {
+/* On phones and tablets the league arrows are full size, beside the league menu: its corners. */
+@media (max-width: 839.98px) {
     .league-nav-btn.league-nav-btn { border-radius: var(--corner-m); }
     .league-nav-btn.league-nav-btn:active:not(:disabled) { border-radius: var(--corner-s); }
 }
