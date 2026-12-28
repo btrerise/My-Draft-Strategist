@@ -4135,7 +4135,7 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
 @media (min-width: 600px) and (pointer: coarse) {
     .rankings-card > .card-header { min-height: 48px; }
     .lineup-slot .mls-row-actions { gap: 21px; }
-    .lineup-slot .mls-row-actions .mls-pts-btn:has(+ .swap-btn) { margin-right: -12px; } /* not a taxi row's, which has no swap */
+    .lineup-slot .mls-row-actions .mls-pts-btn:has(+ .swap-btn) { margin-right: -11px; } /* not a taxi row's, which has no swap */
     .lineup-slot .mls-row-actions .mls-pts-btn::after { right: 0; }
     .lineup-slot :is(.swap-btn, .mls-row-lock) { position: relative; }
     .lineup-slot :is(.swap-btn, .mls-row-lock)::after { content: ''; position: absolute; inset: min(0px, (100% - 48px) / 2); }

@@ -1362,3 +1362,7 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 @media (max-width: 599.98px), (pointer: coarse) {
     #otherDraftedList .roster-item { min-height: 48px; padding-block: 0 !important; }
 }
+/* A phone on its side: the queue star's 48px starts under the player's name (Safari draws the row's buttons 2px shorter). */
+@media (min-width: 600px) and (pointer: coarse) {
+    #playerPool .card-bottom-row { min-height: 32px; }
+}

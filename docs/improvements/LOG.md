@@ -5452,4 +5452,7 @@ the name, since both open the league. The credit links' `ALLOW` entry was redund
 Trade Analyzer's two sides were 18px out of line side by side on a touch screen; a taxi row's points hung 12px past the row; and the
 Scoreboard's "i" could reach over the next week's arrow on a very narrow phone (the arrows now lie on top).
 
+**Safari's engine** (CI's check) found two on a sideways phone: the Tracker's queue star reached under the player's name, and a Lineup row's swap
+1px over the points. Fixed with a 32px button row and 1px of gap; reproduced and checked with `WebKitWebDriver` (`docs/TESTING.md`).
+
 **User pass** (his own leagues, 375 and 1280px): one fix, room inside a Scoreboard heading whose words wrap onto two lines. Nothing else to pick.
