@@ -305,6 +305,7 @@ button.mls-drop-badge { font-family: inherit; line-height: inherit; cursor: poin
 }
 
 .lineup-action-row > .btn { flex: 1; min-width: 0; margin: 0; }
+.lineup-action-row > .m3-menu-wrap { margin-left: auto; } /* alone on a playoff bye: the menu opens to the left */
 #shareLineupBtn { min-width: 9.5rem; margin: 0; } /* room for "Capturing…", so Optimize doesn't move */
 /* Phones (S41 round 5, M9): Share is its icon (named by aria-label and title), so Optimize gets the width. */
 @media (max-width: 599.98px) {
