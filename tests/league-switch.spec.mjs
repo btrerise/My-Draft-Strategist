@@ -182,6 +182,21 @@ test.describe('A league switch changes only what belongs to the league', () => {
         await expectClean(page, state);
     });
 
+    test('with Reduce Motion, the browser\'s Back to the Dashboard: where you left it (F72)', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const state = await openApp(page, '/lineup/');
+        await tallDashboard(page);
+        await page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID);
+        await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`).scrollIntoView(), SECOND_LEAGUE_ID);
+        const before = await nameTop(page, SECOND_LEAGUE_ID);
+        await showTab(page, 'lineup');
+        await page.goBack();
+        await expect(page.locator('#setupTab')).toHaveClass(/\bactive\b/);
+        await expect.poll(() => nameTop(page, SECOND_LEAGUE_ID)).toBe(before);
+        expect(await scrollY(page)).toBeGreaterThan(0);
+        await expectClean(page, state);
+    });
+
     // The place you left is held while the Dashboard fills in (W7), but not against a scroll that means to go elsewhere.
     test('back on the Dashboard, a scroll to somewhere else stays there while parts above fill in', async ({ page }) => {
         const state = await openApp(page, '/lineup/');

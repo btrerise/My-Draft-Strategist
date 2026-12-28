@@ -235,6 +235,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M8 | LOG.md | M8 — The type scale and sentence case, for Lineup Strategist
 - M4 | LOG.md | M4 — Connected option buttons, a check on picked filters, bigger switches
 - M14 | LOG.md | M14 — Surface tones, corners and colors on tokens
+- F72 | LOG.md | F72 — Back keeps your place with Reduce Motion on
 
 ## F23 — The flash when tapping things on phones
 
@@ -5284,3 +5285,24 @@ lose the shadow, and buttons get 12px corners, 8px pressed (not D, 8 and 4). Aft
 **Screenshots:** all 59 change (every page has the header, buttons or cards). No page changes height.
 
 **Fresh review:** nothing to fix. The full suite ran on the pull request only, not in the session (Benton, 2026-12-27).
+
+## F72 — Back keeps your place with Reduce Motion on
+
+2026-12-28, branch `claude/project-thread-6mejfp`. Found by W14; Benton: "fix the bug". No runbook card yet.
+
+**The bug.** Lineup Strategist with Reduce Motion: scroll the Scoreboard, tap a league, press the browser's Back, and the Scoreboard opened at the top,
+not at that league (F36). The Dashboard (F22) did the same. Browsers without View Transitions take the same path.
+
+**Cause.** `applyTab` (`js/mls/nav.js`) pushes the new tab's history entry after scrolling it to the top, so the browser saved 0 as the old entry's place.
+Without a view transition the tab changes inside `popstate`, and the browser's restore came after the app's. With one, the app's came last.
+
+**Fix.** `history.scrollRestoration = 'manual'` for the page: the app already keeps every place itself (tabs, and reloads since W7 / F64).
+
+- Checked at 375 and 1280, old and new: reloading, and going to T-Score and back, keep the place as before.
+- With Reduce Motion, Back to a tab with no remembered place now starts at the top, as it already did with animations on.
+
+**Tests.** One in `mls-past-lineup.spec.mjs` (Scoreboard) and one in `league-switch.spec.mjs` (Dashboard); both failed before the fix.
+
+**Screenshots:** none change.
+
+**Left over:** W14's `emulateMedia` line in `mls-past-lineup.spec.mjs` (the F36 test) can go once both are on `main`.

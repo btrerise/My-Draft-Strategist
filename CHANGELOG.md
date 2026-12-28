@@ -400,6 +400,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Back keeps your place with Reduce Motion on.** With your device set to reduce motion, or in an older browser, going Back to the Scoreboard or
+  the Dashboard put you at the top. Now you land at the league you tapped, or where you left the Dashboard.
 - **A cleaner look: lighter main cards, rounder buttons.** The card that matters most on each tab is a lighter navy, so it stands out from the ones
   around it, and the images you share match. Buttons and fields have rounder corners, and cards lose their shadows. Position names in red, blue
   and brown are a little lighter, so they're easier to read.
