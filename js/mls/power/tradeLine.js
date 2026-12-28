@@ -29,12 +29,12 @@ let playerMap = null;
 const box = () => document.getElementById('rosterTradeLine');
 // The strip's link names the box when there's one (round 4: under the table it was easy to miss), so it can be found
 // without pushing the roster down. renderRosterPowerStrip draws the link's own text before this runs.
-const STRIP_LINK_TRADE = 'See the full breakdown and your last trade below \u2193';
+const STRIP_LINK_TRADE = 'See the full breakdown and your last trade<span class="mls-below"> below \u2193</span>';
 function stripLink(hasTrade) {
     const link = document.querySelector('#rosterPowerStrip .mls-roster-power-link');
     if (!link) return;
-    if (!link.dataset.text) link.dataset.text = link.textContent;
-    link.textContent = hasTrade ? STRIP_LINK_TRADE : link.dataset.text;
+    if (!link.dataset.text) link.dataset.text = link.innerHTML;
+    link.innerHTML = hasTrade ? STRIP_LINK_TRADE : link.dataset.text;
 }
 function hide() {
     stripLink(false);

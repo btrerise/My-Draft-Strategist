@@ -238,6 +238,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M9 | LOG.md | M9 — One green main button per area, Sync and optimize, Share
 - F72 | LOG.md | F72 — Back keeps your place with Reduce Motion on
 - W14 | LOG.md | W14 — A faster test run, and the full one only on GitHub
+- M12 | LOG.md | M12 — Two columns on a computer
 
 ## F23 — The flash when tapping things on phones
 
@@ -5334,6 +5335,8 @@ the app has no saved place (an earlier visit to Lineup in the same browser tab).
 
 **Screenshots:** none change.
 
+**Left over:** W14's `emulateMedia` line in `mls-past-lineup.spec.mjs` (the F36 test) can go once both are on `main`.
+
 ## W14 — A faster test run, and the full one only on GitHub
 
 2026-12-27, branch `claude/project-thread-q01p2v`. Tests, CI and docs only: nothing the site serves, so no `CACHE_NAME`.
@@ -5359,3 +5362,33 @@ runs everything (CLAUDE.md, "Before pushing"; `docs/TESTING.md`, "While iteratin
 - Back lost your place with Reduce Motion on: fixed in F72.
 - T-Score, phones, Reduce Motion: Chrome logs "ResizeObserver loop completed with undelivered notifications" (three `tscore-*` specs use `MOTION`
   for it). Nothing visible.
+
+## M12 — Two columns on a computer
+
+2026-12-28, branch `claude/project-thread-pe2kla`, v3.1.18, built on M9's branch. From 1200px Lineup Strategist's Lineup, Roster and Scout tabs run
+two even columns, and the Dashboard lists its leagues two across. Nothing changes below 1200px.
+
+- `css/mls.css`, TWO COLUMNS. Lineup: the lineup and the Simulator on the left; weekly rankings, the bench and early games on the right. Roster:
+  the list beside Power Rankings and SoS. Scout: waivers beside the two trade cards. The page's order is still the phone's.
+- Lineup floats its cards (`.pane-left`, `.pane-right`), because its order is right, left, right, right, left: a grid would leave a gap above the
+  Simulator under a long bench. Roster and Scout are grids with the right column in one `.pane-group` (`display: contents` below 1200px).
+- From 1600px the page grows to 1440px (every tab) and the leagues go three across.
+- All leagues (M20) open: one column from 1200 to 1599px, still two from 1600px.
+- Inside a column the trade ideas and "To make it fair" lists are one across, and the draft-pick menus may wrap. The roster strip's link drops
+  "below ↓" there (`.mls-below`).
+- A past week on the Lineup tab: starters beside the bench (`.mls-past-cols`).
+- `/code-review` found one bug, fixed: "What changed" (after Replace set) floated by itself and pushed the lineup down. It shares a `.pane-group` with
+  Weekly rankings now.
+- No `[style…]` selectors in the CSS: with one anywhere, every image export of the lineup took 10 s instead of 1 in Safari's engine (Chromium didn't
+  show it), because it is re-checked on each inline style html2canvas writes. `colorTokens.test.mjs` fails on one now.
+- `motionTokens.test.mjs` allows `max-width: 1599.98px`.
+
+**Sizes.** 1200 and not Material's 840, which leaves 744px beside the rail, too little for two.
+
+**Benton's decisions (2026-12-28), from mock-ups with his leagues.** Even columns, not a wide one with a 360px pane (bench names wrapped there and
+Power Rankings' table didn't fit); setup cards under the leagues, not beside them; the page grows to 1440px. From the user pass, both fixes: the
+past week's two columns, and shorter hints in the trade search boxes ("Add a player…", "Your roster…"; on phones too).
+
+**Tests.** `tests/mls-two-columns.spec.mjs`. `mls-league-cards.spec.mjs`: its wide-card test uses 1100px now, where a league still has the row.
+`mls-who-to-drop.spec.mjs`: its scroll check allows for the shorter Scout tab.
+Re-taken: `desktop/mls-league-{lineup,roster,scout,setup}.png` (two columns) and `phone/mls-league-scout.png` (the new hints).

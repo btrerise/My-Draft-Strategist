@@ -184,9 +184,10 @@ function pastBodyHTML(m, week, season) {
         : `<p class="mls-past-best">You started your best possible lineup.</p>`) : '';
     return `<p class="mls-past-line">${line}</p>${best}
         <p class="mls-past-note">As Sleeper had it · read-only</p>
-        <h4 class="mls-past-group">Starters</h4>
-        <ul class="mls-past-rows" aria-label="Starters">${rows(starters)}</ul>
-        ${bench.length ? `<h4 class="mls-past-group">Bench</h4><ul class="mls-past-rows" aria-label="Bench">${rows(bench)}</ul>` : ''}`;
+        <div class="mls-past-cols">
+            <div><h4 class="mls-past-group">Starters</h4><ul class="mls-past-rows" aria-label="Starters">${rows(starters)}</ul></div>
+            ${bench.length ? `<div><h4 class="mls-past-group">Bench</h4><ul class="mls-past-rows" aria-label="Bench">${rows(bench)}</ul></div>` : ''}
+        </div>`;
 }
 
 function rowHTML(p, slotType, sub) {

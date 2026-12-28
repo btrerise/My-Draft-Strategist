@@ -4023,3 +4023,54 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
 :is(.mls-league-panel, .mls-league-sheet) .mls-lc-card.is-active { background: color-mix(in srgb, var(--primary-green) 8%, transparent); border-radius: 0 var(--corner-s) var(--corner-s) 0; }
 :is(.mls-league-panel, .mls-league-sheet) .mls-lc-status { margin-left: 0; }
 .mls-panel-flags { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.45rem; font-size: var(--type-body-m); line-height: 1.45; cursor: pointer; }
+
+/* --- TWO COLUMNS (improvements M12) ---
+   From 1200px the Lineup, Roster and Scout tabs run two even columns (Benton's pick), 24px apart, and the Dashboard lists
+   its leagues two across; from 1600px the page grows to 1440px and the leagues go three across. 1200 and not Material 3's
+   840: beside the rail that leaves 744px, too little for two. Between 1200 and 1599px the open All leagues panel (M20)
+   takes the second column's room, so the tab goes back to one. The page's order stays the phone's. */
+.pane-group { display: contents; }
+@media (min-width: 1200px) {
+    /* Lineup: its order is right, left, right, right, left, so its cards float. Matchup Simulator, last, only clears the
+       lineup and so sits right under it however long the bench is; a grid would leave a gap. Weekly rankings and its "What
+       changed" card are one float: a second one there would push the lineup down level with it. */
+    #lineupTab.active { display: flow-root; }
+    #lineupTab > :is(.pane-left, .pane-right) { width: calc(50% - 12px); }
+    #lineupTab > .pane-right { float: right; clear: right; }
+    #lineupTab > .pane-group { display: block; }
+    #lineupTab > .pane-left { clear: left; }
+    #lineupTab > .pane-left.main-card { float: left; }
+    /* A past week: its one card has the page, starters beside the bench. */
+    #lineupPastWeek:has(.mls-past-cols > :nth-child(2)) > * { max-width: none; }
+    .mls-past-cols:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-items: start; }
+    /* Roster and Scout: the right column is one group. The last row takes the slack, or a long right column would push the
+       left cards apart. */
+    :is(#rosterTab, #scoutTab).active { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto) 1fr; column-gap: 24px; align-items: start; }
+    :is(#rosterTab, #scoutTab) > * { grid-column: 1; min-width: 0; }
+    :is(#rosterTab, #scoutTab) > .pane-group { display: block; grid-column: 2; grid-row: 1 / -1; }
+    #scoutTab > .info-banner { grid-column: 1 / -1; }
+    #scoutTab > .pane-group { grid-row: 2 / -1; }
+    #scoutTab > #waiverCard { grid-row: 2 / -1; }
+    /* Inside a column: lists that went two across on tablets have half a page now, and a pick's two menus need the row. */
+    .mls-trade-fair-list, .mls-trade-ideas-list { grid-template-columns: minmax(0, 1fr); }
+    .mls-trade-pick-row { flex-wrap: wrap; }
+    .mls-below { display: none; } /* "below ↓": Power Rankings is beside the roster here */
+    /* Dashboard: once there are leagues, Add/sync league and Active league requirements share a row under them. */
+    #dashboardCommandCenter:has(#leagueCards > li) ~ :is(#setupSyncCard, #activeReqCard) { float: left; width: calc(50% - 12px); }
+    #dashboardCommandCenter:has(#leagueCards > li) ~ #activeReqCard { float: right; }
+    #setupTab > .hero-kofi { clear: both; }
+    #leagueCards:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+    #leagueCards > .mls-lc-card:nth-child(2)::before { content: none; } /* the first row has no divider */
+}
+@media (min-width: 1200px) and (max-width: 1599.98px) {
+    .has-league-panel #lineupTab > :is(.pane-left, .pane-right) { float: none; width: auto; }
+    .has-league-panel .mls-past-cols:has(> :nth-child(2)) { display: block; }
+    .has-league-panel #lineupPastWeek:has(.mls-past-cols > :nth-child(2)) > * { max-width: 720px; }
+    .has-league-panel :is(#rosterTab, #scoutTab).active { display: block; }
+    .has-league-panel :is(#lineupTab, #rosterTab, #scoutTab) > .pane-group { display: contents; }
+}
+@media (min-width: 1600px) {
+    .container { max-width: 1440px; }
+    #leagueCards:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #leagueCards > .mls-lc-card:nth-child(3)::before { content: none; }
+}

@@ -321,7 +321,7 @@ test.describe('League Command Center: one card per league', () => {
     });
 
     test('on a wide screen the to-dos and best available sit side by side', async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.setViewportSize({ width: 1100, height: 900 }); // from 1200px the leagues go two across (M12)
         const state = await openApp(page, '/lineup/');
         await routeLeagues(page);
         await seedTwoLeagues(page);

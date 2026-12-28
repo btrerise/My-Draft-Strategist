@@ -84,7 +84,12 @@ test.describe('Lineup Strategist: who should I drop?', () => {
         await expect(page.locator('#waiverOutput .mls-scan-benchmark')).toContainText('Drop first at WR: Garrett Wilson');
         // Scrolled to the answer (round 4).
         await expect(page.locator('#waiverOutput')).toBeInViewport();
-        await expect.poll(() => page.evaluate(() => window.scrollY), 'scrolled down to the results').toBeGreaterThan(200);
+        // The results are just under the header, or the page is at its end (two columns on a computer make it short, M12).
+        await expect.poll(() => page.evaluate(() => {
+            const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+            const gap = document.getElementById('waiverOutput').getBoundingClientRect().top - document.querySelector('.header').getBoundingClientRect().bottom;
+            return scrollY > 0 && (left < 2 || (gap >= 0 && gap < 100));
+        }), 'scrolled down to the results').toBe(true);
         await expect(page.locator('#waiverModeToggle [data-mode="auto"]')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('[data-compare="roster"]')).toHaveAttribute('aria-pressed', 'true');
         await expectClean(page, state);
