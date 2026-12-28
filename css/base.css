@@ -2235,7 +2235,7 @@ input[type="file"]::-webkit-file-upload-button {
     color: var(--text-main);
     border: 1px solid var(--border);
     padding: 0.4rem 0.8rem;
-    border-radius: var(--corner-m);
+    border-radius: var(--corner-s);
     cursor: pointer;
     font-family: inherit;
     font-size: var(--type-label-l);
