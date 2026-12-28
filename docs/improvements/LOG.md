@@ -235,6 +235,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M8 | LOG.md | M8 — The type scale and sentence case, for Lineup Strategist
 - M4 | LOG.md | M4 — Connected option buttons, a check on picked filters, bigger switches
 - M14 | LOG.md | M14 — Surface tones, corners and colors on tokens
+- M9 | LOG.md | M9 — One green main button per area, Sync and optimize, Share
 
 ## F23 — The flash when tapping things on phones
 
@@ -5284,3 +5285,27 @@ lose the shadow, and buttons get 12px corners, 8px pressed (not D, 8 and 4). Aft
 **Screenshots:** all 59 change (every page has the header, buttons or cards). No page changes height.
 
 **Fresh review:** nothing to fix. The full suite ran on the pull request only, not in the session (Benton, 2026-12-27).
+
+## M9 — One green main button per area, Sync and optimize, Share
+
+2026-12-28, branch `claude/project-thread-aep159`.
+
+**Benton's picks** (from mock-ups): the soft fill (not outlines); "Sync and optimize" plus a small "Optimize only"; on phones one Share icon beside
+Optimize, not below it. He taps Sync all far more than Optimize all, and suggested every export be a Share button.
+
+- **Emphasis:** `.btn-primary` (green) is the one main action of an area. `.btn-blue`, `.btn-purple`, `.btn-warning` and `.btn-danger` are a tint of
+  their color with its light text and no border (`css/base.css`). Now green: Sync and optimize, Run simulation, waiver scan, Analyze trade, ADP fetch.
+- **Sync and optimize** is a new name only: Sync all already optimized every league it reached (`processSleeperData`), keeping locks and swaps.
+- **Share on the Lineup card:** `#shareLineupBtn` opens `#shareLineupMenu` (`#exportBtn`, `#copyLineupBtn`). Both report on the button, so its resting
+  HTML is kept once (`resetShareButton`, `js/mls/trade/export.js`). The menu itself is shared: `js/shared/ui/menu.js`, `.m3-menu`.
+- **Share team, trade, recap** are one tap, the image only. File names are unchanged.
+- The image choice says "Share image" where the share sheet opens and "Save image" elsewhere (`opensShareSheet`).
+- **User pass, both picked:** "Create manual" is gray, so purple only means share (Scout's "Fetch market value" too), and the Dashboard's two
+  buttons stay on one line at 320px.
+
+**Tests.** `tests/mls-share-menu.spec.mjs`; helper `shareLineup(page)`.
+
+**Screenshots re-taken** (CI), 35: every tab with a colored button, and the Guide. `mds-*` 15 (Team, Tracker, Settings, setup forms, Guide),
+`mls-*` 20 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, `mls-forms-setup`, all the Guide's parts).
+
+**Fresh review**, fixed: on a playoff bye Optimize is hidden, so Share sat at the left and its menu opened off the screen; it now stays at the right.

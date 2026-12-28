@@ -99,7 +99,7 @@ test.describe('Progress and loading indicators', () => {
         releaseSecond();
         await expect(page.locator('.toast-message').filter({ hasText: 'Synced 2 leagues' })).toBeVisible();
         await expect(page.locator('.m3-progress')).toHaveCount(0);
-        await expect(btn).toContainText('Sync all leagues');
+        await expect(btn).toContainText('Sync and optimize');
         // Its description goes with the bar.
         await expect(btn).not.toHaveAttribute('aria-describedby');
         await expect(page.locator('[id^="m3-progress-desc-"]')).toHaveCount(0);
@@ -251,7 +251,7 @@ test.describe('Progress and loading indicators', () => {
         await expect(page.locator('#optimizeAllBtn .m3-loading')).toHaveCount(1);
         await page.waitForTimeout(600);
         projections.release();
-        await expect(page.locator('#optimizeAllBtn')).toContainText('Optimize all lineups');
+        await expect(page.locator('#optimizeAllBtn')).toContainText('Optimize only');
         const held = await seen();
         expect(held[0]).toBe(0);
         expect(Math.max(...held)).toBe(1);

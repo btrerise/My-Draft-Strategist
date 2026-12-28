@@ -37,14 +37,14 @@ async function openLineup(page, tab) {
 }
 
 // Taps twice: the second tap, while the image is being made, neither makes another nor changes the button for good.
-async function exportsOnce(page, state, selector) {
+async function exportsOnce(page, state, selector, tapped = selector) { // tapped: the Share menu's choice (M9)
     const btn = page.locator(selector);
     const before = await btn.innerHTML();
     expect(await page.locator('img[src*="sleepercdn.com"]').count(), 'photos on the page').toBeGreaterThan(0);
     const downloads = [];
     page.on('download', (d) => downloads.push(d.suggestedFilename()));
     const asked = await photosStopAnswering(page);
-    await btn.evaluate((el) => { el.click(); setTimeout(() => el.click(), 0); });
+    await page.locator(tapped).evaluate((el) => { el.click(); setTimeout(() => el.click(), 0); });
     await expect.poll(() => downloads.length, { timeout: 12_000, message: 'an image came' }).toBe(1);
     await expect(btn).not.toContainText('Capturing');
     expect(await btn.innerHTML(), 'the button, icon included').toBe(before);
@@ -56,7 +56,7 @@ async function exportsOnce(page, state, selector) {
 test.describe('an image export finishes when player photos never answer', () => {
     test('Export Lineup', async ({ page }) => {
         const state = await openLineup(page, 'lineup');
-        await exportsOnce(page, state, '#exportBtn');
+        await exportsOnce(page, state, '#shareLineupBtn', '#exportBtn');
     });
 
     test('Export trade', async ({ page }) => {

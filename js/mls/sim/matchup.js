@@ -403,7 +403,7 @@ export const runMatchupSim = async function() {
         } else if (err && (err.name === 'SyntaxError' || err.isSleeperResponseError)) {
             msg = `Sleeper sent back an unexpected response, so the simulation for ${leagueName} didn't run. Sleeper may be having problems - try again in a few minutes.`;
         } else {
-            msg = `Couldn't run the simulation for ${leagueName} - its saved lineup or roster data may be out of date. Tap Sync all leagues on the Dashboard, then run it again.`;
+            msg = `Couldn't run the simulation for ${leagueName} - its saved lineup or roster data may be out of date. Tap Sync and optimize on the Dashboard, then run it again.`;
         }
         showSimNotice(msg, { isError: true });
         showToast(msg, { isError: true });

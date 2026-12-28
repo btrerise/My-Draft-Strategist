@@ -116,7 +116,7 @@ test.describe('League Command Center: one card per league', () => {
             await expect(card(page, 'Fixture League').locator('.mls-lc-count-sleeper')).toHaveText('1 to set');
             await expect(card(page, SECOND).locator('.mls-lc-count-sleeper')).toHaveCount(0);
             // The strip's next step: set the lineup on Sleeper, then sync.
-            await expect(page.locator('#lineupNeedsBox .mls-needs-check')).toHaveText('Set the lineup on Sleeper, then Sync all again to clear it.');
+            await expect(page.locator('#lineupNeedsBox .mls-needs-check')).toHaveText('Set the lineup on Sleeper, then Sync again to clear it.');
             await expect(card(page, SECOND).locator('.mls-lc-count-todo')).toHaveText('1 to fix');
             // The active league (the second, synced last) has the green edge.
             await expect(card(page, SECOND)).toHaveClass(/\bis-active\b/);

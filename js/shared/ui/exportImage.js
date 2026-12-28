@@ -138,6 +138,9 @@ export function canShareFiles(nav = globalThis.navigator) {
     } catch { return false; }
 }
 
+// A phone or tablet that can: the image goes to the share sheet, not to a file.
+export const opensShareSheet = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches && canShareFiles();
+
 export function saveImage(canvas, name) {
     const link = document.createElement('a');
     link.download = name;
@@ -157,8 +160,7 @@ export async function shareOrSaveImage(canvas, name) {
             showToast('Export failed. Please try again.', { isError: true });
         }
     };
-    const onPhone = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-    if (!onPhone || !canShareFiles()) { save(); return; }
+    if (!opensShareSheet()) { save(); return; }
     let file = null;
     const share = async (onNoTap) => {
         try {

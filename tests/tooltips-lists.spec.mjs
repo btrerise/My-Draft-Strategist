@@ -75,7 +75,7 @@ test.describe('Tooltip lists and budget', () => {
         await seedMls(page);
         await showTab(page, 'setup');
         const icon = page.locator('#dashboardCommandCenter .card-header .tooltip-icon');
-        await expect(icon).toHaveAccessibleDescription(/One card per league.*Tap a league's name to make it active.*Optimize all lineups.*Best available/);
+        await expect(icon).toHaveAccessibleDescription(/One card per league.*Tap a league's name to make it active.*Sync and optimize.*Best available/);
         await expectClean(page, state);
     });
 

@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The main button on each screen stands out.** It's the green one; the others, Reset included, are now a soft tint of their color. The Team tab's
+  Export button is now "Share team" and does the same thing: your phone's share sheet, or a saved image on a computer.
 - **A cleaner look: lighter main cards, rounder buttons.** The card that matters most on each tab is a lighter navy, so it stands out from the ones
   around it. Buttons and fields have rounder corners, and cards lose their shadows and no longer jump when you point at them. T-Score gets the
   same buttons and flat cards. Position names in red, blue and brown are a little lighter, so they're easier to read.
@@ -400,6 +402,11 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **"Sync and optimize" is the Dashboard's main button.** It's the old Sync all, which already redid every lineup after syncing, with a name that says
+  so. "Optimize only" beside it is for when you've just uploaded new rankings.
+- **One Share button on the Lineup tab,** in place of the two small icons: share or save the image, or copy the lineup as text. The trade and
+  recap Export buttons now say Share too. They still give you the same image.
+- **The main button on each screen stands out.** It's the green one; the others are now a soft tint of their color.
 - **A cleaner look: lighter main cards, rounder buttons.** The card that matters most on each tab is a lighter navy, so it stands out from the ones
   around it, and the images you share match. Buttons and fields have rounder corners, and cards lose their shadows. Position names in red, blue
   and brown are a little lighter, so they're easier to read.

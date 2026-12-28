@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMds, seedMls, loadMlsRankings } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMds, seedMls, loadMlsRankings, shareLineup } from './helpers.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 // playwright-core's PNG codec, as tools/pxdiff.mjs loads it (its package.json doesn't export the path).
@@ -166,7 +166,7 @@ test.describe('Exported images', () => {
 
         // The page itself is unchanged afterwards.
         expect(await labels.evaluateAll(textStyles)).toEqual(screenStyles);
-        await expect(page.locator('#exportTeamBtn')).toContainText('Export');
+        await expect(page.locator('#exportTeamBtn')).toContainText('Share team');
         await expectClean(page, state);
     });
 
@@ -185,7 +185,7 @@ test.describe('Exported images', () => {
 
         const download = page.waitForEvent('download');
         await expect(page.locator('#optimalLineupContainer .mls-pts-more').first()).toBeVisible();
-        await page.click('#exportBtn');
+        await shareLineup(page);
         const file = await download;
         expect(file.suggestedFilename()).toMatch(/^[A-Za-z0-9_]+_Lineup_MLS\.png$|^Lineup_MLS\.png$/); // F14: league, week, thing, app
         const png = PNG.sync.read(readFileSync(await file.path()));

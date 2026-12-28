@@ -7,8 +7,9 @@ import { getActiveLeague } from '../helpers.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { flashButton } from '../../shared/ui/flashButton.js';
+import { toggleMenu } from '../../shared/ui/menu.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
-import { useProportionalDigits, drawImage, surfaceColor, fitClonedPseudoElements, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
+import { useProportionalDigits, drawImage, surfaceColor, fitClonedPseudoElements, fontsReady, opensShareSheet, shareOrSaveImage } from '../../shared/ui/exportImage.js';
 
 // The FLEX, SFLEX, W/T and W/R slot badges draw a blended border with two background layers: the dark fill
 // clipped to the padding box over the gradient clipped to the border box (css/mls.css, --*-blend in
@@ -35,6 +36,23 @@ function splitBlendedBorders(root) {
         badge.style.backgroundOrigin = 'border-box'; // or html2canvas repeats it from the padding box's edge
         badge.appendChild(inner);
     });
+}
+
+// --- THE LINEUP CARD'S SHARE BUTTON (improvements M9) ---
+// Its two choices, the image and the text, both report on it ("Capturing…", "Copied!"), so its own look is kept from
+// before the first of them.
+let shareHTML = null;
+const resetShareButton = (btn) => {
+    shareHTML ??= btn.innerHTML;
+    clearTimeout(btn.flashTimeout);
+    btn.style.backgroundColor = btn.style.color = '';
+    btn.innerHTML = shareHTML;
+};
+
+export function openLineupShare(btn) {
+    // Phones hand the image to the share sheet; computers save it (shareOrSaveImage).
+    document.getElementById('exportBtnLabel').textContent = opensShareSheet() ? 'Share image' : 'Save image';
+    toggleMenu(btn);
 }
 
     // --- TEXT EXPORT (DISCORD/GROUP CHAT) ---
@@ -68,7 +86,10 @@ function splitBlendedBorders(root) {
         
         navigator.clipboard.writeText(finalString).then(() => {
             // A check, and "Copied!" where the label shows (phones show the icon only: S41 round 5).
-            if (btn) flashButton(btn, `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> <span class="lineup-action-label">Copied!</span>`);
+            if (btn && btn.getAttribute('aria-busy') !== 'true') {
+                resetShareButton(btn);
+                flashButton(btn, `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> <span class="lineup-action-label">Copied!</span>`);
+            }
             showToast("Lineup copied to clipboard!");
         }).catch(err => {
             console.error("Copy failed:", err);
@@ -88,15 +109,16 @@ function splitBlendedBorders(root) {
     }
 
     const container = document.getElementById('optimalLineupContainer');
-    const exportBtn = document.getElementById('exportBtn');
+    const exportBtn = document.getElementById('shareLineupBtn');
     if (!container || !exportBtn) return;
     // A second tap while one is being made would save "Capturing…" as the label to put back (F60).
     if (exportBtn.getAttribute('aria-busy') === 'true') return;
 
-    // The camera stays and the label (hidden on phones, where the button is an icon: S41 round 5) says what's happening.
-    const origHTML = exportBtn.innerHTML;
+    // The icon stays and the label (hidden on phones, where the button is an icon: S41 round 5) says what's happening.
+    // "Copied!" may still be showing on the same button: it ends here, or it would be the label put back.
+    resetShareButton(exportBtn);
     const label = exportBtn.querySelector('.lineup-action-label');
-    if (label) label.textContent = 'Capturing…'; else exportBtn.textContent = 'Capturing…';
+    if (label) label.textContent = 'Capturing…';
     exportBtn.setAttribute('aria-busy', 'true');
     
     const buttons = container.querySelectorAll('.swap-btn, .lock-btn');
@@ -147,7 +169,7 @@ function splitBlendedBorders(root) {
     } finally {
         buttons.forEach(b => b.style.display = 'inline-block');
         screenOnly.forEach(e => e.style.display = '');
-        exportBtn.innerHTML = origHTML;
+        resetShareButton(exportBtn);
         exportBtn.removeAttribute('aria-busy');
     }
 };

@@ -196,7 +196,6 @@
     --faded-opacity: 0.87;
 
     --btn-blue-bg: rgb(var(--c-blue));
-    --btn-purple-bg: rgb(var(--c-purple));
 
     /* Positions: a tint and a vibrant border */
     --pos-qb: rgb(var(--c-red) / 0.15);   --pos-qb-border: rgb(var(--c-red));
@@ -1377,9 +1376,12 @@ label.toggle-title,
 
 .btn-secondary { background: var(--surface-button); color: var(--text-main); }
 
-.btn-blue { background: var(--btn-blue-bg); color: rgb(var(--c-on-accent)); }
-.btn-purple { background: var(--btn-purple-bg); color: rgb(var(--c-on-accent)); }
-.btn-danger { background: rgb(var(--c-red) / 0.15); color: rgb(var(--c-red-soft)); border: 1px solid rgb(var(--c-red)); }
+/* One filled green button per area, for its main action (Material 3's emphasis, improvements M9). Any other colored button
+   is a soft tint of its color with light words: blue, purple for sharing, amber for resets, red. */
+.btn-blue { background: rgb(var(--c-blue) / 0.2); color: rgb(var(--c-blue-soft)); }
+.btn-purple { background: rgb(var(--c-purple) / 0.24); color: rgb(var(--c-lavender-soft)); }
+.btn-warning { border: 0; background: rgb(var(--c-amber) / 0.18); color: rgb(var(--c-gold)); }
+.btn-danger { border: 0; background: rgb(var(--c-red) / 0.2); color: rgb(var(--c-red-soft)); }
 /* Base small button styling with smooth spring transitions */
 .btn-sm { 
     padding: 0.4rem 0.8rem; 
@@ -3503,6 +3505,45 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
     .toggle-switch::after, .segmented-btn { transition: none; }
     :is(.btn, .btn-sm, .mds-btn-sm, .mls-btn-sm, .btn-header) { transition-property: none; }
 }
+
+/* --- A BUTTON'S MENU (improvements M9, js/shared/ui/menu.js) ---
+   Material 3's menu: 48px rows on a lighter surface, under the end of the button that opens it. It lies over the page, so it
+   has a shadow. */
+.m3-menu-wrap { position: relative; }
+.m3-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 50;
+    width: max-content;
+    min-width: 12rem;
+    max-width: calc(100vw - 2rem);
+    padding: 4px;
+    border-radius: var(--corner-m);
+    background: rgb(var(--c-surface-high));
+    box-shadow: 0 6px 18px rgb(var(--c-shadow) / 0.45);
+    animation: fade-in-only var(--motion-effects-fast-ms) var(--motion-effects-fast);
+}
+.m3-menu [role="menuitem"] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    border-radius: var(--corner-s);
+    background: none;
+    color: var(--text-main);
+    font: inherit;
+    font-size: var(--type-body-l);
+    text-align: left;
+    cursor: pointer;
+}
+.m3-menu [role="menuitem"]:focus-visible { outline: 3px solid var(--primary-green); outline-offset: -3px; }
+.m3-menu svg { flex: none; color: var(--text-muted); }
+@keyframes fade-in-only { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .m3-menu { animation: none; } }
 
 /* --- ALERT CARD (improvements N2, js/shared/ui/notify.js showPageAlert) ---
    An alert stays on the page until dismissed: bottom right on computers, above the tab bar on phones (the toasts'

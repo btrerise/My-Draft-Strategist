@@ -98,7 +98,7 @@ export function dashSavedToast(set) {
     const used = State.leagues.filter(l => l.weeklyRankingSetId === set.id);
     const sync = State.leagues.some(l => !/^(manual|handoff)_/.test(l.leagueId));
     showToast(`"${set.name}" saved for ${leagueCountText(used.length)}. Next, update ${used.length === 1 ? 'its lineup' : 'their lineups'}.`, {
-        action: { label: sync ? 'Sync all' : 'Optimize all', onClick: () => document.getElementById(sync ? 'syncAllBtn' : 'optimizeAllBtn').click() },
+        action: { label: sync ? 'Sync and optimize' : 'Optimize only', onClick: () => document.getElementById(sync ? 'syncAllBtn' : 'optimizeAllBtn').click() },
     });
 }
 
