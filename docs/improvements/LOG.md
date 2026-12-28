@@ -5282,3 +5282,5 @@ lose the shadow, and buttons get 12px corners, 8px pressed (not D, 8 and 4). Aft
 **Tests.** `tests/unit/colorTokens.test.mjs`, `tests/surfaces.spec.mjs`.
 
 **Screenshots:** all 59 change (every page has the header, buttons or cards). No page changes height.
+
+**Fresh review:** nothing to fix. The full suite ran on the pull request only, not in the session (Benton, 2026-12-27).
