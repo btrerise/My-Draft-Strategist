@@ -5324,11 +5324,13 @@ two even columns, and the Dashboard lists its leagues two across. Nothing change
 - All leagues (M20) open: one column from 1200 to 1599px, still two from 1600px.
 - Inside a column the trade ideas and "To make it fair" lists are one across, and the draft-pick menus may wrap. The roster strip's link drops
   "below ↓" there (`.mls-below`).
+- A past week on the Lineup tab: starters beside the bench (`.mls-past-cols`).
 - `motionTokens.test.mjs` allows `max-width: 1599.98px`.
 
 **Sizes.** 1200 and not Material's 840, which leaves 744px beside the rail, too little for two.
 
 **Benton's decisions (2026-12-28), from mock-ups with his leagues.** Even columns, not a wide one with a 360px pane (bench names wrapped there and
-Power Rankings' table didn't fit); setup cards under the leagues, not beside them; the page grows to 1440px.
+Power Rankings' table didn't fit); setup cards under the leagues, not beside them; the page grows to 1440px. From the user pass, both fixes: the
+past week's two columns, and shorter hints in the trade search boxes ("Add a player…", "Your roster…"; on phones too).
 
 **Tests.** `tests/mls-two-columns.spec.mjs`. `mls-league-cards.spec.mjs`: its wide-card test uses 1100px now, where a league still has the row.

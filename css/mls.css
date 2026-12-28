@@ -4038,6 +4038,9 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
     #lineupTab > .pane-right { float: right; clear: right; }
     #lineupTab > .pane-left { clear: left; }
     #lineupTab > .pane-left.main-card { float: left; }
+    /* A past week: its one card has the page, starters beside the bench. */
+    #lineupPastWeek:has(.mls-past-cols > :nth-child(2)) > * { max-width: none; }
+    .mls-past-cols:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-items: start; }
     /* Roster and Scout: the right column is one group. The last row takes the slack, or a long right column would push the
        left cards apart. */
     :is(#rosterTab, #scoutTab).active { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto) 1fr; column-gap: 24px; align-items: start; }
@@ -4059,6 +4062,8 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
 }
 @media (min-width: 1200px) and (max-width: 1599.98px) {
     .has-league-panel #lineupTab > :is(.pane-left, .pane-right) { float: none; width: auto; }
+    .has-league-panel .mls-past-cols:has(> :nth-child(2)) { display: block; }
+    .has-league-panel #lineupPastWeek:has(.mls-past-cols > :nth-child(2)) > * { max-width: 720px; }
     .has-league-panel :is(#rosterTab, #scoutTab).active { display: block; }
     .has-league-panel :is(#rosterTab, #scoutTab) > .pane-group { display: contents; }
 }

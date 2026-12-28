@@ -154,3 +154,37 @@ test('a dynasty trade\'s draft-pick menus stay inside their side at 1200px', asy
     expect(await row.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
     await expectClean(page, state);
 });
+
+test('a past week: starters beside the bench, one list under 1200px or beside All leagues', async ({ page }) => {
+    const matchups = readFileSync(new URL('./fixtures/sleeper/league-matchups-final.json', import.meta.url), 'utf8');
+    await page.route(/sleeper\.app\/v1\/league\/\d+\/matchups\/1$/, (r) => r.fulfill({ contentType: 'application/json', body: matchups }));
+    const state = await open(page, 1280, { leagues: 2 });
+    await tab(page, 'lineup');
+    await page.click('#lineupPrevWeek');
+    const col = (n) => `.mls-past-cols > div:nth-child(${n})`;
+    await expect(page.locator('#lineupPastWeek ul[aria-label="Bench"]')).toBeVisible();
+    const [a, b] = [await box(page, col(1)), await box(page, col(2))];
+    expect(b.top).toBe(a.top);
+    expect(b.left).toBeGreaterThan(a.right);
+    await page.click('#allLeaguesBtn');
+    await expectStacked(page, col(1), col(2));
+    await page.click('#allLeaguesBtn');
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await expectStacked(page, col(1), col(2));
+    await expectClean(page, state);
+});
+
+test('the trade search boxes\' hints fit at 1200px', async ({ page }) => {
+    const state = await open(page, 1200);
+    await page.route(/\/fonts\/[^/]+\.woff2$/, (r) => r.continue());
+    await tab(page, 'scout');
+    for (const id of ['#tradeGetSearch', '#tradeGiveSearch']) {
+        const [room, need] = await page.locator(id).evaluate(e => {
+            const s = getComputedStyle(e), c = document.createElement('canvas').getContext('2d');
+            c.font = s.font;
+            return [e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), c.measureText(e.placeholder).width];
+        });
+        expect(need).toBeLessThanOrEqual(room);
+    }
+    await expectClean(page, state);
+});
