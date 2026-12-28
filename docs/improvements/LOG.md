@@ -5266,7 +5266,8 @@ research and 2024 tabs). Only these controls changed; what's below them on a tab
 2026-12-28, branch `claude/project-thread-5neslv`.
 
 **Benton's pick** (2026-12-27, from mock-ups): A + C. Each tab's main card is a lighter navy (not B, a faint green one), cards keep a thin line and
-lose the shadow, and buttons get 12px corners, 8px pressed (not D, 8 and 4).
+lose the shadow, and buttons get 12px corners, 8px pressed (not D, 8 and 4). After the user pass: 8px on small buttons
+(`.btn-sm`, `.mds-btn-sm`, `.mls-btn-sm`, Choose File), 4 pressed, since 12px made them look like pills.
 
 - **Tokens** in `css/base.css`: COLOR (`--c-…`, written as channels so one entry gives the color and its tints; `color-mix()` isn't used because
   html2canvas can't read it), SURFACES and CORNERS. Every color and radius in the stylesheets, markup and scripts uses them. A light theme (M19) is a

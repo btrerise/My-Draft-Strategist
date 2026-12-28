@@ -1,5 +1,5 @@
 // Surfaces and corners (improvements M14): each tab's main card is a lighter navy, nothing on the page has a shadow, buttons have
-// 12px corners (8px pressed), and a card changes tone instead of lifting under the pointer.
+// 12px corners (8px pressed; 8px on small ones), and a card changes tone instead of lifting under the pointer.
 import { test, expect } from '@playwright/test';
 import { loadMlsRankings, openApp, seedMds, seedMls, showTab } from './helpers.mjs';
 
@@ -36,6 +36,13 @@ test('buttons: 12px corners, 8px while pressed', async ({ page }) => {
     await expect(button).toHaveCSS('border-top-left-radius', '8px');
     await page.mouse.move(0, 0);
     await page.mouse.up();
+});
+
+test('small buttons: 8px corners', async ({ page }) => {
+    await openApp(page, '/');
+    await seedMds(page);
+    await showTab(page, 'tracker');
+    await expect(page.locator('#playerPool .btn-mine').first()).toHaveCSS('border-top-left-radius', '8px');
 });
 
 test('Draft Strategist: a player card changes tone under the pointer, without moving', async ({ page }) => {

@@ -89,7 +89,7 @@
 .mds-btn-sm {
     padding: 0.4rem 0.8rem; 
     border: none; 
-    border-radius: var(--corner-m); 
+    border-radius: var(--corner-s); 
     font-weight: 600; 
     font-size: var(--type-label-m); 
     cursor: pointer; 

@@ -145,8 +145,8 @@
     --divider: rgb(var(--c-divider)); /* between list rows, a step brighter than --border so it reads on a card (M17) */
     --modal-edge: rgb(var(--c-edge)); /* where a dialog's scrolling middle meets its pinned title or buttons (F10) */
 
-    /* CORNERS (Material 3's md.sys.shape; improvements M14): 4 badges, 8 blocks and pressed buttons, 12 cards, buttons
-       and fields, 16 side panels, 20 an option group's ends, 28 bottom sheets, full circles and pills. */
+    /* CORNERS (Material 3's md.sys.shape; improvements M14): 4 badges, 8 blocks, small buttons and pressed buttons, 12 cards,
+       buttons and fields, 16 side panels, 20 an option group's ends, 28 bottom sheets, full circles and pills. */
     --corner-xs: 4px;
     --corner-s: 8px;
     --corner-m: 12px;
@@ -1384,7 +1384,7 @@ label.toggle-title,
 .btn-sm { 
     padding: 0.4rem 0.8rem; 
     border: none; 
-    border-radius: var(--corner-m); 
+    border-radius: var(--corner-s); 
     font-weight: 600; 
     font-size: var(--type-label-m); 
     cursor: pointer; 
@@ -2215,7 +2215,7 @@ input[type="file"]::file-selector-button {
     color: var(--text-main);
     border: 1px solid var(--border);
     padding: 0.4rem 0.8rem;
-    border-radius: var(--corner-m);
+    border-radius: var(--corner-s);
     cursor: pointer;
     font-family: inherit;
     font-size: var(--type-label-l);
@@ -3487,7 +3487,13 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 .sos-details-accordion > summary::before { inset: -0.75rem -1rem; border-radius: var(--corner-s); }
 .sos-details-accordion[open] > summary::before { bottom: 0; border-radius: var(--corner-s) var(--corner-s) 0 0; }
 /* :is(), not :where(): the corners must beat each button's own border-radius. */
-:is(.btn, .btn-sm, .mds-btn-sm, .mls-btn-sm, .btn-header):active:not(:disabled) { border-radius: var(--corner-s); }
+:is(.btn, .btn-header):active:not(:disabled) { border-radius: var(--corner-s); }
+:is(.btn-sm, .mds-btn-sm, .mls-btn-sm):active:not(:disabled) { border-radius: var(--corner-xs); }
+/* On phones the league arrows are full size, beside the league menu: its corners. */
+@media (max-width: 599.98px) {
+    .league-nav-btn.league-nav-btn { border-radius: var(--corner-m); }
+    .league-nav-btn.league-nav-btn:active:not(:disabled) { border-radius: var(--corner-s); }
+}
 /* DISABLED (improvements M6): one look for a control that can't be used right now. A button that's disabled because it's
    working ("Scanning…", a refresh) isn't listed: its words are the status, so it stays readable. */
 :is(.league-nav-btn, .queue-arrow-btn, .mls-league-move-btn, .mls-week-step, .mds-modal-actions button):disabled { opacity: var(--disabled-opacity); cursor: default; }

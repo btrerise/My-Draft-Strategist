@@ -1288,7 +1288,7 @@ select.form-input { overflow: hidden; } /* Safari counts a long choice's text as
 .mls-btn-sm {
     padding: 0.25rem 0.6rem;
     border: none;
-    border-radius: var(--corner-m);
+    border-radius: var(--corner-s);
     font-weight: 600;
     font-size: var(--type-label-m);
     cursor: pointer;
