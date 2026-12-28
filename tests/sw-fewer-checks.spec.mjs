@@ -19,13 +19,16 @@ async function visit(page, path) {
     return state;
 }
 
-/** The paths the service worker asks the network for while `action` runs and the page settles. */
-async function askedDuring(page, action) {
+/**
+ * The paths the service worker asks the network for while `action` runs and the page settles. The paths the page itself
+ * asks for go in `byPage`.
+ */
+async function askedDuring(page, action, byPage = []) {
     const asked = [];
     let last = Date.now();
     const note = (r) => {
-        if (!r.serviceWorker() || !r.url().startsWith('http://localhost')) return;
-        asked.push(new URL(r.url()).pathname);
+        if (!r.url().startsWith('http://localhost')) return;
+        (r.serviceWorker() ? asked : byPage).push(new URL(r.url()).pathname);
         last = Date.now();
     };
     page.context().on('request', note);
@@ -40,16 +43,20 @@ async function askedDuring(page, action) {
 for (const path of ['/', '/lineup/', '/t-score/']) {
     test(`${path}: files are asked for until the install has settled, then once a day`, async ({ page }) => {
         const state = await visit(page, path);
-        const reload = () => askedDuring(page, () => page.reload());
+        const reload = (byPage) => askedDuring(page, () => page.reload(), byPage);
 
         // Just installed: an old file from an edge still on the previous deploy must be replaced on the next load.
         for (let i = 0; i < 2; i++) expect(await reload()).toContain('/css/base.css');
 
         await ageSavedFiles(page);
-        const daily = (await reload()).filter((p) => CODE.test(p));
+        const byPage = [];
+        const daily = (await reload(byPage)).filter((p) => CODE.test(p));
         expect(daily).toContain('/css/base.css');
         expect(daily).toContain('/js/shared/globals.js');
-        expect(daily.filter((p, i) => daily.indexOf(p) !== i), 'asked for twice').toEqual([]);
+        // Chrome itself sometimes asks for a page's module scripts twice in one load (seen on T-Score, in about 1 of 5 on CI,
+        // improvements W16), and the worker checks each time. It must never ask more often than the page did.
+        const times = (list, path) => list.filter((p) => p === path).length;
+        expect(daily.filter((p, i) => daily.indexOf(p) !== i && times(daily, p) > times(byPage, p)), 'asked for more often than the page did').toEqual([]);
 
         const settled = await reload();
         expect(settled).toContain(path); // the page itself always comes fresh

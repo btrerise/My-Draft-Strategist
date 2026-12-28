@@ -28,4 +28,4 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test zz-diag --project=desktop -g "files are asked" --repeat-each=30
+      - run: npx playwright test sw-fewer-checks --project=desktop -g "files are asked" --repeat-each=30
