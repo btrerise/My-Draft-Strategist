@@ -22,10 +22,17 @@ async function visit(page, path) {
 /** The paths the service worker asks the network for while `action` runs and the page settles. */
 async function askedDuring(page, action) {
     const asked = [];
-    const note = (r) => { if (r.serviceWorker() && r.url().startsWith('http://localhost')) asked.push(new URL(r.url()).pathname); };
+    let last = Date.now();
+    const note = (r) => {
+        if (!r.serviceWorker() || !r.url().startsWith('http://localhost')) return;
+        asked.push(new URL(r.url()).pathname);
+        last = Date.now();
+    };
     page.context().on('request', note);
     await action();
     await page.waitForLoadState('networkidle');
+    // The page's idle doesn't wait for the service worker's own checks, and a late one would count in the next load.
+    await expect.poll(() => Date.now() - last, { timeout: 10_000 }).toBeGreaterThan(500);
     page.context().off('request', note);
     return asked;
 }
@@ -42,7 +49,7 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
         const daily = (await reload()).filter((p) => CODE.test(p));
         expect(daily).toContain('/css/base.css');
         expect(daily).toContain('/js/shared/globals.js');
-        expect(new Set(daily).size).toBe(daily.length); // each once
+        expect(daily.filter((p, i) => daily.indexOf(p) !== i), 'asked for twice').toEqual([]);
 
         const settled = await reload();
         expect(settled).toContain(path); // the page itself always comes fresh

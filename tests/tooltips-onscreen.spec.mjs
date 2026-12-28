@@ -82,9 +82,13 @@ test.describe('Tooltips stay on the screen', () => {
         await seedMls(page);
         await showTab(page, 'scoreboard');
         const icon = page.locator('#thisWeekCard .mls-week-head .tooltip-icon');
-        await icon.click();
         const tip = page.locator('#thisWeekCard .mls-week-head .tooltip-text');
-        await expect(tip).toHaveClass(/\bmobile-visible\b/);
+        // The week's scores can still redraw the card just after the tab opens, which closes the tooltip: open it again.
+        await expect(async () => {
+            if (!/\bmobile-visible\b/.test(await tip.getAttribute('class'))) await icon.click();
+            await page.waitForTimeout(200);
+            await expect(tip).toHaveClass(/\bmobile-visible\b/, { timeout: 100 });
+        }).toPass();
         await expect(tip).toHaveClass(/\btt-wide\b/);
         const box = await tip.evaluate(t => { const r = t.getBoundingClientRect(); return { w: r.width, left: r.left, right: r.right, bottom: r.bottom, vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, scroll: t.scrollHeight > t.clientHeight + 1 }; });
         expect(box.w).toBeGreaterThan(300);

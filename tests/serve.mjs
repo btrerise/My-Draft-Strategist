@@ -21,7 +21,7 @@ const HEADERS = Object.fromEntries((await readFile(join(ROOT, '_headers'), 'utf8
     .map((l) => l.match(/^\s+([A-Za-z-]+): (\S.*)$/)).filter(Boolean)
     .map(([, name, value]) => [process.env.CSP === 'enforce' ? name.replace(/-Report-Only$/, '') : name, value]));
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
     try {
         let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
         // Like Cloudflare Pages: a folder's index.html is only served at the folder.
@@ -40,4 +40,7 @@ createServer(async (req, res) => {
         const page = await readFile(join(ROOT, '404.html')).catch(() => 'Not found');
         res.writeHead(404, { ...HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(page);
     }
-}).listen(PORT, () => console.log(`serving ${ROOT} on http://localhost:${PORT}`));
+});
+// Node closes a connection that has been idle for 5 s; a request sent at that very moment failed with ECONNRESET.
+server.keepAliveTimeout = 0;
+server.listen(PORT, () => console.log(`serving ${ROOT} on http://localhost:${PORT}`));

@@ -237,6 +237,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M14 | LOG.md | M14 — Surface tones, corners and colors on tokens
 - M9 | LOG.md | M9 — One green main button per area, Sync and optimize, Share
 - F72 | LOG.md | F72 — Back keeps your place with Reduce Motion on
+- W14 | LOG.md | W14 — A faster test run, and the full one only on GitHub
 
 ## F23 — The flash when tapping things on phones
 
@@ -5333,4 +5334,28 @@ the app has no saved place (an earlier visit to Lineup in the same browser tab).
 
 **Screenshots:** none change.
 
-**Left over:** W14's `emulateMedia` line in `mls-past-lineup.spec.mjs` (the F36 test) can go once both are on `main`.
+## W14 — A faster test run, and the full one only on GitHub
+
+2026-12-27, branch `claude/project-thread-q01p2v`. Tests, CI and docs only: nothing the site serves, so no `CACHE_NAME`.
+
+**Why.** 2,878 tests at about 2.7 s each, spread evenly (the slowest 100 are 12%). A session's full run had reached about an hour, and
+CI's slowest shard went from about 10 minutes (Dec 13) to 20 (Dec 27).
+
+**Benton's pick** (2026-12-27): make the tests faster, and drop the session's own full run. Sessions run the specs for what they changed; CI
+runs everything (CLAUDE.md, "Before pushing"; `docs/TESTING.md`, "While iterating").
+
+- **Four workers, not two** (`playwright.config.mjs`). Playwright's default is half the cores. 114 desktop tests: 178 s, then 110.
+- **Reduce Motion by default**: 110 s, then about 84. Specs about motion opt back in (`MOTION` in `helpers.mjs`). CI's run on `main` and the
+  WebKit checks keep the animations on (`TEST_MOTION`).
+- The whole suite in a cloud session: 31 minutes. In CI, its first run: 8.6 to 11.3 minutes a shard (was 14 to 21).
+- **Tests made steady** (quicker runs showed races they'd always had: a redraw, a late request, the mouse left over a card, a toast half
+  faded): `export-hangs`, `tooltips-onscreen`, `one-time-tips`, `surfaces`, `sw-fewer-checks`, `mls-week-watch`, `mls-season-rankings`, `contrast`.
+  `serve.mjs` no longer drops idle connections. To look for more, run with `--workers 8`: that found 2 in the whole suite.
+- No gain, so not done: shorter waits for the network to go quiet, Chromium's `--disable-gpu` flags.
+
+**Fresh review:** no important findings.
+
+**Left over, found on the way:**
+- Back lost your place with Reduce Motion on: fixed in F72.
+- T-Score, phones, Reduce Motion: Chrome logs "ResizeObserver loop completed with undelivered notifications" (three `tscore-*` specs use `MOTION`
+  for it). Nothing visible.

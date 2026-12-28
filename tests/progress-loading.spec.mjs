@@ -3,7 +3,9 @@
 // bar: role="progressbar" with a name and value, a 4px bar and track, a 4px gap and a 4px stop dot. Other waits show
 // the loading shape, which stays invisible for the first 200 ms and holds still under Reduce Motion.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXED_NOW } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXED_NOW, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 const SECOND_LEAGUE_ID = '1000000000000000002';
 

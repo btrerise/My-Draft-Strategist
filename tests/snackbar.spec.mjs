@@ -3,7 +3,9 @@
 // that arrives while a dialog is open waits for it to close); an error stays until ✕; a success toast's time grows
 // with its length (4s, plus 1s per 40 characters, at most 8s).
 import { test, expect } from '@playwright/test';
-import { openApp } from './helpers.mjs';
+import { openApp, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 const toastApi = (page, fn, ...args) => page.evaluate(async ([fn, args]) => {
     const t = await import('/js/shared/ui/toast.js');

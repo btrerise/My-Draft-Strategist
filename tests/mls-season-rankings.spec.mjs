@@ -426,7 +426,8 @@ test.describe('In-Season rankings in a dynasty league', () => {
         await expect(offer).toContainText('No redraft set to use yet.');
         await offer.getByRole('button', { name: "Get FantasyCalc's redraft values" }).click();
         await expect(toast(page, "is now this league's In-\u2060Season set.")).toBeVisible();
-        expect(urls[0]).toContain('isDynasty=false');
+        // Not always the first: the league's own (dynasty) market values can be asked for meanwhile.
+        expect(urls).toContainEqual(expect.stringContaining('isDynasty=false'));
         const league = await fixture(page);
         expect(league.rosRankingSetId).toBe(ids.dynasty);
         const sets = await page.evaluate(() => JSON.parse(localStorage.getItem('mls_ranking_sets_ros')));

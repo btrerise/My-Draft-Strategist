@@ -8,7 +8,9 @@
 // One fold per page: Lineup Strategist's Backup & Restore (a <details>), a Dashboard league card and the Roster tab's
 // rankings card (buttons); Draft Strategist's My Queue (a redrawn button); T-Score's appendix (a <details>).
 import { test, expect } from '@playwright/test';
-import { openApp, showTab, seedMls, seedMds, transitionsDone } from './helpers.mjs';
+import { openApp, showTab, seedMls, seedMds, transitionsDone, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 // The chevron's resting angle in degrees (0 = as drawn, pointing down), read from its computed transform.
 const angle = (loc) => loc.evaluate(el => {

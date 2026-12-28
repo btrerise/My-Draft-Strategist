@@ -51,6 +51,7 @@ test('Draft Strategist: a player card changes tone under the pointer, without mo
     await seedMds(page);
     await showTab(page, 'tracker');
     const card = page.locator('#playerPool .player-card').first();
+    await page.mouse.move(0, 0); // the last tap can have left it over a card
     await expect(card).toHaveCSS('background-color', CARD);
     await card.hover();
     await expect(card).toHaveCSS('background-color', INSET);
