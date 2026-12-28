@@ -236,6 +236,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M4 | LOG.md | M4 — Connected option buttons, a check on picked filters, bigger switches
 - M14 | LOG.md | M14 — Surface tones, corners and colors on tokens
 - M9 | LOG.md | M9 — One green main button per area, Sync and optimize, Share
+- M12 | LOG.md | M12 — Two columns on a computer
 
 ## F23 — The flash when tapping things on phones
 
@@ -5309,3 +5310,25 @@ Optimize, not below it. He taps Sync all far more than Optimize all, and suggest
 `mls-*` 20 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, `mls-forms-setup`, all the Guide's parts).
 
 **Fresh review**, fixed: on a playoff bye Optimize is hidden, so Share sat at the left and its menu opened off the screen; it now stays at the right.
+
+## M12 — Two columns on a computer
+
+2026-12-28, branch `claude/project-thread-pe2kla`, v3.1.18, built on M9's branch. From 1200px Lineup Strategist's Lineup, Roster and Scout tabs run
+two even columns, and the Dashboard lists its leagues two across. Nothing changes below 1200px.
+
+- `css/mls.css`, TWO COLUMNS. Lineup: the lineup and the Simulator on the left; weekly rankings, the bench and early games on the right. Roster:
+  the list beside Power Rankings and SoS. Scout: waivers beside the two trade cards. The page's order is still the phone's.
+- Lineup floats its cards (`.pane-left`, `.pane-right`), because its order is right, left, right, right, left: a grid would leave a gap above the
+  Simulator under a long bench. Roster and Scout are grids with the right column in one `.pane-group` (`display: contents` below 1200px).
+- From 1600px the page grows to 1440px (every tab) and the leagues go three across.
+- All leagues (M20) open: one column from 1200 to 1599px, still two from 1600px.
+- Inside a column the trade ideas and "To make it fair" lists are one across, and the draft-pick menus may wrap. The roster strip's link drops
+  "below ↓" there (`.mls-below`).
+- `motionTokens.test.mjs` allows `max-width: 1599.98px`.
+
+**Sizes.** 1200 and not Material's 840, which leaves 744px beside the rail, too little for two.
+
+**Benton's decisions (2026-12-28), from mock-ups with his leagues.** Even columns, not a wide one with a 360px pane (bench names wrapped there and
+Power Rankings' table didn't fit); setup cards under the leagues, not beside them; the page grows to 1440px.
+
+**Tests.** `tests/mls-two-columns.spec.mjs`. `mls-league-cards.spec.mjs`: its wide-card test uses 1100px now, where a league still has the row.
