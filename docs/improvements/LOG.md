@@ -242,6 +242,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F73 | LOG.md | F73 — Larger text on a small phone: nothing slides sideways
 - M16 | LOG.md | M16 — Room for 48px taps in the last crowded spots
 - W15 | LOG.md | W15 — Test tidy-ups after W14 and F72
+- W16 | LOG.md | W16 — Two unsteady Lineup tests
 
 ## F23 — The flash when tapping things on phones
 
@@ -5478,3 +5479,21 @@ nothing was logged. Now the line is placed a frame later.
 **Fresh review:** no important findings.
 
 **Left over:** nothing.
+
+## W16 — Two unsteady Lineup tests
+
+2026-12-28, branch `claude/project-thread-9mkniv`. Tests and docs only: no `CACHE_NAME`, nothing on the site changes. Provisional ID, no
+runbook card yet. Benton picked it from W15's leftovers.
+
+- **`mls-root-for.spec.mjs`, "mid-Sunday"** (failed once on PR 409). The Scoreboard redraws about three times as it opens (the matchups, the
+  win chances, the Final Window's stakes), and the test measured a player's row while a redraw was replacing it. `setup()` now waits for the
+  last of those (`settled`), and `tapRow` measures again if the row goes away. "A past week" in the same file failed once in Safari's engine
+  with its tap on the week arrow ignored, most likely the same cause; the same wait covers it.
+- **`headshot-block.spec.mjs`, "photos get another try"** (20 to 30 s of its 30 s in Safari's engine). It scrolled to all 28 photo spots six
+  times, also when no photo was left on the page to ask for. It now scrolls the Roster only when there are photos: 9.0 s to 2.5 s in Chromium.
+
+**Checked.** With the last redraw delayed at random, the old tests gave PR 409's exact error once in 96 runs, the new ones none in 96. The photo test
+still fails when the photo guard is broken in three ways (never blocks, no retry when the connection is back, a retry on every return).
+WebKit isn't in cloud sessions, so its new time shows on the pull request.
+
+**Left over:** `contrast.spec.mjs:65` ("Lineup Strategist: every tab") took 27.0 of its 30 s on the same slow Safari run as PR 409, usually 16 to 21.

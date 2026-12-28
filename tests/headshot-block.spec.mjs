@@ -98,12 +98,15 @@ test('MLS: photos get another try when the connection comes back, or on a return
     const state = await openApp(page, '/lineup/');
     const asked = await routePhotos(page);
     await seedMls(page);
+    // Draws the Roster again and returns how many photos it asked for. It scrolls only when there are photos to ask for: with
+    // none on the page nothing can be, and scrolling both tabs every time took Safari's engine up to its 30 s (improvements W16).
+    const photos = page.locator('#rosterTab .mls-headshot-img');
     const redraw = async () => {
         const before = asked.length;
         await showTab(page, 'lineup');
-        await seeAll(page, page.locator('#lineupTab .mls-headshot'));
         await showTab(page, 'roster');
-        await seeAll(page, page.locator('#rosterTab .mls-headshot'));
+        if (await photos.count()) await seeAll(page, page.locator('#rosterTab .mls-headshot'));
+        await expect(photos).toHaveCount(0); // every one failed, or was left out
         return asked.length - before;
     };
     const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

@@ -177,7 +177,8 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   Motion itself would change. On `main`, after each merge, CI runs every spec with the animations on (`TEST_MOTION=1`, which
   works in a session too), and so do the WebKit checks. If `main` goes red on something the pull request passed, try that first.
 - **Four tests at a time** (`workers` in `playwright.config.mjs`), so a page can be slow to fill in. An element read once can be
-  replaced by a redraw before you tap it: wait for one that stays (`exportsOnce` in `export-hangs.spec.mjs`).
+  replaced by a redraw before you tap it: wait for one that stays (`exportsOnce` in `export-hangs.spec.mjs`). The Scoreboard redraws
+  about three times as it opens: wait for the last (`settled` in `mls-root-for.spec.mjs`, improvements W16).
 - **Widths:** every Playwright test runs twice, as `desktop` (1280×900) and `phone` (390×844, touch).
 
 ### Safari's engine (WebKit)
