@@ -243,6 +243,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M16 | LOG.md | M16 — Room for 48px taps in the last crowded spots
 - W15 | LOG.md | W15 — Test tidy-ups after W14 and F72
 - W16 | LOG.md | W16 — Three unsteady tests
+- W17 | LOG.md | W17 — The last two Safari tests
 
 ## F23 — The flash when tapping things on phones
 
@@ -5505,3 +5506,24 @@ machine), and still fails with a worker made to check twice.
 the page allows itself (10 s). Not a problem here: playoff chances redraw the Scoreboard too, but never ran with these leagues (12 runs).
 
 **Left over:** `contrast.spec.mjs:65` ("Lineup Strategist: every tab") took 27.0 and 25.8 of its 30 s on two slow Safari runs, usually 16 to 21.
+
+## W17 — The last two Safari tests
+
+2026-12-28, branch `claude/project-thread-90nip4`. Tests and docs only: no `CACHE_NAME`, nothing on the site changes. W16's leftovers.
+
+- **`type-scale.spec.mjs`, Draft Strategist "with larger text a phone's page doesn't scroll sideways"** (11px too wide on the Tracker, 320px at
+  200%). Not the redraw W16 guessed at. Seeding leaves the test's mouse on a player's row, and a hovered row drops `content-visibility`
+  (`css/mds.css`), so what sticks out of it counts toward the page's width. At 200% a row's buttons stick out in Safari's stand-in font on CI.
+  When the text size changes, the hover moves on a moment late in WebKit, so it depended on timing. The mouse now moves off the rows first.
+- **Is the page really too wide in Safari?** Not in the site's own font: the buttons end about 15px inside the screen. A new test hovers a row in
+  that font at 150% and 200%, and passes in WebKit.
+- **`contrast.spec.mjs`, "Lineup Strategist: every tab"** is now two tests, by tab, with the same checks. Its limit was always 90 s, not the 30 s W16
+  wrote (`test.slow()` triples it), so it was slow but not about to fail.
+
+**Measured in WebKit on CI** (a temporary workflow, removed)
+- The Tracker's width, same steps as the old test: 35 of 100 runs failed, all by 11px, back to 0 within 0.15 s. The fixed test: none in 36.
+  Hovering a row on purpose in the stand-in font gave 11px every time.
+- Contrast: 13 to 23 s before (up to 27 on a pull request), 8 to 16 s for each half.
+
+**Left over, for W7's question on Jan 6:** now and then WebKit's first page on a CI machine never finishes loading (`webkit.config.mjs` notes it), and
+the test passes on its second try. It hit 5 of the first tests in these runs, which had no second try.
