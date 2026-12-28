@@ -53,9 +53,10 @@ async function addLeague(page, id, count) {
     await expect(page.locator('#headerLeagueSelect option')).toHaveCount(count);
 }
 
-// The Scoreboard redraws a few times just after it opens, as each number comes in; the Final Window's stakes are the last.
+// The Scoreboard redraws a few times just after it opens, as each number comes in; the Final Window's stakes are the last
+// here (these leagues have no playoff chances, which would draw it once more).
 // A row or an arrow tapped during one of those can be replaced mid-tap, and the tap is lost (improvements W16).
-const settled = (page) => expect(section(page, 'final').locator(':scope > .mls-week-fold-toggle')).toContainText(/rides? on|settled/);
+const settled = (page) => expect(section(page, 'final').locator(':scope > .mls-week-fold-toggle')).toContainText(/rides? on|settled/, { timeout: 15_000 }); // the page's own limit for those numbers is 10 s
 
 async function setup(page, { leagues = 3, empty = false } = {}) {
     await page.clock.setFixedTime(SUNDAY);

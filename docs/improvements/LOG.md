@@ -5490,10 +5490,13 @@ runbook card yet. Benton picked it from W15's leftovers.
   last of those (`settled`), and `tapRow` measures again if the row goes away. "A past week" in the same file failed once in Safari's engine
   with its tap on the week arrow ignored, most likely the same cause; the same wait covers it.
 - **`headshot-block.spec.mjs`, "photos get another try"** (20 to 30 s of its 30 s in Safari's engine). It scrolled to all 28 photo spots six
-  times, also when no photo was left on the page to ask for. It now scrolls the Roster only when there are photos: 9.0 s to 2.5 s in Chromium.
+  times, also when no photo was left on the page to ask for. It now scrolls the Roster only when there are photos: 9 s to about 4.5 s in Chromium.
 
 **Checked.** With the last redraw delayed at random, the old tests gave PR 409's exact error once in 96 runs, the new ones none in 96. The photo test
 still fails when the photo guard is broken in three ways (never blocks, no retry when the connection is back, a retry on every return).
 WebKit isn't in cloud sessions, so its new time shows on the pull request.
+
+**Fresh review** found three. Fixed: a photo asked for late could land in the next count, and the wait for the stakes had less time (5 s) than
+the page allows itself (10 s). Not a problem here: playoff chances redraw the Scoreboard too, but never ran with these leagues (12 runs).
 
 **Left over:** `contrast.spec.mjs:65` ("Lineup Strategist: every tab") took 27.0 of its 30 s on the same slow Safari run as PR 409, usually 16 to 21.

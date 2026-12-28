@@ -107,6 +107,9 @@ test('MLS: photos get another try when the connection comes back, or on a return
         await showTab(page, 'roster');
         if (await photos.count()) await seeAll(page, page.locator('#rosterTab .mls-headshot'));
         await expect(photos).toHaveCount(0); // every one failed, or was left out
+        // A photo asked for as the block began can still be on its way: wait until nothing new has been asked for 300 ms.
+        let last;
+        await expect.poll(() => { const same = asked.length === last; last = asked.length; return same; }, { intervals: [300] }).toBe(true);
         return asked.length - before;
     };
     const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
