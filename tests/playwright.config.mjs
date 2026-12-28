@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig } from '@playwright/test';
 import { chromiumLaunchOptions } from './browser.mjs';
 
@@ -11,6 +12,9 @@ export default defineConfig({
     testDir: '.',
     testMatch: /.*\.spec\.mjs$/,
     fullyParallel: true,
+    // Playwright's own default is half the cores, which left half of a CI machine or a cloud session (4 cores) idle.
+    // At most 4, so a bigger computer stays usable.
+    workers: Math.min(4, availableParallelism()),
     // CI lists every test and also writes an HTML report, which .github/workflows/check.yml uploads when a test fails.
     // Elsewhere (cloud sessions, laptops) the dot reporter (one character per test; Playwright's line reporter prints every test on its own line when piped) keeps a passing run to a few lines; failures print in full.
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['dot']],
@@ -28,6 +32,9 @@ export default defineConfig({
     use: {
         baseURL: `http://localhost:${PORT}`,
         serviceWorkers: 'block',
+        // Reduce Motion unless a spec asks for MOTION (helpers.mjs): drawing the animations took about a third of the
+        // processor time of the specs measured (docs/TESTING.md, "Animations"). TEST_MOTION=1 turns them on everywhere; CI does that on main, after each merge.
+        contextOptions: { reducedMotion: process.env.TEST_MOTION ? 'no-preference' : 'reduce' },
         deviceScaleFactor: 1,
         // The pinned Chromium, or the cloud image's preinstalled one when the pinned build isn't there (browser.mjs).
         launchOptions: chromiumLaunchOptions(),

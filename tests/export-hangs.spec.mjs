@@ -39,6 +39,12 @@ async function openLineup(page, tab) {
 // Taps twice: the second tap, while the image is being made, neither makes another nor changes the button for good.
 async function exportsOnce(page, state, selector) {
     const btn = page.locator(selector);
+    // The week's scores can redraw the card, and the button with it, just after the tab opens: tap one that stays.
+    await expect(async () => {
+        const el = await btn.elementHandle({ timeout: 1000 });
+        await page.waitForTimeout(400);
+        expect(await el.evaluate((e) => e.isConnected)).toBe(true);
+    }).toPass();
     const before = await btn.innerHTML();
     expect(await page.locator('img[src*="sleepercdn.com"]').count(), 'photos on the page').toBeGreaterThan(0);
     const downloads = [];

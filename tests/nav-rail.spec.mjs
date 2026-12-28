@@ -346,6 +346,7 @@ for (const app of APPS) {
         });
 
         test('the expanded rail grows out of the rail: its edge moves, its icons start where the rail\'s are, the backdrop fades', async ({ page }) => {
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
             await page.setViewportSize({ width: 1280, height: 800 });
             await openApp(page, app.path);
             const icons = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map(b => {

@@ -197,6 +197,7 @@ test.describe('The Lineup tab for a past week', () => {
     });
 
     test('back from a lineup, the Scoreboard is at the league you tapped; from another tab, at the top (F36)', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'no-preference' }); // with Reduce Motion the browser's Back loses the place (improvements W14, left over)
         const { state } = await setup(page);
         await page.setViewportSize({ width: page.viewportSize().width, height: 420 }); // short, so two leagues scroll
         await showTab(page, 'scoreboard');

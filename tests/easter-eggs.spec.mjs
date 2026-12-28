@@ -3,7 +3,9 @@
 // the phrase, the wording) are unit-tested in tests/unit/easterEggs.test.mjs.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { openApp, expectClean, showTab, seedMls, confirmMdsPreview, routeScoreboard, RANKINGS_CSV, FIXED_NOW, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, confirmMdsPreview, routeScoreboard, RANKINGS_CSV, FIXED_NOW, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 // The season being played, by the real clock: January and February belong to last year's.
 const NOW_SEASON = FIXED_NOW.getFullYear(); // the page's clock, not this machine's

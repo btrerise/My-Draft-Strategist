@@ -5,7 +5,9 @@
 // test puts on them, which a redraw drops.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, seedMls, showTab, afterGlide, transitionsDone, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, seedMls, showTab, afterGlide, transitionsDone, FIXTURE_LEAGUE_ID, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 const SECOND_LEAGUE_ID = '1000000000000000002';
 const THIRD_LEAGUE_ID = '1000000000000000003';

@@ -234,6 +234,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S80 | LOG.md | S80 — Weekly rankings on the Dashboard
 - M8 | LOG.md | M8 — The type scale and sentence case, for Lineup Strategist
 - M4 | LOG.md | M4 — Connected option buttons, a check on picked filters, bigger switches
+- W14 | LOG.md | W14 — A faster test run, and the full one only on GitHub
 
 ## F23 — The flash when tapping things on phones
 
@@ -5259,3 +5260,28 @@ the name ("RB ✓", his change; Material puts it before); switches at Material's
 **Screenshots re-taken** (CI), 37: every tab with a switch, an option button or a position filter. `mds-*` 14 (Board, Tracker, Settings, setup forms, and
 the Guide's sample), `mls-*` 13 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, and the Guide from its sample down), `tscore-*` 10 (all but the
 research and 2024 tabs). Only these controls changed; what's below them on a tab moves by 6 to 22px.
+
+## W14 — A faster test run, and the full one only on GitHub
+
+2026-12-27, branch `claude/project-thread-q01p2v`. Tests, CI and docs only: nothing the site serves, so no `CACHE_NAME`.
+
+**Why.** 2,878 tests at about 2.7 s each, spread evenly (the slowest 100 are 12%). A session's full run had reached about an hour, and
+CI's slowest shard went from about 10 minutes (Dec 13) to 20 (Dec 27).
+
+**Benton's pick** (2026-12-27): make the tests faster, and drop the session's own full run. Sessions run the specs for what they changed; CI
+runs everything (CLAUDE.md, "Before pushing"; `docs/TESTING.md`, "While iterating").
+
+- **Four workers, not two** (`playwright.config.mjs`). Playwright's default is half the cores. 114 desktop tests: 178 s, then 110.
+- **Reduce Motion by default**: 110 s, then about 84. Specs about motion opt back in (`MOTION` in `helpers.mjs`). CI's run on `main` and the
+  WebKit checks keep the animations on (`TEST_MOTION`).
+- The whole suite in a cloud session: 31 minutes. CI's own gain shows on the first pull request.
+- **Tests made steady** (they lost a race with the Scoreboard's redraw when its scores come in): `export-hangs.spec.mjs`, `tooltips-onscreen.spec.mjs`.
+- No gain, so not done: shorter waits for the network to go quiet, Chromium's `--disable-gpu` flags.
+
+**Left over, found on the way (not fixed; Benton to decide):**
+- **Back loses your place with Reduce Motion on.** Lineup Strategist, Scoreboard, scroll, tap a league, then the browser's Back: the Scoreboard
+  opens at the top, not at that league (F36). Without a view transition `applyTab` runs inside `popstate`, and the browser's own scroll
+  restoration comes after it; with `history.scrollRestoration = 'manual'` it stayed put. `mls-past-lineup.spec.mjs` has the test, with
+  `emulateMedia` to remove once it's fixed. Browsers without View Transitions take the same path.
+- T-Score, phones, Reduce Motion: Chrome logs "ResizeObserver loop completed with undelivered notifications" (three `tscore-*` specs use `MOTION`
+  for it). Nothing visible.

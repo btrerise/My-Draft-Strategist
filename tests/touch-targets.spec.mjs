@@ -10,7 +10,10 @@ import { test, expect } from '@playwright/test';
 import {
     callApp, openApp, stubInSeasonSheets, showTab, showTScoreTab, seedMds, seedMls, loadMlsRankings,
     MDS_TABS, MLS_TABS, TSCORE_TABS,
+    MOTION,
 } from './helpers.mjs';
+
+test.use(MOTION);
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 // One width is the point of this spec, so it runs once, under the phone project.

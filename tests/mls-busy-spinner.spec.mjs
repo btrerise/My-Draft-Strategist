@@ -4,7 +4,9 @@
 // once and only the text beside it changes. Since improvements M3, Sync All shows its progress with a bar under the
 // button (tests/progress-loading.spec.mjs) and has no spinner: its label is the element that must stay.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, RANKINGS_CSV, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, RANKINGS_CSV, FIXTURE_LEAGUE_ID, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 const SECOND_LEAGUE_ID = '1000000000000000002';
 

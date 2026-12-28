@@ -5,9 +5,12 @@ import { test, expect } from '@playwright/test';
 import {
     callApp, openApp, showTab, showTScoreTab, seedMds, seedMls, transitionsDone, stubInSeasonSheets,
     MDS_TABS, MLS_TABS, TSCORE_TABS,
+    MOTION,
 } from './helpers.mjs';
 import { renderEnvProblems, renderEnvError } from './render-env.mjs';
 import { chromiumLaunchOptions } from './browser.mjs';
+
+test.use(MOTION);
 
 // The baselines only hold for the Playwright version and OS they were rendered with (render-env.mjs).
 // Elsewhere every screenshot would fail by a few pixels; fail once instead, naming what changed.

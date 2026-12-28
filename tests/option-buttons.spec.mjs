@@ -1,7 +1,9 @@
 // Option buttons, picked filters and switches (improvements M4): one connected button group on all three pages, a check after
 // the picked position, and Material 3's 52x32 switch.
 import { test, expect } from '@playwright/test';
-import { loadMlsRankings, openApp, seedMds, seedMls, showTab, showTScoreTab, stubInSeasonSheets, useSiteFont } from './helpers.mjs';
+import { loadMlsRankings, openApp, seedMds, seedMls, showTab, showTScoreTab, stubInSeasonSheets, useSiteFont, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 // The corners (top left, top right), gap to the next button and height of each button in a group, at rest.
 const group = (loc) => loc.evaluate(async (el) => {

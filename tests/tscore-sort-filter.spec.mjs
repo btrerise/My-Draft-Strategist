@@ -2,7 +2,10 @@
 // phone layout (improvements T4). Data: tests/fixtures/tscore-inseason/ (22 WRs, 14 RBs, 10 TEs) and the page's own
 // preseason tables.
 import { test, expect } from '@playwright/test';
-import { openApp, stubInSeasonSheets, inSeasonFixture, showTScoreTab, useSiteFont, expectClean } from './helpers.mjs';
+import { openApp, stubInSeasonSheets, inSeasonFixture, showTScoreTab, useSiteFont, expectClean, MOTION } from './helpers.mjs';
+
+// With Reduce Motion Chrome logs a harmless "ResizeObserver loop" notice here, which the tests count as an error.
+test.use(MOTION);
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 const isPhone = () => test.info().project.name === 'phone';

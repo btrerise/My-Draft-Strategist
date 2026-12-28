@@ -155,6 +155,10 @@ jobs:
       # Playwright splits the tests evenly by count (fullyParallel); screenshots run in whichever shard holds them.
       - name: Playwright, shard ${{ matrix.shard }} of 4
         if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        # After a merge every spec runs with the site's animations on; on a pull request only the specs about them do
+        # (MOTION in tests/helpers.mjs), which is faster while someone waits.
+        env:
+          TEST_MOTION: ${{ github.event_name == 'push' && '1' || '' }}
         run: npx playwright test --shard=${{ matrix.shard }}/4
 
       # Screenshot diffs (expected, actual, diff PNGs) land in test-results/.

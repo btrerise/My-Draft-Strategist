@@ -313,6 +313,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
 
     // Round 3: Still in play folds too, and both folds turn their chevron in place, as a Dashboard league card does.
     test('Still in play and MVPs & LVPs fold in place: the same chevron turns, remembered after a reload', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
         const state = await setup(page, { jefferson: 12.5 });
         const inplay = page.locator('#thisWeekCard .mls-week-fold[data-fold="swings"]');
         const toggle = inplay.locator('.mls-week-fold-toggle');

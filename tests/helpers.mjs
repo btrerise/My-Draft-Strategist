@@ -78,6 +78,12 @@ export function playerSeasonFixture(id, season, grouping = 'week', weeks = {}) {
 }
 
 /**
+ * For a spec about how something moves: `test.use(MOTION)` at its top. The others run with Reduce Motion
+ * (playwright.config.mjs), except on main, where CI runs every spec with the animations on.
+ */
+export const MOTION = { contextOptions: { reducedMotion: 'no-preference' } };
+
+/**
  * Installs routing, a fixed clock and error collection on a page. Call before page.goto().
  * Returns { errors, unmocked } -- arrays filled in as the page runs. Use expectClean() to
  * assert on them.

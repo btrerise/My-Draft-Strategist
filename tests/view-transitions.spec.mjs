@@ -6,7 +6,9 @@
 // Motion or without the API nothing animates and the switch is immediate.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, preparePage, expectClean, seedMls, loadMlsRankings, transitionsDone, showTab, showTScoreTab, seedMds, MDS_TABS, TSCORE_TABS, FIXTURE_LEAGUE_ID } from './helpers.mjs';
+import { openApp, preparePage, expectClean, seedMls, loadMlsRankings, transitionsDone, showTab, showTScoreTab, seedMds, MDS_TABS, TSCORE_TABS, FIXTURE_LEAGUE_ID, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 const SECOND_LEAGUE_ID = '1000000000000000002';
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/sleeper/${name}`, import.meta.url), 'utf8'));

@@ -2,7 +2,9 @@
 // drop-down changes the content at once and the header's name rolls up; no view transition (it would swallow taps).
 // Code that switches the draft (init, imports, a new draft, Sleeper sync) doesn't roll. Reduce Motion: nothing moves.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab } from './helpers.mjs';
+import { openApp, expectClean, showTab, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 // Adds a draft the way a user does (Setup's "Create Manual Draft"); it becomes the active one.
 async function addDraft(page, name) {
