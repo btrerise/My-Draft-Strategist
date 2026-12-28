@@ -197,7 +197,6 @@ test.describe('The Lineup tab for a past week', () => {
     });
 
     test('back from a lineup, the Scoreboard is at the league you tapped; from another tab, at the top (F36)', async ({ page }) => {
-        await page.emulateMedia({ reducedMotion: 'no-preference' }); // with Reduce Motion the browser's Back loses the place (improvements W14, left over)
         const { state } = await setup(page);
         await page.setViewportSize({ width: page.viewportSize().width, height: 420 }); // short, so two leagues scroll
         await showTab(page, 'scoreboard');
@@ -236,6 +235,30 @@ test.describe('The Lineup tab for a past week', () => {
         await showTab(page, 'roster');
         await showTab(page, 'scoreboard');
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+        await expectClean(page, state);
+    });
+
+    // Without a view transition the tab changes inside `popstate`, and the browser's own scroll came after the app's.
+    test('with Reduce Motion, the browser\'s Back is at the league you tapped too (F72)', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const { state } = await setup(page);
+        await page.setViewportSize({ width: page.viewportSize().width, height: 420 });
+        await showTab(page, 'scoreboard');
+        const tile = page.locator(`#thisWeekCard .mls-week-tile-btn[data-league-id="${FIXTURE_LEAGUE2_ID}"]:not([data-week])`);
+        const offBy = async () => Math.abs((await tile.boundingBox()).y - 150);
+        await expect(tile).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await expect(async () => {
+            await tile.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 150));
+            await page.waitForTimeout(300);
+            expect(await offBy()).toBeLessThanOrEqual(1);
+        }).toPass();
+        expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+        await tile.click();
+        await expect(page.locator('#lineupTab')).toHaveClass(/\bactive\b/);
+        await page.goBack();
+        await expect(page.locator('#scoreboardTab')).toHaveClass(/\bactive\b/);
+        await expect.poll(offBy).toBeLessThanOrEqual(2);
         await expectClean(page, state);
     });
 

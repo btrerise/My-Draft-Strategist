@@ -7,7 +7,7 @@ import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { renderBadgeLegend } from './legend.js';
 import { renderGuideToc, revealGuideHash } from '../shared/ui/guideToc.js';
-import { placeTabMarker, tabDirection, withViewTransition } from '../shared/ui/viewTransition.js';
+import { canViewTransition, placeTabMarker, tabDirection, withViewTransition } from '../shared/ui/viewTransition.js';
 import { syncTradePicker } from './trade/picker.js';
 import { syncTradeIdeas } from './trade/ideasSection.js';
 import { placeTips, tips } from './tips.js';
@@ -318,12 +318,14 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
 
     // Catches the native back/forward button and replays it as a tab switch, passing
     // skipHistory=true so we don't push a duplicate entry back onto the history stack.
+    // Without a view transition (Reduce Motion, older browsers) the switch waits for the next frame, as a transition's
+    // does by itself: the browser puts back its own saved scroll right after this event, and that came last, so the
+    // Scoreboard and the Dashboard opened at the top, not where you left them (improvements F72). A hidden page draws no
+    // frames.
     window.addEventListener('popstate', (e) => {
-        if (e.state && e.state.tab) {
-            showTab(e.state.tab, true);
-        } else {
-            // No state = an entry we didn't push (a hand-edited hash), so honor its hash if
-            // it names a real tab.
-            showTab(getTabFromHash() || 'setup', true);
-        }
+        // No state = an entry we didn't push (a hand-edited hash), so honor its hash if
+        // it names a real tab.
+        const tabId = (e.state && e.state.tab) || getTabFromHash() || 'setup';
+        if (!canViewTransition() && document.visibilityState === 'visible') requestAnimationFrame(() => showTab(tabId, true));
+        else showTab(tabId, true);
     });
