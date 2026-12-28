@@ -9,7 +9,9 @@
 // :active is forced through DevTools (CSS.forcePseudoState), so the press is checked without a real touch, and on
 // elements that are hidden until a menu or banner opens.
 import { test, expect } from '@playwright/test';
-import { openApp, seedMls, showTab, stubInSeasonSheets } from './helpers.mjs';
+import { openApp, seedMls, showTab, stubInSeasonSheets, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 

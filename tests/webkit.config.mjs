@@ -19,7 +19,8 @@ if (!existsSync(webkit.executablePath())) {
 process.env.CSP = 'enforce';
 
 const { default: base } = await import('./playwright.config.mjs');
-const { launchOptions, ...use } = base.use; // Chromium's
+// Without Chromium's launch options, and with the site's animations on: the pull request's one run that has them in every spec.
+const { launchOptions, contextOptions, ...use } = base.use;
 
 export default defineConfig({
     ...base,

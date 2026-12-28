@@ -1,7 +1,10 @@
 // T-Score's sections are tabs (improvements M6): the roles, one Tab stop with arrow keys inside, and the green line under
 // the active one's words. How the strip scrolls and fades on a phone: phone-polish.spec.mjs.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, stubInSeasonSheets, TSCORE_TABS } from './helpers.mjs';
+import { openApp, expectClean, stubInSeasonSheets, TSCORE_TABS, MOTION } from './helpers.mjs';
+
+// With Reduce Motion Chrome logs a harmless "ResizeObserver loop" notice here, which the tests count as an error.
+test.use(MOTION);
 
 const open = (page, path = '/t-score/') => openApp(page, path, { beforeGoto: (p) => stubInSeasonSheets(p) });
 

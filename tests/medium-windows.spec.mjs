@@ -7,7 +7,9 @@
 // 3. The Guide's paragraphs stopped at a reading width inside a full-width card, leaving it lopsided: the card itself is
 //    a centred reading column.
 import { test, expect } from '@playwright/test';
-import { openApp, seedMls, showTab } from './helpers.mjs';
+import { openApp, seedMls, showTab, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 test.describe('Windows 600 to 839px wide', () => {
     test.beforeEach(() => { test.skip(test.info().project.name !== 'desktop', 'sets its own widths'); });

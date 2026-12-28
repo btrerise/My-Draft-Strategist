@@ -3,7 +3,9 @@
 // Escape, Back and the scrim; on phones also by a swipe down on the handle. Reduce Motion: nothing slides. The
 // legend's content is tests/badge-legend.spec.mjs.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, stubInSeasonSheets } from './helpers.mjs';
+import { openApp, expectClean, showTab, stubInSeasonSheets, MOTION } from './helpers.mjs';
+
+test.use(MOTION);
 
 const host = (page) => page.locator('.sheet-host');
 const sheet = (page) => page.locator('.sheet');

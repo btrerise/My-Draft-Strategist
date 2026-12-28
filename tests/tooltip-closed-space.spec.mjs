@@ -7,7 +7,10 @@ import { test, expect } from '@playwright/test';
 import {
     openApp, expectClean, showTab, showTScoreTab, seedMds, seedMls,
     MDS_TABS, MLS_TABS, TSCORE_TABS,
+    MOTION,
 } from './helpers.mjs';
+
+test.use(MOTION);
 
 const at375 = (page) => test.info().project.name === 'phone' ? page.setViewportSize({ width: 375, height: 844 }) : null;
 

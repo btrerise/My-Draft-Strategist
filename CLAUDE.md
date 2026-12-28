@@ -36,16 +36,12 @@ While iterating, run only what you touched (a minute or two), and push:
 cd tests && node ../scripts/check-precache.mjs && node --test --test-reporter=dot && npx playwright test <spec> …
 ```
 
-Run the full suite (about 20 minutes in a cloud session) **once per card: when the owner asks for the pull request**,
-before that push. Not at the end of a round, and not again after it has run: every other push, including rounds the
-owner adds after the pull request is open, gets only the checks above, and CI runs the full suite on the pull request.
-See "While iterating" in `docs/TESTING.md`.
+Don't run the full suite in a session, not even before the pull request (owner's decision, 2026-12-27): CI runs it on every
+pull request, and nothing merges until it passes there. Before opening one, run the checks above with the specs for
+everything the branch changed; for a change every page shares (`css/base.css`, `js/shared/`), add a spec or two for each
+page. Then watch CI and fix what it finds. See "While iterating" in `docs/TESTING.md`.
 
-```sh
-cd tests && npm ci && npm run check   # check-precache + node --test + Playwright (smoke, features, screenshots)
-```
-
-CI (`.github/workflows/check.yml`) runs the same on every pull request. Screenshots must stay pixel-identical
+CI (`.github/workflows/check.yml`) runs `npm run check`'s steps (check-precache, unit tests, every Playwright spec) on every pull request. Screenshots must stay pixel-identical
 unless the change is meant to be visible; see "Accepting an intended visual change" in `docs/TESTING.md`.
 In cloud sessions Chromium is preinstalled at `/opt/pw-browsers`: don't run `playwright install`. The pinned Playwright
 (1.63.0, Chromium 153, revision 1243) matches the image's build since 2026-11-05, so specs run on the same browser as CI.

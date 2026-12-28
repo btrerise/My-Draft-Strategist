@@ -44,7 +44,7 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 
 - **CI:** `.github/workflows/check.yml` runs the same checks as `npm run check` on every pull request and every push
   to `main` (ubuntu-24.04, Node 22, Playwright's own Chromium), in parallel jobs (improvements W6; was one job of 25 to
-  31 minutes, now about 10): `changes` (the docs-only test below), then `playwright`, a matrix of 4 shards
+  31 minutes): `changes` (the docs-only test below), then `playwright`, a matrix of 4 shards
   (`npx playwright test --shard=N/4`, each with its own checkout, `npm ci`, browser install and rendering-environment
   step; shard 1 also runs check-precache and `node --test`), then `check`, which waits for both and passes only if
   every shard passed (or the pull request was docs-only). **`check` is the one required status**, so branch protection
@@ -75,20 +75,18 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   change is meant to touch on CI's renderer and commits them to the branch, before the pull request. It must be told
   which PNGs to expect and fails, committing nothing, if any other screenshot changed. It doesn't replace `check`.
   Steps: "Cloud sessions: let CI re-take them before the pull request", below.
-- **The full suite runs once per card: when the owner asks for the pull request** (owner's decision, 2026-11-08, after
-  S30 ran it after every round; made exact on 2026-11-11, after S38 ran it at the end of round 1 and started it again
-  after round 2). The whole Playwright suite takes ~20 minutes in a cloud session, and CI runs it on every pull
-  request anyway.
-  - **Every push before that**, however finished the round feels: check-precache, `node --test --test-reporter=dot` and
+- **While iterating, and before a pull request: only what you touched. The full suite runs in CI** (owner's decision,
+  2026-12-27, improvements W14; it used to run once in the session too, which had grown to about an hour).
+  - **Every push:** check-precache, `node --test --test-reporter=dot` and
     the specs for the code you changed (`npx playwright test <spec> …`, a minute or two). Outside CI, output is quiet
     (improvements W3): `node --test --test-reporter=dot` prints a row of dots and then nothing but its summary (a bare
     `node --test` prints about 165 KB of TAP when piped, so use the flag), and Playwright's config uses the dot
     reporter, so a passing run is the dots plus `N passed (time)`. A failure still prints in full, with its error and
-    the trace paths. Run `npm ci` in `tests/` first: without it `tscoreInSeason.test.mjs` fails on `papaparse`. Say in your summary that the full suite hasn't
-    run yet.
-  - **When the owner asks for the pull request:** `npm run check` once, then push and open it.
-  - **After it has run** (more rounds on an open pull request, review fixes, re-taken screenshots): back to the checks
-    for what you touched. Don't run it again unless the owner asks; CI does.
+    the trace paths. Run `npm ci` in `tests/` first: without it `tscoreInSeason.test.mjs` fails on `papaparse`.
+  - **When the owner asks for the pull request:** the same, with the specs for everything the branch changed. For a change
+    every page shares (`css/base.css`, `js/shared/`), add a spec or two for each page. Say in your summary that CI has
+    the full run, watch it, and fix what it finds.
+  - `npm run check` still runs everything (about half an hour in a cloud session), if the owner asks for it.
 - **Node 22 or newer**, and run `node --test` with no arguments (from the repo root or `tests/`). The tests import
   the app's `.js` ES modules directly, and with no root package.json Node has to detect module syntax itself.
   `node --test tests/unit/` doesn't work (Node 22 treats a directory argument as a file); for one suite use
@@ -173,6 +171,13 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 - **Another week on the Scoreboard** (improvements S21, S28): the Scoreboard's arrows (‹ Week 7 Recap ›) step back to
   earlier weeks, each with its own scoreboard and matchups (the rest of the app stays on Sleeper's week). Opening
   `/lineup/?week=6` starts it on week 6, with a notice saying so; the tests use it. `mls-this-week.spec.mjs` covers both.
+- **Animations** (improvements W14): on a pull request and in a session, specs run with Reduce Motion, because drawing the
+  animations took about a third of the processor time. A spec about how something moves says `test.use(MOTION)` at its
+  top (`helpers.mjs`), or `page.emulateMedia({ reducedMotion: 'no-preference' })` in one test; so does one that Reduce
+  Motion itself would change. On `main`, after each merge, CI runs every spec with the animations on (`TEST_MOTION=1`, which
+  works in a session too), and so do the WebKit checks. If `main` goes red on something the pull request passed, try that first.
+- **Four tests at a time** (`workers` in `playwright.config.mjs`), so a page can be slow to fill in. An element read once can be
+  replaced by a redraw before you tap it: wait for one that stays (`exportsOnce` in `export-hangs.spec.mjs`).
 - **Widths:** every Playwright test runs twice, as `desktop` (1280×900) and `phone` (390×844, touch).
 
 ### Safari's engine (WebKit)
