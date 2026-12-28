@@ -242,6 +242,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F73 | LOG.md | F73 — Larger text on a small phone: nothing slides sideways
 - M16 | LOG.md | M16 — Room for 48px taps in the last crowded spots
 - W15 | LOG.md | W15 — Test tidy-ups after W14 and F72
+- W16 | LOG.md | W16 — Three unsteady tests
 
 ## F23 — The flash when tapping things on phones
 
@@ -5478,3 +5479,29 @@ nothing was logged. Now the line is placed a frame later.
 **Fresh review:** no important findings.
 
 **Left over:** nothing.
+
+## W16 — Three unsteady tests
+
+2026-12-28, branch `claude/project-thread-9mkniv`. Tests and docs only: no `CACHE_NAME`, nothing on the site changes. Provisional ID, no
+runbook card yet. Benton picked it from W15's leftovers.
+
+- **`mls-root-for.spec.mjs`, "mid-Sunday"** (failed once on PR 409). The Scoreboard redraws about three times as it opens (the matchups, the
+  win chances, the Final Window's stakes), and the test measured a player's row while a redraw was replacing it. `setup()` now waits for the
+  last of those (`settled`), and `tapRow` measures again if the row goes away. "A past week" in the same file failed once in Safari's engine
+  with its tap on the week arrow ignored, most likely the same cause; the same wait covers it.
+- **`headshot-block.spec.mjs`, "photos get another try"** (20 to 30 s of its 30 s in Safari's engine). It scrolled to all 28 photo spots six
+  times, also when no photo was left on the page to ask for. It now scrolls the Roster only when there are photos: 9 s to about 4.5 s in Chromium.
+- **`sw-fewer-checks.spec.mjs`, `/t-score/`** (a required check; failed on `main` three times and twice on this pull request, never in a session).
+  Benton's OK to fix it here (2026-12-28). Recorded on CI: Chrome itself asked for the page's module scripts twice in 20 of 90 loads, and the
+  service worker checked each time, as it should. The test now fails only if the worker asks more often than the page did. W14's wait for
+  the old worker stays. For visitors it's at most three small extra checks, on the once-a-day load.
+
+**Checked.** With the last redraw delayed at random, the old tests gave PR 409's exact error once in 96 runs, the new ones none in 96. The photo test
+still fails when the photo guard is broken in three ways (never blocks, no retry when the connection is back, a retry on every return).
+In Safari's engine it took 15.6 s, on a run about as slow as the 30 s one. The saved-files test passed its repeats on CI (30 per page and
+machine), and still fails with a worker made to check twice.
+
+**Fresh review** found three, and nothing in the saved-files change. Fixed: a photo asked for late could land in the next count, and the wait for the stakes had less time (5 s) than
+the page allows itself (10 s). Not a problem here: playoff chances redraw the Scoreboard too, but never ran with these leagues (12 runs).
+
+**Left over:** `contrast.spec.mjs:65` ("Lineup Strategist: every tab") took 27.0 and 25.8 of its 30 s on two slow Safari runs, usually 16 to 21.

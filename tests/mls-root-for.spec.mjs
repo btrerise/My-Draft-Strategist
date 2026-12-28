@@ -53,6 +53,11 @@ async function addLeague(page, id, count) {
     await expect(page.locator('#headerLeagueSelect option')).toHaveCount(count);
 }
 
+// The Scoreboard redraws a few times just after it opens, as each number comes in; the Final Window's stakes are the last
+// here (these leagues have no playoff chances, which would draw it once more).
+// A row or an arrow tapped during one of those can be replaced mid-tap, and the tap is lost (improvements W16).
+const settled = (page) => expect(section(page, 'final').locator(':scope > .mls-week-fold-toggle')).toContainText(/rides? on|settled/, { timeout: 15_000 }); // the page's own limit for those numbers is 10 s
+
 async function setup(page, { leagues = 3, empty = false } = {}) {
     await page.clock.setFixedTime(SUNDAY);
     const state = await openApp(page, '/lineup/');
@@ -66,11 +71,17 @@ async function setup(page, { leagues = 3, empty = false } = {}) {
     if (leagues >= 3) await addLeague(page, FIXTURE_LEAGUE3_ID, 3);
     await page.waitForLoadState('networkidle');
     await showTab(page, 'scoreboard');
+    if (!empty) await settled(page);
     return state;
 }
 
-// A tap on the row beside his name, which is a button of its own (his card, U3a).
-const tapRow = async (btn) => { const { width } = await btn.boundingBox(); await btn.click({ position: { x: width - 12, y: 12 } }); };
+// A tap on the row beside his name, which is a button of its own (his card, U3a). Measured again if a redraw takes the row
+// away in between (boundingBox() doesn't wait for the new one).
+const tapRow = (btn) => expect(async () => {
+    const box = await btn.boundingBox();
+    expect(box, 'the row is on the page').not.toBeNull();
+    await btn.click({ position: { x: box.width - 12, y: 12 }, timeout: 2000 });
+}).toPass();
 
 test.describe('Scoreboard: who to root for', () => {
     test('mid-Sunday: two halves, the groups hold only players still to play, the leagues on tap, the windows', async ({ page }) => {
@@ -222,6 +233,7 @@ test.describe('Scoreboard: who to root for', () => {
         expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mls_scoreboard_folds')))).toEqual({ final: false, league: false, player: false });
         await page.reload();
         await showTab(page, 'scoreboard');
+        await settled(page);
         await expect(toggle('league')).toHaveAttribute('aria-expanded', 'false');
         await expect(toggle('player')).toHaveAttribute('aria-expanded', 'false');
         // Folded, each still says what's in it.
