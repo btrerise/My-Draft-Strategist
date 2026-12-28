@@ -9,7 +9,7 @@
 // your FLEX) on 0.0 with no stats, Amon-Ra St. Brown's 24.0 on the bench, you 105.4, Rival 95.2. Justin Jefferson (MIN,
 // still to play) is Questionable. Fixture League keeps no auto-subs.
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE2_ID, routeScoreboard, shareLineup } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const SUNDAY = new Date('2026-09-20T22:00:00Z');
@@ -348,7 +348,7 @@ test.describe('Auto-subs you name', () => {
                 return Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
             };
         });
-        await page.locator('[data-action="exportLineup"]').click();
+        await shareLineup(page);
         await expect.poll(() => page.evaluate(() => window.exportedSubs)).toEqual([0]);
         await expect(row.locator('.mls-past-sub')).toBeVisible();
         // Early in the week, before this week's matchup has loaded, the last sync says who starts.
