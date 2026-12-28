@@ -72,3 +72,57 @@ test("The Tracker's top row fits a phone with its longest badges", async ({ page
         }
     }
 });
+
+for (const { name, path } of PAGES.slice(0, 2)) test(`${name}: with larger text the bottom bar's names don't run into each other`, async ({ page }) => {
+    await openApp(page, path, { setupFolds: 'default' });
+    for (const width of [320, 375, 412, 600, 720]) {
+        for (const size of [125, 150, 200]) {
+            await overflowAt(page, size, width);
+            const gaps = await page.evaluate(() => {
+                const boxes = [...document.querySelectorAll('.nav-bar .nav-btn')].filter(b => b.checkVisibility()).map(b => {
+                    const range = document.createRange();
+                    range.selectNodeContents(b);
+                    return range.getBoundingClientRect();
+                });
+                return boxes.map((b, i) => (i ? b.left - boxes[i - 1].right : b.left));
+            });
+            expect(Math.min(...gaps), `${width}px at ${size}%`).toBeGreaterThanOrEqual(0);
+        }
+    }
+});
+
+test("Lineup Strategist: with larger text on a phone no word breaks in the weekly rankings line or the lineup settings", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 812 });
+    await openApp(page, '/lineup/', { setupFolds: 'default' });
+    await seedMls(page);
+    await loadMlsRankings(page);
+    // A word whose range covers two lines was broken.
+    const broken = (selector) => page.evaluate((sel) => {
+        const out = [];
+        for (const el of document.querySelectorAll(sel)) {
+            const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+                for (const m of n.data.matchAll(/[A-Za-z]+/g)) {
+                    const range = document.createRange();
+                    range.setStart(n, m.index);
+                    range.setEnd(n, m.index + m[0].length);
+                    if (new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) out.push(m[0]);
+                }
+            }
+        }
+        return { found: document.querySelectorAll(sel).length, out };
+    }, selector);
+    const check = async (selector) => {
+        for (const width of [320, 344, 360, 375, 390, 412]) {
+            for (const size of [125, 150, 175, 200]) {
+                await overflowAt(page, size, width);
+                expect(await broken(selector), `${width}px at ${size}%`).toEqual({ found: 1, out: [] });
+            }
+        }
+    };
+    await showTab(page, 'setup');
+    await check('.mls-weekly-text');
+    await showTab(page, 'lineup');
+    await page.evaluate(() => { document.getElementById('lineupSettings').open = true; });
+    await check('label[for="flexKickoffOptimizationToggle"]');
+});

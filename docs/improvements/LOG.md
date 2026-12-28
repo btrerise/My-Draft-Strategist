@@ -5410,5 +5410,9 @@ Re-taken: `desktop/mls-league-{lineup,roster,scout,setup}.png` (two columns) and
 
 **Screenshots:** none change (59 PNGs from `main` and the branch, rendered in the same container, are identical).
 
-**Left over**, at 200% on a phone, not a sideways slide: the bottom bar's tab names run into each other in both apps, the Dashboard's weekly
-rankings line breaks inside words, and "optimization" breaks in two at 320px. Offered to Benton.
+**User pass, all three picked** (Benton, 2026-12-28), all for larger text on a phone:
+- The bottom bar's names stop growing where the longest one fills its tab (`--nav-label-max`: 3.3vw, 4.4vw with Draft Strategist's four tabs;
+  never under 12px). They ran into each other before. The computer's rail still grows to 200%, on two lines.
+- The Dashboard's weekly rankings line: Upload goes under the words, which broke letter by letter.
+- "FLEX kickoff optimization" no longer breaks inside a word: the boxes' side padding is capped, and the switch goes under it.
+- `type-scale.spec.mjs` covers all three, at 125% to 200%.

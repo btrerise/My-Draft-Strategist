@@ -2041,13 +2041,13 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
 /* Weekly rankings on the Dashboard (improvements S80): a line per set in use, and the upload preview's "Save as". */
 .mls-weekly { list-style: none; margin: 0 0 0.75rem; padding: 0.35rem 0.7rem; border-radius: var(--corner-s); background: var(--surface-inset); }
 .mls-weekly[hidden] { display: none; }
-.mls-weekly-row { display: flex; align-items: center; gap: 0.6rem; min-height: 52px; }
+.mls-weekly-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; min-height: 52px; } /* larger text on a phone: Upload goes under the words (F73) */
 .mls-weekly-row + .mls-weekly-row { border-top: 1px solid var(--border); }
 .mls-weekly-icon { display: flex; flex: none; color: var(--primary-green); }
-.mls-weekly-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; flex: 1; min-width: 0; }
+.mls-weekly-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; flex: 1 1 6rem; min-width: 0; }
 .mls-weekly-name { font-weight: 700; overflow-wrap: anywhere; }
 .mls-weekly-meta { font-size: var(--type-body-m); color: var(--text-muted); }
-.btn.mls-weekly-upload { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; width: auto; min-height: 40px; margin: 0; padding: 0 0.8rem; font-size: var(--type-body-m); }
+.btn.mls-weekly-upload { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; width: auto; min-height: 40px; margin: 0 0 0 auto; padding: 0 0.8rem; font-size: var(--type-body-m); }
 .mls-weekly-upload svg { width: 16px; height: 16px; }
 @media (max-width: 599.98px) {
     .mls-weekly-text { flex-direction: column; flex-wrap: nowrap; }

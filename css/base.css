@@ -894,7 +894,9 @@ html { scrollbar-gutter: stable; }
        6dp above and below. Our indicator is the green marker, not a pill, so that's 10px above the icon (padding plus
        the bar's), 8px to the label and 6px below it. */
     gap: 8px;
-    font-size: var(--type-label-m); /* Smaller text for mobile tabs */
+    /* Larger text stops growing where the longest name fills its tab (F73): a share of the window, 12px at the
+       least. With four tabs, Draft Strategist has room for more (css/mds.css). */
+    font-size: min(var(--type-label-m), max(12px, var(--nav-label-max, 3.3vw)));
     line-height: 1.3334; /* 16px at 12px, and it grows with the text */
     color: var(--text-muted); 
     font-weight: 500; 
@@ -1242,7 +1244,7 @@ html { scrollbar-gutter: stable; }
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.75rem 1rem;
+    padding: 0.75rem min(1rem, 5vw);
     background: var(--surface-inset); /* one shade lighter, no border (improvements M17) */
     border-radius: var(--corner-s);
     margin-bottom: 1rem;
@@ -1267,7 +1269,7 @@ html { scrollbar-gutter: stable; }
    the hand cursor to say so. */
 label.toggle-title,
 .toggle-title > label { cursor: pointer; }
-.toggle-title > label { min-width: 0; overflow-wrap: anywhere; }
+.toggle-title > label { min-width: 0; overflow-wrap: break-word; } /* not anywhere: the row should wrap before a word breaks (F73) */
 .toggle-desc {
     font-size: var(--type-body-s);
     color: var(--text-muted);
@@ -1741,7 +1743,7 @@ label.toggle-title,
     margin-top: 1.25rem;
     background: var(--surface-inset);
     border-radius: var(--corner-s);
-    padding: 0.75rem 1rem;
+    padding: 0.75rem min(1rem, 5vw); /* the vw caps, here and on .toggle-row: larger text on a phone (F73) */
 }
 
 /* The Settings page's last switch row sits at the card's foot without the row gap below it (S45). */
@@ -3162,7 +3164,7 @@ button.pos-filter {
 @media (min-width: 600px) and (max-width: 839.98px) {
     .nav-bar { justify-content: center; gap: 4px; padding-left: 16px; padding-right: 16px; }
     /* Equal widths (the marker and the bold label, as on phones), sized for "Scoreboard" in bold beside its icon. */
-    .nav-bar .nav-btn { flex: 0 1 8.5rem; flex-direction: row; justify-content: center; gap: 4px; padding: 18px 4px; } /* M3: 4dp from icon to label; the 64dp bar */
+    .nav-bar .nav-btn { --nav-label-max: 2vw; flex: 0 1 8.5rem; flex-direction: row; justify-content: center; gap: 4px; padding: 18px 4px; } /* M3: 4dp from icon to label; the 64dp bar */
 }
 
 @media (min-width: 840px) {
@@ -3188,7 +3190,7 @@ button.pos-filter {
     .nav-rail-menu { display: flex; align-self: center; flex: 0 0 auto; width: 48px; height: 48px; margin-bottom: 28px; }
     /* Material 3's collapsed rail: 64dp items 4dp apart (6dp, the 32dp indicator round the 24dp icon, 4dp, the 16dp
        label, 6dp), from 88px down. */
-    .nav-bar .nav-btn { flex: 0 0 auto; padding: 10px 4px 6px; border-radius: 0; white-space: normal; }
+    .nav-bar .nav-btn { font-size: var(--type-label-m); flex: 0 0 auto; padding: 10px 4px 6px; border-radius: 0; white-space: normal; }
     /* Material 3: the whole label stays visible at up to 2x text size; it may break onto two lines ("Dash-board")
        rather than be cut. At normal size every label fits on one line. */
     .nav-bar .nav-btn span { max-width: 100%; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
@@ -3491,7 +3493,7 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
 :where(.rankings-card-toggle)::after { transition: background-color var(--motion-state-hover-ms) linear; }
 /* A fold in a lighter block (.sos-details-accordion) tints its whole row, the block's padding included, like a list
    row; open, only the header row. */
-.sos-details-accordion > summary::before { inset: -0.75rem -1rem; border-radius: var(--corner-s); }
+.sos-details-accordion > summary::before { inset: -0.75rem max(-1rem, -5vw); border-radius: var(--corner-s); }
 .sos-details-accordion[open] > summary::before { bottom: 0; border-radius: var(--corner-s) var(--corner-s) 0 0; }
 /* :is(), not :where(): the corners must beat each button's own border-radius. */
 :is(.btn, .btn-header):active:not(:disabled) { border-radius: var(--corner-s); }
