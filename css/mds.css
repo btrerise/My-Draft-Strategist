@@ -301,7 +301,11 @@
     align-items: center; 
     padding: 1rem 0; 
     border-bottom: 1px solid var(--border); 
+    flex-wrap: wrap; /* larger text on a phone: the bye and Undo go under the name (F73) */
 }
+.roster-slot > .roster-slot-label-row { flex: 1 1 11rem; min-width: 0; }
+.roster-slot > .roster-slot-label-row > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.roster-slot > .roster-slot-label-row + div { margin-left: auto; }
 
 .roster-slot:last-child { 
     border-bottom: none; 
@@ -1349,3 +1353,6 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .team-pane .rookie-roster li { gap: 0.45rem; min-height: 38px; font-size: var(--type-body-m); }
 .team-pane .rookie-group { margin: 0 0 0.2rem; font-size: var(--type-body-m); }
 .team-pane .btn { margin: 0.6rem 0 0.9rem; }
+
+/* The bottom bar's four names have more room than Lineup Strategist's five in larger text (css/base.css, .nav-bar .nav-btn; F73). */
+.nav-bar { --nav-label-max: 4.4vw; }

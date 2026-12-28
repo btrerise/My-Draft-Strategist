@@ -44,8 +44,16 @@ for (const { name, path, tabs, show } of PAGES) {
         await open(page);
         for (const tab of tabs) {
             await show(page, tab);
-            for (const [size, width] of [[110, 375], [125, 375], [130, 375], [150, 375], [200, 375], [110, 320], [150, 320]]) {
+            for (const [size, width] of [[110, 375], [125, 375], [130, 375], [150, 375], [200, 375], [110, 320], [150, 320], [200, 320]]) {
                 expect(await overflowAt(page, size, width), `${tab}, ${width}px at ${size}%`).toBeLessThanOrEqual(0);
+            }
+            // With every section on the tab open (improvements F73): folded ones hid more that was too wide.
+            await page.evaluate(() => {
+                for (const d of document.querySelectorAll('details')) d.open = true;
+                for (const b of document.querySelectorAll('[data-action="toggleSetupFold"][aria-expanded="false"]')) b.click();
+            });
+            for (const [size, width] of [[150, 320], [200, 320]]) {
+                expect(await overflowAt(page, size, width), `${tab} opened, ${width}px at ${size}%`).toBeLessThanOrEqual(0);
             }
         }
     });
@@ -63,4 +71,87 @@ test("The Tracker's top row fits a phone with its longest badges", async ({ page
             }
         }
     }
+});
+
+for (const { name, path } of PAGES.slice(0, 2)) test(`${name}: with larger text the bottom bar's names don't run into each other`, async ({ page }) => {
+    await openApp(page, path, { setupFolds: 'default' });
+    for (const width of [320, 375, 412, 600, 720]) {
+        for (const size of [125, 150, 200]) {
+            await overflowAt(page, size, width);
+            const gaps = await page.evaluate(() => {
+                const boxes = [...document.querySelectorAll('.nav-bar .nav-btn')].filter(b => b.checkVisibility()).map(b => {
+                    const range = document.createRange();
+                    range.selectNodeContents(b);
+                    return range.getBoundingClientRect();
+                });
+                return boxes.map((b, i) => (i ? b.left - boxes[i - 1].right : b.left));
+            });
+            expect(Math.min(...gaps), `${width}px at ${size}%`).toBeGreaterThanOrEqual(0);
+        }
+    }
+});
+
+test("Lineup Strategist: with larger text on a phone no word breaks in the weekly rankings line or the lineup settings", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 812 });
+    await openApp(page, '/lineup/', { setupFolds: 'default' });
+    await seedMls(page);
+    await loadMlsRankings(page);
+    // A word whose range covers two lines was broken.
+    const broken = (selector) => page.evaluate((sel) => {
+        const out = [];
+        for (const el of document.querySelectorAll(sel)) {
+            const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+                for (const m of n.data.matchAll(/[A-Za-z]+/g)) {
+                    const range = document.createRange();
+                    range.setStart(n, m.index);
+                    range.setEnd(n, m.index + m[0].length);
+                    if (new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) out.push(m[0]);
+                }
+            }
+        }
+        return { found: document.querySelectorAll(sel).length, out };
+    }, selector);
+    const check = async (selector) => {
+        for (const width of [320, 344, 360, 375, 390, 412]) {
+            for (const size of [125, 150, 175, 200]) {
+                await overflowAt(page, size, width);
+                expect(await broken(selector), `${width}px at ${size}%`).toEqual({ found: 1, out: [] });
+            }
+        }
+    };
+    await showTab(page, 'setup');
+    await check('.mls-weekly-text');
+    await showTab(page, 'lineup');
+    await page.evaluate(() => { document.getElementById('lineupSettings').open = true; });
+    await check('label[for="flexKickoffOptimizationToggle"]');
+});
+
+for (const { name, path, tabs, show } of PAGES.slice(0, 2)) test(`${name}: at normal text size every switch is beside its words on a phone`, async ({ page, browserName }) => {
+    await openApp(page, path, { setupFolds: 'default' });
+    if (path === '/') await seedMds(page);
+    else {
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await showTab(page, 'roster'); // the SoS card's switch comes with its first file
+        await page.setInputFiles('#sosFileInput', { name: 'sos.csv', mimeType: 'text/csv', buffer: Buffer.from('Team,QB,RB,WR,TE\nBUF,1,2,3,4\nCIN,30,29,28,27\n') });
+        await expect(page.locator('#sosReversedToggle')).toBeAttached();
+    }
+    let seen = 0;
+    for (const tab of tabs) {
+        await show(page, tab);
+        await page.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; });
+        // Not 320px in Safari's engine: "premium" in Linux's stand-in font is wider there than half that screen has room for.
+        for (const width of browserName === 'webkit' ? [344, 360, 375, 390, 412] : [320, 344, 360, 375, 390, 412]) {
+            await overflowAt(page, 100, width);
+            const rows = await page.evaluate(() => [...document.querySelectorAll('.toggle-row')].map(row => {
+                const words = row.querySelector('.toggle-title'), control = row.querySelector('.toggle-switch, .btn');
+                if (!words || !control?.checkVisibility()) return null;
+                return { text: words.textContent.trim(), below: control.getBoundingClientRect().top >= (row.querySelector('.toggle-info') || words).getBoundingClientRect().bottom };
+            }).filter(Boolean));
+            seen += rows.length;
+            expect(rows.filter(r => r.below).map(r => r.text), `${tab}, ${width}px`).toEqual([]);
+        }
+    }
+    expect(seen).toBeGreaterThan(0);
 });

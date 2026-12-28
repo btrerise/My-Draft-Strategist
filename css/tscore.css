@@ -156,7 +156,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     font-size: var(--type-label-l);
     font-weight: 600;
     color: var(--primary-green);
-    white-space: nowrap;
+    text-align: left;
 }
 @media (hover: hover) { .tscore-info-link:hover { text-decoration: underline; } }
 .tscore-columns-row { display: flex; justify-content: flex-end; margin-bottom: 1.125rem; }

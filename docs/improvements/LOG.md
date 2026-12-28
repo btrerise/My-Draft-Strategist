@@ -239,6 +239,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F72 | LOG.md | F72 — Back keeps your place with Reduce Motion on
 - W14 | LOG.md | W14 — A faster test run, and the full one only on GitHub
 - M12 | LOG.md | M12 — Two columns on a computer
+- F73 | LOG.md | F73 — Larger text on a small phone: nothing slides sideways
 
 ## F23 — The flash when tapping things on phones
 
@@ -5392,3 +5393,31 @@ past week's two columns, and shorter hints in the trade search boxes ("Add a pla
 **Tests.** `tests/mls-two-columns.spec.mjs`. `mls-league-cards.spec.mjs`: its wide-card test uses 1100px now, where a league still has the row.
 `mls-who-to-drop.spec.mjs`: its scroll check allows for the shorter Scout tab.
 Re-taken: `desktop/mls-league-{lineup,roster,scout,setup}.png` (two columns) and `phone/mls-league-scout.png` (the new hints).
+
+## F73 — Larger text on a small phone: nothing slides sideways
+
+2026-12-28, branch `claude/project-thread-4e06gg`, v3.1.19. M7's and M8's leftover: at 320px and 200% text, seven spots were 4 to 40px too wide.
+
+- **Rows that wrap when the text is large** (each has a `rem` basis, so nothing moves at normal size): `.toggle-row` (every switch, and Settings'
+  "Show again"), Draft Strategist's Team rows, the Roster's Share and Badges row, and the auto-fetch settings' summary.
+- **The Guide:** on phones its indents stay at their normal size (`min(2.2rem, 35.2px)`). They took half the width.
+- Smaller ones: the Dashboard banners' gaps, the folded "Add/sync league" line, "Sync and optimize" above "Optimize only".
+- **Found on the way, fixed:** with a tab's sections opened, more was too wide (switches, the slot boxes, Settings' "Judge on" menu, up to 132px).
+  So were FantasyCalc's credit and two T-Score lines in Safari's wider stand-in font (checked here with DejaVu Sans, not in WebKit).
+- **Don't use `vw` in the Guide's list rules, or `overflow-wrap` over it.** With `vw`, `visual.spec.mjs`'s Guide shots passed their 5 s limit in
+  nearly every run on a busy machine, even with the rules in a media query that didn't apply; with px, none, as on `main`. One run at a time
+  doesn't show it: `npx playwright test visual.spec.mjs -g "MLS synced" --repeat-each=8 --workers=4`.
+
+**Tests.** `type-scale.spec.mjs`: 320px at 200%, and every tab again with its sections open. Both apps failed on `main`.
+
+**Screenshots:** none change (59 PNGs from `main` and the branch, rendered in the same container, are identical).
+
+**User pass, all three picked** (Benton, 2026-12-28), all for larger text on a phone:
+- The bottom bar's names stop growing where the longest one fills its tab (`--nav-label-max`: 3.3vw, 4.4vw with Draft Strategist's four tabs;
+  never under 12px). They ran into each other before. The computer's rail still grows to 200%, on two lines.
+- The Dashboard's weekly rankings line: Upload goes under the words, which broke letter by letter.
+- "FLEX kickoff optimization" no longer breaks inside a word: the boxes' side padding is capped, and the switch goes under it.
+- `type-scale.spec.mjs` covers all three, at 125% to 200%.
+
+**`/code-review`** found two, both fixed, with a test: at normal text size the TE premium switches (half a phone wide) and the SoS card's
+"1 = hardest" switch (its row had no `.toggle-info`) had dropped under their words. No screenshot shows either.
