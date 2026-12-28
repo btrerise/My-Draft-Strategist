@@ -14,6 +14,8 @@
     <link rel="icon" href="../images/mds-mark.png">
     <link rel="manifest" href="../manifest.json">
     <meta name="theme-color" content="#0a0e17">
+    <!-- Light or dark, before the stylesheets so the first paint is right (improvements M19). -->
+    <script src="../js/theme.js"></script>
     <!-- Page changes between /, /lineup/ and /t-score/ are view transitions (improvements S18; styled in css/base.css,
          "VIEW TRANSITIONS"). The opt-in is inline, not in base.css: in Chromium a stylesheet's @view-transition was lost
          on pages that load module scripts (the transition never started), an inline one is kept. Same line on all three

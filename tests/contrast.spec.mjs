@@ -51,64 +51,66 @@ test('the check itself sees dim text', async ({ page }) => {
     expect((await lowContrast(page, 'In-Season')).join('\n')).toContain('label-elite');
 });
 
-test('Draft Strategist: every tab', async ({ page }) => {
-    test.slow();
-    const found = [];
-    await openApp(page, '/');
-    for (const tab of MDS_TABS) { await showTab(page, tab); found.push(...await lowContrast(page, `empty ${tab}`)); }
-    await showTab(page, 'setup');
-    await seedMds(page);
-    for (const tab of MDS_TABS) { await showTab(page, tab); found.push(...await lowContrast(page, `mid-draft ${tab}`)); }
-    expect(found).toEqual([]);
-});
+for (const theme of ['dark', 'light']) { // the light theme: improvements M19
+    test(`${theme}: Draft Strategist: every tab`, async ({ page }) => {
+        test.slow();
+        const found = [];
+        await openApp(page, '/', { theme });
+        for (const tab of MDS_TABS) { await showTab(page, tab); found.push(...await lowContrast(page, `empty ${tab}`)); }
+        await showTab(page, 'setup');
+        await seedMds(page);
+        for (const tab of MDS_TABS) { await showTab(page, tab); found.push(...await lowContrast(page, `mid-draft ${tab}`)); }
+        expect(found).toEqual([]);
+    });
 
-// Two tests, so each takes about half as long (improvements W17): one took up to 27 s in Safari's engine on CI.
-const MLS_HALVES = [MLS_TABS.slice(0, 3), MLS_TABS.slice(3)];
-// Rows that no longer count are faded; the fixtures have none, so these get the classes.
-const FADED = {
-    lineup: ['#optimalLineupContainer .lineup-slot', 'dont-start'],
-    scoreboard: ['.mls-root-row', 'is-settled'],
-};
-for (const tabs of MLS_HALVES) test(`Lineup Strategist: ${tabs.join(', ')}`, async ({ page }) => {
-    test.slow();
-    const found = [];
-    await openApp(page, '/lineup/');
-    if (tabs.includes('setup')) found.push(...await lowContrast(page, 'empty setup'));
-    await seedMls(page);
-    await loadMlsRankings(page);
-    if (tabs.includes('scout')) {
-        await showTab(page, 'scout');
-        await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
-        await callApp(page, 'setTradePlayers', 'give', ['Derrick Henry']);
-        await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
-        await expect(page.locator('#exportTradeBtn')).toBeVisible();
-    }
-    for (const tab of tabs) {
-        await showTab(page, tab);
-        found.push(...await lowContrast(page, tab));
-        if (!FADED[tab]) continue;
-        const [sel, cls] = FADED[tab];
-        expect(await page.locator(sel).evaluateAll((els, c) => { els.forEach(e => e.classList.add(c)); return els.length; }, cls), sel).toBeGreaterThan(0);
-        found.push(...await lowContrast(page, `${tab}, faded rows`));
-    }
-    expect(found).toEqual([]);
-});
+    // Two tests, so each takes about half as long (improvements W17): one took up to 27 s in Safari's engine on CI.
+    const MLS_HALVES = [MLS_TABS.slice(0, 3), MLS_TABS.slice(3)];
+    // Rows that no longer count are faded; the fixtures have none, so these get the classes.
+    const FADED = {
+        lineup: ['#optimalLineupContainer .lineup-slot', 'dont-start'],
+        scoreboard: ['.mls-root-row', 'is-settled'],
+    };
+    for (const tabs of MLS_HALVES) test(`${theme}: Lineup Strategist: ${tabs.join(', ')}`, async ({ page }) => {
+        test.slow();
+        const found = [];
+        await openApp(page, '/lineup/', { theme });
+        if (tabs.includes('setup')) found.push(...await lowContrast(page, 'empty setup'));
+        await seedMls(page);
+        await loadMlsRankings(page);
+        if (tabs.includes('scout')) {
+            await showTab(page, 'scout');
+            await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
+            await callApp(page, 'setTradePlayers', 'give', ['Derrick Henry']);
+            await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
+            await expect(page.locator('#exportTradeBtn')).toBeVisible();
+        }
+        for (const tab of tabs) {
+            await showTab(page, tab);
+            found.push(...await lowContrast(page, tab));
+            if (!FADED[tab]) continue;
+            const [sel, cls] = FADED[tab];
+            expect(await page.locator(sel).evaluateAll((els, c) => { els.forEach(e => e.classList.add(c)); return els.length; }, cls), sel).toBeGreaterThan(0);
+            found.push(...await lowContrast(page, `${tab}, faded rows`));
+        }
+        expect(found).toEqual([]);
+    });
 
-test('T-Score: every tab', async ({ page }) => {
-    const found = [];
-    await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p) });
-    for (const tab of TSCORE_TABS) { await showTScoreTab(page, tab); found.push(...await lowContrast(page, tab)); }
-    expect(found).toEqual([]);
-});
+    test(`${theme}: T-Score: every tab`, async ({ page }) => {
+        const found = [];
+        await openApp(page, '/t-score/', { theme, beforeGoto: (p) => stubInSeasonSheets(p) });
+        for (const tab of TSCORE_TABS) { await showTScoreTab(page, tab); found.push(...await lowContrast(page, tab)); }
+        expect(found).toEqual([]);
+    });
+}
 
 // With one position picked the others are dimmed (opacity and grayscale), but they're still buttons to read and tap.
-test('the position buttons that are dimmed stay readable', async ({ page }) => {
-    await openApp(page, '/');
+for (const theme of ['dark', 'light']) test(`${theme}: the position buttons that are dimmed stay readable`, async ({ page }) => {
+    await openApp(page, '/', { theme });
     await seedMds(page);
     await page.locator('#trackerTab .pos-filter').filter({ hasText: 'RB' }).first().click();
     const dimmed = page.locator('#trackerTab .pos-filter:not(.active-filter)');
     await expect(dimmed).toHaveCount(4);
-    await expect.poll(() => dimmed.first().evaluate(el => getComputedStyle(el).opacity)).toBe('0.75');
+    await expect.poll(() => dimmed.first().evaluate(el => getComputedStyle(el).opacity)).toBe(theme === 'light' ? '0.92' : '0.75');
     const ratios = await dimmed.evaluateAll(els => {
         const rgba = (c) => { const n = c.match(/[\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] ?? 1]; };
         const over = (top, under, a) => [0, 1, 2].map(i => top[i] * a + under[i] * (1 - a));

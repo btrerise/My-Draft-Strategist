@@ -173,7 +173,7 @@
 .status-good { background: rgb(var(--c-green) / 0.15); color: rgb(var(--c-green)); }
 .status-warn { background: rgb(var(--c-amber) / 0.15); color: rgb(var(--c-amber)); }
 .status-danger { background: rgb(var(--c-red) / 0.15); color: var(--red-text); }
-.status-pending { background: rgb(var(--c-white) / 0.05); color: var(--text-muted); }
+.status-pending { background: rgb(var(--c-tint) / 0.05); color: var(--text-muted); }
 
 /* --- MLS LINEUP & ROSTER TAB SPECIFIC STYLES --- */
 
@@ -1190,11 +1190,11 @@ select.form-input { overflow: hidden; } /* Safari counts a long choice's text as
 .mls-trade-picker { display: flex; flex-direction: column; gap: 0.45rem; }
 .mls-trade-tokens { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .mls-trade-tokens:empty { display: none; }
-.mls-trade-token { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 4px 4px 10px; border: 1px solid var(--border); border-radius: var(--corner-full); background: rgb(var(--c-white) / 0.04); font-size: var(--type-body-m); color: var(--text-main); }
+.mls-trade-token { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 4px 4px 10px; border: 1px solid var(--border); border-radius: var(--corner-full); background: rgb(var(--c-tint) / 0.04); font-size: var(--type-body-m); color: var(--text-main); }
 .mls-trade-token-name { font-weight: 600; overflow-wrap: anywhere; }
 .mls-trade-token-meta { font-size: var(--type-body-s); color: var(--text-muted); white-space: nowrap; }
 .mls-trade-token-remove { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--corner-full); color: var(--text-muted); font-size: var(--type-body-s); cursor: pointer; }
-.mls-trade-token-remove:hover, .mls-trade-token-remove:focus-visible { color: var(--text-main); background: rgb(var(--c-white) / 0.08); }
+.mls-trade-token-remove:hover, .mls-trade-token-remove:focus-visible { color: var(--text-main); background: rgb(var(--c-tint) / 0.08); }
 .mls-trade-team { display: flex; align-items: center; gap: 0.5rem; font-size: var(--type-label-m); color: var(--text-muted); font-weight: 600; }
 .mls-trade-team select { flex: 1 1 auto; align-self: stretch; min-width: 0; } /* stretched: level with the other side's name box at any font */
 .mls-trade-team[hidden], .mls-trade-pick-row[hidden] { display: none; }
@@ -1471,7 +1471,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
     gap: 0.5rem;
     padding: 0.25rem 0.25rem 0.25rem 0.75rem;
     font-size: var(--type-body-m);
-    border-bottom: 1px solid rgb(var(--c-white) / 0.04);
+    border-bottom: 1px solid rgb(var(--c-tint) / 0.04);
 }
 .mls-manual-log-item:last-child { border-bottom: none; }
 .mls-manual-log-item.is-latest {
@@ -1692,7 +1692,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
     border: 1px solid transparent; border-radius: var(--corner-s); background: var(--surface-raise); color: var(--text-muted); font: inherit; font-size: var(--type-body-s); line-height: 1.2; cursor: pointer;
     transition: background var(--motion-effects-fast-ms) var(--motion-effects-fast);
 }
-.mls-results-cell:hover { background: rgb(var(--c-white) / 0.04); }
+.mls-results-cell:hover { background: rgb(var(--c-tint) / 0.04); }
 .mls-results-cell:focus-visible { outline: 3px solid var(--primary-green); outline-offset: -3px; }
 .mls-results-cell.is-playoff { border-style: dashed; }
 .mls-results-cell.is-later { opacity: var(--faded-opacity); }
@@ -1883,10 +1883,10 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 .mls-muted-rank { color: var(--text-muted); font-weight: 400; }
 .mls-scan-empty { color: var(--text-muted); font-size: var(--type-body-m); text-align: center; padding: 1rem; }
 .mls-verdict-start { background: var(--target-bg); color: var(--primary-green); border: 1px solid var(--target-border); white-space: nowrap; }
-.mls-verdict-bench { background: rgb(var(--c-white) / 0.05); color: var(--text-muted); border: 1px solid var(--border); white-space: nowrap; }
+.mls-verdict-bench { background: rgb(var(--c-tint) / 0.05); color: var(--text-muted); border: 1px solid var(--border); white-space: nowrap; }
 .mls-verdict-out { background: var(--avoid-bg); color: rgb(var(--c-red-soft)); border: 1px solid var(--avoid-border); white-space: nowrap; }
 .mls-scan-pill-stack { margin-top: 4px; }
-.mls-scan-benchmark { background: rgb(var(--c-white) / 0.05); padding: 12px; border-radius: 0 var(--corner-s) var(--corner-s) 0; border-left: 3px solid rgb(var(--c-red-soft)); font-size: var(--type-body-m); color: var(--text-main); margin-bottom: 1rem; line-height: 1.5; }
+.mls-scan-benchmark { background: rgb(var(--c-tint) / 0.05); padding: 12px; border-radius: 0 var(--corner-s) var(--corner-s) 0; border-left: 3px solid rgb(var(--c-red-soft)); font-size: var(--type-body-m); color: var(--text-main); margin-bottom: 1rem; line-height: 1.5; }
 .mls-scan-benchmark-title { color: rgb(var(--c-red-soft)); font-weight: bold; margin-bottom: 4px; }
 .mls-scan-benchmark-ok { margin-top: 0.35rem; color: var(--primary-green); font-weight: 600; }
 .mls-scan-benchmark-next { margin-top: 0.3rem; color: var(--text-muted); font-size: var(--type-body-s); }
@@ -1920,7 +1920,7 @@ button.opp-rank-badge { background: none; border: 0; font-family: inherit; font-
 .mls-ta-more-link + .mls-ta-col { margin-left: 0.5rem; }
 .mls-ta-list { list-style: none; margin: 0; padding: 0; }
 .mls-ta-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0; font-size: var(--type-body-m); }
-.mls-ta-row + .mls-ta-row { border-top: 1px solid rgb(var(--c-white) / 0.05); }
+.mls-ta-row + .mls-ta-row { border-top: 1px solid rgb(var(--c-tint) / 0.05); }
 .mls-ta-idx { width: 1.6rem; flex-shrink: 0; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .mls-ta-player { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; }
 .mls-ta-name { color: var(--text-main); font-weight: 600; }
@@ -2023,7 +2023,7 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
     .mls-ba-player.is-late-upgrade .mls-ba-late { flex-basis: 100%; padding-left: calc(14px + 0.3rem); order: 1; }
 }
 .mls-ba-dismiss { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 0.1rem; border-radius: var(--corner-full); color: var(--text-muted); opacity: 0.6; cursor: pointer; }
-.mls-ba-dismiss:hover, .mls-ba-dismiss:focus-visible { opacity: 1; color: var(--text-main); background: rgb(var(--c-white) / 0.08); }
+.mls-ba-dismiss:hover, .mls-ba-dismiss:focus-visible { opacity: 1; color: var(--text-main); background: rgb(var(--c-tint) / 0.08); }
 .mls-ba-shared { margin-bottom: 0.2rem; font-size: var(--type-body-s); color: var(--primary-green); }
 .mls-ba-dismissed { margin-top: 0.25rem; font-size: var(--type-body-s); color: var(--text-muted); }
 .mls-ba-restore { font-size: var(--type-label-m); font-weight: 600; color: var(--primary-green); cursor: pointer; text-decoration: underline; }
@@ -2145,12 +2145,12 @@ button.mls-faab-bid.is-rough, .mls-faab-bid.is-rough { color: var(--text-muted);
 .mls-lc-card.needs-you { box-shadow: inset 3px 0 0 rgb(var(--c-amber)); }
 .mls-lc-head { display: flex; align-items: flex-start; gap: 0.4rem; }
 .mls-lc-fold { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--corner-s); color: var(--text-muted); cursor: pointer; }
-.mls-lc-fold:hover { color: var(--text-main); background: rgb(var(--c-white) / 0.06); }
+.mls-lc-fold:hover { color: var(--text-main); background: rgb(var(--c-tint) / 0.06); }
 /* The chevron turns with the card's fold at the card's speed (S16, owner's request): the shared .chevron rule since
    improvements F11 (css/base.css, CHEVRONS), which every other chevron now follows too. */
 .mls-lc-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; border-radius: var(--corner-s); transition: background-color var(--motion-effects-fast-ms) var(--motion-effects-fast); }
 /* F34: the whole header area opens the league on a click; on a mouse it gets a state layer so that shows. */
-@media (hover: hover) { .mls-lc-titles:hover { background-color: rgb(var(--c-white) / 0.06); } }
+@media (hover: hover) { .mls-lc-titles:hover { background-color: rgb(var(--c-tint) / 0.06); } }
 .mls-lc-name-btn { align-self: flex-start; max-width: 100%; display: block; padding: 0.2rem 0; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--corner-xs); }
 .mls-lc-record { font-weight: 600; font-variant-numeric: tabular-nums; }
 /* A manual league's record links to its Results (S60 round 2); before any result it reads "Enter results". */
@@ -2277,14 +2277,14 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-refresh:disabled { opacity: 0.6; cursor: default; }
 .mls-week-status { font-size: var(--type-label-s); padding: 2px 7px; border-radius: var(--corner-full); border: 1px solid; white-space: nowrap; }
 .mls-week-status.is-provisional { color: rgb(var(--c-amber)); border-color: rgb(var(--c-amber) / 0.6); background: rgb(var(--c-amber) / 0.12); }
-.mls-week-status.is-final { color: var(--text-muted); border-color: var(--border); background: rgb(var(--c-white) / 0.04); }
+.mls-week-status.is-final { color: var(--text-muted); border-color: var(--border); background: rgb(var(--c-tint) / 0.04); }
 .mls-week-body { padding-top: 0.6rem; font-size: var(--type-body-m); }
 .mls-week-splits { margin: 0 0 0.2rem; font-variant-numeric: tabular-nums; }
 /* The record's splits as chips (round 9: a line of text per split read as a plain stack). */
 .mls-week-splits-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; margin: 0 0 0.35rem; }
 .mls-week-tiles + .mls-week-splits-row { margin-top: 0.75rem; } /* under the tiles with manual leagues alone (F37) */
 /* One segmented pill per group: its parts share a border with a divider between them, so they read as one whole. */
-.mls-week-split-group { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: var(--corner-full); background: rgb(var(--c-white) / 0.04); overflow: hidden; }
+.mls-week-split-group { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: var(--corner-full); background: rgb(var(--c-tint) / 0.04); overflow: hidden; }
 .mls-week-split { display: inline-flex; align-items: baseline; gap: 0.35rem; padding: 2px 10px; font-size: var(--type-label-m); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mls-week-split + .mls-week-split { border-left: 1px solid var(--border); }
 .mls-week-split-of { display: inline-flex; align-items: center; padding: 2px 10px 2px 0; font-size: var(--type-body-s); color: var(--text-muted); white-space: nowrap; }
@@ -2320,7 +2320,7 @@ span.mls-direction-badge { cursor: default; }
     text-align: left; padding: 0.45rem 0.55rem 0.5rem; border: 1px solid transparent; border-left: 3px solid var(--border); border-radius: var(--corner-s);
     background: var(--surface-raise); color: inherit; font: inherit; cursor: pointer;
 }
-.mls-week-tile-btn:hover { background: rgb(var(--c-white) / 0.04); }
+.mls-week-tile-btn:hover { background: rgb(var(--c-tint) / 0.04); }
 .mls-week-tile.is-win .mls-week-tile-btn { border-left-color: rgb(var(--c-green)); }
 .mls-week-tile.is-loss .mls-week-tile-btn { border-left-color: rgb(var(--c-red)); }
 .mls-week-tile.is-guillotine .mls-week-tile-btn { border-left-color: rgb(var(--c-blue-text)); }
@@ -2371,7 +2371,7 @@ span.mls-direction-badge { cursor: default; }
 .mls-week-result { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; font-size: var(--type-label-s); font-weight: 700; border-radius: var(--corner-xs); padding: 1px 0; }
 .mls-week-result.is-win { color: rgb(var(--c-green)); background: rgb(var(--c-green) / 0.15); }
 .mls-week-result.is-loss { color: var(--red-text); background: rgb(var(--c-red) / 0.15); }
-.mls-week-result.is-tie { color: var(--text-muted); background: rgb(var(--c-white) / 0.06); }
+.mls-week-result.is-tie { color: var(--text-muted); background: rgb(var(--c-tint) / 0.06); }
 /* The champion banner (improvements E1): its trophy brings out the octopus (base.css, EASTER EGGS), who stands on its bottom edge. */
 .mls-champion { max-width: 760px; margin: 0.75rem 0 1rem; overflow: hidden; background: rgb(var(--c-gold) / 0.07); border: 1px solid var(--border); border-left: 3px solid rgb(var(--c-gold)); border-radius: var(--corner-s); }
 .mls-champion-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; }
@@ -2393,7 +2393,7 @@ span.mls-direction-badge { cursor: default; }
 /* The Lineup tab's strip: this league's matchup. */
 .mls-matchup-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; width: 100%; margin: 0 0 0.9rem; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: var(--corner-m); background: var(--card-bg); color: var(--text-main); font: inherit; font-size: var(--type-body-m); text-align: left; cursor: pointer; }
 .mls-matchup-strip[hidden] { display: none; }
-.mls-matchup-strip:hover { background: rgb(var(--c-white) / 0.04); }
+.mls-matchup-strip:hover { background: rgb(var(--c-tint) / 0.04); }
 .mls-strip-main { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.5rem; min-width: 0; }
 .mls-strip-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.5rem; }
 .mls-matchup-strip > svg { margin-left: auto; color: var(--text-muted); flex-shrink: 0; }
@@ -2462,7 +2462,7 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
 .mls-paid-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.05rem; padding: 0 4px; font-size: var(--type-label-s); font-weight: 700; line-height: 1.35; color: rgb(var(--c-gold)); background: rgb(var(--c-gold) / 0.12); border: 1px solid rgb(var(--c-gold) / 0.5); border-radius: var(--corner-xs); vertical-align: 1px; }
 /* AUTO-SUB after a league's name on a Scoreboard tile and the Lineup strip (F32): the score counts an auto-sub you named. */
 /* A playoff week's chip on a Scoreboard tile (improvements S62): the title round green, anything else grey. */
-.mls-po-chip { display: inline-flex; align-items: center; padding: 0 5px; font-size: var(--type-label-s); font-weight: 700; letter-spacing: 0.02em; line-height: 1.35; color: var(--text-muted); background: rgb(var(--c-white) / 0.04); border: 1px solid var(--border); border-radius: var(--corner-xs); vertical-align: 1px; white-space: nowrap; }
+.mls-po-chip { display: inline-flex; align-items: center; padding: 0 5px; font-size: var(--type-label-s); font-weight: 700; letter-spacing: 0.02em; line-height: 1.35; color: var(--text-muted); background: rgb(var(--c-tint) / 0.04); border: 1px solid var(--border); border-radius: var(--corner-xs); vertical-align: 1px; white-space: nowrap; }
 .mls-po-chip.is-title { color: rgb(var(--c-green-bright)); background: rgb(var(--c-green-bright) / 0.12); border-color: rgb(var(--c-green-bright) / 0.5); }
 .mls-autosub-badge { display: inline-flex; align-items: center; padding: 0 4px; font-size: var(--type-label-s); font-weight: 700; letter-spacing: 0.02em; line-height: 1.35; color: rgb(var(--c-blue-soft)); background: rgb(var(--c-blue-text) / 0.12); border: 1px solid rgb(var(--c-blue-text) / 0.5); border-radius: var(--corner-xs); vertical-align: 1px; white-space: nowrap; }
 .mls-lc-paid.is-on { color: rgb(var(--c-gold)); border-color: rgb(var(--c-gold) / 0.6); }
@@ -2629,7 +2629,7 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
     padding: 1px 6px;
     border-radius: var(--corner-full);
     color: var(--text-muted);
-    background: rgb(var(--c-white) / 0.05);
+    background: rgb(var(--c-tint) / 0.05);
     border: 1px solid var(--border);
     white-space: nowrap;
 }
@@ -2652,7 +2652,7 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
 /* Neutral fourth state alongside status-avail/owned/mine: a league that structurally can't
    answer the availability question (manual or handoff leagues store only your own players). */
 .mls-status-unknown {
-    background: rgb(var(--c-white) / 0.05);
+    background: rgb(var(--c-tint) / 0.05);
     color: var(--text-muted);
     border: 1px solid var(--border);
 }
@@ -2911,7 +2911,7 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-change-head { gap: 0.75rem; }
 .mls-change-head h3 { min-width: 0; overflow-wrap: anywhere; }
 .mls-change-close { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: var(--corner-full); color: var(--text-muted); cursor: pointer; }
-.mls-change-close:hover, .mls-change-close:focus-visible { color: var(--text-main); background: rgb(var(--c-white) / 0.08); }
+.mls-change-close:hover, .mls-change-close:focus-visible { color: var(--text-main); background: rgb(var(--c-tint) / 0.08); }
 .mls-change-since { margin: 0 0 0.75rem; font-size: var(--type-body-s); color: var(--text-muted); }
 .mls-change-counts { font-size: var(--type-label-m); font-weight: 600; color: var(--text-muted); }
 .mls-change-note { margin: 0.35rem 0 0; font-size: var(--type-body-s); color: var(--text-muted); line-height: 1.5; }
@@ -2923,7 +2923,7 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-change-count { font-weight: 600; opacity: 0.8; }
 .mls-change-list { list-style: none; margin: 0; padding: 0; }
 .mls-change-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem 0.45rem; padding: 0.35rem 0; font-size: var(--type-body-m); }
-.mls-change-row + .mls-change-row { border-top: 1px solid rgb(var(--c-white) / 0.05); }
+.mls-change-row + .mls-change-row { border-top: 1px solid rgb(var(--c-tint) / 0.05); }
 /* Compact items: one line that wraps, for the top of the card. */
 .mls-change-inline { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
 .mls-change-item { display: inline-flex; align-items: center; gap: 0.3rem; font-size: var(--type-body-m); white-space: nowrap; }
@@ -3052,7 +3052,7 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
    opening its league's lineup. The colored edge matches the tiles'. */
 .mls-week-extremes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.4rem 0.6rem; margin: 0.5rem 0 0.2rem; max-width: 760px; }
 .mls-week-extreme { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; padding: 0.35rem 0.55rem; border: 1px solid transparent; border-left: 3px solid var(--border); border-radius: var(--corner-s); background: var(--surface-raise); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.mls-week-extreme:hover { background: rgb(var(--c-white) / 0.04); }
+.mls-week-extreme:hover { background: rgb(var(--c-tint) / 0.04); }
 .mls-week-extreme.is-win { border-left-color: rgb(var(--c-green)); }
 .mls-week-extreme.is-loss { border-left-color: rgb(var(--c-red)); }
 .mls-week-extreme-label { flex-shrink: 0; font-size: var(--type-label-m); letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); }
@@ -3222,7 +3222,7 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-root-line { isolation: isolate; position: relative; display: grid; grid-template-columns: 32px auto minmax(0, 1fr) auto; align-items: center; gap: 0.45rem; width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.3rem 0.35rem; border-radius: var(--corner-s); text-align: left; }
 .mls-root-player { position: absolute; inset: 0; z-index: 1; border-radius: var(--corner-s); cursor: pointer; }
 .mls-root-line .player-name-btn { z-index: 2; }
-.mls-root-line:hover { background: rgb(var(--c-white) / 0.04); }
+.mls-root-line:hover { background: rgb(var(--c-tint) / 0.04); }
 body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1fr) auto; }
 .mls-root-pos { width: 34px; padding: 1px 0; text-align: center; font-size: var(--type-label-s); }
 .mls-root-who { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
@@ -3459,7 +3459,7 @@ body.mls-hide-headshots .mls-root-line { grid-template-columns: auto minmax(0, 1
 .mls-fw-match.is-ahead { border-left-color: var(--primary-green); }
 .mls-fw-match.is-behind { border-left-color: rgb(var(--c-red)); }
 .mls-fw-match-open { display: block; width: 100%; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: var(--corner-xs); }
-.mls-fw-match-open:hover { background: rgb(var(--c-white) / 0.04); }
+.mls-fw-match-open:hover { background: rgb(var(--c-tint) / 0.04); }
 .mls-fw-match-head { display: flex; align-items: baseline; gap: 0.5rem; }
 .mls-fw-match-head .mls-week-tile-go { flex: none; align-self: center; color: var(--text-muted); }
 .mls-fw-match-open:hover .mls-week-tile-go { color: var(--text-main); }
@@ -3540,7 +3540,7 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-cw-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; align-items: start; }
 .mls-cw-card { min-width: 0; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: var(--corner-s); }
 .mls-cw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem; width: 100%; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: var(--corner-xs); }
-.mls-cw-head:hover { background: rgb(var(--c-white) / 0.04); }
+.mls-cw-head:hover { background: rgb(var(--c-tint) / 0.04); }
 .mls-cw-head .mls-week-line-name { font-weight: 600; min-width: 0; }
 .mls-cw-record { font-size: var(--type-body-s); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mls-cw-head .mls-clinch-badge { margin-left: auto; }
@@ -3587,7 +3587,7 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
     padding-right: 12px;
 }
 @media (hover: hover) {
-    .lineup-slot:hover, .roster-item:hover, .scout-result-card:hover { background-color: rgb(var(--c-white) / 0.08); }
+    .lineup-slot:hover, .roster-item:hover, .scout-result-card:hover { background-color: rgb(var(--c-tint) / 0.08); }
 }
 /* The divider stays at the content's width, in line with the card header's rule above the list, rather than reaching
    into the padding with the row: a line drawn 12px in from each side of the row. */
@@ -3663,6 +3663,14 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
         text-align: center;
         box-shadow: 0 0 0 2px var(--card-bg);
     }
+    /* In the light theme the photo's edge showed through the badge's tint, so there it's laid over the card's color (M19). */
+    .mls-row-lead :is(.pos-badge.QB, .slot-QB) { --tint: var(--pos-qb); }
+    .mls-row-lead :is(.pos-badge.RB, .slot-RB) { --tint: var(--pos-rb); }
+    .mls-row-lead :is(.pos-badge.WR, .slot-WR) { --tint: var(--pos-wr); }
+    .mls-row-lead :is(.pos-badge.TE, .slot-TE) { --tint: var(--pos-te); }
+    .mls-row-lead :is(.pos-badge.K, .slot-K) { --tint: var(--pos-k); }
+    .mls-row-lead :is(.pos-badge.DEF, .slot-DEF) { --tint: var(--pos-def); }
+    :root[data-theme="light"] .mls-row-lead :is(.QB, .slot-QB, .RB, .slot-RB, .WR, .slot-WR, .TE, .slot-TE, .K, .slot-K, .DEF, .slot-DEF) { background: linear-gradient(var(--tint), var(--tint)), var(--card-bg); }
     /* Without a photo or a lock above it, the badge stands alone in the column's middle, at the same size: with headshots
        turned off (Lineup settings) on the Roster tab and bench rows, and an empty slot (round 4: it was the old wide pill).
        A starter with headshots off keeps the badge at the bottom and the padlock above it, where the photo would be (round
@@ -3910,7 +3918,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
     font-weight: 700;
     letter-spacing: 0.06em;
 }
-.mls-roster-share-rule { flex: 1; height: 1px; background: rgb(var(--c-white) / 0.14); }
+.mls-roster-share-rule { flex: 1; height: 1px; background: rgb(var(--c-tint) / 0.14); }
 .mls-roster-share-row .pos-badge { min-width: 38px; box-sizing: border-box; }
 .mls-roster-share-row {
     display: flex;
@@ -3941,7 +3949,7 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
     gap: 0.4rem;
     margin-top: 0.9rem;
     padding-top: 0.6rem;
-    border-top: 1px solid rgb(var(--c-white) / 0.14);
+    border-top: 1px solid rgb(var(--c-tint) / 0.14);
     font-size: var(--type-body-s);
     color: var(--text-muted);
 }

@@ -20,5 +20,6 @@ import { showToast } from './ui/toast.js';
 import './ui/fileDrop.js';
 import './ui/tooltips.js';
 import './ui/releaseLabel.js';
+import './ui/themeSetting.js';
 
 window.showToast = showToast;

@@ -22,6 +22,8 @@
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0a0e17">
+    <!-- Light or dark, before the stylesheets so the first paint is right (improvements M19). -->
+    <script src="js/theme.js"></script>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Draft Strategist">
@@ -878,6 +880,18 @@
         <header class="card-header">
             <h3><span>Settings</span></h3>
         </header>
+        <!-- One choice for the whole site (improvements M19, js/shared/ui/themeSetting.js). -->
+        <div class="toggle-row theme-setting">
+            <div class="toggle-info">
+                <span class="toggle-title" id="themeTitle">Theme</span>
+                <span class="toggle-desc">For both apps and T-Score. System follows your device.</span>
+            </div>
+            <div class="segmented" role="group" aria-labelledby="themeTitle">
+                <button type="button" class="segmented-btn active" data-action="setTheme" data-theme="dark" aria-pressed="true">Dark</button>
+                <button type="button" class="segmented-btn" data-action="setTheme" data-theme="light" aria-pressed="false">Light</button>
+                <button type="button" class="segmented-btn" data-action="setTheme" data-theme="system" aria-pressed="false">System</button>
+            </div>
+        </div>
         <div class="toggle-row">
             <div class="toggle-info">
                 <label class="toggle-title" for="stackToggle">

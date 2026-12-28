@@ -59,56 +59,68 @@ const shotInParts = async (page, name) => {
 };
 const shotTab = (page, tab, name) => (tab === 'guide' ? shotInParts : shot)(page, name);
 
-test('MDS empty tabs', async ({ page }) => {
-    await openApp(page, '/', { setupFolds: 'default' }); // the Dashboard is its start card (improvements U2b)
-    for (const tab of MDS_TABS) {
-        await showTab(page, tab);
-        await shotTab(page, tab, `mds-empty-${tab}`);
-    }
-    await callApp(page, 'showSetupForms');
-    await showTab(page, 'setup');
-    await shot(page, 'mds-forms-setup');
-});
+// Light at phone width only (owner's choice, improvements M19): it changes colors, not layout, which the dark ones cover at both.
+const onlyAt = (theme) => test.skip(theme === 'light' && test.info().project.name !== 'phone', 'light is shot at phone width only');
 
-test('MDS mid-draft tabs', async ({ page }) => {
-    await openApp(page, '/');
-    await seedMds(page);
-    for (const tab of ['tracker', 'team', 'board']) {
-        await showTab(page, tab);
-        await shot(page, `mds-draft-${tab}`);
-    }
-});
+for (const theme of ['dark', 'light']) {
+    const [label, pre] = theme === 'light' ? [', light', 'light-'] : ['', ''];
 
-test('MLS empty setup', async ({ page }) => {
-    await openApp(page, '/lineup/', { setupFolds: 'default' });
-    await shot(page, 'mls-empty-setup'); // the start card (U2a)
-    await callApp(page, 'showSetupForms');
-    await shot(page, 'mls-forms-setup');
-});
-
-test('MLS synced league tabs', async ({ page }) => {
-    test.setTimeout(60_000); // seven tabs, the Guide in parts: 29.9 s of the default 30 s in CI before M8, and one run went over
-    await openApp(page, '/lineup/', { setupFolds: 'default' });
-    // Sync's button reads "Synced Successfully" for 2.5s (flashButton), then goes back to "Sync Sleeper". The Dashboard
-    // baseline has the flash, so hold it: cancel the reset timer the moment the flash text is set (improvements W2).
-    await page.evaluate(() => {
-        const btn = document.getElementById('mainSyncBtn');
-        new MutationObserver(() => { if (btn.textContent.includes('Synced successfully')) clearTimeout(btn.flashTimeout); })
-            .observe(btn, { childList: true, characterData: true, subtree: true });
+    test(`MDS empty tabs${label}`, async ({ page }) => {
+        onlyAt(theme);
+        await openApp(page, '/', { setupFolds: 'default', theme }); // the Dashboard is its start card (improvements U2b)
+        for (const tab of MDS_TABS) {
+            await showTab(page, tab);
+            await shotTab(page, tab, `${pre}mds-empty-${tab}`);
+        }
+        await callApp(page, 'showSetupForms');
+        await showTab(page, 'setup');
+        await shot(page, `${pre}mds-forms-setup`);
     });
-    await seedMls(page);
-    await expect(page.locator('#mainSyncBtn')).toHaveText('Synced successfully');
-    for (const tab of MLS_TABS) {
-        await showTab(page, tab);
-        await shotTab(page, tab, `mls-league-${tab}`);
-    }
-});
 
-test('T-Score tabs', async ({ page }) => {
-    // The In-Season tab draws tests/fixtures/tscore-inseason/ (improvements T1); the preseason tables are the page's own.
-    await openApp(page, '/t-score/', { beforeGoto: (p) => stubInSeasonSheets(p) });
-    for (const tab of TSCORE_TABS) {
-        await showTScoreTab(page, tab);
-        await shot(page, `tscore-${tab}`);
-    }
-});
+    test(`MDS mid-draft tabs${label}`, async ({ page }) => {
+        onlyAt(theme);
+        await openApp(page, '/', { theme });
+        await seedMds(page);
+        for (const tab of ['tracker', 'team', 'board']) {
+            await showTab(page, tab);
+            await shot(page, `${pre}mds-draft-${tab}`);
+        }
+    });
+
+    test(`MLS empty setup${label}`, async ({ page }) => {
+        onlyAt(theme);
+        await openApp(page, '/lineup/', { setupFolds: 'default', theme });
+        await shot(page, `${pre}mls-empty-setup`); // the start card (U2a)
+        await callApp(page, 'showSetupForms');
+        await shot(page, `${pre}mls-forms-setup`);
+    });
+
+    test(`MLS synced league tabs${label}`, async ({ page }) => {
+        onlyAt(theme);
+        test.setTimeout(60_000); // seven tabs, the Guide in parts: 29.9 s of the default 30 s in CI before M8, and one run went over
+        await openApp(page, '/lineup/', { setupFolds: 'default', theme });
+        // Sync's button reads "Synced Successfully" for 2.5s (flashButton), then goes back to "Sync Sleeper". The Dashboard
+        // baseline has the flash, so hold it: cancel the reset timer the moment the flash text is set (improvements W2).
+        await page.evaluate(() => {
+            const btn = document.getElementById('mainSyncBtn');
+            new MutationObserver(() => { if (btn.textContent.includes('Synced successfully')) clearTimeout(btn.flashTimeout); })
+                .observe(btn, { childList: true, characterData: true, subtree: true });
+        });
+        await seedMls(page);
+        await expect(page.locator('#mainSyncBtn')).toHaveText('Synced successfully');
+        for (const tab of MLS_TABS) {
+            await showTab(page, tab);
+            await shotTab(page, tab, `${pre}mls-league-${tab}`);
+        }
+    });
+
+    test(`T-Score tabs${label}`, async ({ page }) => {
+        onlyAt(theme);
+        // The In-Season tab draws tests/fixtures/tscore-inseason/ (improvements T1); the preseason tables are the page's own.
+        await openApp(page, '/t-score/', { theme, beforeGoto: (p) => stubInSeasonSheets(p) });
+        for (const tab of TSCORE_TABS) {
+            await showTScoreTab(page, tab);
+            await shot(page, `${pre}tscore-${tab}`);
+        }
+    });
+}

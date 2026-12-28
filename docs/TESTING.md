@@ -216,6 +216,8 @@ arrow) to move, double-tap (or Enter) to open.
 
 ### Screenshots
 
+- **The light theme** is shot at phone width only (`phone/light-….png`, the owner's choice in improvements M19: it changes colors, not layout).
+  A change that shows in a phone screenshot usually changes its light twin too: name both for `[update screenshots: …]`.
 - `visual.spec.mjs` takes 21 screenshots per width (42 PNGs) into `tests/baselines/linux/{desktop,phone}/`. Except the Guides, which are shot in parts of 8,000px
   (`<name>-part1.png`, ...; improvements G1): one full-page capture of the phone Guide painted only its first 16,464px. A Guide that
   grows past a part boundary gets a new `-partN.png`, so name it in the `[update screenshots: ...]` list.
@@ -471,6 +473,11 @@ shot and S10 took four runs for 14.)
   labels are in sentence case; names keep capitals (products, tabs, Live Sync, Quick-Start, T-Score's tier labels, and Lineup Strategist's
   tools: Trade Analyzer, Trade Finder, Waiver Wire Assistant, Matchup Simulator, Power Rankings, League Command Center, Lineup Optimizer,
   Final Window, Clinch Watch, Bye Crunch, League Scoreboard, Player Scoreboard).
+- **The light theme** (improvements M19): `<html data-theme="light">`, set by `js/theme.js` in each page's `<head>` before the first paint, swaps
+  the `--c-…` values (css/base.css, LIGHT THEME). Dark is the default. A new color token needs a value in both. `--c-tint` is a hover tint or
+  hairline (white on dark, navy on light), `--c-white` true white for words on strong fills, `--c-on-accent` words on a green, blue or amber fill
+  (dark on dark's bright fills, white on light's deep ones). `openApp(page, path, { theme: 'light' })` opens a page in it; `contrast.spec.mjs`
+  runs both.
 - **Colors, surfaces and corners** (improvements M14, Material 3): every color is a `--c-…` token and every corner a `--corner-…` one
   (`css/base.css`, COLOR, SURFACES and CORNERS), in the stylesheets, the pages' markup and the scripts' markup;
   `tests/unit/colorTokens.test.mjs` fails otherwise. Lighter navy means nested or more important: page, card, a tab's one `.main-card`, the blocks

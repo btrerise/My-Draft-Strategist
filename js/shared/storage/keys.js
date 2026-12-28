@@ -167,6 +167,9 @@ export const KEYS = {
         // '1' when this browser opted out of the site's visitor counts (?nocount=1, js/shared/analytics.js,
         // improvements A1). Site-wide, so in neither app's backup and kept by both apps' resets.
         analyticsOptOut: 'shared_analytics_optout',
+        // 'light' or 'system'; none means dark (improvements M19). One choice for the whole site, so in neither app's backup
+        // and kept by both apps' resets. js/theme.js spells it too: it runs before the first paint and can't import.
+        theme: 'shared_theme',
     },
     // Written by the T-Score page, in neither app's backup. cache is read back by MDS for its
     // T-Score column.

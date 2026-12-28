@@ -22,7 +22,7 @@ const TSCORE_COLORS = {
     'label-boom': ['var(--red-text)', 'rgb(var(--c-red) / 0.15)', 'rgb(var(--c-red) / 0.3)'],
 };
 export function tScoreBadgeMarkup(cls, label) {
-    const [tsColor, tsBg, tsBorder] = TSCORE_COLORS[cls] || ['rgb(var(--c-text-muted))', 'rgb(var(--c-white) / 0.1)', 'var(--border)'];
+    const [tsColor, tsBg, tsBorder] = TSCORE_COLORS[cls] || ['rgb(var(--c-text-muted))', 'rgb(var(--c-tint) / 0.1)', 'var(--border)'];
     return `<span class="badge" style="background: ${tsBg}; color: ${tsColor}; border: 1px solid ${tsBorder}; font-weight: 700;">${label}</span>`;
 }
 
@@ -47,7 +47,7 @@ export const THIN_TAG_HTML = '<span class="thin-tag">Thin</span>';
 // many are left in it ("T2 (4)"); tapping one filters the list. activeCls: 'active-filter' or ''. thin: a rookie draft
 // where your team is thin at the position (improvements S76).
 export function tierChipMarkup(pos, tierText, activeCls, { pressed = false, label = '', sample = false, thin = false } = {}) {
-    const inner = `<span class="pick-check">${pos}</span><span style="font-size: var(--type-label-s); opacity:0.9;">${tierText}</span>${thin ? THIN_TAG_HTML : ''}`;
+    const inner = `<span class="pick-check">${pos}</span><span class="pos-filter-tier">${tierText}</span>${thin ? THIN_TAG_HTML : ''}`;
     if (sample) return `<span class="badge pos-badge ${pos} pos-filter ${activeCls}${pressed ? ' is-picked' : ''}">${inner}</span>`;
     return `<button type="button" class="badge pos-badge ${pos} pos-filter ${activeCls}" data-action="setPosFilter" data-pos="${pos}" aria-pressed="${pressed}" aria-label="${label}">${inner}</button>`;
 }

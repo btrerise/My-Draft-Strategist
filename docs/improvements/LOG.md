@@ -244,6 +244,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W15 | LOG.md | W15 — Test tidy-ups after W14 and F72
 - W16 | LOG.md | W16 — Three unsteady tests
 - W17 | LOG.md | W17 — The last two Safari tests
+- M19 | LOG.md | M19 — A light theme
 
 ## F23 — The flash when tapping things on phones
 
@@ -5529,3 +5530,27 @@ the page allows itself (10 s). Not a problem here: playoff chances redraw the Sc
 the test passes on its second try. It hit 5 of the first tests in these runs, which had no second try.
 
 **Fresh review:** nothing to fix.
+
+## M19 — A light theme
+
+2026-12-28, branch `claude/project-thread-vxgp2n`.
+
+**Benton's picks** (2026-12-28, from mock-ups): A, near-white cards on a soft blue-gray page with the main card white (not B, tinted cards on a white
+page). Shared images follow the theme in use. One choice for the whole site. Light screenshots at phone width only. Dark stays the default
+(2026-12-25).
+
+- **Setting:** Dark / Light / System at the top of both apps' Settings (`js/shared/ui/themeSetting.js`). Saved as `shared_theme` (none = dark), in
+  neither app's backup and kept by both resets. T-Score has no Settings page and follows it.
+- **No flash:** `js/theme.js`, a plain script in each `<head>` ahead of the stylesheets, sets `data-theme="light"` and the `theme-color` meta. It
+  follows the device (System), other tabs and a page brought back by Back. The card's `prefers-color-scheme` media query isn't used: with dark as the
+  default the script has to decide anyway, and one block of colors is enough.
+- **Colors:** LIGHT THEME in `css/base.css`. Strong hues are dark steps that read as words and carry white words as fills. M14's `--c-white` was both a
+  tint and true white, so tints are now `--c-tint`. New: `--c-menu`, `--scrim`, `--icon-select`, `--cell-hover`, `--sos-word` / `--sos-fill`.
+- **Only in light:** faded words fade less (4.5:1), DEF's name is rust, position badges over a photo are opaque, and Draft Strategist's logo has gray
+  arrows (`images/mds-logo-light.webp`).
+- Dark is pixel-identical, but for the new row on the two Settings pages.
+
+**Tests.** `tests/theme.spec.mjs`, `tests/unit/theme.test.mjs`; `contrast.spec.mjs` and `visual.spec.mjs` run light too.
+
+**Left over:** `404.html` stays dark (it has no scripts). Draft Strategist installed on an iPhone keeps white clock text over the light header
+(`black-translucent`, fixed when it's installed); not tried on a real one.

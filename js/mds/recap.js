@@ -216,7 +216,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
                 let sign = diff >= 0 ? "+" : "";
 
                 mathHTML += `
-                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgb(var(--c-white) / 0.05); padding-bottom:3px;">
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgb(var(--c-tint) / 0.05); padding-bottom:3px;">
                         <span><strong>${escapeHtml(sp.posDisplay)}:</strong> ${nameOf(sp)} (Rank: ${unranked ? '–' : sp.rank} | Pick: ${pPick})</span>
                         ${unranked ? '<span style="color:var(--text-muted);">Not on your list</span>' : `<span style="color:${valColor}; font-weight:bold;">${sign}${diff} Value</span>`}
                     </div>`;

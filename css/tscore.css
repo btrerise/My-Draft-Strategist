@@ -9,7 +9,7 @@
   top: 0;
   z-index: 10;
   background-color: var(--card-bg);
-  box-shadow: 0 1px 0 rgb(var(--c-white) / 0.1); 
+  box-shadow: 0 1px 0 rgb(var(--c-tint) / 0.1); 
 }
 
 .table-container th:first-child, 
@@ -18,7 +18,7 @@
   left: 0;
   z-index: 5;
   background-color: var(--card-bg);
-  box-shadow: 1px 0 0 rgb(var(--c-white) / 0.1); 
+  box-shadow: 1px 0 0 rgb(var(--c-tint) / 0.1); 
 }
 
 .table-container th:first-child {
@@ -371,7 +371,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     top: 0;
     z-index: 10;
     background-color: var(--card-bg);
-    box-shadow: 0 1px 0 rgb(var(--c-white) / 0.1);
+    box-shadow: 0 1px 0 rgb(var(--c-tint) / 0.1);
 }
 
 .data-table th:nth-child(2),
@@ -380,7 +380,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     left: 0;
     z-index: 5;
     background-color: var(--card-bg);
-    box-shadow: 1px 0 0 rgb(var(--c-white) / 0.1);
+    box-shadow: 1px 0 0 rgb(var(--c-tint) / 0.1);
 }
 
 .data-table th:nth-child(2) {
@@ -390,13 +390,13 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 .data-table td {
     padding: 1rem;
     font-size: var(--type-body-l);
-    border-bottom: 1px solid rgb(var(--c-white) / 0.03);
+    border-bottom: 1px solid rgb(var(--c-tint) / 0.03);
     color: var(--text-main);
     white-space: nowrap;
 }
 
 .data-table tbody tr:hover {
-    background: rgb(var(--c-white) / 0.02);
+    background: rgb(var(--c-tint) / 0.02);
 }
 
 /* Label Badges */
@@ -405,7 +405,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 .label-strong { color: rgb(var(--c-green)); background: rgb(var(--c-green) / 0.15); border: 1px solid rgb(var(--c-green) / 0.3); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
 .label-quality { color: rgb(var(--c-amber)); background: rgb(var(--c-amber) / 0.15); border: 1px solid rgb(var(--c-amber) / 0.3); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
 .label-boom { color: var(--red-text); background: rgb(var(--c-red) / 0.15); border: 1px solid rgb(var(--c-red) / 0.3); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
-.label-depth { color: var(--text-muted); background: rgb(var(--c-white) / 0.1); border: 1px solid var(--border); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
+.label-depth { color: var(--text-muted); background: rgb(var(--c-tint) / 0.1); border: 1px solid var(--border); padding: 2px 6px; border-radius: var(--corner-xs); font-size: var(--type-label-m); font-weight: 700; }
 
 /* Value Badges */
 .val-badge { padding: 2px 6px; border-radius: var(--corner-xs); font-weight: 700; font-size: var(--type-label-l); }
@@ -476,7 +476,7 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     cursor: pointer;
     transition: color var(--motion-effects-fast-ms) var(--motion-effects-fast), background-color var(--motion-effects-fast-ms) var(--motion-effects-fast), border-color var(--motion-effects-fast-ms) var(--motion-effects-fast);
 }
-.tscore-buysell-btn:hover { color: var(--text-main); border-color: rgb(var(--c-white) / 0.3); }
+.tscore-buysell-btn:hover { color: var(--text-main); border-color: rgb(var(--c-tint) / 0.3); }
 .tscore-buysell-btn.active { background: rgb(var(--c-green) / 0.15); color: var(--primary-green); border-color: var(--primary-green); }
 .tscore-inseason-message {
     margin: 0 0 1rem;
