@@ -182,6 +182,44 @@ test.describe('A league switch changes only what belongs to the league', () => {
         await expectClean(page, state);
     });
 
+    test('with Reduce Motion, the browser\'s Back to the Dashboard: where you left it (F72)', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const state = await openApp(page, '/lineup/');
+        await tallDashboard(page);
+        await page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID);
+        await page.evaluate((id) => document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${id}"]`).scrollIntoView(), SECOND_LEAGUE_ID);
+        const before = await nameTop(page, SECOND_LEAGUE_ID);
+        await showTab(page, 'lineup');
+        await page.goBack();
+        await expect(page.locator('#setupTab')).toHaveClass(/\bactive\b/);
+        await expect.poll(() => nameTop(page, SECOND_LEAGUE_ID)).toBe(before);
+        expect(await scrollY(page)).toBeGreaterThan(0);
+        await expectClean(page, state);
+    });
+
+    // The app saves one place per browser tab, the newest visit's: an earlier visit's is the browser's to put back.
+    test('back to an earlier visit to the page, after using Back inside it: the browser still restores your place (F72)', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'Chrome\'s own restoring');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const state = await openApp(page, '/lineup/');
+        await tallDashboard(page);
+        await showTab(page, 'guide');
+        await showTab(page, 'setup');
+        await page.goBack();
+        await expect(page.locator('#guideTab')).toHaveClass(/\bactive\b/);
+        await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+        await expect.poll(() => scrollY(page)).toBe(600);
+        await page.goto('/t-score/');
+        await page.goto('/lineup/');
+        await page.waitForLoadState('networkidle');
+        await page.goBack();
+        await page.waitForLoadState('networkidle');
+        await page.goBack();
+        await expect(page.locator('#guideTab')).toHaveClass(/\bactive\b/);
+        await expect.poll(() => scrollY(page)).toBeGreaterThan(500);
+        await expectClean(page, state);
+    });
+
     // The place you left is held while the Dashboard fills in (W7), but not against a scroll that means to go elsewhere.
     test('back on the Dashboard, a scroll to somewhere else stays there while parts above fill in', async ({ page }) => {
         const state = await openApp(page, '/lineup/');

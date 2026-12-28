@@ -236,6 +236,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M4 | LOG.md | M4 — Connected option buttons, a check on picked filters, bigger switches
 - M14 | LOG.md | M14 — Surface tones, corners and colors on tokens
 - M9 | LOG.md | M9 — One green main button per area, Sync and optimize, Share
+- F72 | LOG.md | F72 — Back keeps your place with Reduce Motion on
 
 ## F23 — The flash when tapping things on phones
 
@@ -5309,3 +5310,27 @@ Optimize, not below it. He taps Sync all far more than Optimize all, and suggest
 `mls-*` 20 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, `mls-forms-setup`, all the Guide's parts).
 
 **Fresh review**, fixed: on a playoff bye Optimize is hidden, so Share sat at the left and its menu opened off the screen; it now stays at the right.
+
+## F72 — Back keeps your place with Reduce Motion on
+
+2026-12-28, branch `claude/project-thread-6mejfp`. Found by W14; Benton: "fix the bug". No runbook card yet.
+
+**The bug.** Lineup Strategist with Reduce Motion: scroll the Scoreboard, tap a league, press the browser's Back, and the Scoreboard opened at the top,
+not at that league (F36). The Dashboard (F22) did the same. Browsers without View Transitions take the same path.
+
+**Cause.** `applyTab` (`js/mls/nav.js`) pushes the new tab's history entry after scrolling it to the top, so the browser saved 0 as the old entry's place.
+Without a view transition the tab changes inside `popstate`, and the browser's restore came after the app's. With one, the app's came last.
+
+**Fix.** Without a view transition, the tab changes a frame later on Back and Forward, after the browser's restore, as it already does with a view transition.
+
+- Checked at 375 and 1280, old and new: reloading, and going to T-Score and back, keep the place as before.
+- With Reduce Motion, Back to a tab with no remembered place now starts at the top, as it already did with animations on.
+
+**Fresh review**, fixed: the first version set `history.scrollRestoration = 'manual'`, which also took away the browser's own restoring on loads where
+the app has no saved place (an earlier visit to Lineup in the same browser tab). Switching it on and off around `popstate` or `pagehide` is too late.
+
+**Tests.** One in `mls-past-lineup.spec.mjs` (Scoreboard) and two in `league-switch.spec.mjs` (Dashboard; an earlier visit to the page).
+
+**Screenshots:** none change.
+
+**Left over:** W14's `emulateMedia` line in `mls-past-lineup.spec.mjs` (the F36 test) can go once both are on `main`.
