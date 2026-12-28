@@ -5305,7 +5305,7 @@ Optimize, not below it. He taps Sync all far more than Optimize all, and suggest
 
 **Tests.** `tests/mls-share-menu.spec.mjs`; helper `shareLineup(page)`.
 
-**Screenshots re-taken** (CI), 34: every tab with a colored button, and the Guide. `mds-*` 14 (Team, Tracker, Settings, setup forms, Guide part 1),
+**Screenshots re-taken** (CI), 35: every tab with a colored button, and the Guide. `mds-*` 15 (Team, Tracker, Settings, setup forms, Guide),
 `mls-*` 20 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, `mls-forms-setup`, all the Guide's parts).
 
 **Fresh review**, fixed: on a playoff bye Optimize is hidden, so Share sat at the left and its menu opened off the screen; it now stays at the right.
