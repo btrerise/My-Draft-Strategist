@@ -2062,8 +2062,7 @@ label.toggle-title,
     font-size: var(--type-body-m);
     color: var(--text-muted);
     line-height: 1.6;
-    margin: 0 0 0 min(2.2rem, 11vw); /* Lines the text up past the circle number. The vw caps here and in .guide-list hold
-                                        only for larger text on a phone, where the indents took half the width (F73) */
+    margin: 0 0 0 2.2rem; /* Indents the text to align perfectly past the circle number */
     text-wrap: pretty;
 }
 
@@ -2155,8 +2154,8 @@ label.toggle-title,
 }
 
 .guide-list {
-    margin: 0.75rem 0 0 min(2.2rem, 11vw);
-    padding-left: min(1.25rem, 6.25vw);
+    margin: 0.75rem 0 0 2.2rem;
+    padding-left: 1.25rem;
     color: var(--text-muted);
     font-size: var(--type-body-m);
     line-height: 1.6;
@@ -2169,11 +2168,18 @@ label.toggle-title,
 /* A list inside a guide item (the Scoreboard's parts): indented under it, tighter. */
 .guide-list ul {
     margin: 0.4rem 0 0;
-    padding-left: min(1.1rem, 5.5vw);
+    padding-left: 1.1rem;
 }
 
 .guide-list ul li {
     margin-bottom: 0.35rem;
+}
+/* Larger text on a phone (F73): the indents stay at their normal size, or they take half the width. In px, not vw: with vw in
+   these rules, even in a media query that doesn't apply, Chromium took over 5 s to capture the seeded Guide. */
+@media (max-width: 599.98px) {
+    .step-desc { margin-left: min(2.2rem, 35.2px); }
+    .guide-list { margin-left: min(2.2rem, 35.2px); padding-left: min(1.25rem, 20px); }
+    .guide-list ul { margin-left: 0; padding-left: min(1.1rem, 17.6px); }
 }
 
 .text-main {

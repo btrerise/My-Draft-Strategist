@@ -5400,11 +5400,13 @@ Re-taken: `desktop/mls-league-{lineup,roster,scout,setup}.png` (two columns) and
 
 - **Rows that wrap when the text is large** (each has a `rem` basis, so nothing moves at normal size): `.toggle-row` (every switch, and Settings'
   "Show again"), Draft Strategist's Team rows, the Roster's Share and Badges row, and the auto-fetch settings' summary.
-- **The Guide:** its indents are capped in `vw` (`min(2.2rem, 11vw)`), equal to the old ones at 320px and normal text. They took half the width.
+- **The Guide:** on phones its indents stay at their normal size (`min(2.2rem, 35.2px)`). They took half the width.
 - Smaller ones: the Dashboard banners' gaps, the folded "Add/sync league" line, "Sync and optimize" above "Optimize only".
 - **Found on the way, fixed:** with a tab's sections opened, more was too wide (switches, the slot boxes, Settings' "Judge on" menu, up to 132px).
   So were FantasyCalc's credit and two T-Score lines in Safari's wider stand-in font (checked here with DejaVu Sans, not in WebKit).
-- No `overflow-wrap` rule over the Guide. A full-page paint of it (seeded league, 1280px, 8,000px) takes about 0.7 s, as on `main`.
+- **Don't use `vw` in the Guide's list rules, or `overflow-wrap` over it.** With `vw`, `visual.spec.mjs`'s Guide shots passed their 5 s limit in
+  nearly every run on a busy machine, even with the rules in a media query that didn't apply; with px, none, as on `main`. One run at a time
+  doesn't show it: `npx playwright test visual.spec.mjs -g "MLS synced" --repeat-each=8 --workers=4`.
 
 **Tests.** `type-scale.spec.mjs`: 320px at 200%, and every tab again with its sections open. Both apps failed on `main`.
 
