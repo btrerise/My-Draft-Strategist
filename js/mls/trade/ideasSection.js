@@ -189,8 +189,8 @@ function planLine(league, { dynasty, competing, alive, some }) {
 
 // The choice for a team playing for this season (Benton, 2026-12-26). Kept with the Trade Analyzer's settings, for every league.
 function longTermHTML(seasonFirst) {
-    const btn = (first, text) => `<button type="button" class="mls-segmented-btn${first === seasonFirst ? ' active' : ''}" data-action="setIdeasSeasonFirst" data-first="${first}" aria-pressed="${first === seasonFirst}">${text}</button>`;
-    return `<div class="mls-trade-ideas-choice"><div class="mls-segmented" role="group" aria-label="What an idea may cost you long-term">${btn(false, 'Fair both ways')}${btn(true, 'This season first')}</div>
+    const btn = (first, text) => `<button type="button" class="segmented-btn${first === seasonFirst ? ' active' : ''}" data-action="setIdeasSeasonFirst" data-first="${first}" aria-pressed="${first === seasonFirst}">${text}</button>`;
+    return `<div class="mls-trade-ideas-choice"><div class="segmented" role="group" aria-label="What an idea may cost you long-term">${btn(false, 'Fair both ways')}${btn(true, 'This season first')}</div>
         <span>${seasonFirst ? 'Win now: an idea can cost you long-term.' : "Never lopsided against you long-term."}</span></div>`;
 }
 export async function setIdeasSeasonFirst(first) {

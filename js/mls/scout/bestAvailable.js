@@ -463,7 +463,7 @@ import { applyFaabSettingsToUI, faabBidsOn, updateFaabStatus } from './faabSetti
         if (summary) summary.textContent = synced.length > 0 ? summaryText([...analyses.values()]) : '';
         if (switchBox) {
             const basis = chosenBasis();
-            const basisBtn = (b) => `<button type="button" class="mls-segmented-btn${b === basis ? ' active' : ''}" data-action="setBestAvailableBasis" data-basis="${b}" aria-pressed="${b === basis}">${NAMES[b]}</button>`;
+            const basisBtn = (b) => `<button type="button" class="segmented-btn${b === basis ? ' active' : ''}" data-action="setBestAvailableBasis" data-basis="${b}" aria-pressed="${b === basis}">${NAMES[b]}</button>`;
             switchBox.innerHTML = basisBtn('weekly') + basisBtn('ros');
         }
 

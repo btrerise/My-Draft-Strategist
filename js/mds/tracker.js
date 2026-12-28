@@ -406,7 +406,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         watchHeaderHeight();
         drawTeamPane(draft, team, playerById);
         let isAllActive = !Array.isArray(State.activePosFilter) || State.activePosFilter.length === 0;
-        let trackerHTML = `<button type="button" class="badge badge-all pos-filter ${isAllActive ? 'active-filter' : ''}" data-action="setPosFilter" data-pos="ALL" aria-pressed="${isAllActive}" aria-label="Show all positions"><span>ALL</span></button>`;
+        let trackerHTML = `<button type="button" class="badge badge-all pos-filter ${isAllActive ? 'active-filter' : ''}" data-action="setPosFilter" data-pos="ALL" aria-pressed="${isAllActive}" aria-label="Show all positions"><span class="pick-check">ALL</span></button>`;
 
         ['QB', 'RB', 'WR', 'TE'].forEach(pos => {
             // If ALL is active, everything lights up. Otherwise, check if this specific pos is selected.

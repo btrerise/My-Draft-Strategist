@@ -440,7 +440,7 @@ shot and S10 took four runs for 14.)
   both on all three pages (it forces `:active` with DevTools' `CSS.forcePseudoState`). Something new that opens
   something without being a button should join that list. All at zero specificity (`:where()`), so a component's own rule
   wins. Don't give a control its own focus outline, hover tint or press transform; don't put `overflow: hidden` on a
-  group of buttons (it clips their areas; round the end buttons instead, as `.mls-segmented` does). Where two controls
+  group of buttons (it clips their areas; round the end buttons instead, as `.segmented` does). Where two controls
   sit closer than 48px, they split the gap (rules after the shared one). `touch-targets.spec.mjs` hit-tests every
   tab at 375px and fails on a control under 48px that isn't on its `ALLOW` list (with a reason), on a hit area that
   covers part of a neighbour, or on a page that scrolls sideways; `focus-ring.spec.mjs` tabs through every tab and
@@ -542,12 +542,6 @@ The card named does the item in its own session; remove the line when it's done.
   improvements M17, which made them list rows there) and the guide banner (`.guide-banner:hover`,
   css/base.css: `translateY(-2px)`). Replace each lift with M14's surface-tone change (or the shared state layer if the
   card is a button). Computers only; no screenshot shows a hover.
-- **M4 (chips and segmented controls): 48px targets for the chips and segments.** On `ALLOW` in
-  tests/touch-targets.spec.mjs until then: the position chips (`.pos-filter`; Scout's rows are 8px apart, the Roster's
-  position counts 3px apart, so neighbours split the gap) with the Badges link and its "i" beside them, and Lineup
-  Strategist's segmented controls (26 to 35px tall). When M4 resizes them, give them room for 48px, remove their
-  `ALLOW` entry, and keep `.mls-segmented` free of `overflow: hidden` (M2 removed it: it clipped the buttons' hit
-  areas; the end buttons round their own corners, which moved 9 to 10 anti-aliased pixels at one end of each).
 - **No card yet (a Dashboard card, or M16):** the other dense spots on `ALLOW`, each with its reason there: the phone
   header's menu button, the Scoreboard's lists and fold toggles (rows 2 to 6px apart), the Command Center's Edit /
   Fold all and first card, "This lineup needs you" above its fix button, the Trade Analyzer's Clear above its search,

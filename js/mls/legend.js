@@ -62,8 +62,8 @@ const GROUPS = [
             'Bench, taxi squad and Sleeper IR spots, at the bottom of the Lineup tab. Players in TX and IR can\'t start.'],
         ['<span class="badge">KC</span>', 'His NFL team.'],
         [PICK_BADGE_HTML, 'A draft pick, in the Trade Analyzer (dynasty and keeper leagues).'],
-        [posCountChipMarkup('ALL', 'All', 17, [], 'badge-all', SAMPLE) + posCountChipMarkup('RB', 'RB', 6, ['1 IR', '1 taxi'], 'pos-badge RB', SAMPLE),
-            'On the Roster tab: how many players you have at each position, with how many of them are on IR or the taxi squad. Tap one there to show only that position.'],
+        [posCountChipMarkup('ALL', 'All', 17, [], 'badge-all', SAMPLE) + posCountChipMarkup('RB', 'RB', 6, ['1 IR', '1 taxi'], 'pos-badge RB', { ...SAMPLE, on: true }),
+            'On the Roster tab: how many players you have at each position, with how many of them are on IR or the taxi squad. Tap one there to show only that position; what you picked has a check.'],
     ]],
     ['Ranks and tiers', [
         [`<span class="badge pos-badge RB mls-ta-pos">RB8 <span class="mls-ta-tier">T2</span></span>`,

@@ -146,7 +146,7 @@ test.describe('finished weeks are kept in the browser', () => {
             await page.reload();
             await page.waitForLoadState('networkidle');
             await showTab(page, 'scoreboard');
-            await card.locator('.mls-week-modes .mls-segmented-btn').nth(1).click();
+            await card.locator('.mls-week-modes .segmented-btn').nth(1).click();
             await expect(card.locator('.mls-season-loading')).toHaveCount(0, { timeout: 20000 });
             await expect(card.locator('.mls-week-summary').first()).toHaveText('1 league · 14 weeks');
             return card.innerText();

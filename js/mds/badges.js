@@ -47,8 +47,8 @@ export const THIN_TAG_HTML = '<span class="thin-tag">Thin</span>';
 // many are left in it ("T2 (4)"); tapping one filters the list. activeCls: 'active-filter' or ''. thin: a rookie draft
 // where your team is thin at the position (improvements S76).
 export function tierChipMarkup(pos, tierText, activeCls, { pressed = false, label = '', sample = false, thin = false } = {}) {
-    const inner = `<span>${pos}</span><span style="font-size: var(--type-label-s); opacity:0.9;">${tierText}</span>${thin ? THIN_TAG_HTML : ''}`;
-    if (sample) return `<span class="badge pos-badge ${pos} pos-filter ${activeCls}">${inner}</span>`;
+    const inner = `<span class="pick-check">${pos}</span><span style="font-size: var(--type-label-s); opacity:0.9;">${tierText}</span>${thin ? THIN_TAG_HTML : ''}`;
+    if (sample) return `<span class="badge pos-badge ${pos} pos-filter ${activeCls}${pressed ? ' is-picked' : ''}">${inner}</span>`;
     return `<button type="button" class="badge pos-badge ${pos} pos-filter ${activeCls}" data-action="setPosFilter" data-pos="${pos}" aria-pressed="${pressed}" aria-label="${label}">${inner}</button>`;
 }
 

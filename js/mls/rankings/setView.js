@@ -189,10 +189,12 @@ function rowHTML({ r, n, tier, posOnly }, { mapped }) {
 // A tier's line, before its first row (the first tier too).
 const tierRowHTML = (tier) => `<tr class="rset-tier-row" data-tier="${tier}"><td colspan="4"><div class="tier-divider">Tier ${tier}</div></td></tr>`;
 
-// A chip, drawn like the Roster tab's position counts (posCountChipMarkup).
+// A chip, drawn like the Roster tab's position counts (posCountChipMarkup). The ownership chips have their check after the
+// count: "Other teams" fills its chip on a phone.
 function chipHTML(action, key, label, count, colorClass) {
+    const byCount = action === 'rsetOwner';
     return `<button type="button" class="badge ${colorClass} pos-filter mls-poscount" data-action="${action}" data-key="${key}" aria-pressed="false" aria-label="${escapeHtml(`${label} ${count}`)}">`
-        + `<span class="mls-poscount-name">${escapeHtml(label)}</span><span class="mls-poscount-num">${count}</span></button>`;
+        + `<span class="mls-poscount-name${byCount ? '' : ' pick-check'}">${escapeHtml(label)}</span><span class="mls-poscount-num${byCount ? ' pick-check' : ''}">${count}</span></button>`;
 }
 
 const colorFor = (key) => POSITIONS.includes(key) ? `pos-badge ${key}` : key === 'FLEX' ? 'flex-blend' : 'badge-all';

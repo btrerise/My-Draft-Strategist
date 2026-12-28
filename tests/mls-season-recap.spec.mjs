@@ -17,7 +17,7 @@ const scoreboard = (state = 'post') => ({
     })),
 });
 const card = (page) => page.locator('#thisWeekCard');
-const modes = (page) => card(page).locator('.mls-week-modes .mls-segmented-btn');
+const modes = (page) => card(page).locator('.mls-week-modes .segmented-btn');
 
 // week: Sleeper's current week. bracket1: Fixture League's winners' bracket ('ok' | 'fail' | 'out'). games: every game's state.
 // playoffTeams: Sleeper's playoff_teams for both leagues (the fixtures have none, so no playoff picture).

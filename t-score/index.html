@@ -157,11 +157,11 @@
         <h2>2026 in-season rankings</h2>
         <p class="card-desc">Projected fantasy points per game for the rest of the season (full PPR), from each player's expected points, his points over expected and last season's scoring. <span id="inSeasonWeek"></span> <a href="#researchTab" data-action="readInSeasonModel">How it differs from the preseason T-Score</a></p>
 
-        <div class="pos-toggle-wrapper">
-            <button class="pos-toggle-btn" data-pos="all" data-action="switchInSeasonPos" aria-pressed="false">All</button>
-            <button class="pos-toggle-btn active" data-pos="wr" data-action="switchInSeasonPos" aria-pressed="true">WR</button>
-            <button class="pos-toggle-btn" data-pos="rb" data-action="switchInSeasonPos" aria-pressed="false">RB</button>
-            <button class="pos-toggle-btn" data-pos="te" data-action="switchInSeasonPos" aria-pressed="false">TE</button>
+        <div class="segmented pos-toggle-wrapper">
+            <button class="segmented-btn pos-toggle-btn" data-pos="all" data-action="switchInSeasonPos" aria-pressed="false">All</button>
+            <button class="segmented-btn pos-toggle-btn active" data-pos="wr" data-action="switchInSeasonPos" aria-pressed="true">WR</button>
+            <button class="segmented-btn pos-toggle-btn" data-pos="rb" data-action="switchInSeasonPos" aria-pressed="false">RB</button>
+            <button class="segmented-btn pos-toggle-btn" data-pos="te" data-action="switchInSeasonPos" aria-pressed="false">TE</button>
         </div>
 
         <!-- Search, team and Buy & Sell only work together, on the position picked above (improvements T4) -->
@@ -171,7 +171,7 @@
                 <input type="search" id="inSeasonSearch" class="form-input" data-action="searchInSeason" placeholder="Find a player" aria-label="Find a player" autocomplete="off" spellcheck="false" enterkeyhint="search">
             </div>
             <select id="inSeasonTeam" class="form-input" data-action="pickInSeasonTeam" aria-label="Team"><option value="">All teams</option></select>
-            <button type="button" id="inSeasonBuySell" class="pos-toggle-btn tscore-buysell-btn" data-action="toggleBuySellOnly" aria-pressed="false">Buy &amp; Sell only</button>
+            <button type="button" id="inSeasonBuySell" class="pos-toggle-btn tscore-buysell-btn" data-action="toggleBuySellOnly" aria-pressed="false"><span class="pick-check">Buy &amp; Sell only</span></button>
         </div>
 
         <div class="tscore-inseason-tools">
@@ -549,9 +549,9 @@
         <h2>2026 Top-50 T-Score rankings</h2>
         <p class="card-desc">T-Score is a combination of a player’s previous season metrics, each weighted based on their coefficient to the following season (N+1) using historical data. <em>Note: Rookies are not included since there is no previous NFL data to utilize.</em></p>
             
-        <div class="pos-toggle-wrapper">
-            <button class="pos-toggle-btn active" data-pos="wr" data-action="switchPosition" data-tab="top50Tab">Wide receivers</button>
-            <button class="pos-toggle-btn" data-pos="rb" data-action="switchPosition" data-tab="top50Tab">Running backs</button>
+        <div class="segmented pos-toggle-wrapper">
+            <button class="segmented-btn pos-toggle-btn active" data-pos="wr" data-action="switchPosition" data-tab="top50Tab">Wide receivers</button>
+            <button class="segmented-btn pos-toggle-btn" data-pos="rb" data-action="switchPosition" data-tab="top50Tab">Running backs</button>
         </div>
 
         <!-- WR CONTENT CONTAINER -->
@@ -775,9 +775,9 @@
         <h2>2026 values at ADP</h2>
         <p class="card-desc">Players presenting strong value based on their expected T-Score relative to their market ADP price.</p>
 
-        <div class="pos-toggle-wrapper">
-            <button class="pos-toggle-btn active" data-pos="wr" data-action="switchPosition" data-tab="valuesTab">Wide receivers</button>
-            <button class="pos-toggle-btn" data-pos="rb" data-action="switchPosition" data-tab="valuesTab">Running backs</button>
+        <div class="segmented pos-toggle-wrapper">
+            <button class="segmented-btn pos-toggle-btn active" data-pos="wr" data-action="switchPosition" data-tab="valuesTab">Wide receivers</button>
+            <button class="segmented-btn pos-toggle-btn" data-pos="rb" data-action="switchPosition" data-tab="valuesTab">Running backs</button>
         </div>
 
         <!-- WR CONTENT -->
@@ -902,9 +902,9 @@
         <h2>2026 sleepers at ADP</h2>
         <p class="card-desc">Players drafted outside the top 100 overall (ADP > 100) that present upside compared to their cost.</p>
 
-        <div class="pos-toggle-wrapper">
-            <button class="pos-toggle-btn active" data-pos="wr" data-action="switchPosition" data-tab="sleepersTab">Wide receivers</button>
-            <button class="pos-toggle-btn" data-pos="rb" data-action="switchPosition" data-tab="sleepersTab">Running backs</button>
+        <div class="segmented pos-toggle-wrapper">
+            <button class="segmented-btn pos-toggle-btn active" data-pos="wr" data-action="switchPosition" data-tab="sleepersTab">Wide receivers</button>
+            <button class="segmented-btn pos-toggle-btn" data-pos="rb" data-action="switchPosition" data-tab="sleepersTab">Running backs</button>
         </div>
 
         <!-- WR CONTENT -->
@@ -1025,9 +1025,9 @@
         <h2>2026 avoids at ADP</h2>
         <p class="card-desc">Players the T-Score model suggests fading based on market price vs historical production metrics.</p>
 
-        <div class="pos-toggle-wrapper">
-            <button class="pos-toggle-btn active" data-pos="wr" data-action="switchPosition" data-tab="avoidsTab">Wide receivers</button>
-            <button class="pos-toggle-btn" data-pos="rb" data-action="switchPosition" data-tab="avoidsTab">Running backs</button>
+        <div class="segmented pos-toggle-wrapper">
+            <button class="segmented-btn pos-toggle-btn active" data-pos="wr" data-action="switchPosition" data-tab="avoidsTab">Wide receivers</button>
+            <button class="segmented-btn pos-toggle-btn" data-pos="rb" data-action="switchPosition" data-tab="avoidsTab">Running backs</button>
         </div>
 
         <!-- WR CONTENT -->

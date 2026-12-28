@@ -420,9 +420,9 @@ test.describe("Add leagues you've left", () => {
         await page.evaluate(async (b64) => {
             const face = new FontFace('Site Font', Uint8Array.from(atob(b64), c => c.charCodeAt(0)), { weight: '400 700' });
             document.fonts.add(await face.load());
-            document.querySelectorAll('.mls-week-modes .mls-segmented-btn').forEach(b => { b.style.fontFamily = "'Site Font'"; });
+            document.querySelectorAll('.mls-week-modes .segmented-btn').forEach(b => { b.style.fontFamily = "'Site Font'"; });
         }, font);
-        const lines = await card(page).locator('.mls-week-modes .mls-segmented-btn').evaluateAll(all => all.map(b => { const r = document.createRange(); r.selectNodeContents(b); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; }));
+        const lines = await card(page).locator('.mls-week-modes .segmented-btn').evaluateAll(all => all.map(b => { const r = document.createRange(); r.selectNodeContents(b); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; }));
         expect(lines).toEqual([1, 1, 1, 1]);
     });
 });

@@ -462,7 +462,7 @@
         <div class="mls-lc-toolbar">
             <div id="leagueCardsBa" class="mls-lc-toolbar-ba" hidden>
                 <span class="mls-lc-toolbar-label">Best available by</span>
-                <div id="bestAvailableBasis" class="mls-segmented mls-ba-basis" role="group" aria-label="Rank best available by"></div>
+                <div id="bestAvailableBasis" class="segmented mls-ba-basis" role="group" aria-label="Rank best available by"></div>
                 <span id="bestAvailableSummary" class="mls-lc-toolbar-summary"></span>
             </div>
             <div class="mls-lc-toolbar-buttons">
@@ -1347,19 +1347,19 @@
         </header>
 
         <div class="input-group mb-2">
-            <div class="mls-segmented" id="waiverModeToggle" role="group" aria-label="Waiver tool">
-                <button type="button" class="mls-segmented-btn active" data-mode="top" aria-pressed="true" data-action="setWaiverMode" data-umami-event="Tool" data-umami-event-tool="waiver-top">Top available</button>
-                <button type="button" class="mls-segmented-btn" data-mode="auto" aria-pressed="false" data-action="setWaiverMode" data-umami-event="Tool" data-umami-event-tool="waiver-auto">Auto-Find</button>
-                <button type="button" class="mls-segmented-btn" data-mode="list" aria-pressed="false" data-action="setWaiverMode" data-umami-event="Tool" data-umami-event-tool="waiver-list">Check a list</button>
+            <div class="segmented" id="waiverModeToggle" role="group" aria-label="Waiver tool">
+                <button type="button" class="segmented-btn active" data-mode="top" aria-pressed="true" data-action="setWaiverMode" data-umami-event="Tool" data-umami-event-tool="waiver-top">Top available</button>
+                <button type="button" class="segmented-btn" data-mode="auto" aria-pressed="false" data-action="setWaiverMode" data-umami-event="Tool" data-umami-event-tool="waiver-auto">Auto-Find</button>
+                <button type="button" class="segmented-btn" data-mode="list" aria-pressed="false" data-action="setWaiverMode" data-umami-event="Tool" data-umami-event-tool="waiver-list">Check a list</button>
             </div>
             <small id="waiverModeHint" class="text-helper mt-1">The best-ranked players nobody in this league has rostered, by your rankings.</small>
         </div>
 
         <div class="input-group mb-2" data-waiver-modes="auto list" hidden>
             <label id="waiverCompareLabel">Compare against</label>
-            <div class="mls-segmented" id="waiverCompareToggle" role="group" aria-labelledby="waiverCompareLabel">
-                <button type="button" class="mls-segmented-btn active" data-compare="lineup" aria-pressed="true" data-action="setWaiverCompare">Starting lineup</button>
-                <button type="button" class="mls-segmented-btn" data-compare="roster" aria-pressed="false" data-action="setWaiverCompare">Whole roster</button>
+            <div class="segmented" id="waiverCompareToggle" role="group" aria-labelledby="waiverCompareLabel">
+                <button type="button" class="segmented-btn active" data-compare="lineup" aria-pressed="true" data-action="setWaiverCompare">Starting lineup</button>
+                <button type="button" class="segmented-btn" data-compare="roster" aria-pressed="false" data-action="setWaiverCompare">Whole roster</button>
             </div>
             <small id="waiverCompareHint" class="text-helper mt-1">Free agents who would crack your current starting lineup this week, and who they would replace.</small>
         </div>
@@ -1389,9 +1389,9 @@
         <div data-waiver-modes="top">
             <div class="input-group mb-2" id="waiverTopViewWrap" hidden>
                 <label id="waiverTopViewLabel">Show</label>
-                <div class="mls-segmented" id="waiverTopViewToggle" role="group" aria-labelledby="waiverTopViewLabel">
-                    <button type="button" class="mls-segmented-btn active" data-view="ranked" aria-pressed="true" data-action="setTopAvailableView">Your rankings</button>
-                    <button type="button" class="mls-segmented-btn" data-view="trending" aria-pressed="false" data-action="setTopAvailableView"><svg aria-hidden="true" class="mls-trend-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>Trending</button>
+                <div class="segmented" id="waiverTopViewToggle" role="group" aria-labelledby="waiverTopViewLabel">
+                    <button type="button" class="segmented-btn active" data-view="ranked" aria-pressed="true" data-action="setTopAvailableView">Your rankings</button>
+                    <button type="button" class="segmented-btn" data-view="trending" aria-pressed="false" data-action="setTopAvailableView"><svg aria-hidden="true" class="mls-trend-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>Trending</button>
                 </div>
             </div>
         </div>
@@ -1401,14 +1401,14 @@
         <div class="input-group mb-3" id="waiverPosWrap" data-waiver-modes="top auto list">
             <label id="waiverPosLabel">Position</label>
             <div class="mls-pos-filter-grid" id="waiverPosChips" role="group" aria-labelledby="waiverPosLabel">
-                <button type="button" class="badge badge-all pos-filter active-filter" data-pos="ALL" aria-pressed="true" data-action="setWaiverPos">ALL</button>
-                <button type="button" class="badge pos-badge QB pos-filter active-filter" data-pos="QB" aria-pressed="false" data-action="setWaiverPos">QB</button>
-                <button type="button" class="badge pos-badge RB pos-filter active-filter" data-pos="RB" aria-pressed="false" data-action="setWaiverPos">RB</button>
-                <button type="button" class="badge pos-badge WR pos-filter active-filter" data-pos="WR" aria-pressed="false" data-action="setWaiverPos">WR</button>
-                <button type="button" class="badge pos-badge TE pos-filter active-filter" data-pos="TE" aria-pressed="false" data-action="setWaiverPos">TE</button>
-                <button type="button" class="badge pos-filter flex-blend active-filter" data-pos="FLEX" aria-pressed="false" data-action="setWaiverPos">FLEX</button>
-                <button type="button" class="badge pos-badge K pos-filter active-filter" data-pos="K" aria-pressed="false" data-action="setWaiverPos">K</button>
-                <button type="button" class="badge pos-badge DEF pos-filter active-filter" data-pos="DEF" aria-pressed="false" data-action="setWaiverPos">DEF</button>
+                <button type="button" class="badge badge-all pos-filter active-filter" data-pos="ALL" aria-pressed="true" data-action="setWaiverPos"><span class="pick-check">ALL</span></button>
+                <button type="button" class="badge pos-badge QB pos-filter active-filter" data-pos="QB" aria-pressed="false" data-action="setWaiverPos"><span class="pick-check">QB</span></button>
+                <button type="button" class="badge pos-badge RB pos-filter active-filter" data-pos="RB" aria-pressed="false" data-action="setWaiverPos"><span class="pick-check">RB</span></button>
+                <button type="button" class="badge pos-badge WR pos-filter active-filter" data-pos="WR" aria-pressed="false" data-action="setWaiverPos"><span class="pick-check">WR</span></button>
+                <button type="button" class="badge pos-badge TE pos-filter active-filter" data-pos="TE" aria-pressed="false" data-action="setWaiverPos"><span class="pick-check">TE</span></button>
+                <button type="button" class="badge pos-filter flex-blend active-filter" data-pos="FLEX" aria-pressed="false" data-action="setWaiverPos"><span class="pick-check">FLEX</span></button>
+                <button type="button" class="badge pos-badge K pos-filter active-filter" data-pos="K" aria-pressed="false" data-action="setWaiverPos"><span class="pick-check">K</span></button>
+                <button type="button" class="badge pos-badge DEF pos-filter active-filter" data-pos="DEF" aria-pressed="false" data-action="setWaiverPos"><span class="pick-check">DEF</span></button>
             </div>
             <small id="waiverPosHint" class="text-helper mt-1" data-waiver-modes="list" hidden>FLEX compares a pasted RB, WR or TE against your weakest RB, WR or TE together. Any other choice compares each player within his own position.</small>
         </div>
@@ -1426,9 +1426,9 @@
         <div data-waiver-modes="list" hidden>
             <div class="input-group mb-2">
                 <label id="waiverScopeLabel">Search in</label>
-                <div class="mls-segmented" id="waiverScopeToggle" role="group" aria-labelledby="waiverScopeLabel">
-                    <button type="button" class="mls-segmented-btn active" data-scope="league" aria-pressed="true" data-action="setWaiverScope">This league</button>
-                    <button type="button" class="mls-segmented-btn" data-scope="all" aria-pressed="false" data-action="setWaiverScope">All my leagues</button>
+                <div class="segmented" id="waiverScopeToggle" role="group" aria-labelledby="waiverScopeLabel">
+                    <button type="button" class="segmented-btn active" data-scope="league" aria-pressed="true" data-action="setWaiverScope">This league</button>
+                    <button type="button" class="segmented-btn" data-scope="all" aria-pressed="false" data-action="setWaiverScope">All my leagues</button>
                 </div>
                 <small id="waiverScopeHint" class="text-helper mt-1">Checks these players against the league you have active, using the Compare against and Rank by settings above.</small>
             </div>
@@ -1437,9 +1437,9 @@
                  leagues the search flags, using each league's Positional Power Rankings. -->
             <div class="input-group mb-2" id="waiverIntentWrap" style="display: none;">
                 <label id="waiverIntentLabel">Looking to</label>
-                <div class="mls-segmented" id="waiverIntentToggle" role="group" aria-labelledby="waiverIntentLabel">
-                    <button type="button" class="mls-segmented-btn active" data-intent="buy" aria-pressed="true" data-action="setWaiverIntent">Buy / add</button>
-                    <button type="button" class="mls-segmented-btn" data-intent="sell" aria-pressed="false" data-action="setWaiverIntent">Sell / drop</button>
+                <div class="segmented" id="waiverIntentToggle" role="group" aria-labelledby="waiverIntentLabel">
+                    <button type="button" class="segmented-btn active" data-intent="buy" aria-pressed="true" data-action="setWaiverIntent">Buy / add</button>
+                    <button type="button" class="segmented-btn" data-intent="sell" aria-pressed="false" data-action="setWaiverIntent">Sell / drop</button>
                 </div>
                 <small id="waiverIntentHint" class="text-helper mt-1"></small>
             </div>
@@ -1841,9 +1841,9 @@
             <div id="faabStyleOptions" class="faab-style-options" hidden>
                 <p id="faabBidsStatus" class="text-helper faab-bids-status" role="status" aria-live="polite"></p>
                 <span id="faabStyleLabel" class="faab-style-label">Bidding style</span>
-                <div class="mls-segmented" role="group" aria-labelledby="faabStyleLabel" aria-describedby="faabStyleHint">
-                    <button type="button" class="mls-segmented-btn active" data-style="conservative" aria-pressed="true" data-action="setFaabStyle">Conservative</button>
-                    <button type="button" class="mls-segmented-btn" data-style="aggressive" aria-pressed="false" data-action="setFaabStyle">Aggressive</button>
+                <div class="segmented" role="group" aria-labelledby="faabStyleLabel" aria-describedby="faabStyleHint">
+                    <button type="button" class="segmented-btn active" data-style="conservative" aria-pressed="true" data-action="setFaabStyle">Conservative</button>
+                    <button type="button" class="segmented-btn" data-style="aggressive" aria-pressed="false" data-action="setFaabStyle">Aggressive</button>
                 </div>
                 <small id="faabStyleHint" class="text-helper">Conservative: lower bids, usually enough when no one else bids. Aggressive: higher bids for players who'd start for you. They win more often against other bidders, but can cost more than needed.</small>
             </div>

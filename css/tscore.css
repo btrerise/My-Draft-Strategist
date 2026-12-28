@@ -413,36 +413,13 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
 .val-warn { color: var(--red-text); background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); }
 
 /* Position Toggle Styles */
+/* The connected button group (.segmented, css/base.css), as wide as its words. */
 .pos-toggle-wrapper {
-    display: flex;
     flex-wrap: wrap; /* at large text sizes (improvements M7) */
     justify-content: center;
-    gap: 0.5rem;
     margin: 1rem 0 1.5rem 0;
 }
-
-.pos-toggle-btn {
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    padding: 0.5rem 1.5rem;
-    border-radius: 999px;
-    font-size: var(--type-label-l);
-    font-weight: 600;
-    cursor: pointer;
-    transition: color var(--motion-effects-fast-ms) var(--motion-effects-fast), background-color var(--motion-effects-fast-ms) var(--motion-effects-fast), border-color var(--motion-effects-fast-ms) var(--motion-effects-fast);
-}
-
-.pos-toggle-btn:hover {
-    color: var(--text-main);
-    border-color: rgba(255, 255, 255, 0.3);
-}
-
-.pos-toggle-btn.active {
-    background: rgba(16, 185, 129, 0.15);
-    color: var(--primary-green);
-    border-color: var(--primary-green);
-}
+.pos-toggle-wrapper .pos-toggle-btn { flex: 0 1 auto; min-width: min-content; padding-inline: 1rem; overflow-wrap: normal; }
 
 /* At large text sizes a long word or the count link wraps instead of widening the page (improvements M7). */
 .article-content { overflow-wrap: break-word; }
@@ -485,10 +462,22 @@ th[aria-sort="ascending"] .tscore-sort-arrow { transform: rotate(180deg); }
     font-size: var(--type-body-s);
     color: var(--text-muted);
 }
+/* A filter chip: the check when it's on is .pick-check's (css/base.css). */
 .tscore-buysell-btn {
-    padding: 0.5rem 1rem;
+    min-height: 40px;
+    padding: 0.4rem 1rem;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-family: inherit;
     font-size: var(--type-body-m);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color var(--motion-effects-fast-ms) var(--motion-effects-fast), background-color var(--motion-effects-fast-ms) var(--motion-effects-fast), border-color var(--motion-effects-fast-ms) var(--motion-effects-fast);
 }
+.tscore-buysell-btn:hover { color: var(--text-main); border-color: rgba(255, 255, 255, 0.3); }
+.tscore-buysell-btn.active { background: rgba(16, 185, 129, 0.15); color: var(--primary-green); border-color: var(--primary-green); }
 .tscore-inseason-message {
     margin: 0 0 1rem;
     padding: 0.75rem 1rem;

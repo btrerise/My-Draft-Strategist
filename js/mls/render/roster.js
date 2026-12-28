@@ -270,9 +270,9 @@ import { dropBadgeMarkup } from '../badges.js';
             html += `<div class="mls-roster-source">Position ranks by your <span class="mls-nowrap">In-Season</span> rankings (<strong>${escapeHtml(seasonSet.name || '')}</strong>) and your dynasty rankings${dyn ? ` (<strong>${escapeHtml(dyn.name)}</strong>)` : ''}. Tap or hover over a player's ranks for his overall ranks.</div>`;
             const btn = (sort, label) => {
                 const on = (sort === 'season') === sortSeason;
-                return `<button type="button" class="mls-segmented-btn${on ? ' active' : ''}" data-action="setRosterSort" data-sort="${sort}" aria-pressed="${on}">${label}</button>`;
+                return `<button type="button" class="segmented-btn${on ? ' active' : ''}" data-action="setRosterSort" data-sort="${sort}" aria-pressed="${on}">${label}</button>`;
             };
-            html += `<div class="mls-roster-sort" id="rosterSort"><span>Sort by</span><div class="mls-segmented" role="group" aria-label="Sort your roster by">${btn('dynasty', 'Dynasty')}${btn('season', '<span class="mls-nowrap">In-Season</span>')}</div></div>`;
+            html += `<div class="mls-roster-sort" id="rosterSort"><span>Sort by</span><div class="segmented" role="group" aria-label="Sort your roster by">${btn('dynasty', 'Dynasty')}${btn('season', '<span class="mls-nowrap">In-Season</span>')}</div></div>`;
             // Sorting by In-Season with superflex QB prices in use (round 12): say why QBs sort above their In-Season ranks.
             if (sortSeason && priced && league.roster.some(p => p.pos === 'QB')) {
                 html += `<div class="mls-roster-sort-note" data-sf-qb-sort-note>Your <span class="mls-nowrap">In-Season</span> rankings look 1QB, so QBs sort at your dynasty rankings' superflex prices. Tap a QB's ranks for what he counts as.</div>`;

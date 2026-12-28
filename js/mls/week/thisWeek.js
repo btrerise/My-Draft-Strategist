@@ -921,7 +921,7 @@ const NO_TEAM = 'FA';
 const shownSeason = () => (view.season != null ? oldSeasonView(view.season) : seasonView);
 export const setScoreboardMode = (mode) => {
     const done = shownSeason().setMode(mode);
-    document.querySelector('#thisWeekCard .mls-segmented-btn[aria-pressed="true"]')?.focus();
+    document.querySelector('#thisWeekCard .segmented-btn[aria-pressed="true"]')?.focus();
     announceMode();
     return done;
 };
@@ -1181,12 +1181,12 @@ function manualTileHTML(r, ctx) {
             <span class="mls-week-tile-top"><span class="mls-week-name">${name}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}</span>
             <span class="mls-week-tile-who">Manual league</span><span class="mls-week-tile-line">${weekResultMarkup(r.result)}</span></div></li>`;
     }
-    const btn = (res) => `<button type="button" class="mls-segmented-btn${r.result === res ? ' active' : ''}" data-action="setManualResult" data-league-id="${id}" data-week="${ctx.week}" data-result="${res}" aria-pressed="${r.result === res ? 'true' : 'false'}">${RESULT_WORDS[res]}</button>`;
+    const btn = (res) => `<button type="button" class="segmented-btn${r.result === res ? ' active' : ''}" data-action="setManualResult" data-league-id="${id}" data-week="${ctx.week}" data-result="${res}" aria-pressed="${r.result === res ? 'true' : 'false'}">${RESULT_WORDS[res]}</button>`;
     return `<li class="mls-week-tile mls-week-manual is-${tone}">
         <div class="mls-week-manual-box">
             <span class="mls-week-tile-top"><span class="mls-week-name">${name}</span>${l.paid ? ' ' + paidBadgeMarkup() : ''}</span>
             <span class="mls-week-manual-row"><span class="mls-week-tile-who">${note}</span><button type="button" class="btn-bare mls-week-manual-past" data-action="goToManualResults" data-league-id="${id}" aria-label="Past weeks: ${name}'s results">Past weeks<svg class="mls-week-manual-go" aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button></span>
-            <div class="mls-segmented mls-week-manual-seg" role="group" aria-label="Week ${ctx.week} result, ${name}">${['W', 'L', 'T'].map(btn).join('')}</div>
+            <div class="segmented mls-week-manual-seg" role="group" aria-label="Week ${ctx.week} result, ${name}">${['W', 'L', 'T'].map(btn).join('')}</div>
         </div>
     </li>`;
 }
@@ -1459,9 +1459,9 @@ function renderScoreboard(m) {
 
     // Season / Playoffs (S47): their own card body under the same header controls.
     // A redraw keeps focus on the view button it was on (the card's HTML is replaced, buttons and all).
-    const modeFocus = (() => { const a = document.activeElement; return a && el.contains(a) && a.classList.contains('mls-segmented-btn') ? a.dataset.mode : null; })();
+    const modeFocus = (() => { const a = document.activeElement; return a && el.contains(a) && a.classList.contains('segmented-btn') ? a.dataset.mode : null; })();
     const yearFocus = !!document.activeElement?.closest?.('#thisWeekCard .mls-year');
-    const restoreMode = () => { if (yearFocus) el.querySelector('.mls-year-select')?.focus(); if (modeFocus) el.querySelector(`.mls-segmented-btn[data-mode="${modeFocus}"]`)?.focus(); };
+    const restoreMode = () => { if (yearFocus) el.querySelector('.mls-year-select')?.focus(); if (modeFocus) el.querySelector(`.segmented-btn[data-mode="${modeFocus}"]`)?.focus(); };
     if (sv.active()) {
         el.innerHTML = sv.cardHTML({ refreshBtn, info: '', yearHTML: yearHTML(), statusMarkup: weekStatusMarkup,
             exportHTML: `<div class="mls-week-export"><button type="button" id="exportScoreboardBtn" class="btn btn-purple" data-action="exportScoreboard" data-umami-event="Tool" data-umami-event-tool="export-recap" title="Save this view's MVPs and LVPs as an image">${CAMERA_ICON}<span class="mls-week-export-label">Export recap</span></button></div>` });
