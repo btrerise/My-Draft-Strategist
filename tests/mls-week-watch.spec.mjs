@@ -356,6 +356,7 @@ test.describe('Monday night, the page still open', () => {
 
     test('the switch waits for a swap half made, and for Sync all', async ({ page }) => {
         const run = await duringLastGame(page);
+        await page.waitForTimeout(500); // the setup's own last tap is looked at 400 ms later (TAP_SETTLE_MS), and would ask too
         await over(page, run);
         const before = run.seen.state;
         await page.locator('#lineupTab .lineup-slot').first().click({ position: { x: 2, y: 2 } });

@@ -5299,8 +5299,9 @@ runs everything (CLAUDE.md, "Before pushing"; `docs/TESTING.md`, "While iteratin
 - **Four workers, not two** (`playwright.config.mjs`). Playwright's default is half the cores. 114 desktop tests: 178 s, then 110.
 - **Reduce Motion by default**: 110 s, then about 84. Specs about motion opt back in (`MOTION` in `helpers.mjs`). CI's run on `main` and the
   WebKit checks keep the animations on (`TEST_MOTION`).
-- The whole suite in a cloud session: 31 minutes. CI's own gain shows on the first pull request.
-- **Tests made steady** (they lost a race with the Scoreboard's redraw when its scores come in): `export-hangs.spec.mjs`, `tooltips-onscreen.spec.mjs`.
+- The whole suite in a cloud session: 31 minutes. In CI, its first run: 8.6 to 11.3 minutes a shard (was 14 to 21).
+- **Tests made steady** (they lost a race with the Scoreboard's redraw when its scores come in): `export-hangs.spec.mjs`, `tooltips-onscreen.spec.mjs`. Two more from CI's
+  first run: `mls-season-rankings.spec.mjs` (order of two requests), `mls-week-watch.spec.mjs` (the setup's last tap still counting).
 - No gain, so not done: shorter waits for the network to go quiet, Chromium's `--disable-gpu` flags.
 
 **Fresh review:** no important findings.
