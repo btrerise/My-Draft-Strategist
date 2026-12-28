@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The largest text size fits the smallest phones.** With your phone's text at twice its size, the Dashboard, Team and Settings no longer slide
+  sideways. Buttons and switches go under their words when there's no room beside them.
 - **The main button on each screen stands out.** It's the green one; the others, Reset included, are now a soft tint of their color. The Team tab's
   Export button is now "Share team" and does the same thing: your phone's share sheet, or a saved image on a computer.
 - **A cleaner look: lighter main cards, rounder buttons.** The card that matters most on each tab is a lighter navy, so it stands out from the ones
@@ -402,6 +404,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The largest text size fits the smallest phones.** With your phone's text at twice its size, no tab slides sideways any more, with its
+  sections folded or open. Buttons and switches go under their words when there's no room beside them, and the Guide's lists are indented less.
 - **Two columns on a computer.** Your lineup sits beside your bench, your roster beside Power Rankings, and waivers beside trades, so there's
   half as much scrolling. The Dashboard lists your leagues two across, with the setup cards side by side under them. On a big monitor
   the page is wider and leagues go three across. Phones and tablets don't change.

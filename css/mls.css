@@ -869,6 +869,10 @@ button.close-chip {
 @container (max-width: 19rem) {
     .dash-actions .btn { padding-inline: 0.25rem; gap: 0.35rem; font-size: var(--type-body-m); }
 }
+/* Larger text on a phone: one above the other (F73). */
+@container (max-width: 10rem) {
+    .dash-actions .btn { grid-column: 1 / -1; }
+}
 #marketSourceSettings summary { overflow-wrap: anywhere; }
 select.form-input { overflow: hidden; } /* Safari counts a long choice's text as part of the page's width */
 #guideTab a { white-space: normal; }
@@ -2888,6 +2892,7 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 /* The Dashboard's Add/Sync League and Active League Requirements, folded to one line once a league exists
    (js/mls/leagues/setupFolds.js, improvements U4). With no league the card is open and the toggle is plain text. */
 .setup-fold-toggle { display: flex; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; color: inherit; font: inherit; text-align: left; cursor: default; }
+#setupSyncCard > .card-header > h3 { min-width: 0; } /* larger text cuts the summary short, not the page wider (F73) */
 .setup-fold-toggle .chevron { display: none; flex-shrink: 0; color: var(--text-muted); }
 .setup-fold-summary { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-body-m); font-weight: 400; color: var(--text-muted); }
 .has-fold .setup-fold-toggle { cursor: pointer; }
@@ -3053,9 +3058,9 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .mls-week-extreme-label { flex-shrink: 0; font-size: var(--type-label-m); letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); }
 .mls-week-extreme .mls-week-name { flex: 1 1 auto; min-width: 0; font-size: var(--type-body-m); }
 .mls-week-extreme .mls-week-tile-margin { flex-shrink: 0; font-size: var(--type-body-m); }
-.recap-lines-scale { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
+.recap-lines-scale { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
 .recap-lines-scale label { font-weight: 600; color: var(--text-main); }
-.recap-lines-scale .form-input { width: auto; min-width: 9rem; }
+.recap-lines-scale .form-input { width: auto; min-width: min(9rem, 100%); max-width: 100%; }
 
 /* --- Now and long-term side by side (improvements S24): dynasty and keeper leagues with an In-Season set --- */
 /* Roster tab: the gap chip (rankings/nowAndLater.js rankGap), a button that explains itself on tap. */
@@ -3184,6 +3189,9 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
     max-width: 100%;
 }
 .mls-autofetch-settings-label { font-weight: 600; color: var(--text-main); }
+/* With larger text on a phone the values go under the label (F73). */
+.mls-autofetch-settings > summary { flex-wrap: wrap; }
+.mls-autofetch-settings-values { flex: 1 1 6rem; }
 #marketSourceSettings .mls-autofetch-settings-label { white-space: nowrap; }
 #marketSourceSettings .mls-autofetch-settings-values { font-size: var(--type-body-s); } /* "Market source" stays on one line (S38) */
 .mls-autofetch-settings[open] > summary { padding-bottom: 0.75rem; }
@@ -3923,7 +3931,8 @@ body[data-tab="lineup"].mls-swap-pending .mds-toast { margin-bottom: 80px; }
 .mls-roster-share-ranks { margin-top: 0.75rem; }
 .mls-roster-share-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
 .mls-roster-share-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
-.mls-roster-tools { justify-content: space-between; align-items: center; gap: 0.5rem; }
+.mls-roster-tools { flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.mls-roster-tools > .mls-share-roster-btn { flex: 1 1 9rem; }
 .mls-share-roster-btn[hidden] { display: none; }
 .mls-share-roster-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0.35rem 0.9rem; font-size: var(--type-body-m); } /* 40px: its 48px area (TOUCH TARGETS, css/base.css) then stays clear of the Sync button above */
 .mls-roster-share-brand {

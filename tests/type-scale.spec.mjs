@@ -44,8 +44,16 @@ for (const { name, path, tabs, show } of PAGES) {
         await open(page);
         for (const tab of tabs) {
             await show(page, tab);
-            for (const [size, width] of [[110, 375], [125, 375], [130, 375], [150, 375], [200, 375], [110, 320], [150, 320]]) {
+            for (const [size, width] of [[110, 375], [125, 375], [130, 375], [150, 375], [200, 375], [110, 320], [150, 320], [200, 320]]) {
                 expect(await overflowAt(page, size, width), `${tab}, ${width}px at ${size}%`).toBeLessThanOrEqual(0);
+            }
+            // With every section on the tab open (improvements F73): folded ones hid more that was too wide.
+            await page.evaluate(() => {
+                for (const d of document.querySelectorAll('details')) d.open = true;
+                for (const b of document.querySelectorAll('[data-action="toggleSetupFold"][aria-expanded="false"]')) b.click();
+            });
+            for (const [size, width] of [[150, 320], [200, 320]]) {
+                expect(await overflowAt(page, size, width), `${tab} opened, ${width}px at ${size}%`).toBeLessThanOrEqual(0);
             }
         }
     });

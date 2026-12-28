@@ -1221,7 +1221,7 @@ html { scrollbar-gutter: stable; }
 /* Grid Layouts */
 .roster-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(max(50px, 2.6rem), 1fr)); /* 2.6rem: "SFLEX" in larger text (F73) */
     gap: 0.75rem;
 }
 .roster-grid .input-group { margin-bottom: 0; }
@@ -1247,8 +1247,11 @@ html { scrollbar-gutter: stable; }
     border-radius: var(--corner-s);
     margin-bottom: 1rem;
     gap: 16px;
+    flex-wrap: wrap; /* larger text on a phone: the switch or button goes under the words (F73) */
 }
+.toggle-row > .toggle-info + * { margin-left: auto; }
 .toggle-info {
+    flex: 1 1 6rem;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -1264,6 +1267,7 @@ html { scrollbar-gutter: stable; }
    the hand cursor to say so. */
 label.toggle-title,
 .toggle-title > label { cursor: pointer; }
+.toggle-title > label { min-width: 0; overflow-wrap: anywhere; }
 .toggle-desc {
     font-size: var(--type-body-s);
     color: var(--text-muted);
@@ -1449,7 +1453,7 @@ label.toggle-title,
 /* Market-source attribution under Fetch Market Value (renamed from its LeagueLogs-era class in refactor 5D) */
 .market-attribution { margin-top: 1rem; text-align: center; }
 .market-attribution a {
-    display: inline-flex; align-items: baseline; gap: 6px;
+    display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px;
     font-family: Georgia, 'Times New Roman', serif; font-size: var(--type-body-m);
     line-height: 1; color: currentColor; text-decoration: none;
 }
@@ -2056,7 +2060,8 @@ label.toggle-title,
     font-size: var(--type-body-m);
     color: var(--text-muted);
     line-height: 1.6;
-    margin: 0 0 0 2.2rem; /* Indents the text to align perfectly past the circle number */
+    margin: 0 0 0 min(2.2rem, 11vw); /* Lines the text up past the circle number. The vw caps here and in .guide-list hold
+                                        only for larger text on a phone, where the indents took half the width (F73) */
     text-wrap: pretty;
 }
 
@@ -2148,8 +2153,8 @@ label.toggle-title,
 }
 
 .guide-list {
-    margin: 0.75rem 0 0 2.2rem;
-    padding-left: 1.25rem;
+    margin: 0.75rem 0 0 min(2.2rem, 11vw);
+    padding-left: min(1.25rem, 6.25vw);
     color: var(--text-muted);
     font-size: var(--type-body-m);
     line-height: 1.6;
@@ -2162,7 +2167,7 @@ label.toggle-title,
 /* A list inside a guide item (the Scoreboard's parts): indented under it, tighter. */
 .guide-list ul {
     margin: 0.4rem 0 0;
-    padding-left: 1.1rem;
+    padding-left: min(1.1rem, 5.5vw);
 }
 
 .guide-list ul li {

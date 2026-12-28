@@ -239,6 +239,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F72 | LOG.md | F72 — Back keeps your place with Reduce Motion on
 - W14 | LOG.md | W14 — A faster test run, and the full one only on GitHub
 - M12 | LOG.md | M12 — Two columns on a computer
+- F73 | LOG.md | F73 — Larger text on a small phone: nothing slides sideways
 
 ## F23 — The flash when tapping things on phones
 
@@ -5392,3 +5393,22 @@ past week's two columns, and shorter hints in the trade search boxes ("Add a pla
 **Tests.** `tests/mls-two-columns.spec.mjs`. `mls-league-cards.spec.mjs`: its wide-card test uses 1100px now, where a league still has the row.
 `mls-who-to-drop.spec.mjs`: its scroll check allows for the shorter Scout tab.
 Re-taken: `desktop/mls-league-{lineup,roster,scout,setup}.png` (two columns) and `phone/mls-league-scout.png` (the new hints).
+
+## F73 — Larger text on a small phone: nothing slides sideways
+
+2026-12-28, branch `claude/project-thread-4e06gg`, v3.1.19. M7's and M8's leftover: at 320px and 200% text, seven spots were 4 to 40px too wide.
+
+- **Rows that wrap when the text is large** (each has a `rem` basis, so nothing moves at normal size): `.toggle-row` (every switch, and Settings'
+  "Show again"), Draft Strategist's Team rows, the Roster's Share and Badges row, and the auto-fetch settings' summary.
+- **The Guide:** its indents are capped in `vw` (`min(2.2rem, 11vw)`), equal to the old ones at 320px and normal text. They took half the width.
+- Smaller ones: the Dashboard banners' gaps, the folded "Add/sync league" line, "Sync and optimize" above "Optimize only".
+- **Found on the way, fixed:** with a tab's sections opened, more was too wide (switches, the slot boxes, Settings' "Judge on" menu, up to 132px).
+  So were FantasyCalc's credit and two T-Score lines in Safari's wider stand-in font (checked here with DejaVu Sans, not in WebKit).
+- No `overflow-wrap` rule over the Guide. A full-page paint of it (seeded league, 1280px, 8,000px) takes about 0.7 s, as on `main`.
+
+**Tests.** `type-scale.spec.mjs`: 320px at 200%, and every tab again with its sections open. Both apps failed on `main`.
+
+**Screenshots:** none change (59 PNGs from `main` and the branch, rendered in the same container, are identical).
+
+**Left over**, at 200% on a phone, not a sideways slide: the bottom bar's tab names run into each other in both apps, the Dashboard's weekly
+rankings line breaks inside words, and "optimization" breaks in two at 320px. Offered to Benton.

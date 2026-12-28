@@ -301,7 +301,11 @@
     align-items: center; 
     padding: 1rem 0; 
     border-bottom: 1px solid var(--border); 
+    flex-wrap: wrap; /* larger text on a phone: the bye and Undo go under the name (F73) */
 }
+.roster-slot > .roster-slot-label-row { flex: 1 1 11rem; min-width: 0; }
+.roster-slot > .roster-slot-label-row > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.roster-slot > .roster-slot-label-row + div { margin-left: auto; }
 
 .roster-slot:last-child { 
     border-bottom: none; 
