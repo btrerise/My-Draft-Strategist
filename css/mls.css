@@ -4083,3 +4083,59 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
     #leagueCards:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #leagueCards > .mls-lc-card:nth-child(3)::before { content: none; }
 }
+
+/* --- ROOM FOR 48PX TAPS (improvements M16) ---
+   Where controls sat too close for each to have its own 48px, on phones and touch screens (a phone on its side, a tablet):
+   the row grows, or its area (css/base.css, TOUCH TARGETS) grows into the room beside it. A computer with a mouse keeps
+   its closer rows. */
+@media (max-width: 599.98px), (pointer: coarse) {
+    /* Scoreboard: the headings that fold. Its player rows stay as close as they were (owner, M16). */
+    .mls-week-fold-toggle, .mls-root-window-head { min-height: 48px; }
+    .mls-week-fold-toggle, .mls-week-section > .mls-week-fold-toggle { padding-block: 0.5rem; } /* two lines when its words wrap */
+    .mls-week-fold-toggle::after { inset: 0; }
+    .mls-week-section + .mls-week-section { padding-top: 0; }
+    .mls-week-section > .mls-week-fold-body { padding-top: 0; }
+    .mls-week-section > .mls-week-fold-body > :first-child { margin-top: 0; }
+    .mls-root-window { margin-top: 0; }
+    /* Its "i" grows left and Refresh right. */
+    .mls-week-info .tooltip-icon::after { left: -31px; right: -1px; }
+    .mls-week-refresh::after { left: -9px; right: -15.5px; }
+
+    /* Command Center: Edit and Fold all, then the first league's arrow. */
+    .mls-lc-toolbar { margin-bottom: 17px; }
+    .mls-lc-fold-all::after { left: min(-7px, 100% - 41px); right: -7px; }
+    .mls-lc-fold::after { top: -8px; bottom: -12px; left: -14px; right: -6px; }
+
+    /* "This lineup needs you", then a button for each thing to fix. */
+    button.lineup-needs-title { min-height: 40px; }
+    button.lineup-needs-title::after { top: -8px; bottom: 0; }
+    button.lineup-needs-title + .lineup-needs-list { margin-top: 0; padding-block: 6px 7px; }
+    .lineup-needs-item:has(> .lineup-needs-btn) + .lineup-needs-item { margin-top: 20px; }
+    .lineup-needs-box .mls-btn-sm::after { top: -6px; bottom: -19px; }
+
+    /* "Sync again", above the week's line. */
+    .mls-needs-check-link::after { top: -20px; bottom: -13px; }
+
+    /* Best available's View, under "N dismissed · Restore" on a phone. */
+    .mls-ba-dismissed { margin-bottom: 6px; }
+    .mls-ba-actions .mls-btn-sm::after { top: -9px; bottom: min(-4px, 100% - 39px); }
+
+    /* Trade Analyzer: Clear, between one side's search and its own. */
+    .mls-trade-form-sides .trade-group-header .mls-btn-sm::after { top: -17px; bottom: -8px; }
+    .mls-trade-form-sides > .mls-trade-side + .mls-trade-side > .trade-group-header { margin-top: 18px; }
+
+    /* The "i" after the Badges link. */
+    .header-actions-inline .badge-legend-link { margin-right: 4px; }
+    .header-actions-inline .badge-legend-link ~ .tooltip-container .tooltip-icon::after { left: -16px; right: -16px; }
+}
+/* A phone on its side has the computer's Lineup row: points, swap and lock side by side, 48px apart. */
+@media (min-width: 600px) and (pointer: coarse) {
+    .rankings-card > .card-header { min-height: 48px; }
+    .lineup-slot .mls-row-actions { gap: 21px; }
+    .lineup-slot .mls-row-actions .mls-pts-btn { margin-right: -12px; }
+    .lineup-slot .mls-row-actions .mls-pts-btn::after { right: 0; }
+    .lineup-slot :is(.swap-btn, .mls-row-lock) { position: relative; }
+    .lineup-slot :is(.swap-btn, .mls-row-lock)::after { content: ''; position: absolute; inset: min(0px, (100% - 48px) / 2); }
+    .lineup-slot .swap-btn::after { inset: calc((100% - 48px) / 2) -9px calc((100% - 48px) / 2) -10px; }
+    .lineup-slot .mls-row-lock::after { inset: calc((100% - 48px) / 2) -12px; }
+}

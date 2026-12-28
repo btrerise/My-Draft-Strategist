@@ -1356,3 +1356,9 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 
 /* The bottom bar's four names have more room than Lineup Strategist's five in larger text (css/base.css, .nav-bar .nav-btn; F73). */
 .nav-bar { --nav-label-max: 4.4vw; }
+
+/* --- ROOM FOR 48PX TAPS (improvements M16; the rest is in css/base.css, TOUCH TARGETS) --- On phones and touch screens:
+   Undo in the list of everyone else's picks, and the Tracker's Badges link between the search and the filters. */
+@media (max-width: 599.98px), (pointer: coarse) {
+    #otherDraftedList .roster-item { min-height: 48px; padding-block: 0 !important; }
+}

@@ -240,6 +240,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W14 | LOG.md | W14 — A faster test run, and the full one only on GitHub
 - M12 | LOG.md | M12 — Two columns on a computer
 - F73 | LOG.md | F73 — Larger text on a small phone: nothing slides sideways
+- M16 | LOG.md | M16 — Room for 48px taps in the last crowded spots
 
 ## F23 — The flash when tapping things on phones
 
@@ -5421,3 +5422,28 @@ Re-taken: `desktop/mls-league-{lineup,roster,scout,setup}.png` (two columns) and
 
 **`/code-review`** found two, both fixed, with a test: at normal text size the TE premium switches (half a phone wide) and the SoS card's
 "1 = hardest" switch (its row had no `.toggle-info`) had dropped under their words. No screenshot shows either.
+
+## M16 — Room for 48px taps in the last crowded spots
+
+2026-12-28, branch `claude/project-thread-03n9ua`, v3.1.20. The spots M2 left on `touch-targets.spec.mjs`'s `ALLOW`.
+
+- **Where:** `css/mls.css` "ROOM FOR 48PX TAPS", a short one in `css/mds.css`, and TOUCH TARGETS in `css/base.css`. All under
+  `(max-width: 599.98px), (pointer: coarse)`: phones, and touch screens of any width. A computer with a mouse doesn't change.
+- **Now 48px:** the phone header's menu button (8px before the league arrow or draft menu), the Scoreboard's fold headings, "i" and Refresh, the
+  Command Center's Edit, Fold all and first card, "This lineup needs you" and each fix button, the Trade Analyzer's Clear, the
+  "i" beside Badges, "Powered by FantasyCalc", and Undo under "Other drafted". Best available's View got 6px more under "Restore".
+- **A phone on its side** (844x390) keeps the computer's Lineup row, with swap and lock 48px apart.
+- An `::after` is placed from inside its control's border, so a bordered 18px "i" needs 1px more on each side.
+
+**Benton's decision (2026-12-28), from before and after pictures:** everything but the Scoreboard's player rows, which stay 40 to 44px tall and 2px
+apart. Left on `ALLOW` beside those: the Tracker's Badges link (6px from the filters) and a dynasty Roster row's two rank badges (each only
+explains itself; full room would add about 30px a row), plus earlier owner calls (T-Score's column headers, a Lineup row's points, players' names).
+Also still there, outside this card's list: text fields, league status chips, Power Rankings cells, the Live Sync switches.
+
+**Tests.** `touch-targets.spec.mjs` measures both ways of holding a phone. A control passes if any 48px square on it is all its own (it tries quarter
+steps), sampled a pixel in, since Chromium rounds a tap to a whole pixel. A tap on a league card's header around its name counts for
+the name, since both open the league. The credit links' `ALLOW` entry was redundant with `[data-inline-link]` and is gone.
+
+**Screenshots** (compared with `main` in one container): no desktop PNG changes. The phone ones that do are the header's 8px, plus those spots.
+
+**User pass** (his own leagues, 375 and 1280px): one fix, room inside a Scoreboard heading whose words wrap onto two lines. Nothing else to pick.

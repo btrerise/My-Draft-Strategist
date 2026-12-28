@@ -1,5 +1,6 @@
-// Touch targets (improvements M2): on every tab of both apps and T-Score at 375px with the fixture data, every visible
-// control can be tapped anywhere in a 48x48px square centred on it (Material 3's 48dp target). The small ones get it from
+// Touch targets (improvements M2): on every tab of both apps and T-Score with the fixture data, on a phone
+// held upright (375px) and on its side (844x390, improvements M16), every visible
+// control can be tapped anywhere in a 48x48px square on it (Material 3's 48dp target). The small ones get it from
 // the invisible ::after in css/base.css ("TOUCH TARGETS"). Measured by hit-testing (document.elementFromPoint), so it
 // sees those hit areas, and it fails when a neighbour's hit area takes a point: two targets can't share a spot. A control
 // may fall short only if it's on ALLOW below, with the reason. It must still never lose part of its own visible box to a
@@ -15,37 +16,28 @@ import {
 
 test.use(MOTION);
 
-test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
-// One width is the point of this spec, so it runs once, under the phone project.
-test.beforeEach(({}, info) => test.skip(info.project.name !== 'phone', 'measures at 375px; runs under the phone project only'));
+// Its two sizes are the point of this spec, so it runs once, under the phone project.
+test.beforeEach(({}, info) => test.skip(info.project.name !== 'phone', 'sets its own sizes; runs under the phone project only'));
 
 // Controls allowed under 48x48px, each with its reason (the selector the control matches).
 const ALLOW = [
     // Not targets of their own.
-    { sel: '[data-inline-link], .mls-scoreboard-credit a, .tscore-credit a', why: "a link inside a sentence (WCAG 2.5.8's inline exception)" },
+    { sel: '[data-inline-link]', why: "a link inside a sentence (WCAG 2.5.8's inline exception)" },
     // Can't carry an invisible area.
     { sel: 'input:not([type=checkbox]), select, textarea', why: "text fields and selects (44 to 45px tall; Draft Strategist's header draft menu 32px) can't have an ::after; growing them changes how every form looks (LOG M2, for the owner)" },
     { sel: '.mls-lc-status > .tooltip-container, .mls-power-table td .tooltip-container', why: "League card status chips and Power Rankings cells: position: static so their tooltip is placed against the card or table, which an ::after would follow too" },
-    // Neighbours closer than 48px: they split the gap (css/base.css, TOUCH TARGETS; LOG M2).
-    { sel: '.header .hamburger-btn, .header .logo-container', why: 'the phone header is full: the menu button touches the league arrow (Lineup) or the draft menu (Draft), or sits 8px from the logo (T-Score)' },
-    { sel: '.mls-poscount, .badge-legend-link, .badge-legend-link ~ .tooltip-container .tooltip-icon', why: "the Roster's position counts: columns 3px apart, as wide as a phone allows; the Badges link and its \"i\" sit right beside each other" },
-    { sel: '.mls-root-player, .mls-root-window-head, .mls-week-fold-toggle', why: "Scoreboard lists: rows 2 to 6px apart, each row's full width its target" },
-    { sel: '.mls-week-refresh, .mls-week-info .tooltip-icon', why: "the Scoreboard's \"i\" and Refresh sit side by side" },
-    { sel: '.mls-lc-fold-all, .mls-lc-fold, .mls-lc-name-btn', why: "League Command Center: Edit and Fold all 14px apart, right above the first card's fold button and name" },
+    // Neighbours closer than 48px on purpose (the owner's calls, and M16).
+    { sel: '.mls-root-player', why: "the Scoreboard's player rows: 40 to 44px tall and 2px apart, each row's full width its target; the owner kept them close (M16)" },
+    { sel: '#trackerTab .badge-legend-link', why: "the Tracker's Badges link: 6px between the search card above it and the position filters below" },
     { sel: '.tscore-sort', why: "T-Score's column headers: each one's area is its whole header cell, over 48px high, but a column of two-digit numbers is only about 40px wide; widening them pushed the Top-50's labels off a phone's screen (T4)" },
-    { sel: '.lineup-slot .mls-pts-btn', why: "a Lineup row's points sit 2px above its swap button, which has the 48px; the player's name, far bigger, opens the same card (F47)" },
+    { sel: '.lineup-slot .mls-pts-btn', why: "a phone's Lineup row: the points sit 2px above its swap button, which has the 48px; the player's name, far bigger, opens the same card (F47)" },
     { sel: '.player-name-btn', why: "a player's name opens his card (U3a). It's a word in a row, list or sentence, as a link in a sentence is, 8px taller than its line; rows and their own buttons sit closer than 48px. On a phone's Lineup row it has the whole column (tests/player-card.spec.mjs)" },
-    { sel: '.lineup-needs-title, .lineup-needs-box .mls-btn-sm', why: '"This lineup needs you" sits right above its first fix button' },
-    { sel: '.mls-rank-dual-tip, .mls-gap-chip', why: "a dynasty league's Roster row: the In-Season | Dyn badge 3px above the gap chip (not in this spec's fixture; mls-now-and-later.spec.mjs clicks both)" },
-    { sel: '.mls-ba-actions .mls-btn-sm, .mls-ba-restore, #fetchMarketValueBtn, .market-attribution a', why: "Best available's View 6px under its Restore line (phones), and Fetch market value 16px above \"Powered by FantasyCalc\": they split the gap" },
-    { sel: '.mls-trade-side .mls-btn-sm', why: "the Trade Analyzer's Clear sits right above its player search" },
-    { sel: '#teamTab .btn-draft', why: "Draft Strategist's Team tab: Undo buttons in rows closer than 48px" },
+    { sel: '.mls-rank-dual-tip, .mls-gap-chip', why: "a dynasty league's Roster row: the In-Season | Dyn badge 3px above the gap chip; each only explains itself (not in this spec's fixture; mls-now-and-later.spec.mjs clicks both)" },
     { sel: '#trackerSyncToggle, #boardSyncToggle', why: "Live Sync on the Tracker and the Board, drawn at 85% (an inline transform): an area past them blurred the scaled switch, so they keep their size; their label beside them toggles them too" },
-    { sel: '.player-card [data-action="toggleQueue"], .player-card [data-action="cycleAffinity"]', why: "the Tracker card's star and colour dot, 2px apart: each grows away from the other (to 47px with rounding)" },
 ];
 
-// How far from the centre of its 48px square a control is tried: half a pixel in. WebKit rounds boxes to whole pixels for
-// taps, which can move an edge by one (improvements W7).
+// How far from the centre of its 48px square a control is tried: a pixel in, since Chromium rounds
+// a tap to a whole pixel and two 48px rows can touch (M16). WebKit rounds the boxes too, which can move an edge by one (W7).
 const REACH = { webkit: 22.5 };
 
 // Runs in the page: { short, covered } for every visible control. A control is "short" when a point of the 48x48px
@@ -78,6 +70,9 @@ function measure([discover, scope, reach]) {
         if (!hit || el.contains(hit)) return [true];
         const label = hit.closest('label');
         if (label && (label.control === el || label.contains(el))) return [true];
+        // The space around it does the same thing (a league card's header, F34).
+        const act = el.dataset.action && hit.closest('[data-action]');
+        if (act && act.dataset.action === el.dataset.action && act.dataset.leagueId === el.dataset.leagueId && act.contains(el)) return [true];
         const tt = el.closest('.tooltip-container');
         if (tt && tt.contains(hit) && !hit.closest('.tooltip-text')) return [true];
         return [false, hit];
@@ -98,10 +93,12 @@ function measure([discover, scope, reach]) {
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         const name = (hit) => discover ? `=${describe(hit)}` : '';
         // The 48px square may sit off-centre (a close button grows away from what it closes, a pair splits its gap
-        // unevenly): try it centred, then pushed to either side as far as the control still fills it.
-        const ax = Math.max(0, 24 - r.width / 2), ay = Math.max(0, 24 - r.height / 2);
+        // unevenly): try it centred, then pushed to either side in quarter steps, as far as the control still fills it.
+        const ax = Math.abs(24 - r.width / 2), ay = Math.abs(24 - r.height / 2);
+        const pushes = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1];
         let miss = null;
-        for (const dx of [0, ax, -ax]) for (const dy of [0, ay, -ay]) {
+        for (const px of pushes) for (const py of pushes) {
+            const dx = px * ax, dy = py * ay;
             if (miss && !miss.length) break;
             const sx = cx + dx, sy = cy + dy, m = [];
             for (const [where, x, y] of [['left', sx - reach, sy], ['right', sx + reach, sy], ['top', sx, sy - reach],
@@ -118,7 +115,8 @@ function measure([discover, scope, reach]) {
             ['top edge', cx, r.top + iy], ['bottom edge', cx, r.bottom - iy]]) {
             const [ok, hit] = reaches(el, x, y);
             // Only another control counts: an overlay or a later card painted on top isn't this measurement's business.
-            const other = !ok && hit.closest(SEL);
+            // A Scoreboard row's name lies on the row on purpose: his name opens his card, the rest of the row his leagues.
+            const other = !ok && !(el.matches('.mls-root-player') && hit.closest('.player-name-btn')) && hit.closest(SEL);
             if (other && !other.contains(el)) lost.push(`${where} by ${describe(other)}`);
         }
         const size = `${Math.round(r.width)}x${Math.round(r.height)}`;
@@ -140,7 +138,7 @@ async function check(page, where, scope = null) {
         .map(a => a.finished.catch(() => {}))));
     // Toasts come and go with timing; their close button is measured on its own (scope '#mds-toast').
     const hide = await page.addStyleTag({ content: scope ? '/* measuring the toast */' : '#mds-toast { display: none !important; }' });
-    const { short, covered } = await page.evaluate(measure, [!!process.env.DISCOVER, scope, REACH[page.context().browser().browserType().name()] ?? 23.5]);
+    const { short, covered } = await page.evaluate(measure, [!!process.env.DISCOVER, scope, REACH[page.context().browser().browserType().name()] ?? 23]);
     const allowed = await page.evaluate((sel) => {
         const marked = [...document.querySelectorAll('[data-target-short]')];
         marked.forEach(e => e.removeAttribute('data-target-short'));
@@ -158,6 +156,9 @@ async function check(page, where, scope = null) {
     expect.soft(short.filter((_, i) => !allowed[i]), `controls under 48x48px on ${where} (give it a hit area, or an ALLOW entry with its reason)`).toEqual([]);
     expect.soft(covered, `controls partly covered by a neighbour's hit area on ${where}`).toEqual([]);
 }
+
+for (const [held, viewport] of [['upright', { width: 375, height: 812 }], ['on its side', { width: 844, height: 390 }]]) test.describe(`a phone ${held}`, () => {
+test.use({ viewport, hasTouch: true });
 
 test('Draft Strategist: every control has a 48px target', async ({ page }) => {
     test.setTimeout(60_000);
@@ -212,4 +213,6 @@ test('T-Score: every control has a 48px target', async ({ page }) => {
         await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
         await check(page, `T-Score ${tab}`);
     }
+});
+
 });
