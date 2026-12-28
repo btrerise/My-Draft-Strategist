@@ -1042,7 +1042,8 @@
 
     <!-- WEEKLY MATCHUP RANKINGS (moved to top: this is the one upload that needs re-doing
          every single week, so freshness needs to be visible before anything else here) -->
-    <section class="settings-card rankings-card pane-right" id="weeklyRankingsCard">
+    <div class="pane-group pane-right">
+    <section class="settings-card rankings-card" id="weeklyRankingsCard">
         <header class="card-header rankings-card-header">
             <div class="rankings-header-titles">
                 <h3><button type="button" class="rankings-card-toggle btn-bare" data-action="toggleRankingsCard" data-card="weeklyRankingsCard" aria-expanded="false" aria-controls="weeklyRankingsBody"><span>Weekly <span class="mls-rankings-title-long">matchup </span>rankings</span><svg class="chevron chevron-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button></h3>
@@ -1127,7 +1128,8 @@
         </div>
     </section>
     <!-- "What changed" after a Replace Set of the Weekly set (improvements S3); see rosRankingsChange. -->
-    <div id="weeklyRankingsChange" class="mls-change-slot pane-right" hidden></div>
+    <div id="weeklyRankingsChange" class="mls-change-slot" hidden></div>
+    </div>
     
     <!-- OPTIMAL LINEUP CARD -->
     <section class="settings-card main-card pane-left">

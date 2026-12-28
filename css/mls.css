@@ -4032,10 +4032,12 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
 .pane-group { display: contents; }
 @media (min-width: 1200px) {
     /* Lineup: its order is right, left, right, right, left, so its cards float. Matchup Simulator, last, only clears the
-       lineup and so sits right under it however long the bench is; a grid would leave a gap. */
+       lineup and so sits right under it however long the bench is; a grid would leave a gap. Weekly rankings and its "What
+       changed" card are one float: a second one there would push the lineup down level with it. */
     #lineupTab.active { display: flow-root; }
     #lineupTab > :is(.pane-left, .pane-right) { width: calc(50% - 12px); }
     #lineupTab > .pane-right { float: right; clear: right; }
+    #lineupTab > .pane-group { display: block; }
     #lineupTab > .pane-left { clear: left; }
     #lineupTab > .pane-left.main-card { float: left; }
     /* A past week: its one card has the page, starters beside the bench. */
@@ -4065,7 +4067,7 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
     .has-league-panel .mls-past-cols:has(> :nth-child(2)) { display: block; }
     .has-league-panel #lineupPastWeek:has(.mls-past-cols > :nth-child(2)) > * { max-width: 720px; }
     .has-league-panel :is(#rosterTab, #scoutTab).active { display: block; }
-    .has-league-panel :is(#rosterTab, #scoutTab) > .pane-group { display: contents; }
+    .has-league-panel :is(#lineupTab, #rosterTab, #scoutTab) > .pane-group { display: contents; }
 }
 @media (min-width: 1600px) {
     .container { max-width: 1440px; }

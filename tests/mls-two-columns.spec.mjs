@@ -79,6 +79,24 @@ for (const width of [1200, 1280, 1600]) {
     });
 }
 
+test('replacing a Weekly set: "What changed" goes under Weekly rankings, and the lineup stays at the top', async ({ page }) => {
+    const state = await open(page, 1280);
+    await tab(page, 'lineup');
+    const toggle = page.locator('#weeklyRankingsCard .rankings-card-toggle');
+    if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+    const csv = 'RK,PLAYER NAME,POS,TEAM,TIERS,BYE WEEK\n1,Garrett Wilson,WR,NYJ,1,9\n2,Saquon Barkley,RB,PHI,1,9\n3,Josh Allen,QB,BUF,1,7\n';
+    await page.setInputFiles('#weeklyFileInput', { name: 'rankings.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await expect(page.locator('#rankingsPreviewConfirmBtn')).toHaveText('Replace set');
+    await page.click('#rankingsPreviewConfirmBtn');
+    await expect(page.locator('#weeklyRankingsChange .mls-change-card')).toBeVisible();
+    await transitionsDone(page);
+    await expectStacked(page, '#weeklyRankingsCard', '#weeklyRankingsChange');
+    await expectStacked(page, '#weeklyRankingsChange', BENCH);
+    await expectBeside(page, LINEUP, '#weeklyRankingsChange');
+    expect(Math.round((await box(page, LINEUP)).top)).toBe(Math.round((await box(page, '#weeklyRankingsCard')).top));
+    await expectClean(page, state);
+});
+
 test('1199px: one column, in the phone\'s order', async ({ page }) => {
     const state = await open(page, 1199, { leagues: 2 });
     await tab(page, 'setup');
