@@ -63,7 +63,7 @@
 
 /* --- BUTTONS --- */
 .btn-header { 
-    background-color: var(--primary-green); 
+    background-color: rgb(var(--c-green-button)); 
     color: rgb(var(--c-on-accent)); /* Dark text on bright button for high contrast */
     border: none; 
     padding: 0.5rem 1rem; 
@@ -108,7 +108,7 @@
 
 /* 'My Pick' button - Premium primary style with subtle glow */
 .btn-mine { 
-    background-color: var(--primary-green); 
+    background-color: rgb(var(--c-green-button)); 
     color: rgb(var(--c-on-accent)); 
     border: 1px solid transparent;
 }
@@ -319,14 +319,14 @@
 }
 
 /* Team tab labels for flex-type slots (FLX, SFLX, W/T, W/R): the text runs through the colors of the
-   positions the slot takes (--flex-blend etc. in css/base.css), first letter to last. The gradient goes on
+   positions the slot takes (--flex-words etc. in css/base.css), first letter to last. The gradient goes on
    the inner .roster-label-text, an inline span as wide as the letters, so it isn't spread over the label's
    45px box (which left the letters only the first half of it). An empty slot's label keeps the muted color
    (js/mds/team.js only adds these when filled). Export Team redraws them on canvases (js/mds/export.js). */
 .roster-label.flex-blend-text > .roster-label-text, .roster-label.sflex-blend-text > .roster-label-text, .roster-label.wt-blend-text > .roster-label-text, .roster-label.wr-blend-text > .roster-label-text { -webkit-background-clip: text; background-clip: text; color: transparent; }
-.roster-label.flex-blend-text > .roster-label-text { background-image: var(--flex-blend); }
-.roster-label.sflex-blend-text > .roster-label-text { background-image: var(--sflex-blend); }
-.roster-label.wt-blend-text > .roster-label-text { background-image: var(--wt-blend); }
+.roster-label.flex-blend-text > .roster-label-text { background-image: var(--flex-words); }
+.roster-label.sflex-blend-text > .roster-label-text { background-image: var(--sflex-words); }
+.roster-label.wt-blend-text > .roster-label-text { background-image: var(--wt-words); }
 .roster-label.wr-blend-text > .roster-label-text { background-image: var(--wr-blend); }
 
 /* Quieter than a filled spot, but still readable (improvements M6, was 0.5). */

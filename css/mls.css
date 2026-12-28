@@ -3065,7 +3065,7 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 /* --- Now and long-term side by side (improvements S24): dynasty and keeper leagues with an In-Season set --- */
 /* Roster tab: the gap chip (rankings/nowAndLater.js rankGap), a button that explains itself on tap. */
 .mls-gap-chip { display: inline-flex; align-items: center; flex-shrink: 0; border: 1px solid transparent; font-family: inherit; font-weight: 700; line-height: inherit; white-space: nowrap; cursor: pointer; background: transparent; }
-.mls-gap-chip.is-now { color: var(--pos-te-border); border-color: rgb(var(--c-amber) / 0.5); }
+.mls-gap-chip.is-now { color: rgb(var(--c-amber)); border-color: rgb(var(--c-amber) / 0.5); }
 .mls-gap-chip.is-later { color: rgb(var(--c-blue-soft)); border-color: rgb(var(--c-blue) / 0.55); }
 /* Roster tab: both sets' ranks in one badge (render/roster.js dualRankBadge), split at the bar on a narrow row. */
 .mls-player-row-meta:has(.mls-rank-dual) { row-gap: 3px; }

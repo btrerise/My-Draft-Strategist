@@ -121,9 +121,9 @@
     --c-text-muted: 156 163 175;
     --c-placeholder: 139 148 163;
     --c-slate: 148 163 184;
-    --c-green: 16 185 129; --c-green-bright: 74 222 128; --c-green-soft: 134 239 172; --c-mint: 110 231 183; --c-green-fill: 16 49 45;
+    --c-green: 16 185 129; --c-green-bright: 74 222 128; --c-green-soft: 134 239 172; --c-mint: 110 231 183; --c-green-fill: 16 49 45; --c-green-button: 16 185 129;
     --c-red: 239 68 68; --c-red-text: 248 113 113; --c-red-soft: 252 165 165; --c-red-deep: 217 48 37; --c-red-fill: 58 21 21;
-    --c-amber: 245 158 11; --c-gold: 251 191 36; --c-yellow: 253 224 71;
+    --c-amber: 245 158 11; --c-gold: 251 191 36; --c-yellow: 253 224 71; --c-te: 245 158 11; --c-te-edge: 245 158 11;
     --c-orange: 249 115 22; --c-orange-text: 251 146 60; --c-orange-soft: 253 186 116;
     --c-blue: 59 130 246; --c-blue-text: 96 165 250; --c-blue-soft: 147 197 253; --c-blue-pale: 191 219 254;
     --c-purple: 139 92 246; --c-violet: 168 85 247; --c-violet-text: 192 132 252; --c-purple-fill: 40 20 66;
@@ -208,7 +208,7 @@
     --pos-qb: rgb(var(--c-red) / 0.15);   --pos-qb-border: rgb(var(--c-red));
     --pos-rb: rgb(var(--c-green) / 0.15);  --pos-rb-border: rgb(var(--c-green));
     --pos-wr: rgb(var(--c-blue) / 0.15);  --pos-wr-border: rgb(var(--c-blue));
-    --pos-te: rgb(var(--c-amber) / 0.15);  --pos-te-border: rgb(var(--c-amber));
+    --pos-te: rgb(var(--c-te) / 0.15);  --pos-te-border: rgb(var(--c-te-edge));
     --pos-k: rgb(var(--c-lavender) / 0.15);   --pos-k-border: rgb(var(--c-lavender)); /* Sleeper Kicker Lavender */
     --pos-def: rgb(var(--c-rust) / 0.15);   --pos-def-border: rgb(var(--c-rust)); /* Sleeper DEF Rust */
     /* Flex-type slots (owner's choice, improvements S1): no color of their own, so their border (or,
@@ -218,6 +218,10 @@
     --sflex-blend: linear-gradient(90deg, var(--pos-qb-border), var(--pos-rb-border), var(--pos-wr-border), var(--pos-te-border));
     --wt-blend: linear-gradient(90deg, var(--pos-wr-border), var(--pos-te-border));
     --wr-blend: linear-gradient(90deg, var(--pos-rb-border), var(--pos-wr-border));
+    /* The same as words (the Team tab's labels): TE's part is the amber words use, which the light theme needs darker. */
+    --flex-words: linear-gradient(90deg, var(--pos-rb-border), var(--pos-wr-border), rgb(var(--c-amber)));
+    --sflex-words: linear-gradient(90deg, var(--pos-qb-border), var(--pos-rb-border), var(--pos-wr-border), rgb(var(--c-amber)));
+    --wt-words: linear-gradient(90deg, var(--pos-wr-border), rgb(var(--c-amber)));
     --blend-fill: linear-gradient(rgb(var(--c-surface-main) / 0.92), rgb(var(--c-surface-main) / 0.92));
 
     /* Spacing scale -- a token version of the ad-hoc rem values (0.4rem, 0.6rem, 0.85rem...)
@@ -263,9 +267,9 @@
     --c-text-muted: 80 92 112;
     --c-placeholder: 88 99 119;
     --c-slate: 80 92 112;
-    --c-green: 0 100 70; --c-green-bright: 22 101 52; --c-green-soft: 22 101 52; --c-mint: 6 95 70; --c-green-fill: 205 240 225;
+    --c-green: 0 100 70; --c-green-bright: 22 101 52; --c-green-soft: 22 101 52; --c-mint: 6 95 70; --c-green-fill: 205 240 225; --c-green-button: 4 120 87;
     --c-red: 185 28 28; --c-red-text: 185 28 28; --c-red-soft: 153 27 27; --c-red-deep: 185 28 28; --c-red-fill: 254 226 226;
-    --c-amber: 146 78 0; --c-gold: 133 77 14; --c-yellow: 113 63 18;
+    --c-amber: 146 78 0; --c-gold: 133 77 14; --c-yellow: 113 63 18; --c-te: 245 158 11; --c-te-edge: 217 119 6;
     --c-orange: 176 66 10; --c-orange-text: 154 52 18; --c-orange-soft: 154 52 18;
     --c-blue: 29 78 216; --c-blue-text: 29 78 216; --c-blue-soft: 30 64 175; --c-blue-pale: 30 58 138;
     --c-purple: 109 40 217; --c-violet: 126 34 206; --c-violet-text: 126 34 206; --c-purple-fill: 243 232 255;
@@ -275,6 +279,7 @@
     --c-control-on: 186 232 213;
     --c-switch-off: 120 133 154;
 
+    --pos-te: rgb(var(--c-te) / 0.24); /* a real amber: a 15% tint of the dark one reads as beige */
     --scrim: rgb(var(--c-text) / 0.45);
     --faded-opacity: 0.92;
     --sos-word: 24%; --sos-fill: 90%;
@@ -289,7 +294,7 @@
 :root[data-theme="light"] .pos-filter:not(.active-filter) { opacity: 0.92; }
 :root[data-theme="light"] .draft-cell-num { opacity: 0.72; }
 :root[data-theme="light"] .roster-slot.empty { opacity: 0.92; }
-/* Draft Strategist's logo has white arrows; this copy has gray ones, like Lineup Strategist's. */
+/* Draft Strategist's logo is see-through with a shadow and white arrows; this copy is solid, with Lineup Strategist's colors and gray arrows. */
 :root[data-theme="light"] .hero-logo[src$="mds-logo.webp"] { content: url("../images/mds-logo-light.webp"); }
 /* Browsers without linear() easings (Safari before 17.2): the cubic-bezier curves Material 3 Expressive gives for the web,
    with the same overshoot and length as each spring (the fast spatial one is labs/gb's pressed-button curve). */
@@ -659,7 +664,7 @@ html { scrollbar-gutter: stable; }
 }
 
 .mds-prompt-msg.is-error { color: var(--error-text); }
-.mds-prompt-msg.is-warning { color: var(--pos-te-border); }
+.mds-prompt-msg.is-warning { color: rgb(var(--c-amber)); }
 
 .mds-prompt-modal .mds-modal-actions {
     margin-top: 0.75rem;
@@ -1444,7 +1449,7 @@ label.toggle-title,
    replaced the 1px lift, the 98% press and the primary's brightness filter. */
 
 .btn-primary { 
-    background: var(--primary-green); 
+    background: rgb(var(--c-green-button)); 
     color: rgb(var(--c-on-accent)); 
 }
 
