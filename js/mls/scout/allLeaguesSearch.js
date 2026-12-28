@@ -182,7 +182,7 @@ import { switchActiveLeague } from '../main.js';
         if (activeLeague && (State.rosRankings.length > 0 || State.weeklyRankings.length > 0)) {
             notes.push(`Wk/ROS ranks come from the rankings loaded for <strong>${escapeHtml(activeLeague.name)}</strong> (your active league); only the ownership rows below are per-league.`);
         }
-        notes.push(`Ownership is from your last sync of each league. Re-run <strong>Sync all</strong> on the Dashboard if a recent add or drop is missing.`);
+        notes.push(`Ownership is from your last sync of each league. Tap <strong>Sync and optimize</strong> on the Dashboard if a recent add or drop is missing.`);
 
         // Power-rank provenance, per the "say where the numbers came from" rule the Trade
         // Analyzer verdicts follow: whose rankings, and which leagues couldn't be scored.

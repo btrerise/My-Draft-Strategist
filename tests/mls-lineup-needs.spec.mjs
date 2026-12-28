@@ -262,7 +262,7 @@ test.describe('Lineups that need you', () => {
         await expect(card(page, 'Fixture League').locator('.mls-lc-count-sleeper')).toHaveText('1 to set');
         await expect(card(page, 'Fixture League').locator('.mls-lc-count-todo')).toHaveCount(0);
         await expect(card(page, 'Fixture League')).toHaveClass(/\bneeds-you\b/);
-        await expect(box(page).locator('.mls-needs-check')).toHaveText('Set the lineup on Sleeper, then Sync all again to clear it.');
+        await expect(box(page).locator('.mls-needs-check')).toHaveText('Set the lineup on Sleeper, then Sync again to clear it.');
         await expect(card(page, 'Fixture League').locator('.mls-lc-chip.is-danger .mls-lc-chip-label')).toHaveText('Lineup');
         // Optimize All's message says so (S12 round 6; it said "Successfully optimized 2 lineups!").
         await optimizeAll(page, 'Optimized 2 lineups · 1 needs you · 1 to set on Sleeper');
@@ -465,7 +465,7 @@ test.describe('Lineups that need you', () => {
         await expect(page.locator('#syncAllBtn')).toBeEnabled();
         expect(await lineSummaries(page)).toEqual([CHASE_LINE, LAMAR_LINE]);
 
-        await box(page).getByRole('button', { name: 'Sync all again' }).click();
+        await box(page).getByRole('button', { name: 'Sync again' }).click();
         await expect(page.locator('.toast-message').filter({ hasText: 'Synced 2 leagues · 2 lineups need you' })).toBeVisible();
         await expect(page.locator('#syncAllBtn')).toBeEnabled();
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);

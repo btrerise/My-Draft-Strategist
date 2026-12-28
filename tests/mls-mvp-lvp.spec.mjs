@@ -293,7 +293,7 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
     } });
 })();` }));
         const btn = page.locator('#thisWeekCard .mls-week-export #exportScoreboardBtn');
-        await expect(btn).toHaveText('Export recap');
+        await expect(btn).toHaveText('Share recap');
         await expect(btn).toHaveClass(/\bbtn-purple\b/);
         const download = page.waitForEvent('download');
         await btn.click();

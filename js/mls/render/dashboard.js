@@ -189,7 +189,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
             : `<span class="mls-needs-item is-${i.kind}">${linkPlayerNames(escapeHtml(i.text), league.roster)}</span>`);
         // "Set on Sleeper:" says what kind of job it is, under the one "Needs you" label (improvements F12). An injured or
         // bye player starting there is urgent (S12 round 6): the item takes the injury color.
-        if (sl) items.push(`<span class="mls-needs-item is-sleeper${urgentSleeper ? ' is-urgent' : ''}" title="As of your last sync: set it on Sleeper, then Sync all to clear this.">Set on Sleeper: ${sleeperChangesHTML(sl.changes)}</span>`);
+        if (sl) items.push(`<span class="mls-needs-item is-sleeper${urgentSleeper ? ' is-urgent' : ''}" title="As of your last sync: set it on Sleeper, then sync again to clear this.">Set on Sleeper: ${sleeperChangesHTML(sl.changes)}</span>`);
         const buttons = [];
         if ((n && needsLineupButton(n.issues)) || sl) buttons.push(`<button type="button" class="btn btn-secondary mls-btn-sm mls-needs-open" data-action="openLeagueLineup" data-league-id="${id}" aria-label="Open ${name}'s lineup">Open lineup</button>`);
         (n ? findChips(n.items) : []).forEach(chip => {
@@ -238,7 +238,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
         const leagues = new Set([...needs.lines, ...needs.sleeper].map(n => n.league.leagueId)).size;
         const jump = `<button type="button" class="btn-bare mls-needs-jump" data-action="jumpToLeagueNeeds" aria-label="${leagues === 1 ? 'Show the league that needs you' : 'Show the next league that needs you'}">${leagues === 1 ? 'Show' : 'Show next'}${JUMP_ICON}</button>`;
         // The next step (owner's choice, round 5): with lineups to set, that's setting them on Sleeper, then syncing.
-        const syncLink = `<button type="button" class="btn-bare mls-needs-check-link" data-action="checkSleeperNow">Sync all again</button>`;
+        const syncLink = `<button type="button" class="btn-bare mls-needs-check-link" data-action="checkSleeperNow">Sync again</button>`;
         const checkLine = `<p class="mls-needs-check">${sl > 0
             ? `Set ${sl === 1 ? 'the lineup' : 'the lineups'} on Sleeper, then ${syncLink} to clear ${sl === 1 ? 'it' : 'them'}.`
             : `${syncLink} to get the latest injury news and your current Sleeper lineups for every league.`}</p>`;
@@ -410,8 +410,8 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
             if (failed) {
                 // showToast renders plain text, so the (Sleeper-set) league name needs no escaping.
                 const msg = workingOn
-                    ? `Stopped at "${workingOn.name || 'Unnamed league'}", so leagues after it weren't re-optimized. Try Optimize all again.`
-                    : "Lineups were optimized, but saving them or restoring your league didn't finish. Try Optimize all again.";
+                    ? `Stopped at "${workingOn.name || 'Unnamed league'}", so leagues after it weren't re-optimized. Try Optimize only again.`
+                    : "Lineups were optimized, but saving them or restoring your league didn't finish. Try Optimize only again.";
                 showToast(msg, { isError: true });
             } else if (!saved) {
                 showLineupNeedsAfterRun(); // the save says why (improvements F40)
@@ -696,7 +696,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 if (sleeperLeagues.length === 0) {
                     summaryMsg = [`Checked injuries in ${plural(manualChecked.length, 'manual league')}`, ...extras].join(' · ');
                 } else if (failedCount > 0) {
-                    summaryMsg = `Synced ${successCount} of ${sleeperLeagues.length}. Couldn't reach: ${formatNameList(failedLeagueNames)} — try Sync all again.`;
+                    summaryMsg = `Synced ${successCount} of ${sleeperLeagues.length}. Couldn't reach: ${formatNameList(failedLeagueNames)} — try again.`;
                     if (extras.length) summaryMsg += `\n\n${extras.join(' · ')}`;
                 } else if (extras.length === 0 && !manualPart) {
                     summaryMsg = `Successfully synced ${plural(successCount, 'league')}!`;

@@ -174,6 +174,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/playerCard.js', // the player card's shell, and names as buttons (improvements U3a)
     '/js/shared/ui/seasonStats.js', // the player card's shell, and names as buttons (improvements U3a)
     '/js/shared/ui/sheet.js',   // M11: the shared side / bottom sheet (the badge legend opens in it), both apps
+    '/js/shared/ui/menu.js',    // M9: a button's menu (the Lineup card's Share)
     '/js/shared/ui/notify.js',  // N2: notifications through the service worker, toast and title-flash fallbacks
     '/js/shared/support/askRules.js', // K4: when the sites may ask for a tip (pure rules)
     '/js/shared/ui/easterEggArt.js', // E1: the octopuses

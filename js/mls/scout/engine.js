@@ -21,6 +21,7 @@ import { pickCount, pickHolders } from '../leagues/picks.js';
 import { pickNumber } from '../trade/entries.js';
 import { backToIdeasHTML } from '../trade/openedIdea.js';
 import { setTradeExport } from '../trade/export.js';
+import { SHARE_ICON } from '../../shared/ui/share.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { saveQuietly } from '../save.js';
 import { normalizeName } from '../../shared/names.js';
@@ -477,9 +478,9 @@ import { normalizeName } from '../../shared/names.js';
                         <input type="checkbox" id="tradeExportPower" data-action="updateTradeSettingChecked" data-setting="exportPower"${State.tradeSettings.exportPower ? ' checked' : ''}>
                         Include Power Rankings
                     </label>
-                    <button type="button" id="exportTradeBtn" class="btn btn-purple" data-action="exportTrade" title="Save the trade, each asset's value and the verdict as an image">
-                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                        Export trade
+                    <button type="button" id="exportTradeBtn" class="btn btn-purple" data-action="exportTrade" title="Share the trade, each asset's value and the verdict as an image">
+                        ${SHARE_ICON}
+                        Share trade
                     </button>
                 </div>`;
             }

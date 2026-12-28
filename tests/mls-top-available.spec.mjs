@@ -43,7 +43,7 @@ test.describe('Lineup Strategist Top available', () => {
         await loadMlsRankings(page, WAIVER_RANKINGS_CSV, 30);
         await showTab(page, 'scout');
         await expect(out(page)).toContainText('Top available players in Fixture League by Weekly rank.');
-        await expect(out(page)).toContainText("Ownership is from this league's last sync (synced today at 4:00 PM). Re-run Sync all on the Dashboard");
+        await expect(out(page)).toContainText("Ownership is from this league's last sync (synced today at 4:00 PM). Tap Sync and optimize on the Dashboard");
 
         // All: grouped by position, best first; K and DEF aren't ranked, so they're left out.
         await expect(out(page).locator('.mls-ta-title')).toHaveText([

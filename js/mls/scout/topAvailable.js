@@ -366,7 +366,7 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
             const notes = [];
             if (knowsWholeLeague) {
                 const fresh = getFreshness(league.lastSyncedAt, 2, 'synced');
-                notes.push(`Ownership is from this league's last sync${fresh ? ` (${fresh.detail})` : ''}. Re-run <strong>Sync all</strong> on the Dashboard if a recent add or drop is missing.`);
+                notes.push(`Ownership is from this league's last sync${fresh ? ` (${fresh.detail})` : ''}. Tap <strong>Sync and optimize</strong> on the Dashboard if a recent add or drop is missing.`);
             } else {
                 notes.push(`This is a manual league, so the app only knows your own roster. Everyone below is off your roster, but some may be on other teams - check your league before putting in a claim.`);
             }
@@ -426,6 +426,6 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
             const leagueName = escapeHtml(league.name || 'this league');
             out.innerHTML = isConnectionError(err)
                 ? `<span class="mls-error-text">Couldn't reach Sleeper to list the top available players in ${leagueName}. Check your connection and try again.</span>`
-                : `<span class="mls-error-text">Couldn't list the top available players in ${leagueName} - its saved roster data may be out of date. Tap Sync all leagues on the Dashboard, then try again.</span>`;
+                : `<span class="mls-error-text">Couldn't list the top available players in ${leagueName} - its saved roster data may be out of date. Tap Sync and optimize on the Dashboard, then try again.</span>`;
         }
     }
