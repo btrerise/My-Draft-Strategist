@@ -5256,6 +5256,6 @@ the name ("RB ✓", his change; Material puts it before); switches at Material's
 
 **Tests.** `tests/option-buttons.spec.mjs`.
 
-**Screenshots re-taken** (CI), 38: every tab with a switch, an option button or a position filter. `mds-*` 14 (Board, Tracker, Settings, setup forms, and
-the Guide's sample), `mls-*` 14 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, and the Guide from its sample down), `tscore-*` 10 (all but the
+**Screenshots re-taken** (CI), 37: every tab with a switch, an option button or a position filter. `mds-*` 14 (Board, Tracker, Settings, setup forms, and
+the Guide's sample), `mls-*` 13 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, and the Guide from its sample down), `tscore-*` 10 (all but the
 research and 2024 tabs). Only these controls changed; what's below them on a tab moves by 6 to 22px.
