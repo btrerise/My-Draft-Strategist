@@ -127,3 +127,18 @@ test('one filled green button per area in Draft Strategist', async ({ page }) =>
     expect(await fill(page, '#exportTeamBtn')).not.toBe(GREEN);
     await expectClean(page, state);
 });
+
+test('the Dashboard buttons keep their names on one line on the smallest phones', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    const state = await openLineup(page);
+    await showTab(page, 'setup');
+    for (const id of ['#syncAllBtn', '#optimizeAllBtn']) {
+        expect(await page.locator(id).evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return new Set([...range.getClientRects()].filter(r => r.width && r.height < 40).map(r => Math.round((r.top + r.bottom) / 2 / 8))).size;
+        }), id).toBe(1);
+        expect(await page.locator(id).evaluate(el => el.scrollWidth <= el.clientWidth), id).toBe(true);
+    }
+    await expectClean(page, state);
+});

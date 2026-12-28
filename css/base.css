@@ -1377,7 +1377,7 @@ label.toggle-title,
 .btn-secondary { background: var(--surface-button); color: var(--text-main); }
 
 /* One filled green button per area, for its main action (Material 3's emphasis, improvements M9). Any other colored button
-   is a soft tint of its color with light words: blue, purple for sharing and other ways in, amber for resets, red. */
+   is a soft tint of its color with light words: blue, purple for sharing, amber for resets, red. */
 .btn-blue { background: rgb(var(--c-blue) / 0.2); color: rgb(var(--c-blue-soft)); }
 .btn-purple { background: rgb(var(--c-purple) / 0.24); color: rgb(var(--c-lavender-soft)); }
 .btn-warning { border: 0; background: rgb(var(--c-amber) / 0.18); color: rgb(var(--c-gold)); }

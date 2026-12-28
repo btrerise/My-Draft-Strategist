@@ -863,6 +863,11 @@ button.close-chip {
     .dash-actions .btn { padding-inline: 0.5rem; }
     #optimizeAllBtn > svg { display: none; }
 }
+/* The smallest phones (320px): both names stay on one line. */
+#setupTab .dash-actions { container-type: inline-size; }
+@container (max-width: 19rem) {
+    .dash-actions .btn { padding-inline: 0.25rem; gap: 0.35rem; font-size: var(--type-body-m); }
+}
 #marketSourceSettings summary { overflow-wrap: anywhere; }
 select.form-input { overflow: hidden; } /* Safari counts a long choice's text as part of the page's width */
 #guideTab a { white-space: normal; }

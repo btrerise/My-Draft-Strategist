@@ -5300,5 +5300,10 @@ Optimize, not below it. He taps Sync all far more than Optimize all, and suggest
   HTML is kept once (`resetShareButton`, `js/mls/trade/export.js`). The menu itself is shared: `js/shared/ui/menu.js`, `.m3-menu`.
 - **Share team, trade, recap** are one tap, the image only. File names are unchanged.
 - The image choice says "Share image" where the share sheet opens and "Save image" elsewhere (`opensShareSheet`).
+- **User pass, both picked:** "Create manual" is gray, so purple only means share (Scout's "Fetch market value" too), and the Dashboard's two
+  buttons stay on one line at 320px.
 
 **Tests.** `tests/mls-share-menu.spec.mjs`; helper `shareLineup(page)`.
+
+**Screenshots re-taken** (CI), 34: every tab with a colored button, and the Guide. `mds-*` 14 (Team, Tracker, Settings, setup forms, Guide part 1),
+`mls-*` 20 (`-lineup`, `-roster`, `-scout`, `-settings`, `-setup`, `mls-forms-setup`, all the Guide's parts).
