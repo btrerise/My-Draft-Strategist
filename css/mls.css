@@ -4122,14 +4122,14 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
     .mls-ba-actions .mls-btn-sm::after { top: -9px; bottom: min(-4px, 100% - 39px); }
 
     /* Trade Analyzer: Clear, between one side's search and its own. */
-    .mls-trade-form-sides .trade-group-header .mls-btn-sm::after { top: -17px; bottom: -8px; }
+    .mls-trade-form-sides .trade-group-header .mls-btn-sm::after { top: -22px; bottom: -8px; }
 
     /* The "i" after the Badges link, or after Scout's Clear between them. */
     .header-actions-inline .badge-legend-link ~ .tooltip-container { margin-left: 4px; }
     .header-actions-inline .badge-legend-link ~ .tooltip-container .tooltip-icon::after { left: -16px; right: -16px; }
 }
 @media (max-width: 599.98px), (max-width: 839.98px) and (pointer: coarse) { /* the two sides stacked */
-    .mls-trade-form-sides > .mls-trade-side + .mls-trade-side > .trade-group-header { margin-top: 18px; }
+    .mls-trade-form-sides > .mls-trade-side + .mls-trade-side > .trade-group-header { margin-top: 22px; }
 }
 /* A phone on its side has the computer's Lineup row: points, swap and lock side by side, 48px apart. */
 @media (min-width: 600px) and (pointer: coarse) {
