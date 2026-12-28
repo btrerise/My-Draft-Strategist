@@ -5336,4 +5336,5 @@ Power Rankings' table didn't fit); setup cards under the leagues, not beside the
 past week's two columns, and shorter hints in the trade search boxes ("Add a player…", "Your roster…"; on phones too).
 
 **Tests.** `tests/mls-two-columns.spec.mjs`. `mls-league-cards.spec.mjs`: its wide-card test uses 1100px now, where a league still has the row.
+`mls-who-to-drop.spec.mjs`: its scroll check allows for the shorter Scout tab.
 Re-taken: `desktop/mls-league-{lineup,roster,scout,setup}.png` (two columns) and `phone/mls-league-scout.png` (the new hints).
