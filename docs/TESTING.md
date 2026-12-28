@@ -468,6 +468,10 @@ shot and S10 took four runs for 14.)
   labels are in sentence case; names keep capitals (products, tabs, Live Sync, Quick-Start, T-Score's tier labels, and Lineup Strategist's
   tools: Trade Analyzer, Trade Finder, Waiver Wire Assistant, Matchup Simulator, Power Rankings, League Command Center, Lineup Optimizer,
   Final Window, Clinch Watch, Bye Crunch, League Scoreboard, Player Scoreboard).
+- **Colors, surfaces and corners** (improvements M14, Material 3): every color is a `--c-…` token and every corner a `--corner-…` one
+  (`css/base.css`, COLOR, SURFACES and CORNERS), in the stylesheets, the pages' markup and the scripts' markup;
+  `tests/unit/colorTokens.test.mjs` fails otherwise. Lighter navy means nested or more important: page, card, a tab's one `.main-card`, the blocks
+  inside. A field or box that can sit on any of them takes `--surface-raise`, never black. A shadow is only for what lies over the page.
 - **A new image export** draws with `drawImage(element, options)` (`js/shared/ui/exportImage.js`, improvements F60), never
   `html2canvas()` itself: that copies the whole page, waits for every player photo, and throws on a `color-mix()` anywhere in
   the element, hidden or not. Its `onclone` finds nothing outside the element.
@@ -542,11 +546,6 @@ The card named does the item in its own session; remove the line when it's done.
   css/mds.css, `min-width: 44px`). Then remove the `input:not([type=checkbox]), select, textarea` entry from `ALLOW`
   in tests/touch-targets.spec.mjs (the spec must still pass), and re-take the screenshots this changes (most of both
   apps': every form and the header).
-- **M14 (surfaces and corners): no hover lift on cards.** After M2 the only lifts left on the site are cards: the
-  Tracker's player cards (`.player-card:hover`, css/mds.css: `translateY(-2px)` and a shadow; gone under 600px since
-  improvements M17, which made them list rows there) and the guide banner (`.guide-banner:hover`,
-  css/base.css: `translateY(-2px)`). Replace each lift with M14's surface-tone change (or the shared state layer if the
-  card is a button). Computers only; no screenshot shows a hover.
 - **No card yet (a Dashboard card, or M16):** the other dense spots on `ALLOW`, each with its reason there: the phone
   header's menu button, the Scoreboard's lists and fold toggles (rows 2 to 6px apart), the Command Center's Edit /
   Fold all and first card, "This lineup needs you" above its fix button, the Trade Analyzer's Clear above its search,

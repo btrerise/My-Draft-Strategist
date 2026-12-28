@@ -190,7 +190,7 @@ test.describe('Tooltips still open as before', () => {
             const cs = getComputedStyle(t);
             return { radius: cs.borderRadius, bg: cs.backgroundColor, color: cs.color, shadow: cs.boxShadow, minH: cs.minHeight };
         });
-        expect(style).toEqual({ radius: '4px', bg: 'rgb(229, 231, 235)', color: 'rgb(17, 24, 39)', shadow: 'none', minH: '24px' });
+        expect(style).toEqual({ radius: '4px', bg: 'rgb(229, 231, 235)', color: 'rgb(10, 14, 23)', shadow: 'none', minH: '24px' });
         await page.mouse.move(0, 0);
         await expect(tip).toHaveClass(/\btt-linger\b/);
         await expect(tip).toBeHidden({ timeout: 3000 });

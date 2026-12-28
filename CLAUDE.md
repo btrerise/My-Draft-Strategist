@@ -71,6 +71,8 @@ Before opening the pull request, run `/code-review` on the branch's diff (a fres
 - Icons are inline SVG (`aria-hidden="true"`, `stroke="currentColor"`), never emoji, in anything users see (owner's rule).
 - Transitions and animations take their curve and time from the `--motion-*` tokens in `css/base.css`; media queries use
   599.98 / 600 and 839.98 / 840 (Material 3's window sizes). `tests/unit/motionTokens.test.mjs` fails otherwise.
+- Colors and corners come from the `--c-…` / surface and `--corner-…` tokens in `css/base.css`; `tests/unit/colorTokens.test.mjs` fails
+  otherwise.
 - Keep your `docs/improvements/LOG.md` entry short: about 40 lines (3 KB) at most, however long the session ran. Leave
   out the step-by-step story, test output, and anything the code, commit messages or `CHANGELOG.md` already say. If you
   add to an entry over several rounds, edit it down rather than appending a section each round.

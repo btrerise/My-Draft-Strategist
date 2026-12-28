@@ -114,11 +114,11 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
         let gradeCount = 0;
 
         const getLetterGrade = (val) => {
-            if (val >= 10) return { grade: "A+", color: "#4ade80" };
-            if (val >= 4) return { grade: "A", color: "#4ade80" };
-            if (val >= 0) return { grade: "B", color: "#60a5fa" };
-            if (val >= -5) return { grade: "C", color: "#fde047" };
-            if (val >= -15) return { grade: "D", color: "#f97316" };
+            if (val >= 10) return { grade: "A+", color: "rgb(var(--c-green-bright))" };
+            if (val >= 4) return { grade: "A", color: "rgb(var(--c-green-bright))" };
+            if (val >= 0) return { grade: "B", color: "rgb(var(--c-blue-text))" };
+            if (val >= -5) return { grade: "C", color: "rgb(var(--c-yellow))" };
+            if (val >= -15) return { grade: "D", color: "rgb(var(--c-orange))" };
             return { grade: "F", color: "var(--red-text)" };
         };
 
@@ -157,7 +157,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
         let overallG = getLetterGrade(overallAvg);
 
         let html = `
-            <div style="display:flex; justify-content:space-between; align-items:center; background: rgba(59, 130, 246, 0.1); padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid rgba(59, 130, 246, 0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center; background: rgb(var(--c-blue) / 0.1); padding: 0.75rem 1rem; border-radius: var(--corner-s); border: 1px solid rgb(var(--c-blue) / 0.3);">
                 <div>
                     <div class="recap-label">Draft archetype</div>
                     <div style="font-size: var(--type-title-m); font-weight: bold; color: var(--text-main);">${archetype}</div>
@@ -170,7 +170,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
         `;
 
         if (bestSteal && bestSteal.diff > 2) {
-            html += `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--target-bg); padding:0.6rem 0.8rem; border-radius:6px; border:1px solid var(--target-border); margin-top:0.5rem;">
+            html += `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--target-bg); padding:0.6rem 0.8rem; border-radius:var(--corner-s); border:1px solid var(--target-border); margin-top:0.5rem;">
                 <span class="recap-callout-label">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary-green);"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
                     <strong>Biggest steal:</strong> ${nameOf(bestSteal.player)} (${escapeHtml(bestSteal.player.posDisplay)})
@@ -180,7 +180,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
         }
 
         if (worstReach && worstReach.diff < -5) {
-            html += `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--avoid-bg); padding:0.6rem 0.8rem; border-radius:6px; border:1px solid var(--avoid-border); margin-top:0.5rem;">
+            html += `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--avoid-bg); padding:0.6rem 0.8rem; border-radius:var(--corner-s); border:1px solid var(--avoid-border); margin-top:0.5rem;">
                 <span class="recap-callout-label">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--avoid-border);"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                     <strong>Biggest reach:</strong> ${nameOf(worstReach.player)} (${escapeHtml(worstReach.player.posDisplay)})
@@ -216,7 +216,7 @@ import { boldPickLine } from '../shared/ui/easterEggs.js';
                 let sign = diff >= 0 ? "+" : "";
 
                 mathHTML += `
-                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:3px;">
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgb(var(--c-white) / 0.05); padding-bottom:3px;">
                         <span><strong>${escapeHtml(sp.posDisplay)}:</strong> ${nameOf(sp)} (Rank: ${unranked ? '–' : sp.rank} | Pick: ${pPick})</span>
                         ${unranked ? '<span style="color:var(--text-muted);">Not on your list</span>' : `<span style="color:${valColor}; font-weight:bold;">${sign}${diff} Value</span>`}
                     </div>`;

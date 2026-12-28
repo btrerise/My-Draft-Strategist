@@ -17,6 +17,14 @@ export function useProportionalDigits(root) {
     doc.head.appendChild(style);
 }
 
+// --- IMAGE EXPORTS: THE SITE'S OWN COLORS (improvements M14) ---
+// html2canvas paints its canvas in a plain color, so a surface token (css/base.css, COLOR) is read off the page:
+// surfaceColor('surface-main') is "rgb(24, 34, 55)", the main card's navy, which every Lineup Strategist image sits on.
+export function surfaceColor(name) {
+    const channels = getComputedStyle(document.documentElement).getPropertyValue(`--c-${name}`).trim();
+    return `rgb(${channels.split(/\s+/).join(', ')})`;
+}
+
 // --- IMAGE EXPORTS: THE SAME IMAGE ON EVERY DEVICE (improvements M17) ---
 // html2canvas draws from a clone of the page in an iframe as wide as the window, so on a phone the clone took the phone
 // layout (css/base.css's ROOM ON PHONES: sections without frames, no side padding) and the image came out narrower and

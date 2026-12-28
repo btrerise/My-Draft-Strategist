@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A cleaner look: lighter main cards, rounder buttons.** The card that matters most on each tab is a lighter navy, so it stands out from the ones
+  around it. Buttons and fields have rounder corners, and cards lose their shadows and no longer jump when you point at them. T-Score gets the
+  same buttons and flat cards. Position names in red, blue and brown are a little lighter, so they're easier to read.
 - **Option buttons, filters and switches are easier to read.** The position you've picked on the Tracker has a check after its name, "All"
   included. Switches are bigger, with a check when they're on. T-Score's Wide receivers / Running backs and its position buttons are one
   joined set, the picked one filled in soft green, and "Buy & Sell only" has a check when it's on.
@@ -397,6 +400,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A cleaner look: lighter main cards, rounder buttons.** The card that matters most on each tab is a lighter navy, so it stands out from the ones
+  around it, and the images you share match. Buttons and fields have rounder corners, and cards lose their shadows. Position names in red, blue
+  and brown are a little lighter, so they're easier to read.
 - **Option buttons, filters and switches are easier to read.** Choices such as Top available / Auto-Find / Check a list, Dynasty / In-Season
   and Week / Playoffs are one joined set of taller buttons, the picked one filled in soft green. The position you've picked on Scout, the
   Roster and a ranking set's list has a check. Switches are bigger, with a check when they're on.
