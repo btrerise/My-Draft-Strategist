@@ -5418,3 +5418,6 @@ Re-taken: `desktop/mls-league-{lineup,roster,scout,setup}.png` (two columns) and
 - The Dashboard's weekly rankings line: Upload goes under the words, which broke letter by letter.
 - "FLEX kickoff optimization" no longer breaks inside a word: the boxes' side padding is capped, and the switch goes under it.
 - `type-scale.spec.mjs` covers all three, at 125% to 200%.
+
+**`/code-review`** found two, both fixed, with a test: at normal text size the TE premium switches (half a phone wide) and the SoS card's
+"1 = hardest" switch (its row had no `.toggle-info`) had dropped under their words. No screenshot shows either.

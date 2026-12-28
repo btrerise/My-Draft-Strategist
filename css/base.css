@@ -1269,6 +1269,7 @@ html { scrollbar-gutter: stable; }
    the hand cursor to say so. */
 label.toggle-title,
 .toggle-title > label { cursor: pointer; }
+.settings-grid .toggle-info { flex-basis: 3.5rem; } /* half a phone's width: the switch stays beside "TE premium" at normal size (F73) */
 .toggle-title > label { min-width: 0; overflow-wrap: break-word; } /* not anywhere: the row should wrap before a word breaks (F73) */
 .toggle-desc {
     font-size: var(--type-body-s);

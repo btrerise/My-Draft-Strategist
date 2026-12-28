@@ -126,3 +126,32 @@ test("Lineup Strategist: with larger text on a phone no word breaks in the weekl
     await page.evaluate(() => { document.getElementById('lineupSettings').open = true; });
     await check('label[for="flexKickoffOptimizationToggle"]');
 });
+
+for (const { name, path, tabs, show } of PAGES.slice(0, 2)) test(`${name}: at normal text size every switch is beside its words on a phone`, async ({ page, browserName }) => {
+    await openApp(page, path, { setupFolds: 'default' });
+    if (path === '/') await seedMds(page);
+    else {
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await showTab(page, 'roster'); // the SoS card's switch comes with its first file
+        await page.setInputFiles('#sosFileInput', { name: 'sos.csv', mimeType: 'text/csv', buffer: Buffer.from('Team,QB,RB,WR,TE\nBUF,1,2,3,4\nCIN,30,29,28,27\n') });
+        await expect(page.locator('#sosReversedToggle')).toBeAttached();
+    }
+    let seen = 0;
+    for (const tab of tabs) {
+        await show(page, tab);
+        await page.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; });
+        // Not 320px in Safari's engine: "premium" in Linux's stand-in font is wider there than half that screen has room for.
+        for (const width of browserName === 'webkit' ? [344, 360, 375, 390, 412] : [320, 344, 360, 375, 390, 412]) {
+            await overflowAt(page, 100, width);
+            const rows = await page.evaluate(() => [...document.querySelectorAll('.toggle-row')].map(row => {
+                const words = row.querySelector('.toggle-title'), control = row.querySelector('.toggle-switch, .btn');
+                if (!words || !control?.checkVisibility()) return null;
+                return { text: words.textContent.trim(), below: control.getBoundingClientRect().top >= (row.querySelector('.toggle-info') || words).getBoundingClientRect().bottom };
+            }).filter(Boolean));
+            seen += rows.length;
+            expect(rows.filter(r => r.below).map(r => r.text), `${tab}, ${width}px`).toEqual([]);
+        }
+    }
+    expect(seen).toBeGreaterThan(0);
+});
