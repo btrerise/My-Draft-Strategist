@@ -416,7 +416,7 @@ for (const app of APPS) {
             for (const width of [375, 1280]) {
                 await page.setViewportSize({ width, height: 800 });
                 await openApp(page, app.path);
-                const names = await page.locator('.hamburger-menu .menu-nav-links .nav-btn').evaluateAll(bs => bs.map(b => b.textContent.trim()));
+                const names = await page.locator('.hamburger-menu .menu-nav-links .nav-btn:not([hidden])').evaluateAll(bs => bs.map(b => b.textContent.trim()));
                 expect(names).toEqual(app.menuNames);
             }
         });

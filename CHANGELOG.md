@@ -415,6 +415,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Your league's rookie draft order, worked out for you.** If you run a dynasty league on Sleeper, a Commissioner page now shows in the menu
+  and on the Dashboard after your next sync, with next season's order for each one: who picks where, and who holds the picks that were traded.
+  Pick your league's rule, move teams or add a pick for house rules, then share it as an image or copy it as text. Nobody else sees the page.
 - **Projected points no longer stay blank on the Lineup tab.** Opening it right after the app starts could leave dashes where the points go, if the
   week's game times didn't load. They fill in now, and if the projections didn't load either, the tab says so.
 - **The menu stays open on very wide windows.** From 1600 pixels wide, the menu sits open beside the page instead of over it. The button at its top

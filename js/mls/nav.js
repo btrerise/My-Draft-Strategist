@@ -11,6 +11,7 @@ import { canViewTransition, placeTabMarker, tabDirection, withViewTransition } f
 import { syncTradePicker } from './trade/picker.js';
 import { syncTradeIdeas } from './trade/ideasSection.js';
 import { placeTips, tips } from './tips.js';
+import { renderCommishPage } from './commish/page.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside } from '../shared/ui/navMenu.js';
 
@@ -115,7 +116,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside 
 
     // --- NAVIGATION LOGIC ---
     // The tab bar's order, Guide last: a transition slides forward or back by it (improvements S16).
-    const TAB_ORDER = ['setup', 'roster', 'lineup', 'scoreboard', 'scout', 'guide', 'settings'];
+    const TAB_ORDER = ['setup', 'roster', 'lineup', 'scoreboard', 'scout', 'commish', 'guide', 'settings'];
 
     // Every way of changing tab comes here (the tab bar, swipes, number keys, the drawer, Back and
     // Forward). The switch animates where the browser can (js/shared/ui/viewTransition.js), so the
@@ -288,6 +289,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside 
         if (tabId === 'lineup') optimizeLineup(false);
         if (tabId === 'roster') loadRosterTab();
         if (tabId === 'setup') refreshLeagueDropdown();
+        if (tabId === 'commish') renderCommishPage(); // improvements S71
         if (tabId === 'scout') { onScoutTabShown(); syncTradePicker(); syncTradeIdeas(); placeTips(); }
         // The Scoreboard (improvements S21) loads this week's matchups when shown (at most every 2 minutes).
         if (tabId === 'scoreboard') refreshThisWeek();

@@ -899,6 +899,10 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 seasonMovedToRos: existingLeague && existingLeague.seasonMovedToRos ? true : undefined,
                 // Yours, like the rankings assignment: whether you pay for this league (Edit mode's "$ Paid", S21).
                 paid: existingLeague ? !!existingLeague.paid : false,
+                // Whether you run it on Sleeper, co-commissioners included: the Commissioner page (S71). Its draft order's rule
+                // and your edits there are yours, and carried over.
+                commish: usersData.some(u => u.user_id === userId && u.is_owner === true),
+                draftOrder: existingLeague && existingLeague.draftOrder ? existingLeague.draftOrder : undefined,
                 // The league's id last season, once it has followed a renewal (leagues/renewal.js).
                 renewedFrom: existingLeague && existingLeague.renewedFrom ? existingLeague.renewedFrom : undefined,
                 // Its earlier seasons on Sleeper (leagues/pastSeasons.js): last season's id, and the list once looked up.
