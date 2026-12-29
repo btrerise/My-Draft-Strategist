@@ -64,8 +64,8 @@ for (const { name, path, tabs, show } of PAGES) {
 }
 
 // In the site's own font: in Safari's engine on CI the stand-in one is wider, and a row's buttons are 11px too wide at 200%.
-// The tests' league is a redraft one; a dynasty league's Power Rankings has one more column, Future (improvements F75).
-test("Lineup Strategist: with larger text a dynasty league's Power Rankings fits its card on a phone", async ({ page }) => {
+// The tests' league is a redraft one; these are for what only a dynasty league shows (improvements F75).
+async function openDynasty(page, tab) {
     await openApp(page, '/lineup/', {
         setupFolds: 'default',
         beforeGoto: (p) => p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), async (r) => {
@@ -75,8 +75,20 @@ test("Lineup Strategist: with larger text a dynasty league's Power Rankings fits
     });
     await seedMls(page);
     await loadMlsRankings(page);
-    await showTab(page, 'roster');
+    await showTab(page, tab);
     await useSiteFont(page); // the fallback font is wider in Safari's engine
+}
+
+test("Lineup Strategist: with larger text a dynasty league's Scout tab doesn't scroll sideways on a phone", async ({ page }) => {
+    await openDynasty(page, 'scout');
+    await expect(page.locator('#tradeGetPickRow')).toBeVisible(); // the draft pick menus, wider than the rest
+    for (const width of [320, 360, 375, 390]) for (const size of [100, 130, 150, 175, 200]) {
+        expect(await overflowAt(page, size, width), `${width}px at ${size}%`).toBeLessThanOrEqual(0);
+    }
+});
+
+test("Lineup Strategist: with larger text a dynasty league's Power Rankings fits its card on a phone", async ({ page }) => {
+    await openDynasty(page, 'roster');
     await expect(page.locator('.mls-power-table th').last()).toHaveText('Future');
     for (const width of [320, 360, 375, 390, 412]) for (const size of [100, 110, 120, 130, 140, 150, 175, 200]) {
         const at = `${width}px at ${size}%`;

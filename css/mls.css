@@ -1218,7 +1218,7 @@ select.form-input { overflow: hidden; } /* Safari counts a long choice's text as
         .mls-trade-form-sides .mls-trade-pick-row { grid-row: 4; margin-top: 0.45rem; }
     }
 }
-.mls-trade-pick-row { display: flex; gap: 6px; align-items: center; }
+.mls-trade-pick-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .mls-trade-pick-row select { width: auto; flex: 0 0 auto; padding-top: 0.4rem; padding-bottom: 0.4rem; }
 .mls-trade-value-settings { margin-top: 0.75rem; }
 .mls-trade-value-settings .settings-subsection { margin: 0; }
@@ -4082,9 +4082,8 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
     #scoutTab > .info-banner { grid-column: 1 / -1; }
     #scoutTab > .pane-group { grid-row: 2 / -1; }
     #scoutTab > #waiverCard { grid-row: 2 / -1; }
-    /* Inside a column: lists that went two across on tablets have half a page now, and a pick's two menus need the row. */
+    /* Inside a column: lists that went two across on tablets have half a page now. */
     .mls-trade-fair-list, .mls-trade-ideas-list { grid-template-columns: minmax(0, 1fr); }
-    .mls-trade-pick-row { flex-wrap: wrap; }
     .mls-below { display: none; } /* "below ↓": Power Rankings is beside the roster here */
     /* Dashboard: once there are leagues, Add/sync league and Active league requirements share a row under them. */
     #dashboardCommandCenter:has(#leagueCards > li) ~ :is(#setupSyncCard, #activeReqCard) { float: left; width: calc(50% - 12px); }

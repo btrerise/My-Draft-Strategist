@@ -250,7 +250,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M15 | LOG.md | M15 — The menu open beside the page on very wide windows
 - F74 | LOG.md | F74 — Projected points left blank on the Lineup tab
 - S71 | LOG.md | S71 — The Commissioner page: the rookie draft order
-- F75 | LOG.md | F75 — Power Rankings' Future column fits a phone
+- F75 | LOG.md | F75 — Dynasty leagues: the Roster and Scout tabs fit a phone with larger text
 
 ## F23 — The flash when tapping things on phones
 
@@ -5720,7 +5720,7 @@ its team was in the title game.
 Rankings' Future column (`.mls-power-table`), which redraft leagues don't have. The tests' league is a redraft one, so none fails; make it dynasty
 (`settings.type` 2) in `type-scale.spec.mjs`'s larger-text test to see it.
 
-## F75 — Power Rankings' Future column fits a phone
+## F75 — Dynasty leagues: the Roster and Scout tabs fit a phone with larger text
 
 2026-12-29, branch `claude/project-thread-kmb4jg`. Lineup Strategist, Roster tab, dynasty and keeper leagues on a phone. Found during S71.
 
@@ -5733,10 +5733,12 @@ seventh place. Under 12.5rem (nearly twice the text size) seven headings don't f
 
 **Visible effect at normal text size:** only on phones about 330px wide or less, where the table stuck out of its card. 375 and 1280 are identical.
 
-**Tests.** One in `type-scale.spec.mjs`: a dynasty league, five phone widths at eight text sizes. It fails on main.
+**Tests.** Two in `type-scale.spec.mjs`, on a dynasty league: the Roster table and the Scout tab, at several phone widths and text sizes. Both fail on main.
 
 **Screenshots:** none change (the tests' league is a redraft one).
 
-**Found, not fixed (asked Benton):** the Scout tab slides sideways too in these leagues, from about 150% text at 360px and 175% at 375px: the draft
-pick row (`.mls-trade-pick-row`) needs to wrap. The trade result's own table (`.mls-trade-impact-table`) still drops Future under Start with larger
-text, and can run past its card at any size when most ranks change in double digits. It needs its own layout: seven places on a line makes that worse.
+**Also here, Benton's pick:** the Scout tab slid sideways in the same leagues (up to 164px at 320px and 200%). The Trade Analyzer's draft pick row
+(`.mls-trade-pick-row`) now wraps at every width, as it already did on a computer. Identical at normal text size, 320 to 1700px.
+
+**Left over:** the trade result's own table (`.mls-trade-impact-table`) still drops Future under Start with larger text, and can run past its card at
+any size when most ranks change in double digits. It needs its own layout: seven places on a line makes that worse.
