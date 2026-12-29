@@ -363,6 +363,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         }
 
         State.lineupStatsRefreshing = true;
+        const drawn = { data: State.lineupProjections.data, missing: projectionsMissing() }; // what the tab shows now
         (async () => {
             let changed = false;
             try {
@@ -375,13 +376,10 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
                     const data = await getWeeklyProjections(State.currentNflSeason, week);
                     if (data) {
                         State.lineupProjections = { week, data, fetchedAt: projectionsFetchedAt(data) };
-                        changed = true;
                     } else {
                         // Keep whatever we had, but stamp the attempt so a failing endpoint
                         // isn't retried on every render.
                         State.lineupProjections = { ...proj, fetchedAt: Date.now() };
-                        // Drawn again once, to say they're missing.
-                        if (proj.week !== week && State.projectionsFailedWeek !== week) changed = true;
                         State.projectionsFailedWeek = week;
                     }
                 }
@@ -419,6 +417,9 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
             } finally {
                 State.lineupStatsRefreshing = false;
             }
+            // Compared with what was drawn, not noted in the fetch above: the start-up's own request can bring the
+            // projections, or fail, while this waits for the scoreboard (F74).
+            if (State.lineupProjections.data !== drawn.data || projectionsMissing() !== drawn.missing) changed = true;
 
             // The other leagues optimized before projections loaded get them now too (S12 round 5).
             if (lineupProjectionsLoaded()) reoptimizeProjectionlessLeagues();

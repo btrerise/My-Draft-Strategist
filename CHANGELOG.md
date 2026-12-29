@@ -415,6 +415,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Projected points no longer stay blank on the Lineup tab.** Opening it right after the app starts could leave dashes where the points go, if the
+  week's game times didn't load. They fill in now, and if the projections didn't load either, the tab says so.
 - **The menu stays open on very wide windows.** From 1600 pixels wide, the menu sits open beside the page instead of over it. The button at its top
   collapses it to the narrow bar, and Lineup Strategist remembers which you like.
   Up to about 1780 pixels it makes room while All leagues is open, and comes back after.

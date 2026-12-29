@@ -169,3 +169,37 @@ test('after the week\'s last game, the Simulator asks Sleeper whether the week h
     await runSim(page);
     expect(seen.state).toBeGreaterThan(0);
 });
+
+// F74: the Lineup tab, opened while the projections and the game times are both on their way. The start-up's own request
+// answers first, then the game times fail, so nothing else draws the tab again.
+test.describe('the Lineup tab shows how the projections came out while it waited on game times', () => {
+    const numbers = (page) => page.locator('#lineupTab .mls-pts-main').filter({ hasText: /^\d+\.\d$/ });
+    const openWaiting = async (page, how) => {
+        const { sleeper } = await open(page);
+        sleeper.projections = how;
+        const gate = () => { let open; const held = new Promise(r => { open = r; }); return { held, open }; };
+        const projections = gate(), times = gate();
+        await page.route(/sleeper\.app\/v1\/projections\//, async r => { await projections.held; await r.fallback(); });
+        await routeScoreboard(page, async r => { await times.held; await r.fulfill({ status: 503, body: '' }); });
+        const asked = [/\/v1\/projections\//, /\/scores\/nfl\//].map(re => page.waitForRequest(re));
+        await page.reload();
+        await Promise.all(asked);
+        await showTab(page, 'lineup');
+        await expect(page.locator('#lineupTab .lineup-slot').first()).toBeVisible();
+        await expect(numbers(page)).toHaveCount(0); // dashes until then
+        projections.open();
+        await expect.poll(() => page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            return State.lineupStatsRefreshing && (State.lineupProjections.week ?? State.projectionsFailedWeek);
+        })).toBe(2);
+        times.open();
+    };
+    test('they arrived: projected points', async ({ page }) => {
+        await openWaiting(page, 'ok');
+        await expect(numbers(page)).not.toHaveCount(0);
+    });
+    test('they failed: the note that says so', async ({ page }) => {
+        await openWaiting(page, 'down');
+        await expect(page.locator('#lineupTab .mls-projections-note')).toContainText('projections aren\'t in from Sleeper yet');
+    });
+});
