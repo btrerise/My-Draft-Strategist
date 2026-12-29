@@ -5606,7 +5606,7 @@ list replaced was Quick-Start's, and three names a group on phones.
 
 **How**
 - `js/mds/rankingChanges.js` (pure) uses S3's `compare.js` unchanged. It counts position ranks by the list's order, since the ones shown can come from
-  the file or be left over from before a blend, and it matches spellings ("Ravens", "Baltimore Ravens") with F69's `finder`.
+  the file or be left over from before a blend, and it pairs players with F69's `finder`, so other spellings match and two players with one name don't.
 - `js/mds/whatChanged.js` draws the card from `renderSetupSteps`, so a pick that comes in moves that player to the fold.
 - The changes aren't saved: no new storage key. A blend and Quick-Start show nothing. `rankingsMeta.quickStart` (in the existing key) marks a list from
   Quick-Start; one loaded before this release isn't marked. Your own list over it gets the card but no chips, since nearly everyone would have one.
@@ -5616,3 +5616,6 @@ list replaced was Quick-Start's, and three names a group on phones.
 
 **Screenshots re-taken**, for the Guide's new sentence and legend line: `mds-empty-guide-part1.png` (both widths), and on phones
 `mds-empty-guide-part2.png` and `light-mds-empty-guide-part1.png` / `-part2.png`.
+
+**Fresh review** (fixed): two players with the same name and position were taken for one; and the card could say no one joined or left when the changes
+were only too far down to list (S3's ranges). It now counts those.

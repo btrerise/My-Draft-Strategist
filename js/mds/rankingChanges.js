@@ -11,28 +11,37 @@ function withPosRanks(players) {
     return players.map(p => {
         const pos = p.posGroup === 'FLEX' ? null : p.posGroup;
         if (pos) counts[pos] = (counts[pos] || 0) + 1;
-        return { name: p.name, pos, rank: p.rank, posRank: pos ? counts[pos] : null };
+        return { pos, rank: p.rank, posRank: pos ? counts[pos] : null };
     });
 }
 
+// A key that's still itself after normalizeName, which drops digits.
+const letters = (prefix, n) => prefix + String(n).replace(/\d/g, d => 'abcdefghij'[d]);
+
 /**
- * before, after: the pool before and the uploaded list. Returns { rose, fell, added, dropped, posChanged }, each a list of
- * compareRankings' changes with `player`: his row in the new list, or the old one when he's dropped.
+ * before, after: the pool before and the uploaded list. Returns { changes, ignored }; changes is { rose, fell, added,
+ * dropped, posChanged }, each a list of compareRankings' changes with `player`: his row in the new list, or the old one when he's dropped. (Their own `name` is a
+ * key.) ignored: how many changes were too far down to list.
  */
 export function rankingChanges(before, after) {
     const old = rankedOnly(before);
-    // Lists spell some names differently ("Ravens", "Baltimore Ravens"): the same player goes by the new list's name.
+    // compareRankings pairs by name. Lists spell some names differently ("Ravens", "Baltimore Ravens") and two players can share
+    // one, so each goes by a key of his own here: his (first) row in the new list, or his old row when he's not on it.
     const inNew = finder(after);
-    const oldRows = withPosRanks(old).map((row, i) => ({ ...row, name: inNew.find(old[i])?.name || row.name }));
-    const result = compareRankings(oldRows, withPosRanks(after), { limits: RELEVANT_RANKS });
+    const keyed = (list, other) => withPosRanks(list).map((row, i) => {
+        const there = inNew.find(list[i]);
+        return { ...row, name: there ? letters('new', there.id) : letters(other, i) };
+    });
+    const result = compareRankings(keyed(old, 'old'), keyed(after, 'row'), { limits: RELEVANT_RANKS });
     const withPlayer = (list, from) => list.map(c => ({ ...c, player: from[c.order] }));
-    return {
+    const changes = {
         rose: withPlayer(result.risers, after),
         fell: withPlayer(result.fallers, after),
         added: withPlayer(result.added, after),
         dropped: withPlayer(result.dropped, old),
         posChanged: withPlayer(result.posChanged, after),
     };
+    return { changes, ignored: result.ignored };
 }
 
 /** The same groups, split into who's still available and who's drafted. draftedIds: the draft's picks; pool: its players now. */

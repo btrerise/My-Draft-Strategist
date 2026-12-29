@@ -1,11 +1,12 @@
 // "What changed" after replacing rankings in Draft Strategist (improvements S4).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankingChanges, splitDrafted } from '../../js/mds/rankingChanges.js';
+import { rankingChanges as compare, splitDrafted } from '../../js/mds/rankingChanges.js';
 import { movePicks } from '../../js/mds/moveRankings.js';
 
+const rankingChanges = (before, after) => compare(before, after).changes;
 const list = (...rows) => rows.map(([name, posGroup, extra], i) => ({ id: i + 1, rank: i + 1, name, posGroup, sleeperId: `custom_${i}`, ...extra }));
-const names = (changes) => changes.map(c => c.name);
+const names = (changes) => changes.map(c => c.player.name);
 const wrs = (order) => list(...[...order].map(l => [`Receiver ${l}`, 'WR']));
 
 test('moves are counted by the order at the position, not by the rank text in the file', () => {
@@ -13,7 +14,7 @@ test('moves are counted by the order at the position, not by the rank text in th
     const same = rankingChanges(before, wrs('ABCDE'));
     assert.deepEqual(Object.values(same).flat(), []);
     const { rose, fell } = rankingChanges(before, wrs('EABCD'));
-    assert.deepEqual(rose.map(c => [c.name, c.delta, c.old.posRank, c.new.posRank]), [['Receiver E', 4, 5, 1]]);
+    assert.deepEqual(rose.map(c => [c.player.name, c.delta, c.old.posRank, c.new.posRank]), [['Receiver E', 4, 5, 1]]);
     assert.deepEqual(fell, []);
 });
 
@@ -42,4 +43,18 @@ test('drafted players are split off, one who left the list included', () => {
     const { available, drafted } = splitDrafted(rankingChanges(before, after), draft.draftedPlayers, players);
     assert.deepEqual(names(drafted).sort(), ['Receiver A', 'Receiver F']);
     assert.deepEqual([names(available.rose), names(available.added), names(available.dropped)], [['Receiver E'], ['Receiver G', 'Receiver H'], []]);
+});
+
+test('two players with one name are two players, and one listed twice is one', () => {
+    const mike = (sleeperId) => ['Mike Williams', 'WR', { sleeperId }];
+    const rest = [...'ABCDEF'].map(l => [`Receiver ${l}`, 'WR']);
+    const { fell, dropped } = rankingChanges(list(mike('1'), ...rest, mike('2')), list(...rest, mike('2')));
+    assert.deepEqual([names(fell), dropped.map(c => c.player.sleeperId)], [[], ['1']]);
+    assert.deepEqual(Object.values(rankingChanges(list(mike('1'), ...rest), list(mike('1'), ...rest, mike('1')))).flat(), []);
+});
+
+test('changes too far down to list are counted', () => {
+    const many = (n) => list(...Array.from({ length: n }, (_, i) => [`Receiver ${'abcdefgh'[Math.floor(i / 10)]}${'qrstuvwxyz'[i % 10]}`, 'WR']));
+    const { changes, ignored } = compare(many(60), many(80));
+    assert.deepEqual([Object.values(changes).flat(), ignored], [[], 20]);
 });

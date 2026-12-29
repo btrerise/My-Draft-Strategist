@@ -73,6 +73,15 @@ test.describe('What changed after replacing rankings (S4)', () => {
         await expect(group(page, 'New, the rest').first()).toBeVisible();
     });
 
+    test('changes too deep to list are counted, so it never says nothing changed', async ({ page }) => {
+        await openApp(page, '/');
+        const many = (n) => csv(Array.from({ length: n }, (_, i) => `Receiver ${'abcdefgh'[Math.floor(i / 10)]}${'qrstuvwxyz'[i % 10]}`));
+        await load(page, many(60));
+        await load(page, many(80));
+        await expect(card(page)).toContainText('No one near the top of a position moved');
+        await expect(card(page)).toContainText("20 changes further down your list aren't shown.");
+    });
+
     test('a blend, another draft and a reload show none', async ({ page }) => {
         const state = await openApp(page, '/');
         await load(page, FIRST);

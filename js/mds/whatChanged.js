@@ -25,11 +25,11 @@ const CHEVRON = '<svg aria-hidden="true" class="chevron chevron-flip" width="16"
 
 const GROUPS = [['rose', 'Up'], ['fell', 'Down'], ['added', 'New'], ['dropped', 'Off your list'], ['posChanged', 'New position']];
 
-let current = null; // { draftId, updatedAt, changes, overQuickStart, dismissed }
+let current = null; // { draftId, updatedAt, changes, ignored, overQuickStart, dismissed }
 
 /** After your own list replaced another: before is the pool it replaced (overQuickStart: Quick-Start's), after the new list. */
 export function noteRankingsReplaced(before, after, { overQuickStart = false } = {}) {
-    current = { draftId: getActiveDraft().draftId, updatedAt: State.rankingsMeta.updatedAt, changes: rankingChanges(before, after), overQuickStart };
+    current = { draftId: getActiveDraft().draftId, updatedAt: State.rankingsMeta.updatedAt, ...rankingChanges(before, after), overQuickStart };
 }
 
 /**
@@ -87,12 +87,14 @@ function group([key, title], changes) {
         more.length ? fold(key, `${more.length} more`, list(more, `${title}, the rest`)) : ''}</div>`;
 }
 
-function cardHTML({ available, drafted }, underWay, overQuickStart) {
+function cardHTML({ available, drafted }, underWay, { overQuickStart, ignored }) {
     const groups = GROUPS.map(g => group(g, available[g[0]])).join('');
     const who = `${overQuickStart ? "Compared with Quick-Start's list. " : ''}${underWay ? 'Players still available. ' : ''}`;
-    const none = `<p class="change-note">${overQuickStart ? "Compared with Quick-Start's list. " : ''}${underWay ? 'No one still available' : 'No one'} moved ${DEFAULT_MOVE_THRESHOLD} or more spots at their position, joined your list or left it.</p>`;
+    // compareRankings leaves out changes outside the top 24 QB or TE, 48 RB or WR, 16 K or DEF.
+    const deeper = ignored ? `<p class="change-note change-deeper">${ignored} change${ignored === 1 ? '' : 's'} further down your list ${ignored === 1 ? "isn't" : "aren't"} shown.</p>` : '';
+    const none = `<p class="change-note">${overQuickStart ? "Compared with Quick-Start's list. " : ''}${underWay ? 'No one still available' : 'No one'} ${ignored ? 'near the top of a position ' : ''}moved ${DEFAULT_MOVE_THRESHOLD} or more spots, joined your list or left it.</p>`;
     return `<div class="change-head"><h4 id="whatChangedTitle">What changed</h4><button type="button" class="close-banner-btn close-banner-btn-sm" data-action="dismissWhatChanged" aria-label="Dismiss what changed">✕</button></div>${
-        groups ? `<p class="change-note">${who}Moves of ${DEFAULT_MOVE_THRESHOLD} or more spots at their position.</p><div class="change-grid">${groups}</div>` : none}${
+        groups ? `<p class="change-note">${who}Moves of ${DEFAULT_MOVE_THRESHOLD} or more spots at their position.</p><div class="change-grid">${groups}</div>` : none}${deeper}${
         drafted.length ? fold('drafted', `Already drafted <span class="change-count">${drafted.length}</span>`, list(drafted, 'Already drafted')) : ''}`;
 }
 
@@ -104,7 +106,7 @@ export function renderWhatChanged() {
     if (current?.draftId === draft.draftId && current.updatedAt !== State.rankingsMeta?.updatedAt) current = null;
     const show = !!current && !current.dismissed && current.draftId === draft.draftId;
     const picks = draft.draftedPlayers || [];
-    const html = show ? cardHTML(splitDrafted(current.changes, picks, State.players), picks.length > 0, current.overQuickStart) : '';
+    const html = show ? cardHTML(splitDrafted(current.changes, picks, State.players), picks.length > 0, current) : '';
     el.hidden = !show;
     if (html === drawn) return;
     drawn = html;

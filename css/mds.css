@@ -1237,6 +1237,7 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .change-head > button { margin-right: -0.75rem; }
 .change-head h4 { margin: 0; font-size: var(--type-title-m); }
 .change-note { margin: 0; font-size: var(--type-body-s); line-height: var(--type-body-s-line); color: var(--text-muted); }
+.change-deeper { margin-top: 0.6rem; }
 .change-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 0 1.25rem; }
 .change-group { margin-top: 0.9rem; min-width: 0; }
 .change-title { margin: 0 0 0.3rem; font-size: var(--type-label-l); font-weight: 600; color: var(--text-muted); }
