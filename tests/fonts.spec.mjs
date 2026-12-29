@@ -2,6 +2,7 @@
 // declared in css/base.css and preloaded in each page's <head>, in place of Google Fonts' stylesheet, which held up the
 // first paint. The other specs block the font so their screenshots keep the fallback fonts; this one lets it load.
 import { test, expect } from '@playwright/test';
+import { openApp } from './helpers.mjs';
 import { preparePage, expectClean } from './helpers.mjs';
 
 for (const path of ['/', '/lineup/', '/t-score/']) {
@@ -52,3 +53,13 @@ test('a font that fails to load is not a fatal error', async ({ page }) => {
     await page.waitForTimeout(500);
     await expectClean(page, state);
 });
+
+// Browsers give buttons and fields a font of their own; css/base.css hands them the page's (improvements M15).
+for (const path of ['/', '/lineup/', '/t-score/']) {
+    test(`${path}: every button and field uses the site's font`, async ({ page }) => {
+        await openApp(page, path);
+        const others = await page.locator('button, button *, input, select, textarea').evaluateAll(l => l
+            .filter(e => !/^"?Outfit/.test(getComputedStyle(e).fontFamily)).map(e => `${e.tagName}.${e.className} ${getComputedStyle(e).fontFamily}`));
+        expect(others).toEqual([]);
+    });
+}

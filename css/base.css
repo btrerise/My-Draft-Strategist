@@ -384,6 +384,9 @@ body {
     padding: 2rem 1.5rem; 
 }
 
+/* Browsers give buttons and fields a font of their own (Arial and the like), not the page's (improvements M15). */
+button, input, select, textarea { font-family: inherit; }
+
 /* --- STICKY HEADER --- */
 .header { 
     /* Premium Glassmorphism replacing the heavy gradient */
@@ -750,7 +753,6 @@ html { scrollbar-gutter: stable; }
 
 /* Navigation Buttons */
 .hamburger-menu .nav-btn { 
-    font-family: inherit; /* the rows that are buttons too, not only the links (improvements M15) */
     background: transparent; 
     border: none; 
     padding: 0.85rem 1.5rem; 

@@ -5645,7 +5645,9 @@ on all three pages and at every width.
 
 **Tests.** `tests/menu-beside.spec.mjs`, `tests/unit/menuState.test.mjs`. `mls-two-columns.spec.mjs` collapses the menu before measuring the 1440px page.
 
-**Screenshots:** none change (no baseline is 1600px wide or shows the menu open).
+**The site's font everywhere** (Benton: do all of it now). Browsers give buttons and fields Arial, and 40-odd rules put Outfit back one by one;
+the tab bar, the rail, the menu, Draft Strategist's Sync and a few more were missed. One rule in css/base.css now does it for all
+(`tests/fonts.spec.mjs` checks). In the real font Lineup Strategist's five tab names fit a 360px phone, which they didn't quite before.
 
-**Left over.** The tab bar's and the rail's labels are buttons in the browser's own font too. Outfit there would re-take nearly every app
-screenshot, so Benton decides.
+**Screenshots:** the font re-took 57, every app tab but Lineup Strategist's later Guide parts (`mds-*`, `mls-*`, `light-*`): the tab names, Draft
+Strategist's Sync on computers, and the Tracker's stars and the Roster's ✕, which sit 1px lower. The menu itself changes none.
