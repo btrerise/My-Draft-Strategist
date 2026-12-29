@@ -13,7 +13,7 @@ import { saveLeagues } from '../save.js';
 import { escapeHtml } from '../../shared/html.js';
 import { SHARE_ICON } from '../../shared/ui/share.js';
 import { ORDER_RULES, applyMoves, laterPicksTraded, rookieOrder, rookieRounds, ruleById, slotList } from '../../shared/rookieOrder.js';
-import { commishLeagues, loadOrderData, nextDraftSeason } from './orderData.js';
+import { commishLeagues, loadOrderData, nextDraftSeason, orderInSeason } from './orderData.js';
 import { candidateText, copyOrder, openOrderShare } from './share.js';
 
 const icon = (body, size = 16) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -26,23 +26,27 @@ const SHIELD = icon('<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z">
 const ARROW = icon('<polyline points="9 18 15 12 9 6"></polyline>');
 const ordinal = (n) => `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th'}`;
 
-// What's on screen, for this visit: the open league (undefined: not chosen yet, so the first), the phone's round, editing.
-const view = { open: undefined, round: 1, editing: false };
+// What's on screen, for this visit: the open league (undefined: not chosen yet), the league picked at the top when it was
+// opened, the phone's round, editing.
+const view = { open: undefined, active: null, round: 1, editing: false };
 const data = new Map(); // leagueId -> orderData's answer, or { error: true }
 
 const leagueById = (id) => commishLeagues().find(l => l.leagueId === id);
 const yearsText = (leagues) => { const years = new Set(leagues.map(nextDraftSeason)); return years.size === 1 ? `${[...years][0]} ` : ''; };
 
-// The menu's item and the Dashboard's line. Called as the Dashboard draws its cards, which every sync, add and delete does.
+// The menu's item, all year, and the Dashboard's line, only for the leagues whose draft order is worth a look now (Benton's
+// choice: it's a row above the leagues). A tool that wants the line all season, such as S70's lineup check, changes `due` here.
+// Called as the Dashboard draws its cards, which every sync, add and delete does, and once the NFL week is known.
 export function renderCommishLinks() {
     const leagues = commishLeagues();
     const nav = document.getElementById('commishNavBtn');
     const line = document.getElementById('commishLine');
     if (nav) nav.hidden = !leagues.length;
     if (!line) return;
-    line.hidden = !leagues.length;
-    line.innerHTML = !leagues.length ? '' : `${SHIELD}<span class="mls-week-summary-title">Commissioner</span>`
-        + `<span class="mls-week-summary">${yearsText(leagues)}draft order &middot; ${leagues.length} league${leagues.length === 1 ? '' : 's'}</span>`
+    const due = leagues.filter(l => orderInSeason(l));
+    line.hidden = !due.length;
+    line.innerHTML = !due.length ? '' : `${SHIELD}<span class="mls-week-summary-title">Commissioner</span>`
+        + `<span class="mls-week-summary">${yearsText(due)}draft order &middot; ${due.length} league${due.length === 1 ? '' : 's'}</span>`
         + `<span class="mls-week-summary-go">Open ${ARROW}</span>`;
 }
 
@@ -74,7 +78,11 @@ export function renderCommishPage() {
     const card = document.getElementById('commishOrder');
     if (!card) return;
     const leagues = commishLeagues();
-    if (view.open === undefined || (view.open && !leagueById(view.open))) Object.assign(view, { open: leagues[0]?.leagueId, round: 1, editing: false });
+    // It opens on the league picked at the top, if you run it, and follows it when you pick another; else on the first.
+    const picked = State.activeLeagueId !== view.active && leagueById(State.activeLeagueId);
+    view.active = State.activeLeagueId;
+    const open = picked ? picked.leagueId : view.open === undefined || (view.open && !leagueById(view.open)) ? leagues[0]?.leagueId : view.open;
+    if (open !== view.open) Object.assign(view, { open, round: 1, editing: false });
     // The button you used is redrawn: focus goes to its new copy, or to the league's name when it's gone.
     const from = card.contains(document.activeElement) ? document.activeElement : null;
     const key = from?.dataset.key;
@@ -213,7 +221,7 @@ function current() {
     return l && d && !d.error ? { l, d, o: orderOf(l, d) } : null;
 }
 function shareView({ l, d, o }) {
-    return { league: l.name, season: d.season, rule: o.rule.label, provisional: o.state !== 'final', rounds: o.rounds, name: (id) => teamName(l, id) };
+    return { league: l.name, season: d.season, rule: o.rule.label, edited: !!(o.moves.length || o.extras.length), provisional: o.state !== 'final', rounds: o.rounds, name: (id) => teamName(l, id) };
 }
 
 export const commishActions = {

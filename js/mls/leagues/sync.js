@@ -42,6 +42,7 @@ import { rollText } from '../../shared/ui/viewTransition.js';
 import { resolveSeasonRankings, roomsUseSeason, seasonSetFor, seasonStamp } from '../rankings/season.js';
 import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '../rankings/nowAndLater.js';
 import { loadingShape } from '../../shared/ui/statusFeedback.js';
+import { renderCommishPage } from '../commish/page.js';
 
     // --- LEAGUE & SYNC LOGIC ---
     export function refreshLeagueDropdown() {
@@ -313,6 +314,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         const activeTab = activeTabEl ? activeTabEl.id : '';
         if (activeTab === 'lineupTab') optimizeLineup(false);
         if (activeTab === 'rosterTab') loadRosterTab();
+        if (activeTab === 'commishTab') renderCommishPage(); // S71: it opens the league you switched to
         
         // Rank By's choices follow the league: Weekly / ROS in a redraft league, Weekly / Dynasty (and In-Season
         // with an In-Season set) in a dynasty or keeper one (S23). Only the Scout tab's own showing redrew them, so a

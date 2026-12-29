@@ -14,8 +14,8 @@ export function candidateText(candidates, name) {
     return teams.length < 2 ? teams.join('') : `${teams.slice(0, -1).join(', ')} or ${teams[teams.length - 1]}`;
 }
 
-// view: { league (name), season, rule (label), provisional, rounds (rookieRounds), name(id) }
-const notes = (v) => `${v.rule}${v.provisional ? '. Provisional' : ''}`;
+// view: { league (name), season, rule (label), edited, provisional, rounds (rookieRounds), name(id) }
+const notes = (v) => `${v.rule}${v.edited ? ', with commissioner edits' : ''}${v.provisional ? '. Provisional' : ''}`;
 const detail = (p, name) => (p.open ? candidateText(p.candidates, name) : p.extra ? 'extra pick' : p.holder !== p.team ? `from ${name(p.team)}` : '');
 const who = (p, name) => p.open || name(p.holder);
 

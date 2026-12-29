@@ -5689,6 +5689,10 @@ included). It lists next season's rookie draft order for each league you run, to
 3. House rules by hand: arrows move a team in every round, an extra pick can go at the end of a round, one Undo clears it all.
 4. Later traded picks are listed on the page, not in what's shared.
 
+**After the user pass he took all three fixes:** the page opens on the league picked at the top and follows it; shared text and images say "with
+commissioner edits"; the Dashboard line shows only from a league's playoffs until its rookie draft (the menu item stays all year). He noted that later
+tools may want that line all season: S70's weekly lineup check should. The rule is `orderInSeason` (`orderData.js`), used only in `renderCommishLinks`.
+
 **How**
 - `js/shared/rookieOrder.js` has the rules, with no app state in it, so S74's draft list can use them.
 - `js/mls/commish/`: `orderData.js` (four requests when a league is opened, kept ten minutes; a renewed league reads last season's by
@@ -5700,11 +5704,12 @@ included). It lists next season's rookie draft order for each league you run, to
 - `commish` is set by sync, so a league needs one sync before the page shows.
 
 **For S20.** This adds to `js/mls/main.js` one import and two spreads (`commishActions` in `clickActions`, `commishChangeActions` in `changeActions`);
-to `nav.js`, `'commish'` in `TAB_ORDER` (between scout and guide) and a `renderCommishPage()` call in `applyTab`; to `render/leagueCards.js`,
-`renderCommishLinks()`. The menu button is hidden in `lineup/index.html` until a synced league is yours. The tab isn't in `MLS_TABS`
+to `nav.js`, `'commish'` in `TAB_ORDER` (between scout and guide) and a `renderCommishPage()` call in `applyTab`; to `render/leagueCards.js` and `week/thisWeek.js`,
+`renderCommishLinks()`; to `leagues/sync.js`'s `applyActiveLeague`, `renderCommishPage()`. The menu button is hidden in `lineup/index.html` until a synced league is yours. The tab isn't in `MLS_TABS`
 (`tests/helpers.mjs`), so it has no screenshot; `tests/mls-commish.spec.mjs` covers it. S70 adds its card to `#commishTab`.
 
 **Screenshots.** The Guide's Sharing step has a new paragraph, so its later parts move; CI re-takes them before the pull request.
 
-**Found, not fixed:** in a dynasty league the Roster tab scrolls sideways by 9px on a 375px phone with text at 130% (the tests' league is a
-redraft one, so they miss it).
+**Found, not fixed (F75):** in a dynasty league the Roster tab scrolls sideways by 9px on a 375px phone with text at 130%: Positional Power
+Rankings' Future column (`.mls-power-table`), which redraft leagues don't have. The tests' league is a redraft one, so none fails; make it dynasty
+(`settings.type` 2) in `type-scale.spec.mjs`'s larger-text test to see it.

@@ -126,6 +126,8 @@ test('the rule and your edits are kept, and one Undo puts the order back', async
     await act(page, 'Done').click();
     await expect(card(page)).toContainText('With your edits.');
     expect((await rows(page))[0]).toContain('Dale');
+    await act(page, 'Copy text').click();
+    await expect.poll(() => page.evaluate(() => window.__copied[0])).toContain('\nReverse standings, with commissioner edits\n');
 
     // Kept through a reload and a sync.
     await page.reload();
@@ -193,4 +195,58 @@ test("a two-week title game counts both weeks, before Sleeper's bracket has it",
         return (await loadOrderData(id, { force: true })).results;
     }, FIXTURE_LEAGUE_ID);
     expect(winner).toEqual({ 3: 2 });
+});
+
+test('opens on the league picked at the top, and follows it', async ({ page }) => {
+    const { state } = await open(page);
+    const other = '1000000000000000099';
+    // Two more of yours after the first, and one you don't run.
+    await page.evaluate(async ([id, other]) => {
+        const { State } = await import('/js/mls/state.js');
+        const l = State.leagues.find(x => x.leagueId === id);
+        State.leagues.push({ ...l, leagueId: other, name: 'Second League' }, { ...l, leagueId: '1000000000000000098', name: 'Not Mine', commish: false });
+    }, [FIXTURE_LEAGUE_ID, other]);
+    await page.route(new RegExp(`league/${other}(/|$)`), r => r.abort());
+    const pick = (id) => page.evaluate(async (to) => { await (await import('/js/mls/leagues/sync.js')).switchActiveLeague(to); }, id);
+    const openName = card(page).locator('.mls-commish-fold[aria-expanded="true"] > span');
+    await pick(other);
+    await showTab(page, 'commish');
+    await expect(openName).toHaveText('Second League');
+    await pick(FIXTURE_LEAGUE_ID);
+    await expect(openName).toHaveText('Fixture League');
+    // A league you don't run leaves the page where it was, and one opened by hand stays open.
+    await pick('1000000000000000098');
+    await expect(openName).toHaveText('Fixture League');
+    await card(page).getByRole('button', { name: /Second League/ }).click();
+    await showTab(page, 'setup');
+    await showTab(page, 'commish');
+    await expect(openName).toHaveText('Second League');
+    await expectClean(page, state);
+});
+
+test('the Dashboard line shows from the playoffs until the rookie draft, the menu item all year', async ({ page }) => {
+    const { state } = await open(page);
+    const line = page.locator('#commishLine');
+    // draft: the season of the league's next rookie draft, as its last sync left it.
+    const at = (date, week, draft) => page.evaluate(async ([date, week, draft]) => {
+        const { State } = await import('/js/mls/state.js');
+        State.currentNflWeek = week;
+        State.leagues.forEach(l => { l.draftYears = [draft, draft + 1, draft + 2]; });
+        const { orderInSeason } = await import('/js/mls/commish/orderData.js');
+        const { renderCommishLinks } = await import('/js/mls/commish/page.js');
+        renderCommishLinks();
+        return orderInSeason(State.leagues[0], new Date(date));
+    }, [date, week, draft]);
+    // A reload draws the Dashboard before the week is known: the line comes with it.
+    await page.reload();
+    await expect(line).toBeVisible();
+    expect(await at('2026-12-10T12:00:00', 14, 2027)).toBe(false);
+    await expect(line).toBeHidden();
+    await expect(page.locator('#commishNavBtn')).not.toHaveAttribute('hidden');
+    expect(await at('2026-12-17T12:00:00', 15, 2027)).toBe(true);
+    await expect(line).toBeVisible();
+    expect(await at('2027-02-10T12:00:00', 0, 2027)).toBe(true); // the off-season, before the draft
+    expect(await at('2027-06-10T12:00:00', 0, 2028)).toBe(false); // drafted
+    await expect(line).toBeHidden();
+    await expectClean(page, state);
 });
