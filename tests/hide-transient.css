@@ -6,3 +6,9 @@
    empty boxes in the shot, and whether a skipped card kept its real height or the placeholder's (0.375px less) depended on
    timing: the cards below it moved by a pixel in some runs (F55). */
 #playerPool .player-card { content-visibility: visible !important; }
+
+/* T-Score's In-Season table: its frozen Player column scrolls with the page here instead of being held. On a phone the rows sit
+   on a half pixel, and Chrome draws a held (sticky) column as a layer of its own, which it rounded down in about 1 page load in
+   40 where the baseline rounds up: the whole column came out a pixel off (improvements W18). Nothing is scrolled sideways in
+   the shot, so it looks the same. */
+#inSeasonTableWrap :is(th, td):nth-child(2) { position: relative !important; left: auto !important; }
