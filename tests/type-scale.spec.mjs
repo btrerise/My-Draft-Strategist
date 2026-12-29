@@ -87,12 +87,13 @@ test("Lineup Strategist: with larger text a dynasty league's Scout tab doesn't s
     }
 });
 
-test("Lineup Strategist: with larger text a dynasty league's Power Rankings fits its card on a phone", async ({ page }) => {
+test("Lineup Strategist: with larger text a dynasty league's Power Rankings fits its card", async ({ page }) => {
     await openDynasty(page, 'roster');
     await expect(page.locator('.mls-power-table th').last()).toHaveText('Future');
-    for (const width of [320, 360, 375, 390, 412]) for (const size of [100, 110, 120, 130, 140, 150, 175, 200]) {
+    for (const width of [320, 360, 375, 390, 412, 600, 840, 1280]) for (const size of [100, 110, 120, 130, 140, 150, 175, 200]) {
         const at = `${width}px at ${size}%`;
-        expect(await overflowAt(page, size, width), at).toBeLessThanOrEqual(0);
+        const over = await overflowAt(page, size, width);
+        if (width < 600) expect(over, at).toBeLessThanOrEqual(0); // wider, the page's header has its own limits
         const { wide, alone } = await page.evaluate(() => {
             const wrap = document.querySelector('.mls-power-table-wrap');
             const cells = [...wrap.querySelectorAll('tbody tr')[0].cells];

@@ -5740,5 +5740,9 @@ seventh place. Under 12.5rem (nearly twice the text size) seven headings don't f
 **Also here, Benton's pick:** the Scout tab slid sideways in the same leagues (up to 164px at 320px and 200%). The Trade Analyzer's draft pick row
 (`.mls-trade-pick-row`) now wraps at every width, as it already did on a computer. Identical at normal text size, 320 to 1700px.
 
+**Fresh review:** one finding, fixed. On wider windows, which keep roomier cells, seven ranks on a line ran past the card at 190% text and up. Under
+23.5rem the table now gets the phone's tighter cells at any window width, which also stops an overflow `main` has there from about 130%.
+
 **Left over:** the trade result's own table (`.mls-trade-impact-table`) still drops Future under Start with larger text, and can run past its card at
-any size when most ranks change in double digits. It needs its own layout: seven places on a line makes that worse.
+any size when most ranks change in double digits. It needs its own layout: seven places on a line makes that worse. Also, in every league, a window of 840px at 200% text
+is 42px too wide: the header's coffee link (`.header-kofi`).

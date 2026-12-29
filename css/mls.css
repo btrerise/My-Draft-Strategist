@@ -2759,7 +2759,17 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
     .mls-power-table :is(th, td):first-child { grid-column: 1 / -1; }
     .mls-power-table td:first-child { padding-bottom: 0; border-bottom: 0; }
 }
-/* A dynasty or keeper league's Future column (improvements F75) needs that sooner, and a seventh place on the line of ranks. */
+/* With the Future column (improvements F75), a wider window with larger text gets the phone's tighter cells too. */
+@container (max-width: 23.5rem) {
+    .mls-power-has-future { font-size: var(--type-body-s); }
+    .mls-power-has-future th { padding: 8px 1px; font-size: var(--type-label-s); letter-spacing: 0; }
+    .mls-power-has-future td { padding: 9px 1px; }
+    .mls-power-has-future .mls-power-manager { padding-left: 6px; }
+    .mls-power-has-future .mls-power-owner { max-width: 5.5rem; font-size: var(--type-body-s); }
+    .mls-power-has-future .mls-power-label-note { display: none; }
+    .mls-power-has-future .mls-power-label { font-size: var(--type-label-s); padding: 0 4px; }
+}
+/* That column needs a line for the manager sooner, and a seventh place on the line of ranks. */
 @container (max-width: 19rem) {
     .mls-power-has-future, .mls-power-has-future :is(thead, tbody) { display: block; }
     .mls-power-has-future tr { display: grid; grid-template-columns: 1.4fr 1.1fr repeat(4, 1fr) 1.7fr; }
