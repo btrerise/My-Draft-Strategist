@@ -3255,7 +3255,7 @@ button.pos-filter {
 
 @media (min-width: 840px) {
     /* Only the two apps have the bar (body.has-nav-bar); T-Score shares this stylesheet and keeps its own layout. */
-    body.has-nav-bar { --rail-inset: var(--rail-w); padding-left: var(--rail-w); padding-bottom: 0; }
+    body.has-nav-bar { --rail-inset: var(--rail-w); padding-left: var(--rail-inset); padding-bottom: 0; }
     .has-nav-bar .header .hamburger-btn { display: none; }
 
     .nav-bar {
@@ -3337,7 +3337,16 @@ button.pos-filter {
 
     /* Fixed elements stay clear of the rail: dialogs centre on the page (toasts too, through --rail-inset). */
     .has-nav-bar .preview-overlay,
-    .has-nav-bar .mds-modal-overlay { padding-left: calc(1.5rem + var(--rail-w)); }
+    .has-nav-bar .mds-modal-overlay { padding-left: calc(1.5rem + var(--rail-inset)); }
+}
+
+/* THE OPEN MENU BESIDE THE PAGE (improvements M15): Material 3's standard expanded rail, from its extra-large window size.
+   The same drawer, always there: no backdrop, no focus trap, and the page sits to its right (--rail-inset). */
+@media (min-width: 1600px) {
+    html:not(.menu-collapsed) body.has-nav-bar { --rail-inset: 280px; }
+    html:not(.menu-collapsed) .has-nav-bar .nav-bar { visibility: hidden; }
+    html:not(.menu-collapsed) .has-nav-bar .hamburger-menu { visibility: visible; box-shadow: none; }
+    html:not(.menu-collapsed) .has-nav-bar :is(.hamburger-menu, .hamburger-menu > *, .menu-nav-links > *) { transform: none; }
 }
 
 /* The menu's rows (the expanded rail on computers, the drawer on phones and tablets): Material 3's 56dp rows, 24dp icons
