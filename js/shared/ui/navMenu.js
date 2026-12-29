@@ -83,8 +83,14 @@ let chosen = root.classList.contains('menu-collapsed');
 const applyMenu = () => { root.classList.toggle('menu-collapsed', chosen || !!giveBack); markButtons(); };
 export function yieldMenu(close) {
     if (!!close === !!giveBack) return;
+    const at = document.activeElement, was = isMenuBeside();
     giveBack = close || null;
     applyMenu();
+    // The side you were on is hidden now: focus goes to the same tab on the other (or its menu button), so the arrows go on.
+    if (isMenuBeside() === was || !at?.closest(was ? '.hamburger-menu' : '.nav-bar')) return;
+    const [to, button] = was ? ['.nav-bar', '.nav-rail-menu'] : ['.hamburger-menu', '.close-menu-btn'];
+    const tab = at.dataset.tab && document.querySelector(`${to} .nav-btn[data-tab="${at.dataset.tab}"]`);
+    (tab || document.querySelector(button))?.focus({ preventScroll: true });
 }
 
 /**

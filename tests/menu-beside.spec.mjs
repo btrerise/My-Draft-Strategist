@@ -49,6 +49,18 @@ for (const app of APPS) {
             await expectClean(page, state);
         });
 
+        test('the skip link, the first Tab stop, shows over it', async ({ page }) => {
+            await wide(page);
+            await openApp(page, app.path);
+            await page.keyboard.press('Tab');
+            const skip = page.locator('.skip-link');
+            await expect(skip).toBeFocused();
+            await expect.poll(() => skip.evaluate(el => {
+                const r = el.getBoundingClientRect();
+                return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
+            })).toBe(true);
+        });
+
         test('its button collapses it to the rail and opens it again; a reload keeps your choice', async ({ page }) => {
             await wide(page);
             await openApp(page, app.path);
@@ -84,7 +96,7 @@ for (const app of APPS) {
             await expect(menu(page)).toBeHidden();
             await rail(page).click();
             await expect(page.locator('.menu-overlay')).toBeVisible();
-                        await wide(page);
+            await wide(page);
             await expect(page.locator('.menu-overlay')).toBeHidden();
             await expect.poll(() => at(page)).toEqual(BESIDE);
             await expect.poll(() => page.evaluate(() => !!history.state?.menu)).toBe(false);
@@ -147,6 +159,15 @@ test('Lineup Strategist: the menu gives way to All leagues while the window is t
     await expect.poll(() => at(page)).toEqual(BESIDE);
     await showTab(page, 'roster');
     await expect.poll(() => at(page)).toEqual(RAIL);
+    // From the keyboard, focus stays on the tab you chose as the two swap.
+    await page.locator('.nav-bar .nav-btn[data-tab="setup"]').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => at(page)).toEqual(BESIDE);
+    await expect(page.locator('.hamburger-menu .nav-btn[data-tab="setup"]')).toBeFocused();
+    await page.locator('.hamburger-menu .nav-btn[data-tab="roster"]').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => at(page)).toEqual(RAIL);
+    await expect(page.locator('.nav-bar .nav-btn[data-tab="roster"]')).toBeFocused();
     // Opening the menu yourself closes All leagues instead.
     await page.locator('.nav-rail-menu').click();
     await expect.poll(() => at(page)).toEqual(BESIDE);
@@ -159,6 +180,14 @@ test('Lineup Strategist: the menu gives way to All leagues while the window is t
     await expect(panel).toHaveClass(/is-open/);
     expect(await at(page)).toEqual(BESIDE);
     expect(await columns()).toBe(2);
+    // Escape in the bug report leaves All leagues open; on a tab in the menu it closes it, as on the rail.
+    await page.locator('.feedback-row').click();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveClass(/is-open/);
+    await page.locator('.hamburger-menu .nav-btn[data-tab="roster"]').focus();
+    await page.keyboard.press('Escape');
+    await expect(panel).not.toHaveClass(/is-open/);
+    await all.click();
     // A menu you collapsed stays collapsed after the panel.
     await wide(page);
     await expect.poll(() => at(page)).toEqual(RAIL);

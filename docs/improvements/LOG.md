@@ -5649,5 +5649,8 @@ on all three pages and at every width.
 the tab bar, the rail, the menu, Draft Strategist's Sync and a few more were missed. One rule in css/base.css now does it for all
 (`tests/fonts.spec.mjs` checks). In the real font Lineup Strategist's five tab names fit a 360px phone, which they didn't quite before.
 
-**Screenshots:** the font re-took 57, every app tab but Lineup Strategist's later Guide parts (`mds-*`, `mls-*`, `light-*`): the tab names, Draft
-Strategist's Sync on computers, and the Tracker's stars and the Roster's ✕, which sit 1px lower. The menu itself changes none.
+**Screenshots:** none change. The visual spec blocks Outfit, and CI's stand-in is the font browsers give buttons, so CI's re-take run found nothing
+(a cloud session, whose stand-in differs, shows 57). On the site the tab names change, and the Tracker's stars and the Roster's ✕ sit 1px lower.
+
+**Fresh review**, three fixes: Escape while typing a bug report closed All leagues; focus was lost when the menu and the rail swapped for All leagues;
+the skip link was painted under the open menu.

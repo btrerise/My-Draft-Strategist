@@ -182,11 +182,11 @@ import { yieldMenu } from '../../shared/ui/navMenu.js';
     const closeForMenu = () => closeLeaguePanel({ restoreFocus: false });
 
     // Escape closes the panel beside the page while you're in it, on a tab's button (where a click on a tab leaves
-    // you) or nowhere in particular: Escape in a field, on an open tooltip or in a dialog keeps its own meaning.
+    // you, in the rail or the open menu) or nowhere in particular: Escape in a field (the bug report's too), on an open tooltip or in a dialog keeps its own meaning.
     export function escapeLeaguePanel() {
         if (sheetBody || !isLeaguePanelOpen() || busy()) return false;
         const at = document.activeElement;
-        if (at && at !== document.body && at !== byId('allLeaguesBtn') && !at.closest('#leaguePanel, .nav-bar, .hamburger-menu')) return false;
+        if (at && at !== document.body && at !== byId('allLeaguesBtn') && !at.closest('#leaguePanel, .nav-bar') && !at.matches('.hamburger-menu :is(button, a)')) return false;
         closeLeaguePanel();
         return true;
     }

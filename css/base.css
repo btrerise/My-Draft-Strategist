@@ -3361,7 +3361,8 @@ button.pos-filter {
 @media (min-width: 1600px) {
     html:not(.menu-collapsed) body.has-nav-bar { --rail-inset: 280px; }
     html:not(.menu-collapsed) .has-nav-bar .nav-bar { visibility: hidden; }
-    html:not(.menu-collapsed) .has-nav-bar .hamburger-menu { visibility: visible; box-shadow: none; }
+    /* The rail's layer, not the drawer's: the skip link shows over it. */
+    html:not(.menu-collapsed) .has-nav-bar .hamburger-menu { visibility: visible; box-shadow: none; z-index: 98; }
     html:not(.menu-collapsed) .has-nav-bar :is(.hamburger-menu, .hamburger-menu > *, .menu-nav-links > *) { transform: none; }
 }
 @media (min-width: 1600px) and (prefers-reduced-motion: no-preference) {
