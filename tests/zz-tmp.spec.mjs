@@ -1,18 +1,18 @@
 import { test } from '@playwright/test';
-const look = () => { const b = getComputedStyle(document.body), h = document.documentElement; return JSON.stringify({ ready: document.readyState, theme: h.dataset.theme, bg: b.backgroundColor, img: b.backgroundImage.slice(0,60), page: getComputedStyle(h).getPropertyValue('--c-page'), bgvar: getComputedStyle(h).getPropertyValue('--bg-color'), htmlbg: getComputedStyle(h).backgroundColor, margin: b.margin, cls: h.className, sheets: [...document.styleSheets].map(s => { try { return (s.href || 'inline').slice(-14) + ':' + s.cssRules.length; } catch (e) { return s.href + e.name; } }) }); };
-for (const v of ['plain', 'light', 'light+abort', 'light+empty', 'dark+empty', 'light+empty+outside'])
+const look = () => { const b = document.body, s = getComputedStyle(b); return JSON.stringify({ bg: s.backgroundColor, color: s.color, pad: s.paddingBottom, font: s.fontFamily.slice(0, 12), ox: s.overflowX, anim: document.getAnimations().map(a => [a.constructor.name, a.transitionProperty || a.animationName, a.playState, a.effect?.target?.tagName, String(a.currentTime)]).slice(0, 5), vis: document.visibilityState, vt: !!document.activeViewTransition }); };
+const px = async (page) => { const b = (await page.screenshot({ clip: { x: 2, y: 300, width: 4, height: 4 } })).toString('base64'); return page.evaluate(async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas').getContext('2d'); c.drawImage(i, 0, 0); return [...c.getImageData(1, 1, 1, 1).data].join(); }, b).catch(e => e.message.slice(0, 80)); };
+const RE = /\/js\/(mds|mls|tscore|shared)\/|\/js\/boot\.js/;
+for (const [v, paths] of [['mds', ['/', '/', '/lineup/']], ['mls', ['/lineup/', '/']], ['ts', ['/t-score/', '/']], ['mds-nofont', ['/']], ['mds-reduced', ['/']], ['mds-dark', ['/']]])
     test(v, async ({ page }) => {
-        page.on('requestfailed', r => console.log(v, 'FAILED', r.url().slice(0, 90), r.failure()?.errorText));
-        page.on('console', m => console.log(v, 'CONSOLE', m.text().slice(0, 200)));
-        page.on('pageerror', e => console.log(v, 'ERR', e.message.slice(0, 200)));
-        if (v.includes('light')) await page.addInitScript(() => localStorage.setItem('shared_theme', 'light'));
-        if (v.includes('abort')) await page.route(/\/js\/(mds|mls|tscore|shared)\/|\/js\/boot\.js/, r => r.abort());
-        if (v.includes('empty')) await page.route(/\/js\/(mds|mls|tscore|shared)\/|\/js\/boot\.js/, r => r.fulfill({ contentType: 'text/javascript', body: '' }));
-        if (v.includes('outside')) await page.route(/^https?:\/\/(?!localhost[:/])/, r => r.abort());
-        for (const p of ['/', '/lineup/', '/t-score/']) {
-            await page.goto(p).catch(e => console.log(v, p, 'GOTO', e.message.slice(0, 200)));
-            console.log(v, p, await page.evaluate(look));
-            await page.waitForTimeout(1500);
-            console.log(v, p, 'later', await page.evaluate(look));
+        if (v === 'mds-reduced') await page.emulateMedia({ reducedMotion: 'reduce' });
+        if (v !== 'mds-dark') await page.addInitScript(() => localStorage.setItem('shared_theme', 'light'));
+        if (v === 'mds-nofont') await page.route(/\/fonts\//, r => r.abort());
+        await page.route(RE, r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+        for (const p of paths) {
+            await page.goto(p);
+            console.log('@@', v, p, await page.evaluate(look));
+            console.log('@@', v, p, 'pixel', await px(page), 'after', await page.evaluate(look));
+            await page.evaluate(() => { document.body.style.zoom = '1.0001'; });
+            console.log('@@', v, p, 'restyled', await page.evaluate(look));
         }
     });
