@@ -245,6 +245,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W16 | LOG.md | W16 — Three unsteady tests
 - W17 | LOG.md | W17 — The last two Safari tests
 - M19 | LOG.md | M19 — A light theme
+- W18 | LOG.md | W18 — Two more unsteady tests
 
 ## F23 — The flash when tapping things on phones
 
@@ -5562,3 +5563,25 @@ emulated safe areas, not on a real iPhone.
 at install) over the light header, which now has a dark strip behind it.
 
 **Screenshots:** 31 new `phone/light-*.png`; `mds-empty-settings.png` and `mls-league-settings.png` re-taken at both widths for the Theme row.
+
+## W18 — Two more unsteady tests
+
+2026-12-28, branch `claude/project-thread-p8qihr`. Tests and docs only: no `CACHE_NAME`, nothing on the site changes, no PNG re-taken. The two that
+failed at random on M19's pull request. W18 is a provisional id.
+
+- **`tscore-inSeasonTab.png`** (phone, dark and light). On a phone the table's rows sit on a half pixel. Chrome draws the frozen Player column as a
+  layer of its own, and in about 1 page load in 40 rounds it down instead of up, for as long as that page is open. Only that column moved. The page
+  growing from 2194 to 2195px between shots, which M19 noticed, happens on every run and is harmless: the header row gains a pixel.
+  `tests/hide-transient.css` now lets the column scroll with the table in screenshots.
+- **`tooltip-closed-space.spec.mjs`, "looks like Material 3's rich tooltip".** It found the tooltip, then read its styles after the Scoreboard had
+  redrawn; a replaced element's styles are all empty. It now uses `toHaveCSS`, which looks again.
+- **Same file, "a tap opens it with its fade"**, met along the way: on a busy machine the fade could be over before the test looked. It now notes the
+  fade as it starts.
+
+**Measured** (temporary workflow, removed)
+- Screenshot, on CI: 14 of 600 phone page loads came out the other way before; 0 of 480 after (240 dark, 240 light), and 0 of 60 at desktop width.
+- Tooltip look, in a busy cloud session: 18 of 80 failed before, 0 of 80 after. CI's machines didn't show it in 120 tries.
+- The fade: 3 of 30 before, 0 of 40 after, in the same kind of session. The whole file then passed 170 of 170 on CI.
+
+**Not used:** redrawing the table, resizing the window or waiting longer before the shot (each still failed), and whole-pixel rows (steady, but the
+PNGs would change).
