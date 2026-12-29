@@ -415,6 +415,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Power Rankings fits a phone in dynasty and keeper leagues.** With larger text, the Future column ran off the side of the Roster tab or dropped to a
+  line of its own. Each manager now gets a line above the ranks a little sooner, and Future stays with the other ranks. On the
+  Scout tab, the + Draft pick button no longer runs off the side either.
 - **Your league's rookie draft order, worked out for you.** If you run a dynasty league on Sleeper, a Commissioner page now shows in the menu
   after your next sync (and on the Dashboard from the playoffs until your rookie draft), with next season's order for each one: who picks where, and who holds the picks that were traded.
   Pick your league's rule, move teams or add a pick for house rules, then share it as an image or copy it as text. Nobody else sees the page.

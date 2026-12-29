@@ -250,6 +250,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M15 | LOG.md | M15 — The menu open beside the page on very wide windows
 - F74 | LOG.md | F74 — Projected points left blank on the Lineup tab
 - S71 | LOG.md | S71 — The Commissioner page: the rookie draft order
+- F75 | LOG.md | F75 — Dynasty leagues: the Roster and Scout tabs fit a phone with larger text
 
 ## F23 — The flash when tapping things on phones
 
@@ -5718,3 +5719,30 @@ its team was in the title game.
 **Found, not fixed (F75):** in a dynasty league the Roster tab scrolls sideways by 9px on a 375px phone with text at 130%: Positional Power
 Rankings' Future column (`.mls-power-table`), which redraft leagues don't have. The tests' league is a redraft one, so none fails; make it dynasty
 (`settings.type` 2) in `type-scale.spec.mjs`'s larger-text test to see it.
+
+## F75 — Dynasty leagues: the Roster and Scout tabs fit a phone with larger text
+
+2026-12-29, branch `claude/project-thread-kmb4jg`. Lineup Strategist, Roster tab, dynasty and keeper leagues on a phone. Found during S71.
+
+**The bug, wider than reported.** S71 measured 9px at 375px and 130% text. The table with Future (`.mls-power-table`) needs about 18.6rem, but it only
+stacked under 16rem, so each phone width had its own band of text sizes that slid sideways (320px at 105 to 110%, 360 at 125, 390 at 135, 412 at 145,
+430 at 150 to 155). Above that band the stacked grid had six places for seven ranks, so Future dropped to a second line under Start.
+
+**The fix.** The table gets `.mls-power-has-future` when it has the column (`js/mls/power/rosterCard.js`). In `css/mls.css` it stacks from 19rem with a
+seventh place. Under 12.5rem (nearly twice the text size) seven headings don't fit on a line, so Future sits beside the manager.
+
+**Visible effect at normal text size:** only on phones about 330px wide or less, where the table stuck out of its card. 375 and 1280 are identical.
+
+**Tests.** Two in `type-scale.spec.mjs`, on a dynasty league: the Roster table and the Scout tab, at several phone widths and text sizes. Both fail on main.
+
+**Screenshots:** none change (the tests' league is a redraft one).
+
+**Also here, Benton's pick:** the Scout tab slid sideways in the same leagues (up to 164px at 320px and 200%). The Trade Analyzer's draft pick row
+(`.mls-trade-pick-row`) now wraps at every width, as it already did on a computer. Identical at normal text size, 320 to 1700px.
+
+**Fresh review:** one finding, fixed. On wider windows, which keep roomier cells, seven ranks on a line ran past the card at 190% text and up. Under
+23.5rem the table now gets the phone's tighter cells at any window width, which also stops an overflow `main` has there from about 130%.
+
+**Left over:** the trade result's own table (`.mls-trade-impact-table`) still drops Future under Start with larger text, and can run past its card at
+any size when most ranks change in double digits. It needs its own layout: seven places on a line makes that worse. Also, in every league, a window of 840px at 200% text
+is 42px too wide: the header's coffee link (`.header-kofi`).
