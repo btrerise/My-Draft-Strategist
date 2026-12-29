@@ -1,0 +1,45 @@
+name: Temporary measure
+on:
+  push:
+    branches: ['claude/project-thread-vxgp2n']
+permissions:
+  contents: read
+jobs:
+  webkit:
+    name: tmp webkit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults: { run: { working-directory: tests } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test -c webkit.config.mjs zz-tmp --workers=1 --retries=0 --reporter=line
+  shots:
+    name: tmp shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults: { run: { working-directory: tests } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test visual -g "T-Score tabs" --project phone --repeat-each=40 --retries=0 --reporter=line > /tmp/o.log 2>&1 || true
+      - run: |
+          grep "Snapshot:\|passed\|failed$\|Expected an image\|pixels (" /tmp/o.log | sort | uniq -c
+          pip install -q --break-system-packages pillow numpy
+          python3 - <<'P'
+          import glob, numpy as np
+          from PIL import Image
+          for f in sorted(glob.glob('test-results/**/*-actual.png', recursive=True)):
+              a, b = [np.array(Image.open(x).convert('RGB')).astype(int) for x in (f, f.replace('-actual', '-expected'))]
+              h = min(len(a), len(b)); d = np.abs(a[:h] - b[:h]).sum(2) > 0
+              r = np.where(d.any(1))[0]; runs = np.split(r, np.where(np.diff(r) > 6)[0] + 1)
+              s = [(int(x[0]), int(x[-1])) for x in runs if len(x)]
+              up = next(((k) for k in (1, -1) if len(r) and np.abs(np.roll(a[:h], k, 0)[r[0]+2:r[-1]-2] - b[:h][r[0]+2:r[-1]-2]).sum() == 0), None)
+              print(f[-75:], a.shape[:2], b.shape[:2], int(d.sum()), 'shift', up, s[:12])
+          P
