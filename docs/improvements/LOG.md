@@ -245,7 +245,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W16 | LOG.md | W16 — Three unsteady tests
 - W17 | LOG.md | W17 — The last two Safari tests
 - M19 | LOG.md | M19 — A light theme
-- W18 | LOG.md | W18 — Two more unsteady tests
+- W18 | LOG.md | W18 — Four more unsteady tests
 
 ## F23 — The flash when tapping things on phones
 
@@ -5564,7 +5564,7 @@ at install) over the light header, which now has a dark strip behind it.
 
 **Screenshots:** 31 new `phone/light-*.png`; `mds-empty-settings.png` and `mls-league-settings.png` re-taken at both widths for the Theme row.
 
-## W18 — Two more unsteady tests
+## W18 — Four more unsteady tests
 
 2026-12-28, branch `claude/project-thread-p8qihr`. Tests and docs only: no `CACHE_NAME`, nothing on the site changes, no PNG re-taken. The two that
 failed at random on M19's pull request. W18 is a provisional id.
@@ -5577,6 +5577,9 @@ failed at random on M19's pull request. W18 is a provisional id.
   redrawn; a replaced element's styles are all empty. It now uses `toHaveCSS`, which looks again.
 - **Same file, "a tap opens it with its fade"**, met along the way: on a busy machine the fade could be over before the test looked. It now notes the
   fade as it starts.
+- **`mls-past-lineup.spec.mjs`, "back from a past week's lineup"**, which failed on this pull request's own checks. After Back it waited for a title
+  that was already right while the Scoreboard was hidden, so it could open the Lineup tab before Back had changed tabs (a frame later since F72). It
+  now waits for the tab. With that frame held back 150 ms, the old test fails every time and the new one passes.
 
 **Measured** (temporary workflow, removed)
 - Screenshot, on CI: 14 of 600 phone page loads came out the other way before; 0 of 480 after (240 dark, 240 light), and 0 of 60 at desktop width.

@@ -137,6 +137,8 @@ test.describe('The Lineup tab for a past week', () => {
         await tile('Fixture League').click();
         await expect(pastCard(page)).toBeVisible();
         await page.goBack();
+        // The tab changes a frame after Back, and the title already says week 1 while the Scoreboard is hidden (improvements W18).
+        await expect(page.locator('#scoreboardTab')).toHaveClass(/\bactive\b/);
         await expect(title).toHaveText('Week 1 recap');
         // Meanwhile the Lineup tab's own week is this one: its strip, and what it loads.
         await showTab(page, 'lineup');
