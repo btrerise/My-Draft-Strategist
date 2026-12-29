@@ -6,9 +6,10 @@ permissions:
   contents: read
 jobs:
   shots:
+    name: ${{ matrix.arm }} ${{ matrix.n }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { n: [1, 2, 3] } }
+    strategy: { fail-fast: false, matrix: { arm: [base, toggle, resize, wait, whole], n: [1, 2] } }
     defaults: { run: { working-directory: tests } }
     steps:
       - uses: actions/checkout@v7
@@ -16,22 +17,10 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test zz-tmp --project phone --repeat-each=100 --reporter=line > /tmp/o.log 2>&1 || true
+      - run: npx playwright test zz-tmp --project phone --repeat-each=150 --reporter=line > /tmp/o.log 2>&1 || true
+        env: { ARM: '${{ matrix.arm }}' }
       - run: |
-          grep -o "SHOTS.*" /tmp/o.log | sed 's/[0-9]*ms://g' | sort | uniq -c
-          echo ---- one of each
-          for k in $(grep -o "SHOTS.*" /tmp/o.log | sed 's/[0-9]*ms://g; s/SHOTS //; s/ .*//' | sort -u); do
-            r=$(grep "SHOTS.*$k" /tmp/o.log | head -1 | grep -o "@@[0-9]*"); echo "== $k"; grep "$r \(SHOTS\|LOG\)" /tmp/o.log; done
-          tail -5 /tmp/o.log
-  tooltip:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    defaults: { run: { working-directory: tests } }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tooltip-closed-space -g "rich tooltip" --repeat-each=60 --reporter=line > /tmp/o.log 2>&1 || true
-      - run: grep "passed\|failed$\|Received\|radius" /tmp/o.log | sort | uniq -c
+          grep -o "SHOTS.*" /tmp/o.log | sort | uniq -c
+          tail -2 /tmp/o.log
+          pip install -q --break-system-packages pillow numpy
+          python3 zz-tmp.py

@@ -85,12 +85,15 @@ test.describe('Tooltips still open as before', () => {
         await expect(tip).toBeHidden();
         // Screen readers get the text while it's closed (aria-describedby on the icon).
         await expect(icon).toHaveAccessibleDescription(/^Your matchup in every Sleeper league/);
+        // Noted as it starts: on a slow machine the fade could be over before the test looked for it (improvements W18).
+        await page.evaluate(() => document.addEventListener('transitionrun', (e) => {
+            if (e.propertyName === 'opacity' && e.target.matches('#thisWeekCard .mls-week-head .tooltip-text')) window.__tipFaded = true;
+        }));
         await icon.click();
         await expect(tip).toHaveClass(/\bmobile-visible\b/);
         // Placed after it opens (a long one opens wider), and it fades in rather than popping.
         await expect(tip).toHaveClass(/\btt-wide\b/);
-        const fading = await tip.evaluate(t => t.getAnimations().some(a => a.transitionProperty === 'opacity'));
-        expect(fading).toBe(true);
+        await page.waitForFunction(() => window.__tipFaded);
         await expect(tip).toBeVisible();
         await expect.poll(() => tip.evaluate(t => getComputedStyle(t).opacity)).toBe('1');
         const box = await tip.evaluate(t => { const r = t.getBoundingClientRect(); return { left: r.left, right: r.right, vw: document.documentElement.clientWidth }; });
@@ -167,11 +170,13 @@ test.describe('Tooltips still open as before', () => {
         const state = await openApp(page, '/lineup/');
         await seedMls(page);
         await showTab(page, 'scoreboard');
-        const style = await page.locator('#thisWeekCard .mls-week-head .tooltip-text').evaluate(t => {
-            const cs = getComputedStyle(t);
-            return { radius: cs.borderRadius, pad: cs.padding, bg: cs.backgroundColor, blur: cs.backdropFilter };
-        });
-        expect(style).toEqual({ radius: '12px', pad: '12px 16px 8px', bg: 'rgb(15, 23, 42)', blur: 'none' });
+        // toHaveCSS finds the tooltip again on every try. One evaluate could find it, then read it after the Scoreboard had
+        // redrawn (its numbers are still coming in): a replaced element's styles are all empty (improvements W18).
+        const tip = page.locator('#thisWeekCard .mls-week-head .tooltip-text');
+        await expect(tip).toHaveCSS('border-radius', '12px');
+        await expect(tip).toHaveCSS('padding', '12px 16px 8px');
+        await expect(tip).toHaveCSS('background-color', 'rgb(15, 23, 42)');
+        await expect(tip).toHaveCSS('backdrop-filter', 'none');
         await expectClean(page, state);
     });
 
