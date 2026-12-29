@@ -413,7 +413,7 @@ export const renderPowerRankingsTable = function(teamScores, ctx = {}) {
 
     let html = `
         <div class="mls-power-table-wrap">
-        <table class="mls-power-table">
+        <table class="mls-power-table${hasFuture ? ' mls-power-has-future' : ''}">
             <thead>
                 <tr>
                     <th class="mls-power-manager">Manager</th>

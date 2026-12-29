@@ -1,8 +1,9 @@
 // The type scale on screen (improvements M7, M8): on every tab of the three pages no text is under 11px, and with
 // larger text, up to twice its size (WCAG 1.4.4), a phone's page still doesn't scroll sideways.
 // tests/unit/typeScale.test.mjs checks the stylesheets.
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, seedMds, seedMls, loadMlsRankings, showTab, showTScoreTab, stubInSeasonSheets, useSiteFont, MDS_TABS, MLS_TABS, TSCORE_TABS } from './helpers.mjs';
+import { openApp, seedMds, seedMls, loadMlsRankings, showTab, showTScoreTab, stubInSeasonSheets, useSiteFont, FIXTURE_LEAGUE_ID, MDS_TABS, MLS_TABS, TSCORE_TABS } from './helpers.mjs';
 
 const PAGES = [
     { name: 'Draft Strategist', path: '/', tabs: MDS_TABS, show: showTab },
@@ -63,6 +64,35 @@ for (const { name, path, tabs, show } of PAGES) {
 }
 
 // In the site's own font: in Safari's engine on CI the stand-in one is wider, and a row's buttons are 11px too wide at 200%.
+// The tests' league is a redraft one; a dynasty league's Power Rankings has one more column, Future (improvements F75).
+test("Lineup Strategist: with larger text a dynasty league's Power Rankings fits its card on a phone", async ({ page }) => {
+    await openApp(page, '/lineup/', {
+        setupFolds: 'default',
+        beforeGoto: (p) => p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), async (r) => {
+            const league = JSON.parse(readFileSync(new URL('./fixtures/sleeper/league.json', import.meta.url), 'utf8'));
+            await r.fulfill({ json: { ...league, settings: { ...league.settings, type: 2 } } });
+        }),
+    });
+    await seedMls(page);
+    await loadMlsRankings(page);
+    await showTab(page, 'roster');
+    await useSiteFont(page); // the fallback font is wider in Safari's engine
+    await expect(page.locator('.mls-power-table th').last()).toHaveText('Future');
+    for (const width of [320, 360, 375, 390, 412]) for (const size of [100, 110, 120, 130, 140, 150, 175, 200]) {
+        const at = `${width}px at ${size}%`;
+        expect(await overflowAt(page, size, width), at).toBeLessThanOrEqual(0);
+        const { wide, alone } = await page.evaluate(() => {
+            const wrap = document.querySelector('.mls-power-table-wrap');
+            const cells = [...wrap.querySelectorAll('tbody tr')[0].cells];
+            const top = (c) => Math.round(c.querySelector('.mls-power-owner, .mls-dotted-underline').getBoundingClientRect().top);
+            // Future is on the ranks' line or beside the manager, never on a line of its own under Start.
+            return { wide: wrap.scrollWidth - wrap.clientWidth, alone: top(cells.at(-1)) > top(cells[1]) + 1 };
+        });
+        expect(wide, `the table, ${at}`).toBeLessThanOrEqual(0);
+        expect(alone, `Future under the other ranks, ${at}`).toBe(false);
+    }
+});
+
 test("A Tracker row you're on fits a phone with larger text", async ({ page }) => {
     await openApp(page, '/', { setupFolds: 'default' });
     await seedMds(page);

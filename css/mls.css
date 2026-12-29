@@ -2759,6 +2759,20 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
     .mls-power-table :is(th, td):first-child { grid-column: 1 / -1; }
     .mls-power-table td:first-child { padding-bottom: 0; border-bottom: 0; }
 }
+/* A dynasty or keeper league's Future column (improvements F75) needs that sooner, and a seventh place on the line of ranks. */
+@container (max-width: 19rem) {
+    .mls-power-has-future, .mls-power-has-future :is(thead, tbody) { display: block; }
+    .mls-power-has-future tr { display: grid; grid-template-columns: 1.4fr 1.1fr repeat(4, 1fr) 1.7fr; }
+    .mls-power-has-future :is(th, td):first-child { grid-column: 1 / -1; }
+    .mls-power-has-future td:first-child { padding-bottom: 0; border-bottom: 0; }
+}
+/* At nearly twice the size seven headings no longer fit on a line, so Future goes beside the manager. */
+@container (max-width: 12.5rem) {
+    .mls-power-has-future tr { grid-template-columns: 2.1fr 1.5fr repeat(4, 1fr); }
+    .mls-power-has-future :is(th, td):first-child { grid-area: 1 / 1 / auto / 4; }
+    .mls-power-has-future :is(th, td):nth-child(8) { grid-area: 1 / 4 / auto / -1; display: grid; place-content: start center; }
+    .mls-power-has-future td:nth-child(8) { padding-bottom: 0; border-bottom: 0; }
+}
 
 /* Team direction labels (see assignPowerLabels in js/mls/power/directionLabels.js). Green = win now, blue = close,
    amber = on the fence (redraft Bubble), red = sell / long odds. */
