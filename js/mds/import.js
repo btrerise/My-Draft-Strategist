@@ -16,6 +16,7 @@ import { loadSheetJS } from '../shared/ui/scriptLoader.js';
 import { enableFileDrop } from '../shared/ui/fileDrop.js';
 import { setProcessingStatus } from '../shared/ui/statusFeedback.js';
 import { openRankingsPreview } from './uploadPreview.js';
+import { clearWhatChanged, goToWhatChanged, noteRankingsReplaced } from './whatChanged.js';
 
     // --- FILE PARSING & DATA IMPORT ---
 const fileInput = document.getElementById('fileInput');
@@ -413,7 +414,12 @@ function parseExcel(file) {
             return false;
         }
         if (moved) State.drafts = drafts;
+        // Your own list in place of another: the Dashboard says what changed (improvements S4).
+        const isReplace = ranked.length > 0 && !isAggregate && !source.replace;
+        if (isReplace) noteRankingsReplaced(ranked, newPlayers);
+        else clearWhatChanged();
         saveAndRenderDraftState();
+        if (isReplace) goToWhatChanged();
 
         if (btn) flashButton(btn, source.successLabel || "Loaded successfully", false, originalBtnText);
         if (source.successToast) {

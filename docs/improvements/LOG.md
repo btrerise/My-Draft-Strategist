@@ -246,6 +246,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W17 | LOG.md | W17 — The last two Safari tests
 - M19 | LOG.md | M19 — A light theme
 - W18 | LOG.md | W18 — Four more unsteady tests
+- S4 | LOG.md | S4 — What changed after replacing rankings, Draft Strategist
 
 ## F23 — The flash when tapping things on phones
 
@@ -5590,3 +5591,21 @@ failed at random on M19's pull request. W18 is a provisional id.
 PNGs would change).
 
 **Fresh review:** nothing to fix.
+
+## S4 — What changed after replacing rankings, Draft Strategist
+
+2026-12-29, branch `claude/project-thread-qol65b`. Lineup Strategist has had this since S3.
+
+**Visible effect.** After you upload or paste rankings over the ones you had, a "What changed" card shows under the Dashboard's Rankings line: up, down,
+new, off your list, new position. Five of each show, the rest behind "N more". ✕ or a reload ends it. The Guide's Rankings step says so.
+
+**Owner's choice** (2026-12-29, from three sketches): once a draft has picks, players still available come first and the drafted ones fold below. Not
+picked: available only; everyone in one list with a "Drafted" tag.
+
+**How**
+- `js/mds/rankingChanges.js` (pure) uses S3's `compare.js` unchanged. It counts position ranks by the list's order, since the ones shown can come from
+  the file or be left over from before a blend, and it matches spellings ("Ravens", "Baltimore Ravens") with F69's `finder`.
+- `js/mds/whatChanged.js` draws the card from `renderSetupSteps`, so a pick that comes in moves that player to the fold.
+- Nothing is saved: no new storage key. A blend and Quick-Start show nothing. Your first own list over Quick-Start's does count as a replace.
+
+**Tests.** `tests/mds-what-changed.spec.mjs`, `tests/unit/rankingChanges.test.mjs`. No screenshot changes: the card is hidden in all of them.

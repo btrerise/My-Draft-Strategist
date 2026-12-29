@@ -9,6 +9,7 @@ import { isLinearDraft } from '../shared/draftOrder.js';
 import { escapeHtml } from '../shared/html.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { getFreshness } from '../shared/freshness.js';
+import { renderWhatChanged } from './whatChanged.js';
 import { scrollToCard } from '../shared/ui/setupChecklist.js';
 
 const RANKINGS_STALE_AFTER_DAYS = 14;
@@ -93,6 +94,8 @@ export function renderSetupSteps(s, { autoOpen = true } = {}) {
     el('fetchAgainBtn').hidden = !fetched;
     el('liveSyncRow').hidden = !isSleeperDraft(draft) || over;
     el('skipToTracker').hidden = !s.rankings || !first;
+
+    renderWhatChanged();
 
     const now = { draftId: draft.draftId, rankingsMeta: State.rankingsMeta, adpMeta: State.adpMeta };
     const sameDraft = seen.draftId === now.draftId;
