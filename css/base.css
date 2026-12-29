@@ -922,13 +922,21 @@ html { scrollbar-gutter: stable; }
 /* From 600 to 839px (F27) the picker sits beside the app's name, at most its usual 22rem, and narrows to fit when the
    window is narrow (at 600px the drop-down's own width, its longest league's name, made the page scroll sideways). */
 @media (min-width: 600px) and (max-width: 839.98px) {
-    .header:has(.header-picker) .header-controls { min-width: 0; }
-    .header:has(.header-picker) .header-controls > .cluster { flex: 0 1 auto; min-width: 0; }
     .header-picker { flex: 0 1 22rem; }
     .header-picker > select.form-input { width: 100%; }
+}
+/* On a computer the picker keeps its own width, and narrows only when larger text or a long name leaves no room (F77). */
+@media (min-width: 600px) {
+    .header:has(.header-picker) .header-controls { min-width: 0; }
+    .header:has(.header-picker) .header-controls > .cluster { flex: 0 1 auto; min-width: 0; }
     /* The picker narrows, not the buttons beside it (Draft Strategist's Sync kept its word but lost its width). */
     .header-controls > .cluster > :not(.header-picker) { flex: none; }
 }
+@media (min-width: 840px) { .header:has(.header-picker) { gap: 1rem; } }
+/* Text so large that the name you picked would have no room: the app's name beside its logo goes, as on phones. Never at
+   normal text size (600px is 37.5rem). */
+.header:has(.header-picker) { container: app-header / inline-size; }
+@container app-header (max-width: 32rem) { .header-left .logo-text { display: none; } }
 /* Phones only (F27): from 600px the picker keeps its normal width beside the app's name. */
 @media (max-width: 599.98px) {
     .header:has(.header-picker) .logo-container { display: none; }

@@ -11,9 +11,9 @@ const PAGES = [
     { name: 'T-Score', path: '/t-score/', tabs: TSCORE_TABS, show: showTScoreTab },
 ];
 
-/** How many px wider than a phone of this width the page is, with its text at `size`%. */
-async function overflowAt(page, size, width) {
-    await page.setViewportSize({ width, height: 812 });
+/** How many px wider than a window of this width the page is, with its text at `size`%. */
+async function overflowAt(page, size, width, height = 812) {
+    await page.setViewportSize({ width, height });
     return page.evaluate(async (pct) => {
         document.documentElement.style.fontSize = `${pct}%`;
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -216,4 +216,36 @@ for (const { name, path, tabs, show } of PAGES.slice(0, 2)) test(`${name}: at no
         }
     }
     expect(seen).toBeGreaterThan(0);
+});
+
+// The header from 600px up (improvements F77): the picker kept its full width, so the header's cup stuck out of the window.
+for (const { name, path, show } of PAGES) test(`${name}: with larger text the header fits a tablet's or computer's window`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'phone', 'sets its own window size');
+    await openApp(page, path, { beforeGoto: path === '/t-score/' ? (p) => stubInSeasonSheets(p) : undefined });
+    if (path === '/') await seedMds(page);
+    if (path === '/lineup/') { await seedMls(page); await show(page, 'roster'); }
+    // As it opens, then with a long name in the picker and the header's other states: Live Sync stalled, All leagues.
+    for (const full of [false, true]) {
+        for (const width of [600, 700, 839, 840, 960, 1100, 1280]) for (const size of [100, 125, 150, 175, 200]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.evaluate(([isFull, wide]) => {
+                const label = document.querySelector('.header-picker-label');
+                if (!isFull || !label) return;
+                document.querySelector('.header-picker select').selectedOptions[0].textContent = label.textContent = 'A long league or draft name that ends in dots';
+                const all = document.getElementById('allLeaguesBtn');
+                if (all) { all.hidden = !wide; return; }
+                document.getElementById('syncIconWrap').style.display = 'none';
+                document.getElementById('liveIconWrap').style.display = '';
+                document.getElementById('liveStatusLabel').textContent = 'LIVE · stalled';
+                document.getElementById('liveStatusStamp').textContent = '12:45 PM';
+            }, [full, width >= 840]);
+            const at = `${width}px at ${size}%${full ? ', full header' : ''}`;
+            expect(await overflowAt(page, size, width, 900), at).toBeLessThanOrEqual(0);
+            const picker = page.locator('.header-picker');
+            // Room for the arrow and the start of the name (it went to nothing while the app's name stayed).
+            if (await picker.count() && width >= 840) expect((await picker.boundingBox()).width, `${at}: the picker`).toBeGreaterThan(90);
+            // At normal text size the app's name stays.
+            if (size === 100) await expect(page.locator('.header .logo-text')).toBeVisible();
+        }
+    }
 });
