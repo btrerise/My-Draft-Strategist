@@ -64,6 +64,62 @@ export function setBackdrop(overlay, open) {
     overlay._hideTimer = setTimeout(() => { if (!overlay.classList.contains('open')) overlay.style.display = 'none'; }, ms);
 }
 
+// THE OPEN MENU BESIDE THE PAGE (improvements M15). From Material 3's extra-large window size the menu isn't a drawer: it sits
+// open beside the page until you collapse it to the rail, and each app remembers which. Nothing covers the page, so it
+// has no backdrop, focus trap or history entry, and Escape and Back leave it alone. The CSS does the rest (css/base.css).
+const veryWide = window.matchMedia('(min-width: 1600px)');
+const root = document.documentElement;
+const markButtons = () => document.querySelectorAll('.hamburger-btn')
+    .forEach(btn => btn.setAttribute('aria-expanded', String(isMenuBeside() || menuOpen)));
+
+/** Is the menu open beside the page now? */
+export const isMenuBeside = () => veryWide.matches && !root.classList.contains('menu-collapsed');
+
+// Something else needs the room (Lineup Strategist's All leagues, while the window is too narrow for both): the menu gives
+// way to the rail and comes back after. That isn't your choice, so it isn't saved. If you open the menu meanwhile, whatever
+// took the room closes instead (giveBack).
+let giveBack = null;
+let chosen = root.classList.contains('menu-collapsed');
+const applyMenu = () => { root.classList.toggle('menu-collapsed', chosen || !!giveBack); markButtons(); };
+export function yieldMenu(close) {
+    if (!!close === !!giveBack) return;
+    const at = document.activeElement, was = isMenuBeside();
+    giveBack = close || null;
+    applyMenu();
+    // The side you were on is hidden now: focus goes to the same tab on the other (or its menu button), so the arrows go on.
+    if (isMenuBeside() === was || !at?.closest(was ? '.hamburger-menu' : '.nav-bar')) return;
+    const [to, button] = was ? ['.nav-bar', '.nav-rail-menu'] : ['.hamburger-menu', '.close-menu-btn'];
+    const tab = at.dataset.tab && document.querySelector(`${to} .nav-btn[data-tab="${at.dataset.tab}"]`);
+    (tab || document.querySelector(button))?.focus({ preventScroll: true });
+}
+
+/**
+ * The menu button on a very wide window: collapses the open menu to the rail, or opens it again, and saves that under
+ * `key`. Returns false on any other window, where the button opens and closes the drawer.
+ */
+export function toggleMenuBeside(key) {
+    if (!veryWide.matches) return false;
+    chosen = isMenuBeside();
+    try {
+        if (chosen) localStorage.setItem(key, '1');
+        else localStorage.removeItem(key);
+    } catch { /* storage full or blocked: it lasts until you leave this page */ }
+    const close = giveBack;
+    giveBack = null;
+    applyMenu();
+    if (close) close();
+    // Focus goes to the button now in the same place.
+    document.querySelector(chosen ? '.nav-rail-menu' : '.close-menu-btn')?.focus({ preventScroll: true });
+    return true;
+}
+
+// The window grew or shrank past that size: an open drawer closes (the menu is beside the page now, or the rail is).
+veryWide.addEventListener('change', () => {
+    if (menuOpen && closeOnBack) { closeOnBack(); menuClosed(); }
+    markButtons();
+});
+markButtons();
+
 window.addEventListener('popstate', (e) => {
     if (pendingPops.length) {
         e.stopImmediatePropagation();

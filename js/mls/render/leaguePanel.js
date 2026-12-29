@@ -18,9 +18,12 @@ import { openCompetingSwitch, switchActiveLeague } from '../main.js';
 import { PLAYOFF_EVENT, loadAllPlayoffBrackets } from '../week/playoffBrackets.js';
 import { closeSheet, openSheet } from '../../shared/ui/sheet.js';
 import { delegate } from '../../shared/ui/delegate.js';
+import { yieldMenu } from '../../shared/ui/navMenu.js';
 
     const FROM = 840;    // the shared sheet is a side sheet from here (js/shared/ui/sheet.js)
     const BESIDE = 1200; // room for the page beside it: M12's two-pane width too (material3-review-3.md)
+
+    const BESIDE_MENU = 1784; // and for the open menu too, with two columns between them; under it the menu gives way (owner, M15)
 
     const byId = (id) => document.getElementById(id);
     const tabNow = () => document.body.dataset.tab;
@@ -105,6 +108,7 @@ import { delegate } from '../../shared/ui/delegate.js';
         panel.classList.toggle('is-open', show);
         panel.inert = !show;
         document.body.classList.toggle('has-league-panel', show);
+        yieldMenu(show && window.innerWidth < BESIDE_MENU ? closeForMenu : null);
         btn.setAttribute('aria-expanded', String(show || !!sheetBody));
         if (show) panel.style.setProperty('--panel-top', `${document.querySelector('.header').offsetHeight}px`);
         return on;
@@ -175,12 +179,14 @@ import { delegate } from '../../shared/ui/delegate.js';
         return Promise.resolve();
     }
 
+    const closeForMenu = () => closeLeaguePanel({ restoreFocus: false });
+
     // Escape closes the panel beside the page while you're in it, on a tab's button (where a click on a tab leaves
-    // you) or nowhere in particular: Escape in a field, on an open tooltip or in a dialog keeps its own meaning.
+    // you, in the rail or the open menu) or nowhere in particular: Escape in a field (the bug report's too), on an open tooltip or in a dialog keeps its own meaning.
     export function escapeLeaguePanel() {
         if (sheetBody || !isLeaguePanelOpen() || busy()) return false;
         const at = document.activeElement;
-        if (at && at !== document.body && at !== byId('allLeaguesBtn') && !at.closest('#leaguePanel, .nav-bar')) return false;
+        if (at && at !== document.body && at !== byId('allLeaguesBtn') && !at.closest('#leaguePanel, .nav-bar') && !at.matches('.hamburger-menu :is(button, a)')) return false;
         closeLeaguePanel();
         return true;
     }

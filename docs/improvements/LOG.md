@@ -247,6 +247,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M19 | LOG.md | M19 — A light theme
 - W18 | LOG.md | W18 — Four more unsteady tests
 - S4 | LOG.md | S4 — What changed after replacing rankings, Draft Strategist
+- M15 | LOG.md | M15 — The menu open beside the page on very wide windows
 
 ## F23 — The flash when tapping things on phones
 
@@ -5619,3 +5620,37 @@ list replaced was Quick-Start's, and three names a group on phones.
 
 **Fresh review** (fixed): two players with the same name and position were taken for one; and the card could say no one joined or left when the changes
 were only too far down to list (S3's ranges). It now counts those.
+
+## M15 — The menu open beside the page on very wide windows
+
+2026-12-29, branch `claude/project-thread-n7huid`. Both apps. S26's open follow-up (its line is gone from `docs/TESTING.md`).
+
+**Visible effect.** From 1600px the menu (280px, Material 3's standard expanded rail) sits open beside the page. Its button collapses it to S26's
+rail, and each app remembers that. Under 1600px the menu opens over the page as before. Report a bug is one row in the menu that opens its form,
+on all three pages and at every width.
+
+**Benton's choices** (2026-12-29, from 1600 and 1920px pictures)
+- Open at first, and it can collapse. Not picked: closed until opened; always open.
+- One Report a bug row instead of the whole form, then his idea to do the same on phones and narrower windows.
+- From the user pass, both fixes: the menu's button rows used the browser's own font instead of Outfit (as old as the menu), and the row's arrow.
+- His idea: while All leagues (M20) is open and the window is too tight for both, the menu collapses, instead of the page going to one column.
+
+**How**
+- `js/menuState.js`, a plain script in both apps' head, sets `html.menu-collapsed` before the first paint, from the key on its tag
+  (`mds_menu_collapsed`, `mls_menu_collapsed`: '1' or unset; in backups, left out of Send to another device).
+- The menu is the same drawer, laid out by css/base.css (THE OPEN MENU BESIDE THE PAGE) and `--rail-inset`. `toggleMenuBeside`
+  (`js/shared/ui/navMenu.js`) runs first in both apps' menu toggles. No backdrop, focus trap or history entry; Escape and Back leave it alone.
+- `yieldMenu`: All leagues takes the menu's room under 1784px (two columns of about 510px between them) and gives it back when it closes or on the
+  Dashboard. That isn't saved. Opening the menu yourself meanwhile closes All leagues.
+
+**Tests.** `tests/menu-beside.spec.mjs`, `tests/unit/menuState.test.mjs`. `mls-two-columns.spec.mjs` collapses the menu before measuring the 1440px page.
+
+**The site's font everywhere** (Benton: do all of it now). Browsers give buttons and fields Arial, and 40-odd rules put Outfit back one by one;
+the tab bar, the rail, the menu, Draft Strategist's Sync and a few more were missed. One rule in css/base.css now does it for all
+(`tests/fonts.spec.mjs` checks). In the real font Lineup Strategist's five tab names fit a 360px phone, which they didn't quite before.
+
+**Screenshots:** none change. The visual spec blocks Outfit, and CI's stand-in is the font browsers give buttons, so CI's re-take run found nothing
+(a cloud session, whose stand-in differs, shows 57). On the site the tab names change, and the Tracker's stars and the Roster's ✕ sit 1px lower.
+
+**Fresh review**, three fixes: Escape while typing a bug report closed All leagues; focus was lost when the menu and the rail swapped for All leagues;
+the skip link was painted under the open menu.

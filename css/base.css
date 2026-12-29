@@ -384,6 +384,9 @@ body {
     padding: 2rem 1.5rem; 
 }
 
+/* Browsers give buttons and fields a font of their own (Arial and the like), not the page's (improvements M15). */
+button, input, select, textarea { font-family: inherit; }
+
 /* --- STICKY HEADER --- */
 .header { 
     /* Premium Glassmorphism replacing the heavy gradient */
@@ -3255,7 +3258,7 @@ button.pos-filter {
 
 @media (min-width: 840px) {
     /* Only the two apps have the bar (body.has-nav-bar); T-Score shares this stylesheet and keeps its own layout. */
-    body.has-nav-bar { --rail-inset: var(--rail-w); padding-left: var(--rail-w); padding-bottom: 0; }
+    body.has-nav-bar { --rail-inset: var(--rail-w); padding-left: var(--rail-inset); padding-bottom: 0; }
     .has-nav-bar .header .hamburger-btn { display: none; }
 
     .nav-bar {
@@ -3337,7 +3340,37 @@ button.pos-filter {
 
     /* Fixed elements stay clear of the rail: dialogs centre on the page (toasts too, through --rail-inset). */
     .has-nav-bar .preview-overlay,
-    .has-nav-bar .mds-modal-overlay { padding-left: calc(1.5rem + var(--rail-w)); }
+    .has-nav-bar .mds-modal-overlay { padding-left: calc(1.5rem + var(--rail-inset)); }
+}
+
+/* The bug report is one row under Share this site, and the form opens under it (improvements M15); Ko-fi stays at the foot. */
+.menu-nav-links:has(+ #shared-feedback-container) { flex-grow: 0; padding-bottom: 0; }
+/* Its arrow, at the right end, turns while the form is open. */
+.hamburger-menu .feedback-row .feedback-arrow { margin-left: auto; }
+.feedback-row[aria-expanded="true"] .feedback-arrow { transform: rotate(180deg); }
+.feedback-form { padding: 0.25rem 1.5rem 1rem; }
+.feedback-form form { display: flex; flex-direction: column; gap: 0.5rem; }
+.feedback-form .form-input { padding: 0.5rem; font-size: var(--type-body-m); }
+.feedback-form textarea { min-height: 80px; resize: vertical; }
+.feedback-row[aria-expanded="false"] + .feedback-form { display: none; }
+#shared-feedback-container + .menu-footer { margin-top: auto; }
+
+/* THE OPEN MENU BESIDE THE PAGE (improvements M15): Material 3's standard expanded rail, from its extra-large window size.
+   The same drawer, open until you collapse it (html.menu-collapsed, js/menuState.js): no backdrop, no focus trap, and the
+   page sits to its right (--rail-inset). Collapsing and opening move as the drawer does; the page takes its new width at once. */
+@media (min-width: 1600px) {
+    html:not(.menu-collapsed) body.has-nav-bar { --rail-inset: 280px; }
+    html:not(.menu-collapsed) .has-nav-bar .nav-bar { visibility: hidden; }
+    /* The rail's layer, not the drawer's: the skip link shows over it. */
+    html:not(.menu-collapsed) .has-nav-bar .hamburger-menu { visibility: visible; box-shadow: none; z-index: 98; }
+    html:not(.menu-collapsed) .has-nav-bar :is(.hamburger-menu, .hamburger-menu > *, .menu-nav-links > *) { transform: none; }
+}
+@media (min-width: 1600px) and (prefers-reduced-motion: no-preference) {
+    html:not(.menu-collapsed) .has-nav-bar :is(.hamburger-menu, .hamburger-menu > *, .menu-nav-links > *) {
+        transition: transform var(--motion-duration-medium4) var(--motion-emphasized-decelerate), visibility 0s linear 0s;
+    }
+    /* It stays put while the tab beside it changes, as the rail does. */
+    html[data-vt]:not(.menu-collapsed) .hamburger-menu { view-transition-name: vt-menu; }
 }
 
 /* The menu's rows (the expanded rail on computers, the drawer on phones and tablets): Material 3's 56dp rows, 24dp icons

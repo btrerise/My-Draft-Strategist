@@ -132,6 +132,7 @@ test('Dashboard: leagues two across at 1280px, three across at 1600px on a 1440p
     expect(t[1]).toBe(t[0]);
     expect(t[2]).toBeGreaterThan(t[0]);
     await page.setViewportSize({ width: 1600, height: 900 });
+    await page.locator('.close-menu-btn').click(); // the menu beside the page (M15) takes 184px of it
     t = await tops();
     expect(new Set(t).size).toBe(1);
     expect((await box(page, '#mainApp > .container')).width).toBe(1440);
