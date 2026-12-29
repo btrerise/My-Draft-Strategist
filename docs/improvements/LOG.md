@@ -5554,5 +5554,10 @@ page). Shared images follow the theme in use. One choice for the whole site. Lig
 
 **Tests.** `tests/theme.spec.mjs`, `tests/unit/theme.test.mjs`; `contrast.spec.mjs` and `visual.spec.mjs` run light too.
 
-**Left over:** `404.html` stays dark (it has no scripts). Draft Strategist installed on an iPhone keeps white clock text over the light header
-(`black-translucent`, fixed when it's installed); not tried on a real one.
+**Left over:** `404.html` stays dark (it has no scripts). The strip behind an installed iPhone app's clock (below) was tried with
+emulated safe areas, not on a real iPhone.
+
+**Fresh review** (fixed): a choice that couldn't be saved turned back when another tab saved anything; and white clock text (`black-translucent`, fixed
+at install) over the light header, which now has a dark strip behind it.
+
+**Screenshots:** 31 new `phone/light-*.png`; `mds-empty-settings.png` and `mls-league-settings.png` re-taken at both widths for the Theme row.

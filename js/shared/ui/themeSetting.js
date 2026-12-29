@@ -25,18 +25,20 @@ function markPicked(choice) {
 delegate(document, 'click', {
     setTheme() {
         const choice = this.dataset.theme;
+        let isSaved = true;
         try {
             if (choice === 'dark') localStorage.removeItem(KEY); // the default
             else localStorage.setItem(KEY, choice);
         } catch {
+            isSaved = false;
             showToast("Couldn't save the theme, so it lasts until you leave this page.", { isError: true });
         }
-        window.applyTheme(choice);
+        window.applyTheme(choice, isSaved);
         markPicked(choice);
     },
 });
 
 const sync = () => markPicked(savedTheme());
-window.addEventListener('storage', sync);
-window.addEventListener('pageshow', sync);
+window.addEventListener('storage', (e) => { if (!e.key || e.key === KEY) sync(); }); // another key says nothing about a pick that couldn't be saved
+window.addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
 sync();

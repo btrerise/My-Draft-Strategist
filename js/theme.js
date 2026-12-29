@@ -6,10 +6,14 @@
 (function () {
     const device = window.matchMedia('(prefers-color-scheme: light)');
 
-    // choice: 'light', 'system' or 'dark'. Left out, it's the saved one.
-    window.applyTheme = function (choice) {
-        if (typeof choice !== 'string') {
-            try { choice = localStorage.getItem('shared_theme'); } catch (e) { choice = null; }
+    let unsaved = null; // a pick that couldn't be saved: it holds until this page is left, or another tab saves one
+
+    // choice: 'light', 'system' or 'dark' (isSaved: whether storage took it). Left out, it's the one in use.
+    window.applyTheme = function (choice, isSaved) {
+        if (choice) unsaved = isSaved ? null : choice;
+        else {
+            choice = unsaved;
+            try { choice = choice || localStorage.getItem('shared_theme'); } catch (e) { /* storage blocked: dark */ }
         }
         const light = choice === 'light' || (choice === 'system' && device.matches);
         if (light) document.documentElement.dataset.theme = 'light';
@@ -20,7 +24,11 @@
 
     window.applyTheme();
     device.onchange = function () { window.applyTheme(); };
-    // Another tab changed it, or Back brought this page as it was before the change.
-    window.addEventListener('storage', function () { window.applyTheme(); });
+    // Another tab changed it (no key: it cleared everything), or Back brought this page as it was before the change.
+    window.addEventListener('storage', function (e) {
+        if (e.key && e.key !== 'shared_theme') return;
+        unsaved = null;
+        window.applyTheme();
+    });
     window.addEventListener('pageshow', function (e) { if (e.persisted) window.applyTheme(); });
 })();

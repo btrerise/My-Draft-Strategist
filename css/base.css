@@ -298,6 +298,9 @@
    Both apps' light copies have black arrows and lines (owner's choice). */
 :root[data-theme="light"] .hero-logo[src$="mds-logo.webp"] { content: url("../images/mds-logo-light.webp"); }
 :root[data-theme="light"] .hero-logo[src$="mls-logo.svg"] { content: url("../images/mls-logo-light.svg"); }
+/* Draft Strategist installed on an iPhone has white clock text over the page (black-translucent, fixed at install), so light
+   puts a dark strip behind it. No height anywhere the browser draws its own bar. */
+:root[data-theme="light"]::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: rgb(var(--c-inverse)); z-index: 2147483647; pointer-events: none; }
 /* Browsers without linear() easings (Safari before 17.2): the cubic-bezier curves Material 3 Expressive gives for the web,
    with the same overshoot and length as each spring (the fast spatial one is labs/gb's pressed-button curve). */
 @supports not (transition-timing-function: linear(0, 1)) {

@@ -74,6 +74,18 @@ test('with storage blocked the choice still works on this page', async ({ page }
     await pick(page, 'Light');
     expect(await pageColor(page)).toBe(LIGHT);
     await expect(page.locator('.mds-toast.show')).toContainText("Couldn't save the theme");
+    // It holds when another tab saves something else, and System still follows the device.
+    const otherKey = () => page.evaluate(() => dispatchEvent(new StorageEvent('storage', { key: 'mds_x' })));
+    await otherKey();
+    expect(await pageColor(page)).toBe(LIGHT);
+    await expect(picked(page)).toHaveText('Light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await pick(page, 'System');
+    expect(await pageColor(page)).toBe(DARK);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(() => pageColor(page)).toBe(LIGHT);
+    await otherKey();
+    await expect(picked(page)).toHaveText('System');
 });
 
 for (const [theme, corner] of [['light', [255, 255, 255]], ['dark', [24, 34, 55]]]) test(`a shared lineup is ${theme} in ${theme}`, async ({ page }) => {

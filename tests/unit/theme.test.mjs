@@ -12,6 +12,7 @@ const colors = (block) => Object.fromEntries([...block.matchAll(/--c-([\w-]+): (
 
 test('js/theme.js reads the registry\'s key, which is in neither app\'s backup', () => {
     assert.ok(read('js/theme.js').includes(`localStorage.getItem('${KEYS.shared.theme}')`));
+    assert.ok(read('js/theme.js').includes(`e.key !== '${KEYS.shared.theme}'`));
     assert.equal(isMdsOwnedKey(KEYS.shared.theme) || isMlsOwnedKey(KEYS.shared.theme), false);
 });
 
