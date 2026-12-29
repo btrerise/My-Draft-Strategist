@@ -5585,3 +5585,5 @@ failed at random on M19's pull request. W18 is a provisional id.
 
 **Not used:** redrawing the table, resizing the window or waiting longer before the shot (each still failed), and whole-pixel rows (steady, but the
 PNGs would change).
+
+**Fresh review:** nothing to fix.
