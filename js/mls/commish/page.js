@@ -28,7 +28,7 @@ const ordinal = (n) => `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th'}`;
 
 // What's on screen, for this visit: the open league (undefined: not chosen yet), the league picked at the top when it was
 // opened, the phone's round, editing.
-const view = { open: undefined, active: null, round: 1, editing: false };
+const view = { open: undefined, active: null, round: 1, editing: false, extra: {} }; // extra: the team and round chosen for an extra pick
 const data = new Map(); // leagueId -> orderData's answer, or { error: true }
 
 const leagueById = (id) => commishLeagues().find(l => l.leagueId === id);
@@ -68,7 +68,13 @@ function orderOf(l, d) {
     const base = rookieOrder({ rule: rule.id, league: d.league, rosters: d.rosters, winners: d.winners, winnerOf: (g) => d.results[g.m] ?? null });
     const { moves, extras } = editsOf(l, d.season);
     const slots = applyMoves(base.slots, moves);
-    return { rule, state: base.state, base: base.slots, slots, moves, extras, rounds: rookieRounds({ slots, rounds: d.rounds, traded: d.traded, season: d.season, extras }) };
+    return {
+        rule, state: base.state, base: base.slots, slots, moves, extras,
+        edited: extras.length > 0 || slots.some((s, i) => s !== base.slots[i]),
+        // Moves kept for teams whose own pick isn't set yet: they count once it is.
+        waiting: [...new Set(moves.map(m => m.id))].filter(id => !base.slots.some(s => s.id === id)),
+        rounds: rookieRounds({ slots, rounds: d.rounds, traded: d.traded, season: d.season, extras }),
+    };
 }
 
 const teamName = (l, id) => l.teamNames?.[id] || `Team ${id}`;
@@ -82,7 +88,7 @@ export function renderCommishPage() {
     const picked = State.activeLeagueId !== view.active && leagueById(State.activeLeagueId);
     view.active = State.activeLeagueId;
     const open = picked ? picked.leagueId : view.open === undefined || (view.open && !leagueById(view.open)) ? leagues[0]?.leagueId : view.open;
-    if (open !== view.open) Object.assign(view, { open, round: 1, editing: false });
+    if (open !== view.open) Object.assign(view, { open, round: 1, editing: false, extra: {} });
     // The button you used is redrawn: focus goes to its new copy, or to the league's name when it's gone.
     const from = card.contains(document.activeElement) ? document.activeElement : null;
     const key = from?.dataset.key;
@@ -100,13 +106,12 @@ export function renderCommishPage() {
     if (view.open && !data.get(view.open)?.error && document.getElementById('commishTab')?.classList.contains('active')) load(view.open);
 }
 
-function load(id, force = false) {
-    if (force) { data.delete(id); renderCommishPage(); }
-    const had = data.get(id);
-    loadOrderData(id, { force }).then(
+function load(id) {
+    loadOrderData(id).then(
         (d) => { if (data.get(id) === d) return; data.set(id, d); if (view.open === id) renderCommishPage(); },
         (err) => {
-            if (had) return; // what's on screen is still good
+            const now = data.get(id);
+            if (now && !now.error) return; // what's on screen is still good
             console.warn('Draft order failed:', err);
             data.set(id, { error: true });
             if (view.open === id) renderCommishPage();
@@ -137,7 +142,8 @@ function statusHTML(o) {
     const numbers = (open) => o.slots.flatMap((s, i) => (!!s.open === open ? [i + 1] : []));
     const waiting = numbers(true), set = numbers(false);
     const titleOnly = o.slots.filter(s => s.open).every(s => s.candidates.length === 2) && waiting.length === 2;
-    const text = o.state === 'season' ? 'The playoffs aren\'t set yet, so this is by today\'s numbers and will change.'
+    const text = o.state === 'noBracket' ? 'Sleeper didn\'t send how the playoffs went, so this leaves them out.'
+        : o.state === 'season' ? 'The playoffs aren\'t set yet, so this is by today\'s numbers and will change.'
         : `${set.length ? `Pick${set.length === 1 ? ` ${set[0]} is` : `s ${slotList(set)} are`} set. ` : ''}${slotList(waiting)} wait${waiting.length === 1 ? 's' : ''} for ${titleOnly ? 'the title game' : 'the playoffs'}.`;
     return `<p class="mls-commish-note"><b>Provisional.</b> ${text}</p>`;
 }
@@ -179,7 +185,8 @@ function orderHTML(l, d, o) {
         <tbody>${o.slots.map(wideRow).join('')}${extras.map(p => `<tr><td class="mls-commish-pick">${p.label}</td><td colspan="${d.rounds + 2}">${nm(p.team)}${extra}</td></tr>`).join('')}</tbody></table></div>`;
 
     const later = laterPicksTraded(d.traded, d.season);
-    const edited = o.moves.length || o.extras.length ? '<p class="mls-commish-intro">With your edits.</p>' : '';
+    const edits = [o.edited ? 'With your edits.' : '', o.waiting.length ? `Your move of ${o.waiting.map(id => (id === l.rosterId ? 'your own team' : nm(id))).join(', ')} counts once that pick is set.` : ''].filter(Boolean).join(' ');
+    const edited = edits ? `<p class="mls-commish-intro">${edits}</p>` : '';
     return `${rule}${statusHTML(o)}${edited}${phone}${wide}
         <div class="mls-commish-actions">
             <button type="button" class="btn btn-primary" data-action="commishShare" data-key="share" data-umami-event="Share" data-umami-event-where="commish">${SHARE_ICON}<span>Share image</span></button>
@@ -205,8 +212,8 @@ function editHTML(l, d, o) {
         <ol class="mls-commish-edit">${o.slots.map(row).join('')}
         ${extras.map(p => `<li><span class="mls-commish-pick">${p.label}</span><span class="mls-commish-who">${nm(p.team)}<span class="mls-commish-from">Extra pick</span></span><button type="button" class="btn btn-secondary" data-action="commishRemoveExtra" data-index="${p.index}" aria-label="Remove ${nm(p.team)}'s extra pick ${p.label}">Remove</button></li>`).join('')}</ol>
         <div class="mls-commish-add" role="group" aria-label="Add an extra pick">
-            <div><label for="commishExtraTeam">Extra pick for</label><select id="commishExtraTeam" class="form-input">${teams.map(id => `<option value="${id}">${nm(id)}</option>`).join('')}</select></div>
-            <div><label for="commishExtraRound">At the end of</label><select id="commishExtraRound" class="form-input">${o.rounds.map(r => `<option value="${r.round}">Round ${r.round}</option>`).join('')}</select></div>
+            <div><label for="commishExtraTeam">Extra pick for</label><select id="commishExtraTeam" class="form-input" data-action="commishExtraPick" data-extra="team">${teams.map(id => `<option value="${id}"${id === view.extra.team ? ' selected' : ''}>${nm(id)}</option>`).join('')}</select></div>
+            <div><label for="commishExtraRound">At the end of</label><select id="commishExtraRound" class="form-input" data-action="commishExtraPick" data-extra="round">${o.rounds.map(r => `<option value="${r.round}"${r.round === view.extra.round ? ' selected' : ''}>Round ${r.round}</option>`).join('')}</select></div>
             <button type="button" class="btn btn-secondary" data-action="commishAddExtra" data-key="add">Add</button>
         </div>
         <div class="mls-commish-actions">
@@ -221,17 +228,21 @@ function current() {
     return l && d && !d.error ? { l, d, o: orderOf(l, d) } : null;
 }
 function shareView({ l, d, o }) {
-    return { league: l.name, season: d.season, rule: o.rule.label, edited: !!(o.moves.length || o.extras.length), provisional: o.state !== 'final', rounds: o.rounds, name: (id) => teamName(l, id) };
+    return { league: l.name, season: d.season, rule: o.rule.label, edited: o.edited, provisional: o.state !== 'final', rounds: o.rounds, name: (id) => teamName(l, id) };
 }
 
 export const commishActions = {
     commishToggle() {
         const id = this.dataset.leagueId;
         if (data.get(id)?.error) data.delete(id);
-        Object.assign(view, { open: view.open === id ? null : id, round: 1, editing: false });
+        Object.assign(view, { open: view.open === id ? null : id, round: 1, editing: false, extra: {} });
         renderCommishPage();
     },
-    commishRetry() { load(view.open, true); },
+    commishRetry() {
+        loadOrderData(view.open, { force: true }).catch(() => {}); // the redraw's load waits for this one, and shows how it went
+        data.delete(view.open);
+        renderCommishPage();
+    },
     commishRound() { view.round = Number(this.dataset.round); renderCommishPage(); },
     commishEdit() { view.editing = true; renderCommishPage(); },
     commishDone() { view.editing = false; renderCommishPage(); },
@@ -242,7 +253,8 @@ export const commishActions = {
         const before = c.o.moves[c.o.moves.length - 1]?.id === id ? c.o.moves.slice(0, -1) : c.o.moves; // the same team again: one move
         const moves = [...before, { id, slot }];
         const same = applyMoves(c.o.base, moves).every((s, i) => s === c.o.base[i]);
-        saveOrder(c.l, c.d, { moves: same ? [] : moves });
+        // A move that's waiting for its team's pick to be set isn't in the order, so it's no reason to drop it.
+        saveOrder(c.l, c.d, { moves: same ? moves.filter(m => c.o.waiting.includes(m.id)) : moves });
     },
     commishAddExtra() {
         const c = current();
@@ -259,5 +271,6 @@ export const commishActions = {
     commishCopy() { const c = current(); if (c) copyOrder(shareView(c), this); },
 };
 export const commishChangeActions = {
+    commishExtraPick() { view.extra[this.dataset.extra] = Number(this.value); },
     commishRule() { const c = current(); if (c) saveOrder(c.l, c.d, { rule: this.value }); },
 };

@@ -105,7 +105,8 @@ function orderFor(rule, teams, exits, rounds) {
 /**
  * The order of the teams' own picks: { state, slots: [{ id } or { open: true, label, candidates: [ids] }] }.
  * state: 'empty' (no games yet), 'noMaxPf' (the rule needs it and Sleeper didn't send it), 'season' (the regular season
- * isn't over: today's numbers, playoffs left out), 'playoffs' (some slots wait for games) or 'final'.
+ * isn't over: today's numbers, playoffs left out), 'noBracket' (the season is over and Sleeper's bracket doesn't say how the
+ * playoffs went: the rule without them), 'playoffs' (some slots wait for games) or 'final'.
  */
 export function rookieOrder({ rule = 'finalists', league, rosters, winners, winnerOf }) {
     const teams = orderTeams(rosters);
@@ -115,8 +116,9 @@ export function rookieOrder({ rule = 'finalists', league, rosters, winners, winn
     if (!regularSeasonDone(league, teams)) return plain('season');
     if (rule === 'everyone' || rule === 'standings') return plain('final');
     const playoffTeams = Number(league.settings?.playoff_teams) || 0;
+    if (!playoffTeams) return plain(league.status === 'complete' ? 'final' : 'season');
     const run = titleRun(winners, playoffTeams, winnerOf);
-    if (!run) return plain(league.status === 'complete' ? 'final' : 'season');
+    if (!run) return plain(league.status === 'complete' ? 'noBracket' : 'season');
     if (run.alive.length > MOST_ALIVE) return plain('season');
     const orders = endings(run).map(exits => orderFor(rule, teams, exits, run.rounds).map(t => t.id));
     const slots = teams.map((_, i) => {

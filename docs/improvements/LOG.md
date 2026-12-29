@@ -5708,7 +5708,12 @@ to `nav.js`, `'commish'` in `TAB_ORDER` (between scout and guide) and a `renderC
 `renderCommishLinks()`; to `leagues/sync.js`'s `applyActiveLeague`, `renderCommishPage()`. The menu button is hidden in `lineup/index.html` until a synced league is yours. The tab isn't in `MLS_TABS`
 (`tests/helpers.mjs`), so it has no screenshot; `tests/mls-commish.spec.mjs` covers it. S70 adds its card to `#commishTab`.
 
-**Screenshots.** The Guide's Sharing step has a new paragraph, so its later parts move; CI re-takes them before the pull request.
+**Screenshots re-taken by CI:** the Guide's Sharing step has a new paragraph, so everything below it moves: `mls-league-guide-part2` and `-part3`
+(desktop), `-part4` and `-part5` (phone, dark and light).
+
+**Fresh review:** nine findings, all fixed with tests. The ones a user would have met: an order kept for ten minutes after a sync, finished games shown
+as unplayed when the app opens straight on the page or a scores request fails, "Final" on a season whose bracket never came, and a saved move lost while
+its team was in the title game.
 
 **Found, not fixed (F75):** in a dynasty league the Roster tab scrolls sideways by 9px on a 375px phone with text at 130%: Positional Power
 Rankings' Future column (`.mls-power-table`), which redraft leagues don't have. The tests' league is a redraft one, so none fails; make it dynasty

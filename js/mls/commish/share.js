@@ -41,6 +41,10 @@ export function orderImageHTML(v) {
 }
 
 export async function copyOrder(v, btn) {
+    // Still saying Copied!: flashing again would keep that as the button's own words.
+    if (btn.dataset.flashing) return;
+    btn.dataset.flashing = '1';
+    setTimeout(() => { delete btn.dataset.flashing; }, 2600);
     try {
         await navigator.clipboard.writeText(orderText(v));
         flashButton(btn, `${CHECK_ICON}<span>Copied!</span>`);

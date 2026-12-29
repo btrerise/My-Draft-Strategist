@@ -108,3 +108,9 @@ test('slot numbers read as a list', () => {
     assert.equal(slotList([11, 12]), '11 and 12');
     assert.equal(slotList([1, 3, 5, 6, 7]), '1, 3 and 5 to 7');
 });
+test("a finished season whose bracket Sleeper didn't send isn't final, unless the league has no playoffs", () => {
+    const over = { ...league, status: 'complete' };
+    assert.equal(order({ league: over, winners: [] }).state, 'noBracket');
+    assert.equal(order({ league: over, winners: [], rule: 'missed' }).state, 'noBracket');
+    assert.equal(order({ league: { ...over, settings: { ...league.settings, playoff_teams: 0 } }, winners: [] }).state, 'final');
+});

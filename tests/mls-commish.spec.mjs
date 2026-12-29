@@ -28,7 +28,8 @@ const PICKS = [
 
 // Makes the fixture league a dynasty league of six, in week 17. `opts` changes what Sleeper says.
 async function open(page, opts = {}) {
-    const o = { owner: true, played: true, bracket: FINAL_OPEN, down: false, type: 2, status: 'in_season', ...opts };
+    const calls = { bracket: 0 };
+    const o = { owner: true, played: true, scores: null, picks: PICKS, bracket: FINAL_OPEN, down: false, type: 2, status: 'in_season', ...opts };
     const state = await openApp(page, '/lineup/', {
         beforeGoto: async (p) => {
             await p.addInitScript(`window.__copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied.push(t); } }, configurable: true });`);
@@ -44,13 +45,15 @@ async function open(page, opts = {}) {
             await p.route(at('/rosters'), r => json(r, Object.keys(NAMES).map(id => ({
                 roster_id: Number(id), owner_id: `90000${id}`, players: id === '1' ? ['4984', '3198', '4866'] : [], starters: [], reserve: [], taxi: [], settings: settingsOf(id, o.played),
             }))));
-            await p.route(at('/winners_bracket'), r => (o.down ? r.abort() : json(r, o.bracket)));
+            await p.route(at('/winners_bracket'), r => { calls.bracket++; return o.down ? r.abort() : json(r, o.bracket); });
             await p.route(at('/losers_bracket'), r => json(r, []));
-            await p.route(at('/traded_picks'), r => json(r, PICKS));
+            await p.route(at('/traded_picks'), r => json(r, o.picks));
+            // Without scores, the fixtures' own matchups answer, for every other week.
+            await p.route(at('/matchups/15'), r => (o.scores ? (o.scores === 'down' ? r.abort() : json(r, o.scores)) : r.fallback()));
         },
     });
     await seedMls(page);
-    return { state, o };
+    return { state, o, calls };
 }
 
 const card = (page) => page.locator('#commishOrder');
@@ -123,6 +126,10 @@ test('the rule and your edits are kept, and one Undo puts the order back', async
     await card(page).getByLabel('At the end of').selectOption('1');
     await act(page, 'Add').click();
     await expect(list.last()).toContainText('1.07');
+    // The team chosen for the next one outlives a redraw.
+    await act(page, 'Move Elm down').click();
+    await act(page, 'Move Elm up').click();
+    await expect(card(page).getByLabel('Extra pick for')).toHaveValue('3');
     await act(page, 'Done').click();
     await expect(card(page)).toContainText('With your edits.');
     expect((await rows(page))[0]).toContain('Dale');
@@ -134,7 +141,7 @@ test('the rule and your edits are kept, and one Undo puts the order back', async
     await showTab(page, 'commish');
     await expect(card(page)).toContainText('With your edits.');
     await expect(card(page).getByLabel('Order by')).toHaveValue('standings');
-    expect(await saved()).toEqual({ rule: 'standings', season: 2027, moves: [{ id: 4, slot: 1 }], extras: [{ id: 3, round: 1 }] });
+    expect(await saved()).toEqual({ rule: 'standings', season: 2027, moves: [{ id: 4, slot: 1 }, { id: 5, slot: 2 }], extras: [{ id: 3, round: 1 }] });
 
     await act(page, 'Edit order').click();
     await act(page, 'Undo all edits').click();
@@ -149,6 +156,8 @@ test('copies the order with team names, and draws it to share', async ({ page })
     await showTab(page, 'commish');
     await act(page, 'Copy text').click();
     await expect(card(page).getByText('Copied!')).toBeVisible();
+    await card(page).getByText('Copied!').click(); // a second tap doesn't leave it saying so
+    await expect(act(page, 'Copy text')).toBeVisible();
     const text = await page.evaluate(() => window.__copied[0]);
     expect(text).toContain('Fixture League: 2027 rookie draft order\nMax PF, finalists last. Provisional\n\nRound 1\n1.01 Elm\n1.02 Dale\n1.03 Cove\n1.04 mds_test Team\n1.05 ');
     expect(text).toContain('2.01 mds_test Team (from Elm)');
@@ -160,7 +169,7 @@ test('copies the order with team names, and draws it to share', async ({ page })
 });
 
 test('before a game is played it says so, and offline it offers to try again', async ({ page }) => {
-    const { o } = await open(page, { played: false, bracket: [] });
+    const { o, calls } = await open(page, { played: false, bracket: [] });
     await showTab(page, 'commish');
     await expect(card(page)).toContainText('The order shows once this league has played a game.');
     await expect(act(page, 'Share image')).toHaveCount(0);
@@ -170,8 +179,10 @@ test('before a game is played it says so, and offline it offers to try again', a
     await showTab(page, 'commish');
     await expect(card(page)).toContainText("Couldn't get this league from Sleeper.");
     o.down = false;
+    const before = calls.bracket;
     await act(page, 'Try again').click();
     await expect(table(page)).toBeVisible();
+    expect(calls.bracket - before).toBe(1);
     await expect(card(page)).toContainText('Picks 1 to 4 are set.');
 });
 
@@ -248,5 +259,51 @@ test('the Dashboard line shows from the playoffs until the rookie draft, the men
     expect(await at('2027-02-10T12:00:00', 0, 2027)).toBe(true); // the off-season, before the draft
     expect(await at('2027-06-10T12:00:00', 0, 2028)).toBe(false); // drafted
     await expect(line).toBeHidden();
+    await expectClean(page, state);
+});
+
+// The semifinals (week 15) are over and Sleeper's bracket hasn't written them down: Fern beat You, Bay beat Cove.
+const NO_WINNERS = [
+    { r: 1, m: 1, t1: 1, t2: 6, w: null, l: null }, { r: 1, m: 2, t1: 2, t2: 3, w: null, l: null }, { r: 2, m: 3, p: 1, t1: null, t2: null, w: null, l: null },
+];
+const WEEK_15 = [[1, 1, 90], [6, 1, 110], [2, 2, 120], [3, 2, 80]].map(([roster_id, matchup_id, points]) => ({ roster_id, matchup_id, points }));
+test('opened straight on the page, finished games count; a failed scores request says so', async ({ page }) => {
+    const { o } = await open(page, { bracket: NO_WINNERS, scores: WEEK_15 });
+    // The week's answer comes last.
+    let slow = true;
+    await page.route(/sleeper\.app\/v1\/state\/nfl$/, async r => { if (slow) await new Promise(res => setTimeout(res, 1500)); await r.fulfill({ json: { ...STATE, week: 17, leg: 17, display_week: 17 } }); });
+    await page.goto('/lineup/#commish');
+    await page.reload();
+    await showTab(page, 'commish');
+    await expect(card(page)).toContainText('5 and 6 wait for the title game.');
+    slow = false;
+    o.scores = 'down';
+    await page.reload();
+    await showTab(page, 'commish');
+    await expect(card(page)).toContainText("Couldn't get this league from Sleeper.");
+});
+
+test("a sync brings in a trade made since, and a move waiting for its team's pick is kept", async ({ page }) => {
+    const { state, o } = await open(page);
+    await showTab(page, 'commish');
+    await expect(table(page)).toBeVisible();
+    o.picks = [...PICKS, { season: '2027', round: 1, roster_id: 5, previous_owner_id: 5, owner_id: 3 }];
+    // Synced a minute later; and a move saved before Fern reached the title game.
+    await page.evaluate(async (id) => {
+        const l = (await import('/js/mls/state.js')).State.leagues.find(x => x.leagueId === id);
+        l.lastSyncedAt = Date.now() + 1;
+        l.draftOrder = { rule: 'finalists', season: 2027, moves: [{ id: 6, slot: 2 }], extras: [] };
+    }, FIXTURE_LEAGUE_ID);
+    await showTab(page, 'setup');
+    await showTab(page, 'commish');
+    await expect.poll(async () => (await rows(page))[0]).toMatch(/Cove/);
+    await expect(card(page)).toContainText('Your move of Fern counts once that pick is set.');
+    await expect(card(page)).not.toContainText('With your edits.');
+    await act(page, 'Copy text').click();
+    await expect.poll(() => page.evaluate(() => window.__copied[0])).not.toContain('commissioner edits');
+    await act(page, 'Edit order').click();
+    await act(page, 'Move Dale up').click();
+    await act(page, 'Move Dale down').click();
+    expect(await page.evaluate(async (id) => (await import('/js/mls/state.js')).State.leagues.find(l => l.leagueId === id).draftOrder.moves, FIXTURE_LEAGUE_ID)).toEqual([{ id: 6, slot: 2 }]);
     await expectClean(page, state);
 });
