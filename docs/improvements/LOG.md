@@ -5632,6 +5632,7 @@ on all three pages and at every width.
 **Benton's choices** (2026-12-29, from 1600 and 1920px pictures)
 - Open at first, and it can collapse. Not picked: closed until opened; always open.
 - One Report a bug row instead of the whole form, then his idea to do the same on phones and narrower windows.
+- From the user pass, both fixes: the menu's button rows used the browser's own font instead of Outfit (as old as the menu), and the row's arrow.
 - His idea: while All leagues (M20) is open and the window is too tight for both, the menu collapses, instead of the page going to one column.
 
 **How**
@@ -5645,3 +5646,6 @@ on all three pages and at every width.
 **Tests.** `tests/menu-beside.spec.mjs`, `tests/unit/menuState.test.mjs`. `mls-two-columns.spec.mjs` collapses the menu before measuring the 1440px page.
 
 **Screenshots:** none change (no baseline is 1600px wide or shows the menu open).
+
+**Left over.** The tab bar's and the rail's labels are buttons in the browser's own font too. Outfit there would re-take nearly every app
+screenshot, so Benton decides.

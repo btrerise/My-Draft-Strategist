@@ -177,6 +177,8 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
         await page.locator('.header .hamburger-btn').click();
         const row = page.locator('.feedback-row'), form = page.locator('#feedbackForm');
         await expect(form).toBeHidden();
+        // Every row in the site's font, buttons and links alike.
+        expect(await page.locator('.hamburger-menu .nav-btn').evaluateAll(l => [...new Set(l.map(e => getComputedStyle(e).fontFamily))])).toEqual([expect.stringMatching(/^"?Outfit/)]);
         await row.click();
         await expect(form.locator('textarea')).toBeVisible();
         await expect(form.locator('textarea')).toBeInViewport();

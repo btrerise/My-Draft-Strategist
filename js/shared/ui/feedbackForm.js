@@ -12,6 +12,7 @@ function injectFeedbackForm() {
         <button type="button" class="nav-btn feedback-row" data-action="toggleFeedbackForm" aria-expanded="false" aria-controls="feedbackForm">
             <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
             Report a bug
+            <svg class="feedback-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
         <div id="feedbackForm" class="feedback-form">
             <form action="https://formspree.io/f/xaewqqkq" method="POST">

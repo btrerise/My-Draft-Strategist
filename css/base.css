@@ -750,6 +750,7 @@ html { scrollbar-gutter: stable; }
 
 /* Navigation Buttons */
 .hamburger-menu .nav-btn { 
+    font-family: inherit; /* the rows that are buttons too, not only the links (improvements M15) */
     background: transparent; 
     border: none; 
     padding: 0.85rem 1.5rem; 
@@ -3342,6 +3343,9 @@ button.pos-filter {
 
 /* The bug report is one row under Share this site, and the form opens under it (improvements M15); Ko-fi stays at the foot. */
 .menu-nav-links:has(+ #shared-feedback-container) { flex-grow: 0; padding-bottom: 0; }
+/* Its arrow, at the right end, turns while the form is open. */
+.hamburger-menu .feedback-row .feedback-arrow { margin-left: auto; }
+.feedback-row[aria-expanded="true"] .feedback-arrow { transform: rotate(180deg); }
 .feedback-form { padding: 0.25rem 1.5rem 1rem; }
 .feedback-form form { display: flex; flex-direction: column; gap: 0.5rem; }
 .feedback-form .form-input { padding: 0.5rem; font-size: var(--type-body-m); }
