@@ -18,8 +18,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - if: matrix.arm == 'relative'
-        run: echo '.data-table :is(th, td):nth-child(2) { position: relative !important; left: auto !important; }' >> hide-transient.css
+        run: |
+            echo '.data-table :is(th, td):nth-child(2) { position: relative !important; left: auto !important; }' >> hide-transient.css
       - if: matrix.arm == 'pad'
-        run: echo '@media (max-width:599.98px) { #inSeasonTableWrap th { padding-bottom: calc(1rem + 0.5px) !important; } #inSeasonTableWrap { margin-bottom: calc(2rem - 0.5px) !important; } }' >> hide-transient.css
-      - run: npx playwright test visual -g "T-Score tabs" --project ${{ matrix.project }} --repeat-each=50 --reporter=line > /tmp/o.log 2>&1 || true
-      - run: grep "Snapshot:\|passed\|failed$\|Expected an image\|pixels (" /tmp/o.log | sort | uniq -c
+        run: |
+            echo '@media (max-width:599.98px) { #inSeasonTableWrap th { padding-bottom: calc(1rem + 0.5px) !important; } #inSeasonTableWrap { margin-bottom: calc(2rem - 0.5px) !important; } }' >> hide-transient.css
+      - run: |
+          npx playwright test visual -g "T-Score tabs" --project ${{ matrix.project }} --repeat-each=50 --reporter=line > /tmp/o.log 2>&1 || true
+      - run: |
+          grep "Snapshot:\|passed\|failed$\|Expected an image\|pixels (" /tmp/o.log | sort | uniq -c
