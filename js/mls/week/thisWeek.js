@@ -84,6 +84,7 @@ import { ODDS_EVENT, schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { CLINCH_ICON, clinchWatchModel, finalWindowClinch } from './clinchWatch.js';
 import { exportFileName } from '../../shared/exportName.js';
 import { loadingShape } from '../../shared/ui/statusFeedback.js';
+import { renderCommishLinks } from '../commish/page.js';
 
 const FRESH_MS = 2 * 60 * 1000;
 // How many matchups "Still in play" lists before "Show all".
@@ -508,6 +509,7 @@ export function refreshThisWeek({ force = false } = {}) {
     if (onScoreboard()) lookUpPastSeasons().then(changed => { if (changed && onScoreboard()) { if (view.season != null) refreshOldSeason(); else renderThisWeek(); } });
     if (view.season != null && onScoreboard()) return refreshOldSeason({ force });
     if (seasonView.active() && onScoreboard()) return seasonView.refresh(force);
+    if (onDashboard()) renderCommishLinks(); // S71: its line waits for the playoffs, so for the week
     const leagues = (State.leagues || []).filter(isSleeperLeague);
     const { week, season, other: isOther, past } = weekCtx();
     // Only manual leagues (F37): the Scoreboard and the Dashboard's line need to know when the week is Final, for the

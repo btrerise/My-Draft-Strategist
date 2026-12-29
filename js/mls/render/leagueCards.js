@@ -45,6 +45,7 @@ import { bestBallBadgeMarkup, directionBadgeMarkup, leagueStatusChipMarkup, paid
 import { collectLineupNeeds, leagueFlagsHTML, leagueTodoHTML, lineupNeedsHidden, reoptimizeKickedOffLeagues, renderLastSynced, renderLineupNeeds, syncChangesFor, syncChangesHTML } from './dashboard.js';
 import { renderDashWeekly } from '../rankings/dashWeekly.js';
 import { renderBestAvailable } from '../scout/bestAvailable.js';
+import { renderCommishLinks } from '../commish/page.js';
 import { refreshThisWeek, renderThisWeek } from '../week/thisWeek.js';
 import { ODDS_EVENT, cardOddsHTML, schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { leagueDirection, recordLineText } from '../week/scoreboard.js';
@@ -323,6 +324,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         renderLineupNeeds(needs);
         renderLastSynced();
         renderDashWeekly();
+        renderCommishLinks();
 
         if (State.leagues.length === 0) {
             cmdCenter.style.display = 'none';

@@ -88,6 +88,9 @@ export function rosterShareText(league, { ranks = false } = {}) {
     return lines.join('\n');
 }
 
+// The foot of every share image.
+export const SHARE_BRAND = '<div class="mls-roster-share-brand"><img src="/images/mls-favicon.svg" alt="" width="24" height="24"><strong>My Lineup Strategist</strong><span>mydraftstrategist.com/lineup</span></div>';
+
 // The image's content: a title, then one group per position under a divider like the bench's Taxi Squad one.
 export function rosterShareHTML(league, { ranks = false } = {}) {
     const groups = rosterShareGroups(league);
@@ -105,7 +108,7 @@ export function rosterShareHTML(league, { ranks = false } = {}) {
     return `
         <div class="mls-roster-share-title"><span>${escapeHtml(title)}${under ? `<span class="mls-roster-share-format">${under}</span>` : ''}</span><span class="mls-roster-share-count">${count} players</span></div>
         ${groups.map(g => `<div class="mls-roster-share-group"><span class="mls-roster-share-rule"></span><span>${escapeHtml(g.pos)} &middot; ${g.players.length}</span><span class="mls-roster-share-rule"></span></div>${g.players.map(p => row(g.pos, p)).join('')}`).join('')}
-        <div class="mls-roster-share-brand"><img src="/images/mls-favicon.svg" alt="" width="24" height="24"><strong>My Lineup Strategist</strong><span>mydraftstrategist.com/lineup</span></div>`;
+        ${SHARE_BRAND}`;
 }
 
 async function asPngImage(img) {
@@ -120,14 +123,15 @@ async function asPngImage(img) {
     } catch { /* no logo: the name still shows */ }
 }
 
-// Draws the image: a 480px card, as Export Lineup's (M17: the same image on every device). Resolves to a canvas.
-export async function drawRosterImage(league, opts = {}) {
+// Draws a share image: a 480px card, as Export Lineup's (M17: the same image on every device). html: rosterShareHTML's, or
+// the rookie draft order's (commish/share.js). Resolves to a canvas.
+export async function drawShareCard(html) {
     if (!(await ensureHtml2Canvas())) throw new Error('html2canvas');
     const host = document.createElement('div');
     host.id = 'rosterShareImage';
     host.className = 'mls-roster-share-image';
     host.setAttribute('aria-hidden', 'true');
-    host.innerHTML = rosterShareHTML(league, opts);
+    host.innerHTML = html;
     document.body.appendChild(host);
     // html2canvas 1.4.1 leaves an SVG <img> out of the image, so the logo goes in as a PNG drawn here first.
     await Promise.all([...host.querySelectorAll('img')].map(asPngImage));
@@ -146,12 +150,13 @@ export async function drawRosterImage(league, opts = {}) {
         host.remove();
     }
 }
+export const drawRosterImage = (league, opts = {}) => drawShareCard(rosterShareHTML(league, opts));
 
 export const rosterImageName = (league) => exportFileName({ name: league && league.sharedTeam ? league.sharedTeam : (league && league.name && !league.name.includes('Manual') ? league.name : ''), week: State.currentNflWeek, thing: 'Roster', app: 'MLS' });
 
-const TEXT_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="14" y2="18"></line></svg>';
+export const TEXT_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="14" y2="18"></line></svg>';
 
-const CHECK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+export const CHECK_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
 // One team as the league it's in with their players for its roster. A name two teams share is one Power Rankings row, so
 // it's both teams' players here too. Throws when Sleeper can't be reached.

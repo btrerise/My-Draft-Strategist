@@ -94,6 +94,7 @@ import { easterEggActions, initEasterEggs } from '../shared/ui/easterEggs.js';
 import { openRosterShare, openTeamRosterShare } from './render/rosterShare.js';
 import { countSupportRun, startersPlaying, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
+import { commishActions, commishChangeActions } from './commish/page.js';
 import { goToStartCard, isStarting, showSetupForms, startByHand, startCreateLeague, startFindLeagues, startMarketRankings, startOpenLineup, startSkip, updateStartCard } from './startCard.js';
 
 // Re-exported for the modules that evaluate before the ones these live in (refactor 3E, moved here
@@ -150,6 +151,7 @@ const clickActions = {
     // "Share this site" (drawer), "Share with your league" (Guide note, Dashboard foot): improvements K2
     shareSite() { shareSite(this.dataset.share); },
     shareRoster() { openRosterShare(this); },
+    ...commishActions, // the Commissioner page (improvements S71)
     shareTeamRoster() { openTeamRosterShare(this.dataset.owner, this); },
     // The Final-week ask's buttons (improvements K4)
     supportAskLater() { supportAskLater(); },
@@ -451,6 +453,7 @@ function afterManualResult(league) {
 }
 
 const changeActions = {
+    ...commishChangeActions, // the Commissioner page (improvements S71)
     // The drop-down already shows the new league; put the old one back (switchActiveLeague sets the new one again and
     // rolls the header's name from the old league's, improvements F22).
     selectActiveLeague() { const id = this.value; if (State.activeLeagueId) this.value = State.activeLeagueId; switchActiveLeague(id, { animate: true }); },

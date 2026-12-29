@@ -168,6 +168,11 @@
             Scout
         </button>
         <div class="menu-section-label" aria-hidden="true">More</div>
+        <!-- Only for someone who runs a dynasty league (js/mls/commish/page.js, improvements S71). -->
+        <button class="nav-btn" id="commishNavBtn" data-drawer-target="commish" data-action="navigateFromDrawer" data-tab="commish" data-umami-event="Tab" data-umami-event-tab="commish" data-umami-event-where="drawer" hidden>
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+            Commissioner
+        </button>
         <button class="nav-btn" data-drawer-target="guide" data-action="navigateFromDrawer" data-tab="guide" data-umami-event="Tab" data-umami-event-tab="guide" data-umami-event-where="drawer">
             <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
             Guide
@@ -460,6 +465,8 @@
         <!-- This week in one line (js/mls/week/thisWeek.js, improvements S21): the week, your record, how many matchups
              are still in play. Opens the Scoreboard tab, which has the rest. -->
         <button type="button" id="weekSummaryLine" class="mls-week-summary-line" data-action="showTab" data-tab="scoreboard" hidden></button>
+        <!-- The Commissioner page's line, for someone who runs a dynasty league (js/mls/commish/page.js, improvements S71). -->
+        <button type="button" id="commishLine" class="mls-week-summary-line" data-action="showTab" data-tab="commish" data-umami-event="Tab" data-umami-event-tab="commish" data-umami-event-where="dashboard" hidden></button>
 
         <!-- One card per league (js/mls/render/leagueCards.js, improvements S12): status, to-dos, Sleeper changes and
              best available. Above them, best available's Weekly | ROS switch and summary, and Fold all. -->
@@ -1724,6 +1731,12 @@
     </div>
 </div>
         <!-- SETTINGS TAB (improvements S45): the set-once settings, moved off the Dashboard -->
+<!-- The Commissioner page (js/mls/commish/page.js, improvements S71): the leagues you run. -->
+<div id="commishTab" class="tab-content">
+    <h2 class="sr-only">Commissioner</h2>
+    <section class="settings-card" id="commishOrder" aria-labelledby="commishOrderTitle"></section>
+</div>
+
 <div id="settingsTab" class="tab-content">
     <h2 class="sr-only">Settings</h2>
     <!-- ADVANCED SETTINGS ACCORDIONS -->
@@ -2128,6 +2141,7 @@
             <div class="guide-step">
                 <h4 class="step-title"><span class="step-num blue-step">11</span> Sharing</h4>
                 <p class="step-desc">Once your lineup is finalized, tap <strong class="text-main">Share</strong> beside Optimize (on a phone, just the share symbol). Pick the image for a clean picture of your Optimal lineup to send to friends or post on social media, or <strong class="text-main">Copy as text</strong> for group chats. For trade talk, <strong class="text-main">Share roster</strong> on the Roster tab sends your whole roster, grouped by position with each player's team, bye and injury, as an image or as text (switch on <strong class="text-main">Show my ranks</strong> to add your own ranks). The share icon on a team in Power Rankings does the same for that team's roster.</p>
+                <p class="step-desc mt-2"><strong class="text-main">Commissioner:</strong> if you run a dynasty league on Sleeper, the menu has a <strong class="text-main">Commissioner</strong> page with next season's rookie draft order for each one, traded picks included. Choose your league's rule, tap <strong class="text-main">Edit order</strong> for house rules, then share it. It works from Sleeper's results and changes nothing there.</p>
             </div>
 
             <!-- Step 12 -->

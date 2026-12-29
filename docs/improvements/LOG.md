@@ -249,6 +249,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S4 | LOG.md | S4 — What changed after replacing rankings, Draft Strategist
 - M15 | LOG.md | M15 — The menu open beside the page on very wide windows
 - F74 | LOG.md | F74 — Projected points left blank on the Lineup tab
+- S71 | LOG.md | S71 — The Commissioner page: the rookie draft order
 
 ## F23 — The flash when tapping things on phones
 
@@ -5673,3 +5674,47 @@ GitHub (its reload races the same two requests).
 **Screenshots:** none change.
 
 **Fresh review:** nothing to fix.
+
+## S71 — The Commissioner page: the rookie draft order
+
+2026-12-29, branch `claude/project-thread-8j6muv`. Lineup Strategist. Benton asked for it before S20.
+
+**What it is.** A page in the menu, plus one line on the Dashboard, only for someone who runs a dynasty league on Sleeper (`is_owner`, co-commissioners
+included). It lists next season's rookie draft order for each league you run, to check, copy as text or share as an image.
+
+**Benton's decisions (the four questions).**
+1. Four rules, chosen per league: Max PF with the finalists last (the default), Max PF for teams that missed the playoffs then by when a team went
+   out, Max PF for everyone, reverse standings.
+2. The choice is saved on the league (`league.draftOrder`, so it's in backups; no new key).
+3. House rules by hand: arrows move a team in every round, an extra pick can go at the end of a round, one Undo clears it all.
+4. Later traded picks are listed on the page, not in what's shared.
+
+**After the user pass he took all three fixes:** the page opens on the league picked at the top and follows it; shared text and images say "with
+commissioner edits"; the Dashboard line shows only from a league's playoffs until its rookie draft (the menu item stays all year). He noted that later
+tools may want that line all season: S70's weekly lineup check should. The rule is `orderInSeason` (`orderData.js`), used only in `renderCommishLinks`.
+
+**How**
+- `js/shared/rookieOrder.js` has the rules, with no app state in it, so S74's draft list can use them.
+- `js/mls/commish/`: `orderData.js` (four requests when a league is opened, kept ten minutes; a renewed league reads last season's by
+  `previous_league_id`), `page.js`, `share.js` (draws with Share roster's `drawShareCard`).
+- Season Max PF stops at the regular season, so only the finalists' picks are open during the title round. Sleeper's bracket gets its winners hours
+  late, so a finished round is read from its scores (both weeks of a two-week final).
+- Checked against 12 real 2026 rookie drafts: the default rule matched four exactly. Leagues that seed playoff teams by round break ties within a round
+  differently; this uses the worse record first, and the arrows cover the rest.
+- `commish` is set by sync, so a league needs one sync before the page shows.
+
+**For S20.** This adds to `js/mls/main.js` one import and two spreads (`commishActions` in `clickActions`, `commishChangeActions` in `changeActions`);
+to `nav.js`, `'commish'` in `TAB_ORDER` (between scout and guide) and a `renderCommishPage()` call in `applyTab`; to `render/leagueCards.js` and `week/thisWeek.js`,
+`renderCommishLinks()`; to `leagues/sync.js`'s `applyActiveLeague`, `renderCommishPage()`. The menu button is hidden in `lineup/index.html` until a synced league is yours. The tab isn't in `MLS_TABS`
+(`tests/helpers.mjs`), so it has no screenshot; `tests/mls-commish.spec.mjs` covers it. S70 adds its card to `#commishTab`.
+
+**Screenshots re-taken by CI:** the Guide's Sharing step has a new paragraph, so everything below it moves: `mls-league-guide-part2` and `-part3`
+(desktop), `-part4` and `-part5` (phone, dark and light).
+
+**Fresh review:** nine findings, all fixed with tests. The ones a user would have met: an order kept for ten minutes after a sync, finished games shown
+as unplayed when the app opens straight on the page or a scores request fails, "Final" on a season whose bracket never came, and a saved move lost while
+its team was in the title game.
+
+**Found, not fixed (F75):** in a dynasty league the Roster tab scrolls sideways by 9px on a 375px phone with text at 130%: Positional Power
+Rankings' Future column (`.mls-power-table`), which redraft leagues don't have. The tests' league is a redraft one, so none fails; make it dynasty
+(`settings.type` 2) in `type-scale.spec.mjs`'s larger-text test to see it.

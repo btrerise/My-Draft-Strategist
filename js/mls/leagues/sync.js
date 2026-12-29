@@ -42,6 +42,7 @@ import { rollText } from '../../shared/ui/viewTransition.js';
 import { resolveSeasonRankings, roomsUseSeason, seasonSetFor, seasonStamp } from '../rankings/season.js';
 import { marketAsRanked, oneQbLook, qbMarketPricing, superflexQbPrices } from '../rankings/nowAndLater.js';
 import { loadingShape } from '../../shared/ui/statusFeedback.js';
+import { renderCommishPage } from '../commish/page.js';
 
     // --- LEAGUE & SYNC LOGIC ---
     export function refreshLeagueDropdown() {
@@ -313,6 +314,7 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
         const activeTab = activeTabEl ? activeTabEl.id : '';
         if (activeTab === 'lineupTab') optimizeLineup(false);
         if (activeTab === 'rosterTab') loadRosterTab();
+        if (activeTab === 'commishTab') renderCommishPage(); // S71: it opens the league you switched to
         
         // Rank By's choices follow the league: Weekly / ROS in a redraft league, Weekly / Dynasty (and In-Season
         // with an In-Season set) in a dynasty or keeper one (S23). Only the Scout tab's own showing redrew them, so a
@@ -899,6 +901,10 @@ import { loadingShape } from '../../shared/ui/statusFeedback.js';
                 seasonMovedToRos: existingLeague && existingLeague.seasonMovedToRos ? true : undefined,
                 // Yours, like the rankings assignment: whether you pay for this league (Edit mode's "$ Paid", S21).
                 paid: existingLeague ? !!existingLeague.paid : false,
+                // Whether you run it on Sleeper, co-commissioners included: the Commissioner page (S71). Its draft order's rule
+                // and your edits there are yours, and carried over.
+                commish: usersData.some(u => u.user_id === userId && u.is_owner === true),
+                draftOrder: existingLeague && existingLeague.draftOrder ? existingLeague.draftOrder : undefined,
                 // The league's id last season, once it has followed a renewal (leagues/renewal.js).
                 renewedFrom: existingLeague && existingLeague.renewedFrom ? existingLeague.renewedFrom : undefined,
                 // Its earlier seasons on Sleeper (leagues/pastSeasons.js): last season's id, and the list once looked up.
