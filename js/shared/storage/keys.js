@@ -40,6 +40,7 @@ export const KEYS = {
         hideInstallBanner: 'mds_hide_install_banner',
         hideMlsBanner: 'mds_hide_mls_banner',
         limits: 'mds_limits',
+        menuCollapsed: 'mds_menu_collapsed', // '1' while you've collapsed the menu that sits open beside the page from 1600px; unset = open (improvements M15). js/menuState.js reads it from the page's tag
         meta: 'mds_meta',
         mobileCollapsePref: 'mds_mobile_collapse_pref',
         myTeam: 'mds_myTeam',
@@ -106,6 +107,7 @@ export const KEYS = {
         weekly: 'mls_weekly',
         weeklyUpdated: 'mls_weekly_updated',
         autolockOverridesMap: 'mls_autolock_overrides_map',
+        menuCollapsed: 'mls_menu_collapsed', // '1' while you've collapsed the menu that sits open beside the page from 1600px; unset = open (improvements M15). js/menuState.js reads it from the page's tag
         lineupNeedsCollapsed: 'mls_lineup_needs_collapsed', // '1' while the Lineup tab's "This lineup needs you" box is folded (improvements S11)
         leagueCardsCollapsed: 'mls_league_cards_collapsed', // [leagueId] of the Dashboard's league cards folded to their header (improvements S12)
         playerRecapOpen: 'mls_player_recap_open', // '1' while the Scoreboard's MVPs & LVPs section is open (improvements S22)
@@ -275,10 +277,10 @@ export function isMlsOwnedKey(k) {
 // banners and tips you closed, logs, alerts, bookkeeping), not your data. Export Backup still carries all of it. A new
 // key travels unless it's added here.
 const DEVICE_KEYS = {
-    mds: ['clockAlerts', 'draftsPremigrationBackup', 'hideGuideBanner', 'hideInstallBanner', 'hideMlsBanner', 'mobileCollapsePref', 'reloadSpot',
+    mds: ['clockAlerts', 'draftsPremigrationBackup', 'hideGuideBanner', 'hideInstallBanner', 'hideMlsBanner', 'menuCollapsed', 'mobileCollapsePref', 'reloadSpot',
         'rookieDrafts', 'sendDone', 'tipsSeen', 'keyNamesVersion'],
     mls: ['autoSubTipShown', 'clinchWeekEnd', 'dontStartHint', 'hasOptimized', 'hasSeenRankingsToast', 'hideDraftBanner', 'hideGuideBanner',
-        'hideSleeperSyncBanner', 'keyNamesVersion', 'kickoffs', 'leagueCardsCollapsed', 'lineupNeedsCollapsed', 'paidHintDismissed',
+        'hideSleeperSyncBanner', 'keyNamesVersion', 'kickoffs', 'leagueCardsCollapsed', 'lineupNeedsCollapsed', 'menuCollapsed', 'paidHintDismissed',
         'playerRecapOpen', 'reloadSpot', 'scoreboardFolds', 'seasonBackup', 'sendDone', 'setupFolds', 'starterAlerts', 'starterAlertsSent',
         'stillInPlayFolded', 'syncLogs', 'tipsSeen'],
 };

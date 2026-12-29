@@ -14,7 +14,7 @@ import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { renderBadgeLegend } from './legend.js';
 import { renderGuideToc, revealGuideHash } from '../shared/ui/guideToc.js';
 import { placeTabMarker, tabDirection, withViewTransition } from '../shared/ui/viewTransition.js';
-import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/ui/navMenu.js';
+import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside } from '../shared/ui/navMenu.js';
 
     // --- UI HELPERS ---
     // Generic debounce: delays calling fn until `wait` ms have passed since the last call.
@@ -40,6 +40,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
     // Opening adds a history entry so Back closes the menu (js/shared/ui/navMenu.js, improvements S26). Closing
     // returns a promise that resolves once that entry is gone; `fromBack` is the close Back itself caused.
     export const toggleMenu = function(fromBack = false) {
+    if (fromBack !== true && toggleMenuBeside(KEYS.mds.menuCollapsed)) return Promise.resolve(); // very wide windows (M15)
     const menu = document.getElementById('hamburgerMenu');
     const overlay = document.getElementById('menuOverlay');
     // The header's menu button, and the navigation rail's on computers (improvements S26).

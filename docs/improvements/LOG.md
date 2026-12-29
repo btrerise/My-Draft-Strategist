@@ -247,6 +247,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - M19 | LOG.md | M19 — A light theme
 - W18 | LOG.md | W18 — Four more unsteady tests
 - S4 | LOG.md | S4 — What changed after replacing rankings, Draft Strategist
+- M15 | LOG.md | M15 — The menu open beside the page on very wide windows
 
 ## F23 — The flash when tapping things on phones
 
@@ -5619,3 +5620,28 @@ list replaced was Quick-Start's, and three names a group on phones.
 
 **Fresh review** (fixed): two players with the same name and position were taken for one; and the card could say no one joined or left when the changes
 were only too far down to list (S3's ranges). It now counts those.
+
+## M15 — The menu open beside the page on very wide windows
+
+2026-12-29, branch `claude/project-thread-n7huid`. Both apps. S26's open follow-up (its line is gone from `docs/TESTING.md`).
+
+**Visible effect.** From 1600px the menu (280px, Material 3's standard expanded rail) sits open beside the page. Its button collapses it to S26's
+rail, and each app remembers that. Under 1600px the menu opens over the page as before. Report a bug is one row in the menu that opens its form,
+on all three pages and at every width.
+
+**Benton's choices** (2026-12-29, from 1600 and 1920px pictures)
+- Open at first, and it can collapse. Not picked: closed until opened; always open.
+- One Report a bug row instead of the whole form, then his idea to do the same on phones and narrower windows.
+- His idea: while All leagues (M20) is open and the window is too tight for both, the menu collapses, instead of the page going to one column.
+
+**How**
+- `js/menuState.js`, a plain script in both apps' head, sets `html.menu-collapsed` before the first paint, from the key on its tag
+  (`mds_menu_collapsed`, `mls_menu_collapsed`: '1' or unset; in backups, left out of Send to another device).
+- The menu is the same drawer, laid out by css/base.css (THE OPEN MENU BESIDE THE PAGE) and `--rail-inset`. `toggleMenuBeside`
+  (`js/shared/ui/navMenu.js`) runs first in both apps' menu toggles. No backdrop, focus trap or history entry; Escape and Back leave it alone.
+- `yieldMenu`: All leagues takes the menu's room under 1784px (two columns of about 510px between them) and gives it back when it closes or on the
+  Dashboard. That isn't saved. Opening the menu yourself meanwhile closes All leagues.
+
+**Tests.** `tests/menu-beside.spec.mjs`, `tests/unit/menuState.test.mjs`. `mls-two-columns.spec.mjs` collapses the menu before measuring the 1440px page.
+
+**Screenshots:** none change (no baseline is 1600px wide or shows the menu open).

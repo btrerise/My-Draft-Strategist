@@ -584,11 +584,6 @@ The card named does the item in its own session; remove the line when it's done.
 - Minifying (no build step, owner's choice in S17) would cut the JS from 498 to 220 KB after brotli and Lineup's
   time-to-interactive by about 0.7 s on slow 4G, if a build step is ever wanted.
 
-**Wanted by the owner, not scheduled yet** (improvements S21)
-- A standard expanded navigation rail on very wide windows (improvements S26): from about 1600px the page (1200px at most)
-  has room beside a 280px rail, so the expanded rail could sit beside the page and stay open (Material 3's "standard"
-  configuration) instead of over it. It needs a remembered open/closed setting per app (a `keys.js` key each).
-
 **Small polish, one session each**
 - After saving from Draft Strategist's upload preview, the unclosed-quote error toast still shows, though the
   preview already listed the lost rows (a one-line change in `applyRankings`). Draft Strategist's preview also lists

@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The menu stays open on very wide windows.** From 1600 pixels wide, the menu sits open beside the page instead of over it. The button at its top
+  collapses it to the narrow bar, and Draft Strategist remembers which you like.
+- **Report a bug is one row in the menu**, at every size and on T-Score too. Click it and the form opens under it.
 - **What changed, after you replace your rankings.** Under Rankings on the Dashboard: who moved 3 or more spots at their position, who's new and who's off
   your list. Mid-draft, players still available come first and the drafted ones fold below. The Tracker shows the same moves as a small chip on each
   player. Close the list when you've read it; both go when you reload.
@@ -411,6 +414,10 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The menu stays open on very wide windows.** From 1600 pixels wide, the menu sits open beside the page instead of over it. The button at its top
+  collapses it to the narrow bar, and Lineup Strategist remembers which you like.
+  Up to about 1780 pixels it makes room while All leagues is open, and comes back after.
+- **Report a bug is one row in the menu**, at every size. Click it and the form opens under it.
 - **A light theme.** Settings has Dark, Light and System (which follows your device). Dark is still what you get unless you pick another. One choice covers
   both apps and T-Score, and the images you share match the theme you're using.
 - **More room around small buttons on phones.** The menu button, the Scoreboard's headings, "This lineup needs you" and its fix buttons, the

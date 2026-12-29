@@ -12,7 +12,7 @@ import { syncTradePicker } from './trade/picker.js';
 import { syncTradeIdeas } from './trade/ideasSection.js';
 import { placeTips, tips } from './tips.js';
 import { KEYS } from '../shared/storage/keys.js';
-import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/ui/navMenu.js';
+import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside } from '../shared/ui/navMenu.js';
 
     // --- DRAWER & SWIPE LOGIC ---
     // Focus trap instance for the drawer -- created lazily on first open rather than at
@@ -23,6 +23,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
     // Opening adds a history entry so Back closes the drawer (js/shared/ui/navMenu.js, improvements S26). Closing
     // returns a promise that resolves once that entry is gone; `fromBack` is the close Back itself caused.
     export const toggleDrawer = function(fromBack = false) {
+        if (fromBack !== true && toggleMenuBeside(KEYS.mls.menuCollapsed)) return Promise.resolve(); // very wide windows (M15)
         const drawer = document.getElementById('drawer');
         const overlay = document.getElementById('drawerOverlay');
         // The header's menu button, and the navigation rail's on computers (improvements S26).
@@ -60,6 +61,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop } from '../shared/
     // The tab switch waits for the drawer's history entry to come off, so its own entry follows the page you were on.
     export const navigateFromDrawer = function(tabId) {
         updateDrawerActiveState(tabId);
+        if (!document.getElementById('drawer').classList.contains('open')) return showTab(tabId); // beside the page (M15)
         return toggleDrawer().then(() => showTab(tabId));
     };
 
