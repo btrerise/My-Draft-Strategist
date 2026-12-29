@@ -110,18 +110,20 @@
     --c-edge: 51 65 85;
     --c-outline: 100 116 139;
     --c-tooltip: 15 23 42;
+    --c-menu: 10 14 23; /* a list that drops over the page */
     --c-inverse: 229 231 235;
-    --c-white: 255 255 255; /* hover tints, words on strong fills */
+    --c-tint: 255 255 255; /* hover tints and hairlines: white on dark, navy in the light theme */
+    --c-white: 255 255 255; /* words and marks on strong fills, in both themes */
     --c-shadow: 0 0 0; /* shadows and the scrim behind a dialog; never a box's own background */
-    --c-on-accent: 10 14 23; /* words on a bright fill (a green button); stays dark in a light theme */
+    --c-on-accent: 10 14 23; /* words on a bright fill (a green button); white in the light theme, whose fills are dark */
     --c-text: 243 244 246; /* off-white is easier on the eyes than pure white */
     --c-text-soft: 203 213 225;
     --c-text-muted: 156 163 175;
     --c-placeholder: 139 148 163;
     --c-slate: 148 163 184;
-    --c-green: 16 185 129; --c-green-bright: 74 222 128; --c-green-soft: 134 239 172; --c-mint: 110 231 183; --c-green-fill: 16 49 45;
+    --c-green: 16 185 129; --c-green-bright: 74 222 128; --c-green-soft: 134 239 172; --c-mint: 110 231 183; --c-green-fill: 16 49 45; --c-green-button: 16 185 129;
     --c-red: 239 68 68; --c-red-text: 248 113 113; --c-red-soft: 252 165 165; --c-red-deep: 217 48 37; --c-red-fill: 58 21 21;
-    --c-amber: 245 158 11; --c-gold: 251 191 36; --c-yellow: 253 224 71;
+    --c-amber: 245 158 11; --c-gold: 251 191 36; --c-yellow: 253 224 71; --c-te: 245 158 11; --c-te-edge: 245 158 11;
     --c-orange: 249 115 22; --c-orange-text: 251 146 60; --c-orange-soft: 253 186 116;
     --c-blue: 59 130 246; --c-blue-text: 96 165 250; --c-blue-soft: 147 197 253; --c-blue-pale: 191 219 254;
     --c-purple: 139 92 246; --c-violet: 168 85 247; --c-violet-text: 192 132 252; --c-purple-fill: 40 20 66;
@@ -143,6 +145,7 @@
     --surface-button: rgb(var(--c-surface-button)); /* gray buttons */
     --border: rgb(var(--c-border));
     --divider: rgb(var(--c-divider)); /* between list rows, a step brighter than --border so it reads on a card (M17) */
+    --scrim: rgb(var(--c-page) / 0.7); /* over the page, behind a drawer, a dialog or a sheet */
     --modal-edge: rgb(var(--c-edge)); /* where a dialog's scrolling middle meets its pinned title or buttons (F10) */
 
     /* CORNERS (Material 3's md.sys.shape; improvements M14): 4 badges, 8 blocks, small buttons and pressed buttons, 12 cards,
@@ -165,6 +168,10 @@
     --control-on-text: rgb(var(--c-mint));
     --switch-off: rgb(var(--c-switch-off));
     --icon-check: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23047857' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='20 6 9 17 4 12'/%3e%3c/svg%3e");
+
+    --icon-select: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    --sos-word: 65%; --sos-fill: 15%; /* how light a matchup's green to red is (js/mls/badges.js): its words, its box */
+    --cell-hover: brightness(1.2); /* a Draft Board cell under the pointer */
 
     --primary-green: rgb(var(--c-green));
 
@@ -201,7 +208,7 @@
     --pos-qb: rgb(var(--c-red) / 0.15);   --pos-qb-border: rgb(var(--c-red));
     --pos-rb: rgb(var(--c-green) / 0.15);  --pos-rb-border: rgb(var(--c-green));
     --pos-wr: rgb(var(--c-blue) / 0.15);  --pos-wr-border: rgb(var(--c-blue));
-    --pos-te: rgb(var(--c-amber) / 0.15);  --pos-te-border: rgb(var(--c-amber));
+    --pos-te: rgb(var(--c-te) / 0.15);  --pos-te-border: rgb(var(--c-te-edge));
     --pos-k: rgb(var(--c-lavender) / 0.15);   --pos-k-border: rgb(var(--c-lavender)); /* Sleeper Kicker Lavender */
     --pos-def: rgb(var(--c-rust) / 0.15);   --pos-def-border: rgb(var(--c-rust)); /* Sleeper DEF Rust */
     /* Flex-type slots (owner's choice, improvements S1): no color of their own, so their border (or,
@@ -211,6 +218,10 @@
     --sflex-blend: linear-gradient(90deg, var(--pos-qb-border), var(--pos-rb-border), var(--pos-wr-border), var(--pos-te-border));
     --wt-blend: linear-gradient(90deg, var(--pos-wr-border), var(--pos-te-border));
     --wr-blend: linear-gradient(90deg, var(--pos-rb-border), var(--pos-wr-border));
+    /* The same as words (the Team tab's labels): TE's part is the amber words use, which the light theme needs darker. */
+    --flex-words: linear-gradient(90deg, var(--pos-rb-border), var(--pos-wr-border), rgb(var(--c-amber)));
+    --sflex-words: linear-gradient(90deg, var(--pos-qb-border), var(--pos-rb-border), var(--pos-wr-border), rgb(var(--c-amber)));
+    --wt-words: linear-gradient(90deg, var(--pos-wr-border), rgb(var(--c-amber)));
     --blend-fill: linear-gradient(rgb(var(--c-surface-main) / 0.92), rgb(var(--c-surface-main) / 0.92));
 
     /* Spacing scale -- a token version of the ad-hoc rem values (0.4rem, 0.6rem, 0.85rem...)
@@ -226,6 +237,70 @@
     --space-5: 1.5rem;
     --space-6: 2rem;
 }
+
+/* LIGHT THEME (improvements M19): a second set of the colors above, when <html data-theme="light"> (js/theme.js; dark is the
+   default, light and System are choices in Settings). The page is a soft blue-gray, cards near white and the main card white, so
+   it still stands out by being the lightest; blocks inside it are a step darker. The strong hues are dark steps that read as
+   words on white and carry white words as fills, so -text, -soft and -pale mostly match them. */
+:root[data-theme="light"] {
+    color-scheme: light;
+    --c-page: 232 237 245;
+    --c-surface: 246 248 252;
+    --c-surface-main: 255 255 255;
+    --c-surface-high: 236 241 248;
+    --c-surface-button: 214 223 236;
+    --c-surface-chip: 222 230 241;
+    --c-raise: 60 90 150;
+    --c-border: 208 216 228;
+    --c-border-main: 196 206 221;
+    --c-divider: 220 227 237;
+    --c-edge: 196 206 221;
+    --c-outline: 110 122 142;
+    --c-tooltip: 255 255 255;
+    --c-menu: 255 255 255;
+    --c-inverse: 30 41 59;
+    --c-tint: 15 25 45;
+    --c-shadow: 40 55 85;
+    --c-on-accent: 255 255 255;
+    --c-text: 22 30 46;
+    --c-text-soft: 51 65 85;
+    --c-text-muted: 80 92 112;
+    --c-placeholder: 88 99 119;
+    --c-slate: 80 92 112;
+    --c-green: 0 100 70; --c-green-bright: 22 101 52; --c-green-soft: 22 101 52; --c-mint: 6 95 70; --c-green-fill: 205 240 225; --c-green-button: 4 120 87;
+    --c-red: 185 28 28; --c-red-text: 185 28 28; --c-red-soft: 153 27 27; --c-red-deep: 185 28 28; --c-red-fill: 254 226 226;
+    --c-amber: 146 78 0; --c-gold: 133 77 14; --c-yellow: 113 63 18; --c-te: 245 158 11; --c-te-edge: 217 119 6;
+    --c-orange: 176 66 10; --c-orange-text: 154 52 18; --c-orange-soft: 154 52 18;
+    --c-blue: 29 78 216; --c-blue-text: 29 78 216; --c-blue-soft: 30 64 175; --c-blue-pale: 30 58 138;
+    --c-purple: 109 40 217; --c-violet: 126 34 206; --c-violet-text: 126 34 206; --c-purple-fill: 243 232 255;
+    --c-lavender: 91 75 196; --c-lavender-soft: 76 60 175; --c-lavender-pale: 76 29 149;
+    --c-rust: 124 74 54; --c-rust-text: 124 74 54;
+    --c-team-chip: 214 224 238;
+    --c-control-on: 186 232 213;
+    --c-switch-off: 120 133 154;
+
+    --pos-te: rgb(var(--c-te) / 0.24); /* a real amber: a 15% tint of the dark one reads as beige */
+    --scrim: rgb(var(--c-text) / 0.45);
+    --faded-opacity: 0.92;
+    --sos-word: 24%; --sos-fill: 90%;
+    --cell-hover: brightness(0.95);
+    --icon-select: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23505c70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+}
+:where(:root[data-theme="light"]) a:not([class]) { color: rgb(var(--c-blue)); } /* a plain link: the browser's own blue is brighter */
+:root[data-theme="light"] :is(.pos-badge.DEF, .slot-badge.slot-DEF) { color: rgb(var(--c-rust-text)); } /* the pale lavender it has on dark would read as K's */
+:root[data-theme="light"] .pcard-bars text { stroke: rgb(var(--c-page)); } /* the bars' box, so the outline doesn't show */
+/* Words faded to stand back: dark words on a light tint lose contrast sooner, so they fade less (4.5:1, tests/contrast.spec.mjs). */
+:root[data-theme="light"] :is(.mls-ta-tier, .mls-poscount-note, .trade-verdict-diff, .mls-change-count, .mls-power-label-note, .pos-filter-tier) { opacity: 1; }
+:root[data-theme="light"] .pos-filter:not(.active-filter) { opacity: 0.92; }
+:root[data-theme="light"] .draft-cell-num { opacity: 0.72; }
+:root[data-theme="light"] .roster-slot.empty { opacity: 0.92; }
+/* Draft Strategist's logo is see-through with a shadow and white arrows; this copy is solid.
+   Both apps' light copies have black arrows and lines (owner's choice). */
+:root[data-theme="light"] .hero-logo[src$="mds-logo.webp"] { content: url("../images/mds-logo-light.webp"); }
+:root[data-theme="light"] .hero-logo[src$="mls-logo.svg"] { content: url("../images/mls-logo-light.svg"); }
+/* Draft Strategist installed on an iPhone has white clock text over the page (black-translucent, fixed at install), so light
+   puts a dark strip behind it. No height anywhere the browser draws its own bar. */
+:root[data-theme="light"]::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: rgb(var(--c-inverse)); z-index: 2147483647; pointer-events: none; }
 /* Browsers without linear() easings (Safari before 17.2): the cubic-bezier curves Material 3 Expressive gives for the web,
    with the same overshoot and length as each spring (the fast spatial one is labs/gb's pressed-button curve). */
 @supports not (transition-timing-function: linear(0, 1)) {
@@ -280,7 +355,7 @@
 }
 .skip-link:focus-visible {
     transform: none;
-    outline: 3px solid rgb(var(--c-white));
+    outline: 3px solid rgb(var(--c-tint));
     outline-offset: 2px;
 }
 
@@ -390,7 +465,7 @@ body {
     left: 0; 
     width: 100%; 
     height: 100%; 
-    background: rgb(var(--c-page) / 0.7); /* Slightly warmer, softer dark overlay */
+    background: var(--scrim); /* Slightly warmer, softer dark overlay */
     backdrop-filter: blur(4px); /* Blurs the background when menu is open */
     -webkit-backdrop-filter: blur(4px);
     z-index: 999; 
@@ -439,7 +514,7 @@ html { scrollbar-gutter: stable; }
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgb(var(--c-page) / 0.7);
+    background: var(--scrim);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     z-index: 2000;
@@ -594,7 +669,7 @@ html { scrollbar-gutter: stable; }
 }
 
 .mds-prompt-msg.is-error { color: var(--error-text); }
-.mds-prompt-msg.is-warning { color: var(--pos-te-border); }
+.mds-prompt-msg.is-warning { color: rgb(var(--c-amber)); }
 
 .mds-prompt-modal .mds-modal-actions {
     margin-top: 0.75rem;
@@ -664,7 +739,7 @@ html { scrollbar-gutter: stable; }
 
 .close-menu-btn:hover {
     color: var(--text-main);
-    background: rgb(var(--c-white) / 0.05);
+    background: rgb(var(--c-tint) / 0.05);
 }
 
 /* Nav Links Container */
@@ -700,7 +775,7 @@ html { scrollbar-gutter: stable; }
 }
 
 .hamburger-menu .nav-btn:hover { 
-    background: rgb(var(--c-white) / 0.03); 
+    background: rgb(var(--c-tint) / 0.03); 
     color: var(--text-main); 
 }
 
@@ -1113,7 +1188,7 @@ html { scrollbar-gutter: stable; }
     gap: 0.5rem;
 }
 .step-num {
-    background: rgb(var(--c-white) / 0.1);
+    background: rgb(var(--c-tint) / 0.1);
     color: var(--text-muted);
     font-size: var(--type-body-s);
     width: 22px;
@@ -1252,6 +1327,8 @@ html { scrollbar-gutter: stable; }
     flex-wrap: wrap; /* larger text on a phone: the switch or button goes under the words (F73) */
 }
 .toggle-row > .toggle-info + * { margin-left: auto; }
+.theme-setting > .segmented { flex: 1 1 15rem; max-width: 20rem; } /* beside its words, or under them where there's no room */
+@media (max-width: 599.98px) { .theme-setting > .segmented { flex-basis: 100%; max-width: none; } }
 .toggle-info {
     flex: 1 1 6rem;
     display: flex;
@@ -1377,7 +1454,7 @@ label.toggle-title,
    replaced the 1px lift, the 98% press and the primary's brightness filter. */
 
 .btn-primary { 
-    background: var(--primary-green); 
+    background: rgb(var(--c-green-button)); 
     color: rgb(var(--c-on-accent)); 
 }
 
@@ -1540,7 +1617,7 @@ label.toggle-title,
     -webkit-touch-callout: none;
                              }
 .tooltip-icon { 
-    background: rgb(var(--c-white) / 0.1); color: var(--text-muted); border: 1px solid var(--border);
+    background: rgb(var(--c-tint) / 0.1); color: var(--text-muted); border: 1px solid var(--border);
     border-radius: var(--corner-full); width: 18px; height: 18px; display: inline-flex; justify-content: center; 
     align-items: center; font-size: var(--type-label-s); font-weight: bold; line-height: 1; font-family: monospace;
     transition: color var(--motion-effects-fast-ms) var(--motion-effects-fast), background-color var(--motion-effects-fast-ms) var(--motion-effects-fast);
@@ -1658,7 +1735,7 @@ label.toggle-title,
 .lineup-slot + .lineup-slot, .lineup-slot + .one-tip + .lineup-slot, .roster-item + .roster-item { border-top: 1px solid var(--divider); }
 
 @media (hover: hover) {
-    .lineup-slot:hover, .roster-item:hover { background-color: rgb(var(--c-white) / 0.08); }
+    .lineup-slot:hover, .roster-item:hover { background-color: rgb(var(--c-tint) / 0.08); }
 }
 
 /* 1. Fix position badge width so it never shifts */
@@ -2201,7 +2278,7 @@ select {
     -webkit-appearance: none;
     -moz-appearance: none;
     /* Custom sleek dropdown arrow */
-    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-image: var(--icon-select);
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 1rem;
@@ -2227,7 +2304,7 @@ optgroup {
 }
 /* --- MODERNIZED FILE UPLOAD BUTTON --- */
 input[type="file"]::file-selector-button {
-    background: rgb(var(--c-white) / 0.08);
+    background: rgb(var(--c-tint) / 0.08);
     color: var(--text-main);
     border: 1px solid var(--border);
     padding: 0.4rem 0.8rem;
@@ -2241,13 +2318,13 @@ input[type="file"]::file-selector-button {
 }
 
 input[type="file"]::file-selector-button:hover {
-    background: rgb(var(--c-white) / 0.15);
-    border-color: rgb(var(--c-white) / 0.3);
+    background: rgb(var(--c-tint) / 0.15);
+    border-color: rgb(var(--c-tint) / 0.3);
 }
 
 /* WebKit / Safari compatibility prefix */
 input[type="file"]::-webkit-file-upload-button {
-    background: rgb(var(--c-white) / 0.08);
+    background: rgb(var(--c-tint) / 0.08);
     color: var(--text-main);
     border: 1px solid var(--border);
     padding: 0.4rem 0.8rem;
@@ -2261,8 +2338,8 @@ input[type="file"]::-webkit-file-upload-button {
 }
 
 input[type="file"]::-webkit-file-upload-button:hover {
-    background: rgb(var(--c-white) / 0.15);
-    border-color: rgb(var(--c-white) / 0.3);
+    background: rgb(var(--c-tint) / 0.15);
+    border-color: rgb(var(--c-tint) / 0.3);
 }
 .close-banner-btn {
     background: none;
@@ -2674,7 +2751,7 @@ a.nav-btn,
     border: 1px solid var(--border);
     border-bottom-width: 2px;
     border-radius: var(--corner-xs);
-    background: rgb(var(--c-white) / 0.04);
+    background: rgb(var(--c-tint) / 0.04);
     color: var(--text-main);
 }
 @media (hover: none) {
@@ -2810,7 +2887,7 @@ a.nav-btn,
     left: 0;
     right: 0;
     z-index: 50;
-    background: rgb(var(--c-on-accent));
+    background: rgb(var(--c-menu));
     border: 1px solid var(--border);
     border-radius: var(--corner-s);
     max-height: 300px;
@@ -2882,6 +2959,8 @@ a.nav-btn,
     opacity: 0.75;
     filter: grayscale(85%);
 }
+
+.pos-filter-tier { font-size: var(--type-label-s); opacity: 0.9; } /* "T2 (4)" under the position */
 
 .pos-filter:hover { 
     color: var(--text-main);
@@ -2966,7 +3045,7 @@ button.pos-filter {
 .sheet-host { position: fixed; inset: 0; z-index: 2000; }
 .sheet-scrim {
     position: absolute; inset: 0;
-    background: rgb(var(--c-page) / 0.7);
+    background: var(--scrim);
     opacity: 0;
     transition: opacity var(--motion-effects-default-ms) var(--motion-effects-default);
     touch-action: none;

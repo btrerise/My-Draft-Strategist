@@ -211,7 +211,7 @@ export const TEST_RELEASE = 'v1.2.3';
  * produced errors -- so a broken import reports the 404 rather than a confusing
  * "showTab is not a function" further down the test.
  */
-export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, tips } = {}) {
+export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, tips, theme } = {}) {
     const state = await preparePage(page, { setupFolds, scrollbars, tips });
     // The version line reads the release from sw.js (improvements F61): a fixed one, or the setup tab's screenshots would
     // change with every deploy.
@@ -219,6 +219,7 @@ export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, 
     // A spec's own routes for requests the page makes while it loads (T-Score's In-Season sheet, improvements T1):
     // added after preparePage's, so they win over its catch-all abort.
     if (beforeGoto) await beforeGoto(page);
+    if (theme === 'light') await page.addInitScript(() => localStorage.setItem('shared_theme', 'light')); // improvements M19
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await expectClean(page, state);

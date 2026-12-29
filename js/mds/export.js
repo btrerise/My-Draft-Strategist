@@ -24,7 +24,7 @@ async function drawFlexLabelsOnCanvas(clonedDoc) {
         if (!textEl) continue;
         const style = view.getComputedStyle(textEl);
         // The gradient's colors as resolved (e.g. "linear-gradient(90deg, rgb(16, 185, 129), ...)"), evenly
-        // spaced, as the --*-blend variables in css/base.css define them.
+        // spaced, as the --*-words and --*-blend variables in css/base.css define them.
         const colors = style.backgroundImage.match(/rgba?\([^)]*\)/g);
         const text = textEl.textContent.trim();
         if (!colors || !text) continue;

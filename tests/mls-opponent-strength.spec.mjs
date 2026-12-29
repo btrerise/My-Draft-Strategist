@@ -124,7 +124,7 @@ test.describe('Lineup Strategist: this week\'s opponent strength', () => {
         await expect(henry).toHaveAttribute('title', 'This week at SEA: a middling matchup for RBs (15 of 32, where 1 = easiest). Reads backwards? Turn on "My matchup files rank 1 = hardest" in Lineup settings.');
         // Colored on the SoS scale: 1 green. Words for the ends.
         await expect(oppBadge(page, "Ja'Marr Chase")).toHaveText('vs KC 1', { useInnerText: true });
-        expect(await oppBadge(page, "Ja'Marr Chase").getAttribute('style')).toContain('hsl(120, 80%, 65%)');
+        expect(await oppBadge(page, "Ja'Marr Chase").getAttribute('style')).toContain('hsl(120, 80%,');
         await expect(oppBadge(page, "Ja'Marr Chase")).toHaveAttribute('title', /^This week vs KC: one of the easiest matchups for WRs \(1 of 32/);
         // A bare "NYJ" doesn't say home or away, and there's no scoreboard to ask: no guess.
         await expect(oppBadge(page, 'George Kittle')).toHaveText('NYJ 23', { useInnerText: true });

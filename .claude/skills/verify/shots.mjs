@@ -5,6 +5,7 @@
 //   --page /lineup/     the page: / , /lineup/ (default) or /t-score/
 //   --tabs a,b          tab ids (MDS_TABS, MLS_TABS, TSCORE_TABS in tests/helpers.mjs)
 //   --name pass         file name prefix: <name>-<tab>-375.png and <name>-<tab>-1280.png
+//   --theme light       the light theme (default: dark)
 //   --empty             a first visit, with nothing set up (default: the tests' fixture league or draft)
 //   --backup file.json  the owner's Lineup Strategist backup, with live Sleeper data and today's clock
 //   --league "Name"     with --backup: the league to open
@@ -28,7 +29,7 @@ const { chromium } = createRequire(`${TESTS}package.json`)('@playwright/test');
 
 const { values: opt } = parseArgs({ options: {
     out: { type: 'string' }, page: { type: 'string', default: '/lineup/' }, tabs: { type: 'string' },
-    name: { type: 'string', default: 'pass' }, empty: { type: 'boolean' }, backup: { type: 'string' },
+    name: { type: 'string', default: 'pass' }, theme: { type: 'string' }, empty: { type: 'boolean' }, backup: { type: 'string' },
     league: { type: 'string' }, steps: { type: 'string' }, full: { type: 'boolean' },
 } });
 if (!opt.out || !opt.tabs) throw new Error('Needs --out <folder> and --tabs <a,b>');
@@ -102,6 +103,7 @@ try {
             isMobile: phone, hasTouch: phone, serviceWorkers: 'block',
         });
         const page = await context.newPage();
+        if (opt.theme) await page.addInitScript((t) => localStorage.setItem('shared_theme', t), opt.theme);
         trackRequests(page);
         const state = await open(page);
         for (const tab of opt.tabs.split(',')) {

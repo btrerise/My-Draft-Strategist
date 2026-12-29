@@ -24,7 +24,7 @@ export const SOS_CALENDAR_ICON = `<svg class="sos-badge-icon" aria-hidden="true"
 // opponent badge below (improvements S31), so a 28 is the same red on both.
 export function sosColorStyle(rank) {
     const hue = Math.max(0, 120 - ((rank - 1) * 3.87));
-    return `--sos-color:hsl(${hue}, 80%, 65%); --sos-bg:hsl(${hue}, 80%, 15%);`;
+    return `--sos-color:hsl(${hue}, 80%, var(--sos-word)); --sos-bg:hsl(${hue}, 80%, var(--sos-fill));`;
 }
 
 export function sosBadgeMarkup(rank, tip, { compact = false, sample = false } = {}) {
@@ -136,9 +136,9 @@ export const STATUS_WARN_ICON = `<svg aria-hidden="true" width="14" height="14" 
 export const STATUS_PENDING_ICON = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
 // The grey "not optimized yet" icon, and "BB" for a Best Ball league. tooltip: its .tooltip-text span.
 export const pendingStatusIconMarkup = (tooltip = '') =>
-    `<span class="status-icon${tooltip ? ' tooltip-container' : ''}" style="background: rgb(var(--c-white) / 0.05); color: var(--text-muted);">${STATUS_PENDING_ICON}${tooltip}</span>`;
+    `<span class="status-icon${tooltip ? ' tooltip-container' : ''}" style="background: rgb(var(--c-tint) / 0.05); color: var(--text-muted);">${STATUS_PENDING_ICON}${tooltip}</span>`;
 export const bestBallBadgeMarkup = (tooltip = '') =>
-    `<span class="badge${tooltip ? ' tooltip-container' : ''}" style="background: rgb(var(--c-white) / 0.05); color: var(--text-muted); border: 1px solid var(--border); padding: 2px 6px;">BB${tooltip}</span>`;
+    `<span class="badge${tooltip ? ' tooltip-container' : ''}" style="background: rgb(var(--c-tint) / 0.05); color: var(--text-muted); border: 1px solid var(--border); padding: 2px 6px;">BB${tooltip}</span>`;
 // A league card's status chip (improvements S12): the status icon and a one-word label ("Rankings",
 // "Lineup"), so a phone shows what each icon is about without hover. tone: 'good' | 'warn' | 'danger' |
 // 'pending'. tip: the sentence (plain, escaped here), shown on hover, focus or a tap (js/shared/ui/tooltips.js).

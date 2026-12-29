@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A light theme.** Settings has Dark, Light and System (which follows your device). Dark is still what you get unless you pick another. One choice covers
+  both apps and T-Score, and the images you share match the theme you're using.
 - **More room around small buttons on phones.** The menu button no longer touches the draft menu, and the Undo buttons beside other teams' picks
   are further apart, so a tap lands where you meant.
 - **The largest text size fits the smallest phones.** With your phone's text at twice its size, the Dashboard, Team and Settings no longer slide
@@ -406,6 +408,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **A light theme.** Settings has Dark, Light and System (which follows your device). Dark is still what you get unless you pick another. One choice covers
+  both apps and T-Score, and the images you share match the theme you're using.
 - **More room around small buttons on phones.** The menu button, the Scoreboard's headings, "This lineup needs you" and its fix buttons, the
   Dashboard's "Edit" and "Fold all", and the Trade Analyzer's "Clear" are easier to hit. With your phone on its side, a Lineup row's swap and
   lock buttons are further apart too.

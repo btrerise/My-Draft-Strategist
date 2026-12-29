@@ -46,7 +46,7 @@ test.describe('Badge legend', () => {
         // Every group, and samples with the classes the rows use.
         await expect(legend(page).locator('.badge-legend-group-title')).toHaveText(['Positions and slots', 'Ranks and tiers', 'Changes and trends', 'Availability and status', 'Schedule']);
         const sos1 = sample(page, '.badge.sos-badge').first();
-        await expect(sos1).toHaveAttribute('style', /--sos-color:hsl\(120, 80%, 65%\)/);   // 1 = easiest: green
+        await expect(sos1).toHaveAttribute('style', /--sos-color:hsl\(120, 80%,/);   // 1 = easiest: green
         await expect(sos1).toContainText('1');
         const sosColor = await sos1.evaluate(el => getComputedStyle(el).color.match(/\d+/g).map(Number));
         expect(sosColor[1]).toBeGreaterThan(sosColor[0] + 100);                           // green, not red
