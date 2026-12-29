@@ -99,9 +99,11 @@ test("Lineup Strategist: with larger text a dynasty league's Power Rankings fits
             const cells = [...wrap.querySelectorAll('tbody tr')[0].cells];
             const top = (c) => Math.round(c.querySelector('.mls-power-owner, .mls-dotted-underline').getBoundingClientRect().top);
             // Future is on the ranks' line or beside the manager, never on a line of its own under Start.
-            return { wide: wrap.scrollWidth - wrap.clientWidth, alone: top(cells.at(-1)) > top(cells[1]) + 1 };
+            // By the cells' own edges, in fractions: scrollWidth rounds a table that fits up to 1px over in Safari's engine.
+            const right = Math.max(...[...wrap.querySelectorAll('th, td')].map(c => c.getBoundingClientRect().right));
+            return { wide: right - wrap.getBoundingClientRect().right, alone: top(cells.at(-1)) > top(cells[1]) + 1 };
         });
-        expect(wide, `the table, ${at}`).toBeLessThanOrEqual(0);
+        expect(wide, `the table, ${at}`).toBeLessThan(1);
         expect(alone, `Future under the other ranks, ${at}`).toBe(false);
     }
 });
