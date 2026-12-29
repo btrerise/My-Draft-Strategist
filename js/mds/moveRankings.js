@@ -12,7 +12,7 @@ const teamOf = (p) => (p.posGroup === 'DEF' && p.team && !['FA', '-'].includes(p
 // Finds a player in a list, the first row if he's there twice, as Live Sync does: by Sleeper ID, else by name when either
 // side has no ID (a list uploaded offline has none). A defense goes by its team too, since lists spell its name differently, and
 // a row with no position (filed as FLEX) by the name alone.
-function finder(players) {
+export function finder(players) {
     const byId = new Map(), byName = new Map(), byTeam = new Map(), sameName = new Map();
     const first = (map, key, p) => { if (key && !map.has(key)) map.set(key, p); };
     const add = (p) => {

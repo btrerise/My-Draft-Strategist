@@ -11,7 +11,7 @@
 // A new badge or symbol gets a line here in the same change (CLAUDE.md, "Rules that bite").
 // tests/unit/badgeLegend.test.mjs fails when a badge class used in js/mds or index.html isn't in the HTML
 // this builds. Imports only modules with no app state, so that test can load it in Node.
-import { STACK_BADGE_HTML, byeWarningMarkup, lastChanceMarkup, slotLabelMarkup, tScoreBadgeMarkup, tierChipMarkup, turnBadgeMarkup, valueBadgeMarkup } from './badges.js';
+import { STACK_BADGE_HTML, byeWarningMarkup, lastChanceMarkup, moveBadgeMarkup, slotLabelMarkup, tScoreBadgeMarkup, tierChipMarkup, turnBadgeMarkup, valueBadgeMarkup } from './badges.js';
 import { pickOwnerHTML } from './pickOwner.js';
 import { auctionHeaderHTML, priceHTML } from './auctionCells.js';
 import { openSheet } from '../shared/ui/sheet.js';
@@ -50,6 +50,8 @@ const GROUPS = [
         ['<div class="tier-divider">Tier 3</div>', 'In the Tracker\'s list: where the next tier of your rankings starts.'],
         [valueBadgeMarkup(12) + valueBadgeMarkup(-5) + valueBadgeMarkup(0),
             'How the current pick compares with his rank, on the Tracker and on his card: Value means he\'s gone later than your rankings say, Reach that taking him now is earlier, and At rank that this is his spot.'],
+        [moveBadgeMarkup(10) + moveBadgeMarkup(-4) + moveBadgeMarkup(null),
+            'On the Tracker after you replace your rankings: how many spots he moved at his position (3 or more), or that he\'s new on your list. Gone when you reload.'],
         [[['label-elite', 'Elite'], ['label-high', 'High-End Starter'], ['label-strong', 'Strong Starter'], ['label-quality', 'Quality Contributor'], ['label-boom', 'Boom/Bust'], ['label-depth', 'Depth Player']].map(([c, l]) => tScoreBadgeMarkup(c, l)).join(''),
             'T-Score\'s label for a WR or RB, when T-Score analytics is on. Hover for the score.'],
     ]],

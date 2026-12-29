@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **What changed, after you replace your rankings.** Under Rankings on the Dashboard: who moved 3 or more spots at their position, who's new and who's off
+  your list. Mid-draft, players still available come first and the drafted ones fold below. The Tracker shows the same moves as a small chip on each
+  player. Close the list when you've read it; both go when you reload.
 - **A light theme.** Settings has Dark, Light and System (which follows your device). Dark is still what you get unless you pick another. One choice covers
   both apps and T-Score, and the images you share match the theme you're using.
 - **More room around small buttons on phones.** The menu button no longer touches the draft menu, and the Undo buttons beside other teams' picks

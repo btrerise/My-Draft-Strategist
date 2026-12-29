@@ -37,6 +37,7 @@ import { deleteDraft } from './savedDrafts.js';
 import { retryRookieTeam, showRookiePosition } from './rookieTeamView.js';
 import { findDrafts, openDraft, setDraftForm, toggleAddDraft, toggleAllDrafts, toggleDeleteDrafts, watchDrafts } from './draftsCard.js';
 import { fetchAgain, goToOldLists } from './setupSteps.js';
+import { dismissWhatChanged } from './whatChanged.js';
 import { tips } from './tips.js';
 import { showToast } from '../shared/ui/toast.js';
 import { goToSetupStep, showSetupForms, startUpload } from './setupGuide.js';
@@ -115,6 +116,7 @@ const clickActions = {
     setDraftForm() { setDraftForm(this.dataset.mode); },
     findDrafts() { findDrafts(this); },
     fetchAgain() { fetchAgain(this); },
+    dismissWhatChanged() { dismissWhatChanged(); },
     retryRookieTeam() { retryRookieTeam(); },
     showRookiePosition() { showRookiePosition(this.dataset.pos, this.closest('.team-pane')); },
     deleteDraft() { deleteDraft(this.dataset.draftId); },

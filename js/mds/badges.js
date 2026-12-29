@@ -2,8 +2,9 @@
 // The markup of Draft Strategist's badges that carry their own inline styles, in one module with no app
 // state, so the Guide's badge legend (js/mds/legend.js) draws its samples with exactly the markup the
 // Tracker and Team tabs use, and a later style change shows up in the legend too. The callers
-// (tracker.js, team.js) decide whether and what to show. Imports nothing, so the legend's coverage test
+// (tracker.js, team.js) decide whether and what to show. Imports only modules with no app state, so the legend's coverage test
 // (tests/unit/badgeLegend.test.mjs) can load it in Node.
+import { escapeHtml } from '../shared/html.js';
 
 // A player card's value badge: picked later than his rank (+N Value), earlier (-N Reach), or right at it.
 // diff: the current overall pick minus his rank.
@@ -58,6 +59,17 @@ export function lastChanceMarkup(chance, pick) {
     const pct = Math.min(99, Math.max(1, Math.round(chance * 100)));
     const kind = pct < 35 ? 'is-low' : pct < 70 ? 'is-even' : 'is-high';
     return `<span class="last-chance-badge ${kind}"><span class="sr-only">Chance he lasts: </span><b>${pct}%</b> at ${pick}<span class="last-chance-bar" aria-hidden="true"><span style="width:${pct}%"></span></span></span>`;
+}
+
+// How far he moved at his position when you replaced your rankings (improvements S4), up or down; delta null: he's new on the
+// list. Not a button: Taken and Pick are right beside it. ranks: "WR20 → WR10", from rankLabel.
+const moveArrow = (path) => `<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+export function moveBadgeMarkup(delta, ranks = '') {
+    if (delta === null) return '<span class="badge badge-move" title="Wasn\'t on your last list">New</span>';
+    const up = delta > 0;
+    return `<span class="badge badge-move ${up ? 'is-up' : 'is-down'}"${ranks ? ` title="${escapeHtml(ranks)} since your last list"` : ''}>${
+        moveArrow(up ? '<path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path>' : '<path d="M12 5v14"></path><path d="M19 12l-7 7-7-7"></path>')
+    }<span class="sr-only">${up ? 'Up' : 'Down'} </span>${Math.abs(delta)}</span>`;
 }
 
 // Whose turn it is in one of your rookie drafts (improvements S74). kind: 'now' you're on the clock, 'soon' within a few

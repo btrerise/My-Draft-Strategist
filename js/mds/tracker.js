@@ -23,6 +23,7 @@ import { placeTips } from './tips.js';
 import { isUnranked, rankedOnly } from './moveRankings.js';
 import { chancesByPlayer, countsAdp, hasChances, likelyOrder, myNextPicks } from './stillThere.js';
 import { renderClockAlerts } from './clockAlerts.js';
+import { moveChips } from './whatChanged.js';
 import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, valueBadgeMarkup } from './badges.js';
 
     // Reads and parses the three call-out lists ONCE, for a caller that is about to style many
@@ -172,6 +173,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                         <!-- Bottom Left: Badges, Star & Affinity -->
                         <div class="card-badges-row">
                             <span class="badge pos-badge ${escapeHtml(p.posGroup)}">${escapeHtml(p.posDisplay)}</span> 
+                            ${ctx.moveHTML(p.id)}
                             ${rookieBadge}
                             ${injuryBadge}
                             ${stackBadge}
@@ -232,7 +234,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                 </div>
             </div>`;
     }
-    function buildQueueCardHTML(p, idx, isFirst, isLast, chanceHTML) {
+    function buildQueueCardHTML(p, idx, isFirst, isLast, chanceHTML, moveHTML) {
         return `
             <div class="player-card queue-card" 
                  data-player-id="${p.id}"
@@ -259,6 +261,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                             <button class="mds-btn-sm btn-secondary queue-arrow-btn" data-action="moveQueueItem" data-index="${idx}" data-direction="-1" ${isFirst ? 'disabled' : ''} aria-label="Move ${escapeHtml(p.name)} up the queue">▲</button>
                             <button class="mds-btn-sm btn-secondary queue-arrow-btn" data-action="moveQueueItem" data-index="${idx}" data-direction="1" ${isLast ? 'disabled' : ''} aria-label="Move ${escapeHtml(p.name)} down the queue">▼</button>
                             <span class="badge pos-badge ${escapeHtml(p.posGroup)}">${escapeHtml(p.posDisplay)}</span>
+                            ${moveHTML}
                             <div style="display: flex; align-items: center; gap: 2px;">
                                 <button data-action="toggleQueue" data-id="${p.id}" style="background: none; border: none; font-size: 1.15rem; color: rgb(var(--c-amber)); cursor: pointer; padding: 0 4px; transform: translateY(-1px);" title="Remove from queue" aria-label="Remove ${escapeHtml(p.name)} from queue">★</button>
                                 <button data-action="cycleAffinity" data-id="${p.id}" style="background: transparent; border: none; padding: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Toggle color label" aria-label="Color label: ${['None', 'Green', 'Yellow', 'Orange', 'Red', 'Purple'][p.affinity || 0]}. Change color">
@@ -443,7 +446,9 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         renderNextPicks(draft, next, !!chances?.size);
         const chanceHTML = (id) => (chances?.has(id) ? lastChanceMarkup(chances.get(id), next.target.pick) : '');
 
-        const cardCtx = { chanceHTML, callOutLists: getCallOutLists(), showTScore: localStorage.getItem(KEYS.mds.tscore) === 'true' };
+        const moves = moveChips();
+        const moveHTML = (id) => moves.get(id) || '';
+        const cardCtx = { chanceHTML, moveHTML, callOutLists: getCallOutLists(), showTScore: localStorage.getItem(KEYS.mds.tscore) === 'true' };
 
         let lastTier = null;
 
@@ -590,7 +595,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                         if (p) {
                             let isFirst = idx === 0;
                             let isLast = idx === activeQueue.length - 1;
-                            newQueueHTML += buildQueueCardHTML(p, idx, isFirst, isLast, chanceHTML(p.id));
+                            newQueueHTML += buildQueueCardHTML(p, idx, isFirst, isLast, chanceHTML(p.id), moveHTML(p.id));
                         }
                     });
                     newQueueHTML += `</div>`;
