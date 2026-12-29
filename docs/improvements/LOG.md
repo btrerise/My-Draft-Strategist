@@ -248,6 +248,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W18 | LOG.md | W18 — Four more unsteady tests
 - S4 | LOG.md | S4 — What changed after replacing rankings, Draft Strategist
 - M15 | LOG.md | M15 — The menu open beside the page on very wide windows
+- F74 | LOG.md | F74 — Projected points left blank on the Lineup tab
 
 ## F23 — The flash when tapping things on phones
 
@@ -5654,3 +5655,21 @@ the tab bar, the rail, the menu, Draft Strategist's Sync and a few more were mis
 
 **Fresh review**, three fixes: Escape while typing a bug report closed All leagues; focus was lost when the menu and the rail swapped for All leagues;
 the skip link was painted under the open menu.
+
+## F74 — Projected points left blank on the Lineup tab
+
+2026-12-29, branch `claude/project-thread-g8ttss`. Lineup Strategist. Found while PR 415 (M15) was in review; Benton chose its own small card.
+
+**The bug.** Open the Lineup tab while the projections and the game times are both loading. If the projections came first, by the start-up's own
+request, and the game times then failed, the points stayed a dash (blank for a player typed into a manual league) until the tab was drawn again. The
+same way, if both failed, the note that says projections aren't in never showed.
+
+**Why.** `refreshLineupStats` (`js/mls/lineup/gameInfo.js`) redrew the tab only for projections it fetched itself. It now compares the projections, and
+whether they're missing, with what the tab was drawn with.
+
+**Tests.** Two in `tests/mls-shared-projections.spec.mjs`, both failing on main. The bug also made `mls-manual-scoring.spec.mjs` fail now and then on
+GitHub (its reload races the same two requests).
+
+**Screenshots:** none change.
+
+**Fresh review:** nothing to fix.
