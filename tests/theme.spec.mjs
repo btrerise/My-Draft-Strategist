@@ -60,11 +60,11 @@ test('another open tab changes too', async ({ page, context }) => {
 
 test('light is there before the app loads', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('shared_theme', 'light'));
-    // Empty scripts and a poll: with aborted ones, Playwright's WebKit read the page before its stylesheets were in.
     await page.route(/\/js\/(mds|mls|tscore|shared)\/|\/js\/boot\.js/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
     for (const path of ['/', '/lineup/', '/t-score/']) {
         await page.goto(path);
-        await expect.poll(() => pageColor(page), path).toBe(LIGHT);
+        await page.screenshot(); // WebKit draws Draft Strategist right, but gives its body no color when asked before it has drawn
+        expect(await pageColor(page), path).toBe(LIGHT);
     }
 });
 

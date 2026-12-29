@@ -5554,7 +5554,8 @@ page). Shared images follow the theme in use. One choice for the whole site. Lig
 
 **Tests.** `tests/theme.spec.mjs`, `tests/unit/theme.test.mjs`; `contrast.spec.mjs` and `visual.spec.mjs` run light too.
 
-**Left over:** `404.html` stays dark (it has no scripts). The strip behind an installed iPhone app's clock (below) was tried with
+**Left over:** `404.html` stays dark (it has no scripts). `tscore-inSeasonTab.png` now and then comes out with its table rows
+rounded a pixel differently, in dark too (3 of 80 repeats on CI): `docs/TESTING.md`, Open follow-ups. The strip behind an installed iPhone app's clock (below) was tried with
 emulated safe areas, not on a real iPhone.
 
 **Fresh review** (fixed): a choice that couldn't be saved turned back when another tab saved anything; and white clock text (`black-translucent`, fixed

@@ -588,6 +588,8 @@ The card named does the item in its own session; remove the line when it's done.
   configuration) instead of over it. It needs a remembered open/closed setting per app (a `keys.js` key each).
 
 **Small polish, one session each**
+- T-Score's In-Season screenshot (`tscore-inSeasonTab.png`, dark and light) fails about 1 run in 25: the page is 2194px tall in the first
+  capture and 2195 in the next, and the table's rows land a pixel apart (they sit at part pixels). Seen on CI in M19; a re-run passes.
 - After saving from Draft Strategist's upload preview, the unclosed-quote error toast still shows, though the
   preview already listed the lost rows (a one-line change in `applyRankings`). Draft Strategist's preview also lists
   draft-pick rows ("2026 1st") as unmatched names, which Lineup Strategist's skips (8C).
