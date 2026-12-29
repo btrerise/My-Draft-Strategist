@@ -399,7 +399,7 @@ function parseExcel(file) {
         let dateString = now.toLocaleDateString() + ' at ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
         // updatedAt (refactor 8B) drives the "Updated 3 days ago" label; meta saved before 8B
         // has only the formatted date, and the Rankings step keeps showing that.
-        State.rankingsMeta = { count, date: dateString, updatedAt: now.getTime() };
+        State.rankingsMeta = { count, date: dateString, updatedAt: now.getTime(), ...(source.replace && { quickStart: true }) };
         (moved ? moved.draft : draft).rankingsMeta = State.rankingsMeta;
 
         // Undone when they don't fit: picks are saved by a player's place in the list, so after a reload they'd be on the
@@ -416,7 +416,7 @@ function parseExcel(file) {
         if (moved) State.drafts = drafts;
         // Your own list in place of another: the Dashboard says what changed (improvements S4).
         const isReplace = ranked.length > 0 && !isAggregate && !source.replace;
-        if (isReplace) noteRankingsReplaced(ranked, newPlayers);
+        if (isReplace) noteRankingsReplaced(ranked, newPlayers, { overQuickStart: !!before.meta?.quickStart });
         else clearWhatChanged();
         saveAndRenderDraftState();
         if (isReplace) goToWhatChanged();

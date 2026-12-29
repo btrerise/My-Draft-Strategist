@@ -3,13 +3,17 @@
 // Once a draft has picks, who's still available comes first and the drafted ones fold below (owner's choice). renderSetupSteps
 // (setupSteps.js) draws it on every change, so a pick that comes in moves him to that fold.
 import { State, getActiveDraft } from './state.js';
+import { moveBadgeMarkup } from './badges.js';
 import { rankingChanges, splitDrafted } from './rankingChanges.js';
 import { DEFAULT_MOVE_THRESHOLD, rankLabel } from '../shared/rankings/compare.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { escapeHtml } from '../shared/html.js';
 import { scrollToCard } from '../shared/ui/setupChecklist.js';
 
-const SHOWN = 5; // of each group, before its "more" fold (never for one)
+// How many of each group show before its "more" fold (never for one): fewer on a phone, where the groups stack.
+const phone = matchMedia('(max-width: 599.98px)');
+phone.addEventListener('change', () => renderWhatChanged());
+const shownOf = () => (phone.matches ? 3 : 5);
 
 const icon = (path) => `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 const UP = icon('<path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path>');
@@ -21,11 +25,24 @@ const CHEVRON = '<svg aria-hidden="true" class="chevron chevron-flip" width="16"
 
 const GROUPS = [['rose', 'Up'], ['fell', 'Down'], ['added', 'New'], ['dropped', 'Off your list'], ['posChanged', 'New position']];
 
-let current = null; // { draftId, updatedAt, changes }
+let current = null; // { draftId, updatedAt, changes, overQuickStart, dismissed }
 
-/** After your own list replaced another: before is the pool it replaced, after the new list. */
-export function noteRankingsReplaced(before, after) {
-    current = { draftId: getActiveDraft().draftId, updatedAt: State.rankingsMeta.updatedAt, changes: rankingChanges(before, after) };
+/** After your own list replaced another: before is the pool it replaced (overQuickStart: Quick-Start's), after the new list. */
+export function noteRankingsReplaced(before, after, { overQuickStart = false } = {}) {
+    current = { draftId: getActiveDraft().draftId, updatedAt: State.rankingsMeta.updatedAt, changes: rankingChanges(before, after), overQuickStart };
+}
+
+/**
+ * The Tracker's chips by player id, for as long as the open draft has that list: ✕ closes the card and leaves them. None
+ * over Quick-Start's list, where nearly everyone would have one.
+ */
+export function moveChips() {
+    const chips = new Map();
+    if (!current || current.overQuickStart || current.draftId !== getActiveDraft().draftId) return chips;
+    const { rose, fell, added } = current.changes;
+    for (const c of [...rose, ...fell]) chips.set(c.player.id, moveBadgeMarkup(c.delta, `${rankLabel(c.old, c.basis)} → ${rankLabel(c.new, c.basis)}`));
+    for (const c of added) chips.set(c.player.id, moveBadgeMarkup(null));
+    return chips;
 }
 
 /** Once it's drawn: the form that was open above it has folded, which can leave it off the screen. */
@@ -38,7 +55,7 @@ export function goToWhatChanged() {
 export function clearWhatChanged() { current = null; }
 
 export function dismissWhatChanged() {
-    current = null;
+    current.dismissed = true;
     renderWhatChanged();
     document.querySelector('#setupRankingsCard > summary').focus({ preventScroll: true });
 }
@@ -63,16 +80,17 @@ const fold = (key, summary, body) => `<details class="change-fold" data-fold="${
 
 function group([key, title], changes) {
     if (!changes.length) return '';
-    const shown = changes.length === SHOWN + 1 ? changes.length : SHOWN;
+    const limit = shownOf();
+    const shown = changes.length === limit + 1 ? changes.length : limit;
     const more = changes.slice(shown);
     return `<div class="change-group"><h5 class="change-title">${title} <span class="change-count">${changes.length}</span></h5>${list(changes.slice(0, shown), title)}${
         more.length ? fold(key, `${more.length} more`, list(more, `${title}, the rest`)) : ''}</div>`;
 }
 
-function cardHTML({ available, drafted }, underWay) {
+function cardHTML({ available, drafted }, underWay, overQuickStart) {
     const groups = GROUPS.map(g => group(g, available[g[0]])).join('');
-    const who = underWay ? 'Players still available. ' : '';
-    const none = `<p class="change-note">${underWay ? 'No one still available' : 'No one'} moved ${DEFAULT_MOVE_THRESHOLD} or more spots at their position, joined your list or left it.</p>`;
+    const who = `${overQuickStart ? "Compared with Quick-Start's list. " : ''}${underWay ? 'Players still available. ' : ''}`;
+    const none = `<p class="change-note">${overQuickStart ? "Compared with Quick-Start's list. " : ''}${underWay ? 'No one still available' : 'No one'} moved ${DEFAULT_MOVE_THRESHOLD} or more spots at their position, joined your list or left it.</p>`;
     return `<div class="change-head"><h4 id="whatChangedTitle">What changed</h4><button type="button" class="close-banner-btn close-banner-btn-sm" data-action="dismissWhatChanged" aria-label="Dismiss what changed">✕</button></div>${
         groups ? `<p class="change-note">${who}Moves of ${DEFAULT_MOVE_THRESHOLD} or more spots at their position.</p><div class="change-grid">${groups}</div>` : none}${
         drafted.length ? fold('drafted', `Already drafted <span class="change-count">${drafted.length}</span>`, list(drafted, 'Already drafted')) : ''}`;
@@ -84,9 +102,9 @@ export function renderWhatChanged() {
     const draft = getActiveDraft();
     // Its list came from another draft meanwhile (rookieRankings.js), so these changes aren't about it.
     if (current?.draftId === draft.draftId && current.updatedAt !== State.rankingsMeta?.updatedAt) current = null;
-    const show = !!current && current.draftId === draft.draftId;
+    const show = !!current && !current.dismissed && current.draftId === draft.draftId;
     const picks = draft.draftedPlayers || [];
-    const html = show ? cardHTML(splitDrafted(current.changes, picks, State.players), picks.length > 0) : '';
+    const html = show ? cardHTML(splitDrafted(current.changes, picks, State.players), picks.length > 0, current.overQuickStart) : '';
     el.hidden = !show;
     if (html === drawn) return;
     drawn = html;

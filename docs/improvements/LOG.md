@@ -5597,15 +5597,22 @@ PNGs would change).
 2026-12-29, branch `claude/project-thread-qol65b`. Lineup Strategist has had this since S3.
 
 **Visible effect.** After you upload or paste rankings over the ones you had, a "What changed" card shows under the Dashboard's Rankings line: up, down,
-new, off your list, new position. Five of each show, the rest behind "N more". ✕ or a reload ends it. The Guide's Rankings step says so.
+new, off your list, new position. Five of each show (three on phones), the rest behind "N more". ✕ or a reload ends it. The Tracker's cards and the queue
+get a chip ("up 10", "New") beside the position, until a reload or the next list. The Guide's Rankings step and legend say so.
 
 **Owner's choice** (2026-12-29, from three sketches): once a draft has picks, players still available come first and the drafted ones fold below. Not
-picked: available only; everyone in one list with a "Drafted" tag.
+picked: available only; everyone in one list with a "Drafted" tag. From the user pass he took all three fixes: the Tracker's chips, a line saying when the
+list replaced was Quick-Start's, and three names a group on phones.
 
 **How**
 - `js/mds/rankingChanges.js` (pure) uses S3's `compare.js` unchanged. It counts position ranks by the list's order, since the ones shown can come from
   the file or be left over from before a blend, and it matches spellings ("Ravens", "Baltimore Ravens") with F69's `finder`.
 - `js/mds/whatChanged.js` draws the card from `renderSetupSteps`, so a pick that comes in moves that player to the fold.
-- Nothing is saved: no new storage key. A blend and Quick-Start show nothing. Your first own list over Quick-Start's does count as a replace.
+- The changes aren't saved: no new storage key. A blend and Quick-Start show nothing. `rankingsMeta.quickStart` (in the existing key) marks a list from
+  Quick-Start; one loaded before this release isn't marked. Your own list over it gets the card but no chips, since nearly everyone would have one.
+- The chip isn't a button, unlike Lineup Strategist's: it sits beside the star, Taken and Pick.
 
-**Tests.** `tests/mds-what-changed.spec.mjs`, `tests/unit/rankingChanges.test.mjs`. No screenshot changes: the card is hidden in all of them.
+**Tests.** `tests/mds-what-changed.spec.mjs`, `tests/unit/rankingChanges.test.mjs`.
+
+**Screenshots re-taken**, for the Guide's new sentence and legend line: `mds-empty-guide-part1.png` (both widths), and on phones
+`mds-empty-guide-part2.png` and `light-mds-empty-guide-part1.png` / `-part2.png`.

@@ -1253,6 +1253,9 @@ body.hide-headshots :is(.draft-cell-img, .pcard-photo) {
 .what-changed .change-fold > summary { display: flex; padding: 0; min-height: 48px; font-size: var(--type-label-l); font-weight: 600; color: var(--primary-green); cursor: pointer; }
 .change-grid + .change-fold, .change-note + .change-fold { margin-top: 0.6rem; border-top: 1px solid var(--border); }
 .change-fold[data-fold="drafted"] .change-name { font-weight: 400; color: var(--text-muted); }
+.badge-move { background: rgb(var(--c-surface-chip)); display: inline-flex; align-items: center; gap: 2px; border: 1px solid transparent; font-weight: 700; font-variant-numeric: tabular-nums; }
+.badge-move.is-up { color: var(--primary-green); border-color: rgb(var(--c-green) / 0.45); }
+.badge-move.is-down { color: var(--error-text); border-color: rgb(var(--c-red-soft) / 0.45); }
 .setup-steps > .toggle-row { margin: 0; }
 .setup-steps > .toggle-row[hidden], .setup-steps > .btn[hidden] { display: none; }
 #skipToTracker { min-height: 48px; margin: 0.5rem 0 0; }

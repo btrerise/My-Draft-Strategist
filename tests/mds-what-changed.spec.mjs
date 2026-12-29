@@ -61,14 +61,15 @@ test.describe('What changed after replacing rankings (S4)', () => {
         await expectClean(page, state);
     });
 
-    test('the same list again says no one moved; more than five fold', async ({ page }) => {
+    test('the same list again says no one moved; a long group folds', async ({ page }) => {
         await openApp(page, '/');
         await load(page, FIRST);
         await load(page, FIRST);
         await expect(card(page)).toContainText('No one moved 3 or more spots');
         await load(page, csv([...letters('ABCDEFGH'), ...letters('STUVWXY')]));
-        await expect(group(page, 'New')).toHaveCount(5);
-        await card(page).locator('summary', { hasText: '2 more' }).click();
+        const shown = page.viewportSize().width < 600 ? 3 : 5;
+        await expect(group(page, 'New')).toHaveCount(shown);
+        await card(page).locator('summary', { hasText: `${7 - shown} more` }).click();
         await expect(group(page, 'New, the rest').first()).toBeVisible();
     });
 
@@ -97,5 +98,43 @@ test.describe('What changed after replacing rankings (S4)', () => {
         await page.reload();
         await expect(page.locator('#whatChanged')).toBeHidden();
         await expectClean(page, state);
+    });
+
+    test('the Tracker has a chip on each player who moved, in the queue too, until a reload', async ({ page }) => {
+        const state = await openApp(page, '/');
+        await load(page, FIRST);
+        await showTab(page, 'tracker');
+        await page.getByRole('button', { name: 'Queue Receiver G' }).first().click();
+        await expect(page.locator('#trackerTab .badge-move')).toHaveCount(0);
+        await load(page, SECOND);
+        await card(page).getByRole('button', { name: 'Dismiss what changed' }).click(); // the card only
+        await showTab(page, 'tracker');
+        const chip = (name) => page.locator('#playerPool .player-card').filter({ hasText: name }).locator('.badge-move');
+        await expect(chip('Receiver H')).toHaveText('Up 7');
+        await expect(chip('Receiver H')).toHaveAttribute('title', 'WR8 → WR1 since your last list');
+        await expect(chip('Receiver X')).toHaveText('New');
+        await expect(chip('Receiver B')).toHaveCount(0);
+        await expect(page.locator('#queueContainer .badge-move')).toHaveText('Up 5');
+        await page.reload();
+        await showTab(page, 'tracker');
+        await expect(page.locator('#playerPool .player-card').first()).toBeVisible();
+        await expect(page.locator('#trackerTab .badge-move')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+
+    test("over Quick-Start's list it says so, with no chips; the next replace is an ordinary one", async ({ page }) => {
+        const players = letters('ABCDEFGH').map((name, i) => ({ name, position: 'WR', team: 'KC', adp: i + 1 }));
+        await openApp(page, '/', { beforeGoto: (p) => p.route(/\/api\/ffc\//, r => r.fulfill({ json: { status: 'Success', players } })) });
+        await page.locator('#quickStartBtn').click();
+        await expect(page.locator('#rankingsStep .dash-step-status')).toContainText('8 players');
+        await expect(page.locator('#whatChanged')).toBeHidden();
+        await page.reload(); // it's remembered with the list
+        await load(page, SECOND);
+        await expect(card(page)).toContainText("Compared with Quick-Start's list.");
+        await showTab(page, 'tracker');
+        await expect(page.locator('#playerPool .badge-move')).toHaveCount(0);
+        await load(page, FIRST);
+        await expect(card(page)).toBeVisible();
+        await expect(card(page)).not.toContainText('Quick-Start');
     });
 });
