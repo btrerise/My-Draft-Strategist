@@ -15,7 +15,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { SHARE_ICON } from '../../shared/ui/share.js';
 import { ORDER_RULES, applyMoves, laterPicksTraded, ordinal, rookieOrder, rookieRounds, ruleById, slotList } from '../../shared/rookieOrder.js';
 import { commishLeagues, loadOrderData, nextDraftSeason, orderInSeason } from './orderData.js';
-import { checkActions, checkSummary, lineupLeagues, renderLineupCheck } from './checkPage.js';
+import { checkActions, checkSummary, lineupLeagues, renderLineupCheck, showLatestWeek } from './checkPage.js';
 import { candidateText, copyOrder, openOrderShare } from './share.js';
 
 const icon = (body, size = 16) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -257,7 +257,7 @@ function shareView({ l, d, o }) {
 export const commishActions = {
     ...checkActions,
     // The Dashboard's line opens the tool it's about, whatever was open here before.
-    commishOpen() { view.tool = null; showTab('commish'); },
+    commishOpen() { view.tool = null; showLatestWeek(); showTab('commish'); },
     commishTool() { view.tool = this.dataset.tool; renderCommishPage(); },
     commishToggle() {
         const id = this.dataset.leagueId;

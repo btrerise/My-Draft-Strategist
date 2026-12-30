@@ -95,6 +95,7 @@ import { openRosterShare, openTeamRosterShare } from './render/rosterShare.js';
 import { countSupportRun, startersPlaying, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 import { commishActions, commishChangeActions } from './commish/page.js';
+import { renderLineupCheck } from './commish/checkPage.js';
 import { goToStartCard, isStarting, showSetupForms, startByHand, startCreateLeague, startFindLeagues, startMarketRankings, startOpenLineup, startSkip, updateStartCard } from './startCard.js';
 
 // Re-exported for the modules that evaluate before the ones these live in (refactor 3E, moved here
@@ -114,6 +115,7 @@ export { setTradePlayers };
 export { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert }; // init.js, and the tests (mls-starter-alert.spec.mjs)
 export { playerHeadshotHTML } from './lineup/headshots.js'; // the search lists (players.js, M5)
 export { fitRankBadges } from './render/lineup.js'; // the Roster tab's two-set badge (render/roster.js, S24)
+export { renderLineupCheck }; // commish/checkPage.js (improvements S70)
 export { refreshLeaguePanel, openCompetingSwitch }; // render/leaguePanel.js (improvements M20)
 export { ensureMarketMoves, marketMoveChip, marketMovesCredit, marketMovesLine } from './scout/marketSince.js';
 export { ensureMarketValues, marketBusyButton, leagueMarketFormat, marketFetchFailed, marketFormatWarning, useLeagueMarketSet };

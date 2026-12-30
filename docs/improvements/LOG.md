@@ -5879,5 +5879,9 @@ Also: season counts stop at the playoffs, and a team with no game that week is s
 
 **Checked** on seven real leagues, weeks 1 to 17: week 11 and the season counts match a separate script.
 
+**Fresh review:** six findings, fixed. A week whose stats fail leaves the counts out (page and Dashboard). Answers from while a week was being played
+aren't used once it's over. `getPastWeekStats` no longer keeps Sleeper's empty answer for an unplayed week (`js/shared/api/sleeperStats.js`). The copied
+mark survives a sync while the post is open, and focus returns to its button. The card follows Sleeper's week (`state.js`), and a tap keeps the week on screen.
+
 **Screenshots re-taken by CI:** the Guide's Commissioner paragraph (Sharing) is longer, so everything below it moves: `mls-league-guide-part2` and
 `-part3` (desktop), `-part4` and `-part5` (phone, dark and light).

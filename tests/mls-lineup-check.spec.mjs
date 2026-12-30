@@ -19,7 +19,7 @@ const lineups = (week) => Object.keys(FINE).map(id => ({
 }));
 
 async function open(page, opts = {}) {
-    const o = { owner: true, type: 0, subs: 3, week: 8, bestBall: 0, down: null, season: 'regular', ...opts };
+    const o = { owner: true, type: 0, subs: 3, week: 8, bestBall: 0, down: null, noStats: null, matchupsWait: null, season: 'regular', ...opts };
     const state = await openApp(page, '/lineup/', {
         beforeGoto: async (p) => {
             await p.addInitScript(`window.__copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied.push(t); } }, configurable: true });`);
@@ -28,7 +28,7 @@ async function open(page, opts = {}) {
             await p.route(/sleeper\.app\/v1\/state\/nfl$/, r => json(r, { ...STATE, season_type: o.season, week: o.week, leg: o.week, display_week: o.week }));
             await p.route(/sleeper\.(app|com)\/(v1\/)?projections\//, r => json(r, []));
             // Bowers (11604) played every week but 7.
-            await p.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/\d+$/, r => json(r, Object.fromEntries([...PLAYED, ...(/\/7$/.test(r.request().url()) ? [] : ['11604'])].map(id => [id, { gms_active: 1, gp: 1, pts_ppr: 9 }]))));
+            await p.route(/sleeper\.app\/v1\/stats\/nfl\/regular\/2026\/\d+$/, r => Number(r.request().url().match(/(\d+)$/)[1]) === o.noStats ? r.fulfill({ status: 500, body: '' }) : json(r, Object.fromEntries([...PLAYED, ...(/\/7$/.test(r.request().url()) ? [] : ['11604'])].map(id => [id, { gms_active: 1, gp: 1, pts_ppr: 9 }]))));
             await p.route(at(''), r => json(r, { ...LEAGUE, total_rosters: 4, roster_positions: ['QB', 'RB', 'TE', 'BN', 'BN'], settings: { ...LEAGUE.settings, type: o.type, best_ball: o.bestBall, max_subs: o.subs, playoff_week_start: 15 } }));
             await p.route(at('/users'), r => json(r, Object.entries(NAMES).map(([id, team]) => ({
                 user_id: `90000${id}`, display_name: id === '1' ? 'mds_test' : team, is_owner: id === '1' ? o.owner : null, metadata: { team_name: team },
@@ -36,8 +36,9 @@ async function open(page, opts = {}) {
             await p.route(at('/rosters'), r => json(r, Object.keys(NAMES).map(id => ({
                 roster_id: Number(id), owner_id: `90000${id}`, players: FINE[id], starters: FINE[id], reserve: [], taxi: [], settings: { wins: 4, losses: 3, ties: 0, fpts: 700 },
             }))));
-            await p.route(at('/matchups/\\d+'), r => {
+            await p.route(at('/matchups/\\d+'), async r => {
                 const week = Number(r.request().url().match(/(\d+)$/)[1]);
+                if (week < 7) await o.matchupsWait;
                 return o.down === week ? r.fulfill({ status: 500, body: '' }) : json(r, lineups(week));
             });
         },
@@ -217,4 +218,65 @@ test('with a dynasty league, two buttons show one tool at a time: the check, the
     await tool('Lineup check').click();
     await expect(order).toBeHidden();
     await expect(card(page).locator('.mls-week-title')).toHaveText('Week 14');
+});
+
+// From the fresh review.
+test("a week whose stats don't load leaves the season count and the Dashboard's count out", async ({ page }) => {
+    const { o } = await open(page, { noStats: 7 });
+    const line = page.locator('#commishLine');
+    await expect(line).toHaveText(/Commissioner\s*Week 7 lineup check\s*Open/);
+    await line.click();
+    await expect(card(page)).toContainText("Inactive starters aren't listed: the week's stats didn't load.");
+    await expect(card(page).locator('.mls-commish-team')).toHaveCount(1);
+    await page.waitForLoadState('networkidle');
+    await expect(card(page).locator('.mls-commish-team h5 small')).toHaveCount(0);
+    o.noStats = null;
+    await showTab(page, 'setup');
+    await showTab(page, 'commish');
+    await expect(card(page).locator('.mls-commish-team h5 small')).toHaveText('3 this season');
+});
+
+test('while the post is open, the counts and a sync can come in: focus and the copied mark hold', async ({ page }) => {
+    let go;
+    const { state } = await open(page, { matchupsWait: new Promise(r => { go = r; }) });
+    await showTab(page, 'commish');
+    await act(page, 'Copy post for Fixture League').click();
+    await expect(card(page).locator('h5 small')).toHaveCount(0);
+    go();
+    await expect(card(page).locator('h5 small')).toHaveText('3 this season');
+    await page.evaluate(async () => { // what a sync does: a new object for the league
+        const { State } = await import('/js/mls/state.js');
+        State.leagues = State.leagues.map(l => ({ ...l }));
+    });
+    await page.locator('.mls-commish-post-sheet').getByRole('button', { name: 'Copy', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(act(page, 'Copied. Open the post for Fixture League again')).toBeFocused();
+    await expectClean(page, state);
+});
+
+test("when Sleeper's week moves, the check on screen moves too, and stats from mid-week aren't used", async ({ page }) => {
+    const { state } = await open(page, { subs: 0 });
+    await showTab(page, 'commish');
+    await act(page, 'Next week').click();
+    await expect(card(page).locator('.mls-commish-note')).toBeVisible(); // week 8's lineups and stats, asked for mid-week
+    let asked = 0;
+    await page.route(/stats\/nfl\/regular\/2026\/8$/, r => { asked++; return r.fulfill({ status: 500, body: '' }); });
+    await page.evaluate(async () => (await import('/js/mls/state.js')).refreshCurrentNflWeek({ week: 9, display_week: 9, season: '2026', league_season: '2026', season_type: 'regular' }));
+    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 8');
+    await expect(card(page).locator('.mls-commish-note')).toHaveCount(0);
+    await expect(card(page)).toContainText("Inactive starters aren't listed: the week's stats didn't load.");
+    expect(asked).toBeGreaterThan(0);
+    await act(page, "Dismiss Dale's empty RB slot").click();
+    await expect(card(page).locator('.mls-week-title')).toHaveText('Week 8');
+    await expect(card(page)).toContainText('1 dismissed this week.');
+});
+
+test("stats for a week that hasn't been played aren't kept", async ({ page }) => {
+    await open(page);
+    let body = {};
+    await page.route(/stats\/nfl\/regular\/2027\/3$/, r => r.fulfill({ json: body }));
+    const ask = () => page.evaluate(async () => Object.keys(await (await import('/js/shared/api/sleeperStats.js')).getPastWeekStats('2027', 3)));
+    expect(await ask()).toEqual([]);
+    body = { 6770: { gp: 1 } };
+    expect(await ask()).toEqual(['6770']);
 });

@@ -39,6 +39,7 @@ const view = { week: null, during: null }; // the week picked with the arrows, w
 const matchups = new Map(); // `${leagueId}-${week}` -> { at, over, synced, list } or { ..., error: true }
 const actives = new Map(); // week -> { at, over, ids: Set or null }
 let players = null; // Sleeper's player map
+let drawn = null; // the week on screen
 let failed = false; // Sleeper's week or its players didn't load
 
 // The leagues you run that set lineups; and those in the season being played (one renewed for next year has no weeks yet).
@@ -61,38 +62,47 @@ function shownWeek(w) {
     return Math.min(picked ?? (w.finished || w.last), w.last);
 }
 
+// A tap works on the week on screen, and keeps it there, even if a newer week has finished since it was drawn.
+const keepWeek = (week = drawn) => Object.assign(view, { week, during: duringKey() });
+// The Dashboard's line is about the latest finished week, so it opens that one.
+export const showLatestWeek = () => { view.week = null; };
+
 // --- Loading ---
 const slot = (l, week) => `${l.leagueId}-${week}`;
 // over: the week's games were over when it was asked for, so it's good for the whole visit.
-const isFresh = (hit) => !!hit && !hit.error && (hit.over || Date.now() - hit.at < FRESH_MS);
+const isFresh = (hit, over) => !!hit && !hit.error && (hit.over || (!over && Date.now() - hit.at < FRESH_MS));
+// An answer from while the week was being played says nothing about it once it's over (Monday's starters looked inactive).
+const usable = (hit, week, w) => (hit && (hit.over || week > w.finished) ? hit : null);
+const statsOf = (week, w) => usable(actives.get(week), week, w);
 const asking = new Map(); // what's being asked for, so the Dashboard's line and the page never ask twice
 function once(key, ask) {
     if (!asking.has(key)) asking.set(key, ask().finally(() => asking.delete(key)));
     return asking.get(key);
 }
 const loadMatchups = (l, week, w) => {
-    const key = slot(l, week), hit = matchups.get(key);
-    if (isFresh(hit) && hit.synced === l.lastSyncedAt) return Promise.resolve();
-    return once(key, async () => {
-        const about = { at: Date.now(), over: week <= w.finished, synced: l.lastSyncedAt };
+    const key = slot(l, week), hit = matchups.get(key), over = week <= w.finished;
+    if (isFresh(hit, over) && hit.synced === l.lastSyncedAt) return Promise.resolve();
+    return once(`${key}-${over}`, async () => {
+        const about = { at: Date.now(), over, synced: l.lastSyncedAt };
         try {
             const list = await leagueMatchups(l, week);
             if (!Array.isArray(list)) throw new Error("Sleeper didn't send the matchups.");
             matchups.set(key, { ...about, list });
         } catch (err) {
             console.warn(`Lineup check: week ${week} failed for a league.`, err);
-            if (!hit || hit.error) matchups.set(key, { ...about, error: true });
+            if (!usable(hit, week, w) || hit.error) matchups.set(key, { ...about, error: true });
         }
     });
 };
 const loadActive = (week, w) => {
-    if (isFresh(actives.get(week)) && actives.get(week).ids) return Promise.resolve();
-    return once(`stats-${week}`, async () => {
-        const about = { at: Date.now(), over: week <= w.finished };
+    const over = week <= w.finished;
+    if (isFresh(actives.get(week), over) && actives.get(week).ids) return Promise.resolve();
+    return once(`stats-${week}-${over}`, async () => {
+        const about = { at: Date.now(), over };
         // The week being played is never kept: getPastWeekStats stores a week for good.
         const stats = await (week < State.currentNflWeek || State.currentSeasonType !== 'regular' ? getPastWeekStats : getLiveWeekStats)(State.currentNflSeason, week);
         const ids = activeIds(stats);
-        if (ids || !actives.get(week)) actives.set(week, { ...about, ids });
+        if (ids || !statsOf(week, w)) actives.set(week, { ...about, ids });
     });
 };
 async function loadNflWeek() {
@@ -110,13 +120,13 @@ async function loadWeek(week, w) {
 
 // --- What a week says ---
 function issuesOf(l, week, w) {
-    const hit = matchups.get(slot(l, week));
+    const hit = usable(matchups.get(slot(l, week)), week, w);
     if (!players || !hit) return null;
     if (hit.error) return 'error';
     return weekIssues({
         week, entries: hit.list, slots: l.starterSlots, autoSubs: Number(l.maxSubs) > 0, guillotine: !!l.guillotine,
         onBye: (id) => getByeWeek(players[id]?.team, State.currentNflSeason) === week,
-        active: actives.get(week)?.ids || null, over: week <= w.finished,
+        active: statsOf(week, w)?.ids || null, over: week <= w.finished,
     });
 }
 const dismissedOf = (l) => new Set(l.lineupDismissed && Number(l.lineupDismissed.season) === Number(State.currentNflSeason) ? l.lineupDismissed.keys : []);
@@ -129,7 +139,7 @@ function seasonCounts(l, w) {
     const gone = dismissedOf(l), counts = new Map();
     for (const week of countedWeeks(w.finished, l.playoffStart ?? 15)) {
         const issues = issuesOf(l, week, w);
-        if (!Array.isArray(issues) || !actives.has(week)) return null;
+        if (!Array.isArray(issues) || !statsOf(week, w)?.ids) return null;
         listed(issues, gone).forEach(x => counts.set(x.rosterId, (counts.get(x.rosterId) || 0) + 1));
     }
     return counts;
@@ -154,6 +164,7 @@ export function renderLineupCheck({ load = true, onWeek = null } = {}) {
     if (card.hidden) { card.innerHTML = ''; return; }
     const leagues = checkLeagues();
     const w = weeks();
+    drawn = w && shownWeek(w);
     const from = card.contains(document.activeElement) ? document.activeElement : null;
     const key = from?.dataset.key, action = from?.dataset.action;
     const at = from ? [...card.querySelectorAll(`[data-action="${action}"]`)].indexOf(from) : -1;
@@ -213,7 +224,7 @@ function bodyHTML(leagues, w) {
         const all = issuesOf(l, week, w), gone = dismissedOf(l), issues = Array.isArray(all) ? all : [];
         return { l, all, open: listed(issues, gone), subs: issues.filter(x => x.sub && !gone.has(x.key)), gone: issues.filter(x => gone.has(x.key)).length };
     });
-    const loading = rows.some(r => r.all === null);
+    const loading = rows.some(r => r.all === null) || (over && !statsOf(week, w));
     const total = rows.reduce((n, r) => n + r.open.length, 0);
     const head = `<div class="mls-commish-week"><span class="mls-week-nav">${step(-1, 'Previous week', PREV)}<b class="mls-week-title">Week ${week}</b>${step(1, 'Next week', NEXT)}</span>
         <span class="mls-week-summary" role="status">${loading ? '' : total ? `${total} worth a look` : 'Nothing to look at'}</span></div>
@@ -228,7 +239,7 @@ function bodyHTML(leagues, w) {
         <div class="mls-commish-checks">${rows.filter(r => r.open.length).map(r => leagueHTML(r, w, week)).join('')}</div>
         ${bad.length ? `<div class="mls-commish-clear" role="status"><p class="mls-commish-small">Couldn't get ${names(bad)} from Sleeper.</p>${retryHTML}</div>` : ''}
         ${clear.length && total ? `<p class="mls-commish-clear mls-commish-small">Nothing in ${names(clear)}.</p>` : ''}
-        ${over && !actives.get(week)?.ids ? '<p class="mls-commish-clear mls-commish-small">Inactive starters aren\'t listed: the week\'s stats didn\'t load.</p>' : ''}
+        ${over && !statsOf(week, w).ids ? '<p class="mls-commish-clear mls-commish-small">Inactive starters aren\'t listed: the week\'s stats didn\'t load.</p>' : ''}
         ${subs.length ? `<div class="mls-commish-subs"><h4>Check in Sleeper</h4>
             <p class="mls-commish-small">These starters were inactive. An auto-sub may have covered them, and Sleeper doesn't share that. They aren't counted or in the post.</p>
             <ul class="mls-commish-checks">${subs.map(x => itemHTML(x.l, x, `<span class="mls-commish-from">${escapeHtml(who(x.l, x.rosterId))}, ${escapeHtml(x.l.name)}</span>`)).join('')}</ul></div>` : ''}
@@ -263,7 +274,8 @@ export function checkSummary(onLoaded) {
     if (!w || !leagues.length || !(w.last >= 1) || State.currentSeasonType !== 'regular') return null;
     const week = w.finished || w.last;
     const rows = leagues.map(l => ({ l, issues: issuesOf(l, week, w) }));
-    const stale = !players || !isFresh(actives.get(week)) || leagues.some(l => !isFresh(matchups.get(slot(l, week))));
+    const over = week <= w.finished, noStats = !statsOf(week, w)?.ids;
+    const stale = !players || noStats || !isFresh(actives.get(week), over) || leagues.some(l => !isFresh(matchups.get(slot(l, week)), over));
     if (stale && w.finished && !asking.has('line') && Date.now() - lineAskedAt > 60 * 1000) {
         lineAskedAt = Date.now();
         once('line', async () => {
@@ -271,28 +283,35 @@ export function checkSummary(onLoaded) {
             onLoaded();
         });
     }
-    if (!w.finished || rows.some(r => !Array.isArray(r.issues))) return { week };
+    if (!w.finished || noStats || rows.some(r => !Array.isArray(r.issues))) return { week };
     const open = rows.map(r => listed(r.issues, dismissedOf(r.l)).length).filter(Boolean);
     return { week, total: open.reduce((a, b) => a + b, 0), leagues: open.length };
 }
 let lineAskedAt = 0;
 
 // --- Actions ---
-const leagueOf = (btn) => checkLeagues().find(l => l.leagueId === btn.dataset.leagueId);
+const leagueById = (id) => checkLeagues().find(l => l.leagueId === id);
+const leagueOf = (btn) => leagueById(btn.dataset.leagueId);
 function saveDismissed(l, keys) {
     if (keys.length) l.lineupDismissed = { season: Number(State.currentNflSeason), keys };
     else delete l.lineupDismissed;
 }
 function openPost(l, btn) {
+    keepWeek();
     const w = weeks(), week = shownWeek(w), issues = issuesOf(l, week, w);
-    if (!Array.isArray(issues)) return;
+    if (!Array.isArray(issues)) { renderLineupCheck(); return; } // the week finished since it was drawn: asked again
+    const leagueId = l.leagueId;
     const text = postText({ week, over: week <= w.finished, issues: listed(issues, dismissedOf(l)), teamName: (id) => teamName(l, id), player });
     openSheet({
         title: 'Post for your league chat', opener: btn, className: 'mls-commish-post-sheet', expanded: true,
         body: `<p class="mls-commish-intro">For ${escapeHtml(l.name)}. Change anything you like, then copy it and paste it in Sleeper.</p>
             <textarea class="scout-textarea" aria-label="The post">${escapeHtml(text)}</textarea>
             <button type="button" class="btn btn-primary">${COPY_ICON}<span>Copy</span></button>`,
-    }).then(() => { if (copied) renderLineupCheck({ load: false }); }); // once it's closed: focus is back on this league's button
+    }).then(() => {
+        if (copied) renderLineupCheck({ load: false });
+        // Focus is back on this league's button, unless the page was redrawn meanwhile (the season counts came in).
+        if (!btn.isConnected && document.activeElement === document.body) el()?.querySelector(`[data-key="${CSS.escape(btn.dataset.key)}"]`)?.focus({ preventScroll: true });
+    });
     let copied = false;
     // The sheet sits outside the containers delegate() watches.
     const root = document.querySelector('.mls-commish-post-sheet');
@@ -305,7 +324,9 @@ function openPost(l, btn) {
             await navigator.clipboard.writeText(box.value);
             flashButton(copy, `${CHECK_ICON}<span>Copied!</span>`, false, rest);
             copied = true;
-            l.lineupCopied = { season: Number(State.currentNflSeason), posts: [...new Set([...copiedOf(l), postKey(week, w)])] };
+            const now = leagueById(leagueId); // a sync since the sheet opened put a new object in its place
+            if (!now) return;
+            now.lineupCopied = { season: Number(State.currentNflSeason), posts: [...new Set([...copiedOf(now), postKey(week, w)])] };
             saveLeagues();
         } catch {
             flashButton(copy, "<span>Couldn't copy. Select the text instead.</span>", true, rest);
@@ -317,21 +338,23 @@ export const checkActions = {
     commishCheckStep() {
         const w = weeks();
         if (!w) return;
-        Object.assign(view, { week: Math.max(1, Math.min(w.last, shownWeek(w) + Number(this.dataset.step))), during: duringKey() });
+        keepWeek(Math.max(1, Math.min(w.last, (drawn ?? shownWeek(w)) + Number(this.dataset.step))));
         renderLineupCheck();
     },
     commishCheckDismiss() {
         const l = leagueOf(this);
         if (!l) return;
+        keepWeek();
         saveDismissed(l, [...new Set([...dismissedOf(l), this.dataset.issue])]);
         saveLeagues();
-        renderLineupCheck({ load: false });
+        renderLineupCheck();
     },
     commishCheckRestore() {
-        const week = shownWeek(weeks());
+        const week = drawn;
+        keepWeek();
         checkLeagues().forEach(l => { if (l.lineupDismissed) saveDismissed(l, [...dismissedOf(l)].filter(k => !k.startsWith(`${week}-`))); });
         saveLeagues();
-        renderLineupCheck({ load: false });
+        renderLineupCheck();
     },
     commishCheckPost() { const l = leagueOf(this); if (l) openPost(l, this); },
     commishCheckRetry() { failed = false; renderLineupCheck(); },
