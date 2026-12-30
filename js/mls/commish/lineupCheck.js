@@ -32,6 +32,9 @@ export function weekIssues({ week, entries, slots, autoSubs = false, guillotine 
 }
 
 export const slotName = (slot) => slotLabel(slot) || '';
+// In the post, which league mates read without the app's short labels beside a lineup.
+const POST_SLOTS = { REC_FLEX: 'WR/TE', WRRB_FLEX: 'WR/RB', SUPER_FLEX: 'superflex' };
+const postSlot = (slot) => POST_SLOTS[slot] || slotName(slot);
 
 // The weeks a season count covers: finished ones before the playoffs (Benton's choice: teams that are out stop setting lineups).
 export function countedWeeks(finished, playoffStart) {
@@ -46,7 +49,7 @@ export function postText({ week, over, issues, teamName, player }) {
     const lines = [...teams].map(([rosterId, list]) => {
         const parts = [];
         const empty = new Map();
-        list.filter(x => x.kind === 'empty').forEach(x => empty.set(slotName(x.slot), (empty.get(slotName(x.slot)) || 0) + 1));
+        list.filter(x => x.kind === 'empty').forEach(x => empty.set(postSlot(x.slot), (empty.get(postSlot(x.slot)) || 0) + 1));
         empty.forEach((n, slot) => parts.push(n > 1 ? `${n} empty ${slot} slots` : `empty ${slot} slot`));
         list.filter(x => x.kind !== 'empty').forEach(x => {
             const p = player(x.id);
@@ -54,5 +57,5 @@ export function postText({ week, over, issues, teamName, player }) {
         });
         return `${String(teamName(rosterId)).trim()}: ${parts.join(', ').replace(/ {2,}/g, ' ')}`;
     });
-    return [over ? `Week ${week} lineup check, worth a look:` : `Week ${week} lineups that still need a look:`, ...lines].join('\n');
+    return [over ? `Week ${week} lineup check, worth a look:` : `Week ${week} lineups that still need a look:`, ...lines].join('\n\n');
 }

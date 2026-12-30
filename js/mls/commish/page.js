@@ -10,6 +10,7 @@
 // picks traded away, on the page but not in what's shared.
 import { State } from '../state.js';
 import { saveLeagues } from '../save.js';
+import { showTab } from '../nav.js';
 import { escapeHtml } from '../../shared/html.js';
 import { SHARE_ICON } from '../../shared/ui/share.js';
 import { ORDER_RULES, applyMoves, laterPicksTraded, ordinal, rookieOrder, rookieRounds, ruleById, slotList } from '../../shared/rookieOrder.js';
@@ -27,8 +28,8 @@ const SHIELD = icon('<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z">
 const ARROW = icon('<polyline points="9 18 15 12 9 6"></polyline>');
 
 // What's on screen, for this visit: the open league (undefined: not chosen yet), the league picked at the top when it was
-// opened, the phone's round, editing.
-const view = { open: undefined, active: null, round: 1, editing: false, extra: {} }; // extra: the team and round chosen for an extra pick
+// opened, the phone's round, editing. tool: 'check' or 'order' once you've tapped its button (null: the one in season).
+const view = { tool: null, open: undefined, active: null, round: 1, editing: false, extra: {} }; // extra: the team and round chosen for an extra pick
 const data = new Map(); // leagueId -> orderData's answer, or { error: true }
 
 const leagueById = (id) => commishLeagues().find(l => l.leagueId === id);
@@ -89,12 +90,19 @@ export function renderCommishPage() {
     const card = document.getElementById('commishOrder');
     if (!card) return;
     const leagues = commishLeagues();
-    // The lineup check comes first, until the draft order is what matters.
-    const check = document.getElementById('commishCheck');
-    const [first, second] = leagues.some(l => orderInSeason(l)) ? [card, check] : [check, card];
-    if (first.nextElementSibling !== second) second.before(first);
-    renderLineupCheck();
-    card.hidden = !leagues.length && lineupLeagues().length > 0;
+    // One tool at a time, with a button for each when you have both: the lineup check, until the draft order is in season.
+    const both = leagues.length > 0 && lineupLeagues().length > 0;
+    const tool = both ? view.tool || (leagues.some(l => orderInSeason(l)) ? 'order' : 'check') : lineupLeagues().length ? 'check' : 'order';
+    const tools = document.getElementById('commishTools');
+    tools.hidden = !both;
+    tools.querySelectorAll('.segmented-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tool === tool);
+        b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
+    });
+    document.getElementById('commishCheck').hidden = tool !== 'check';
+    card.hidden = tool !== 'order';
+    renderLineupCheck({ onWeek: renderCommishPage });
+    if (card.hidden) { card.innerHTML = ''; return; }
     // It opens on the league picked at the top, if you run it, and follows it when you pick another; else on the first.
     const picked = State.activeLeagueId !== view.active && leagueById(State.activeLeagueId);
     view.active = State.activeLeagueId;
@@ -248,6 +256,9 @@ function shareView({ l, d, o }) {
 
 export const commishActions = {
     ...checkActions,
+    // The Dashboard's line opens the tool it's about, whatever was open here before.
+    commishOpen() { view.tool = null; showTab('commish'); },
+    commishTool() { view.tool = this.dataset.tool; renderCommishPage(); },
     commishToggle() {
         const id = this.dataset.leagueId;
         if (data.get(id)?.error) data.delete(id);

@@ -4262,6 +4262,8 @@ td.mls-commish-pick { width: 1%; overflow-wrap: normal; }
 .mls-commish-add > div { flex: 1 1 8rem; min-width: 0; }
 .mls-commish-add select { width: 100%; }
 .mls-commish-add .btn { flex: 0 0 auto; width: auto; }
+.mls-commish-tools { margin-bottom: 0.75rem; }
+.mls-commish-tools[hidden] { display: none; }
 .mls-commish-week { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; }
 .mls-commish-week .mls-week-title { min-width: 4.5rem; text-align: center; }
 .mls-commish-check, .mls-commish-clear, .mls-commish-subs { margin: 0; padding: 0.75rem 0; border-top: 1px solid var(--divider); }

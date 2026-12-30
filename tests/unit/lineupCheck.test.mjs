@@ -59,6 +59,8 @@ test('season counts stop at the playoffs', () => {
 test('the post has a line per team', () => {
     const issues = ask([team(1, ['0', '0', 'bye1', 'a']), team(2, ['x', 'b', 'c', 'd'])], { slots: ['FLEX', 'FLEX', 'WR', 'QB'] });
     const say = { week: 7, issues, teamName: (id) => ({ 1: 'Oak ', 2: 'Pine' })[id], player: (id) => (id === 'x' ? { name: 'Xavier Vale', pos: 'QB' } : { name: 'Ben Yew', pos: '' }) };
-    assert.equal(postText({ ...say, over: true }), 'Week 7 lineup check, worth a look:\nOak: 2 empty FLEX slots, Ben Yew on bye\nPine: Xavier Vale (QB) inactive');
+    assert.equal(postText({ ...say, over: true }), 'Week 7 lineup check, worth a look:\n\nOak: 2 empty FLEX slots, Ben Yew on bye\n\nPine: Xavier Vale (QB) inactive');
+    const named = ask([team(1, ['0', '0', '0', 'a'])], { slots: ['REC_FLEX', 'WRRB_FLEX', 'SUPER_FLEX', 'QB'] });
+    assert.match(postText({ ...say, issues: named, over: true }), /Oak: empty WR\/TE slot, empty WR\/RB slot, empty superflex slot$/);
     assert.match(postText({ ...say, over: false }), /^Week 7 lineups that still need a look:\n/);
 });

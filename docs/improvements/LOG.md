@@ -5864,6 +5864,9 @@ commissioner, not only of dynasty leagues; the draft order's card stays dynasty 
 4. The Dashboard line shows all season with the latest finished week's count, then the draft order from a dynasty league's playoffs (S71's rule).
 5. The week being played opens too, marked "Lineups can still change", byes and empty slots only, not counted.
 
+After the user pass he took: a blank line between teams in the post, WR/TE for W/T there, and the two buttons at the top. A mark on leagues you've
+copied: sketched, waiting on him.
+
 Also: season counts stop at the playoffs, and a team with no game that week is skipped (13 of week 15's 14 empty slots were such teams').
 
 **How**
@@ -5872,7 +5875,7 @@ Also: season counts stop at the playoffs, and a team with no game that week is s
 - Requests: a week is one per league plus the stats. Season counts ask for earlier weeks only for leagues with something to show; finished weeks come
   from `finishedWeeks.js` and `sleeperStats.js`'s kept copies. The Dashboard asks for the latest finished week, once a visit.
 - A bye goes by a player's team today, but someone active that week is never on bye. The page says the rest can be wrong.
-- The lineup check is the page's first card until a draft order is in season, then second.
+- With both tools, two buttons at the top show one at a time: the check, or from the playoffs the draft order (`view.tool`, `page.js`).
 
 **Checked** on seven real leagues, weeks 1 to 17: week 11 and the season counts match a separate script.
 

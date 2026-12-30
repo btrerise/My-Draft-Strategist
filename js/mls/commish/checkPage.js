@@ -93,9 +93,12 @@ const loadActive = (week, w) => {
         if (ids || !actives.get(week)) actives.set(week, { ...about, ids });
     });
 };
-async function loadBasics() {
+async function loadNflWeek() {
     if (State.currentNflWeek == null) await once('week', () => refreshCurrentNflWeek());
     if (State.currentNflWeek == null) throw new Error("Sleeper didn't send the week.");
+}
+async function loadBasics() {
+    await loadNflWeek();
     if (!players) players = await getSleeperPlayerMap();
     if (!players) throw new Error("Sleeper didn't send the players.");
 }
@@ -137,14 +140,15 @@ const joinNames = (names, word) => (names.length < 2 ? names.join('') : `${names
 
 // --- The page ---
 const el = () => document.getElementById('commishCheck');
-const showing = () => !!document.getElementById('commishTab')?.classList.contains('active');
+const showing = () => !el()?.hidden && !!document.getElementById('commishTab')?.classList.contains('active');
 
-export function renderLineupCheck({ load = true } = {}) {
+// page.js says whether it's the tool on screen; hidden, it draws and loads nothing. onWeek: called once Sleeper's week comes
+// in, when the page opened before it was known (page.js picks the tool by it).
+export function renderLineupCheck({ load = true, onWeek = null } = {}) {
     const card = el();
     if (!card) return;
-    const leagues = checkLeagues();
-    card.hidden = !lineupLeagues().length;
     if (card.hidden) { card.innerHTML = ''; return; }
+    const leagues = checkLeagues();
     const w = weeks();
     const from = card.contains(document.activeElement) ? document.activeElement : null;
     const key = from?.dataset.key, action = from?.dataset.action;
@@ -156,14 +160,17 @@ export function renderLineupCheck({ load = true } = {}) {
         const next = [...card.querySelectorAll(`[data-action="${action}"]:not(:disabled)`)];
         (same || next[Math.min(at, next.length - 1)] || card.querySelector('[data-action="commishCheckRestore"]') || card.querySelector('.mls-week-step:not(:disabled)'))?.focus({ preventScroll: true });
     }
-    if (load && showing()) loadPage();
+    if (load && showing()) loadPage(onWeek);
 }
 
 let run = 0;
-async function loadPage() {
+async function loadPage(onWeek) {
     const mine = ++run;
+    const early = State.currentNflWeek == null;
     const redraw = () => { if (mine === run && showing()) renderLineupCheck({ load: false }); };
     try {
+        await loadNflWeek();
+        if (early && onWeek) { failed = false; if (mine === run && showing()) onWeek(); return; }
         await loadBasics();
         failed = false;
     } catch (err) {

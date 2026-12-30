@@ -466,7 +466,7 @@
              are still in play. Opens the Scoreboard tab, which has the rest. -->
         <button type="button" id="weekSummaryLine" class="mls-week-summary-line" data-action="showTab" data-tab="scoreboard" hidden></button>
         <!-- The Commissioner page's line, for someone who runs a league (js/mls/commish/page.js, improvements S71). -->
-        <button type="button" id="commishLine" class="mls-week-summary-line" data-action="showTab" data-tab="commish" data-umami-event="Tab" data-umami-event-tab="commish" data-umami-event-where="dashboard" hidden></button>
+        <button type="button" id="commishLine" class="mls-week-summary-line" data-action="commishOpen" data-umami-event="Tab" data-umami-event-tab="commish" data-umami-event-where="dashboard" hidden></button>
 
         <!-- One card per league (js/mls/render/leagueCards.js, improvements S12): status, to-dos, Sleeper changes and
              best available. Above them, best available's Weekly | ROS switch and summary, and Fold all. -->
@@ -1734,6 +1734,10 @@
 <!-- The Commissioner page (js/mls/commish/page.js, improvements S71): the leagues you run. -->
 <div id="commishTab" class="tab-content">
     <h2 class="sr-only">Commissioner</h2>
+    <div class="segmented mls-commish-tools" id="commishTools" role="group" aria-label="Commissioner tools" hidden>
+        <button type="button" class="segmented-btn" data-action="commishTool" data-tool="check" aria-pressed="false">Lineup check</button>
+        <button type="button" class="segmented-btn" data-action="commishTool" data-tool="order" aria-pressed="false">Draft order</button>
+    </div>
     <section class="settings-card" id="commishCheck" aria-labelledby="commishCheckTitle" hidden></section>
     <section class="settings-card" id="commishOrder" aria-labelledby="commishOrderTitle"></section>
 </div>

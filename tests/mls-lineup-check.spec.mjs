@@ -65,6 +65,7 @@ test('a redraft commissioner gets the Dashboard line, the list and the season co
     expect(await text(card(page).locator('.mls-commish-subs li'))).toBe('TE Brock Bowers Cove, Fixture League');
     await expect(card(page)).toContainText("Byes go by each player's team today");
     await expect(card(page)).not.toContainText(/penalty/i);
+    await expect(page.locator('#commishTools')).toBeHidden();
     await expect(page.locator('#commishOrder')).toBeHidden(); // no rookie draft in a redraft league
     await noSlide(page);
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
@@ -78,7 +79,7 @@ test('the post can be read and changed before it is copied', async ({ page }) =>
     await act(page, 'Copy post for Fixture League').click();
     const sheet = page.locator('.mls-commish-post-sheet');
     const box = sheet.getByLabel('The post');
-    const post = 'Week 7 lineup check, worth a look:\nBay: empty TE slot, Josh Allen (QB) on bye';
+    const post = 'Week 7 lineup check, worth a look:\n\nBay: empty TE slot, Josh Allen (QB) on bye';
     await expect(box).toHaveValue(post);
     expect(await box.evaluate(b => b.scrollHeight - b.clientHeight)).toBeLessThanOrEqual(0); // all of it shows
     await box.fill(`${post}\nSet them by Sunday!`);
@@ -123,7 +124,7 @@ test('the week being played shows empty slots, not counted; an earlier week says
     expect(await text(card(page).locator('.mls-commish-team'))).toBe('Dale RB Empty slot');
     await expect(act(page, 'Next week')).toBeDisabled();
     await act(page, 'Copy post for Fixture League').click();
-    await expect(page.getByLabel('The post')).toHaveValue('Week 8 lineups that still need a look:\nDale: empty RB slot');
+    await expect(page.getByLabel('The post')).toHaveValue('Week 8 lineups that still need a look:\n\nDale: empty RB slot');
     await page.keyboard.press('Escape');
     for (let i = 0; i < 2; i++) await act(page, 'Previous week').click();
     await expect(card(page).locator('.mls-week-title')).toHaveText('Week 6');
@@ -172,18 +173,31 @@ test('Best Ball and leagues you only play in have no check; week 1 has nothing f
     await expect(act(page, 'Previous week')).toBeDisabled();
 });
 
-test("a dynasty league's draft order takes the line and the top of the page at the playoffs", async ({ page }) => {
+test('with a dynasty league, two buttons show one tool at a time: the check, then the draft order from the playoffs', async ({ page }) => {
     const { o } = await open(page, { type: 2 });
-    const first = () => page.locator('#commishTab > section').first();
+    const order = page.locator('#commishOrder');
+    const tool = (name) => page.locator('#commishTools').getByRole('button', { name, exact: true });
     await expect(page.locator('#commishLine')).toContainText('Week 7: 2 worth a look');
     await showTab(page, 'commish');
-    await expect(first()).toHaveAttribute('id', 'commishCheck');
-    await expect(page.locator('#commishOrder')).toBeVisible();
+    await expect(tool('Lineup check')).toHaveAttribute('aria-pressed', 'true');
+    await expect(card(page)).toBeVisible();
+    await expect(order).toBeHidden();
+    await tool('Draft order').click();
+    await expect(order.locator('.mls-commish-fold')).toBeVisible();
+    await expect(card(page)).toBeHidden();
+    await noSlide(page);
+    // The Dashboard's line opens what it's about.
+    await showTab(page, 'setup');
+    await page.locator('#commishLine').click();
+    await expect(card(page)).toBeVisible();
+    await expect(order).toBeHidden();
     o.week = 15;
     await page.reload();
     await showTab(page, 'setup');
     await expect(page.locator('#commishLine')).toContainText('2027 draft order');
     await showTab(page, 'commish');
-    await expect(first()).toHaveAttribute('id', 'commishOrder');
+    await expect(order).toBeVisible();
+    await tool('Lineup check').click();
+    await expect(order).toBeHidden();
     await expect(card(page).locator('.mls-week-title')).toHaveText('Week 14');
 });
