@@ -908,9 +908,9 @@ html { scrollbar-gutter: stable; }
 .header-picker-label {
     position: absolute;
     top: 50%;
-    left: 17px;   /* the drop-down's 1px border + 16px padding */
-    right: 34px;  /* clear of the arrow (it sits in the drop-down's last 31px); the 7px of slack keeps a name the
-                     drop-down was sized to fit from ending in "…" */
+    left: 17px;   /* the drop-down's 1px border + 16px padding (at any text size, to leave more room for the name) */
+    right: calc(1.75rem + 6px);  /* 5px clear of the arrow, which grows with the text (F77). 34px at normal text size, 7px
+                                    less than the drop-down's own padding, so a name it was sized to fit doesn't end in "…" */
     transform: translateY(-50%);
     overflow: hidden;
     white-space: nowrap;

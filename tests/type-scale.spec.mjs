@@ -249,3 +249,19 @@ for (const { name, path, show } of PAGES) test(`${name}: with larger text the he
         }
     }
 });
+
+for (const { name, path } of PAGES.slice(0, 2)) test(`${name}: with larger text a cut-off name in the header stays clear of the menu's arrow`, async ({ page }) => {
+    await openApp(page, path);
+    if (path === '/') await seedMds(page); else await seedMls(page);
+    for (const size of [100, 125, 150, 200]) {
+        await overflowAt(page, size, page.viewportSize().width);
+        const gap = await page.evaluate(() => {
+            const select = document.querySelector('.header-picker select'), css = getComputedStyle(select);
+            // The arrow: background-position "right <offset>", background-size its width.
+            const arrowLeft = select.getBoundingClientRect().right - parseFloat(css.borderRightWidth)
+                - parseFloat(css.backgroundPositionX.match(/([\d.]+)px/)[1]) - parseFloat(css.backgroundSize);
+            return arrowLeft - document.querySelector('.header-picker-label').getBoundingClientRect().right;
+        });
+        expect(gap, `${size}%`).toBeGreaterThanOrEqual(2);
+    }
+});

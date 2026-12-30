@@ -5763,6 +5763,9 @@ picker to nothing at 200%, so when the header is under 32rem the app's name besi
 **Visible effect at normal text size:** one case, a Draft Strategist window of 840 to about 880px with Live Sync's "stalled" label and a very long
 draft name: the picker is up to 41px narrower and keeps a gap from the app's name. T-Score never had the bug.
 
-**Tests.** `type-scale.spec.mjs`, "the header fits a tablet's or computer's window", for each page. The two apps' fail on main.
+**Also here, Benton's pick:** with larger text the "…" of a cut-off name ran into the picker's arrow, on phones too. The label's right side was in px while
+the arrow grows with the text; now it stays 5px clear. Identical at normal text size.
+
+**Tests.** `type-scale.spec.mjs`, "stays clear of the menu's arrow" and "the header fits a tablet's or computer's window", for each page. The two apps' fail on main.
 
 **Screenshots:** none change.
