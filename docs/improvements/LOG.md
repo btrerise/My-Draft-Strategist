@@ -5915,4 +5915,4 @@ small "Loading…" line (over nothing new, or buttons off until ready).
 **Screenshots:** none change (90 Lineup Strategist renders identical to main in one container).
 
 **Left over:** Power Rankings, Best Available and the rankings upload could load later too (TESTING.md, "Open follow-ups"). Not tried in Safari, which may remember a
-failed download until a reload; that's what Reload page is for. PageSpeed on the branch preview: Benton to run.
+failed download until a reload; that's what Reload page is for. PageSpeed on the preview: `/lineup/` 98 on phones, 100 on desktop (his runs).

@@ -314,3 +314,17 @@ its background fetch (6 runs each), alternated in one container.
 - **The Commissioner page** (`js/mls/commish/`) is 20 KB, 2% of start-up, and the Dashboard's line needs part of it: not worth its own group.
 - **A first open that has to wait** (nothing fetched yet): about 1.2 s on slow 4G, 0.6 s on 9 Mbps, 0.2 s on Wi-Fi.
 - `npm run perf:tabs`: every switch within its usual ±20 ms of main.
+
+**PageSpeed Insights on S20's branch preview** (owner's runs, 2026-12-30, 3:42 PM Phoenix, Lighthouse 13.9.0):
+
+| | `/lineup/` mobile | `/lineup/` desktop | `/` mobile | `/` desktop |
+|---|---|---|---|---|
+| Performance | **98** | 100 | 100 | 99 |
+| First / Largest Contentful Paint | 1.8 / 1.9 s | 0.4 / 0.4 s | 1.4 / 1.4 s | 0.3 / 0.9 s |
+| Speed Index | 2.8 s | 0.8 s | 1.8 s | 0.5 s |
+| TBT / CLS | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+- The last PageSpeed numbers before it are S17's (2026-10-19: `/lineup/` 87, 2.3 / 3.8 s). Everything merged since, and a newer Lighthouse, sit
+  between, so the gain isn't S20's alone; `/`, which S20 doesn't touch, went from 89 to 100 too. S20's own effect is the table above.
+- Best Practices 96 on both pages: "Browser errors were logged to the console". The PDFs don't say which; `/` has it too.
+  SEO 69 is the preview's `noindex`.
