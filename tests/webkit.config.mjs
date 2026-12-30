@@ -14,10 +14,6 @@ if (!existsSync(webkit.executablePath())) {
     process.exit(process.env.CI ? 1 : 0);
 }
 
-// Enforced, not on trial: WebKit ignores a Report-Only policy that has nowhere to report to, so on trial a page that
-// breaks the content rules (_headers) would go unnoticed here (serve.mjs reads this).
-process.env.CSP = 'enforce';
-
 const { default: base } = await import('./playwright.config.mjs');
 // Without Chromium's launch options, and with the site's animations on: the pull request's one run that has them in every spec.
 const { launchOptions, contextOptions, ...use } = base.use;

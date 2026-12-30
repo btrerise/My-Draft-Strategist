@@ -16,10 +16,10 @@ const TYPES = {
 };
 
 // The site's own _headers (improvements W9, W12), so every spec runs under the content rules: a page that breaks one logs it in
-// the console, which preparePage (helpers.mjs) collects as an error. CSP=enforce blocks for real while the policy is on trial.
+// the console, which preparePage (helpers.mjs) collects as an error.
 const HEADERS = Object.fromEntries((await readFile(join(ROOT, '_headers'), 'utf8').catch(() => '')).split('\n')
     .map((l) => l.match(/^\s+([A-Za-z-]+): (\S.*)$/)).filter(Boolean)
-    .map(([, name, value]) => [process.env.CSP === 'enforce' ? name.replace(/-Report-Only$/, '') : name, value]));
+    .map(([, name, value]) => [name, value]));
 
 const server = createServer(async (req, res) => {
     try {

@@ -177,8 +177,7 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
         if (cutOff(msg.text())) return;
         // Blocked external requests log "Failed to load resource"; local failures are caught
         // by the response listener below instead, with the URL attached.
-        // A broken content rule (_headers, improvements W12) is only an info message while the rules are on trial.
-        // The second wording is WebKit's (improvements W7).
+        // A broken content rule (_headers, improvements W12). The second wording is WebKit's (improvements W7).
         if (/violates the following Content Security Policy directive|does not appear in the \S+ directive of the Content Security Policy/.test(msg.text())) {
             errors.push(`content rules (_headers): ${msg.text()}`);
         } else if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {

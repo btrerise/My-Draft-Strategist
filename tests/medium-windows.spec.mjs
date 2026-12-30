@@ -41,8 +41,9 @@ test.describe('Windows 600 to 839px wide', () => {
 
 // What the browser animates during a view transition: each animation's duration, once its pictures are taken.
 async function transitionDurations(page, start) {
-    return page.evaluate(async (src) => {
-        const p = new Function(`return (${src})()`)();
+    // Sent as a string: the site's content rules don't let the page itself run one (improvements W12).
+    return page.evaluate(`(async () => {
+        const p = (${start})();
         let anims = [];
         for (let i = 0; i < 30 && !anims.length; i++) {
             await new Promise(r => requestAnimationFrame(r));
@@ -51,7 +52,7 @@ async function transitionDurations(page, start) {
         const out = [...new Set(anims.map(a => a.effect.getTiming().duration))];
         await p;
         return out;
-    }, start.toString());
+    })()`);
 }
 
 test('view transitions last 300 ms at most, so taps come back quickly (a tab switch, a league card folding)', async ({ page }, info) => {
