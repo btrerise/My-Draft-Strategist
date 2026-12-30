@@ -420,6 +420,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **Playoff picks wait for the games that decide them.** On the Commissioner page, "Max PF, then playoff teams" now follows where each playoff
   team finishes, the champion last. Until a place game is over, its two picks show both teams, as the title game's already did.
+- **A trade's new Power Rankings are easier to read on a phone.** Under Scout, dynasty and keeper leagues show each rank on its own line, with Future
+  last. Before, double-digit ranks ran into each other, and with larger text Future dropped below the rest. Tap a line to see that group of players.
+  Other leagues, and computers with much larger text, do the same where the ranks don't fit. The players leaving no longer run out of their box.
 - **With larger text, the top bar fits a tablet or computer window.** The league menu or the Ko-fi cup could run off the side and make the whole page slide.
   Now the league menu narrows to fit, and if the text is very large the app's name makes room, leaving its logo. A name
   that's cut off no longer touches the menu's arrow, on phones too.

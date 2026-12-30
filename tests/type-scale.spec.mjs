@@ -3,7 +3,7 @@
 // tests/unit/typeScale.test.mjs checks the stylesheets.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, seedMds, seedMls, loadMlsRankings, showTab, showTScoreTab, stubInSeasonSheets, useSiteFont, FIXTURE_LEAGUE_ID, MDS_TABS, MLS_TABS, TSCORE_TABS } from './helpers.mjs';
+import { openApp, seedMds, seedMls, loadMlsRankings, showTab, showTScoreTab, stubInSeasonSheets, useSiteFont, callApp, FIXTURE_LEAGUE_ID, MDS_TABS, MLS_TABS, TSCORE_TABS } from './helpers.mjs';
 
 const PAGES = [
     { name: 'Draft Strategist', path: '/', tabs: MDS_TABS, show: showTab },
@@ -65,12 +65,12 @@ for (const { name, path, tabs, show } of PAGES) {
 
 // In the site's own font: in Safari's engine on CI the stand-in one is wider, and a row's buttons are 11px too wide at 200%.
 // The tests' league is a redraft one; these are for what only a dynasty league shows (improvements F75).
-async function openDynasty(page, tab) {
+async function openDynasty(page, tab, type = 2) {
     await openApp(page, '/lineup/', {
         setupFolds: 'default',
         beforeGoto: (p) => p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), async (r) => {
             const league = JSON.parse(readFileSync(new URL('./fixtures/sleeper/league.json', import.meta.url), 'utf8'));
-            await r.fulfill({ json: { ...league, settings: { ...league.settings, type: 2 } } });
+            await r.fulfill({ json: { ...league, settings: { ...league.settings, type } } });
         }),
     });
     await seedMls(page);
@@ -106,6 +106,64 @@ test("Lineup Strategist: with larger text a dynasty league's Power Rankings fits
         expect(wide, `the table, ${at}`).toBeLessThan(1);
         expect(alone, `Future under the other ranks, ${at}`).toBe(false);
     }
+});
+
+for (const [kind, type] of [['dynasty', 2], ['redraft', 0]]) test(`Lineup Strategist: a ${kind} trade's ranks fit their card, one per line where they don't`, async ({ page }) => {
+    await openDynasty(page, 'scout', type);
+    await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson', 'Jahmyr Gibbs']);
+    await callApp(page, 'setTradePlayers', 'give', ["Ja'Marr Chase", 'Justin Jefferson']);
+    await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
+    await expect(page.locator('.mls-trade-impact-table')).toHaveCount(2);
+    await expect(page.locator('.mls-trade-impact-table').first().locator('th').last()).toHaveText(type === 2 ? 'Future' : 'TE');
+    // The widest a 12-team league gets (the tests' league has two teams), and a long name for the partner.
+    for (const rank of ['9\u21928', '10\u219212']) {
+        await page.evaluate((rank) => {
+            document.querySelector('.mls-trade-impact-partner').open = true;
+            document.querySelectorAll('.mls-trade-impact-table .mls-dotted-underline').forEach(e => { e.textContent = rank; });
+            document.querySelectorAll('.mls-trade-impact-table .mls-power-owner')[1].textContent = 'A Very Long Team Name Indeed';
+        }, rank);
+        for (const width of [320, 360, 375, 412, 480, 600, 840, 1280, 1600]) for (const size of [100, 110, 120, 130, 150, 175, 200]) {
+            const at = `${rank}, ${width}px at ${size}%`;
+            await overflowAt(page, size, width);
+            const tables = await page.evaluate(() => [...document.querySelectorAll('.mls-trade-impact-table')].map(table => {
+                const box = (e) => e.getBoundingClientRect(), mid = (b) => (b.top + b.bottom) / 2;
+                const ranks = [...table.querySelectorAll('.mls-dotted-underline')].map(box), heads = [...table.querySelectorAll('th')].slice(1).map(box);
+                const list = ranks[1].top > ranks[0].top + 1;
+                return {
+                    over: Math.max(...[...table.querySelectorAll('th, td')].map(c => box(c).right)) - box(table.parentElement).right,
+                    list,
+                    // On one line the ranks keep apart; in the list each is level with its heading, on a line of its own.
+                    bad: ranks.some((r, i) => (list ? Math.abs(mid(r) - mid(heads[i])) > 3 || (i && r.top < ranks[i - 1].bottom) : i && (r.top !== ranks[0].top || r.left - ranks[i - 1].right < 1.5))),
+                };
+            }));
+            for (const t of tables) {
+                expect(t.over, `the table, ${at}`).toBeLessThan(1);
+                expect(t.bad, `ranks that touch or stray, ${at}`).toBe(false);
+            }
+            expect(tables[0].list, `both teams alike, ${at}`).toBe(tables[1].list);
+            if (width < (type === 2 ? 450 : 361)) expect(tables[0].list, `one per line, ${at}`).toBe(true);
+            if ((width >= 1280 || (type === 0 && width === 375)) && size === 100) expect(tables[0].list, `one line, ${at}`).toBe(false);
+        }
+    }
+    // An ordinary name isn't cut on a computer while the ranks leave it room.
+    await overflowAt(page, 100, 1280);
+    expect(await page.evaluate(() => {
+        const table = document.querySelectorAll('.mls-trade-impact-table')[1], name = table.querySelector('.mls-power-owner');
+        table.querySelectorAll('.mls-dotted-underline').forEach(e => { e.textContent = '9\u21928'; });
+        name.textContent = 'SleeperUser2024';
+        return name.scrollWidth - name.clientWidth;
+    })).toBeLessThanOrEqual(0);
+    // A line of the list opens its room just under it, inside the card.
+    await overflowAt(page, 100, 320);
+    const line = page.locator('.mls-trade-impact-table').first().locator('td').nth(3);
+    await line.scrollIntoViewIfNeeded();
+    await line.locator('.tooltip-container').hover();
+    const tip = line.locator('.mls-power-tooltip');
+    await expect(tip).toBeVisible();
+    const [a, b, card] = [await line.boundingBox(), await tip.boundingBox(), await page.locator('.mls-trade-impact').boundingBox()];
+    expect(Math.min(Math.abs(b.y - (a.y + a.height)), Math.abs(b.y + b.height - a.y))).toBeLessThan(12);
+    expect(b.x).toBeGreaterThanOrEqual(card.x);
+    expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width);
 });
 
 test("A Tracker row you're on fits a phone with larger text", async ({ page }) => {

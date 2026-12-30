@@ -235,7 +235,8 @@ const summaryLines = (side, teams, opts) =>
 
 // One row per team: each column's rank before -> after (one number when it doesn't move). Each
 // number opens the room after the trade, as the Roster tab's table does: players coming in marked +,
-// players leaving listed underneath.
+// players leaving listed underneath. With the Future column it's one rank per line on a phone (css/mls.css, improvements
+// F76); the roles keep it a table for screen readers there.
 function powerTable(sides, teams, incoming, leaving, columns) {
     const rows = sides.map(s => {
         const cells = columns.map(([label, key, room], col) => {
@@ -243,20 +244,20 @@ function powerTable(sides, teams, incoming, leaving, columns) {
             const cls = a < b ? 'mls-trade-rank-up' : a > b ? 'mls-trade-rank-down' : '';
             const text = a === b ? `${a}` : `${b}&rarr;${a}`;
             return `
-            <td class="${cls}">
+            <td role="cell" class="${cls}">
                 <div class="tooltip-container mls-tooltip-center">
                     <span class="mls-dotted-underline">${text}</span>
                     ${roomTooltip(s.after, label, room, incoming, leaving, col < 3)}
                 </div>
             </td>`;
         }).join('');
-        return `<tr class="${s.owner === 'You' ? 'mls-power-you' : ''}"><td class="mls-power-manager"><span class="mls-power-owner">${escapeHtml(s.owner)}</span></td>${cells}</tr>`;
+        return `<tr role="row" class="${s.owner === 'You' ? 'mls-power-you' : ''}"><td role="cell" class="mls-power-manager"><span class="mls-power-owner">${escapeHtml(s.owner)}</span></td>${cells}</tr>`;
     }).join('');
     return `
         <div class="mls-power-table-wrap">
-        <table class="mls-power-table mls-trade-impact-table">
-            <thead><tr><th class="mls-power-manager" title="Ranked 1-${teams}, 1 = strongest">Team</th>${columns.map(c => `<th${c === FUTURE_COLUMN ? ' title="Future value: roster value adjusted for age - who holds up beyond this season"' : ''}>${c[0]}</th>`).join('')}</tr></thead>
-            <tbody>${rows}</tbody>
+        <table class="mls-power-table mls-trade-impact-table${columns.includes(FUTURE_COLUMN) ? ' mls-trade-impact-future' : ''}" role="table">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" class="mls-power-manager" title="Ranked 1-${teams}, 1 = strongest">Team</th>${columns.map(c => `<th role="columnheader"${c === FUTURE_COLUMN ? ' title="Future value: roster value adjusted for age - who holds up beyond this season"' : ''}>${c[0]}</th>`).join('')}</tr></thead>
+            <tbody role="rowgroup">${rows}</tbody>
         </table>
         </div>`;
 }

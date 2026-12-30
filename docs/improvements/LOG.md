@@ -254,6 +254,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F77 | LOG.md | F77 — The header fits tablet and computer windows with larger text
 - F78 | LOG.md | F78 — Rookie draft order: playoff picks wait for their place games
 - W19 | LOG.md | W19 — One unsteady Dashboard cards test
+- F76 | LOG.md | F76 — A trade's new ranks fit their card, one per line where they don't
 
 ## F23 — The flash when tapping things on phones
 
@@ -5820,3 +5821,29 @@ picked it from F77's leftovers. W19 is a provisional id.
 **Still catches what it's for:** it fails when every render rebuilds the cards, and when showing the Dashboard doesn't redraw them.
 
 **Fresh review:** nothing to fix.
+
+## F76 — A trade's new ranks fit their card, one per line where they don't
+
+2026-12-30, branch `claude/project-thread-qoq0db`. Lineup Strategist, Scout tab, the Trade Analyzer's "Power Rankings after the trade". F75's leftover.
+
+**The bug, wider than reported.** Not only Future dropping under Start with larger text: in a dynasty league at 375px and normal text, mostly
+double-digit ranks ("10→12") ran into each other, and a 1280px window ran past the card from 110% text. Redraft leagues (six ranks) had it at 320px,
+at 375px from 110%, and at 1280px from 120%.
+
+**The fix, in `css/mls.css`, by the table's own width.** First the phone's tighter cells, then one rank per line. With Future
+(`.mls-trade-impact-future`, set in `js/mls/trade/lineupSection.js`) those start under 29.5rem and 24rem, which covers every phone; without it under
+27rem and 19.1rem, so a 375px phone at normal text keeps one line. The two sets of list rules are the same (a container query can't take its width
+from a class): change both. A long partner name shortens first, by itself
+(its column takes up to 28% and needs nothing: CI's text is about 12px wider in all, so sums in rem didn't hold). The table roles are spelled out for screen readers.
+
+**Benton's picks:** one rank per line, over two lines of ranks (sketches in project files `f76/`); redraft leagues in the same card.
+
+**Tests.** Two in `type-scale.spec.mjs` (dynasty, redraft): nine widths by seven text sizes, both teams, a long partner name. Both fail on main.
+
+**Screenshots:** none change. The shared image keeps one line at normal text size, and gets the lines when the sharer's text is larger.
+
+**Fresh review:** two findings: partner names were cut with room to spare (fixed), and this entry was wrong about the shared image (corrected).
+
+**Also here:** a room's "Leaving:" names wrap; they ran out of their box.
+
+**Seen once, not from this:** `tooltips-onscreen` (Lineup Strategist, phone) failed on a Scoreboard tooltip redrawn mid-check, and passed on a re-run.
