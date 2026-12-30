@@ -5864,8 +5864,8 @@ commissioner, not only of dynasty leagues; the draft order's card stays dynasty 
 4. The Dashboard line shows all season with the latest finished week's count, then the draft order from a dynasty league's playoffs (S71's rule).
 5. The week being played opens too, marked "Lineups can still change", byes and empty slots only, not counted.
 
-After the user pass he took: a blank line between teams in the post, WR/TE for W/T there, and the two buttons at the top. A mark on leagues you've
-copied: sketched, waiting on him.
+After the user pass he took: a blank line between teams in the post, WR/TE for W/T there, and the two buttons at the top. Then, from a sketch,
+a check on the leagues whose post you've copied that week, kept after a reload (`league.lineupCopied`).
 
 Also: season counts stop at the playoffs, and a team with no game that week is skipped (13 of week 15's 14 empty slots were such teams').
 

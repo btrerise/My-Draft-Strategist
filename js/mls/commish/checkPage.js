@@ -7,6 +7,8 @@
 // sleeperStats.js). The Dashboard's line asks for the latest finished week only.
 //
 // Dismissed ones are kept on the league object, league.lineupDismissed: { season, keys } (no storage key, so Backup has them).
+// So are the posts you've copied, league.lineupCopied: { season, posts }: '11', or '11-live' for one copied while the week was
+// being played, since the finished week's post is another one.
 import { State, refreshCurrentNflWeek } from '../state.js';
 import { saveLeagues } from '../save.js';
 import { fantasyPosition } from '../constants.js';
@@ -118,6 +120,8 @@ function issuesOf(l, week, w) {
     });
 }
 const dismissedOf = (l) => new Set(l.lineupDismissed && Number(l.lineupDismissed.season) === Number(State.currentNflSeason) ? l.lineupDismissed.keys : []);
+const postKey = (week, w) => (week <= w.finished ? `${week}` : `${week}-live`);
+const copiedOf = (l) => (l.lineupCopied && Number(l.lineupCopied.season) === Number(State.currentNflSeason) ? l.lineupCopied.posts : []);
 const listed = (issues, gone) => issues.filter(x => !x.sub && !gone.has(x.key));
 
 // { rosterId: how many this season }, or null until every week is in.
@@ -221,7 +225,7 @@ function bodyHTML(leagues, w) {
     const gone = rows.reduce((n, r) => n + r.gone, 0);
     const byes = rows.some(r => r.open.some(x => x.kind === 'bye'));
     return `${head}
-        <div class="mls-commish-checks">${rows.filter(r => r.open.length).map(r => leagueHTML(r, w)).join('')}</div>
+        <div class="mls-commish-checks">${rows.filter(r => r.open.length).map(r => leagueHTML(r, w, week)).join('')}</div>
         ${bad.length ? `<div class="mls-commish-clear" role="status"><p class="mls-commish-small">Couldn't get ${names(bad)} from Sleeper.</p>${retryHTML}</div>` : ''}
         ${clear.length && total ? `<p class="mls-commish-clear mls-commish-small">Nothing in ${names(clear)}.</p>` : ''}
         ${over && !actives.get(week)?.ids ? '<p class="mls-commish-clear mls-commish-small">Inactive starters aren\'t listed: the week\'s stats didn\'t load.</p>' : ''}
@@ -241,11 +245,12 @@ function itemHTML(l, x, more = '') {
         <button type="button" class="btn-bare mls-commish-dismiss" data-action="commishCheckDismiss" data-key="${escapeHtml(`${l.leagueId}-${x.key}`)}" data-league-id="${escapeHtml(l.leagueId)}" data-issue="${escapeHtml(x.key)}" aria-label="Dismiss ${escapeHtml(`${who(l, x.rosterId)}'s ${p ? p.name : `empty ${slotName(x.slot)} slot`}`)}">${DISMISS}</button></li>`;
 }
 
-function leagueHTML({ l, open }, w) {
+function leagueHTML({ l, open }, w, week) {
+    const copied = copiedOf(l).includes(postKey(week, w));
     const counts = seasonCounts(l, w);
     const teams = [...new Set(open.map(x => x.rosterId))];
     return `<section class="mls-commish-check">
-        <div class="mls-commish-check-head"><h4>${escapeHtml(l.name)}</h4><button type="button" class="btn btn-secondary btn-sm" data-action="commishCheckPost" data-key="post-${escapeHtml(l.leagueId)}" data-league-id="${escapeHtml(l.leagueId)}" aria-label="Copy post for ${escapeHtml(l.name)}">${COPY_ICON}<span>Copy post</span></button></div>
+        <div class="mls-commish-check-head"><h4>${escapeHtml(l.name)}</h4><button type="button" class="btn btn-secondary btn-sm${copied ? ' is-copied' : ''}" data-action="commishCheckPost" data-key="post-${escapeHtml(l.leagueId)}" data-league-id="${escapeHtml(l.leagueId)}" aria-label="${copied ? 'Copied. Open the' : 'Copy'} post for ${escapeHtml(l.name)}${copied ? ' again' : ''}">${copied ? `${CHECK_ICON}<span>Copied</span>` : `${COPY_ICON}<span>Copy post</span>`}</button></div>
         ${teams.map(id => `<div class="mls-commish-team"><h5><span>${escapeHtml(who(l, id))}</span>${counts?.get(id) ? `<small>${counts.get(id)} this season</small>` : ''}</h5>
             <ul>${open.filter(x => x.rosterId === id).map(x => itemHTML(l, x)).join('')}</ul></div>`).join('')}
     </section>`;
@@ -287,7 +292,8 @@ function openPost(l, btn) {
         body: `<p class="mls-commish-intro">For ${escapeHtml(l.name)}. Change anything you like, then copy it and paste it in Sleeper.</p>
             <textarea class="scout-textarea" aria-label="The post">${escapeHtml(text)}</textarea>
             <button type="button" class="btn btn-primary">${COPY_ICON}<span>Copy</span></button>`,
-    });
+    }).then(() => { if (copied) renderLineupCheck({ load: false }); }); // once it's closed: focus is back on this league's button
+    let copied = false;
     // The sheet sits outside the containers delegate() watches.
     const root = document.querySelector('.mls-commish-post-sheet');
     const box = root.querySelector('textarea');
@@ -298,6 +304,9 @@ function openPost(l, btn) {
         try {
             await navigator.clipboard.writeText(box.value);
             flashButton(copy, `${CHECK_ICON}<span>Copied!</span>`, false, rest);
+            copied = true;
+            l.lineupCopied = { season: Number(State.currentNflSeason), posts: [...new Set([...copiedOf(l), postKey(week, w)])] };
+            saveLeagues();
         } catch {
             flashButton(copy, "<span>Couldn't copy. Select the text instead.</span>", true, rest);
         }

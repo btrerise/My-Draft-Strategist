@@ -4270,6 +4270,7 @@ td.mls-commish-pick { width: 1%; overflow-wrap: normal; }
 .mls-commish-check-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; }
 .mls-commish-check-head h4 { flex: 1 1 8rem; }
 .mls-commish-check-head .btn { flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; gap: 0.4rem; }
+.mls-commish-check-head .btn.is-copied { background: transparent; color: var(--primary-green); }
 .mls-commish-check h4, .mls-commish-subs h4 { margin: 0; min-width: 0; font-size: var(--type-title-m); overflow-wrap: anywhere; }
 .mls-commish-team { margin-top: 0.6rem; }
 .mls-commish-team h5 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.75rem; margin: 0; font-size: var(--type-title-s); }

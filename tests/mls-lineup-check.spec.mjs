@@ -88,6 +88,23 @@ test('the post can be read and changed before it is copied', async ({ page }) =>
     expect(await page.evaluate(() => window.__copied)).toEqual([`${post}\nSet them by Sunday!`]);
     await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
+    // That week's post is marked as copied, and opens again; another week's isn't.
+    const again = act(page, 'Copied. Open the post for Fixture League again');
+    await expect(again).toBeFocused();
+    await expect(again).toHaveText('Copied');
+    await act(page, 'Next week').click();
+    await expect(act(page, 'Copy post for Fixture League')).toHaveText('Copy post');
+    // Kept through a reload and a sync. A post opened and not copied leaves no mark.
+    await page.reload();
+    await showTab(page, 'setup');
+    await seedMls(page);
+    await showTab(page, 'commish');
+    await again.click();
+    await expect(box).toHaveValue(post);
+    await page.keyboard.press('Escape');
+    await act(page, 'Next week').click();
+    await act(page, 'Copy post for Fixture League').click();
+    await page.keyboard.press('Escape');
     await expect(act(page, 'Copy post for Fixture League')).toBeFocused();
     await expectClean(page, state);
 });

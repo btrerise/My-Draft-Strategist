@@ -420,7 +420,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **A weekly lineup check for commissioners.** If you run a league on Sleeper, the Commissioner page now lists, for any week, each team that left a slot
   empty or started a player on bye, with a count for the season. Dismiss what doesn't matter, then tap Copy post to read the message, change it and
-  paste it in your league chat. Inactive starters an auto-sub may have covered are listed apart. During the season the Dashboard's Commissioner line
+  paste it in your league chat; a check marks the leagues you've copied. Inactive starters an auto-sub may have covered are listed apart. During the season the Dashboard's Commissioner line
   shows the latest week. The page is for redraft and keeper leagues too now.
 - **Playoff picks wait for the games that decide them.** On the Commissioner page, "Max PF, then playoff teams" now follows where each playoff
   team finishes, the champion last. Until a place game is over, its two picks show both teams, as the title game's already did.
