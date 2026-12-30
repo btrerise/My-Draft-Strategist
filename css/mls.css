@@ -2784,6 +2784,31 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
     .mls-power-has-future td:nth-child(8) { padding-bottom: 0; border-bottom: 0; }
 }
 
+/* The Trade Analyzer's "after the trade" table with the Future column (improvements F76): seven ranks of up to "10→12" each.
+   Where they'd crowd the card, the phone's tighter cells; on a phone, and with larger text, one rank per line. The partner's
+   name is in the heading above it, so a long one gives way first. */
+.mls-trade-impact-future .mls-power-owner { max-width: 4rem; }
+.mls-trade-impact-future .mls-power-tooltip-more { white-space: normal; } /* the players leaving wrap inside their box */
+@container (29.5rem < width < 31rem) { .mls-trade-impact-future .mls-power-owner { max-width: 2.6rem; } }
+@container (max-width: 29.5rem) {
+    .mls-trade-impact-future { font-size: var(--type-body-s); }
+    .mls-trade-impact-future th { padding: 8px 1px; font-size: var(--type-label-s); letter-spacing: 0; }
+    .mls-trade-impact-future td { padding: 9px 1px; }
+    .mls-trade-impact-future .mls-power-manager { padding-left: 6px; }
+}
+@container (max-width: 24rem) {
+    .mls-trade-impact-future, .mls-trade-impact-future :is(thead, tbody) { display: block; }
+    .mls-trade-impact-future { position: relative; }
+    .mls-trade-impact-future tr { display: grid; grid-template-columns: 1fr; grid-auto-rows: minmax(2.1rem, auto); }
+    .mls-trade-impact-future thead { position: absolute; inset: 0 auto auto 0; }
+    .mls-trade-impact-future .mls-power-manager { display: none; }
+    .mls-trade-impact-future th { display: flex; align-items: center; padding: 0 4px; border-bottom: 0; }
+    .mls-trade-impact-future tbody tr:last-child td:not(.mls-power-manager) { position: relative; display: flex; align-items: center; padding: 0 4px; border-bottom: 1px solid var(--border); background: none; font-size: var(--type-body-m); }
+    /* The whole line opens the room, just under it. */
+    .mls-trade-impact-future td .tooltip-container { position: static; justify-content: flex-end; align-items: center; align-self: stretch; }
+    .mls-trade-impact-future .tooltip-container .mls-power-tooltip:is(.mls-power-tooltip-left, .mls-power-tooltip-right) { left: auto; right: 4px; top: calc(100% - 2px); width: min(100% - 8px, 20rem); }
+}
+
 /* Team direction labels (see assignPowerLabels in js/mls/power/directionLabels.js). Green = win now, blue = close,
    amber = on the fence (redraft Bubble), red = sell / long odds. */
 .mls-power-label {

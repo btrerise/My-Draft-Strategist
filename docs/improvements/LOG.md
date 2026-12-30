@@ -252,6 +252,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S71 | LOG.md | S71 — The Commissioner page: the rookie draft order
 - F75 | LOG.md | F75 — Dynasty leagues: the Roster and Scout tabs fit a phone with larger text
 - F77 | LOG.md | F77 — The header fits tablet and computer windows with larger text
+- F76 | LOG.md | F76 — Dynasty trades: the new ranks fit their card, one per line on a phone
 
 ## F23 — The flash when tapping things on phones
 
@@ -5777,3 +5778,26 @@ on phones and tablets. `league-switch.spec.mjs` now checks that at 700px too.
 **Tests.** `type-scale.spec.mjs`, "stays clear of the menu's arrow" and "the header fits a tablet's or computer's window", for each page. The two apps' fail on main.
 
 **Screenshots:** none change.
+
+## F76 — Dynasty trades: the new ranks fit their card, one per line on a phone
+
+2026-12-30, branch `claude/project-thread-qoq0db`. Lineup Strategist, Scout tab, the Trade Analyzer's "Power Rankings after the trade" in dynasty and
+keeper leagues. F75's leftover.
+
+**The bug, wider than reported.** Not only larger text: at 375px and normal text, mostly double-digit ranks ("10→12") ran into each other. Two-column
+computer windows ran past the card from 110% text.
+
+**The fix.** The table gets `.mls-trade-impact-future` when it has the column (`js/mls/trade/lineupSection.js`), and `css/mls.css` sizes it by its own
+width: under 29.5rem the phone's tighter cells, under 24rem one rank per line. That covers every phone, and a 1280px window from about 120% text.
+The table roles are spelled out, since the list's `display` values would hide them from screen readers.
+
+**Benton's pick (sketched first):** one rank per line, over two lines of ranks. It adds about 145px on a phone. Pictures: project files `f76/`.
+
+**Tests.** One in `type-scale.spec.mjs`, eight widths by seven text sizes, both teams, a long partner name; it fails on main.
+
+**Screenshots:** none change (the tests' league is a redraft one). The shared image keeps one line, with tighter cells.
+
+**Also here:** a room's "Leaving:" names wrap; they ran out of their box. Dynasty and keeper leagues only.
+
+**Left over:** in redraft leagues the table (six ranks, no Future) still crowds when most are double digits: at 320px at normal text, at 375px from 110%,
+and a 1280px window from 120%. Its "Leaving:" names still run out of their box.

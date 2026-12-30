@@ -418,6 +418,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **In dynasty and keeper leagues, a trade's new Power Rankings are easier to read on a phone.** Under Scout, each rank has its own line, with Future last.
+  Before, double-digit ranks ran into each other, and with larger text Future dropped below the rest. Tap a line to see that group of players. A computer
+  does the same when its text is much larger. The players leaving no longer run out of their box.
 - **With larger text, the top bar fits a tablet or computer window.** The league menu or the Ko-fi cup could run off the side and make the whole page slide.
   Now the league menu narrows to fit, and if the text is very large the app's name makes room, leaving its logo. A name
   that's cut off no longer touches the menu's arrow, on phones too.
