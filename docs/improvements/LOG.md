@@ -5794,3 +5794,5 @@ picked it from F77's leftovers. W19 is a provisional id.
 150 ms, the old test failed 16 of 40, the new one 0 of 40.
 
 **Still catches what it's for:** it fails when every render rebuilds the cards, and when showing the Dashboard doesn't redraw them.
+
+**Fresh review:** nothing to fix.
