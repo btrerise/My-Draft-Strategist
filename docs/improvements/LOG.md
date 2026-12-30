@@ -5814,13 +5814,16 @@ at 375px from 110%, and at 1280px from 120%.
 **The fix, in `css/mls.css`, by the table's own width.** First the phone's tighter cells, then one rank per line. With Future
 (`.mls-trade-impact-future`, set in `js/mls/trade/lineupSection.js`) those start under 29.5rem and 24rem, which covers every phone; without it under
 26rem and 18.9rem, so a 375px phone at normal text keeps one line. The two sets of list rules are the same (a container query can't take its width
-from a class): change both. A long partner name shortens first. The table roles are spelled out for screen readers.
+from a class): change both. A long partner name shortens first, by what
+the ranks need (`--ranks-room`; `.is-short` when all are single digits). The table roles are spelled out for screen readers.
 
 **Benton's picks:** one rank per line, over two lines of ranks (sketches in project files `f76/`); redraft leagues in the same card.
 
 **Tests.** Two in `type-scale.spec.mjs` (dynasty, redraft): nine widths by seven text sizes, both teams, a long partner name. Both fail on main.
 
-**Screenshots:** none change. The shared image keeps one line.
+**Screenshots:** none change. The shared image keeps one line at normal text size, and gets the lines when the sharer's text is larger.
+
+**Fresh review:** two findings: partner names were cut with room to spare (fixed), and this entry was wrong about the shared image (corrected).
 
 **Also here:** a room's "Leaving:" names wrap; they ran out of their box.
 
