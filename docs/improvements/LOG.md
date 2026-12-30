@@ -252,6 +252,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S71 | LOG.md | S71 — The Commissioner page: the rookie draft order
 - F75 | LOG.md | F75 — Dynasty leagues: the Roster and Scout tabs fit a phone with larger text
 - F77 | LOG.md | F77 — The header fits tablet and computer windows with larger text
+- F78 | LOG.md | F78 — Rookie draft order: playoff picks wait for their place games
 - F76 | LOG.md | F76 — Dynasty trades: the new ranks fit their card, one per line on a phone
 
 ## F23 — The flash when tapping things on phones
@@ -5778,6 +5779,29 @@ on phones and tablets. `league-switch.spec.mjs` now checks that at 700px too.
 **Tests.** `type-scale.spec.mjs`, "stays clear of the menu's arrow" and "the header fits a tablet's or computer's window", for each page. The two apps' fail on main.
 
 **Screenshots:** none change.
+
+## F78 — Rookie draft order: playoff picks wait for their place games
+
+2026-12-30, branch `claude/project-thread-ymb0cc`. Lineup Strategist, Commissioner page, "Max PF, then playoff teams" only.
+
+**The bug.** Teams out in the same round were ordered by worse record, so 1.05 to 1.08 of a ten-team league named teams before the 5th and 3rd
+place games were played, and could be wrong after them.
+
+**Benton's decision (replaces S71's worse record first):** playoff teams pick by final place. With six: 6th, 5th, 4th, 3rd, runner-up, champion.
+
+**The fix.** `finalPlaces` (`js/shared/rookieOrder.js`) reads the place games in Sleeper's bracket (`p`, its winner's place). Picks count back from the
+league's last one, so any league size and number of playoff teams works. An undecided game's two picks are open slots, drawn by the title game's own
+code (`candidateText`, who holds each pick included). Open slots now say which `game` they wait for, and the note above the order names each game.
+`orderData.js` also reads a finished place game's winner from its scores while Sleeper's bracket is late.
+
+**Worse record first is still used** where no game settles a place: a bracket without that place game, or a season that ended with it tied.
+
+**Checked** on Benton's ten-team league with live data: 1.05 and 1.06 set (5th place game over), 1.07 and 1.08 open, 1.09 and 1.10 as before.
+
+**Tests.** `rookieOrder.test.mjs` (none, only 5th, all games over; 4, 5, 6 and 7 playoff teams; the other three rules unchanged) and one flow in
+`mls-commish.spec.mjs`. **Screenshots:** none change (the tab has none).
+
+**Fresh review:** no findings.
 
 ## F76 — Dynasty trades: the new ranks fit their card, one per line on a phone
 

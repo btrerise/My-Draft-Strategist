@@ -418,6 +418,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Playoff picks wait for the games that decide them.** On the Commissioner page, "Max PF, then playoff teams" now follows where each playoff
+  team finishes, the champion last. Until a place game is over, its two picks show both teams, as the title game's already did.
 - **In dynasty and keeper leagues, a trade's new Power Rankings are easier to read on a phone.** Under Scout, each rank has its own line, with Future last.
   Before, double-digit ranks ran into each other, and with larger text Future dropped below the rest. Tap a line to see that group of players. A computer
   does the same when its text is much larger. The players leaving no longer run out of their box.
