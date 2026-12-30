@@ -65,12 +65,12 @@ for (const { name, path, tabs, show } of PAGES) {
 
 // In the site's own font: in Safari's engine on CI the stand-in one is wider, and a row's buttons are 11px too wide at 200%.
 // The tests' league is a redraft one; these are for what only a dynasty league shows (improvements F75).
-async function openDynasty(page, tab) {
+async function openDynasty(page, tab, type = 2) {
     await openApp(page, '/lineup/', {
         setupFolds: 'default',
         beforeGoto: (p) => p.route(new RegExp(`sleeper\\.app/v1/league/${FIXTURE_LEAGUE_ID}$`), async (r) => {
             const league = JSON.parse(readFileSync(new URL('./fixtures/sleeper/league.json', import.meta.url), 'utf8'));
-            await r.fulfill({ json: { ...league, settings: { ...league.settings, type: 2 } } });
+            await r.fulfill({ json: { ...league, settings: { ...league.settings, type } } });
         }),
     });
     await seedMls(page);
@@ -108,20 +108,20 @@ test("Lineup Strategist: with larger text a dynasty league's Power Rankings fits
     }
 });
 
-test("Lineup Strategist: a dynasty trade's ranks fit their card, one per line on a phone", async ({ page }) => {
-    await openDynasty(page, 'scout');
+for (const [kind, type] of [['dynasty', 2], ['redraft', 0]]) test(`Lineup Strategist: a ${kind} trade's ranks fit their card, one per line where they don't`, async ({ page }) => {
+    await openDynasty(page, 'scout', type);
     await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson', 'Jahmyr Gibbs']);
     await callApp(page, 'setTradePlayers', 'give', ["Ja'Marr Chase", 'Justin Jefferson']);
     await page.locator('[data-action="runScout"][data-scout-type="trade"]').click();
     await expect(page.locator('.mls-trade-impact-table')).toHaveCount(2);
-    await expect(page.locator('.mls-trade-impact-table').first().locator('th').last()).toHaveText('Future');
+    await expect(page.locator('.mls-trade-impact-table').first().locator('th').last()).toHaveText(type === 2 ? 'Future' : 'TE');
     // The widest a 12-team league gets (the tests' league has two teams), and a long name for the partner.
     await page.evaluate(() => {
         document.querySelector('.mls-trade-impact-partner').open = true;
         document.querySelectorAll('.mls-trade-impact-table .mls-dotted-underline').forEach(e => { e.textContent = '10\u219212'; });
         document.querySelectorAll('.mls-trade-impact-table .mls-power-owner')[1].textContent = 'A Very Long Team Name Indeed';
     });
-    for (const width of [320, 375, 412, 480, 600, 840, 1280, 1600]) for (const size of [100, 110, 120, 130, 150, 175, 200]) {
+    for (const width of [320, 360, 375, 412, 480, 600, 840, 1280, 1600]) for (const size of [100, 110, 120, 130, 150, 175, 200]) {
         const at = `${width}px at ${size}%`;
         await overflowAt(page, size, width);
         const tables = await page.evaluate(() => [...document.querySelectorAll('.mls-trade-impact-table')].map(table => {
@@ -140,11 +140,11 @@ test("Lineup Strategist: a dynasty trade's ranks fit their card, one per line on
             expect(t.bad, `ranks that touch or stray, ${at}`).toBe(false);
         }
         expect(tables[0].list, `both teams alike, ${at}`).toBe(tables[1].list);
-        if (width < 450) expect(tables[0].list, `one per line, ${at}`).toBe(true);
-        if (width >= 1280 && size === 100) expect(tables[0].list, `one line, ${at}`).toBe(false);
+        if (width < (type === 2 ? 450 : 361)) expect(tables[0].list, `one per line, ${at}`).toBe(true);
+        if ((width >= 1280 || (type === 0 && width === 375)) && size === 100) expect(tables[0].list, `one line, ${at}`).toBe(false);
     }
     // A line of the list opens its room just under it, inside the card.
-    await overflowAt(page, 100, 375);
+    await overflowAt(page, 100, 320);
     const line = page.locator('.mls-trade-impact-table').first().locator('td').nth(3);
     await line.scrollIntoViewIfNeeded();
     await line.locator('.tooltip-container').hover();

@@ -2784,11 +2784,20 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
     .mls-power-has-future td:nth-child(8) { padding-bottom: 0; border-bottom: 0; }
 }
 
-/* The Trade Analyzer's "after the trade" table with the Future column (improvements F76): seven ranks of up to "10→12" each.
-   Where they'd crowd the card, the phone's tighter cells; on a phone, and with larger text, one rank per line. The partner's
-   name is in the heading above it, so a long one gives way first. */
+/* The Trade Analyzer's "after the trade" table (improvements F76): six or seven ranks of up to "10→12" each. Where they'd
+   crowd the card, the phone's tighter cells; narrower still, one rank per line. The partner's name is in the heading above
+   it, so a long one gives way first. */
+.mls-trade-impact-table .mls-power-tooltip-more { white-space: normal; } /* the players leaving wrap inside their box */
+.mls-trade-impact-table .mls-power-owner { max-width: clamp(2.6rem, 100cqw - 23.4rem, 11rem); }
+@container (max-width: 26rem) {
+    .mls-trade-impact-table { font-size: var(--type-body-s); }
+    .mls-trade-impact-table th { padding: 8px 1px; font-size: var(--type-label-s); letter-spacing: 0; }
+    .mls-trade-impact-table td { padding: 9px 1px; }
+    .mls-trade-impact-table .mls-power-manager { padding-left: 6px; }
+    .mls-trade-impact-table .mls-power-owner { max-width: clamp(2.6rem, 100cqw - 16.8rem, 5.5rem); font-size: var(--type-body-s); }
+}
+/* With the Future column (dynasty and keeper leagues) both come sooner, and every phone gets the lines. */
 .mls-trade-impact-future .mls-power-owner { max-width: 4rem; }
-.mls-trade-impact-future .mls-power-tooltip-more { white-space: normal; } /* the players leaving wrap inside their box */
 @container (29.5rem < width < 31rem) { .mls-trade-impact-future .mls-power-owner { max-width: 2.6rem; } }
 @container (max-width: 29.5rem) {
     .mls-trade-impact-future { font-size: var(--type-body-s); }
@@ -2807,6 +2816,18 @@ body:has(#lineupTab.is-resting.active) #setupChecklist { display: none !importan
     /* The whole line opens the room, just under it. */
     .mls-trade-impact-future td .tooltip-container { position: static; justify-content: flex-end; align-items: center; align-self: stretch; }
     .mls-trade-impact-future .tooltip-container .mls-power-tooltip:is(.mls-power-tooltip-left, .mls-power-tooltip-right) { left: auto; right: 4px; top: calc(100% - 2px); width: min(100% - 8px, 20rem); }
+}
+/* The same lines in the other leagues, where six ranks don't fit. */
+@container (max-width: 18.9rem) {
+    .mls-trade-impact-table, .mls-trade-impact-table :is(thead, tbody) { display: block; }
+    .mls-trade-impact-table { position: relative; }
+    .mls-trade-impact-table tr { display: grid; grid-template-columns: 1fr; grid-auto-rows: minmax(2.1rem, auto); }
+    .mls-trade-impact-table thead { position: absolute; inset: 0 auto auto 0; }
+    .mls-trade-impact-table .mls-power-manager { display: none; }
+    .mls-trade-impact-table th { display: flex; align-items: center; padding: 0 4px; border-bottom: 0; }
+    .mls-trade-impact-table tbody tr:last-child td:not(.mls-power-manager) { position: relative; display: flex; align-items: center; padding: 0 4px; border-bottom: 1px solid var(--border); background: none; font-size: var(--type-body-m); }
+    .mls-trade-impact-table td .tooltip-container { position: static; justify-content: flex-end; align-items: center; align-self: stretch; }
+    .mls-trade-impact-table .tooltip-container .mls-power-tooltip:is(.mls-power-tooltip-left, .mls-power-tooltip-right) { left: auto; right: 4px; top: calc(100% - 2px); width: min(100% - 8px, 20rem); }
 }
 
 /* Team direction labels (see assignPowerLabels in js/mls/power/directionLabels.js). Green = win now, blue = close,
