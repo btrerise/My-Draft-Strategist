@@ -81,7 +81,7 @@
 // Rankings change on the Lineup and Roster tabs, so coming back to the Dashboard picks them up.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { isFullyMappedLeague } from '../helpers.js';
-import { freeAgentPlayer, getSleeperMetaByName, lineupCheckDeps, makeLeagueGetPos, rosterBenchmark, updateWaiverScanSetting, faabBidHTML, waiverChipHTML } from './waiverShared.js';
+import { freeAgentPlayer, getSleeperMetaByName, lineupCheckDeps, makeLeagueGetPos, rosterBenchmark, updateWaiverScanSetting, setWaiverScan, faabBidHTML, waiverChipHTML } from './waiverShared.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -534,11 +534,10 @@ import { applyFaabSettingsToUI, faabBidsOn, updateFaabStatus } from './faabSetti
     export function viewLeagueTopAvailable(leagueId) {
         if (!(State.leagues || []).some(l => l.leagueId === leagueId)) return;
         if (leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
-        updateWaiverScanSetting('mode', 'top');
         // A ROS line in a league with an In-Season set was ranked by it (S23): Top Available opens on the same.
         const league = State.leagues.find(l => l.leagueId === leagueId);
         if (chosenBasis() === 'ros') updateWaiverScanSetting('basis', seasonSetFor(league, State.rankingSets.ros) ? 'season' : 'ros');
-        updateWaiverScanSetting('pos', 'FLEX');
+        setWaiverScan({ mode: 'top', pos: 'FLEX' });
         showTab('scout');
     }
 

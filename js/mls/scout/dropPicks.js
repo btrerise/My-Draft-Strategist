@@ -7,7 +7,7 @@
 //   Power Rankings: your place at each position, from the Roster tab's own source (S29's table).
 //   Sleeper's trending adds and ages load in the background; the first one to land redraws (`rerender`), once.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
-import { getSleeperMetaByName, sleeperMetaByNameIfLoaded, updateWaiverScanSetting } from './waiverShared.js';
+import { getSleeperMetaByName, sleeperMetaByNameIfLoaded, setWaiverScan } from './waiverShared.js';
 import { State } from '../state.js';
 import { escapeHtml } from '../../shared/html.js';
 import { getActiveLeague, isBestBallLeague, isUnavailableThisWeek, lineupWeek, rankingIndex, isFullyMappedLeague } from '../helpers.js';
@@ -156,12 +156,10 @@ async function findDropReplacement(btn) {
     const pos = btn && btn.dataset.pos;
     if (!REPLACEABLE.includes(pos)) return;
     await closeSheet({ restoreFocus: false });
-    updateWaiverScanSetting('mode', 'auto');
+    setWaiverScan({ mode: 'auto', compare: 'roster', pos });
     scout.run((m) => m.setWaiverMode('auto')); // clears the last results, as switching by hand does
-    updateWaiverScanSetting('compare', 'roster');
-    updateWaiverScanSetting('pos', pos);
     const shown = showTab('scout');
-    await scout.run((m) => m.autoFindWaiverUpgrades(document.querySelector('[data-action="autoFindWaiverUpgrades"]')));
+    await scout.run((m) => m.autoFindWaiverUpgrades(document.querySelector('[data-action="autoFindWaiverUpgrades"]')), { league: true });
     // Straight to the answer (round 4): on a phone the results sit a screen and a half below the controls. After the
     // tab's own scroll to the top, as scoutGoToLeague and goToPowerRankings wait for it.
     await Promise.resolve(shown);

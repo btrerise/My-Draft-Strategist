@@ -10,7 +10,7 @@ export { runScout } from './engine.js';
 export { autoFindWaiverUpgrades, rerunWaiverScanForFaab, setWaiverCompare, setWaiverIntent, setWaiverScope } from './waivers.js';
 export { clearTopAvailableWeek, refreshTopAvailable, setTopAvailableView, setTopAvailableWeek, setWaiverMode, setWaiverPos, showMoreTopAvailable } from './topAvailable.js';
 export { scoutGoToLeague } from './allLeaguesSearch.js';
-export { fetchMarketValue, findTradeTargets, processMarketUpload, runMarketDisconnectAnalysis, toggleDisconnectMode, toggleDisconnectRankBasis } from './marketDisconnect.js';
+export { fetchMarketValue, findTradeTargets, processMarketUpload, runMarketDisconnectAnalysis } from './marketDisconnect.js';
 export { addTradeNames, addTradePick, clearTradeSide, removeTradeNames, removeTradeToken, restoreTrade, setTradePlayers, tradeNames, tradeTeamChanged } from '../trade/picker.js';
 export { rememberFairChange, setFairBasis, takeFairUndo } from '../trade/fairSection.js';
 export { backToTradeIdeas, openTradeIdea, refreshTradeIdeas, setIdeasSeasonFirst, syncTradeIdeas } from '../trade/ideasSection.js';

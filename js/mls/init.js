@@ -4,7 +4,7 @@
 import { tips } from './tips.js';
 import { applyWaiverScanSettingsToUI } from './scout/waiverShared.js';
 import { prefetchLazyCode } from './lazy.js';
-import { syncTradePicker } from './trade/form.js';
+import { loadOnUse, syncTradePicker } from './trade/form.js';
 import { State, refreshCurrentNflWeek, applyLineupSettingsToUI } from './state.js';
 import { getActiveLeague, isFullyMappedLeague } from './helpers.js';
 import { setupState } from './setupState.js';
@@ -179,6 +179,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         tips.start(!!(State.leagues.length || State.rosRankings.length || State.weeklyRankings.length));
         initManualAddForm();
         syncTradePicker();
+        loadOnUse();
         attachPlayerAutocomplete(document.getElementById('simPlayerSearch'), (p) => {
             lookupSimPlayer(p);
         }, { searchBar: true });

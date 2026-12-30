@@ -18,6 +18,7 @@ import { syncTradePicker } from '../trade/form.js';
         scout.ifLoaded((m) => m.syncTradeIdeas()); // also after the same league's re-sync (improvements S61)
         if (State.activeLeagueId === _scoutResultsLeagueId) return;
         _scoutResultsLeagueId = State.activeLeagueId;
+        scout.forgetLeague(); // a tap still waiting for Scout's code (S20)
 
         ['buyInput', 'sellInput'].forEach(id => {
             const el = document.getElementById(id);

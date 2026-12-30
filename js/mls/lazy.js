@@ -19,7 +19,8 @@ const LOADING_AFTER_MS = 300;
 export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
     let module = null;
     let loading = null;
-    let waiting = [];   // [{ fn, key, resolve }], in tap order
+    let waiting = [];   // [{ fn, key, league, resolve }], in tap order
+    let unrun = [];     // what was waiting when the download last failed, for Retry
     let failures = 0;
     let line = null;    // the "Loading…" on screen, or the timer that will show it
 
@@ -55,6 +56,7 @@ export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
             // In the same task as `module` is set, so a later tap can't get ahead of these.
             const list = waiting;
             waiting = [];
+            unrun = [];
             list.forEach(({ fn, resolve }) => {
                 try { resolve(fn(m)); } catch (e) { console.error(e); resolve(); }
             });
@@ -73,6 +75,7 @@ export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
 
     function failed(e, list) {
         failures++;
+        unrun = list;
         const reload = failures > 1 || e instanceof SyntaxError;
         const runs = failures;
         showToast(reload ? `${what} still didn't load. Reload the page to try again.` : `${what} didn't load. Check your connection, then try again.`, {
@@ -81,7 +84,7 @@ export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
             action: reload ? { label: 'Reload page', onClick: () => location.reload() } : {
                 label: 'Retry',
                 // Unless something tapped since has already tried again: then only that runs, not both.
-                onClick: () => { if (runs === failures && !module && !loading) { waiting = list; start(); } },
+                onClick: () => { if (runs === failures && !module && !loading) { waiting = unrun; unrun = []; start(); } },
             },
         });
         // Whoever is waiting for an answer carries on without one; Retry still runs the work itself.
@@ -98,15 +101,15 @@ export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
         prefetch() { load().catch(() => {}); },
         // Runs fn(module) and returns its answer: at once when loaded, else a promise of it (undefined when the download
         // failed). key: only the latest one waiting with that key runs, in its place in the order. at: where this one's
-        // "Loading…" goes, if not the group's usual place.
-        run(fn, { key = null, at } = {}) {
+        // "Loading…" goes, if not the group's usual place. league: it's about the active league, so a switch drops it.
+        run(fn, { key = null, league = false, at } = {}) {
             if (module) return fn(module);
             if (key) {
                 waiting.filter((w) => w.key === key).forEach((w) => w.resolve());
                 waiting = waiting.filter((w) => w.key !== key);
             }
             return new Promise((resolve) => {
-                waiting.push({ fn, key, resolve });
+                waiting.push({ fn, key, league, resolve });
                 start(at);
             });
         },
@@ -117,10 +120,13 @@ export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
             return function () { return group.run((m) => (this.disabled ? undefined : fn.call(this, m)), opts); };
         },
         ifLoaded(fn) { return module ? fn(module) : undefined; },
-        // Drops what's waiting under that key (the league it was about has changed); the download goes on.
-        forget(key) {
-            waiting.filter((w) => w.key === key).forEach((w) => w.resolve());
-            waiting = waiting.filter((w) => w.key !== key);
+        loaded: () => !!module,
+        // The active league changed: drops what was tapped for the old one (run's `league: true`), also what a failed download's
+        // Retry would run. The download itself goes on.
+        forgetLeague() {
+            waiting.filter((w) => w.league).forEach((w) => w.resolve());
+            waiting = waiting.filter((w) => !w.league);
+            unrun = unrun.filter((w) => !w.league);
             if (!waiting.length) hideLoading();
         },
     };

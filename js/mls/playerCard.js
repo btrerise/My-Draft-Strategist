@@ -200,7 +200,7 @@ async function onScout(league, run) {
         const past = document.getElementById('tradeIdeas')?.open ? '.mls-trade-form-sides, .settings-card' : '.settings-card';
         const card = target && (target.closest(past) || target);
         if (card) card.scrollIntoView({ block: 'start' });
-    });
+    }, { league: true });
 }
 const GO = {
     shop: (p, league) => onScout(league, (m) => { m.addTradeNames('give', [p.name]); return 'tradeGiveTokens'; }),

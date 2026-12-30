@@ -9,6 +9,7 @@ import { openSheet } from '../../shared/ui/sheet.js';
 import { BID_DOWN_ICON, BID_UP_ICON, faabBidMarkup, waiverChipMarkup } from '../badges.js';
 import { FANTASY_POSITIONS, fantasyPosition } from '../constants.js';
 import { getActiveLeague, getShortInjuryStatus, isUnavailableThisWeek, lineupWeek, rankingIndex } from '../helpers.js';
+import { scout } from '../lazy.js';
 import { cannotStartFor, getLineupProjection, kickoffFreeze } from '../lineup/gameInfo.js';
 import { isPreferredSleeperEntry } from '../players.js';
 import { hasSeasonSlot, seasonSetFor } from '../rankings/season.js';
@@ -70,6 +71,14 @@ export const updateWaiverScanSetting = function(key, value) {
     saveSetting(KEYS.mls.waiverScanSettings, JSON.stringify(State.waiverScanSettings));
     applyWaiverScanSettingsToUI();
 };
+
+// Several at once, for a button elsewhere that opens Scout set up its own way (Find RB, View, Find his replacement). While
+// Scout's code loads, an earlier tap there may be waiting to save its own choice: these are saved again after it, so the latest wins.
+export function setWaiverScan(settings) {
+    const save = () => Object.entries(settings).forEach(([key, value]) => updateWaiverScanSetting(key, value));
+    save();
+    if (!scout.loaded()) scout.run(save);
+}
 
 export function applyWaiverScanSettingsToUI() {
     const s = State.waiverScanSettings;

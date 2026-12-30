@@ -120,3 +120,40 @@ export function updateMarketMetaDisplay() {
         }
     }
 }
+
+// --- THE TRADE FINDER'S THRESHOLD ---
+// Here, not with the rest of the Trade Finder, so the two menus reset it when they change, not once its code has loaded (S20).
+// Shared by both the Filter Mode and Rank Basis dropdowns below, since the right threshold
+// label/default depends on BOTH of them together (e.g. "Minimum Rank Gap" needs a much
+// smaller default under Positional Rank than under Overall Rank, but "Min Percentage
+// Shift" doesn't change with rank basis at all -- a percentage shift means the same thing
+// regardless of how big the underlying pool is). Previously this label swap silently
+// no-op'd on every call: it looked up a #thresholdLabel element that didn't exist in the
+// markup, and the early-return guard for a missing label meant the threshold VALUE reset
+// never ran either. Fixed by adding that id to the label in the markup.
+function updateDisconnectThresholdUI() {
+    const mode = document.getElementById('disconnectMode')?.value;
+    const isPositional = document.getElementById('disconnectRankBasis')?.value === 'positional';
+    const label = document.getElementById('thresholdLabel');
+    const input = document.getElementById('disconnectThreshold');
+    const hint = document.getElementById('disconnectGapHint');
+    if (!label || !input) return;
+
+    if (hint) hint.style.display = isPositional ? 'block' : 'none';
+
+    if (mode === 'percent') {
+        label.innerText = "Min percentage shift (%)";
+        input.value = "20";
+    } else {
+        label.innerText = isPositional ? "Minimum rank gap (within position)" : "Minimum rank gap";
+        input.value = isPositional ? "3" : "10";
+    }
+}
+
+export const toggleDisconnectMode = function() {
+    updateDisconnectThresholdUI();
+};
+
+export const toggleDisconnectRankBasis = function() {
+    updateDisconnectThresholdUI();
+};

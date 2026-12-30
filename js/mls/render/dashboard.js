@@ -3,7 +3,7 @@
 // Improvements S11 added the "lineups need you" box under the buttons (renderLineupNeeds); since S12 its to-dos
 // are in the league cards (render/leagueCards.js) and the box is a one-line strip.
 import { linkPlayerNames } from '../../shared/ui/playerCard.js';
-import { updateWaiverScanSetting } from '../scout/waiverShared.js';
+import { setWaiverScan } from '../scout/waiverShared.js';
 import { endFetchAhead, fetchAhead, getSleeperPlayerMap, getSleeperUser, sleeperLeagueSyncUrls, sleeperUserUrl } from '../../shared/api/sleeper.js';
 import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -329,8 +329,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
         if (!(State.leagues || []).some(l => l.leagueId === leagueId)) return;
         if (leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
         scout.run((m) => m.setTopAvailableWeek(leagueId, week)); // before the tab shows, also on a first open (S20)
-        updateWaiverScanSetting('mode', 'top');
-        updateWaiverScanSetting('pos', pos || 'ALL');
+        setWaiverScan({ mode: 'top', pos: pos || 'ALL' });
         showTab('scout');
         updateDrawerActiveState('scout');
     }

@@ -3,6 +3,7 @@
 // redraft league never shows draft-pick rows, nor a dynasty one an empty year menu. Moved from picker.js in improvements S20.
 import { escapeHtml } from '../../shared/html.js';
 import { getActiveLeague, isFullyMappedLeague } from '../helpers.js';
+import { scout } from '../lazy.js';
 import { isManualLeague } from '../leagues/manualInjuries.js';
 import { leagueDraftYears } from '../leagues/picks.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
@@ -57,5 +58,23 @@ function fillPickYears(league) {
         const keep = year.value;
         year.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
         if (years.includes(keep)) year.value = keep;
+    });
+}
+
+// The draft pick a side's two menus name ("2027 1st"), or null.
+export function chosenPick(side) {
+    const s = SIDES[side];
+    const year = s && el(s.year)?.value, round = s && el(s.round)?.value;
+    return year && round ? `${year} ${round}` : null;
+}
+
+// Until the Trade Analyzer's code has loaded, its search fields and Trade ideas can't answer, so using one asks for it
+// (improvements S20): after a failed download these would otherwise do nothing, with no word why. Once it's loaded they
+// have their own listeners (./picker.js, ./ideasSection.js).
+export function loadOnUse() {
+    Object.values(SIDES).forEach(s => el(s.search)?.addEventListener('focus', () => { if (!scout.loaded()) scout.run(() => {}, { key: 'search' }); }));
+    const ideas = el('tradeIdeas');
+    ideas?.addEventListener('toggle', () => {
+        if (ideas.open && !scout.loaded()) scout.run((m) => m.syncTradeIdeas(), { key: 'ideas', at: () => el('tradeIdeasBody') });
     });
 }

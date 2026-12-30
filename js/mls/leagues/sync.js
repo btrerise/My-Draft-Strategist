@@ -344,7 +344,7 @@ import { renderCommishPage } from '../commish/page.js';
         // switching from League A to League B silently presents League A's win probability
         // under League B's header. There's no equivalent of the re-run branches above -- the
         // sim is an explicit, network-bound action the user has to press Run for.
-        simulator.forget('run'); // a run still waiting for its code was for the old league (S20)
+        simulator.forgetLeague(); // a run still waiting for its code was for the old league (S20)
         simulator.ifLoaded((m) => m.clearSimResults());
     }
 

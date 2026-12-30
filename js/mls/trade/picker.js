@@ -188,11 +188,9 @@ export function removeTradeToken(side, idx) {
     rerunIfAnalyzed();
 }
 
-export function addTradePick(side) {
-    const s = SIDES[side];
-    if (!s) return;
-    const year = el(s.year)?.value, round = el(s.round)?.value;
-    if (year && round) addTradeNames(side, [`${year} ${round}`]);
+// pick: the side's menus when the button was tapped (./form.js chosenPick).
+export function addTradePick(side, pick) {
+    if (pick) addTradeNames(side, [pick]);
 }
 
 // The team drop-down changed (you, not a pick setting it). Another team is another trade, so if the players

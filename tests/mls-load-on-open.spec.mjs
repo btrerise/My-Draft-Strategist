@@ -21,6 +21,13 @@ function scripts(page) {
 }
 const times = (seen, path) => seen.filter((p) => p === path).length;
 
+/** Opens a tab without waiting for its code, which helpers.mjs's showTab does. */
+async function showTabNow(page, tab) {
+    await page.locator(`.nav-btn[data-target="${tab}"]`).click();
+    await expect(page.locator(`#${tab}Tab`)).toHaveClass(/active/);
+    await transitionsDone(page);
+}
+
 /** Holds the group's entry file until release(). */
 async function hold(page, path) {
     let release;
@@ -156,6 +163,111 @@ test('switching leagues drops a simulation still waiting for its code', async ({
     await expect(page.locator('#monte-carlo-results')).toBeHidden();
     await expectClean(page, state);
 });
+
+/** A second league, the same as the first but for its id and name; `change` is merged into both. */
+const secondLeague = (page, change = {}) => page.evaluate(async (c) => {
+    const { State } = await import('/js/mls/state.js');
+    Object.assign(State.leagues[0], c);
+    State.leagues.push({ ...structuredClone(State.leagues[0]), leagueId: '2', name: 'Second League' });
+}, change);
+const switchTo = (page, id) => page.evaluate(async (l) => { await (await import('/js/mls/main.js')).switchActiveLeague(l); }, id);
+const scoutLoaded = (page) => page.evaluate(async () => { await (await import('/js/mls/lazy.js')).scout.load(); });
+const saved = (page) => page.evaluate(async () => { const { mode, pos } = (await import('/js/mls/state.js')).State.waiverScanSettings; return `${mode} ${pos}`; });
+
+async function shopHim(page) {
+    await showTab(page, 'lineup');
+    await page.locator('#optimalLineupContainer .player-name-btn').first().click();
+    await page.getByRole('button', { name: 'Shop him' }).click();
+    await expect(page.locator('#scoutTab')).toHaveClass(/active/);
+}
+
+test('a player sent to the Trade Analyzer while it loads stays out of the league you switch to', async ({ page }) => {
+    const { state } = await returnVisit(page);
+    await secondLeague(page);
+    const release = await hold(page, '/js/mls/scout/tab.js');
+    await shopHim(page);
+    await expect(page.locator('#waiverOutput')).toContainText('Loading');
+    await switchTo(page, '2');
+    release();
+    await scoutLoaded(page);
+    await expect(page.locator('#waiverOutput .mls-ta-row').first()).toBeVisible();
+    await expect(page.locator('#scoutTab .mls-trade-token')).toHaveCount(0);
+    await expectClean(page, state);
+});
+
+test("Retry doesn't bring the old league's player along either", async ({ page }) => {
+    await returnVisit(page);
+    await secondLeague(page);
+    await page.route('**/js/mls/scout/tab.js', (route) => route.abort('internetdisconnected'));
+    // The tab and the player ask in one go, so one failure covers both.
+    await shopHim(page);
+    const toast = page.locator('#mds-toast');
+    await expect(toast).toContainText("didn't load");
+    await switchTo(page, '2');
+    await page.unroute('**/js/mls/scout/tab.js');
+    await toast.locator('.toast-action-btn').click();
+    await expect(page.locator('#waiverOutput .mls-ta-row').first()).toBeVisible();
+    await expect(page.locator('#scoutTab .mls-trade-token')).toHaveCount(0);
+});
+
+test('a filter tapped while Scout loads gives way to a later View on the Dashboard', async ({ page }) => {
+    const { state } = await returnVisit(page);
+    const release = await hold(page, '/js/mls/scout/tab.js');
+    await showTabNow(page, 'scout');
+    await page.locator('#waiverModeToggle [data-mode="auto"]').click();
+    await page.evaluate(async (id) => (await import('/js/mls/render/dashboard.js')).findLeaguePlayers(id, 'RB'), FIXTURE_LEAGUE_ID); // Find RB
+    release();
+    await scoutLoaded(page);
+    expect(await saved(page)).toBe('top RB');
+    await expect(page.locator('#waiverOutput .mls-ta-row').first()).toBeVisible();
+    await expectClean(page, state);
+});
+
+test('two draft picks added while Scout loads are the two that were chosen', async ({ page }) => {
+    const { state } = await returnVisit(page);
+    await secondLeague(page, { leagueType: 'dynasty' });
+    await switchTo(page, '2');
+    const release = await hold(page, '/js/mls/scout/tab.js');
+    await showTabNow(page, 'scout');
+    const row = page.locator('#tradeGetPickRow');
+    await row.locator('#tradeGetPickRound').selectOption('1st');
+    await row.locator('[data-action="addTradePick"]').click();
+    await row.locator('#tradeGetPickRound').selectOption('2nd');
+    await row.locator('[data-action="addTradePick"]').click();
+    release();
+    await expect(page.locator('#tradeGetTokens .mls-trade-token-name')).toHaveText([/ 1st$/, / 2nd$/]);
+    await expectClean(page, state);
+});
+
+test("a gap typed in the Trade Finder while Scout loads isn't reset", async ({ page }) => {
+    const { state } = await returnVisit(page);
+    const release = await hold(page, '/js/mls/scout/tab.js');
+    await showTabNow(page, 'scout');
+    await page.locator('#disconnectMode').selectOption('percent');
+    await expect(page.locator('#thresholdLabel')).toContainText('percentage'); // at once
+    await page.locator('#disconnectThreshold').fill('35');
+    release();
+    await scoutLoaded(page);
+    await expect(page.locator('#disconnectThreshold')).toHaveValue('35');
+    await expectClean(page, state);
+});
+
+for (const [what, use, answer] of [
+    ['Trade ideas', (page) => page.locator('#tradeIdeas > summary').click(), '#tradeIdeasBody > *'],
+    ['the trade search', (page) => page.locator('#tradeGetSearch').fill('Bijan'), '#scoutTab .autocomplete-item'],
+]) {
+    test(`after a failed download, opening ${what} tries again`, async ({ page }) => {
+        await returnVisit(page);
+        await page.route('**/js/mls/scout/tab.js', (route) => route.abort('internetdisconnected'));
+        await showTabNow(page, 'scout');
+        const toast = page.locator('#mds-toast');
+        await expect(toast).toContainText("didn't load");
+        await toast.locator('.toast-dismiss-btn').click();
+        await page.unroute('**/js/mls/scout/tab.js');
+        await use(page);
+        await expect(page.locator(answer).first()).toBeVisible();
+    });
+}
 
 test.describe('offline', () => {
     test.use({ serviceWorkers: 'allow' });

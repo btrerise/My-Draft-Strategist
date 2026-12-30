@@ -5889,8 +5889,8 @@ mark survives a sync while the post is open, and focus returns to its button. Th
 
 ## S20 — Scout and the Simulator load when they're first needed
 
-2026-12-30, branch `claude/project-thread-tenrr4`. Lineup Strategist. Benton: build now, merge from Jan 5, after his title games. PR 420 (content rules)
-merges that day too: the second one in needs a higher `CACHE_NAME`. S20's specs pass with those rules enforced (`CSP=enforce`).
+2026-12-30, branch `claude/project-thread-tenrr4`. Lineup Strategist. Benton tried the preview and dropped the wait for his title games, so it merges before
+PR 420 (content rules), which then needs a higher `CACHE_NAME`. S20's specs pass with those rules enforced (`CSP=enforce`).
 
 **What loads when.** `js/mls/lazy.js` has two groups, each one shared `import()`:
 - `scout` (`js/mls/scout/tab.js`): scout/ engine, waivers, topAvailable, allLeaguesSearch, marketDisconnect; trade/ picker, verdict, fairSection, makeFair,
@@ -5911,6 +5911,10 @@ that can't help (it failed twice, or the site changed under an open page) it off
 
 **Benton's decisions (2026-12-30):** fetch both in the background once the page has painted. A slow first open shows a
 small "Loading…" line (over nothing new, or buttons off until ready).
+
+**Fresh review:** six findings, all about using Scout while it loads, fixed with a test each. A league switch drops taps made for the old league, Retry's too
+(`run`'s `league: true`). A button elsewhere that sets Scout up (`setWaiverScan`) wins over an earlier filter tap. A draft pick is the one shown when you
+tapped. The Trade Finder's gap resets with its menus, not later. After a failed download, using the trade search or Trade ideas tries again (`loadOnUse`).
 
 **Screenshots:** none change (90 Lineup Strategist renders identical to main in one container).
 

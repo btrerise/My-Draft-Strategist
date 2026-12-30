@@ -41,7 +41,7 @@ import { cancelRankingsPreview, confirmRankingsPreview, processMultiRankings } f
 import { uploadDashboardWeekly } from './rankings/dashWeekly.js';
 import { dismissRankingsChange } from './rankings/changeSummary.js';
 import { explainRankMove } from './rankings/moveChips.js';
-import { leagueMarketFormat, marketFormatWarning, useLeagueMarketSet, updateMarketMetaDisplay } from './scout/marketValues.js';
+import { leagueMarketFormat, marketFormatWarning, useLeagueMarketSet, updateMarketMetaDisplay, toggleDisconnectMode, toggleDisconnectRankBasis } from './scout/marketValues.js';
 import { autoFetchRosRankings } from './rankings/rosFetch.js';
 import { updateMarketSetting, updateSimSetting, updateTradeSetting } from './settings.js';
 import './trade/valueCurve.js';
@@ -71,6 +71,7 @@ import { scrollToPlayoffPicture } from './sim/playoffOdds.js';
 import { openCompetingSwitch, scrollToCompetingSwitch } from './power/rosterCard.js';
 import { setLeagueCompeting } from './power/competingSettings.js';
 import { selectPastTrade } from './power/tradeLine.js';
+import { chosenPick } from './trade/form.js';
 import { scout, simulator } from './lazy.js'; // the Scout tab's and the Simulator's code, loaded on first use (S20)
 import { initSendDevice } from '../shared/send/device.js';
 import { sendConfig } from './sendDevice.js';
@@ -392,7 +393,7 @@ const clickActions = {
     goToLineupNeeds() { goToLineupNeeds(); },
     // Lineup tab: Monte Carlo card (5C)
     // (Its code and the Scout tab's load on first use: a tap waits for it, once and in order. improvements S20, ./lazy.js)
-    runMatchupSim: simulator.tap((m) => m.runMatchupSim(), { key: 'run' }),
+    runMatchupSim: simulator.tap((m) => m.runMatchupSim(), { key: 'run', league: true }),
     // Scout tab (and scout/waivers.js, scout/allLeaguesSearch.js) (5C). The Sleeper sync banner
     // uses dismissBanner above; the waiver sections' toggles use toggleRankingsCard.
     // Waiver Wire Assistant modes, Position chips and Top Available (scout/topAvailable.js, improvements S1). The mode and
@@ -403,20 +404,20 @@ const clickActions = {
     setTopAvailableView: scout.tap(function (m) { m.setTopAvailableView(this.dataset.view); }),
     clearWaiverScout() { document.getElementById('waiverInput').value=''; document.getElementById('waiverOutput').innerHTML=''; },
     setWaiverCompare: scout.tap(function (m) { m.setWaiverCompare(this.dataset.compare); }),
-    autoFindWaiverUpgrades: scout.tap(function (m) { countSupportRun('waiver'); return m.autoFindWaiverUpgrades(this); }),
+    autoFindWaiverUpgrades: scout.tap(function (m) { countSupportRun('waiver'); return m.autoFindWaiverUpgrades(this); }, { league: true }),
     setWaiverScope: scout.tap(function (m) { m.setWaiverScope(this.dataset.scope); }),
     setWaiverIntent: scout.tap(function (m) { m.setWaiverIntent(this.dataset.intent); }),
     runScout: scout.tap(function (m) {
         const type = this.dataset.scoutType;
         if (type === 'trade' || type === 'waiver') countSupportRun(type);
         return m.runScout(type, { button: this });
-    }),
+    }, { league: true }),
     scoutGoToLeague: scout.tap(function (m) { m.scoutGoToLeague(this.dataset.leagueId); }),
     clearBuyInput: scout.tap((m) => m.clearTradeSide('get')),
     clearSellInput: scout.tap((m) => m.clearTradeSide('give')),
     // Trade Analyzer's player picker (trade/picker.js, improvements S14)
     removeTradeToken: scout.tap(function (m) { m.removeTradeToken(this.dataset.side, parseInt(this.dataset.idx, 10)); }),
-    addTradePick: scout.tap(function (m) { m.addTradePick(this.dataset.side); }),
+    addTradePick() { const { side } = this.dataset, pick = chosenPick(side); scout.run((m) => m.addTradePick(side, pick), { league: true }); }, // the menus as they are now
     // "To make it fair" (trade/fairSection.js, improvements S19): puts the suggested player(s) on the trade,
     // which re-runs it in place.
     addFairSuggestion: scout.tap(function (m) {
@@ -501,10 +502,10 @@ const changeActions = {
     setMatchupReversed() { setMatchupReversed(this.checked); },
     updateTradeSettingChecked() { updateTradeSetting(this.dataset.setting, this.checked); },
     updateTradeSetting() { updateTradeSetting(this.dataset.setting, this.value); },
-    toggleDisconnectMode: scout.tap((m) => m.toggleDisconnectMode()),
-    toggleDisconnectRankBasis: scout.tap((m) => m.toggleDisconnectRankBasis()),
+    toggleDisconnectMode() { toggleDisconnectMode(); },
+    toggleDisconnectRankBasis() { toggleDisconnectRankBasis(); },
     // Trade Analyzer: the team drop-down above Players You Receive (trade/picker.js)
-    tradeTeamChanged: scout.tap((m) => m.tradeTeamChanged()),
+    tradeTeamChanged: scout.tap((m) => m.tradeTeamChanged(), { league: true }),
 };
 
 // The hero logo hides itself if it fails to load; a player headshot (lineup/headshots.js) removes
