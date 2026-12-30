@@ -5769,6 +5769,9 @@ the arrow grows with the text; now it stays 5px clear. Identical at normal text 
 **Fresh review:** one finding, fixed. Stalled Live Sync's "Last pick sync: 12:45 PM" is longer than the label first tested, and at 175 to 200% text left
 the draft picker no width. Under 32rem that time hides too; the button's tooltip has it.
 
+**Safari's engine (CI):** with the header a size container on phones, coming back to the Dashboard landed 8px off, so it is one only from 600px;
+`league-switch.spec.mjs` checks that at 700px too.
+
 **Tests.** `type-scale.spec.mjs`, "stays clear of the menu's arrow" and "the header fits a tablet's or computer's window", for each page. The two apps' fail on main.
 
 **Screenshots:** none change.
