@@ -418,6 +418,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The Matchup Simulator links a quarterback with his own receivers as real games do.** A QB's simulated score now rises and falls with his own
+  wide receivers and tight end about as much as it has since 2024. Two receivers on one NFL team no longer rise together, since they split the
+  targets. The Final Window and the playoff chances do the same. Chances to win barely move, usually by less than a point.
 - **Less to download on a first visit.** The Scout tab's tools and the Matchup Simulator now load after the page has appeared, or the moment you open
   them, instead of before it's ready. On a very slow connection the first open may say "Loading…" for a moment, and if the download fails you
   can tap Retry. Both still work offline once the site is saved on your device.

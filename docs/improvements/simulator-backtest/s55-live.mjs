@@ -26,12 +26,12 @@ for (const [label, h] of [['kickoff', null], ['Sun morning', 12], ['Sun eve', 19
     const T = t => [t.fixed + t.restProj.reduce((x, v) => x + v, 0), 1.5 * Math.sqrt(t.restProj.reduce((x, v) => x + (0.4 * v) ** 2, 0)), 8.6 * t.share];
     const A = T(a), B = T(b); const sd = Math.sqrt(A[1] ** 2 + B[1] ** 2 + A[2] ** 2 + B[2] ** 2);
     res['S55 today'].push([sd > 0 ? Phi((A[0] - B[0]) / sd) : (A[0] > B[0] ? 1 : 0), y]);
-    const shapes = t => t.rest.map(p => ({ shape: S.scoreShape(p), stack: p.team && ['QB', 'WR', 'TE'].includes(p.pos) && t.rest.some(q => q !== p && q.team === p.team && (p.pos === 'QB' ? ['WR', 'TE'].includes(q.pos) : q.pos === 'QB')) ? p.team : null }));
+    const shapes = t => t.rest.map(p => ({ shape: S.scoreShape(p), pos: p.pos, team: p.team })); // links: sim/stats.js qbLinks (Q4e)
     const sa = shapes(a), sb = shapes(b);
-    const draw = (t, sh, lasting) => { let s = t.fixedSim; const st = {}; for (const x of sh) { let z; if (x.stack) { st[x.stack] ??= N(); z = Math.sqrt(.35) * st[x.stack] + Math.sqrt(.65) * N(); } else z = N(); s += S.drawScore(x.shape, z, -Math.log(rnd())); } return s + (lasting ? 8.6 * t.share * N() : 0); };
-    // The app's cap (playoffs.js LIVE_DRAWN): the 3 widest spreads drawn, the rest one normal (stack links within it kept).
+    const draw = (t, sh, lasting) => { let s = t.fixedSim; const z = sh.map(() => N()), e = sh.map(() => -Math.log(rnd())); S.linkQbs(sh.links ??= S.qbLinks(sh), z, e, rnd); sh.forEach((x, i) => { s += S.drawScore(x.shape, z[i], e[i]); }); return s + (lasting ? 8.6 * t.share * N() : 0); };
+    // The app's cap (playoffs.js LIVE_DRAWN): the 3 widest spreads drawn, the rest one normal (QB links within it kept).
     const cap = (sh) => { const o = [...sh].sort((x, y) => (y.shape.stdDev || 0) - (x.shape.stdDev || 0)); const top = o.slice(0, 3), rest = o.slice(3);
-      let m = 0, v = 0; rest.forEach((x, k) => { m += x.shape.mean; v += x.shape.stdDev ** 2; for (let j = k + 1; j < rest.length; j++) if (x.stack && rest[j].stack === x.stack) v += 2 * .35 * x.shape.stdDev * rest[j].shape.stdDev; }); return { top, m, sd: Math.sqrt(v) }; };
+      let m = 0, v = 0; rest.forEach(x => { m += x.shape.mean; v += x.shape.stdDev ** 2; }); S.qbLinks(rest).forEach(({ qb, to }) => to.forEach(([i, r]) => { v += 2 * r * rest[qb].shape.stdDev * rest[i].shape.stdDev; })); return { top, m, sd: Math.sqrt(v) }; };
     const ca = cap(sa), cb = cap(sb);
     { let w = 0; const it = 3000; for (let i = 0; i < it; i++) if (draw(a, ca.top, true) + ca.m + ca.sd * N() > draw(b, cb.top, true) + cb.m + cb.sd * N()) w++; res['B capped (3 drawn, rest normal)'].push([w / it, y]); }
     for (const [name, lasting] of [['B: per player + lasting', true], ['B without lasting (Simulator)', false]]) { let w = 0; const it = 3000; for (let i = 0; i < it; i++) if (draw(a, sa, lasting) > draw(b, sb, lasting)) w++; res[name].push([w / it, y]); }

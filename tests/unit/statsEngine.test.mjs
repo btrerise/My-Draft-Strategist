@@ -18,9 +18,9 @@ const close = (actual, expected, eps = 1e-9) =>
 describe('exports', () => {
     test('public surface is unchanged', () => {
         assert.deepEqual(Object.keys(stats).sort(), [
-            'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'PRE_GRACE_MS', 'RANGE_HIGH', 'RANGE_LOW', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
-            'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'playChance',
-            'playerRange', 'scoreCDF', 'scoreGap', 'scoreQuantile', 'scoreShape', 'shareLeftOf', 'standardNormalCDF'
+            'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'PRE_GRACE_MS', 'QB_LINK', 'RANGE_HIGH', 'RANGE_LOW', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
+            'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'linkQbs', 'playChance',
+            'playerRange', 'qbLinks', 'scoreCDF', 'scoreGap', 'scoreQuantile', 'scoreShape', 'shareLeftOf', 'standardNormalCDF'
         ]);
         assert.equal(MIN_RELIABLE_GAMES, 3);
     });

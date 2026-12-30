@@ -257,6 +257,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F76 | LOG.md | F76 — A trade's new ranks fit their card, one per line where they don't
 - S70 | LOG.md | S70 — The Commissioner page: a weekly lineup check
 - S20 | LOG.md | S20 — Scout and the Simulator load when they're first needed
+- Q4e | LOG.md | Q4e — Simulator: a QB moves with his own receivers as measured
 
 ## F23 — The flash when tapping things on phones
 
@@ -5923,3 +5924,23 @@ tapped. The Trade Finder's gap resets with its menus, not later. After a failed 
 **Screenshots:** none change (90 Lineup Strategist renders identical to main in one container).
 
 **Left over:** Power Rankings, Best Available and the rankings upload could load later too (TESTING.md, "Open follow-ups"). PageSpeed on the preview: `/lineup/` 98 on phones, 100 on desktop (his runs).
+
+## Q4e — Simulator: a QB moves with his own receivers as measured
+
+2026-12-30, branch `claude/project-thread-mkr4ew`. From Q4's research (`simulator.md`, card 5; numbers in its new section 6).
+
+**What changed.** One rule in `sim/stats.js` (`QB_LINK`: WR 0.32, TE 0.27; `qbLinks`, `linkQbs`) replaces three copies of the 0.35 shared
+factor: `week/lastWindow.js` (the Final Window), `sim/playoffStrength.js` with `sim/playoffs.js` (playoff chances), and `sim/worker.js`, which keeps its own copy
+as with the draw. The QB is built from his receivers' draws, so they stay unlinked from each other. He takes a share of each one's normal part and
+sometimes one's whole "big game", so every player keeps his own mean, spread and curve (Q4a untouched). More than three receivers shrink to fit.
+
+**Found on the way.** Since Q4a the old 0.35 came out as about 0.18 in the scores, as only the normal part carried it: QBs were linked too little, and
+two WRs of one team too much. The figures come from 2024 to 2026 (3,999 QB-WR pairs), not only Q4's 11 weeks (0.30 and 0.26); they agree.
+
+**Win chances:** same accuracy (Brier 0.1842 before and after at kickoff, 803 games). The card hoped for a truer range of scores, but no
+screen shows a team's range, so the visible effect is a chance moving by about half a point.
+
+**Benton's decision:** PENDING
+
+**Tests.** `qbLinks.test.mjs` (new): pairs come out within 0.02 of the figures in both copies, and all three simulations use them.
+Scripts: `simulator-backtest/links.mjs` (new), `s55-live.mjs` follows the app's rule.

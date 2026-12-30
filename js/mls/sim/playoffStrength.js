@@ -3,15 +3,13 @@
 // points so far when there are none.
 // - With projections: the team's best lineup by projection (bestBallLineup, the slots most specific first), its mean
 //   the sum of the starters' projections and its spread from each starter's spread (the Matchup Simulator's
-//   getPlayerVarianceProfile; with no past weeks given, as since round 8, 40% of his projection). A QB and his own NFL team's WRs and TEs move
-//   together, as in sim/worker.js (QB_STACK_CORRELATION), which widens the spread.
+//   getPlayerVarianceProfile; with no past weeks given, as since round 8, 40% of his projection). A QB moves with his
+//   own NFL team's WRs and TEs, as in the Simulator (sim/stats.js qbLinks), which widens the spread.
 // - Without (no projections for the week, or nobody projected): points for per week played so far, and a spread of
 //   PF_SPREAD_CV of that.
 import { bestBallLineup } from '../week/playerRecap.js';
-import { canSimulate, getPlayerVarianceProfile } from './stats.js';
+import { canSimulate, getPlayerVarianceProfile, qbLinks } from './stats.js';
 
-// Keep in step with sim/worker.js's own constant.
-export const QB_STACK_CORRELATION = 0.35;
 // A team's week-to-week spread as a share of its average (fantasy teams typically swing 15-20%).
 export const PF_SPREAD_CV = 0.18;
 // Calibrated (S55 round 2) on the owner's 13 head-to-head leagues, weeks 2-10 of 2026 (1,312 team-weeks): actual
@@ -42,19 +40,10 @@ export function projectedStrength(slots, playerIds, { projOf, posOf, teamOf = ()
         variance += p.stdDev * p.stdDev;
         sds.set(id, p.stdDev);
     });
-    // Stacks: every pair within a QB-and-pass-catchers group on one NFL team shares the correlation (worker.js's model).
-    const byTeam = new Map();
-    lineup.forEach(id => {
-        const pos = posOf(id), team = teamOf(id);
-        if (!team || !['QB', 'WR', 'TE'].includes(pos)) return;
-        if (!byTeam.has(team)) byTeam.set(team, []);
-        byTeam.get(team).push(id);
-    });
-    byTeam.forEach(ids => {
-        if (ids.length < 2 || !ids.some(id => posOf(id) === 'QB') || !ids.some(id => posOf(id) !== 'QB')) return;
-        for (let i = 0; i < ids.length; i++) {
-            for (let j = i + 1; j < ids.length; j++) variance += 2 * QB_STACK_CORRELATION * sds.get(ids[i]) * sds.get(ids[j]);
-        }
+    // A QB with his own receivers: each pair adds twice its covariance (the receivers aren't linked to each other).
+    const sdAt = lineup.map(id => sds.get(id));
+    qbLinks(lineup.map(id => ({ pos: posOf(id), team: teamOf(id) }))).forEach(({ qb, to }) => {
+        to.forEach(([i, r]) => { variance += 2 * r * sdAt[qb] * sdAt[i]; });
     });
     return [mean, Math.sqrt(variance) * WEEKLY_SPREAD_SCALE];
 }
@@ -71,14 +60,14 @@ export function pointsForStrength(pf, weeksPlayed) {
  * (Q4a, owner's choice: S55 and the Simulator agree on the week being played). His final points are fixed; anyone still
  * to play is one draw on the Simulator's curve (sim/stats.js scoreShape: his projection, or his average without one,
  * his spread from his own past weeks, his points so far as a floor while his game is on), drawn per player in
- * sim/playoffs.js, with the Simulator's QB stacks. Who counts is the Simulator's rule (canSimulate; Out, IR and byes
+ * sim/playoffs.js, each QB linked to his own receivers as there. Who counts is the Simulator's rule (canSimulate; Out, IR and byes
  * left out until they play). Before Q4a the team was one normal around the summed projections, its spread 1.5 times
  * the players' 40%-of-projection spreads: on the owner's 13 leagues (weeks 2-12 of 2026) these draws scored better at
  * every checkpoint (Monday: Brier 0.0420 -> 0.0410, log loss 0.145 -> 0.135), and a single big game late in the week
  * can now flip the odds the way it can flip the matchup.
  * players: [{ id, actual: number | null (set once his game kicked off), shareLeft: 0-1, projected: number | null,
- * excluded }]. historyOf(id) -> past weekly scores; posOf(id), teamOf(id): for the stacks.
- * Returns { fixed, draws: [{ mean, stdDev, floorAt?, stack (index, or -1) }], stacks (how many), rho, share }: share is
+ * excluded }]. historyOf(id) -> past weekly scores; posOf(id), teamOf(id): for the QB links.
+ * Returns { fixed, draws: [{ mean, stdDev, floorAt?, playP? }], links (qbLinks over draws), share }: share is
  * the part of the week's projected points still to play (0-1), which scales the lasting miss (a week that's mostly
  * played can't be off by much more).
  */
@@ -97,27 +86,14 @@ export function liveDraws(players, { historyOf = () => [], posOf = () => null, t
         planned += full;
         left += actual === null ? full : full * Math.min(shareLeft, 1);
         if (!(prof.stdDev > 0)) { fixed += prof.mean; return; }
-        const d = { mean: prof.mean, stdDev: prof.stdDev, pos: posOf(p.id), team: teamOf(p.id), stack: -1 };
+        const d = { mean: prof.mean, stdDev: prof.stdDev, pos: posOf(p.id), team: teamOf(p.id) };
         // Questionable / Doubtful, game still to come (Q4b): plays with his chance, else 0. His planned points count at it.
         if (actual === null && p.playP > 0 && p.playP < 1) { d.playP = p.playP; planned -= full * (1 - p.playP); left -= full * (1 - p.playP); }
         if (typeof prof.floorAt === 'number') d.floorAt = prof.floorAt;
         draws.push(d);
     });
-    // Stacks: a QB and his own NFL team's WRs and TEs still to play share part of their draw (sim/worker.js's model).
-    const byTeam = new Map();
-    draws.forEach((d, i) => {
-        if (!d.team || !['QB', 'WR', 'TE'].includes(d.pos)) return;
-        if (!byTeam.has(d.team)) byTeam.set(d.team, []);
-        byTeam.get(d.team).push(i);
-    });
-    let stacks = 0;
-    byTeam.forEach(list => {
-        if (list.length < 2 || !list.some(i => draws[i].pos === 'QB') || !list.some(i => draws[i].pos !== 'QB')) return;
-        list.forEach(i => { draws[i].stack = stacks; });
-        stacks++;
-    });
     return {
-        fixed, stacks, rho: QB_STACK_CORRELATION, share: planned > 0 ? left / planned : 0,
-        draws: draws.map(({ mean, stdDev, floorAt, stack, playP }) => ({ mean, stdDev, stack, ...(typeof floorAt === 'number' ? { floorAt } : {}), ...(playP ? { playP } : {}) })),
+        fixed, links: qbLinks(draws), share: planned > 0 ? left / planned : 0,
+        draws: draws.map(({ mean, stdDev, floorAt, playP }) => ({ mean, stdDev, ...(typeof floorAt === 'number' ? { floorAt } : {}), ...(playP ? { playP } : {}) })),
     };
 }

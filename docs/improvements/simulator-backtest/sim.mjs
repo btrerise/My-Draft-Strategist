@@ -11,7 +11,7 @@ let seed = 1; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; re
 export const reseed = s => { seed = s; };
 const { SKEW_SHARE: EX_B } = await import('../../../js/mls/sim/stats.js');
 const N = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
-// Generic simulation: players {mean, sd, pos, team, opp, floorAt?}; o.rho stack corr, o.game: same-game factor loading,
+// Generic simulation: players {mean, sd, pos, team, opp, floorAt?}; o.rho stack corr (the app's own model until Q4e; the app now links each QB to his receivers, sim/stats.js qbLinks), o.game: same-game factor loading,
 // o.teamSd: one extra team-level normal per side; o.lognormal: skewed draws (same mean and sd); o.exgauss: the app's
 // shape since Q4a (sim/stats.js scoreShape: normal plus an exponential, skew share SKEW_SHARE).
 export function simulate(t1, t2, o = {}, it = 4000) {

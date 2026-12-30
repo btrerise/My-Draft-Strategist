@@ -19,7 +19,7 @@ Sunday evening](simulator-calibration.svg)
 | Each player's center | Sleeper's weekly projection in the league's preset (PPR, half or standard); no projection: the average of his past weeks | `matchup.js`, `stats.js` `getPlayerVarianceProfile` |
 | Each player's spread | Standard deviation of his weekly scores this season; under 3 games, last season's are added; under 3 in all, at least 40% of the center (`FALLBACK_CV`). No separate rule per position: the spread comes from his own games | `stats.js` |
 | Shape | Normal (Box-Muller), clipped at 0 (or at his points so far, mid-game). **Since Q4a:** an ex-Gaussian with the same mean and spread (normal plus an exponential "big game", skew share 0.7), same clipping | `worker.js`, `stats.js` `scoreShape` |
-| Correlation | A QB and his own NFL team's WRs/TEs on the same roster share one factor, ρ = 0.35 between every pair in the group (so two WRs also get 0.35). Nothing else: no RB, DEF, K, opponent or same-game links, and nothing across the two rosters | `worker.js` `QB_STACK_CORRELATION` |
+| Correlation | A QB and his own NFL team's WRs/TEs on the same roster share one factor, ρ = 0.35 between every pair in the group (so two WRs also get 0.35). Nothing else: no RB, DEF, K, opponent or same-game links, and nothing across the two rosters. **Since Q4e:** the QB with each own WR 0.32 and TE 0.27, his receivers not with each other (section 6) | `worker.js`, `stats.js` `QB_LINK` |
 | Questionable | Counted in full at his projection. Doubtful, Out, IR, PUP, SUS, NFI, DNR are left out; so are byes and anyone with no game history | `helpers.js` `SIM_EXCLUDE_STATUSES`, `matchup.js` |
 | Live games | Once his team kicks off: his points so far, plus his usual distribution scaled to the share of the game left (mean × share, spread × √share, from ESPN's quarter and clock), floored at what he has. Final: a fixed number | `stats.js` `gameShareLeft`, `getPlayerVarianceProfile` |
 | Runs | 10,000 per matchup in a Web Worker: about ±0.5 points of noise at 50%, ±0.3 at 90%. Enough | `ui.js`, `winChance.js` |
@@ -180,7 +180,7 @@ same change.
    for matchups, but it fixes the noisy single-player spreads (z SD 1.2-3.9) that bench-vs-starter, waiver insights and
    Boom/Bust read one at a time. Needs its own check: a backtest of "bench player beats starter X%" calibration first.
    **S55:** no (it already uses 40% of the projection, no history).
-5. **Q4e: Correlation as measured.** QB with each own WR/TE 0.30 (from 0.35) but receivers not with each other
+5. **Q4e: Correlation as measured.** *Built for one roster; see section 6.* QB with each own WR/TE 0.30 (from 0.35) but receivers not with each other
    (pairwise, through the QB); optionally across rosters: a QB and the DEF facing him -0.44, the two QBs of one game
    +0.28. Gain: none in win chances (ρ 0 scored the same); it makes the range of scores truer and helps the
    "you're starting his opponent's defense" sort of question. Low priority. **S55:** keep its copy of the constant in
@@ -245,6 +245,31 @@ adjustment there would cut the squared miss by 0.7% (49.7 to 49.3), against 43.2
 **Limits.** Sleeper serves its final projections, so an early-week run is untested. The app never turns your weekly ranks
 into points, so the card's third case (your ranks as the source) doesn't exist today; if it ever does, check it then.
 
+## 6. Who moves with whom (Q4e, 2026-12-30)
+
+Section 2's table again on three seasons (2024, 2025, and weeks 2-16 of 2026; `links.mjs`), r with its 95% range:
+
+| Pair | Pairs seen | r | The app before | The app since Q4e |
+|---|---|---|---|---|
+| QB - own WR | 3,999 | 0.32 ± 0.03 | 0.18 | 0.32 |
+| QB - own TE | 1,419 | 0.27 ± 0.05 | 0.18 | 0.27 |
+| WR - own WR | 3,623 | -0.02 ± 0.03 | 0.18 (when their QB is rostered too) | 0 |
+| WR - own TE | 3,862 | -0.01 ± 0.03 | 0.18 (same) | 0 |
+| QB - own RB / K / DEF | 2,602 / 1,445 / 1,440 | 0.06 / 0.03 / -0.07 | 0 | 0 |
+| QB - DEF he faces | 1,440 | -0.40 ± 0.04 | 0 | 0 |
+| QB - opposing QB | 733 | 0.21 ± 0.07 | 0 | 0 |
+| RB - DEF he faces | 2,554 | -0.23 ± 0.04 | 0 | 0 |
+
+**The old 0.35 was really 0.18.** Since Q4a a score is part normal draw, part "big game" draw, and the shared factor sat in the
+normal part alone (51% of the spread squared). The link now sits in both parts, so the scores themselves correlate as measured.
+
+**Win chances: no more and no less accurate** (803 games, weeks 2-12, the app's worker): kickoff Brier 0.1842 before and after,
+Sunday evening 0.1046 and 0.1049, Monday 0.0412 and 0.0411. A chance moves 0.5 points on average, most of that the
+10,000 runs' own noise. The stronger QB link and the dropped receiver link nearly cancel in a team's total.
+
+**Across the two rosters** (your DEF against their QB, the two QBs of one game), tried on 1,000 games of weeks 2-15: 121 have such a pair;
+their chances move 0.24 points on average (0.8 at most at kickoff, 2 on a Monday), with the same Brier.
+
 ## Re-running it
 
 ```sh
@@ -256,6 +281,7 @@ node chart.mjs <out dir>                       # redraws ../simulator-calibratio
 node players.mjs <data dir> <out dir>          # spreads by position (writes cvfit.json, which variants.mjs reads)
 node variants.mjs <data dir> <out dir>         # the alternatives table (~2 min)
 node correlations.mjs <data dir>; node tails.mjs <data dir>; node no-history.mjs <data dir>
+node links.mjs <folder for its files> [last week]   # Q4e: section 6's table, 2024 on (~30 s)
 node shapes.mjs <data dir> [0.7]; node s55-live.mjs <data dir>   # Q4a: the shape, and S55's week being played
 node opponent.mjs <data dir fetched to week 15> <folder for 2023-2026 player files>   # S40 (~95 s; downloads ~250 MB the first time)
 ```
