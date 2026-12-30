@@ -8,7 +8,12 @@ import { openApp, expectClean, showTab, seedMls, loadMlsRankings, callApp } from
 
 const markCard = (page) => page.evaluate(() => { document.querySelector('#leagueCards > .mls-lc-card').dataset.probe = '1'; });
 const cardKept = (page) => page.evaluate(() => document.querySelector('#leagueCards > .mls-lc-card')?.dataset.probe === '1');
-const cardHTML = (page) => page.locator('#leagueCards').innerHTML();
+// tooltips.js adds its attributes to new cards a frame after they're drawn, so read the cards once it has
+// (improvements W19: read a moment too soon, the same cards looked changed by the next read).
+const cardHTML = async (page) => {
+    await expect(page.locator('#leagueCards .tooltip-container:not([data-tt-self]):not([data-tt-skip])')).toHaveCount(0);
+    return page.locator('#leagueCards').innerHTML();
+};
 
 test.describe('Tab switches redraw only what changed', () => {
     test('the Dashboard keeps unchanged cards, and redraws a changed one', async ({ page }) => {

@@ -253,6 +253,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F75 | LOG.md | F75 — Dynasty leagues: the Roster and Scout tabs fit a phone with larger text
 - F77 | LOG.md | F77 — The header fits tablet and computer windows with larger text
 - F78 | LOG.md | F78 — Rookie draft order: playoff picks wait for their place games
+- W19 | LOG.md | W19 — One unsteady Dashboard cards test
 
 ## F23 — The flash when tapping things on phones
 
@@ -5773,7 +5774,7 @@ the draft picker no width. Under 32rem that time hides too; the button's tooltip
 **Safari's engine (CI):** a container query did this at first, but with the header a size container, coming back to the Dashboard landed 8px off,
 on phones and tablets. `league-switch.spec.mjs` now checks that at 700px too.
 
-**Unsteady test met, not fixed:** `mls-tab-redraws.spec.mjs:41` reads the cards before the frame in which `tooltips.js` adds its attributes.
+**Unsteady test met, not fixed:** `mls-tab-redraws.spec.mjs:41` reads the cards before the frame in which `tooltips.js` adds its attributes. Fixed in W19.
 
 **Tests.** `type-scale.spec.mjs`, "stays clear of the menu's arrow" and "the header fits a tablet's or computer's window", for each page. The two apps' fail on main.
 
@@ -5801,3 +5802,21 @@ code (`candidateText`, who holds each pick included). Open slots now say which `
 `mls-commish.spec.mjs`. **Screenshots:** none change (the tab has none).
 
 **Fresh review:** no findings.
+
+## W19 — One unsteady Dashboard cards test
+
+2026-12-30, branch `claude/project-thread-2npaxk`. Tests and docs only: no `CACHE_NAME`, nothing on the site changes, no PNG re-taken. Benton
+picked it from F77's leftovers. W19 is a provisional id.
+
+- **`mls-tab-redraws.spec.mjs`, "a Lineup render leaves the hidden Dashboard alone"** failed once on PR 419 (phone). F77's guess was right: CI's log
+  shows the same card twice, the second time with `tooltips.js`'s attributes on its status chip. Showing the Dashboard redraws the card, and
+  those attributes come a frame later. The test usually read it about 10 ms after that, now and then just before.
+- **The fix:** the file's `cardHTML` waits until every tooltip in the cards has been set up, then reads. Both tests use it.
+- **Not a site bug:** the card itself was right both times.
+
+**Measured** (in a cloud session). A busy machine alone didn't show it: 0 of 80 runs of that test. With the tooltip step held back by a random 0 to
+150 ms, the old test failed 16 of 40, the new one 0 of 40.
+
+**Still catches what it's for:** it fails when every render rebuilds the cards, and when showing the Dashboard doesn't redraw them.
+
+**Fresh review:** nothing to fix.
