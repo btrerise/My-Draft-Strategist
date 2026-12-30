@@ -5916,7 +5916,10 @@ small "Loading…" line (over nothing new, or buttons off until ready).
 (`run`'s `league: true`). A button elsewhere that sets Scout up (`setWaiverScan`) wins over an earlier filter tap. A draft pick is the one shown when you
 tapped. The Trade Finder's gap resets with its menus, not later. After a failed download, using the trade search or Trade ideas tries again (`loadOnUse`).
 
+**Found by CI:** Retry did nothing in Chrome 153, which (like Safari) never asks again for a module address that failed; each new try now asks for
+`tab.js?retry=1`. Local runs missed it: the cloud image's headless shell is really Chrome 159, whatever its folder (1243) says. CI's 153 is in
+`/opt/pw-browsers/headless_shell_as_downloaded`; pass it as `launchOptions.executablePath` to test what CI runs.
+
 **Screenshots:** none change (90 Lineup Strategist renders identical to main in one container).
 
-**Left over:** Power Rankings, Best Available and the rankings upload could load later too (TESTING.md, "Open follow-ups"). Not tried in Safari, which may remember a
-failed download until a reload; that's what Reload page is for. PageSpeed on the preview: `/lineup/` 98 on phones, 100 on desktop (his runs).
+**Left over:** Power Rankings, Best Available and the rankings upload could load later too (TESTING.md, "Open follow-ups"). PageSpeed on the preview: `/lineup/` 98 on phones, 100 on desktop (his runs).

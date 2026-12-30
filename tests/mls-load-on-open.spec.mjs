@@ -125,16 +125,20 @@ test('a player card opens the Trade Analyzer on a fresh page, with him in it onc
 
 test('a failed download shows a toast, and Retry runs what was tapped', async ({ page }) => {
     const { state } = await returnVisit(page);
-    await page.route('**/js/mls/scout/tab.js', (route) => route.abort('internetdisconnected'));
+    const asked = [];
+    page.on('request', (r) => { if (r.url().includes('/scout/tab.js')) asked.push(new URL(r.url()).search); });
+    await page.route('**/js/mls/scout/tab.js*', (route) => route.abort('internetdisconnected'));
     await page.locator('.nav-btn[data-target="scout"]').click();
     const toast = page.locator('#mds-toast');
     await expect(toast).toContainText("The Scout tools didn't load");
     await expect(page.locator('.mls-lazy-line')).toHaveCount(0);
     await expect(page.locator('#scoutTab')).toHaveClass(/active/);
     await expect(page.locator('#waiverOutput .mls-ta-row')).toHaveCount(0);
-    await page.unroute('**/js/mls/scout/tab.js');
+    await page.unroute('**/js/mls/scout/tab.js*');
     await toast.getByRole('button', { name: 'Retry' }).click();
     await expect(page.locator('#waiverOutput .mls-ta-row').first()).toBeVisible();
+    // A new address: Safari and older Chrome (153) never ask again for one that failed.
+    expect(asked).toEqual(['', '?retry=1']);
     expect(state.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e))).toEqual([]);
 });
 
@@ -198,13 +202,13 @@ test('a player sent to the Trade Analyzer while it loads stays out of the league
 test("Retry doesn't bring the old league's player along either", async ({ page }) => {
     await returnVisit(page);
     await secondLeague(page);
-    await page.route('**/js/mls/scout/tab.js', (route) => route.abort('internetdisconnected'));
+    await page.route('**/js/mls/scout/tab.js*', (route) => route.abort('internetdisconnected'));
     // The tab and the player ask in one go, so one failure covers both.
     await shopHim(page);
     const toast = page.locator('#mds-toast');
     await expect(toast).toContainText("didn't load");
     await switchTo(page, '2');
-    await page.unroute('**/js/mls/scout/tab.js');
+    await page.unroute('**/js/mls/scout/tab.js*');
     await toast.locator('.toast-action-btn').click();
     await expect(page.locator('#waiverOutput .mls-ta-row').first()).toBeVisible();
     await expect(page.locator('#scoutTab .mls-trade-token')).toHaveCount(0);
@@ -258,12 +262,12 @@ for (const [what, use, answer] of [
 ]) {
     test(`after a failed download, opening ${what} tries again`, async ({ page }) => {
         await returnVisit(page);
-        await page.route('**/js/mls/scout/tab.js', (route) => route.abort('internetdisconnected'));
+        await page.route('**/js/mls/scout/tab.js*', (route) => route.abort('internetdisconnected'));
         await showTabNow(page, 'scout');
         const toast = page.locator('#mds-toast');
         await expect(toast).toContainText("didn't load");
         await toast.locator('.toast-dismiss-btn').click();
-        await page.unroute('**/js/mls/scout/tab.js');
+        await page.unroute('**/js/mls/scout/tab.js*');
         await use(page);
         await expect(page.locator(answer).first()).toBeVisible();
     });

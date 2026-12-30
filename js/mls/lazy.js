@@ -8,20 +8,23 @@
 //   scout.prefetch()                           quietly, after start-up has painted (init.js)
 //
 // A failed download says so in a toast with Retry, which runs what was waiting. When Retry can't help (the files changed
-// under an open page, or it failed twice: Safari remembers a failed module until a reload), it offers Reload page.
+// under an open page, or it failed twice), it offers Reload page. Safari and older Chrome (153 does, 159 not) remember that an address
+// failed and never ask for it again until a reload, so each new try asks for the entry file at a new one (?retry=1). That
+// covers being offline, where the entry file is what failed; a file deeper in the group needs the reload there.
 import { showToast } from '../shared/ui/toast.js';
 import { loadingShape } from '../shared/ui/statusFeedback.js';
 
 // A wait shorter than this shows nothing.
 const LOADING_AFTER_MS = 300;
 
-// what: as the toast names it. place: where "Loading…" goes. first(module): once, before anything waiting runs.
+// load(again): the import(); again is '' at first, then '?retry=1' and so on. what: as the toast names it. place: where "Loading…" goes. first(module): once, before anything waiting runs.
 export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
     let module = null;
     let loading = null;
     let waiting = [];   // [{ fn, key, league, resolve }], in tap order
     let unrun = [];     // what was waiting when the download last failed, for Retry
     let failures = 0;
+    let tries = 0;
     let line = null;    // the "Loading…" on screen, or the timer that will show it
 
     function showLoading(at) {
@@ -49,7 +52,7 @@ export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
     function load() {
         if (module) return Promise.resolve(module);
         if (loading) return loading;
-        loading = importIt().then((m) => {
+        loading = importIt(tries ? `?retry=${tries}` : '').then((m) => {
             first(m);
             module = m;
             hideLoading();
@@ -63,6 +66,7 @@ export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
             return m;
         }).catch((e) => {
             loading = null;
+            tries++;
             hideLoading();
             console.warn(`${what} could not be loaded.`, e);
             const list = waiting;
@@ -133,14 +137,14 @@ export function lazyGroup({ load: importIt, what, place, first = () => {} }) {
 }
 
 export const scout = lazyGroup({
-    load: () => import('./scout/tab.js'),
+    load: (again) => (again ? import(`./scout/tab.js${again}`) : import('./scout/tab.js')), // spelled out for check-precache
     what: 'The Scout tools',
     place: () => document.getElementById('waiverOutput'),
     first: (m) => m.initScout(),
 });
 
 export const simulator = lazyGroup({
-    load: () => import('./sim/tab.js'),
+    load: (again) => (again ? import(`./sim/tab.js${again}`) : import('./sim/tab.js')),
     what: 'The Matchup Simulator',
     place: () => document.getElementById('monte-carlo-results'),
 });
