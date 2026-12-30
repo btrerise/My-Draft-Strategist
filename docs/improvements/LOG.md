@@ -5909,7 +5909,8 @@ that can't help (it failed twice, or the site changed under an open page) it off
 
 **Numbers** (`performance.md`): 120 KB (13%) less start-up code, ready about 1 to 1.5 s sooner on slow 4G; the first paint doesn't change.
 
-**Benton's decisions:** what a first open shows, and the background fetch: asked 2026-12-30, built as suggested ("Loading…" line, fetch on), answer pending.
+**Benton's decisions (2026-12-30):** fetch both in the background once the page has painted. What a slow first open shows: asked, built as
+suggested (the "Loading…" line), answer pending.
 
 **Screenshots:** none change (90 Lineup Strategist renders identical to main in one container).
 
