@@ -3,6 +3,7 @@
 // Improvements S11 added the "lineups need you" box under the buttons (renderLineupNeeds); since S12 its to-dos
 // are in the league cards (render/leagueCards.js) and the box is a one-line strip.
 import { linkPlayerNames } from '../../shared/ui/playerCard.js';
+import { setWaiverScan } from '../scout/waiverShared.js';
 import { endFetchAhead, fetchAhead, getSleeperPlayerMap, getSleeperUser, sleeperLeagueSyncUrls, sleeperUserUrl } from '../../shared/api/sleeper.js';
 import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -20,8 +21,7 @@ import { lineupFromAnotherWeek, optimizeLineup } from './lineup.js';
 import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, projectionsMissing, sleeperChangesHTML } from '../lineup/gameInfo.js';
 import { crunchDismissHTML, crunchFoldHTML } from '../lineup/byeCrunch.js';
 import { findChips, leagueNeedKeys, leagueNeeds, lineupIssueItems, needKindsText, needsLineupButton, needsYou } from '../lineup/issues.js';
-import { updateWaiverScanSetting } from '../scout/waivers.js';
-import { setTopAvailableWeek } from '../scout/topAvailable.js';
+import { scout } from '../lazy.js';
 import { setLineupWeek } from '../week/pastLineup.js';
 import { isManualLeague, refreshManualInjuries } from '../leagues/manualInjuries.js';
 import { hasManualPlayers, matchManualPlayers } from '../leagues/manualMatch.js';
@@ -328,9 +328,8 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
     export function findLeaguePlayers(leagueId, pos, week = null) {
         if (!(State.leagues || []).some(l => l.leagueId === leagueId)) return;
         if (leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
-        setTopAvailableWeek(leagueId, week);
-        updateWaiverScanSetting('mode', 'top');
-        updateWaiverScanSetting('pos', pos || 'ALL');
+        scout.run((m) => m.setTopAvailableWeek(leagueId, week)); // before the tab shows, also on a first open (S20)
+        setWaiverScan({ mode: 'top', pos: pos || 'ALL' });
         showTab('scout');
         updateDrawerActiveState('scout');
     }

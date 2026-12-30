@@ -23,6 +23,7 @@
 // numbers the Lineup and Roster tabs show, leagueRankDisplayIndex / displayRanksFor, improvements F6) and, when the SoS
 // grid has one, the SoS badge. Built per list as one string; the search and the ownership chips only hide rows.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { getSleeperMetaByName, sleeperMetaByNameIfLoaded, makeLeagueGetPos } from '../scout/waiverShared.js';
 import { escapeHtml } from '../../shared/html.js';
 import { normalizeName } from '../../shared/names.js';
 import { delegate } from '../../shared/ui/delegate.js';
@@ -31,12 +32,10 @@ import { showToast } from '../../shared/ui/toast.js';
 import { saveRankingSets } from '../save.js';
 import { RANKING_TYPE_CONFIG } from '../constants.js';
 import { State } from '../state.js';
-import { getActiveLeague } from '../helpers.js';
+import { getActiveLeague, isFullyMappedLeague } from '../helpers.js';
 import { PICK_BADGE_HTML } from '../badges.js';
 import { explainSoS, getSoSBadgeHTML } from '../sos.js';
-import { getSleeperMetaByName, sleeperMetaByNameIfLoaded, makeLeagueGetPos } from '../scout/waivers.js';
 import { isDraftPickName } from '../trade/valueCurve.js';
-import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
 import { hydrateRankingsForLeague } from '../leagues/sync.js';
 import { loadRosterTab, optimizeLineup } from '../main.js';
 import { displayRanksFor, leagueRankDisplayIndex } from './displayRanks.js';

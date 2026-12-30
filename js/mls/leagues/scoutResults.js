@@ -1,8 +1,8 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3B: LEAGUE-SCOPED SCOUT
 // RESULTS.
 import { State } from '../state.js';
-import { syncTradePicker } from '../trade/picker.js';
-import { syncTradeIdeas } from '../trade/ideasSection.js';
+import { scout } from '../lazy.js';
+import { syncTradePicker } from '../trade/form.js';
 
     // --- LEAGUE-SCOPED SCOUT RESULTS ---
     // The Trade Analyzer (the players typed into both sides, plus its verdict and the dynamic
@@ -15,9 +15,10 @@ import { syncTradeIdeas } from '../trade/ideasSection.js';
     // started on, leaves them alone.
     let _scoutResultsLeagueId = State.activeLeagueId;
     export function clearLeagueScopedResults() {
-        syncTradeIdeas(); // also after the same league's re-sync (improvements S61)
+        scout.ifLoaded((m) => m.syncTradeIdeas()); // also after the same league's re-sync (improvements S61)
         if (State.activeLeagueId === _scoutResultsLeagueId) return;
         _scoutResultsLeagueId = State.activeLeagueId;
+        scout.forgetLeague(); // a tap still waiting for Scout's code (S20)
 
         ['buyInput', 'sellInput'].forEach(id => {
             const el = document.getElementById(id);

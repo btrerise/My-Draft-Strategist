@@ -14,8 +14,8 @@
 // Lineup is Power Rankings' Start score and future its Future score, each as a percent of the league's average, so the
 // reasons an idea gives match the "after the trade" table the Trade Analyzer then shows.
 import { POWER_POSITIONS, POWER_STARTER_CARRY_CAP, pickPowerStarters, powerRankFor, powerValueForRank, powerAgeFactor } from '../../shared/power.js';
+import { verdictFromValues } from './fairness.js';
 import { rankingIndex } from '../../shared/rankings/rankingIndex.js';
-import { verdictFromValues } from './makeFair.js';
 
 // The main piece on each side is worth at least this much on the market (about the 128th player): below it a trade
 // changes nothing worth a message.

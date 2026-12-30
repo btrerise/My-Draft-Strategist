@@ -3,18 +3,17 @@
 // trade/lineupImpact.js; this file resolves the typed names to players, picks the rankings, and draws.
 // Display only: nothing is saved, and the Lineup tab's lineup and locks don't change.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { getSleeperMetaByName, makeLeagueGetPos } from '../scout/waiverShared.js';
 import { escapeHtml } from '../../shared/html.js';
 import { normalizeName } from '../../shared/names.js';
 import { slotDisplayName, tierTag } from '../constants.js';
 import { State } from '../state.js';
-import { rankingIndex } from '../helpers.js';
+import { rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { computePositionalPower, POWER_DEFAULT_REQS, POWER_POSITIONS } from '../power/shared.js';
 import { futureRankText, futureMoreHTML, powerPicksNote, resolvePowerFuture, whenPowerAgesLoaded } from '../power/futureValue.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { activePowerRankings } from '../main.js';
 import { SF_QB_NOTE } from '../rankings/nowAndLater.js';
-import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
-import { getSleeperMetaByName, makeLeagueGetPos } from '../scout/waivers.js';
 import { buildRankDisplayIndex } from '../scout/waiverScanner.js';
 import { isDraftPickName } from './valueCurve.js';
 import { FOLD_CHEVRON } from '../lineup/gameInfo.js';

@@ -48,7 +48,7 @@
 //
 // Owner's choices in round 6:
 // - "Your weakest" leaves out taxi, IR, Out (and PUP/NFI/suspended) players everywhere
-//   (rosterBenchmark in waivers.js), so an injured star unranked in Weekly isn't the drop candidate.
+//   (rosterBenchmark in waiverShared.js), so an injured star unranked in Weekly isn't the drop candidate.
 // - Dismiss: a × on any player on a line hides him from that league's line (the next-best free agent
 //   takes his place and is checked as an upgrade like any other). A "N dismissed · Restore" link
 //   brings them back, and a league's dismissals clear themselves when the NFL week changes, since
@@ -80,21 +80,20 @@
 // Sync All (its finally re-renders the Command Center) and adding, importing or deleting a league.
 // Rankings change on the Lineup and Roster tabs, so coming back to the Dashboard picks them up.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { isFullyMappedLeague } from '../helpers.js';
+import { freeAgentPlayer, getSleeperMetaByName, lineupCheckDeps, makeLeagueGetPos, rosterBenchmark, updateWaiverScanSetting, setWaiverScan, faabBidHTML, waiverChipHTML } from './waiverShared.js';
 import { escapeHtml } from '../../shared/html.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { refreshGameTimes, State } from '../state.js';
 import { getLeagueRankings, getLeagueSeasonRankings } from '../leagues/sync.js';
 import { seasonSetFor } from '../rankings/season.js';
 import { bestLineup, buildRankDisplayIndex, checkAgainstLineup, findFreeAgents, FLEX_POSITIONS, upgradeGap } from './waiverScanner.js';
-import { freeAgentPlayer, getSleeperMetaByName, lineupCheckDeps, makeLeagueGetPos, rosterBenchmark, updateWaiverScanSetting } from './waivers.js';
-import { isFullyMappedLeague } from './allLeaguesSearch.js';
 import { isDraftPickName } from '../trade/valueCurve.js';
 import { applyDefaultFolds, showTab, switchActiveLeague } from '../main.js';
 import { DISMISS_ICON, UPGRADE_ICON } from '../badges.js';
 import { ensureLineupProjections, FOLD_CHEVRON, projectionsMissing } from '../lineup/gameInfo.js';
 import { isWeekOver, nextWeeklyRun, shortWhen, waiverStatus } from './waiverStatus.js';
 import { recentDropsFor } from './recentDrops.js';
-import { faabBidHTML, waiverChipHTML } from './waivers.js';
 import { faabBidsFor, faabBidsLoaded, isFaabLeague, suggestBidFor } from './faabHistory.js';
 import { applyFaabSettingsToUI, faabBidsOn, updateFaabStatus } from './faabSettings.js';
 
@@ -535,11 +534,10 @@ import { applyFaabSettingsToUI, faabBidsOn, updateFaabStatus } from './faabSetti
     export function viewLeagueTopAvailable(leagueId) {
         if (!(State.leagues || []).some(l => l.leagueId === leagueId)) return;
         if (leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
-        updateWaiverScanSetting('mode', 'top');
         // A ROS line in a league with an In-Season set was ranked by it (S23): Top Available opens on the same.
         const league = State.leagues.find(l => l.leagueId === leagueId);
         if (chosenBasis() === 'ros') updateWaiverScanSetting('basis', seasonSetFor(league, State.rankingSets.ros) ? 'season' : 'ros');
-        updateWaiverScanSetting('pos', 'FLEX');
+        setWaiverScan({ mode: 'top', pos: 'FLEX' });
         showTab('scout');
     }
 

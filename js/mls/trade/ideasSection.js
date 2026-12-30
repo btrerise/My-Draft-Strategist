@@ -8,14 +8,15 @@
 import { getNflState, getSleeperLeague } from '../../shared/api/sleeper.js';
 import { escapeHtml } from '../../shared/html.js';
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
-import { activePowerRankings, ensureMarketValues, marketFormatWarning, runScout } from '../main.js';
+import { activePowerRankings, marketFormatWarning } from '../main.js';
+import { runScout } from '../scout/engine.js';
+import { ensureMarketValues } from '../scout/marketDisconnect.js';
 import { PICK_BADGE_HTML } from '../badges.js';
-import { getActiveLeague, rankingIndex } from '../helpers.js';
+import { getActiveLeague, rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { assignPowerLabels, getPowerLeagueKind } from '../power/directionLabels.js';
 import { powerPickRank, resolvePowerFuture, whenPowerAgesLoaded } from '../power/futureValue.js';
 import { computePositionalPower, POWER_DEFAULT_REQS } from '../power/shared.js';
 import { getLeagueRankingsStamp } from '../leagues/sync.js';
-import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
 import { updateTradeSetting } from '../settings.js';
 import { State } from '../state.js';
 import { loadPlayoffBrackets, winnersBracketOf } from '../week/playoffBrackets.js';

@@ -280,6 +280,8 @@ export async function showTab(page, tab) {
     await callApp(page, 'showTab', tab);
     await expect(page.locator(`#${tab}Tab`)).toHaveClass(/\bactive\b/);
     await transitionsDone(page);
+    // MLS's Scout code loads the first time the tab opens (improvements S20): drawn once this returns, as before.
+    if (tab === 'scout') await page.evaluate(async () => { await (await import('/js/mls/lazy.js')).scout.load(); });
 }
 
 /**

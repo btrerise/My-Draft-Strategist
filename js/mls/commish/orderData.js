@@ -4,8 +4,8 @@
 // come has played nothing yet, so its order comes from last season's league, by Sleeper's previous_league_id: roster ids
 // stay the same, and trades are the new league's.
 import { State } from '../state.js';
+import { leagueDraftYears } from '../leagues/picks.js';
 import { getNflState, getSleeperLeague, getSleeperLeagueRosters, getSleeperMatchups, getSleeperTradedPicks, getSleeperWinnersBracket } from '../../shared/api/sleeper.js';
-import { leagueDraftYears } from '../trade/makeFair.js';
 import { roundWeeks } from '../week/seasonRecap.js';
 
 const FRESH_MS = 10 * 60 * 1000;

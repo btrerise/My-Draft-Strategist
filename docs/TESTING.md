@@ -577,10 +577,8 @@ The card named does the item in its own session; remove the line when it's done.
 - On Draft Strategist's `/`, PageSpeed's largest paint is the header's draft drop-down text, which the app's script
   fills in about 2.3 s after the first paint on slow 4G. A name in the HTML would paint it sooner but flash "Main Draft"
   for anyone whose draft is named otherwise; it would need the saved name before the script runs.
-- Lineup Strategist loads all its code at start-up. The Scout, Trade Analyzer, Simulator and Power Rankings modules are
-  about 144 KB brotli (39%) of it; loading them on first use (dynamic `import()`) would cut what a first visit downloads
-  before its first paint, which is what PageSpeed's largest paint on `/lineup/` tracks (S17, round 3). A refactor, its
-  own card; the owner passed on it for now.
+- Lineup Strategist's Scout tab and Simulator load on first use since S20 (`js/mls/lazy.js`). Power Rankings, Best Available and the rankings
+  upload could too (about 30, 14 and 20 KB of 837), but the first tabs you see use parts of each, so each needs untangling first.
 - Minifying (no build step, owner's choice in S17) would cut the JS from 498 to 220 KB after brotli and Lineup's
   time-to-interactive by about 0.7 s on slow 4G, if a build step is ever wanted.
 

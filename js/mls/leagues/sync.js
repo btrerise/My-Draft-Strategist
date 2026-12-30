@@ -8,13 +8,11 @@ import { clearFieldError, showFieldError } from '../../shared/ui/fieldError.js';
 import { mayBeRenewed, nextSeasonLeagues, noteRenewal, renewalFrom, renewedLeagueId } from './renewal.js';
 import { previousLeagueId } from './pastSeasons.js';
 import { askAboutRenewals } from './renewalPrompt.js';
-import { pickOwnership } from './picks.js';
+import { pickOwnership, sleeperDraftYears, nextDraftYears } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
 import { isGuillotine, playsMedian, seasonRecord, sleeperTeamName, teamNamesFrom } from '../week/scoreboard.js';
 import { PASS_TD_CHOICES, REC_CHOICES, TEP_CHOICES, manualScoring, manualScoringFields } from '../scoring.js';
 import { compactScoring } from '../week/optimalLines.js';
-import { sleeperDraftYears, nextDraftYears } from '../trade/makeFair.js';
-import { clearSimResults } from '../sim/ui.js';
 import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG, fantasyPosition } from '../constants.js';
 import { State } from '../state.js';
@@ -23,12 +21,11 @@ import { getActiveLeague, HARD_OUT_STATUSES, rosterPlayersFrom } from '../helper
 import { updatePulsePrompts } from '../init.js';
 import { renderSetupFolds } from './setupFolds.js';
 import { clearLeagueScopedResults } from './scoutResults.js';
-import { syncTradeIdeas } from '../trade/ideasSection.js';
 import { renderManualAddLog, setManualAddMsg } from './addPlayer.js';
 import { isManualLeague } from './manualInjuries.js';
 import { renderManualResults } from './manualResults.js';
-import { runScout } from '../scout/engine.js';
-import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, markActiveLeagueCard, refreshLeaguePanel, refreshTopAvailable, revealActiveLeagueCard, renderLeagueCards, runMarketDisconnectAnalysis, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
+import { scout, simulator } from '../lazy.js';
+import { applyWaiverScanSettingsToUI, getPowerLeagueKind, loadRosterTab, optimizeLineup, markActiveLeagueCard, refreshLeaguePanel, revealActiveLeagueCard, renderLeagueCards, updateMarketMetaDisplay, leagueMarketFormat, useLeagueMarketSet } from '../main.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { applyMarketSettingsToUI } from '../settings.js';
 import { waiverSettingsFrom } from '../scout/waiverStatus.js';
@@ -229,7 +226,7 @@ import { renderCommishPage } from '../commish/page.js';
         const from = document.activeElement && document.activeElement.closest && document.activeElement.closest('#tradeOutput, #powerRankingsOutput');
         const old = from ? from.querySelector('[data-action="setQbMarketPrices"]') : null;
         loadRosterTab();
-        const rerun = document.getElementById('tradeOutput')?.innerHTML.trim() ? runScout('trade') : null;
+        const rerun = document.getElementById('tradeOutput')?.innerHTML.trim() ? scout.ifLoaded((m) => m.runScout('trade')) : null;
         if (!from) return;
         Promise.resolve(rerun).then(() => {
             let tries = 0;
@@ -327,15 +324,15 @@ import { renderCommishPage } from '../commish/page.js';
         const waiverInput = document.getElementById('waiverInput');
         const waiverOutput = document.getElementById('waiverOutput');
         const waiverMode = State.waiverScanSettings.mode || 'top';
-        if (waiverMode === 'top') refreshTopAvailable();
-        else if (waiverMode === 'list' && waiverInput && waiverInput.value.trim() !== '') runScout('waiver');
+        if (waiverMode === 'top') scout.ifLoaded((m) => m.refreshTopAvailable());
+        else if (waiverMode === 'list' && waiverInput && waiverInput.value.trim() !== '') scout.ifLoaded((m) => m.runScout('waiver'));
         else if (waiverOutput) waiverOutput.innerHTML = '';
 
         // Market Disconnect's targets name who rosters each player and read this league's ROS rankings, so a report
         // on screen is re-run for the new league (no fetch: the market values are the ones already loaded).
         updateMarketMetaDisplay(); // its warning when the loaded values were fetched for another format
         const disconnectOutput = document.getElementById('marketDisconnectOutput');
-        if (disconnectOutput && disconnectOutput.innerHTML.trim() !== '') runMarketDisconnectAnalysis();
+        if (disconnectOutput && disconnectOutput.innerHTML.trim() !== '') scout.ifLoaded((m) => m.runMarketDisconnectAnalysis());
         
         // Trade Analyzer and Positional Power Rankings were already cleared by
         // loadActiveLeagueData above (see clearLeagueScopedResults). The trade used to be
@@ -347,7 +344,8 @@ import { renderCommishPage } from '../commish/page.js';
         // switching from League A to League B silently presents League A's win probability
         // under League B's header. There's no equivalent of the re-run branches above -- the
         // sim is an explicit, network-bound action the user has to press Run for.
-        clearSimResults();
+        simulator.forgetLeague(); // a run still waiting for its code was for the old league (S20)
+        simulator.ifLoaded((m) => m.clearSimResults());
     }
 
     // Adds a league the app builds itself (a manual league, a Draft Strategist hand-off) and
@@ -422,7 +420,7 @@ import { renderCommishPage } from '../commish/page.js';
     // preference, not a league setting, and is left alone (only FantasyCalc since refactor 7A).
     function applyLeagueDefaultsToMarketSettings(league) {
         if (!league) return;
-        Object.assign(State.marketSettings, leagueMarketFormat(league)); // scout/marketDisconnect.js
+        Object.assign(State.marketSettings, leagueMarketFormat(league)); // scout/marketValues.js
         saveQuietly(KEYS.mls.marketSettings, JSON.stringify(State.marketSettings));
         applyMarketSettingsToUI();
         // This league's own market values, if they've been fetched before (improvements S38).
@@ -801,7 +799,7 @@ import { renderCommishPage } from '../commish/page.js';
             // Analyzer suggests and checks picks with it. null in redraft leagues, or when the request fails (the
             // league still syncs, and the Trade Analyzer falls back to assuming every team has its own picks).
             // The next three drafts: Sleeper's league says whether this season's rookie draft is done yet (its status),
-            // so a renewed league keeps its picks for this year's draft until the draft runs (makeFair.js). Kept on the
+            // so a renewed league keeps its picks for this year's draft until the draft runs (picks.js). Kept on the
             // league as draftYears for the pick picker and the Future column.
             const draftYears = leagueType !== 'redraft' ? (sleeperDraftYears(leagueData) || nextDraftYears(new Date())) : null;
             let picks = null;
@@ -990,7 +988,7 @@ import { renderCommishPage } from '../commish/page.js';
             // Drawing here redrew the Lineup and Roster tabs, Power Rankings and the Scoreboard once per league, hidden
             // or not, and saved every league's lineups each time: most of Sync All's time on a phone.
             optimizeLineup(true, false, { batch: skipSave });
-            if (!skipSave) { loadRosterTab(); syncTradeIdeas(); } // Trade ideas on screen read the new rosters (S61)
+            if (!skipSave) { loadRosterTab(); scout.ifLoaded((m) => m.syncTradeIdeas()); } // Trade ideas on screen read the new rosters (S61)
             
             if (btn) flashButton(btn, isRefresh ? "Sync complete" : "Synced successfully", false, isRefresh ? 'Sync Sleeper waivers & trades' : "Sync Sleeper");
 

@@ -43,7 +43,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.1.34';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.1.35';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -249,6 +249,7 @@ const PRECACHE_ASSETS = [
     '/js/mls/trade/verdict.js',
     '/js/mls/trade/lineupImpact.js',
     '/js/mls/trade/lineupSection.js',
+    '/js/mls/trade/fairness.js',       // S20: makeFair.js's verdict rule, which the Roster tab needs from start-up
     '/js/mls/trade/makeFair.js',
     '/js/mls/trade/fairSection.js',
     '/js/mls/trade/ideas.js',
@@ -263,12 +264,17 @@ const PRECACHE_ASSETS = [
     '/js/mls/leagues/renewalPrompt.js',
     '/js/mls/trade/entries.js',
     '/js/mls/trade/picker.js',
+    '/js/mls/trade/form.js',           // S20: its form, fitted to the league from start-up
     '/js/mls/scout/marketSets.js',
     '/js/mls/scout/marketSince.js',
     '/js/mls/rankings/marketMoves.js',
     '/js/mls/trade/rankValue.js',
+    '/js/mls/lazy.js',                 // S20: loads scout/tab.js and sim/tab.js on first use, so they're listed here too
+    '/js/mls/scout/tab.js',
+    '/js/mls/sim/tab.js',
     '/js/mls/scout/engine.js',
     '/js/mls/scout/waivers.js',
+    '/js/mls/scout/waiverShared.js',   // S20: what the other tabs use of waivers.js
     '/js/mls/scout/droppable.js',
     '/js/mls/scout/dropPicks.js',
     '/js/mls/scout/topAvailable.js',
@@ -290,10 +296,12 @@ const PRECACHE_ASSETS = [
     '/js/mls/rankings/moveChips.js',
     '/js/mls/rankings/displayRanks.js', // improvements F6: Lineup/Roster position ranks as the Waiver Wire shows them
     '/js/mls/rankings/uploadPreview.js',
+    '/js/mls/rankings/fileCheck.js',
     '/js/mls/rankings/uploadWeek.js',
     '/js/mls/rankings/weeklySets.js',
     '/js/mls/rankings/dashWeekly.js', // improvements S80: Weekly rankings on the Dashboard
     '/js/mls/scout/marketDisconnect.js',
+    '/js/mls/scout/marketValues.js',   // S20: which market values are in use
     '/js/mls/rankings/rosFetch.js',
     '/js/mls/rankings/marketFormats.js',
     '/js/mls/rankings/marketForLeagues.js',

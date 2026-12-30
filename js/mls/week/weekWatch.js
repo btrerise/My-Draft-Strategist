@@ -8,8 +8,7 @@
 // If you're in the middle of something (a trade on the Scout tab, a Simulator run), the switch waits until you're done.
 import { State, recapWeekOf, refreshCurrentNflWeek, refreshGameTimes } from '../state.js';
 import { getNflState } from '../../shared/api/sleeper.js';
-import { tradeNames } from '../trade/picker.js';
-import { isSimulationRunning } from '../sim/ui.js';
+import { scout, simulator } from '../lazy.js';
 import { LINEUP_STATS_TTL_MS } from '../constants.js';
 import { gameStatusMayBeStale, lastGameOverFromMs } from '../lineup/gameInfo.js';
 import { showToast, toastsAreSuppressed } from '../../shared/ui/toast.js';
@@ -28,8 +27,8 @@ let retryTimer = null;
 const inTradeWork = () => {
     const tab = document.querySelector('.tab-content.active');
     if (!tab || tab.id !== 'scoutTab') return false;
-    const t = tradeNames();
-    return t.get.length > 0 || t.give.length > 0;
+    const t = scout.ifLoaded((m) => m.tradeNames()); // not loaded: no trade yet (S20)
+    return !!t && (t.get.length > 0 || t.give.length > 0);
 };
 
 const inSwap = () => State.swapSourceId != null && !!document.querySelector('#lineupTab.active');
@@ -39,7 +38,7 @@ export const weekSwitchPending = () => pending !== null;
 function applyPending() {
     if (!pending) return;
     // A Simulator run, or Sync All / Optimize All (they hold toasts back, and are partway through the leagues).
-    if (isSimulationRunning() || toastsAreSuppressed()) {
+    if (simulator.ifLoaded((m) => m.isSimulationRunning()) || toastsAreSuppressed()) {
         clearTimeout(retryTimer);
         retryTimer = setTimeout(applyPending, SIM_RETRY_MS);
         return;

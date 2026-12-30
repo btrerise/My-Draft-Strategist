@@ -96,3 +96,32 @@ export function picksAfterTrade(picks, { give = [], get = [], partner = null } =
     });
     return out;
 }
+
+// --- WHICH DRAFTS THE PICKS ARE FOR ---
+// The next three rookie drafts' years, by the date alone: the fallback for a league Sleeper hasn't told us about
+// (a manual league, a sync from before draftYears was kept, no league). Rookie drafts follow the NFL Draft (late
+// April) and can run all summer, so the next draft stays this year's until September 1, when the season starts.
+export function nextDraftYears(now = new Date()) {
+    const first = now.getFullYear() + (now.getMonth() >= 8 ? 1 : 0);
+    return [first, first + 1, first + 2];
+}
+
+// The next three rookie drafts' years for a Sleeper league, from its season and status (league/<id>): until the
+// season's draft is done (pre_draft, drafting) the next draft is that season's; once it's done (in_season,
+// post_season, complete) it's the next season's. A league renewed for 2027 is pre_draft until its 2027 rookie
+// draft, so the 2027 picks stay; last season's league (complete) points at 2027 too. Never earlier than this year
+// (a league left undrafted). null when the response lacks a season or status.
+export function sleeperDraftYears(leagueData, now = new Date()) {
+    const season = Number(leagueData && leagueData.season);
+    const status = leagueData && leagueData.status;
+    if (!season || !status) return null;
+    const first = Math.max(now.getFullYear(), season + (status === 'pre_draft' || status === 'drafting' ? 0 : 1));
+    return [first, first + 1, first + 2];
+}
+
+// The draft years for a stored league: the ones its last sync kept (league.draftYears, from sleeperDraftYears),
+// else the date's.
+export function leagueDraftYears(league, now = new Date()) {
+    const kept = league && league.draftYears;
+    return Array.isArray(kept) && kept.length === 3 ? kept.slice() : nextDraftYears(now);
+}

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dualHeadline, dualVerdictNumbers, rankGap, rankGapTip, GAP_SPOTS, STARTABLE } from '../../js/mls/rankings/nowAndLater.js';
-import { verdictFromValues } from '../../js/mls/trade/makeFair.js';
+import { verdictFromValues } from '../../js/mls/trade/fairness.js';
 
 const row = (userValue, seasonValue) => ({ userValue, seasonValue });
 const OFF = { on: false, perSpot: 0 };

@@ -91,7 +91,7 @@ test.describe('Lineup Strategist trending adds', () => {
     test('add counts are abbreviated with k and M', async ({ page }) => {
         const state = await openApp(page, '/lineup/');
         const shown = await page.evaluate(async (ns) => {
-            const { compactCount } = await import('/js/mls/scout/topAvailable.js');
+            const { compactCount } = await import('/js/mls/badges.js');
             return ns.map(compactCount);
         }, [640, 999, 1000, 2010, 8214, 9960, 15400, 999499, 999600, 1240000, 3000000, 12600000]);
         expect(shown).toEqual(['640', '999', '1k', '2k', '8.2k', '10k', '15k', '999k', '1M', '1.2M', '3M', '13M']);

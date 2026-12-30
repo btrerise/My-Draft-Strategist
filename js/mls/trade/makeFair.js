@@ -10,71 +10,8 @@
 //     In dynasty and keeper leagues that team's own draft picks count too.
 //   - Up to 3 single players, closest to even first; only when no single player fits, up to 3 pairs.
 //   - The lineup is ignored: the Power Rankings section shows what an added player does to it.
-
-// The verdict's numbers from each side's values (improvements S14's tradeVerdictNumbers, moved here unchanged so
-// a suggestion is checked with the banner's own math). waiver: { on, perSpot }. getTotal/giveTotal include the
-// waiver adjustment (bonusGet/bonusGive). verdict: 'fair' | 'you' | 'them'. null when nothing has a value.
-export function verdictFromValues(getValues, giveValues, waiver) {
-    let getTotal = getValues.reduce((sum, v) => sum + v, 0);
-    let giveTotal = giveValues.reduce((sum, v) => sum + v, 0);
-    if (getTotal === 0 && giveTotal === 0) return null;
-
-    // --- WAIVER ADJUSTMENT ---
-    // Credits whichever side of the trade includes FEWER total players. A straight sum of
-    // player values overvalues the many-piece side of an uneven trade: consolidating value
-    // into fewer roster spots is worth something on its own, since the newly-freed bench
-    // spot(s) can be refilled off waivers. This mirrors the "waiver adjustment" concept sites
-    // like FantasyCalc apply to their own trade calculators, though the credit amount here is
-    // a flat, user-configurable estimate (see the Trade Analyzer's settings above) rather
-    // than one derived from real trade data.
-    let bonusGet = 0, bonusGive = 0;
-    if (waiver && waiver.on) {
-        let spotDiff = giveValues.length - getValues.length; // >0 = you're sending more pieces than you receive
-        let perSpot = parseFloat(waiver.perSpot) || 0;
-        if (spotDiff !== 0 && perSpot > 0) {
-            let bonus = Math.abs(spotDiff) * perSpot;
-            if (spotDiff > 0) { getTotal += bonus; bonusGet = bonus; }
-            else { giveTotal += bonus; bonusGive = bonus; }
-        }
-    }
-
-    let diff = getTotal - giveTotal;
-    let biggerSide = Math.max(getTotal, giveTotal, 1); // avoid div-by-zero
-    let swingPct = (Math.abs(diff) / biggerSide) * 100;
-
-    // Within 10% of the larger side's value counts as a fair trade -- outside that, it
-    // clearly favors whoever's receiving more value.
-    const verdict = swingPct < 10 ? 'fair' : (diff > 0 ? 'you' : 'them');
-    return { getTotal, giveTotal, bonusGet, bonusGive, diff, swingPct, verdict };
-}
-
-// The next three rookie drafts' years, by the date alone: the fallback for a league Sleeper hasn't told us about
-// (a manual league, a sync from before draftYears was kept, no league). Rookie drafts follow the NFL Draft (late
-// April) and can run all summer, so the next draft stays this year's until September 1, when the season starts.
-export function nextDraftYears(now = new Date()) {
-    const first = now.getFullYear() + (now.getMonth() >= 8 ? 1 : 0);
-    return [first, first + 1, first + 2];
-}
-
-// The next three rookie drafts' years for a Sleeper league, from its season and status (league/<id>): until the
-// season's draft is done (pre_draft, drafting) the next draft is that season's; once it's done (in_season,
-// post_season, complete) it's the next season's. A league renewed for 2027 is pre_draft until its 2027 rookie
-// draft, so the 2027 picks stay; last season's league (complete) points at 2027 too. Never earlier than this year
-// (a league left undrafted). null when the response lacks a season or status.
-export function sleeperDraftYears(leagueData, now = new Date()) {
-    const season = Number(leagueData && leagueData.season);
-    const status = leagueData && leagueData.status;
-    if (!season || !status) return null;
-    const first = Math.max(now.getFullYear(), season + (status === 'pre_draft' || status === 'drafting' ? 0 : 1));
-    return [first, first + 1, first + 2];
-}
-
-// The draft years for a stored league: the ones its last sync kept (league.draftYears, from sleeperDraftYears),
-// else the date's.
-export function leagueDraftYears(league, now = new Date()) {
-    const kept = league && league.draftYears;
-    return Array.isArray(kept) && kept.length === 3 ? kept.slice() : nextDraftYears(now);
-}
+import { verdictFromValues } from './fairness.js';
+import { nextDraftYears } from '../leagues/picks.js';
 
 // A team's own picks, as the picker names them ("2027 1st"): the next three drafts, rounds 1-4. Which picks a
 // team has traded away isn't synced, so every team is assumed to hold its own (the list says so).

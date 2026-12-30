@@ -2,8 +2,11 @@
 // pulse prompts). Chunk 3E added the page's window.onload handler (from legacy.js, where 3A-3D left
 // it) and STARTUP CLEANUP.
 import { tips } from './tips.js';
+import { applyWaiverScanSettingsToUI } from './scout/waiverShared.js';
+import { prefetchLazyCode } from './lazy.js';
+import { loadOnUse, syncTradePicker } from './trade/form.js';
 import { State, refreshCurrentNflWeek, applyLineupSettingsToUI } from './state.js';
-import { getActiveLeague } from './helpers.js';
+import { getActiveLeague, isFullyMappedLeague } from './helpers.js';
 import { setupState } from './setupState.js';
 import { updateDrawerActiveState } from './nav.js';
 import { setRankingsCardExpanded, updateRankingsMetaDisplay } from './rankings/engine.js';
@@ -12,11 +15,7 @@ import { attachPlayerAutocomplete, attachScoutSuggestionHandler } from './player
 import { populateEarlyGameDropdown } from './lineup/earlyGames.js';
 import { getLeagueRankings, loadActiveLeagueData, refreshLeagueDropdown, syncHeaderLeagueLabel } from './leagues/sync.js';
 import { renderSetupFolds } from './leagues/setupFolds.js';
-import { isFullyMappedLeague } from './scout/allLeaguesSearch.js';
 import { initManualAddForm } from './leagues/addPlayer.js';
-import { initTradePicker } from './trade/picker.js';
-import { initTradeIdeas } from './trade/ideasSection.js';
-import { applyWaiverScanSettingsToUI } from './scout/waivers.js';
 import { syncByeCrunchToggles } from './lineup/gameInfo.js';
 import { syncEarlyFromScheduleToggles } from './lineup/earlyGames.js';
 import { applySimSettingsToUI, applyTradeSettingsToUI, applyMarketSettingsToUI } from './settings.js';
@@ -179,8 +178,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
     export const onload = function() {
         tips.start(!!(State.leagues.length || State.rosRankings.length || State.weeklyRankings.length));
         initManualAddForm();
-        initTradePicker();
-        initTradeIdeas();
+        syncTradePicker();
+        loadOnUse();
         attachPlayerAutocomplete(document.getElementById('simPlayerSearch'), (p) => {
             lookupSimPlayer(p);
         }, { searchBar: true });
@@ -243,6 +242,8 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         afterFirstPaint(matchNewManualPlayers);
         // Dynasty sets with no market saved beside them yet (improvements S25): nothing to ask once each has one.
         afterFirstPaint(() => ensureMarketMoves({ activeToo: false }));
+        // Scout's and the Simulator's code, which start-up leaves out (improvements S20).
+        afterFirstPaint(prefetchLazyCode);
         // A page left open across the week change picks up the new week when you come back (improvements F24).
         initWeekWatch();
         if (typeof renderSyncLogs === 'function') renderSyncLogs();

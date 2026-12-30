@@ -7,9 +7,10 @@
 //   Power Rankings: your place at each position, from the Roster tab's own source (S29's table).
 //   Sleeper's trending adds and ages load in the background; the first one to land redraws (`rerender`), once.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { getSleeperMetaByName, sleeperMetaByNameIfLoaded, setWaiverScan } from './waiverShared.js';
 import { State } from '../state.js';
 import { escapeHtml } from '../../shared/html.js';
-import { getActiveLeague, isBestBallLeague, isUnavailableThisWeek, lineupWeek, rankingIndex } from '../helpers.js';
+import { getActiveLeague, isBestBallLeague, isUnavailableThisWeek, lineupWeek, rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { _rookieIndex, getRookieIndex, isRookiePlayer } from '../render/rookies.js';
 import { getSleeperTrendingAdds } from '../../shared/api/sleeper.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
@@ -18,12 +19,10 @@ import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { computePositionalPower } from '../power/shared.js';
 import { resolvePowerRankingsSource } from '../power/rosterCard.js';
 import { ageFromMeta } from '../power/futureValue.js';
-import { autoFindWaiverUpgrades, getSleeperMetaByName, sleeperMetaByNameIfLoaded, updateWaiverScanSetting } from './waivers.js';
-import { isFullyMappedLeague } from './allLeaguesSearch.js';
 import { isWeekOver } from './waiverStatus.js';
 import { closeSheet, openSheet } from '../../shared/ui/sheet.js';
 import { showTab } from '../main.js';
-import { setWaiverMode } from './topAvailable.js';
+import { scout } from '../lazy.js';
 import { protectedText, rankDroppable } from './droppable.js';
 
 const TRENDING = { lookbackHours: 24, limit: 50 };    // Top Available's request (S6), so the cache is shared
@@ -157,11 +156,10 @@ async function findDropReplacement(btn) {
     const pos = btn && btn.dataset.pos;
     if (!REPLACEABLE.includes(pos)) return;
     await closeSheet({ restoreFocus: false });
-    setWaiverMode('auto');          // clears the last results, as switching by hand does
-    updateWaiverScanSetting('compare', 'roster');
-    updateWaiverScanSetting('pos', pos);
+    setWaiverScan({ mode: 'auto', compare: 'roster', pos });
+    scout.run((m) => m.setWaiverMode('auto')); // clears the last results, as switching by hand does
     const shown = showTab('scout');
-    await autoFindWaiverUpgrades(document.querySelector('[data-action="autoFindWaiverUpgrades"]'));
+    await scout.run((m) => m.autoFindWaiverUpgrades(document.querySelector('[data-action="autoFindWaiverUpgrades"]')), { league: true });
     // Straight to the answer (round 4): on a phone the results sit a screen and a half below the controls. After the
     // tab's own scroll to the top, as scoutGoToLeague and goToPowerRankings wait for it.
     await Promise.resolve(shown);

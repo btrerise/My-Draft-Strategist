@@ -272,7 +272,7 @@ export const rootShareMarkup = (share) => {
     return `<span class="badge mls-root-share"><span class="mls-root-share-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>Your stake: ${pct}%</span>`;
 };
 
-// --- FREE AGENT OR WAIVERS (improvements S34; scout/waivers.js waiverChipHTML) ---
+// --- FREE AGENT OR WAIVERS (improvements S34; scout/waiverShared.js waiverChipHTML) ---
 // "FA" on a free agent, "W" on a player on waivers (owner's choice: a chip on both), after the rank chip in the
 // Dashboard's Best available and on Auto-Find's and Check a List's cards. Tap for when the claim runs. tip: escaped.
 export function waiverChipMarkup(status, tip, { sample = false } = {}) {
@@ -291,7 +291,7 @@ export function dropBadgeMarkup(n, id, name, { sample = false } = {}) {
     return `<button type="button" class="badge mls-drop-badge" data-action="openDropReasons" data-id="${escapeHtml(String(id))}" aria-label="Drop ${n}: why ${escapeHtml(name)} is your number ${n} drop">Drop ${n}</button>`;
 }
 
-// --- A SUGGESTED FAAB BID (improvements S35; scout/waivers.js faabBidHTML) ---
+// --- A SUGGESTED FAAB BID (improvements S35; scout/waiverShared.js faabBidHTML) ---
 // "Bid 9–14" after a W chip in a FAAB league (Best available's upgrades, Auto-Find, Check a List); "≈ Bid 2–5", muted,
 // when there were too few bids near his rank (round 2). Tap for what it's based on, in the shared sheet. label: plain
 // text; data: escaped JSON for the sheet ({ title, lines }).
@@ -314,4 +314,17 @@ export const CLINCH_CHIP = { spot: 'Playoff spot', help: 'Needs help', bye: 'Bye
 export function clinchBadgeMarkup(kind) {
     const text = CLINCH_CHIP[kind];
     return text ? `<span class="mls-clinch-badge is-${kind}">${text}</span>` : '';
+}
+
+// 640 -> "640", 8214 -> "8.2k", 15400 -> "15k", 1240000 -> "1.2M", 3000000 -> "3M". One decimal
+// below 10 of a unit, none above; a value that rounds up to the next unit moves to it (999,600 -> "1M").
+export function compactCount(n) {
+    if (n < 1000) return String(n);
+    const units = [[1e3, 'k'], [1e6, 'M']];
+    for (let i = 0; i < units.length; i++) {
+        const [size, suffix] = units[i];
+        const v = n / size;
+        const shown = v < 10 ? Math.round(v * 10) / 10 : Math.round(v);
+        if (shown < 1000 || i === units.length - 1) return `${String(shown).replace(/\.0$/, '')}${suffix}`;
+    }
 }

@@ -1,11 +1,10 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3F: FUTURE VALUE: the
 // Sleeper age index and resolvePowerFuture, which feed the Future column. The age curves are in js/shared/power.js (S76).
 import { State } from '../state.js';
-import { getSleeperMetaByName } from '../scout/waivers.js';
+import { getSleeperMetaByName } from '../scout/waiverShared.js';
 import { refreshPowerRankings } from './rosterCard.js';
-import { tablePickRank } from '../leagues/picks.js';
+import { tablePickRank, leagueDraftYears } from '../leagues/picks.js';
 import { getMarketValue } from '../trade/valueCurve.js';
-import { leagueDraftYears } from '../trade/makeFair.js';
 
 // Clean name -> age, from the same day-cached Sleeper player map everything else uses. The card
 // renders without the Future column until this resolves, then re-renders once; a failed load

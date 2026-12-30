@@ -4,67 +4,24 @@
 // unmarked Trade Finder code after the value curve: getMarketPositionalRanks,
 // updateMarketMetaDisplay, runMarketDisconnectAnalysis.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
-import { fcTeamSize, fetchMarketConsensusData } from '../../shared/api/market.js';
+import { fetchMarketConsensusData } from '../../shared/api/market.js';
 import { escapeHtml } from '../../shared/html.js';
 import { posRankTag, tierTag } from '../constants.js';
 import { State } from '../state.js';
-import { rankingIndex, getActiveLeague } from '../helpers.js';
-import { isFullyMappedLeague } from './allLeaguesSearch.js';
-import { getFreshness } from '../../shared/freshness.js';
+import { rankingIndex, getActiveLeague, isFullyMappedLeague } from '../helpers.js';
 import { showStatusFeedback, SPINNER_SVG } from '../../shared/ui/statusFeedback.js';
 import { KEYS } from '../../shared/storage/keys.js';
-import { saveEntries, saveQuietly } from '../save.js';
+import { saveEntries } from '../save.js';
 import { normalizeName } from '../../shared/names.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { loadSheetJS } from '../../shared/ui/scriptLoader.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
 import { edgeBadgeMarkup } from '../badges.js';
-import { getPowerLeagueKind } from '../power/directionLabels.js';
-import { isManualLeague } from '../leagues/manualRecord.js';
-import { manualScoring, receptionPoints } from '../scoring.js';
-import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './marketSets.js';
+import { marketFormatKey, marketPlan, putMarketSet } from './marketSets.js';
+import { MARKET_LOST, updateMarketMetaDisplay, useLeagueMarketSet, useMarketSet, wantedMarketFormat } from './marketValues.js';
 // --- MARKET DISCONNECT ENGINE ---
-    const marketFileEl = document.getElementById('marketFileInput');
-    if (marketFileEl) {
-        marketFileEl.addEventListener('change', () => processMarketUpload('marketFileInput', 'marketSuccessMsg'));
-    }
-
-    // Shared by both the Filter Mode and Rank Basis dropdowns below, since the right threshold
-    // label/default depends on BOTH of them together (e.g. "Minimum Rank Gap" needs a much
-    // smaller default under Positional Rank than under Overall Rank, but "Min Percentage
-    // Shift" doesn't change with rank basis at all -- a percentage shift means the same thing
-    // regardless of how big the underlying pool is). Previously this label swap silently
-    // no-op'd on every call: it looked up a #thresholdLabel element that didn't exist in the
-    // markup, and the early-return guard for a missing label meant the threshold VALUE reset
-    // never ran either. Fixed by adding that id to the label in the markup.
-    function updateDisconnectThresholdUI() {
-        const mode = document.getElementById('disconnectMode')?.value;
-        const isPositional = document.getElementById('disconnectRankBasis')?.value === 'positional';
-        const label = document.getElementById('thresholdLabel');
-        const input = document.getElementById('disconnectThreshold');
-        const hint = document.getElementById('disconnectGapHint');
-        if (!label || !input) return;
-
-        if (hint) hint.style.display = isPositional ? 'block' : 'none';
-
-        if (mode === 'percent') {
-            label.innerText = "Min percentage shift (%)";
-            input.value = "20";
-        } else {
-            label.innerText = isPositional ? "Minimum rank gap (within position)" : "Minimum rank gap";
-            input.value = isPositional ? "3" : "10";
-        }
-    }
-
-    export const toggleDisconnectMode = function() {
-        updateDisconnectThresholdUI();
-    };
-
-    export const toggleDisconnectRankBasis = function() {
-        updateDisconnectThresholdUI();
-    };
-
-    function processMarketUpload(fileInputId, successMsgId) {
+    // The file input's change (js/mls/main.js).
+    export function processMarketUpload(fileInputId, successMsgId) {
         const fileInput = document.getElementById(fileInputId);
         if (!fileInput || !fileInput.files[0]) return;
         const file = fileInput.files[0];
@@ -114,23 +71,6 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         }
     }
 
-    // --- ONE SET PER FORMAT (improvements S38; the rules are in ./marketSets.js) ---
-    // The format the active league's market values are fetched for: the Market Consensus settings, which follow the
-    // league on every switch (leagues/sync.js), and the league's size.
-    function wantedMarketFormat() {
-        return marketFormatOf(State.marketSettings, getActiveLeague()?.teamCount);
-    }
-    const MARKET_LOST = "these market values weren't saved and will be gone when you reload.";
-    // Makes a set the one in use (State.marketRankings and its three keys, so a reload starts with it).
-    function useMarketSet(rows, format, updatedAt, { silent = false } = {}) {
-        State.marketRankings = rows;
-        State.marketUpdatedAt = updatedAt;
-        State.marketFormat = format;
-        // State.marketRankings is read back from these on load. auto: a trade fetches values by itself too.
-        saveEntries([[KEYS.mls.market, JSON.stringify(rows)], [KEYS.mls.marketUpdated, String(updatedAt)], [KEYS.mls.marketFormat, JSON.stringify(format)]],
-            { lost: MARKET_LOST, auto: true, silent });
-        updateMarketMetaDisplay();
-    }
     // Fetches the active league's format (through /api/fantasycalc), keeps it under that format and puts it in use.
     // Two callers at once (the button and a re-run) share one request. Throws what the fetch throws.
     let _marketFetch = null; // { key, promise }
@@ -153,30 +93,6 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
         const done = () => { if (_marketFetch && _marketFetch.promise === promise) _marketFetch = null; };
         promise.then(done, done);
         return promise;
-    }
-
-    // A dynasty market fetched for the Mkt chips (improvements S25, ./marketSince.js): kept for the Trade Analyzer too, and
-    // in use at once when an older copy of the same format is. Quietly: nobody asked for it.
-    export function keepMarketSet(format, rows, updatedAt) {
-        State.marketSets = putMarketSet(State.marketSets, format, rows, updatedAt);
-        saveQuietly(KEYS.mls.marketSets, JSON.stringify(State.marketSets));
-        if (State.marketRankings.length > 0 && State.marketFormat && marketFormatKey(State.marketFormat) === marketFormatKey(format)) {
-            useMarketSet(rows, format, updatedAt, { silent: true });
-        }
-    }
-
-    // The active league's stored set, put in use when another format's is loaded: on a league switch and when a
-    // Market Consensus setting changes. An uploaded file stays (it has no format). Nothing stored: what's loaded stays,
-    // with its "Fetched for …" warning, until Analyze Trade or Fetch Market Value brings this league's.
-    export function useLeagueMarketSet() {
-        const active = { rows: State.marketRankings, format: State.marketFormat, updatedAt: State.marketUpdatedAt };
-        if (active.rows.length > 0 && !active.format) return false;
-        const key = marketFormatKey(wantedMarketFormat());
-        const stored = key && State.marketSets ? State.marketSets[key] : null;
-        if (!stored || !stored.rows || !stored.rows.length) return false;
-        if (active.rows.length > 0 && marketFormatKey(active.format) === key) return false;
-        useMarketSet(stored.rows, stored.format, stored.updatedAt);
-        return true;
     }
 
     // Analyze Trade's market values (improvements S38, owner's choice: fetched by itself when none are loaded for this
@@ -308,69 +224,6 @@ import { marketFormatKey, marketFormatOf, marketPlan, putMarketSet } from './mar
             posRankMap[p.cleanName] = posCounters[posKey];
         });
         return posRankMap;
-    }
-
-    // The market format a league plays: only what the league knows (a manual league's type counts
-    // once it's been chosen). leagues/sync.js points the Market Consensus controls at it on every league switch.
-    export function leagueMarketFormat(league) {
-        const f = {};
-        if (!league) return f;
-        const badge = league.formatBadge || '';
-        if (league.leagueType || badge) f.type = getPowerLeagueKind(league); // 'dynasty' (incl. keeper) or 'redraft'
-        if (league.reqs) f.qbs = ((league.reqs.SFLEX || 0) > 0 || (league.reqs.QB || 0) >= 2) ? '2' : '1';
-        // FantasyCalc only offers 1 / 0.5 / 0, so an unusual value (e.g. 0.25 PPR) rounds to the nearest.
-        const manual = isManualLeague(league); // its scoring is the one chosen on the Dashboard (S49)
-        const rec = manual ? receptionPoints(league) : league.pprVal;
-        if (typeof rec === 'number') f.ppr = rec >= 0.75 ? '1' : (rec >= 0.25 ? '0.5' : '0');
-        if (manual) f.tep = manualScoring(league).tep > 0;
-        else if (badge) f.tep = /\bTEP\b/.test(badge);
-        return f;
-    }
-
-    // The values in use can still be another format's (S23 follow-up): a league whose own set hasn't been fetched yet
-    // (improvements S38 keeps one per format and Analyze Trade fetches it), or the switch off. When the active league plays a different format than
-    // the loaded values were fetched for, one line saying both, e.g. "Fetched for redraft, 1QB; this league is
-    // dynasty, Superflex." '' when they match, when there are no values, or after a file upload (format unknown).
-    export function marketFormatWarning() {
-        const got = State.marketFormat;
-        if (!got || State.marketRankings.length === 0) return '';
-        const league = getActiveLeague();
-        const want = leagueMarketFormat(league);
-        // Its size too, once a sync has said (improvements F71). Told apart as FantasyCalc does, so 16 teams match its 14.
-        if (league && league.teamCount && got.teams !== fcTeamSize(league.teamCount)) want.teams = league.teamCount;
-        const label = {
-            teams: (v) => `${v} teams`,
-            type: (v) => v,
-            qbs: (v) => (String(v) === '2' ? 'Superflex' : '1QB'),
-            ppr: (v) => ({ '1': 'PPR', '0.5': 'half PPR', '0': 'no PPR' }[String(v)] || `${v} PPR`),
-            tep: (v) => (v ? 'TE premium' : 'no TE premium'),
-        };
-        const diff = Object.keys(label).filter(k => k in want && got[k] !== undefined && String(got[k]) !== String(want[k]));
-        if (diff.length === 0) return '';
-        const list = (f) => diff.map(k => label[k](f[k])).join(', ');
-        return `Fetched for ${list(got)}; this league is ${list(want)}.`;
-    }
-
-    export function updateMarketMetaDisplay() {
-        const metaEl = document.getElementById('marketMetaDisplay');
-        if (metaEl) {
-            if (State.marketRankings.length > 0) {
-                metaEl.style.display = 'block';
-                const countText = `Market consensus loaded: ${State.marketRankings.length} players`;
-                // In-season market values shift within days (injuries, depth-chart news), so the
-                // stale line sits much tighter than ROS (14) or Weekly (6).
-                const fresh = getFreshness(State.marketUpdatedAt, 3);
-                if (fresh) {
-                    metaEl.innerHTML = `${countText} <span class="${fresh.isStale ? 'freshness-stale' : 'freshness-ok'}">• ${fresh.detail}${fresh.isStale ? ' — pull fresh values before trading' : ''}</span>`;
-                } else {
-                    metaEl.innerText = countText;
-                }
-                const warning = marketFormatWarning();
-                if (warning) metaEl.insertAdjacentHTML('beforeend', `<div class="mls-market-format-warning">${escapeHtml(warning)} Fetch again for this league's values.</div>`);
-            } else {
-                metaEl.style.display = 'none';
-            }
-        }
     }
 
     // A button while market values load: the site's spinner, "Fetching market values…", dimmed and disabled (round 3:

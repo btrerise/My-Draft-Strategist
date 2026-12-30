@@ -1,6 +1,7 @@
 // The start card's "Use market rankings" (improvements U2a): FantasyCalc's values for every league with no ROS rankings,
 // each for its own format. Auto-Fetch (rosFetch.js) makes one set, in the open league's format, and offers it to the others.
 import { fetchMarketConsensusData } from '../../shared/api/market.js';
+import { keepMarketSet, leagueMarketFormat } from '../scout/marketValues.js';
 import { getActiveLeague, isBestBallLeague } from '../helpers.js';
 import { ensureLineupProjections } from '../lineup/gameInfo.js';
 import { ensureMarketMoves } from '../main.js';
@@ -8,7 +9,6 @@ import { getLeagueRankings, hydrateRankingsForLeague } from '../leagues/sync.js'
 import { reoptimizeProjectionlessLeagues } from '../render/dashboard.js';
 import { optimizeLineup } from '../render/lineup.js';
 import { saveRankingSets } from '../save.js';
-import { keepMarketSet, leagueMarketFormat } from '../scout/marketDisconnect.js';
 import { marketFormatOf } from '../scout/marketSets.js';
 import { State } from '../state.js';
 import { groupByFormat } from './marketFormats.js';

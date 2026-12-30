@@ -5,6 +5,7 @@
 //   mls-ready     leagues were just added on it: step 2, then the way to the lineup, once, until they leave the Dashboard
 //   neither       the Dashboard as it always was
 import { showToast } from '../shared/ui/toast.js';
+import { leagueMarketFormat } from './scout/marketValues.js';
 import { dismissBanner } from '../shared/ui/banners.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { scrollToCard } from '../shared/ui/setupChecklist.js';
@@ -19,7 +20,6 @@ import { updateRankingsMetaDisplay } from './rankings/engine.js';
 import { filledText } from './rankings/marketFormats.js';
 import { loadMarketRankingsForLeagues, redoLineups } from './rankings/marketForLeagues.js';
 import { saveQuietly } from './save.js';
-import { leagueMarketFormat } from './scout/marketDisconnect.js';
 import { State } from './state.js';
 
 const byId = (id) => document.getElementById(id);

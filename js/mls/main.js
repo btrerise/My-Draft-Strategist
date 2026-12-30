@@ -7,7 +7,6 @@
 // first: it renames old storage keys, so it has to run before anything reads storage.
 import './migrateKeys.js';
 import '../shared/api/sleeper.js';
-import './sim/ui.js';
 import '../shared/api/sleeperStats.js';
 import './sim/stats.js';
 import './constants.js';
@@ -30,14 +29,10 @@ import { addManualPlayer, deletePlayer } from './leagues/addPlayer.js';
 import { importAllSleeperLeagues } from './leagues/importAll.js';
 import { explainSoS, generateSoSGrid, saveManualSoS, setSosReversed } from './sos.js';
 import { setMatchupReversed } from './opponent.js';
-import './trade/verdict.js';
-import { runScout } from './scout/engine.js';
-import { applyWaiverScanSettingsToUI, autoFindWaiverUpgrades, openFaabBidSheet, rerunWaiverScanForFaab, setWaiverCompare, setWaiverIntent, setWaiverScope, updateWaiverScanSetting } from './scout/waivers.js';
-import { clearTopAvailableWeek, onScoutTabShown, refreshTopAvailable, setTopAvailableView, setWaiverMode, setWaiverPos, showMoreTopAvailable } from './scout/topAvailable.js';
+import { applyWaiverScanSettingsToUI, openFaabBidSheet, updateWaiverScanSetting } from './scout/waiverShared.js';
 import { setFaabBidsOn, setFaabStyle as chooseFaabStyle } from './scout/faabSettings.js';
 import { bestAvailableUpload, dismissBestAvailable, renderBestAvailable, restoreBestAvailable, setBestAvailableBasis, viewLeagueTopAvailable } from './scout/bestAvailable.js';
 import './power/allLeagues.js';
-import { scoutGoToLeague } from './scout/allLeaguesSearch.js';
 import { openDropReasons } from './scout/dropPicks.js';
 import { togglePosInput, toggleRankingsCard, toggleUploadMode, updateRankingsMetaDisplay } from './rankings/engine.js';
 import { deleteRankingSet, onRankingSetSelectChange, onSeasonSetChange, openRankingSetLeagues, openSeasonSetLeagues, renameRankingSet, setRosUploadSlot, useSeasonOffer } from './rankings/sets.js';
@@ -46,15 +41,11 @@ import { cancelRankingsPreview, confirmRankingsPreview, processMultiRankings } f
 import { uploadDashboardWeekly } from './rankings/dashWeekly.js';
 import { dismissRankingsChange } from './rankings/changeSummary.js';
 import { explainRankMove } from './rankings/moveChips.js';
-import { ensureMarketValues, fetchMarketValue, findTradeTargets, marketBusyButton, leagueMarketFormat, marketFetchFailed, marketFormatWarning, useLeagueMarketSet, runMarketDisconnectAnalysis, toggleDisconnectMode, toggleDisconnectRankBasis, updateMarketMetaDisplay } from './scout/marketDisconnect.js';
+import { leagueMarketFormat, marketFormatWarning, useLeagueMarketSet, updateMarketMetaDisplay, toggleDisconnectMode, toggleDisconnectRankBasis } from './scout/marketValues.js';
 import { autoFetchRosRankings } from './rankings/rosFetch.js';
 import { updateMarketSetting, updateSimSetting, updateTradeSetting } from './settings.js';
 import './trade/valueCurve.js';
-import './trade/waiverValue.js';
 import { copyLineupAsText, exportLineup, exportTrade, openLineupShare } from './trade/export.js';
-import { addTradeNames, addTradePick, clearTradeSide, removeTradeNames, removeTradeToken, restoreTrade, setTradePlayers, tradeNames, tradeTeamChanged } from './trade/picker.js';
-import { rememberFairChange, setFairBasis, takeFairUndo } from './trade/fairSection.js';
-import { backToTradeIdeas, openTradeIdea, refreshTradeIdeas, setIdeasSeasonFirst } from './trade/ideasSection.js';
 import './render/rookies.js';
 import { loadRosterTab, setRosterPosFilter, setRosterSort } from './render/roster.js';
 import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, ensureLineupForThisWeek, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
@@ -80,8 +71,8 @@ import { scrollToPlayoffPicture } from './sim/playoffOdds.js';
 import { openCompetingSwitch, scrollToCompetingSwitch } from './power/rosterCard.js';
 import { setLeagueCompeting } from './power/competingSettings.js';
 import { selectPastTrade } from './power/tradeLine.js';
-import './scout/waiverInsights.js';
-import { lookupSimPlayer, runMatchupSim } from './sim/matchup.js';
+import { chosenPick } from './trade/form.js';
+import { scout, simulator } from './lazy.js'; // the Scout tab's and the Simulator's code, loaded on first use (S20)
 import { initSendDevice } from '../shared/send/device.js';
 import { sendConfig } from './sendDevice.js';
 import { tips } from './tips.js';
@@ -106,19 +97,29 @@ import { goToStartCard, isStarting, showSetupForms, startByHand, startCreateLeag
 // others evaluate, and importing from it never triggers an evaluation.
 export { goToStartCard, isStarting, showSetupForms, updateStartCard }; // showSetupForms: the tests' openForms
 export { activeOwnRankings, activePowerRankings, activeSeasonRankings, getLeagueSeasonRankings, leagueQbMarketPricing };
-export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, ensureLineupForThisWeek, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, lookupSimPlayer, markActiveLeagueCard, matchNewManualPlayers, onScoutTabShown, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, refreshTopAvailable, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, redrawForNewWeek, reoptimizeProjectionlessLeagues, runMarketDisconnectAnalysis, runScout, showTab, switchActiveLeague, updateMarketMetaDisplay, updateRankingsMetaDisplay };
+export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, ensureLineupForThisWeek, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, markActiveLeagueCard, matchNewManualPlayers, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, redrawForNewWeek, reoptimizeProjectionlessLeagues, showTab, switchActiveLeague, updateMarketMetaDisplay, updateRankingsMetaDisplay };
 // For the Playwright tests, which import this module (`import('/js/mls/main.js')` in the page returns
 // this same instance) instead of reading the functions off window.
-export { confirmRankingsPreview, createManualLeague, leaveLineupWeek, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, stepScoreboardWeek, openRankingSetLeagues, setWaiverCompare, setWaiverMode, setWaiverPos, setWaiverScope, toggleDrawer };
-// The Trade Analyzer's picker, for tests (callApp) to set a whole trade at once.
-export { setTradePlayers };
+export { confirmRankingsPreview, createManualLeague, leaveLineupWeek, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, stepScoreboardWeek, openRankingSetLeagues, toggleDrawer };
+// From code that loads on first use (improvements S20, ./lazy.js): these load it when needed, then run and give its answer.
+// For start-up code (init.js, players.js) and the tests (setTradePlayers sets a whole trade at once).
+export const lookupSimPlayer = (...args) => simulator.run((m) => m.lookupSimPlayer(...args), { key: 'lookup', at: () => document.getElementById('simPlayerLookupResult') });
+const fromScout = (name) => (...args) => scout.run((m) => m[name](...args));
+export const runScout = fromScout('runScout');
+export const refreshTopAvailable = fromScout('refreshTopAvailable');
+export const runMarketDisconnectAnalysis = fromScout('runMarketDisconnectAnalysis');
+export const setTradePlayers = fromScout('setTradePlayers');
+export const setWaiverCompare = fromScout('setWaiverCompare');
+export const setWaiverMode = fromScout('setWaiverMode');
+export const setWaiverPos = fromScout('setWaiverPos');
+export const setWaiverScope = fromScout('setWaiverScope');
 export { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert }; // init.js, and the tests (mls-starter-alert.spec.mjs)
 export { playerHeadshotHTML } from './lineup/headshots.js'; // the search lists (players.js, M5)
 export { fitRankBadges } from './render/lineup.js'; // the Roster tab's two-set badge (render/roster.js, S24)
 export { renderLineupCheck }; // commish/checkPage.js (improvements S70)
 export { refreshLeaguePanel, openCompetingSwitch }; // render/leaguePanel.js (improvements M20)
 export { ensureMarketMoves, marketMoveChip, marketMovesCredit, marketMovesLine } from './scout/marketSince.js';
-export { ensureMarketValues, marketBusyButton, leagueMarketFormat, marketFetchFailed, marketFormatWarning, useLeagueMarketSet };
+export { leagueMarketFormat, marketFormatWarning, useLeagueMarketSet };
 
 // The only window.* names left. Until refactor chunk 5D this block held every name something read
 // through window (originally the inline on*="..." handlers); 5B and 5C replaced the handlers with
@@ -199,7 +200,7 @@ const clickActions = {
     toggleLineupSettings() { toggleLineupSettings(); },
     findLeaguePlayers() { findLeaguePlayers(this.dataset.leagueId, this.dataset.pos, this.dataset.week || null); },
     // Bye Crunch (improvements S52 round 7): Top Available's Show all, and Got it on a week's note.
-    clearTopAvailableWeek() { clearTopAvailableWeek(); },
+    clearTopAvailableWeek: scout.tap((m) => m.clearTopAvailableWeek()),
     // Bye Crunch's switch (round 8), in Lineup settings and Advanced Settings.
     setByeCrunch() { setByeCrunchOn(this.checked); renderLineupUI(); renderLeagueCards(); },
     dismissByeCrunch() {
@@ -329,8 +330,8 @@ const clickActions = {
     // A suggested FAAB bid (improvements S35): what it's based on, as a toast.
     explainBid() { openFaabBidSheet(this); },
     // Suggested FAAB bids on or off, and Conservative or Aggressive (improvements S35, round 6): Best Available redraws.
-    toggleFaabBids() { setFaabBidsOn(this.checked); renderBestAvailable(); rerunWaiverScanForFaab(); },
-    setFaabStyle() { chooseFaabStyle(this.dataset.style); renderBestAvailable(); rerunWaiverScanForFaab(); },
+    toggleFaabBids() { setFaabBidsOn(this.checked); renderBestAvailable(); scout.ifLoaded((m) => m.rerunWaiverScanForFaab()); },
+    setFaabStyle() { chooseFaabStyle(this.dataset.style); renderBestAvailable(); scout.ifLoaded((m) => m.rerunWaiverScanForFaab()); },
     openRankingSetLeagues() { openRankingSetLeagues(this.dataset.type); },
     // "View" beside "Choose leagues…": the set, read-only, in the shared sheet (rankings/setView.js, improvements S30).
     viewRankingSet() { openRankingSetView(this, this.dataset.type, this.dataset.slot || null); },
@@ -391,57 +392,63 @@ const clickActions = {
     // The Global Injury Auditor's place on the Lineup tab now points to the Dashboard's list (improvements S11).
     goToLineupNeeds() { goToLineupNeeds(); },
     // Lineup tab: Monte Carlo card (5C)
-    runMatchupSim() { runMatchupSim(); },
+    // (Its code and the Scout tab's load on first use: a tap waits for it, once and in order. improvements S20, ./lazy.js)
+    runMatchupSim: simulator.tap((m) => m.runMatchupSim(), { key: 'run', league: true }),
     // Scout tab (and scout/waivers.js, scout/allLeaguesSearch.js) (5C). The Sleeper sync banner
     // uses dismissBanner above; the waiver sections' toggles use toggleRankingsCard.
-    // Waiver Wire Assistant modes, Position chips and Top Available (scout/topAvailable.js, improvements S1)
-    setWaiverMode() { setWaiverMode(this.dataset.mode); },
-    setWaiverPos() { setWaiverPos(this.dataset.pos); },
-    showMoreTopAvailable() { showMoreTopAvailable(); },
-    setTopAvailableView() { setTopAvailableView(this.dataset.view); },
+    // Waiver Wire Assistant modes, Position chips and Top Available (scout/topAvailable.js, improvements S1). The mode and
+    // chip show as picked at once, also while the code loads.
+    setWaiverMode() { const { mode } = this.dataset; updateWaiverScanSetting('mode', mode); scout.run((m) => m.setWaiverMode(mode)); },
+    setWaiverPos() { const { pos } = this.dataset; updateWaiverScanSetting('pos', pos); scout.run((m) => m.setWaiverPos(pos)); },
+    showMoreTopAvailable: scout.tap((m) => m.showMoreTopAvailable()),
+    setTopAvailableView: scout.tap(function (m) { m.setTopAvailableView(this.dataset.view); }),
     clearWaiverScout() { document.getElementById('waiverInput').value=''; document.getElementById('waiverOutput').innerHTML=''; },
-    setWaiverCompare() { setWaiverCompare(this.dataset.compare); },
-    autoFindWaiverUpgrades() { countSupportRun('waiver'); autoFindWaiverUpgrades(this); },
-    setWaiverScope() { setWaiverScope(this.dataset.scope); },
-    setWaiverIntent() { setWaiverIntent(this.dataset.intent); },
-    runScout() { if (this.dataset.scoutType === 'trade' || this.dataset.scoutType === 'waiver') countSupportRun(this.dataset.scoutType); runScout(this.dataset.scoutType, { button: this }); },
-    scoutGoToLeague() { scoutGoToLeague(this.dataset.leagueId); },
-    clearBuyInput() { clearTradeSide('get'); },
-    clearSellInput() { clearTradeSide('give'); },
+    setWaiverCompare: scout.tap(function (m) { m.setWaiverCompare(this.dataset.compare); }),
+    autoFindWaiverUpgrades: scout.tap(function (m) { countSupportRun('waiver'); return m.autoFindWaiverUpgrades(this); }, { league: true }),
+    setWaiverScope: scout.tap(function (m) { m.setWaiverScope(this.dataset.scope); }),
+    setWaiverIntent: scout.tap(function (m) { m.setWaiverIntent(this.dataset.intent); }),
+    runScout: scout.tap(function (m) {
+        const type = this.dataset.scoutType;
+        if (type === 'trade' || type === 'waiver') countSupportRun(type);
+        return m.runScout(type, { button: this });
+    }, { league: true }),
+    scoutGoToLeague: scout.tap(function (m) { m.scoutGoToLeague(this.dataset.leagueId); }),
+    clearBuyInput: scout.tap((m) => m.clearTradeSide('get')),
+    clearSellInput: scout.tap((m) => m.clearTradeSide('give')),
     // Trade Analyzer's player picker (trade/picker.js, improvements S14)
-    removeTradeToken() { removeTradeToken(this.dataset.side, parseInt(this.dataset.idx, 10)); },
-    addTradePick() { addTradePick(this.dataset.side); },
+    removeTradeToken: scout.tap(function (m) { m.removeTradeToken(this.dataset.side, parseInt(this.dataset.idx, 10)); }),
+    addTradePick() { const { side } = this.dataset, pick = chosenPick(side); scout.run((m) => m.addTradePick(side, pick), { league: true }); }, // the menus as they are now
     // "To make it fair" (trade/fairSection.js, improvements S19): puts the suggested player(s) on the trade,
     // which re-runs it in place.
-    addFairSuggestion() {
+    addFairSuggestion: scout.tap(function (m) {
         let names = [];
         try { names = JSON.parse(this.dataset.names || '[]'); } catch (e) { names = []; }
         if (!names.length) return;
-        rememberFairChange(`Added ${names.join(' and ')}`, tradeNames());
-        addTradeNames(this.dataset.side, names);
-    },
+        m.rememberFairChange(`Added ${names.join(' and ')}`, m.tradeNames());
+        m.addTradeNames(this.dataset.side, names);
+    }),
     // ... its "Or take off your side" Remove, and Undo for either (round 5).
-    removeFairPiece() {
+    removeFairPiece: scout.tap(function (m) {
         const name = this.dataset.name;
         if (!name) return;
-        rememberFairChange(`Took off ${name}`, tradeNames());
-        removeTradeNames(this.dataset.side, [name]);
-    },
+        m.rememberFairChange(`Took off ${name}`, m.tradeNames());
+        m.removeTradeNames(this.dataset.side, [name]);
+    }),
     // Its Value by: Dynasty | In-Season in a league with both sets (S24, round 3); the trade re-runs in place.
-    setFairBasis() { setFairBasis(this.dataset.basis); runScout('trade'); },
+    setFairBasis: scout.tap(function (m) { m.setFairBasis(this.dataset.basis); m.runScout('trade'); }),
     // Trade ideas, at the top of the Trade Analyzer (trade/ideasSection.js, improvements S61)
-    openTradeIdea() { openTradeIdea(Number(this.dataset.idx)); },
-    setIdeasSeasonFirst() { setIdeasSeasonFirst(this.dataset.first === 'true'); },
-    backToTradeIdeas() { backToTradeIdeas(); },
-    retryTradeIdeas() { refreshTradeIdeas({ force: true }); },
-    undoFairChange() { const before = takeFairUndo(); if (before) restoreTrade(before); },
+    openTradeIdea: scout.tap(function (m) { m.openTradeIdea(Number(this.dataset.idx)); }),
+    setIdeasSeasonFirst: scout.tap(function (m) { m.setIdeasSeasonFirst(this.dataset.first === 'true'); }),
+    backToTradeIdeas: scout.tap((m) => m.backToTradeIdeas()),
+    retryTradeIdeas: scout.tap((m) => m.refreshTradeIdeas({ force: true })),
+    undoFairChange: scout.tap((m) => { const before = m.takeFairUndo(); if (before) m.restoreTrade(before); }),
     goToLeagueStyle() { goToLeagueStyle(); },
     goToLeagueType() { goToLeagueType(); },
     goToSeasonPicker() { goToSeasonPicker(); },
     // Price QBs by Market Consensus (superflex), per league (S24, round 9)
     setQbMarketPrices() { setQbMarketPrices(this.checked); },
-    fetchMarketValue() { fetchMarketValue(this); },
-    runMarketDisconnectAnalysis() { findTradeTargets(this); },
+    fetchMarketValue: scout.tap(function (m) { return m.fetchMarketValue(this); }),
+    runMarketDisconnectAnalysis: scout.tap(function (m) { return m.findTradeTargets(this); }),
     // Rankings upload preview modal
     cancelRankingsPreview() { cancelRankingsPreview(); },
     confirmRankingsPreview() { confirmRankingsPreview(); },
@@ -486,7 +493,7 @@ const changeActions = {
     selectPastTrade() { selectPastTrade(this.value); },
     updateSimSetting() { updateSimSetting(this.dataset.setting, this.checked); },
     // Rank By is shared with Top Available, which redraws if it's on screen.
-    updateWaiverScanSetting() { updateWaiverScanSetting(this.dataset.setting, this.value); if (this.dataset.setting === 'basis') refreshTopAvailable(); },
+    updateWaiverScanSetting() { updateWaiverScanSetting(this.dataset.setting, this.value); if (this.dataset.setting === 'basis') scout.ifLoaded((m) => m.refreshTopAvailable()); },
     updateWaiverScanSettingInt() { updateWaiverScanSetting(this.dataset.setting, parseInt(this.value, 10)); },
     updateWaiverScanSettingChecked() { updateWaiverScanSetting(this.dataset.setting, this.checked); },
     // The SoS card's "My SoS files rank 1 = hardest" switch (js/mls/sos.js).
@@ -498,7 +505,7 @@ const changeActions = {
     toggleDisconnectMode() { toggleDisconnectMode(); },
     toggleDisconnectRankBasis() { toggleDisconnectRankBasis(); },
     // Trade Analyzer: the team drop-down above Players You Receive (trade/picker.js)
-    tradeTeamChanged() { tradeTeamChanged(); },
+    tradeTeamChanged: scout.tap((m) => m.tradeTeamChanged(), { league: true }),
 };
 
 // The hero logo hides itself if it fails to load; a player headshot (lineup/headshots.js) removes
@@ -521,6 +528,7 @@ initEasterEggs({ isBusy: startersPlaying }); // improvements E1: quiet around yo
 for (const container of [drawerOverlay, drawer, header, mainApp, navBar, rankingsPreviewOverlay]) delegate(container, 'click', clickActions);
 initLeaguePanel({ manualResults: (id) => clickActions.goToManualResults.call({ dataset: { leagueId: id } }) }); // All leagues (improvements M20)
 wirePlayerNames(openPlayerCard); // a player's name, anywhere on the page or in a sheet, opens his card (U3a)
+document.getElementById('marketFileInput')?.addEventListener('change', () => { scout.run((m) => m.processMarketUpload('marketFileInput', 'marketSuccessMsg')); });
 delegate(header, 'change', changeActions);
 delegate(mainApp, 'change', changeActions);
 delegate(mainApp, 'submit', {

@@ -1,12 +1,12 @@
 // Moved from js/mls/legacy.js (lineup/mls.js before 3A) in refactor chunk 3C: ALL-LEAGUES PLAYER
 // SEARCH.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { getSleeperMetaByName } from './waiverShared.js';
 import { escapeHtml } from '../../shared/html.js';
 import { posRankTag, tierTag } from '../constants.js';
 import { State } from '../state.js';
-import { getActiveLeague, rankingIndex } from '../helpers.js';
+import { getActiveLeague, isFullyMappedLeague, rankingIndex } from '../helpers.js';
 import { findClosestRankedName } from '../players.js';
-import { getSleeperMetaByName } from './waivers.js';
 import { buildPowerRead, getLeaguePowerContext, POWER_RANK_KEY, renderPowerRead, renderPowerSourceNote } from '../power/allLeagues.js';
 import { normalizeName } from '../../shared/names.js';
 import { switchActiveLeague } from '../main.js';
@@ -25,16 +25,6 @@ import { switchActiveLeague } from '../main.js';
     // buildWaiverContext), all of which are per-league state that only exists for whichever
     // league is currently active. Pointing it at ten leagues at once would mean rebuilding all
     // of that ten times over for a question this view isn't asking.
-
-    // A league can only report "Free Agent" if its roster map covers the WHOLE league. A
-    // Sleeper sync writes every team's players into globalRosterMap, so a missing name there
-    // genuinely means unrostered. Manual and Draft-Strategist-handoff leagues only ever store
-    // your own players, so a missing name means "not on your roster" -- a strictly weaker claim
-    // that gets its own neutral status instead of being reported as an available add.
-    export function isFullyMappedLeague(l) {
-        return !!(l && l.leagueId && !l.leagueId.startsWith('manual_') && !l.leagueId.startsWith('handoff_')
-            && l.username && l.username !== 'Manual' && l.globalRosterMap);
-    }
 
     const LEAGUE_SEARCH_STATUS = {
         free:    { cls: 'status-avail',       label: 'Free agent' },

@@ -21,7 +21,7 @@
 // Wire always agree on which files get derived numbers. Checked here first so files with their own ranks
 // never wait for Sleeper's player map.
 import { buildRankDisplayIndex, singleFileFallback } from '../scout/waiverScanner.js';
-import { getSleeperMetaByName, makeLeagueGetPos, sleeperMetaByNameIfLoaded } from '../scout/waivers.js';
+import { getSleeperMetaByName, makeLeagueGetPos, sleeperMetaByNameIfLoaded } from '../scout/waiverShared.js';
 
 // Renders waiting for Sleeper's player map, re-run once when it lands (once per page: after that it's in
 // memory). Until then free agents' positions come from the league and market data only.
