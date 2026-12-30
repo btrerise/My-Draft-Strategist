@@ -5,7 +5,7 @@
 import { getNflState } from '../shared/api/sleeper.js';
 // readJSON is js/boot.js's window.readJSON (boot.js is a plain script, so it can't be imported).
 import { gameStatusMayBeStale } from './lineup/gameInfo.js';
-import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupUI, optimizeLineup, redrawForNewWeek, refreshLeaguePanel, updateRankingsMetaDisplay } from './main.js';
+import { planStarterAlerts, clearLocksForNewWeek, loadRosterTab, refreshThisWeek, renderBestAvailable, renderLeagueCards, renderLineupCheck, renderLineupUI, optimizeLineup, redrawForNewWeek, refreshLeaguePanel, updateRankingsMetaDisplay } from './main.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { saveLineupsAnd, saveSetting } from './save.js';
 import { showToast } from '../shared/ui/toast.js';
@@ -288,7 +288,7 @@ export function applyLineupSettingsToUI() {
         return (answer && typeof answer.week === 'number' ? Promise.resolve(answer) : getNflState())
             .then(data => {
                 if (data && typeof data.week === 'number') {
-                    const newWeek = State.currentNflWeek !== data.week;
+                    const newWeek = State.currentNflWeek !== data.week, hadWeek = State.currentNflWeek != null;
                     State.currentNflWeek = data.week;
                     // Whether the Lineup tab's Weekly rankings are this week's goes by the week's number (improvements S80).
                     if (newWeek) updateRankingsMetaDisplay();
@@ -318,6 +318,9 @@ export function applyLineupSettingsToUI() {
                     // The Week Recap (the Dashboard's line, the Scoreboard tab) loads for Sleeper's current week, so it
                     // waits for it (improvements S21). The Lineup tab's strip loads with the lineup's redraw above.
                     if (activeTab && (activeTab.id === 'setupTab' || activeTab.id === 'scoreboardTab')) refreshThisWeek();
+                    // The Commissioner page's lineup check follows the week too (improvements S70); opened before the week was known, it
+                    // draws itself once it is.
+                    if (newWeek && hadWeek && activeTab && activeTab.id === 'commishTab') renderLineupCheck();
                     // Each Sleeper league's recent drops (improvements S34, round 5), read now rather than when the
                     // Dashboard draws, so Best available's Free agent / Waivers chips are usually there with its first
                     // lines (with 20 leagues they arrived 1 to 3 s after them). Cached for the visit; errors stay quiet.
@@ -391,6 +394,7 @@ export function applyLineupSettingsToUI() {
                 if (activeTab && activeTab.id === 'lineupTab') {
                     optimizeLineup(false);
                 }
+                if (activeTab && activeTab.id === 'commishTab') renderLineupCheck(); // these say whether the week is over (S70)
                 // The Dashboard's to-dos and its "N lineups need you" leave out players whose game has started (F29):
                 // drawn before these arrived, they're drawn again.
                 if (activeTab && activeTab.id === 'setupTab') renderLeagueCards();

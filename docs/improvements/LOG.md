@@ -255,6 +255,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F78 | LOG.md | F78 — Rookie draft order: playoff picks wait for their place games
 - W19 | LOG.md | W19 — One unsteady Dashboard cards test
 - F76 | LOG.md | F76 — A trade's new ranks fit their card, one per line where they don't
+- S70 | LOG.md | S70 — The Commissioner page: a weekly lineup check
 
 ## F23 — The flash when tapping things on phones
 
@@ -5847,3 +5848,40 @@ from a class): change both. A long partner name shortens first, by itself
 **Also here:** a room's "Leaving:" names wrap; they ran out of their box.
 
 **Seen once, not from this:** `tooltips-onscreen` (Lineup Strategist, phone) failed on a Scoreboard tooltip redrawn mid-check, and passed on a re-run.
+
+## S70 — The Commissioner page: a weekly lineup check
+
+2026-12-30, branch `claude/project-thread-wxvk91`. Lineup Strategist. Q3's tool 1, on S71's page.
+
+**What it is.** For any week, every league you run (redraft and keeper too, never Best Ball): the teams that left a slot empty or started a player on
+bye, with a season count per team, a ✕ to dismiss one (Put back undoes the week's), and Copy post per league. So the menu item now shows for any
+commissioner, not only of dynasty leagues; the draft order's card stays dynasty only.
+
+**Benton's decisions (all five as suggested).**
+1. "Worth a look", never "penalty".
+2. In a league with auto-subs, inactive starters go in "Check in Sleeper", out of the counts and the post. Without auto-subs they count.
+3. The post names teams and players, not the season counts. He asked to see the text first, so Copy post opens it in a sheet, where it can be changed.
+4. The Dashboard line shows all season with the latest finished week's count, then the draft order from a dynasty league's playoffs (S71's rule).
+5. The week being played opens too, marked "Lineups can still change", byes and empty slots only, not counted.
+
+After the user pass he took: a blank line between teams in the post, WR/TE for W/T there, and the two buttons at the top. Then, from a sketch,
+a check on the leagues whose post you've copied that week, kept after a reload (`league.lineupCopied`).
+
+Also: season counts stop at the playoffs, and a team with no game that week is skipped (13 of week 15's 14 empty slots were such teams').
+
+**How**
+- `js/mls/commish/lineupCheck.js`: the rules and the post, pure. `checkPage.js`: loading, the card, the Dashboard line's words (`checkSummary`).
+- Dismissed ones are on the league, `league.lineupDismissed` (`{ season, keys }`), carried over by sync; no new key.
+- Requests: a week is one per league plus the stats. Season counts ask for earlier weeks only for leagues with something to show; finished weeks come
+  from `finishedWeeks.js` and `sleeperStats.js`'s kept copies. The Dashboard asks for the latest finished week, once a visit.
+- A bye goes by a player's team today, but someone active that week is never on bye. The page says the rest can be wrong.
+- With both tools, two buttons at the top show one at a time: the check, or from the playoffs the draft order (`view.tool`, `page.js`).
+
+**Checked** on seven real leagues, weeks 1 to 17: week 11 and the season counts match a separate script.
+
+**Fresh review:** six findings, fixed. A week whose stats fail leaves the counts out (page and Dashboard). Answers from while a week was being played
+aren't used once it's over. `getPastWeekStats` no longer keeps Sleeper's empty answer for an unplayed week (`js/shared/api/sleeperStats.js`). The copied
+mark survives a sync while the post is open, and focus returns to its button. The card follows Sleeper's week (`state.js`), and a tap keeps the week on screen.
+
+**Screenshots re-taken by CI:** the Guide's Commissioner paragraph (Sharing) is longer, so everything below it moves: `mls-league-guide-part2` and
+`-part3` (desktop), `-part4` and `-part5` (phone, dark and light).

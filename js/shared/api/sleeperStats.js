@@ -24,7 +24,8 @@ async function getWeekStats(season, week, { quiet = false } = {}) {
     } catch (e) {
         console.warn('Week stats cache unavailable, fetching from Sleeper instead:', e);
     }
-    if (cached) return cached;
+    const played = (stats) => !!stats && Object.keys(stats).length > 0; // Sleeper answers {} for a week not played yet
+    if (played(cached)) return cached;
 
     try {
         const response = await mdsFetch(`${SLEEPER_BASE_URL}/stats/nfl/regular/${season}/${week}`);
@@ -33,7 +34,7 @@ async function getWeekStats(season, week, { quiet = false } = {}) {
         const data = await response.json();
         // Same on the write side: a failed cache write (quota, storage blocked) used to land in
         // the catch below and return null, throwing away stats that had downloaded fine.
-        cacheData(cacheKey, data).catch(e => console.warn('Could not cache week stats:', e));
+        if (played(data)) cacheData(cacheKey, data).catch(e => console.warn('Could not cache week stats:', e));
         return data;
     } catch (error) {
         // quiet (improvements S57's earlier games): a warning, since nothing the person asked for depends on it.

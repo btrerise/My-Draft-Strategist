@@ -88,7 +88,7 @@ test('a commissioner gets the menu item, the Dashboard line and the order', asyn
     await expectClean(page, state);
 });
 
-test('a league mate, or a commissioner of a redraft league, sees none of it', async ({ page }) => {
+test('a league mate sees none of it, and a redraft league has no draft order', async ({ page }) => {
     const { state, o } = await open(page, { owner: false });
     const hidden = async () => {
         await expect(page.locator('#commishLine')).toBeHidden();
@@ -102,7 +102,9 @@ test('a league mate, or a commissioner of a redraft league, sees none of it', as
     Object.assign(o, { owner: true, type: 0 });
     await showTab(page, 'setup');
     await seedMls(page);
-    await hidden();
+    await expect(page.locator('#commishNavBtn')).not.toHaveAttribute('hidden'); // the lineup check (S70)
+    await showTab(page, 'commish');
+    await expect(card(page)).toBeHidden();
     await expectClean(page, state);
 });
 
@@ -267,7 +269,7 @@ test('opens on the league picked at the top, and follows it', async ({ page }) =
     await expectClean(page, state);
 });
 
-test('the Dashboard line shows from the playoffs until the rookie draft, the menu item all year', async ({ page }) => {
+test('the Dashboard line shows the draft order from the playoffs until the rookie draft, the menu item all year', async ({ page }) => {
     const { state } = await open(page);
     const line = page.locator('#commishLine');
     // draft: the season of the league's next rookie draft, as its last sync left it.
@@ -284,7 +286,7 @@ test('the Dashboard line shows from the playoffs until the rookie draft, the men
     await page.reload();
     await expect(line).toBeVisible();
     expect(await at('2026-12-10T12:00:00', 14, 2027)).toBe(false);
-    await expect(line).toBeHidden();
+    await expect(line).toContainText('Week 13'); // S70: the lineup check's until then
     await expect(page.locator('#commishNavBtn')).not.toHaveAttribute('hidden');
     expect(await at('2026-12-17T12:00:00', 15, 2027)).toBe(true);
     await expect(line).toBeVisible();

@@ -43,7 +43,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.1.33';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.1.34';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -304,7 +304,9 @@ const PRECACHE_ASSETS = [
     '/js/mls/render/rookies.js',
     '/js/mls/render/roster.js',
     '/js/mls/render/rosterShare.js',
-    '/js/mls/commish/orderData.js', // the Commissioner page (S71)
+    '/js/mls/commish/checkPage.js', // the Commissioner page (S70, S71)
+    '/js/mls/commish/lineupCheck.js',
+    '/js/mls/commish/orderData.js',
     '/js/mls/commish/page.js',
     '/js/mls/commish/share.js',
     '/js/shared/rookieOrder.js',

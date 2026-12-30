@@ -4262,6 +4262,32 @@ td.mls-commish-pick { width: 1%; overflow-wrap: normal; }
 .mls-commish-add > div { flex: 1 1 8rem; min-width: 0; }
 .mls-commish-add select { width: 100%; }
 .mls-commish-add .btn { flex: 0 0 auto; width: auto; }
+.mls-commish-tools { margin-bottom: 0.75rem; }
+.mls-commish-tools[hidden] { display: none; }
+.mls-commish-week { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; }
+.mls-commish-week .mls-week-title { min-width: 4.5rem; text-align: center; }
+.mls-commish-check, .mls-commish-clear, .mls-commish-subs { margin: 0; padding: 0.75rem 0; border-top: 1px solid var(--divider); }
+.mls-commish-check-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.mls-commish-check-head h4 { flex: 1 1 8rem; }
+.mls-commish-check-head .btn { flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; gap: 0.4rem; }
+.mls-commish-check-head .btn.is-copied { background: transparent; color: var(--primary-green); }
+.mls-commish-check h4, .mls-commish-subs h4 { margin: 0; min-width: 0; font-size: var(--type-title-m); overflow-wrap: anywhere; }
+.mls-commish-team { margin-top: 0.6rem; }
+.mls-commish-team h5 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.75rem; margin: 0; font-size: var(--type-title-s); }
+.mls-commish-team h5 span { min-width: 0; overflow-wrap: anywhere; }
+.mls-commish-team small { flex-shrink: 0; color: var(--text-muted); font-size: var(--type-body-s); font-weight: 400; }
+.mls-commish-team ul, .mls-commish-subs ul { margin: 0; padding: 0; list-style: none; }
+.mls-commish-subs ul { margin-top: 0.5rem; }
+.mls-commish-subs .mls-commish-item { padding: 0.3rem 0; }
+.mls-commish-item { display: flex; align-items: center; gap: 0.6rem; min-height: 48px; font-size: var(--type-body-m); break-inside: avoid; }
+.mls-commish-item em { color: rgb(var(--c-amber)); font-style: normal; }
+.mls-commish-slot { flex: 0 0 2.8rem; color: var(--text-muted); font-size: var(--type-body-s); }
+.mls-commish-dismiss { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-right: -12px; border-radius: var(--corner-full); color: var(--text-muted); cursor: pointer; }
+.mls-commish-dismiss:hover { color: var(--text-main); }
+.mls-commish-small { margin: 0; color: var(--text-muted); font-size: var(--type-body-s); }
+.mls-commish-clear.mls-commish-small { padding: 0.75rem 0; }
+.mls-commish-clear .btn { width: auto; margin-top: 0.5rem; }
+.mls-commish-post-sheet textarea { font-size: var(--type-body-l); line-height: 1.5; }
 .mls-commish-share-row .mls-commish-pick { flex: 0 0 2.6rem; }
 .mls-commish-share-row .mls-commish-share-who { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 @media (min-width: 840px) {
@@ -4271,4 +4297,6 @@ td.mls-commish-pick { width: 1%; overflow-wrap: normal; }
     .mls-commish-rule select, .mls-commish-add { max-width: 32rem; }
     .mls-commish-actions .btn { flex: 0 0 auto; min-width: 11rem; }
     .mls-commish-edit { max-width: 40rem; }
+    .mls-commish-checks { columns: 2; column-gap: 2.5rem; }
+    .mls-commish-check { break-inside: avoid; }
 }
