@@ -21,6 +21,8 @@ const ALLOWED = {
     'css/base.css': [
         'clamp(1.2rem, 6.6vw, 1.6rem)', // the one-time code: as big as fits its 14 characters on one line (S69)
         'min(var(--type-label-m), max(12px, var(--nav-label-max, 3.3vw)))', // the bottom bar's names: they'd overlap in larger text (F73)
+        // the token or 0: the header's app name and Live Sync's time go when the picker would have no room (F77)
+        'clamp(0px, var(--header-room), var(--type-title-m))', 'clamp(0px, var(--header-room), var(--type-label-s))',
         '11px', '12px', // the weekly bars' words, in a drawing of fixed width
     ],
     'js/mds/tracker.js': ['1.15rem', '1.1rem'], // the queue's star and drag grip: text characters drawn as icons

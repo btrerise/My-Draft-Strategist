@@ -15,6 +15,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **With larger text, the top bar fits a tablet or computer window.** The draft menu or the Ko-fi cup could run off the side and make the whole page slide.
+  Now the draft menu narrows to fit, and if the text is very large the app's name makes room, leaving its logo. A name
+  that's cut off no longer touches the menu's arrow, on phones too.
 - **The menu stays open on very wide windows.** From 1600 pixels wide, the menu sits open beside the page instead of over it. The button at its top
   collapses it to the narrow bar, and Draft Strategist remembers which you like.
 - **Report a bug is one row in the menu**, at every size and on T-Score too. Click it and the form opens under it.
@@ -415,6 +418,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **With larger text, the top bar fits a tablet or computer window.** The league menu or the Ko-fi cup could run off the side and make the whole page slide.
+  Now the league menu narrows to fit, and if the text is very large the app's name makes room, leaving its logo. A name
+  that's cut off no longer touches the menu's arrow, on phones too.
 - **Power Rankings fits a phone in dynasty and keeper leagues.** With larger text, the Future column ran off the side of the Roster tab or dropped to a
   line of its own. Each manager now gets a line above the ranks a little sooner, and Future stays with the other ranks. On the
   Scout tab, the + Draft pick button no longer runs off the side either.

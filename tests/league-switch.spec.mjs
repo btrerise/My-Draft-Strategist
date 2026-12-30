@@ -167,7 +167,9 @@ test.describe('A league switch changes only what belongs to the league', () => {
     const nameTop = (page, id) => page.evaluate((i) => Math.round(document.querySelector(
         `#leagueCards > .mls-lc-card[data-league-id="${i}"] .mls-lc-name-btn`).getBoundingClientRect().top), id);
 
-    test('back on the Dashboard from another tab: where you left it', async ({ page }) => {
+    // At a tablet's width too: with the header a size container, this was 8px off in Safari's engine (improvements F77).
+    for (const width of [0, 700]) test(`back on the Dashboard from another tab: where you left it${width ? ` (${width}px wide)` : ''}`, async ({ page }) => {
+        if (width) await page.setViewportSize({ width, height: 844 });
         const state = await openApp(page, '/lineup/');
         await tallDashboard(page);
         await afterGlide(page, () => page.selectOption('#headerLeagueSelect', SECOND_LEAGUE_ID));

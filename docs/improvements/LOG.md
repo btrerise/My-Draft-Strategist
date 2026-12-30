@@ -251,6 +251,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F74 | LOG.md | F74 — Projected points left blank on the Lineup tab
 - S71 | LOG.md | S71 — The Commissioner page: the rookie draft order
 - F75 | LOG.md | F75 — Dynasty leagues: the Roster and Scout tabs fit a phone with larger text
+- F77 | LOG.md | F77 — The header fits tablet and computer windows with larger text
 
 ## F23 — The flash when tapping things on phones
 
@@ -5744,5 +5745,35 @@ seventh place. Under 12.5rem (nearly twice the text size) seven headings don't f
 23.5rem the table now gets the phone's tighter cells at any window width, which also stops an overflow `main` has there from about 130%.
 
 **Left over:** the trade result's own table (`.mls-trade-impact-table`) still drops Future under Start with larger text, and can run past its card at
-any size when most ranks change in double digits. It needs its own layout: seven places on a line makes that worse. Also, in every league, a window of 840px at 200% text
-is 42px too wide: the header's coffee link (`.header-kofi`).
+any size when most ranks change in double digits. It needs its own layout: seven places on a line makes that worse. The header at 840px and 200%: fixed in F77.
+
+## F77 — The header fits tablet and computer windows with larger text
+
+2026-12-29, branch `claude/project-thread-nklyaw`. Draft Strategist and Lineup Strategist, `css/base.css` (HEADER PICKER). F75's leftover.
+(F76 is kept for the trade result's Future column.)
+
+**The bug, wider than reported.** F75 saw 42px at 840px and 200% text. The cup is only the last thing in the row: from 840px the draft or league
+picker couldn't narrow, as F27 lets it on tablets. With a long league name Lineup Strategist slid 28px at 840px and 125% text, and 426px at 200%;
+Draft Strategist, with a long draft name and Live Sync's "stalled" label, at least 110px and 565px.
+On tablets, that label did the same at 600px from 175%.
+
+**The fix.** F27's narrowing applies from 600px up; a computer's picker still takes only the width its longest name needs. Narrowing alone took the
+picker to nothing at 200%, so when the header is under 32rem the app's name beside the logo hides, as on phones (their font size goes to 0, from the window's width).
+
+**Visible effect at normal text size:** one case, a Draft Strategist window of 840px or a little more with Live Sync's "stalled" label and a very long
+draft name: the picker is narrower and keeps a gap from the app's name. T-Score never had the bug.
+
+**Also here, Benton's pick:** with larger text the "…" of a cut-off name ran into the picker's arrow, on phones too. The label's right side was in px while
+the arrow grows with the text; now it stays 5px clear. Identical at normal text size.
+
+**Fresh review:** one finding, fixed. Stalled Live Sync's "Last pick sync: 12:45 PM" is longer than the label first tested, and at 175 to 200% text left
+the draft picker no width. Under 32rem that time hides too; the button's tooltip has it.
+
+**Safari's engine (CI):** a container query did this at first, but with the header a size container, coming back to the Dashboard landed 8px off,
+on phones and tablets. `league-switch.spec.mjs` now checks that at 700px too.
+
+**Unsteady test met, not fixed:** `mls-tab-redraws.spec.mjs:41` reads the cards before the frame in which `tooltips.js` adds its attributes.
+
+**Tests.** `type-scale.spec.mjs`, "stays clear of the menu's arrow" and "the header fits a tablet's or computer's window", for each page. The two apps' fail on main.
+
+**Screenshots:** none change.

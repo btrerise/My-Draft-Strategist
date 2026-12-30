@@ -908,9 +908,9 @@ html { scrollbar-gutter: stable; }
 .header-picker-label {
     position: absolute;
     top: 50%;
-    left: 17px;   /* the drop-down's 1px border + 16px padding */
-    right: 34px;  /* clear of the arrow (it sits in the drop-down's last 31px); the 7px of slack keeps a name the
-                     drop-down was sized to fit from ending in "…" */
+    left: 17px;   /* the drop-down's 1px border + 16px padding (at any text size, to leave more room for the name) */
+    right: calc(1.75rem + 6px);  /* 5px clear of the arrow, which grows with the text (F77). 34px at normal text size, 7px
+                                    less than the drop-down's own padding, so a name it was sized to fit doesn't end in "…" */
     transform: translateY(-50%);
     overflow: hidden;
     white-space: nowrap;
@@ -922,12 +922,26 @@ html { scrollbar-gutter: stable; }
 /* From 600 to 839px (F27) the picker sits beside the app's name, at most its usual 22rem, and narrows to fit when the
    window is narrow (at 600px the drop-down's own width, its longest league's name, made the page scroll sideways). */
 @media (min-width: 600px) and (max-width: 839.98px) {
-    .header:has(.header-picker) .header-controls { min-width: 0; }
-    .header:has(.header-picker) .header-controls > .cluster { flex: 0 1 auto; min-width: 0; }
     .header-picker { flex: 0 1 22rem; }
     .header-picker > select.form-input { width: 100%; }
+}
+/* On a computer the picker keeps its own width, and narrows only when larger text or a long name leaves no room (F77). */
+@media (min-width: 600px) {
+    .header:has(.header-picker) .header-controls { min-width: 0; }
+    .header:has(.header-picker) .header-controls > .cluster { flex: 0 1 auto; min-width: 0; }
     /* The picker narrows, not the buttons beside it (Draft Strategist's Sync kept its word but lost its width). */
     .header-controls > .cluster > :not(.header-picker) { flex: none; }
+}
+@media (min-width: 840px) { .header:has(.header-picker) { gap: 1rem; } }
+/* Text so large that the name you picked would have no room (the header under 32rem wide): the app's name beside its logo
+   goes, as on phones, and so does stalled Live Sync's time (it's in the button's tooltip too). Never at normal text size
+   (600px is 37.5rem). Their font size is worked out from the window's width, 0 or as usual: a container query needs the
+   header to be a size container, and then Safari's engine put you back 8px off on the Dashboard. */
+@media (min-width: 600px) {
+    .header:has(.header-picker) { --header-room: calc((100vw - var(--rail-inset) - 32rem) * 999); }
+    .header:has(.header-picker) .logo-container { gap: clamp(0px, var(--header-room), 0.75rem); }
+    .header:has(.header-picker) .logo-text { font-size: clamp(0px, var(--header-room), var(--type-title-m)); }
+    .header .live-sync-stamp { font-size: clamp(0px, var(--header-room), var(--type-label-s)); }
 }
 /* Phones only (F27): from 600px the picker keeps its normal width beside the app's name. */
 @media (max-width: 599.98px) {
