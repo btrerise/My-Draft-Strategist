@@ -5754,17 +5754,20 @@ any size when most ranks change in double digits. It needs its own layout: seven
 
 **The bug, wider than reported.** F75 saw 42px at 840px and 200% text. The cup is only the last thing in the row: from 840px the draft or league
 picker couldn't narrow, as F27 lets it on tablets. With a long league name Lineup Strategist slid 28px at 840px and 125% text, and 426px at 200%;
-Draft Strategist, with a long draft name and Live Sync's "stalled" label, 110px and 565px.
-On tablets, Live Sync's "stalled" label did the same at 600px from 175%.
+Draft Strategist, with a long draft name and Live Sync's "stalled" label, at least 110px and 565px.
+On tablets, that label did the same at 600px from 175%.
 
 **The fix.** F27's narrowing applies from 600px up; a computer's picker still takes only the width its longest name needs. Narrowing alone took the
 picker to nothing at 200%, so when the header is under 32rem the app's name beside the logo hides, as on phones (a container query).
 
-**Visible effect at normal text size:** one case, a Draft Strategist window of 840 to about 880px with Live Sync's "stalled" label and a very long
-draft name: the picker is up to 41px narrower and keeps a gap from the app's name. T-Score never had the bug.
+**Visible effect at normal text size:** one case, a Draft Strategist window of 840px or a little more with Live Sync's "stalled" label and a very long
+draft name: the picker is narrower and keeps a gap from the app's name. T-Score never had the bug.
 
 **Also here, Benton's pick:** with larger text the "…" of a cut-off name ran into the picker's arrow, on phones too. The label's right side was in px while
 the arrow grows with the text; now it stays 5px clear. Identical at normal text size.
+
+**Fresh review:** one finding, fixed. Stalled Live Sync's "Last pick sync: 12:45 PM" is longer than the label first tested, and at 175 to 200% text left
+the draft picker no width. Under 32rem that time hides too; the button's tooltip has it.
 
 **Tests.** `type-scale.spec.mjs`, "stays clear of the menu's arrow" and "the header fits a tablet's or computer's window", for each page. The two apps' fail on main.
 

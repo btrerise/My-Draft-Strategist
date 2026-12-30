@@ -933,10 +933,10 @@ html { scrollbar-gutter: stable; }
     .header-controls > .cluster > :not(.header-picker) { flex: none; }
 }
 @media (min-width: 840px) { .header:has(.header-picker) { gap: 1rem; } }
-/* Text so large that the name you picked would have no room: the app's name beside its logo goes, as on phones. Never at
-   normal text size (600px is 37.5rem). */
+/* Text so large that the name you picked would have no room: the app's name beside its logo goes, as on phones, and so
+   does stalled Live Sync's time (it's in the button's tooltip too). Never at normal text size (600px is 37.5rem). */
 .header:has(.header-picker) { container: app-header / inline-size; }
-@container app-header (max-width: 32rem) { .header-left .logo-text { display: none; } }
+@container app-header (max-width: 32rem) { .header-left .logo-text, .header .live-sync-stamp { display: none; } }
 /* Phones only (F27): from 600px the picker keeps its normal width beside the app's name. */
 @media (max-width: 599.98px) {
     .header:has(.header-picker) .logo-container { display: none; }

@@ -237,7 +237,7 @@ for (const { name, path, show } of PAGES) test(`${name}: with larger text the he
                 document.getElementById('syncIconWrap').style.display = 'none';
                 document.getElementById('liveIconWrap').style.display = '';
                 document.getElementById('liveStatusLabel').textContent = 'LIVE · stalled';
-                document.getElementById('liveStatusStamp').textContent = '12:45 PM';
+                document.getElementById('liveStatusStamp').textContent = 'Last pick sync: 12:45 PM';
             }, [full, width >= 840]);
             const at = `${width}px at ${size}%${full ? ', full header' : ''}`;
             expect(await overflowAt(page, size, width, 900), at).toBeLessThanOrEqual(0);
