@@ -151,6 +151,38 @@ test('the rule and your edits are kept, and one Undo puts the order back', async
     await expectClean(page, state);
 });
 
+test('Max PF, then playoff teams: a place is open until its game is over', async ({ page }) => {
+    const { state, o } = await open(page);
+    await showTab(page, 'commish');
+    const note = card(page).locator('.mls-commish-note');
+    await card(page).getByLabel('Order by').selectOption('missed');
+    await expect(note).toHaveText('Provisional. Picks 1 and 2 are set. 3 and 4 wait for the 3rd place game, 5 and 6 for the title game.');
+    const got = await rows(page);
+    expect(got[1]).toContain('Dale');
+    expect(got[2]).toContain('3rd place game loser');
+    expect(got[2]).toMatch(/(You or Cove|Cove or You)/);
+    expect(got[3]).toContain('3rd place game winner');
+    expect(got[5]).toContain('Champion');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await act(page, 'Copy text').click();
+    await expect.poll(() => page.evaluate(() => window.__copied[0])).toMatch(/1\.03 3rd place game loser: (mds_test Team or Cove|Cove or mds_test Team)\n/);
+    // The 3rd place game is over: Cove won it, with the worse record.
+    o.bracket = FINAL_OPEN.map(g => (g.m === 4 ? { ...g, w: 3, l: 1 } : g));
+    await page.reload();
+    await showTab(page, 'commish');
+    await expect(note).toHaveText('Provisional. Picks 1 to 4 are set. 5 and 6 wait for the title game.');
+    expect((await rows(page))[2]).toContain('You');
+    expect((await rows(page))[3]).toContain('Cove');
+    // All of them: the runner-up, then the champion.
+    o.bracket = o.bracket.map(g => (g.m === 3 ? { ...g, w: 2, l: 6 } : g));
+    await page.reload();
+    await showTab(page, 'commish');
+    await expect(note).toContainText('Final.');
+    expect((await rows(page))[4]).toContain(phone(page) ? 'Dale from Fern' : 'Fern');
+    expect((await rows(page))[5]).toContain('Bay');
+    await expectClean(page, state);
+});
+
 test('copies the order with team names, and draws it to share', async ({ page }) => {
     const { state } = await open(page);
     await showTab(page, 'commish');
@@ -191,12 +223,12 @@ test("a two-week title game counts both weeks, before Sleeper's bracket has it",
     // Week 18: Fern won the first week by 20, Bay the second by 25.5.
     const winner = await page.evaluate(async (id) => {
         const real = window.fetch;
-        const scores = { 16: { 6: 120, 2: 100 }, 17: { 6: 90, 2: 115.5 } };
+        const scores = { 16: { 6: 120, 2: 100, 1: 90, 3: 80 }, 17: { 6: 90, 2: 115.5, 1: 90, 3: 105 } };
         const reply = (body) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
         window.fetch = (url, ...rest) => {
             const u = String(url.url || url);
             const week = u.match(/matchups\/(\d+)/)?.[1];
-            if (week && scores[week]) return Promise.resolve(reply(Object.entries(scores[week]).map(([r, points]) => ({ roster_id: Number(r), matchup_id: 1, points }))));
+            if (week && scores[week]) return Promise.resolve(reply(Object.entries(scores[week]).map(([r, points]) => ({ roster_id: Number(r), matchup_id: r === '1' || r === '3' ? 2 : 1, points }))));
             if (u.endsWith(`/league/${id}`)) return Promise.resolve(reply({ league_id: id, season: '2026', status: 'in_season', settings: { type: 2, playoff_week_start: 15, playoff_teams: 4, draft_rounds: 3, playoff_round_type: 1 } }));
             return real(url, ...rest);
         };
@@ -205,7 +237,7 @@ test("a two-week title game counts both weeks, before Sleeper's bracket has it",
         const { loadOrderData } = await import('/js/mls/commish/orderData.js');
         return (await loadOrderData(id, { force: true })).results;
     }, FIXTURE_LEAGUE_ID);
-    expect(winner).toEqual({ 3: 2 });
+    expect(winner).toEqual({ 3: 2, 4: 3 }); // the 3rd place game too (F78)
 });
 
 test('opens on the league picked at the top, and follows it', async ({ page }) => {

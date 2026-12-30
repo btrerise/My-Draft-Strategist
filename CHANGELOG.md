@@ -418,6 +418,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Playoff picks wait for the games that decide them.** On the Commissioner page, "Max PF, then playoff teams" now follows where each playoff
+  team finishes, the champion last. Until a place game is over, its two picks show both teams, as the title game's already did.
 - **With larger text, the top bar fits a tablet or computer window.** The league menu or the Ko-fi cup could run off the side and make the whole page slide.
   Now the league menu narrows to fit, and if the text is very large the app's name makes room, leaving its logo. A name
   that's cut off no longer touches the menu's arrow, on phones too.

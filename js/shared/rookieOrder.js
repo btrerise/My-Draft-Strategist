@@ -4,15 +4,16 @@
 //
 // Benton's rules (2026-12-29), checked against 12 real 2026 rookie drafts and the 2025 seasons behind them:
 //   finalists  Max PF, finalists last: every pick matched in 4 leagues. The default.
-//   missed     the teams that missed the playoffs by Max PF, then playoff teams by when they went out: the first part matched
-//              in all 7 leagues that use it. Leagues differ on teams out in the same round; the worse record first fit best.
+//   missed     the teams that missed the playoffs by Max PF, then playoff teams by final place, the champion last (F78): the
+//              first part matched in all 7 leagues that use it. A place is open until its game is over; the worse record
+//              goes first only where no game settles it.
 //   everyone   Max PF for everyone, finalists too: 1 league.
 //   standings  worst regular-season record first: none of the 12, but a common rule.
 // Sleeper's Max PF, record and points on a roster stop at the end of the regular season (checked).
 
 export const ORDER_RULES = [
     { id: 'finalists', label: 'Max PF, finalists last', help: 'Lowest Max PF picks first. The title game loser and the champion pick last.' },
-    { id: 'missed', label: 'Max PF, then playoff teams', help: 'Teams that missed the playoffs pick first, lowest Max PF first. Then playoff teams by when they went out; in the same round, the worse record picks first.' },
+    { id: 'missed', label: 'Max PF, then playoff teams', help: 'Teams that missed the playoffs pick first, lowest Max PF first. Then playoff teams by where they finish, the champion last.' },
     { id: 'everyone', label: 'Max PF for everyone', help: 'Lowest Max PF picks first, finalists included.' },
     { id: 'standings', label: 'Reverse standings', help: 'Worst regular-season record picks first; fewer points breaks a tie.' },
 ];
@@ -97,18 +98,67 @@ function orderFor(rule, teams, exits, rounds) {
     const exit = (t) => exits.get(t.id) || 0;
     if (rule === 'everyone') return teams.slice().sort(byMaxPf);
     if (rule === 'standings') return teams.slice().sort(byRecord);
-    if (rule === 'missed') return teams.slice().sort((a, b) => exit(a) - exit(b) || (exit(a) ? byRecord(a, b) : byMaxPf(a, b)));
     const final = (t) => Math.max(0, exit(t) - rounds + 1); // 1: lost the title game, 2: won it
     return teams.slice().sort((a, b) => final(a) - final(b) || byMaxPf(a, b));
 }
 
+// Who can still finish where, for one way the title run can end: Map(place -> [ids]). Teams out in the same round share a run
+// of places, and the bracket's place games (`p`: its winner's place) settle them. seasonOver: no more games are coming.
+function finalPlaces({ teams, exits, winners, winnerOf, seasonOver }) {
+    const games = winners.filter(Boolean);
+    const winner = (g) => g.w ?? winnerOf(g);
+    // A side Sleeper hasn't filled in yet, from the game it links to.
+    const side = (g, k) => {
+        if (g[k] != null) return g[k];
+        const from = g[`${k}_from`];
+        const game = from && games.find(x => x.m === (from.w ?? from.l));
+        const won = game && winner(game);
+        if (won == null) return null;
+        return from.w != null ? won : won === game.t1 ? game.t2 : game.t1;
+    };
+    const places = new Map();
+    let first = 1;
+    [...new Set(exits.values())].sort((a, b) => b - a).forEach(round => {
+        const tier = teams.filter(t => exits.get(t.id) === round).sort((a, b) => byRecord(b, a)).map(t => t.id);
+        const last = first + tier.length - 1;
+        let free = tier;
+        const undecided = [];
+        games.filter(g => isPlace(g) && Number(g.p) >= first && Number(g.p) < last).forEach(g => {
+            const p = Number(g.p);
+            const known = [side(g, 't1'), side(g, 't2')].filter(id => tier.includes(id));
+            const w = winner(g);
+            if (known.length === 2 && known.includes(w)) {
+                places.set(p, [w]);
+                places.set(p + 1, known.filter(id => id !== w));
+            } else if (seasonOver) return;
+            else if (known.length === 2) [p, p + 1].forEach(n => places.set(n, known));
+            else undecided.push({ p, known });
+            free = free.filter(id => !known.includes(id));
+        });
+        undecided.forEach(({ p, known }) => [p, p + 1].forEach(n => places.set(n, [...known, ...free])));
+        const left = free.slice();
+        for (let n = first; n <= last; n++) if (!places.has(n)) places.set(n, undecided.length ? free : [left.shift()]);
+        first = last + 1;
+    });
+    return places;
+}
+
+// What a playoff pick waits for: the game that settles its place, and what the slot is called until then.
+function openSlot(place, winners, rule) {
+    if (place <= 2) return { game: 'title game', label: place === 1 ? 'Champion' : 'Title game loser' };
+    const p = rule === 'missed' && [place, place - 1].find(n => winners.some(g => g && Number(g.p) === n && n > 1));
+    return p ? { game: `${ordinal(p)} place game`, label: `${ordinal(p)} place game ${p === place ? 'winner' : 'loser'}` }
+        : { game: null, label: 'Waiting for the playoffs' };
+}
+
 /**
- * The order of the teams' own picks: { state, slots: [{ id } or { open: true, label, candidates: [ids] }] }.
+ * The order of the teams' own picks: { state, slots: [{ id } or { open: true, game, label, candidates: [ids] }] }.
+ * game: the one game an open slot waits for ("title game", "3rd place game"), or null.
  * state: 'empty' (no games yet), 'noMaxPf' (the rule needs it and Sleeper didn't send it), 'season' (the regular season
  * isn't over: today's numbers, playoffs left out), 'noBracket' (the season is over and Sleeper's bracket doesn't say how the
  * playoffs went: the rule without them), 'playoffs' (some slots wait for games) or 'final'.
  */
-export function rookieOrder({ rule = 'finalists', league, rosters, winners, winnerOf }) {
+export function rookieOrder({ rule = 'finalists', league, rosters, winners, winnerOf = () => null }) {
     const teams = orderTeams(rosters);
     if (!teams.length || !teams.some(t => t.games)) return { state: 'empty', slots: [] };
     if (rule !== 'standings' && teams.some(t => t.maxPf == null)) return { state: 'noMaxPf', slots: [] };
@@ -120,12 +170,17 @@ export function rookieOrder({ rule = 'finalists', league, rosters, winners, winn
     const run = titleRun(winners, playoffTeams, winnerOf);
     if (!run) return plain(league.status === 'complete' ? 'noBracket' : 'season');
     if (run.alive.length > MOST_ALIVE) return plain('season');
-    const orders = endings(run).map(exits => orderFor(rule, teams, exits, run.rounds).map(t => t.id));
+    // Each ending as the teams that can have each pick. The playoff teams' picks count back from the last: the champion's.
+    const orders = endings(run).map(exits => {
+        if (rule !== 'missed') return orderFor(rule, teams, exits, run.rounds).map(t => [t.id]);
+        const places = finalPlaces({ teams, exits, winners, winnerOf, seasonOver: league.status === 'complete' });
+        const missed = teams.filter(t => !exits.has(t.id)).sort(byMaxPf).map(t => [t.id]);
+        return [...missed, ...Array.from({ length: places.size }, (_, i) => places.get(places.size - i))];
+    });
     const slots = teams.map((_, i) => {
-        const ids = [...new Set(orders.map(o => o[i]))];
+        const ids = [...new Set(orders.flatMap(o => o[i]))];
         if (ids.length === 1) return { id: ids[0] };
-        const label = i === teams.length - 1 ? 'Champion' : i === teams.length - 2 ? 'Title game loser' : 'Waiting for the playoffs';
-        return { open: true, label, candidates: ids };
+        return { open: true, ...openSlot(teams.length - i, winners, rule), candidates: ids };
     });
     return { state: slots.some(s => s.open) ? 'playoffs' : 'final', slots };
 }
@@ -148,6 +203,7 @@ export function pickHolder(traded, season) {
     return (id, round) => at.get(`${round}|${id}`) ?? id;
 }
 
+export const ordinal = (n) => `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th'}`;
 export const pickLabel = (round, n) => `${round}.${String(n).padStart(2, '0')}`;
 
 /**
