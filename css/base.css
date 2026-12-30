@@ -933,11 +933,16 @@ html { scrollbar-gutter: stable; }
     .header-controls > .cluster > :not(.header-picker) { flex: none; }
 }
 @media (min-width: 840px) { .header:has(.header-picker) { gap: 1rem; } }
-/* Text so large that the name you picked would have no room: the app's name beside its logo goes, as on phones, and so
-   does stalled Live Sync's time (it's in the button's tooltip too). Never at normal text size (600px is 37.5rem).
-   Not on phones, which hide both anyway: as a container there, Safari's engine put you back 8px off on the Dashboard. */
-@media (min-width: 600px) { .header:has(.header-picker) { container: app-header / inline-size; } }
-@container app-header (max-width: 32rem) { .header-left .logo-text, .header .live-sync-stamp { display: none; } }
+/* Text so large that the name you picked would have no room (the header under 32rem wide): the app's name beside its logo
+   goes, as on phones, and so does stalled Live Sync's time (it's in the button's tooltip too). Never at normal text size
+   (600px is 37.5rem). Their font size is worked out from the window's width, 0 or as usual: a container query needs the
+   header to be a size container, and then Safari's engine put you back 8px off on the Dashboard. */
+@media (min-width: 600px) {
+    .header:has(.header-picker) { --header-room: calc((100vw - var(--rail-inset) - 32rem) * 999); }
+    .header:has(.header-picker) .logo-container { gap: clamp(0px, var(--header-room), 0.75rem); }
+    .header:has(.header-picker) .logo-text { font-size: clamp(0px, var(--header-room), var(--type-title-m)); }
+    .header .live-sync-stamp { font-size: clamp(0px, var(--header-room), var(--type-label-s)); }
+}
 /* Phones only (F27): from 600px the picker keeps its normal width beside the app's name. */
 @media (max-width: 599.98px) {
     .header:has(.header-picker) .logo-container { display: none; }

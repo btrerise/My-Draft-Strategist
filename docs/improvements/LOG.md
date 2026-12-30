@@ -5758,7 +5758,7 @@ Draft Strategist, with a long draft name and Live Sync's "stalled" label, at lea
 On tablets, that label did the same at 600px from 175%.
 
 **The fix.** F27's narrowing applies from 600px up; a computer's picker still takes only the width its longest name needs. Narrowing alone took the
-picker to nothing at 200%, so when the header is under 32rem the app's name beside the logo hides, as on phones (a container query).
+picker to nothing at 200%, so when the header is under 32rem the app's name beside the logo hides, as on phones (their font size goes to 0, from the window's width).
 
 **Visible effect at normal text size:** one case, a Draft Strategist window of 840px or a little more with Live Sync's "stalled" label and a very long
 draft name: the picker is narrower and keeps a gap from the app's name. T-Score never had the bug.
@@ -5769,8 +5769,10 @@ the arrow grows with the text; now it stays 5px clear. Identical at normal text 
 **Fresh review:** one finding, fixed. Stalled Live Sync's "Last pick sync: 12:45 PM" is longer than the label first tested, and at 175 to 200% text left
 the draft picker no width. Under 32rem that time hides too; the button's tooltip has it.
 
-**Safari's engine (CI):** with the header a size container on phones, coming back to the Dashboard landed 8px off, so it is one only from 600px;
-`league-switch.spec.mjs` checks that at 700px too.
+**Safari's engine (CI):** a container query did this at first, but with the header a size container, coming back to the Dashboard landed 8px off,
+on phones and tablets. `league-switch.spec.mjs` now checks that at 700px too.
+
+**Unsteady test met, not fixed:** `mls-tab-redraws.spec.mjs:41` reads the cards before the frame in which `tooltips.js` adds its attributes.
 
 **Tests.** `type-scale.spec.mjs`, "stays clear of the menu's arrow" and "the header fits a tablet's or computer's window", for each page. The two apps' fail on main.
 

@@ -167,7 +167,7 @@ test.describe('A league switch changes only what belongs to the league', () => {
     const nameTop = (page, id) => page.evaluate((i) => Math.round(document.querySelector(
         `#leagueCards > .mls-lc-card[data-league-id="${i}"] .mls-lc-name-btn`).getBoundingClientRect().top), id);
 
-    // At a tablet's width too: the header is a size container there (improvements F77), which moved this by 8px in Safari's engine.
+    // At a tablet's width too: with the header a size container, this was 8px off in Safari's engine (improvements F77).
     for (const width of [0, 700]) test(`back on the Dashboard from another tab: where you left it${width ? ` (${width}px wide)` : ''}`, async ({ page }) => {
         if (width) await page.setViewportSize({ width, height: 844 });
         const state = await openApp(page, '/lineup/');
