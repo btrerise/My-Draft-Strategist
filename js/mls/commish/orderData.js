@@ -16,7 +16,7 @@ export const commishLeagues = () => (State.leagues || []).filter(l => l.commish 
 // The draft each league is waiting for, as of its last sync.
 export const nextDraftSeason = (l) => leagueDraftYears(l)[0];
 // Whether a league's draft order is worth a look: from its playoffs until its rookie draft is held (the sync after it moves
-// the draft season on a year). Only the Dashboard's line asks; a tool wanted all season drops this there (renderCommishLinks).
+// the draft season on a year). The Dashboard's line and the page's order of cards ask.
 export const orderInSeason = (l, now = new Date()) => now.getFullYear() >= nextDraftSeason(l)
     || Number(State.currentNflWeek) >= (Number(l.playoffStart) || 15);
 

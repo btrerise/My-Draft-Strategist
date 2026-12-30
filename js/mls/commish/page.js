@@ -1,7 +1,7 @@
 // --- THE COMMISSIONER PAGE (improvements S71) ---
-// Opened from the menu and from one line on the Dashboard, both only for someone who runs a dynasty league (sync marks it
+// Opened from the menu and from one line on the Dashboard, both only for someone who runs a league (sync marks it
 // from Sleeper's is_owner, co-commissioners included). That decides what shows and protects nothing: all of it is public on
-// Sleeper. Its first tool is next season's rookie draft order: the rules are js/shared/rookieOrder.js, Sleeper's side is
+// Sleeper. Its tools are the weekly lineup check (S70, checkPage.js) and, for dynasty leagues, next season's rookie draft order (S71), here: the rules are js/shared/rookieOrder.js, Sleeper's side is
 // orderData.js, sharing is share.js. Nothing here changes Sleeper; its API is read-only.
 //
 // Benton's choices (2026-12-29): four rules per league, Max PF with the finalists last to start with; the rule and the edits
@@ -14,6 +14,7 @@ import { escapeHtml } from '../../shared/html.js';
 import { SHARE_ICON } from '../../shared/ui/share.js';
 import { ORDER_RULES, applyMoves, laterPicksTraded, ordinal, rookieOrder, rookieRounds, ruleById, slotList } from '../../shared/rookieOrder.js';
 import { commishLeagues, loadOrderData, nextDraftSeason, orderInSeason } from './orderData.js';
+import { checkActions, checkSummary, lineupLeagues, renderLineupCheck } from './checkPage.js';
 import { candidateText, copyOrder, openOrderShare } from './share.js';
 
 const icon = (body, size = 16) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -33,19 +34,24 @@ const data = new Map(); // leagueId -> orderData's answer, or { error: true }
 const leagueById = (id) => commishLeagues().find(l => l.leagueId === id);
 const yearsText = (leagues) => { const years = new Set(leagues.map(nextDraftSeason)); return years.size === 1 ? `${[...years][0]} ` : ''; };
 
-// The menu's item, all year, and the Dashboard's line, only for the leagues whose draft order is worth a look now (Benton's
-// choice: it's a row above the leagues). A tool that wants the line all season, such as S70's lineup check, changes `due` here.
+// The menu's item, all year, and the Dashboard's line: the lineup check during the season, then the draft order from the
+// playoffs until the rookie draft (Benton's choices, S70 and S71). Leagues with no draft order keep the check to the end.
 // Called as the Dashboard draws its cards, which every sync, add and delete does, and once the NFL week is known.
 export function renderCommishLinks() {
     const leagues = commishLeagues();
     const nav = document.getElementById('commishNavBtn');
     const line = document.getElementById('commishLine');
-    if (nav) nav.hidden = !leagues.length;
+    if (nav) nav.hidden = !leagues.length && !lineupLeagues().length;
     if (!line) return;
     const due = leagues.filter(l => orderInSeason(l));
-    line.hidden = !due.length;
-    line.innerHTML = !due.length ? '' : `${SHIELD}<span class="mls-week-summary-title">Commissioner</span>`
-        + `<span class="mls-week-summary">${yearsText(due)}draft order &middot; ${due.length} league${due.length === 1 ? '' : 's'}</span>`
+    const check = due.length ? null : checkSummary(renderCommishLinks);
+    const count = (n) => `${n} league${n === 1 ? '' : 's'}`;
+    const text = due.length ? `${yearsText(due)}draft order &middot; ${count(due.length)}`
+        : !check ? '' : check.total == null ? `Week ${check.week} lineup check`
+        : check.total ? `Week ${check.week}: ${check.total} worth a look in ${count(check.leagues)}` : `Week ${check.week}: nothing to look at`;
+    line.hidden = !text;
+    line.innerHTML = !text ? '' : `${SHIELD}<span class="mls-week-summary-title">Commissioner</span>`
+        + `<span class="mls-week-summary">${text}</span>`
         + `<span class="mls-week-summary-go">Open ${ARROW}</span>`;
 }
 
@@ -83,6 +89,12 @@ export function renderCommishPage() {
     const card = document.getElementById('commishOrder');
     if (!card) return;
     const leagues = commishLeagues();
+    // The lineup check comes first, until the draft order is what matters.
+    const check = document.getElementById('commishCheck');
+    const [first, second] = leagues.some(l => orderInSeason(l)) ? [card, check] : [check, card];
+    if (first.nextElementSibling !== second) second.before(first);
+    renderLineupCheck();
+    card.hidden = !leagues.length && lineupLeagues().length > 0;
     // It opens on the league picked at the top, if you run it, and follows it when you pick another; else on the first.
     const picked = State.activeLeagueId !== view.active && leagueById(State.activeLeagueId);
     view.active = State.activeLeagueId;
@@ -92,9 +104,9 @@ export function renderCommishPage() {
     const from = card.contains(document.activeElement) ? document.activeElement : null;
     const key = from?.dataset.key;
     card.innerHTML = `
-        <header class="card-header card-header-flush"><h3 id="commishOrderTitle"><span>${yearsText(leagues) || 'Next '}rookie draft order</span></h3></header>
+        <header class="card-header card-header-flush"><h3 id="commishOrderTitle"><span>${leagues.length ? `${yearsText(leagues) || 'Next '}rookie draft order` : 'For commissioners'}</span></h3></header>
         <p class="mls-commish-intro">${leagues.length ? 'The dynasty leagues you run. Nothing here changes Sleeper.'
-            : 'For the dynasty leagues you run on Sleeper, co-commissioners included. None of your leagues here is one yet. If you run one, sync it on the Dashboard.'}</p>
+            : 'For the leagues you run on Sleeper, co-commissioners included. None of your leagues here is one yet. If you run one, sync it on the Dashboard.'}</p>
         ${leagues.length ? '' : '<button type="button" class="btn btn-secondary" data-action="showTab" data-tab="setup">Go to the Dashboard</button>'}
         ${leagues.map(leagueHTML).join('')}`;
     if (from) {
@@ -235,6 +247,7 @@ function shareView({ l, d, o }) {
 }
 
 export const commishActions = {
+    ...checkActions,
     commishToggle() {
         const id = this.dataset.leagueId;
         if (data.get(id)?.error) data.delete(id);
