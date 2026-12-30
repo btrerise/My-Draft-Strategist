@@ -12,7 +12,7 @@ import { State } from '../state.js';
 import { saveLeagues } from '../save.js';
 import { escapeHtml } from '../../shared/html.js';
 import { SHARE_ICON } from '../../shared/ui/share.js';
-import { ORDER_RULES, applyMoves, laterPicksTraded, rookieOrder, rookieRounds, ruleById, slotList } from '../../shared/rookieOrder.js';
+import { ORDER_RULES, applyMoves, laterPicksTraded, ordinal, rookieOrder, rookieRounds, ruleById, slotList } from '../../shared/rookieOrder.js';
 import { commishLeagues, loadOrderData, nextDraftSeason, orderInSeason } from './orderData.js';
 import { candidateText, copyOrder, openOrderShare } from './share.js';
 
@@ -24,7 +24,6 @@ const UP = icon('<polyline points="18 15 12 9 6 15"></polyline>');
 const DOWN = icon('<polyline points="6 9 12 15 18 9"></polyline>');
 const SHIELD = icon('<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"></path><polyline points="9 12 11 14 15 10"></polyline>', 18);
 const ARROW = icon('<polyline points="9 18 15 12 9 6"></polyline>');
-const ordinal = (n) => `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th'}`;
 
 // What's on screen, for this visit: the open league (undefined: not chosen yet), the league picked at the top when it was
 // opened, the phone's round, editing.
@@ -141,10 +140,14 @@ function statusHTML(o) {
     if (o.state === 'final') return '<p class="mls-commish-note is-final"><b>Final.</b> Nothing left to play can change it.</p>';
     const numbers = (open) => o.slots.flatMap((s, i) => (!!s.open === open ? [i + 1] : []));
     const waiting = numbers(true), set = numbers(false);
-    const titleOnly = o.slots.filter(s => s.open).every(s => s.candidates.length === 2) && waiting.length === 2;
+    // Each game still to be played with its picks, once both its teams are known: "7 and 8 wait for the 3rd place game".
+    const open = o.slots.filter(s => s.open);
+    const games = open.every(s => s.game && s.candidates.length === 2) ? [...new Set(open.map(s => s.game))] : [];
+    const waits = !games.length ? `${slotList(waiting)} wait${waiting.length === 1 ? 's' : ''} for the playoffs`
+        : games.map((g, i) => `${slotList(waiting.filter(n => o.slots[n - 1].game === g))}${i ? '' : ' wait'} for the ${g}`).join(', ');
     const text = o.state === 'noBracket' ? 'Sleeper didn\'t send how the playoffs went, so this leaves them out.'
         : o.state === 'season' ? 'The playoffs aren\'t set yet, so this is by today\'s numbers and will change.'
-        : `${set.length ? `Pick${set.length === 1 ? ` ${set[0]} is` : `s ${slotList(set)} are`} set. ` : ''}${slotList(waiting)} wait${waiting.length === 1 ? 's' : ''} for ${titleOnly ? 'the title game' : 'the playoffs'}.`;
+        : `${set.length ? `Pick${set.length === 1 ? ` ${set[0]} is` : `s ${slotList(set)} are`} set. ` : ''}${waits}.`;
     return `<p class="mls-commish-note"><b>Provisional.</b> ${text}</p>`;
 }
 
