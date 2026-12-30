@@ -5813,9 +5813,9 @@ at 375px from 110%, and at 1280px from 120%.
 
 **The fix, in `css/mls.css`, by the table's own width.** First the phone's tighter cells, then one rank per line. With Future
 (`.mls-trade-impact-future`, set in `js/mls/trade/lineupSection.js`) those start under 29.5rem and 24rem, which covers every phone; without it under
-26rem and 18.9rem, so a 375px phone at normal text keeps one line. The two sets of list rules are the same (a container query can't take its width
-from a class): change both. A long partner name shortens first, by what
-the ranks need (`--ranks-room`; `.is-short` when all are single digits). The table roles are spelled out for screen readers.
+27rem and 19.1rem, so a 375px phone at normal text keeps one line. The two sets of list rules are the same (a container query can't take its width
+from a class): change both. A long partner name shortens first, by itself
+(its column takes up to 28% and needs nothing: CI's text is about 12px wider in all, so sums in rem didn't hold). The table roles are spelled out for screen readers.
 
 **Benton's picks:** one rank per line, over two lines of ranks (sketches in project files `f76/`); redraft leagues in the same card.
 

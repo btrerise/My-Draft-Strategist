@@ -116,12 +116,10 @@ for (const [kind, type] of [['dynasty', 2], ['redraft', 0]]) test(`Lineup Strate
     await expect(page.locator('.mls-trade-impact-table')).toHaveCount(2);
     await expect(page.locator('.mls-trade-impact-table').first().locator('th').last()).toHaveText(type === 2 ? 'Future' : 'TE');
     // The widest a 12-team league gets (the tests' league has two teams), and a long name for the partner.
-    await expect(page.locator('.mls-trade-impact-table.is-short')).toHaveCount(2); // two teams, so single digits
     for (const rank of ['9\u21928', '10\u219212']) {
         await page.evaluate((rank) => {
             document.querySelector('.mls-trade-impact-partner').open = true;
             document.querySelectorAll('.mls-trade-impact-table .mls-dotted-underline').forEach(e => { e.textContent = rank; });
-            document.querySelectorAll('.mls-trade-impact-table').forEach(t => t.classList.toggle('is-short', rank.length === 3));
             document.querySelectorAll('.mls-trade-impact-table .mls-power-owner')[1].textContent = 'A Very Long Team Name Indeed';
         }, rank);
         for (const width of [320, 360, 375, 412, 480, 600, 840, 1280, 1600]) for (const size of [100, 110, 120, 130, 150, 175, 200]) {
@@ -151,7 +149,6 @@ for (const [kind, type] of [['dynasty', 2], ['redraft', 0]]) test(`Lineup Strate
     await overflowAt(page, 100, 1280);
     expect(await page.evaluate(() => {
         const table = document.querySelectorAll('.mls-trade-impact-table')[1], name = table.querySelector('.mls-power-owner');
-        table.classList.add('is-short');
         table.querySelectorAll('.mls-dotted-underline').forEach(e => { e.textContent = '9\u21928'; });
         name.textContent = 'SleeperUser2024';
         return name.scrollWidth - name.clientWidth;

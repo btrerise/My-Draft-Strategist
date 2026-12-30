@@ -253,10 +253,9 @@ function powerTable(sides, teams, incoming, leaving, columns) {
         }).join('');
         return `<tr role="row" class="${s.owner === 'You' ? 'mls-power-you' : ''}"><td role="cell" class="mls-power-manager"><span class="mls-power-owner">${escapeHtml(s.owner)}</span></td>${cells}</tr>`;
     }).join('');
-    const short = sides.every(s => columns.every(([, key]) => s.before[key] < 10 && s.after[key] < 10)); // leaves more room for the name
     return `
         <div class="mls-power-table-wrap">
-        <table class="mls-power-table mls-trade-impact-table${columns.includes(FUTURE_COLUMN) ? ' mls-trade-impact-future' : ''}${short ? ' is-short' : ''}" role="table">
+        <table class="mls-power-table mls-trade-impact-table${columns.includes(FUTURE_COLUMN) ? ' mls-trade-impact-future' : ''}" role="table">
             <thead role="rowgroup"><tr role="row"><th role="columnheader" class="mls-power-manager" title="Ranked 1-${teams}, 1 = strongest">Team</th>${columns.map(c => `<th role="columnheader"${c === FUTURE_COLUMN ? ' title="Future value: roster value adjusted for age - who holds up beyond this season"' : ''}>${c[0]}</th>`).join('')}</tr></thead>
             <tbody role="rowgroup">${rows}</tbody>
         </table>
