@@ -47,6 +47,7 @@
 // - Chips explain themselves on a tap (phones have no hover), and go away on their own: Weekly ones when
 //   the rankings week ends, ROS ones after 7 days (moveChips.js).
 import { isPickEntry } from '../trade/entries.js';
+import { getSleeperMetaByName, makeLeagueGetPos } from '../scout/waiverShared.js';
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { compareRankings, changesByName, findPlayerChange, rankLabel, isSameRankingsWeek, RELEVANT_RANKS } from '../../shared/rankings/compare.js';
@@ -54,7 +55,6 @@ import { RANKING_TYPE_CONFIG, slotDisplayName } from '../constants.js';
 import { State } from '../state.js';
 import { saveRankingSets } from '../save.js';
 import { getActiveLeague } from '../helpers.js';
-import { getSleeperMetaByName, makeLeagueGetPos } from '../scout/waivers.js';
 import { buildRankDisplayIndex } from '../scout/waiverScanner.js';
 import { renderLineupUI } from '../render/lineup.js';
 import { formatUploadTime } from './moveChips.js';

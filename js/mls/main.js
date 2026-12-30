@@ -32,7 +32,8 @@ import { explainSoS, generateSoSGrid, saveManualSoS, setSosReversed } from './so
 import { setMatchupReversed } from './opponent.js';
 import './trade/verdict.js';
 import { runScout } from './scout/engine.js';
-import { applyWaiverScanSettingsToUI, autoFindWaiverUpgrades, openFaabBidSheet, rerunWaiverScanForFaab, setWaiverCompare, setWaiverIntent, setWaiverScope, updateWaiverScanSetting } from './scout/waivers.js';
+import { applyWaiverScanSettingsToUI, openFaabBidSheet, updateWaiverScanSetting } from './scout/waiverShared.js';
+import { autoFindWaiverUpgrades, rerunWaiverScanForFaab, setWaiverCompare, setWaiverIntent, setWaiverScope } from './scout/waivers.js';
 import { clearTopAvailableWeek, onScoutTabShown, refreshTopAvailable, setTopAvailableView, setWaiverMode, setWaiverPos, showMoreTopAvailable } from './scout/topAvailable.js';
 import { setFaabBidsOn, setFaabStyle as chooseFaabStyle } from './scout/faabSettings.js';
 import { bestAvailableUpload, dismissBestAvailable, renderBestAvailable, restoreBestAvailable, setBestAvailableBasis, viewLeagueTopAvailable } from './scout/bestAvailable.js';
@@ -46,7 +47,8 @@ import { cancelRankingsPreview, confirmRankingsPreview, processMultiRankings } f
 import { uploadDashboardWeekly } from './rankings/dashWeekly.js';
 import { dismissRankingsChange } from './rankings/changeSummary.js';
 import { explainRankMove } from './rankings/moveChips.js';
-import { ensureMarketValues, fetchMarketValue, findTradeTargets, marketBusyButton, leagueMarketFormat, marketFetchFailed, marketFormatWarning, useLeagueMarketSet, runMarketDisconnectAnalysis, toggleDisconnectMode, toggleDisconnectRankBasis, updateMarketMetaDisplay } from './scout/marketDisconnect.js';
+import { leagueMarketFormat, marketFormatWarning, useLeagueMarketSet, updateMarketMetaDisplay } from './scout/marketValues.js';
+import { ensureMarketValues, fetchMarketValue, findTradeTargets, marketBusyButton, marketFetchFailed, runMarketDisconnectAnalysis, toggleDisconnectMode, toggleDisconnectRankBasis } from './scout/marketDisconnect.js';
 import { autoFetchRosRankings } from './rankings/rosFetch.js';
 import { updateMarketSetting, updateSimSetting, updateTradeSetting } from './settings.js';
 import './trade/valueCurve.js';

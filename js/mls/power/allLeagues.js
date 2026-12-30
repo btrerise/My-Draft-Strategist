@@ -3,8 +3,7 @@
 import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG } from '../constants.js';
 import { State } from '../state.js';
-import { rankingIndex } from '../helpers.js';
-import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
+import { rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { roomsUseSeason, seasonSetFor } from '../rankings/season.js';
 import { superflexQbPrices } from '../rankings/nowAndLater.js';
 import { activePowerRankings, leagueQbMarketPricing, computePositionalPower, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank } from '../main.js';

@@ -59,7 +59,7 @@ function getPlayerSearchIndex() {
 // strictly better on, in order: a fantasy position (fantasyPosition in constants.js is
 // QB/RB/WR/TE/K/DEF: `position` is one, or `fantasy_positions` holds one); an NFL team; a lower
 // search_rank. A full tie keeps the first entry.
-// getCleanNameToIdIndex, sleeperPosByName below and getSleeperMetaByName (scout/waivers.js) all use
+// getCleanNameToIdIndex, sleeperPosByName below and getSleeperMetaByName (scout/waiverShared.js) all use
 // this, so for any name they agree on one player.
 function sleeperEntryRank(p) {
     const fantasy = FANTASY_POSITIONS.includes(fantasyPosition(p));

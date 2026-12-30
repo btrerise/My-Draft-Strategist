@@ -3,6 +3,7 @@
 // Improvements S11 added the "lineups need you" box under the buttons (renderLineupNeeds); since S12 its to-dos
 // are in the league cards (render/leagueCards.js) and the box is a one-line strip.
 import { linkPlayerNames } from '../../shared/ui/playerCard.js';
+import { updateWaiverScanSetting } from '../scout/waiverShared.js';
 import { endFetchAhead, fetchAhead, getSleeperPlayerMap, getSleeperUser, sleeperLeagueSyncUrls, sleeperUserUrl } from '../../shared/api/sleeper.js';
 import { escapeHtml } from '../../shared/html.js';
 import { refreshGameTimes, State } from '../state.js';
@@ -20,7 +21,6 @@ import { lineupFromAnotherWeek, optimizeLineup } from './lineup.js';
 import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, projectionsMissing, sleeperChangesHTML } from '../lineup/gameInfo.js';
 import { crunchDismissHTML, crunchFoldHTML } from '../lineup/byeCrunch.js';
 import { findChips, leagueNeedKeys, leagueNeeds, lineupIssueItems, needKindsText, needsLineupButton, needsYou } from '../lineup/issues.js';
-import { updateWaiverScanSetting } from '../scout/waivers.js';
 import { setTopAvailableWeek } from '../scout/topAvailable.js';
 import { setLineupWeek } from '../week/pastLineup.js';
 import { isManualLeague, refreshManualInjuries } from '../leagues/manualInjuries.js';

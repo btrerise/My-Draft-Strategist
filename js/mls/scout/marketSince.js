@@ -3,6 +3,7 @@
 // Reads and fills the stored market sets (./marketSets.js), never the values in use: those may be another format's, or
 // your own file. With "Auto-fetch market values" off it asks for nothing. A failed fetch shows no chips and says nothing.
 import { fetchMarketConsensusData } from '../../shared/api/market.js';
+import { keepMarketSet, leagueMarketFormat } from './marketValues.js';
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { marketMoveChipMarkup } from '../badges.js';
@@ -11,7 +12,6 @@ import { marketMove, moveDay, moveText, putSnapshot, snapshotFor, snapshotRanks 
 import { hasSeasonSlot } from '../rankings/season.js';
 import { saveQuietly } from '../save.js';
 import { State } from '../state.js';
-import { keepMarketSet, leagueMarketFormat } from './marketDisconnect.js';
 import { isMarketStale, marketFormatKey, marketFormatOf } from './marketSets.js';
 
 const RETRY_MS = 60 * 1000;

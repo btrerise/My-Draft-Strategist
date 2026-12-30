@@ -19,16 +19,15 @@
 // in the search and pressing Enter still adds it as typed, and pasting a list ("A, B" or one per line)
 // adds each name, so nothing that worked with the textareas is lost.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { leagueDraftYears } from '../leagues/picks.js';
 import { escapeHtml } from '../../shared/html.js';
 import { normalizeName } from '../../shared/names.js';
 import { State } from '../state.js';
-import { getActiveLeague, rankingIndex } from '../helpers.js';
+import { getActiveLeague, rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { attachPlayerAutocomplete } from '../players.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { isManualLeague } from '../leagues/manualInjuries.js';
-import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
 import { runScout } from '../main.js';
-import { leagueDraftYears } from './makeFair.js';
 import { addEntries, isPickEntry, removeEntries, removeEntryAt } from './entries.js';
 
 const SIDES = {

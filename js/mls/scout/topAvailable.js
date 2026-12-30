@@ -23,6 +23,7 @@
 // background after the list draws, so a slow Sleeper never holds the list up; when it fails (offline,
 // an outage) the icon and the toggle simply don't show. The view choice is in memory only.
 import { tips } from '../tips.js';
+import { applyWaiverScanSettingsToUI, updateWaiverScanSetting, WAIVER_MODES } from './waiverShared.js';
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { escapeHtml } from '../../shared/html.js';
 import { getSleeperPlayerMap, getSleeperTrendingAdds } from '../../shared/api/sleeper.js';
@@ -30,18 +31,17 @@ import { normalizeName } from '../../shared/names.js';
 import { FANTASY_POSITIONS, fantasyPosition } from '../constants.js';
 import { State } from '../state.js';
 import { addLeaguesHTML } from '../setupState.js';
-import { getActiveLeague, isConnectionError } from '../helpers.js';
+import { getActiveLeague, isConnectionError, isFullyMappedLeague } from '../helpers.js';
 import { getByeBadgeHTML } from '../lineup/gameInfo.js';
 import { getByeWeek } from '../../shared/data/byes.js';
 import { findFreeAgents, FLEX_POSITIONS, matchesPosFilter } from './waiverScanner.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
-import { applyWaiverScanSettingsToUI, buildWaiverContext, resolveWaiverBasis, updateWaiverScanSetting, waiverDerivedNotes, WAIVER_MODES } from './waivers.js';
-import { isFullyMappedLeague } from './allLeaguesSearch.js';
+import { buildWaiverContext, resolveWaiverBasis, waiverDerivedNotes } from './waivers.js';
 import { isDraftPickName } from '../trade/valueCurve.js';
 import { formatUnmatchedNames } from '../../shared/rankings/uploadPreview.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { runScout } from './engine.js';
-import { STARTS_ICON, TREND_ICON, trendBadgeMarkup } from '../badges.js';
+import { STARTS_ICON, TREND_ICON, trendBadgeMarkup, compactCount } from '../badges.js';
 import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
 
     const POSITION_FILTERS = ['ALL', 'QB', 'RB', 'WR', 'TE', 'FLEX', 'K', 'DEF'];
@@ -119,18 +119,6 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
         renderTopAvailable();
     }
 
-    // 640 -> "640", 8214 -> "8.2k", 15400 -> "15k", 1240000 -> "1.2M", 3000000 -> "3M". One decimal
-    // below 10 of a unit, none above; a value that rounds up to the next unit moves to it (999,600 -> "1M").
-    export function compactCount(n) {
-        if (n < 1000) return String(n);
-        const units = [[1e3, 'k'], [1e6, 'M']];
-        for (let i = 0; i < units.length; i++) {
-            const [size, suffix] = units[i];
-            const v = n / size;
-            const shown = v < 10 ? Math.round(v * 10) / 10 : Math.round(v);
-            if (shown < 1000 || i === units.length - 1) return `${String(shown).replace(/\.0$/, '')}${suffix}`;
-        }
-    }
     const addsText = (n) => `Added in ${n.toLocaleString('en-US')} Sleeper leagues in the last ${TRENDING.lookbackHours} hours`;
 
     const outputEl = () => document.getElementById('waiverOutput');

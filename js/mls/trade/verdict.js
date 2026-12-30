@@ -2,10 +2,10 @@
 // now buildTradeVerdictHTML (its lines re-indented, otherwise unchanged), and renderTradeVerdict, which
 // only that block calls.
 import { escapeHtml } from '../../shared/html.js';
+import { verdictFromValues } from './fairness.js';
 import { State } from '../state.js';
 import { pickBase } from './entries.js';
 import { getFreshness } from '../../shared/freshness.js';
-import { verdictFromValues } from './makeFair.js';
 import { openedIdea } from './openedIdea.js';
 import { activeOwnRankings, leagueQbMarketPricing, marketFetchFailed, marketFormatWarning } from '../main.js';
 import { getActiveLeague } from '../helpers.js';
@@ -276,7 +276,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
     // adjustment (bonusGet/bonusGive). verdict: 'fair' | 'you' | 'them'. Returns null when nothing on either side
     // has a value.
     export function tradeVerdictNumbers(getResults, giveResults, valueKey) {
-        // The math is verdictFromValues (trade/makeFair.js, improvements S19), so "what would make it fair"
+        // The math is verdictFromValues (trade/fairness.js, improvements S19), so "what would make it fair"
         // checks each suggestion with exactly the banner's numbers.
         return verdictFromValues(getResults.map(r => r[valueKey]), giveResults.map(r => r[valueKey]), {
             on: !!State.tradeSettings.waiverAdjustment, perSpot: State.tradeSettings.waiverAdjustmentValue

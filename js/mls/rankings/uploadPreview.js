@@ -2,13 +2,13 @@
 // just above the preview), RANKINGS UPLOAD PREVIEW and UPLOAD PROCESSING INDICATOR, including the
 // load-time listeners on the rankings file inputs and the drag-and-drop setup.
 import { parseRankingsFiles } from '../../shared/rankings/parse.js';
+import { analyzeRankingsFile, derivedRanksWording } from './fileCheck.js';
 import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG, tierTag } from '../constants.js';
 import { State } from '../state.js';
 import { importSoSUpdates, saveImportedSoS } from '../sos.js';
 import { saveQuietly } from '../save.js';
 import { SOS_SCALE_TEXT } from '../sosScale.js';
-import { analyzeRankingsFile, derivedRanksWording } from '../scout/waivers.js';
 import { createPreviewShell, formatUnmatchedNames } from '../../shared/rankings/uploadPreview.js';
 import { setRankingsCardExpanded } from './engine.js';
 import { resolveRankingsTarget, saveRankingsAsSet, saveDashboardWeekly, renderLeaguePicker, readLeaguePicker, assignSetToLeagues, leagueCountText, seasonUseNote } from './sets.js';

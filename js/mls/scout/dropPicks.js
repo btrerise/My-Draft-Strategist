@@ -7,9 +7,10 @@
 //   Power Rankings: your place at each position, from the Roster tab's own source (S29's table).
 //   Sleeper's trending adds and ages load in the background; the first one to land redraws (`rerender`), once.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { getSleeperMetaByName, sleeperMetaByNameIfLoaded, updateWaiverScanSetting } from './waiverShared.js';
 import { State } from '../state.js';
 import { escapeHtml } from '../../shared/html.js';
-import { getActiveLeague, isBestBallLeague, isUnavailableThisWeek, lineupWeek, rankingIndex } from '../helpers.js';
+import { getActiveLeague, isBestBallLeague, isUnavailableThisWeek, lineupWeek, rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { _rookieIndex, getRookieIndex, isRookiePlayer } from '../render/rookies.js';
 import { getSleeperTrendingAdds } from '../../shared/api/sleeper.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
@@ -18,8 +19,7 @@ import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { computePositionalPower } from '../power/shared.js';
 import { resolvePowerRankingsSource } from '../power/rosterCard.js';
 import { ageFromMeta } from '../power/futureValue.js';
-import { autoFindWaiverUpgrades, getSleeperMetaByName, sleeperMetaByNameIfLoaded, updateWaiverScanSetting } from './waivers.js';
-import { isFullyMappedLeague } from './allLeaguesSearch.js';
+import { autoFindWaiverUpgrades } from './waivers.js';
 import { isWeekOver } from './waiverStatus.js';
 import { closeSheet, openSheet } from '../../shared/ui/sheet.js';
 import { showTab } from '../main.js';

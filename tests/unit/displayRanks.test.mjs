@@ -1,6 +1,6 @@
 // js/mls/rankings/displayRanks.js (improvements F6): the position and FLEX ranks the Lineup and Roster tabs (and
 // Trade Finder's Positional Rank basis) show. Which file shapes count as the single-file fallback, and that
-// everything else keeps its own numbers. displayRanks.js imports scout/waivers.js, which pulls in the whole
+// everything else keeps its own numbers. displayRanks.js imports scout/waiverShared.js, which pulls in the whole
 // page, so a module-resolution hook (as in helpers/playersEnv.mjs) answers that one import with a stub: league
 // positions from globalPosMap, and a Sleeper player map that loads when the test says so.
 import { describe, it } from 'node:test';
@@ -17,7 +17,7 @@ export const makeLeagueGetPos = (league, meta) => (clean) =>
 `);
 register(stub(`
 export async function resolve(specifier, context, next) {
-    if (specifier === '../scout/waivers.js' && context.parentURL && /\\/js\\/mls\\/rankings\\/displayRanks\\.js$/.test(context.parentURL)) {
+    if (specifier === '../scout/waiverShared.js' && context.parentURL && /\\/js\\/mls\\/rankings\\/displayRanks\\.js$/.test(context.parentURL)) {
         return { url: ${JSON.stringify(WAIVERS_STUB)}, shortCircuit: true };
     }
     return next(specifier, context);

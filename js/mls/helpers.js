@@ -158,3 +158,13 @@ export function renderHTMLInto(container, html) {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
         return err.name === 'TypeError' && /failed to fetch|networkerror|load failed|network connection was lost/i.test(err.message || '');
     }
+
+    // A league can only report "Free Agent" if its roster map covers the WHOLE league. A
+    // Sleeper sync writes every team's players into globalRosterMap, so a missing name there
+    // genuinely means unrostered. Manual and Draft-Strategist-handoff leagues only ever store
+    // your own players, so a missing name means "not on your roster" -- a strictly weaker claim
+    // that gets its own neutral status instead of being reported as an available add.
+    export function isFullyMappedLeague(l) {
+        return !!(l && l.leagueId && !l.leagueId.startsWith('manual_') && !l.leagueId.startsWith('handoff_')
+            && l.username && l.username !== 'Manual' && l.globalRosterMap);
+    }

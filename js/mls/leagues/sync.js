@@ -8,12 +8,11 @@ import { clearFieldError, showFieldError } from '../../shared/ui/fieldError.js';
 import { mayBeRenewed, nextSeasonLeagues, noteRenewal, renewalFrom, renewedLeagueId } from './renewal.js';
 import { previousLeagueId } from './pastSeasons.js';
 import { askAboutRenewals } from './renewalPrompt.js';
-import { pickOwnership } from './picks.js';
+import { pickOwnership, sleeperDraftYears, nextDraftYears } from './picks.js';
 import { playoffDataFrom } from './playoffData.js';
 import { isGuillotine, playsMedian, seasonRecord, sleeperTeamName, teamNamesFrom } from '../week/scoreboard.js';
 import { PASS_TD_CHOICES, REC_CHOICES, TEP_CHOICES, manualScoring, manualScoringFields } from '../scoring.js';
 import { compactScoring } from '../week/optimalLines.js';
-import { sleeperDraftYears, nextDraftYears } from '../trade/makeFair.js';
 import { clearSimResults } from '../sim/ui.js';
 import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG, fantasyPosition } from '../constants.js';
@@ -422,7 +421,7 @@ import { renderCommishPage } from '../commish/page.js';
     // preference, not a league setting, and is left alone (only FantasyCalc since refactor 7A).
     function applyLeagueDefaultsToMarketSettings(league) {
         if (!league) return;
-        Object.assign(State.marketSettings, leagueMarketFormat(league)); // scout/marketDisconnect.js
+        Object.assign(State.marketSettings, leagueMarketFormat(league)); // scout/marketValues.js
         saveQuietly(KEYS.mls.marketSettings, JSON.stringify(State.marketSettings));
         applyMarketSettingsToUI();
         // This league's own market values, if they've been fetched before (improvements S38).
@@ -801,7 +800,7 @@ import { renderCommishPage } from '../commish/page.js';
             // Analyzer suggests and checks picks with it. null in redraft leagues, or when the request fails (the
             // league still syncs, and the Trade Analyzer falls back to assuming every team has its own picks).
             // The next three drafts: Sleeper's league says whether this season's rookie draft is done yet (its status),
-            // so a renewed league keeps its picks for this year's draft until the draft runs (makeFair.js). Kept on the
+            // so a renewed league keeps its picks for this year's draft until the draft runs (picks.js). Kept on the
             // league as draftYears for the pick picker and the Future column.
             const draftYears = leagueType !== 'redraft' ? (sleeperDraftYears(leagueData) || nextDraftYears(new Date())) : null;
             let picks = null;

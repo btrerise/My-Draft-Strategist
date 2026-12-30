@@ -7,17 +7,17 @@
 // the trade changes some other way. The choosing is trade/makeFair.js. On screen only: Export Trade copies the
 // banners and the Power Rankings section, not this.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { verdictFromValues } from './fairness.js';
 import { escapeHtml } from '../../shared/html.js';
 import { PICK_BADGE_HTML } from '../badges.js';
 import { normalizeName } from '../../shared/names.js';
 import { State } from '../state.js';
-import { getActiveLeague, rankingIndex } from '../helpers.js';
+import { getActiveLeague, rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { isManualLeague } from '../leagues/manualInjuries.js';
-import { isFullyMappedLeague } from '../scout/allLeaguesSearch.js';
 import { getMarketValue, isDraftPickName, rankToTradeValue } from './valueCurve.js';
-import { fairCandidates, fairRemovals, fairSuggestions, gapToClose, landing, leagueDraftYears, verdictFromValues } from './makeFair.js';
-import { pickKey } from '../leagues/picks.js';
+import { fairCandidates, fairRemovals, fairSuggestions, gapToClose, landing } from './makeFair.js';
+import { pickKey, leagueDraftYears } from '../leagues/picks.js';
 import { hasUnvaluedPick, tradeSeasonSet, unknownNames } from './verdict.js';
 import { activeOwnRankings } from '../main.js';
 import { roomsUseSeason } from '../rankings/season.js';

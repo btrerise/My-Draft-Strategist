@@ -503,7 +503,7 @@ test.describe('Trade Analyzer: how your team changes', () => {
         await showTab(page, 'scout');
         // Bijan is questionable this week, in the session's Sleeper player map.
         await page.evaluate(async () => {
-            const { getSleeperMetaByName } = await import('/js/mls/scout/waivers.js');
+            const { getSleeperMetaByName } = await import('/js/mls/scout/waiverShared.js');
             const { normalizeName } = await import('/js/shared/names.js');
             (await getSleeperMetaByName())[normalizeName('Bijan Robinson')].inj = 'Q';
         });

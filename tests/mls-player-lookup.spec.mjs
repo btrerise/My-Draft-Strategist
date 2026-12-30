@@ -78,7 +78,7 @@ test('every name lookup picks the same player for a shared name', async ({ page 
     const picks = await page.evaluate(async () => {
         // The page's own module instances (same URLs as its imports).
         const players = await import('/js/mls/players.js');
-        const { getSleeperMetaByName } = await import('/js/mls/scout/waivers.js');
+        const { getSleeperMetaByName } = await import('/js/mls/scout/waiverShared.js');
         const { getRookieIndex } = await import('/js/mls/render/rookies.js');
         const index = await players.getCleanNameToIdIndex();
         await players.ensureSleeperPosByName();

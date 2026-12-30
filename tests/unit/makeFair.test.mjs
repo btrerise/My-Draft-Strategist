@@ -4,8 +4,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    fairCandidates, fairRemovals, fairSuggestions, gapToClose, landing, leagueDraftYears, nextDraftYears, ownPickNames, sleeperDraftYears, roundGap, verdictFromValues
+    fairCandidates, fairRemovals, fairSuggestions, gapToClose, landing, ownPickNames, roundGap
 } from '../../js/mls/trade/makeFair.js';
+import { leagueDraftYears, nextDraftYears, sleeperDraftYears } from '../../js/mls/leagues/picks.js';
+import { verdictFromValues } from '../../js/mls/trade/fairness.js';
 
 const OFF = { on: false, perSpot: 0 };
 const p = (name, value, extra = {}) => ({ name, cleanName: name.toLowerCase(), pos: 'WR', value, isPick: false, ...extra });

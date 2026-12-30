@@ -4,7 +4,7 @@
 // parts of showing both: the Trade Analyzer's two verdicts and the headline that joins them, and the Roster tab's gap
 // chip. Each value comes from one set through the same curve (rankToTradeValue); the two are never blended.
 // No DOM, no State: tests/unit/nowAndLater.test.mjs runs all of it in Node.
-import { verdictFromValues } from '../trade/makeFair.js';
+import { verdictFromValues } from '../trade/fairness.js';
 
 // Both verdicts from runScout's trade rows: `seasonValue` (In-Season) and `userValue` (dynasty), with the banners'
 // own math and waiver adjustment (verdictFromValues). { now, later }; either is null when nothing on either side

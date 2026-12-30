@@ -2,15 +2,16 @@
 // (runScout, incl. dynamic waiver adjustment and the position resolver). The trade fairness verdicts
 // and renderTradeVerdict (with its waiver adjustment) moved to trade/verdict.js in 3G.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { getSleeperMetaByName, waiverChipHTML } from './waiverShared.js';
 import { escapeHtml } from '../../shared/html.js';
 import { injuryBadgeMarkup, PICK_BADGE_HTML } from '../badges.js';
 import { posRankTag, tierTag } from '../constants.js';
 import { State } from '../state.js';
-import { getActiveLeague, rankingIndex } from '../helpers.js';
+import { getActiveLeague, rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { ensureSleeperPosByName, findClosestRankedName, sleeperPosByName } from '../players.js';
-import { getSleeperMetaByName, buildWaiverContext, pastedRosterVerdict, resolveWaiverBasis, waiverCompareText, waiverDerivedNotes, waiverChipHTML, waiverRanksRowHTML, waiverVerdictParts, WAIVER_SOS_OPTS, wrapBid, offerFaabHint } from './waivers.js';
+import { buildWaiverContext, pastedRosterVerdict, resolveWaiverBasis, waiverCompareText, waiverDerivedNotes, waiverRanksRowHTML, waiverVerdictParts, WAIVER_SOS_OPTS, wrapBid, offerFaabHint } from './waivers.js';
 import { getSoSBadgeHTML } from '../sos.js';
-import { isFullyMappedLeague, runAllLeaguesSearch } from './allLeaguesSearch.js';
+import { runAllLeaguesSearch } from './allLeaguesSearch.js';
 import { getMarketValue, isDraftPickName, rankToTradeValue } from '../trade/valueCurve.js';
 import { getDynamicWaiverAdjustmentValue } from '../trade/waiverValue.js';
 import { buildTradeVerdictHTML, tradeSeasonSet } from '../trade/verdict.js';
