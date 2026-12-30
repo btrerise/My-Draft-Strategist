@@ -372,12 +372,13 @@ shot and S10 took four runs for 14.)
   Pages Functions) and doesn't serve the file itself. Security headers only, no caching. `tests/serve.mjs` sends them too;
   after a change also check a deployed preview with `curl -I`. A feature that needs the camera, microphone or location
   has to be allowed there first, and so does showing one of our pages in a frame (`X-Frame-Options: DENY`).
-- **Content rules** (the `Content-Security-Policy-Report-Only` line in `_headers`, improvements W12): the outside services
+- **Content rules** (the `Content-Security-Policy` line in `_headers`, improvements W12): the outside services
   a page may load from. **A new outside service needs its host added there**, only in the directive it needs, and a changed
-  or new inline script needs its hash (`securityHeaders.test.mjs` prints it). They're on trial: a break is only logged in the
-  browser's console. In the tests it's an error (`preparePage`), so a missing host fails the spec that uses it, stubbed
+  or new inline script needs its hash (`securityHeaders.test.mjs` prints it). The browser blocks
+  anything else and logs it in its console. In the tests that's an error (`preparePage`), so a missing host fails the spec that uses it, stubbed
   or not, except from inside a Web Worker, whose reports Playwright doesn't show: a worker that calls an outside service gets a
-  line in `content-rules.spec.mjs`. `CSP=enforce npx playwright test …` blocks for real. MathJax, the one library still
+  line in `content-rules.spec.mjs`. A test can't run a string inside the page
+  (`new Function`): give `page.evaluate` the string instead. MathJax, the one library still
   on another host, is allowed by folder and exact version, since anyone can publish there: upgrading it means editing its path
   here, and its URL and hash in `js/tscore/main.js`.
 - **Libraries** (improvements Q2e): PapaParse, html2canvas and SheetJS are the publishers' files in `js/vendor/`, precached. Its

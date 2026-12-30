@@ -167,7 +167,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W9 | LOG.md | W9 — Security headers for the site (_headers)
 - F54 | LOG.md | F54 — The Dashboard names your next playoff round before Sleeper does
 - F53 | LOG.md | F53 — The player-photo test that failed now and then
-- W12 | LOG.md | W12 — Content rules for the site (a CSP), trial mode
+- W12 | LOG.md | W12 — Content rules for the site (a CSP)
 - E1 | LOG.md | E1 — Easter eggs: the octopus, the version taps, "hut hut hike", and two football moments
 - Q2c | LOG.md | Q2c — One shared copy of the week's projections
 - Q2b | LOG.md | Q2b — Finished weeks' transactions and matchups kept in IndexedDB
@@ -3215,22 +3215,28 @@ cloud-session message.
 scrolling photos into view one by one (`seeAll`), never at a check. No failures in 178 runs of the three headshot specs with the default 2 workers.
 Its slowest test takes 13 to 18 s with 4 workers. If it ever times out on CI, make `seeAll` quicker.
 
-## W12 — Content rules for the site (a CSP), trial mode
+## W12 — Content rules for the site (a CSP)
 
-**The part of W9 Benton left for later.** Round 1 only: `Content-Security-Policy-Report-Only` blocks nothing. No visible effect.
+**The part of W9 Benton left for later.** Round 1 (#329, Dec 22) only logged; round 2 blocks. No visible effect.
+
+**Round 2 (Benton, 2026-12-30: turn them on, merged after the title round, from Jan 5).** Inline scripts stay, allowed by hash.
+- `_headers`: the header is now `Content-Security-Policy`. To go back to only logging, rename it to `…-Report-Only`.
+- The tests always run under the enforced rules (the `CSP=enforce` switch is gone, W7's WebKit run included).
+- The trial, Dec 22 to 30: on the live site, every tab at 390 and 1280 px, the only reports were Cloudflare's bot check. With the live
+  pages' rules enforced in a test browser, the exports' and Excel's libraries loaded and photos showed; both visitor counters'
+  and the sheets' requests were allowed. Safari ignores a trial, so for it there's only W7's run, with outside services stubbed.
 
 **What changed**
 - `_headers`: the policy, one line (1046 characters; Cloudflare Pages ignores a line over 2,000).
-- `tests/serve.mjs` sends `_headers`, and `preparePage` counts a broken rule as a page error, so every spec checks the rules
-  (`CSP=enforce` blocks for real). `tests/content-rules.spec.mjs`; hash and policy tests in `securityHeaders.test.mjs`.
+- `tests/serve.mjs` sends `_headers`, and `preparePage` counts a broken rule as a page error, so every spec checks the rules.
+  `tests/content-rules.spec.mjs`; hash and policy tests in `securityHeaders.test.mjs`.
 - `docs/TESTING.md`, "Content rules". `CACHE_NAME` v2.10.103 (F54 has .102).
 
 **The hosts, and why**
 
 | Host | For |
 |---|---|
-| cdnjs (3 folders) | PapaParse on every page; html2canvas and SheetJS on first use |
-| jsDelivr `mathjax@3/` | T-Score's equations: script, fonts, and the speech files its accessibility menu fetches |
+| jsDelivr `mathjax@3.2.2/` | T-Score's equations: script, fonts, and the speech files its accessibility menu fetches |
 | cloud.umami.is, gateway.umami.is | visitor counts (live site only): the script, and where it sends (read from the script) |
 | static.cloudflareinsights.com, cloudflareinsights.com | Cloudflare's own page counter, which it adds to the live pages; not in the repo |
 | api.sleeper.app, api.sleeper.com | leagues, projections, scores |
@@ -3240,22 +3246,22 @@ Its slowest test takes 13 to 18 s with 4 workers. If it ever times out on CI, ma
 | formspree.io (forms) | the feedback form |
 
 Links (Ko-fi, FantasyCalc's site) need no rule. FantasyCalc and FFC data come through our own `/api/`. `style-src` needs
-`'unsafe-inline'`: the pages have about 200 `style=""` attributes. Q2e would remove the cdnjs entries.
+`'unsafe-inline'`: the pages have about 200 `style=""` attributes. Q2e removed cdnjs.
 
 **Found:** Cloudflare also adds a small inline bot-check script to the live pages, with a different text each load, so no
-hash can allow it. The live console will show one report for it per page. Enforcing would block that check, nothing of ours.
-
-**Checked.** The main flows (sync, uploads, Simulator, image exports, T-Score, notifications, offline) pass with the rules blocking
-for real (`CSP=enforce`, 480 tests). The branch preview in a real Chromium, every tab at 390 and 1280 px with the real libraries and
-a photo: no reports. Not seen from here: Cloudflare's counter and the last hop of T-Score's sheets (the session's network blocks both).
+hash can allow it. Enforcing blocks that check on a first visit
+(later ones come through the service worker, without it), nothing of ours. Cloudflare's docs say it blocks or challenges nobody
+by that check alone; only a custom firewall rule would.
 
 **/code-review:** two findings, fixed: MathJax's accessibility menu fetches files the rules didn't list, and a Web Worker's own
 requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one worker that goes outside (the player file).
 
-**Left over (round 2, needs Benton's OK after a quiet week live):** read the consoles on the live site, on a phone and a computer;
-then choose enforce or stay on trial, and hashes (as now) or files for the inline scripts. Enforcing means renaming the header and
-changing its name in `securityHeaders.test.mjs`. X-Frame-Options stays for old browsers. `medium-windows.spec.mjs`
-runs a string in the page (`new Function`), which enforcing blocks: pass it to `page.evaluate`, as `mls-stat-lines.spec.mjs` now does.
+**/code-review, round 2:** someone back for the first time since before v3.1.4 still gets the old scripts on that visit, which load
+SheetJS and html2canvas from cdnjs, so those two folders are listed again. The old MathJax address isn't: that visitor's equation
+would fail to draw once. The other finding was the bot check (above).
+
+**Left over:** after the merge, check the live pages again (tabs, counters, photos). A week later (Benton's ask), decide whether
+the rules stay: bot traffic and visitor counts before and after. From February 2027, remove the two cdnjs folders. X-Frame-Options stays for old browsers.
 
 ---
 

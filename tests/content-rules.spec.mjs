@@ -34,6 +34,9 @@ for (const path of ['/', '/lineup/', '/t-score/']) {
             });
             await Promise.all([
                 load('script', { src: 'https://cloud.umami.is/script.js' }),
+                // What a page from before v3.1.4 still asks for on its last visit (_headers says until when).
+                load('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js' }),
+                load('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js' }),
                 load('script', { src: 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js' }),
                 load('img', { src: 'https://sleepercdn.com/content/nfl/players/thumb/4046.jpg' }),
                 load('img', { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }),

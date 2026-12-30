@@ -22,9 +22,9 @@ test('_headers: one rule for every path, with the security headers', () => {
     });
     assert.equal(new Set(headers.map(([n]) => n.toLowerCase())).size, headers.length, 'a repeated header gets its values joined');
     assert.ok(lines.every(l => l.length <= 2000), 'Cloudflare Pages ignores a line over 2,000 characters');
-    // The content rules have their own tests below; on trial (Report-Only) until the owner says to enforce them (improvements W12).
+    // The content rules have their own tests below. Enforced since the trial (improvements W12).
     const [csp, others] = [headers.filter(([n]) => /^Content-Security-Policy/.test(n)), headers.filter(([n]) => !/^Content-Security-Policy/.test(n))];
-    assert.deepEqual(csp.map(([n]) => n), ['Content-Security-Policy-Report-Only']);
+    assert.deepEqual(csp.map(([n]) => n), ['Content-Security-Policy']);
     assert.deepEqual(Object.fromEntries(others), {
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
