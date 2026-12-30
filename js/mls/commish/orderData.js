@@ -51,6 +51,7 @@ async function fetchOrderData(leagueId) {
 
 // { match: winner's roster id } for the games that are over but have no winner in Sleeper's bracket yet: it writes them down
 // hours after a round's last game (F52). From the scores of all the round's weeks; a tie says nothing.
+// The place games too: the picks by final place wait for them (F78).
 // A failed request fails the load: without the scores, the page would call finished games unplayed.
 async function lateResults(id, league, winners) {
     // Opened straight on this page, the app may not know the week yet.
@@ -65,7 +66,7 @@ async function lateResults(id, league, winners) {
     const over = (w) => past || w < week;
     const rounds = Math.max(0, ...winners.filter(g => !(Number(g.p) > 1)).map(g => Number(g.r)));
     const late = winners.map(g => ({ g, weeks: roundWeeks(league.settings, Number(g.r), rounds) }))
-        .filter(({ g, weeks }) => g.w == null && g.t1 != null && g.t2 != null && !(Number(g.p) > 1) && weeks.length && weeks.every(over));
+        .filter(({ g, weeks }) => g.w == null && g.t1 != null && g.t2 != null && weeks.length && weeks.every(over));
     const weeks = [...new Set(late.flatMap(x => x.weeks))];
     const scores = new Map(await Promise.all(weeks.map(async w => [w, await getSleeperMatchups(id, w)])));
     const results = {};
