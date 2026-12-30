@@ -5799,3 +5799,5 @@ code (`candidateText`, who holds each pick included). Open slots now say which `
 
 **Tests.** `rookieOrder.test.mjs` (none, only 5th, all games over; 4, 5, 6 and 7 playoff teams; the other three rules unchanged) and one flow in
 `mls-commish.spec.mjs`. **Screenshots:** none change (the tab has none).
+
+**Fresh review:** no findings.
