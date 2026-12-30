@@ -7,7 +7,7 @@
 //   * a precached path doesn't exist on disk -- cache.addAll is all-or-nothing, so one 404
 //     means nothing gets precached, and sw.js swallows that error silently;
 //   * a precached page loads a local script, stylesheet or picture (<img>) that isn't precached -- directly,
-//     through a static `import`/`export ... from`, or via `new Worker(...)` or `loadScriptOnce(...)` -- which leaves
+//     through a static `import`/`export ... from` or an `import('./x.js')` with the path spelled out, or via `new Worker(...)` or `loadScriptOnce(...)` -- which leaves
 //     that page broken on a first offline load.
 //   * a precached .js/.css file is loaded by none of the precached pages (stale entry).
 //
@@ -67,6 +67,10 @@ function walkJs(fileUrl, pageUrl, seen) {
         if (isLocal(m[1])) walkJs(resolveRef(m[1], fileUrl), pageUrl, seen);
     }
     for (const m of src.matchAll(/(?:^|[;\s])import\s*['"]([^'"]+)['"]/gm)) {
+        if (isLocal(m[1])) walkJs(resolveRef(m[1], fileUrl), pageUrl, seen);
+    }
+    // import('./x.js'): loaded later, so offline it has to be precached all the same (js/mls/lazy.js, S20). Not in comments.
+    for (const m of src.replace(/^\s*\/\/.*$/gm, '').matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)) {
         if (isLocal(m[1])) walkJs(resolveRef(m[1], fileUrl), pageUrl, seen);
     }
     for (const m of src.matchAll(/new\s+Worker\(\s*['"]([^'"]+)['"]/g)) {

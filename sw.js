@@ -264,10 +264,14 @@ const PRECACHE_ASSETS = [
     '/js/mls/leagues/renewalPrompt.js',
     '/js/mls/trade/entries.js',
     '/js/mls/trade/picker.js',
+    '/js/mls/trade/form.js',           // S20: its form, fitted to the league from start-up
     '/js/mls/scout/marketSets.js',
     '/js/mls/scout/marketSince.js',
     '/js/mls/rankings/marketMoves.js',
     '/js/mls/trade/rankValue.js',
+    '/js/mls/lazy.js',                 // S20: loads scout/tab.js and sim/tab.js on first use, so they're listed here too
+    '/js/mls/scout/tab.js',
+    '/js/mls/sim/tab.js',
     '/js/mls/scout/engine.js',
     '/js/mls/scout/waivers.js',
     '/js/mls/scout/waiverShared.js',   // S20: what the other tabs use of waivers.js

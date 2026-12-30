@@ -292,3 +292,25 @@ branch in one container. `--mathjax` is new: the tool blocked MathJax, and witho
 The tool never answers the In-Season sheet. With the fixture's rows repeated to 154 and the same 4x CPU (a throwaway
 script, 3 runs, long tasks past 50 ms added up), a first visit went from 713–1,231 to 306–394 ms, and one with a saved copy
 from 549–1,135 to 276–325. What's left is mostly the browser laying out that table once.
+
+## Scout and the Simulator on first use (improvements S20, 2026-12-30)
+
+`npm run perf -- --pages /lineup/ --server cf --visit first,cold`, medians of main at 816aafb (11 runs) and the branch without and with
+its background fetch (6 runs each), alternated in one container.
+
+| | main | on first use | plus background fetch |
+|---|---|---|---|
+| Start-up JavaScript (brotli q5) | 957 KB, 220 files | 837 KB, 207 files | the same |
+| Transferred, first visit | 1,381 KB | 1,251 KB | 1,397 KB, after the paint |
+| First: Time to Interactive | 11.6 s | 10.6 s | 10.7 s |
+| Cold: Time to Interactive | 24.8 s | 23.2 s | 23.2 s |
+| Cold: first and largest paint | 2.19 s | 2.18 s | 2.20 s |
+| First: largest paint (range) | 3.2 s (2.3–5.0) | 2.5 s (2.3–4.7) | 2.5 s (2.2–4.4) |
+
+- **The first picture isn't measurably sooner.** The simulated first visit's paint times jump between two values from run to run, main's too, so don't
+  read their medians as a gain; the cold visit, which is steady, says no change. What improves is when the page is ready to use.
+- S17 expected 39% of the start-up code to go. It's 13% (120 KB): the app grew from about 377 to 957 KB, and Power Rankings, Best Available and the
+  playoff odds, which the first tabs show, stay.
+- **The Commissioner page** (`js/mls/commish/`) is 20 KB, 2% of start-up, and the Dashboard's line needs part of it: not worth its own group.
+- **A first open that has to wait** (nothing fetched yet): about 1.2 s on slow 4G, 0.6 s on 9 Mbps, 0.2 s on Wi-Fi.
+- `npm run perf:tabs`: every switch within its usual ±20 ms of main.

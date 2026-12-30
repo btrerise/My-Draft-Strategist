@@ -19,7 +19,7 @@ All three share one origin, so one localStorage and one service worker (`sw.js`,
   (parser, upload preview), `storage/` (`keys.js`, `idb.js`, `keyMigration.js`), `ui/` (toasts, dialogs,
   `delegate.js`), `data/` (T-Score data, bye weeks), `globals.js` (loaded second on every page).
 - `js/mds/`, `js/mls/`: one module per area; `main.js` is each app's entry point. In MLS, `main.js`'s import list
-  sets the load order.
+  sets the load order. Scout's and the Simulator's modules load on first use: reach them only through `js/mls/lazy.js` (S20).
 - `css/base.css` (shared) plus one file per page. `functions/api/ffc/`: a Pages Function (FFC proxy).
 - `tests/`: Playwright specs, `tests/unit/` (node --test), fixtures, screenshot baselines, opt-in tools.
 - `scripts/`: `check-precache.mjs`, `check-cache-name.mjs`, `update-byes.mjs`. `docs/TESTING.md`: the testing and conventions guide.

@@ -20,11 +20,6 @@ import { edgeBadgeMarkup } from '../badges.js';
 import { marketFormatKey, marketPlan, putMarketSet } from './marketSets.js';
 import { MARKET_LOST, updateMarketMetaDisplay, useLeagueMarketSet, useMarketSet, wantedMarketFormat } from './marketValues.js';
 // --- MARKET DISCONNECT ENGINE ---
-    const marketFileEl = document.getElementById('marketFileInput');
-    if (marketFileEl) {
-        marketFileEl.addEventListener('change', () => processMarketUpload('marketFileInput', 'marketSuccessMsg'));
-    }
-
     // Shared by both the Filter Mode and Rank Basis dropdowns below, since the right threshold
     // label/default depends on BOTH of them together (e.g. "Minimum Rank Gap" needs a much
     // smaller default under Positional Rank than under Overall Rank, but "Min Percentage
@@ -60,7 +55,8 @@ import { MARKET_LOST, updateMarketMetaDisplay, useLeagueMarketSet, useMarketSet,
         updateDisconnectThresholdUI();
     };
 
-    function processMarketUpload(fileInputId, successMsgId) {
+    // The file input's change (js/mls/main.js).
+    export function processMarketUpload(fileInputId, successMsgId) {
         const fileInput = document.getElementById(fileInputId);
         if (!fileInput || !fileInput.files[0]) return;
         const file = fileInput.files[0];

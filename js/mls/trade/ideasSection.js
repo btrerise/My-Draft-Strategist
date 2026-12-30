@@ -8,7 +8,9 @@
 import { getNflState, getSleeperLeague } from '../../shared/api/sleeper.js';
 import { escapeHtml } from '../../shared/html.js';
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
-import { activePowerRankings, ensureMarketValues, marketFormatWarning, runScout } from '../main.js';
+import { activePowerRankings, marketFormatWarning } from '../main.js';
+import { runScout } from '../scout/engine.js';
+import { ensureMarketValues } from '../scout/marketDisconnect.js';
 import { PICK_BADGE_HTML } from '../badges.js';
 import { getActiveLeague, rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { assignPowerLabels, getPowerLeagueKind } from '../power/directionLabels.js';

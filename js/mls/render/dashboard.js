@@ -21,7 +21,7 @@ import { lineupFromAnotherWeek, optimizeLineup } from './lineup.js';
 import { FOLD_CHEVRON, ensureLineupProjections, formatKickoffLabel, getLineupIssues, getSleeperLineupChanges, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, projectionsMissing, sleeperChangesHTML } from '../lineup/gameInfo.js';
 import { crunchDismissHTML, crunchFoldHTML } from '../lineup/byeCrunch.js';
 import { findChips, leagueNeedKeys, leagueNeeds, lineupIssueItems, needKindsText, needsLineupButton, needsYou } from '../lineup/issues.js';
-import { setTopAvailableWeek } from '../scout/topAvailable.js';
+import { scout } from '../lazy.js';
 import { setLineupWeek } from '../week/pastLineup.js';
 import { isManualLeague, refreshManualInjuries } from '../leagues/manualInjuries.js';
 import { hasManualPlayers, matchManualPlayers } from '../leagues/manualMatch.js';
@@ -328,7 +328,7 @@ import { endProgress, loadingShape, setProgress, showProgressUnder } from '../..
     export function findLeaguePlayers(leagueId, pos, week = null) {
         if (!(State.leagues || []).some(l => l.leagueId === leagueId)) return;
         if (leagueId !== State.activeLeagueId) switchActiveLeague(leagueId);
-        setTopAvailableWeek(leagueId, week);
+        scout.run((m) => m.setTopAvailableWeek(leagueId, week)); // before the tab shows, also on a first open (S20)
         updateWaiverScanSetting('mode', 'top');
         updateWaiverScanSetting('pos', pos || 'ALL');
         showTab('scout');

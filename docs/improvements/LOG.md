@@ -256,6 +256,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W19 | LOG.md | W19 — One unsteady Dashboard cards test
 - F76 | LOG.md | F76 — A trade's new ranks fit their card, one per line where they don't
 - S70 | LOG.md | S70 — The Commissioner page: a weekly lineup check
+- S20 | LOG.md | S20 — Scout and the Simulator load when they're first needed
 
 ## F23 — The flash when tapping things on phones
 
@@ -5885,3 +5886,32 @@ mark survives a sync while the post is open, and focus returns to its button. Th
 
 **Screenshots re-taken by CI:** the Guide's Commissioner paragraph (Sharing) is longer, so everything below it moves: `mls-league-guide-part2` and
 `-part3` (desktop), `-part4` and `-part5` (phone, dark and light).
+
+## S20 — Scout and the Simulator load when they're first needed
+
+2026-12-30, branch `claude/project-thread-tenrr4`. Lineup Strategist. Benton: build now, merge from Jan 5, after his title games. PR 420 (content rules)
+merges that day too: the second one in needs a higher `CACHE_NAME`. S20's specs pass with those rules enforced (`CSP=enforce`).
+
+**What loads when.** `js/mls/lazy.js` has two groups, each one shared `import()`:
+- `scout` (`js/mls/scout/tab.js`): scout/ engine, waivers, topAvailable, allLeaguesSearch, marketDisconnect; trade/ picker, verdict, fairSection, makeFair,
+  ideas, ideasSection, ideasState, openedIdea, lineupSection, lineupImpact, waiverValue.
+- `simulator` (`js/mls/sim/tab.js`): sim/ui, sim/matchup, scout/waiverInsights.
+
+Start-up code reaches them only through those groups; a direct import puts the file back in start-up (`tests/mls-load-on-open.spec.mjs` fails).
+
+**Untangled first, as its own commit.** What other tabs use moved, unchanged, to `scout/waiverShared.js`, `scout/marketValues.js`, `rankings/fileCheck.js`,
+`trade/fairness.js`, `leagues/picks.js`, `helpers.js` and `badges.js`. The trade form's team and draft-pick menus went to `trade/form.js`, so a slow first open doesn't
+show an empty year menu.
+
+**How it behaves.** A tap waits for the code, then runs once and in order. After 0.3 s of waiting a "Loading…" line shows. A failed download shows a toast with Retry; when
+that can't help (it failed twice, or the site changed under an open page) it offers Reload page. Offline works, as every file stays precached;
+`check-precache.mjs` now follows `import('./x.js')`. Not fetched in the background when the device asks to save data.
+
+**Numbers** (`performance.md`): 120 KB (13%) less start-up code, ready about 1 to 1.5 s sooner on slow 4G; the first paint doesn't change.
+
+**Benton's decisions:** what a first open shows, and the background fetch: asked 2026-12-30, built as suggested ("Loading…" line, fetch on), answer pending.
+
+**Screenshots:** none change (90 Lineup Strategist renders identical to main in one container).
+
+**Left over:** Power Rankings, Best Available and the rankings upload could load later too (TESTING.md, "Open follow-ups"). Not tried in Safari, which may remember a
+failed download until a reload; that's what Reload page is for. PageSpeed on the branch preview: Benton to run.

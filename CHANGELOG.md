@@ -418,6 +418,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Less to download on a first visit.** The Scout tab's tools and the Matchup Simulator now load after the page has appeared, or the moment you open
+  them, instead of before it's ready. On a very slow connection the first open may say "Loading…" for a moment, and if the download fails you
+  can tap Retry. Both still work offline once the site is saved on your device.
 - **A weekly lineup check for commissioners.** If you run a league on Sleeper, the Commissioner page now lists, for any week, each team that left a slot
   empty or started a player on bye, with a count for the season. Dismiss what doesn't matter, then tap Copy post to read the message, change it and
   paste it in your league chat; a check marks the leagues you've copied. Inactive starters an auto-sub may have covered are listed apart. During the season the Dashboard's Commissioner line

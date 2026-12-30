@@ -19,11 +19,10 @@ import { getPowerLeagueKind } from '../power/directionLabels.js';
 import { computePositionalPower } from '../power/shared.js';
 import { resolvePowerRankingsSource } from '../power/rosterCard.js';
 import { ageFromMeta } from '../power/futureValue.js';
-import { autoFindWaiverUpgrades } from './waivers.js';
 import { isWeekOver } from './waiverStatus.js';
 import { closeSheet, openSheet } from '../../shared/ui/sheet.js';
 import { showTab } from '../main.js';
-import { setWaiverMode } from './topAvailable.js';
+import { scout } from '../lazy.js';
 import { protectedText, rankDroppable } from './droppable.js';
 
 const TRENDING = { lookbackHours: 24, limit: 50 };    // Top Available's request (S6), so the cache is shared
@@ -157,11 +156,12 @@ async function findDropReplacement(btn) {
     const pos = btn && btn.dataset.pos;
     if (!REPLACEABLE.includes(pos)) return;
     await closeSheet({ restoreFocus: false });
-    setWaiverMode('auto');          // clears the last results, as switching by hand does
+    updateWaiverScanSetting('mode', 'auto');
+    scout.run((m) => m.setWaiverMode('auto')); // clears the last results, as switching by hand does
     updateWaiverScanSetting('compare', 'roster');
     updateWaiverScanSetting('pos', pos);
     const shown = showTab('scout');
-    await autoFindWaiverUpgrades(document.querySelector('[data-action="autoFindWaiverUpgrades"]'));
+    await scout.run((m) => m.autoFindWaiverUpgrades(document.querySelector('[data-action="autoFindWaiverUpgrades"]')));
     // Straight to the answer (round 4): on a phone the results sit a screen and a half below the controls. After the
     // tab's own scroll to the top, as scoutGoToLeague and goToPowerRankings wait for it.
     await Promise.resolve(shown);

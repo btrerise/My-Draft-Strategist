@@ -2,14 +2,15 @@
 import { State } from './state.js';
 import { updatePulsePrompts } from './init.js';
 import { refreshLeagueDropdown } from './leagues/sync.js';
-import { leaveLineupWeek, leaveScoreboardWeek, loadRosterTab, onScoutTabShown, optimizeLineup, refreshLeaguePanel, refreshThisWeek, revealActiveLeagueCard } from './main.js';
+import { leaveLineupWeek, leaveScoreboardWeek, loadRosterTab, optimizeLineup, refreshLeaguePanel, refreshThisWeek, revealActiveLeagueCard } from './main.js';
 import { createFocusTrap } from '../shared/ui/focusTrap.js';
 import { getTabFromHash } from '../shared/ui/tabHash.js';
 import { renderBadgeLegend } from './legend.js';
 import { renderGuideToc, revealGuideHash } from '../shared/ui/guideToc.js';
 import { canViewTransition, placeTabMarker, tabDirection, withViewTransition } from '../shared/ui/viewTransition.js';
-import { syncTradePicker } from './trade/picker.js';
-import { syncTradeIdeas } from './trade/ideasSection.js';
+import { scout } from './lazy.js';
+import { syncTradePicker } from './trade/form.js';
+import { applyWaiverScanSettingsToUI } from './scout/waiverShared.js';
 import { placeTips, tips } from './tips.js';
 import { renderCommishPage } from './commish/page.js';
 import { KEYS } from '../shared/storage/keys.js';
@@ -290,7 +291,13 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside 
         if (tabId === 'roster') loadRosterTab();
         if (tabId === 'setup') refreshLeagueDropdown();
         if (tabId === 'commish') renderCommishPage(); // improvements S71
-        if (tabId === 'scout') { onScoutTabShown(); syncTradePicker(); syncTradeIdeas(); placeTips(); }
+        // Its code loads the first time (improvements S20, ./lazy.js); the tab shows meanwhile, with the choices as you left them.
+        if (tabId === 'scout') {
+            applyWaiverScanSettingsToUI();
+            syncTradePicker();
+            scout.run((m) => m.showScout(), { key: 'show' });
+            placeTips();
+        }
         // The Scoreboard (improvements S21) loads this week's matchups when shown (at most every 2 minutes).
         if (tabId === 'scoreboard') refreshThisWeek();
         // A week chosen with the Scoreboard's arrows (S28) lasts while you go to a lineup and back; any other tab ends it

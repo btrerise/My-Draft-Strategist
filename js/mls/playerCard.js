@@ -25,18 +25,15 @@ import { showTab, updateDrawerActiveState } from './nav.js';
 import { rankedOpponentBadgeHTML, weeklyOpponentInfo } from './opponent.js';
 import { getCleanNameToIdIndex } from './players.js';
 import { displayRanksFor, leagueRankDisplayIndex } from './rankings/displayRanks.js';
+import { scout } from './lazy.js';
 import { openLeagueLineup } from './render/dashboard.js';
 import { overrideAutoLock, setPlayerMark } from './render/lineup.js';
 import { NAME_TIP } from '../shared/ui/tips.js';
 import { tips } from './tips.js';
 import { rowBadgesHTML, rowMarks } from './render/lineupDetails.js';
-import { runScout } from './scout/engine.js';
 import { recentDropsFor } from './scout/recentDrops.js';
-import { setWaiverMode } from './scout/topAvailable.js';
 import { shortWhen, waiverStatus } from './scout/waiverStatus.js';
-import { setWaiverScope } from './scout/waivers.js';
 import { State } from './state.js';
-import { addTradeNames, tradeTeamChanged } from './trade/picker.js';
 import { statPart } from './week/statSheet.js';
 
 const svg = (paths, size = 16, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -191,32 +188,35 @@ function actionsHTML(p, league, row) {
     return buttons ? `<div class="pcard-acts">${buttons}</div>${marks.note ? `<p class="pcard-acts-note">${marks.note}</p>` : ''}` : '';
 }
 
-// To a card on the Scout tab in that league, once its tab shows.
+// To a card on the Scout tab in that league, once its tab shows. run(m): what to do there, with the Scout tab's code (it may
+// load only now, S20); it answers with the id of the element to scroll to.
 async function onScout(league, run) {
     if (league.leagueId !== State.activeLeagueId) await switchActiveLeague(league.leagueId);
     updateDrawerActiveState('scout');
     await showTab('scout');
-    const target = document.getElementById(run());
-    // Past an open Trade ideas list, which would put the trade itself off screen (S61).
-    const past = document.getElementById('tradeIdeas')?.open ? '.mls-trade-form-sides, .settings-card' : '.settings-card';
-    const card = target && (target.closest(past) || target);
-    if (card) card.scrollIntoView({ block: 'start' });
+    await scout.run((m) => {
+        const target = document.getElementById(run(m));
+        // Past an open Trade ideas list, which would put the trade itself off screen (S61).
+        const past = document.getElementById('tradeIdeas')?.open ? '.mls-trade-form-sides, .settings-card' : '.settings-card';
+        const card = target && (target.closest(past) || target);
+        if (card) card.scrollIntoView({ block: 'start' });
+    });
 }
 const GO = {
-    shop: (p, league) => onScout(league, () => { addTradeNames('give', [p.name]); return 'tradeGiveTokens'; }),
-    trade: (p, league) => onScout(league, () => {
+    shop: (p, league) => onScout(league, (m) => { m.addTradeNames('give', [p.name]); return 'tradeGiveTokens'; }),
+    trade: (p, league) => onScout(league, (m) => {
         const team = document.getElementById('tradeGetTeam');
         const owner = ownerIn(league, p.cleanName);
-        if (team && [...team.options].some(o => o.value === owner)) { team.value = owner; tradeTeamChanged(); }
-        addTradeNames('get', [p.name]);
+        if (team && [...team.options].some(o => o.value === owner)) { team.value = owner; m.tradeTeamChanged(); }
+        m.addTradeNames('get', [p.name]);
         return 'tradeGetTokens';
     }),
-    waivers: (p, league) => onScout(league, () => {
-        setWaiverMode('list');
-        setWaiverScope('league');
+    waivers: (p, league) => onScout(league, (m) => {
+        m.setWaiverMode('list');
+        m.setWaiverScope('league');
         const input = document.getElementById('waiverInput');
         input.value = p.name;
-        runScout('waiver');
+        m.runScout('waiver');
         return 'waiverInput';
     }),
 };
