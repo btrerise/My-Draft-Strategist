@@ -3249,12 +3249,18 @@ Links (Ko-fi, FantasyCalc's site) need no rule. FantasyCalc and FFC data come th
 
 **Found:** Cloudflare also adds a small inline bot-check script to the live pages, with a different text each load, so no
 hash can allow it. Enforcing blocks that check on a first visit
-(later ones come through the service worker, without it), nothing of ours. What that does to Cloudflare's bot protection isn't tested.
+(later ones come through the service worker, without it), nothing of ours. Cloudflare's docs say it blocks or challenges nobody
+by that check alone; only a custom firewall rule would.
 
 **/code-review:** two findings, fixed: MathJax's accessibility menu fetches files the rules didn't list, and a Web Worker's own
 requests don't reach `preparePage`, so `content-rules.spec.mjs` checks the one worker that goes outside (the player file).
 
-**Left over:** after the merge, check the live pages again (tabs, counters, photos). X-Frame-Options stays for old browsers.
+**/code-review, round 2:** someone back for the first time since before v3.1.4 still gets the old scripts on that visit, which load
+SheetJS and html2canvas from cdnjs, so those two folders are listed again. The old MathJax address isn't: that visitor's equation
+would fail to draw once. The other finding was the bot check (above).
+
+**Left over:** after the merge, check the live pages again (tabs, counters, photos). A week later (Benton's ask), decide whether
+the rules stay: bot traffic and visitor counts before and after. From February 2027, remove the two cdnjs folders. X-Frame-Options stays for old browsers.
 
 ---
 
