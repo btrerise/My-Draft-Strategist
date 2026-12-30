@@ -45,7 +45,8 @@ async function transitionDurations(page, start) {
     return page.evaluate(`(async () => {
         const p = (${start})();
         let anims = [];
-        for (let i = 0; i < 30 && !anims.length; i++) {
+        // By the clock, not a count of frames: a slow machine takes longer than 30 of them to take the pictures.
+        for (const until = performance.now() + 5000; performance.now() < until && !anims.length;) {
             await new Promise(r => requestAnimationFrame(r));
             anims = document.getAnimations().filter(a => String(a.effect?.pseudoElement || '').startsWith('::view-transition'));
         }
