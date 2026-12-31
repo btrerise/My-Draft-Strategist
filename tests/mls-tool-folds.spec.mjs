@@ -1,7 +1,7 @@
 // improvements U5: the Matchup Simulator (Lineup), the Trade Finder (Scout) and the SoS card (Roster) are one line until
 // you open them, and stay as you left them (js/mls/toolFolds.js).
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, loadMlsRankings, MOTION } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, loadMlsRankings, callApp, MOTION } from './helpers.mjs';
 
 const TOOLS = [
     { which: 'sos', tab: 'roster', inside: '#sosFileInput' },
@@ -108,4 +108,50 @@ test.describe('with animations on', () => {
         await expect(page.locator('#lineupTab [style*="view-transition"]')).toHaveCount(0);
         await expectClean(page, state);
     });
+});
+
+test("on a phone, opening a tool at the foot of its tab brings it into view; one already in view doesn't move the page", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const state = await open(page);
+    await seedMls(page);
+    for (const { which, tab, inside } of TOOLS) {
+        await showTab(page, tab);
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await toggle(page, which).click();
+        await expect(page.locator(inside)).toBeInViewport({ ratio: 1 });
+        const bar = (await page.locator('.nav-btn:visible').first().boundingBox()).y;
+        const main = await page.locator(inside).boundingBox();
+        expect(main.y + main.height, `${which} is above the tab bar`).toBeLessThanOrEqual(bar);
+        const title = await toggle(page, which).boundingBox();
+        expect(title.y, `${which}'s title is below the header`).toBeGreaterThanOrEqual(62);
+        // Open again from here: all of it that fits shows already.
+        const y = () => page.evaluate(() => window.scrollY);
+        const before = await y();
+        await toggle(page, which).click();
+        const closed = await y(); // the page is shorter, so it may have moved up
+        await toggle(page, which).click();
+        await expect(page.locator(inside)).toBeInViewport({ ratio: 1 });
+        expect(await y()).toBeGreaterThanOrEqual(closed);
+        expect(await y()).toBeLessThanOrEqual(before);
+    }
+    await expectClean(page, state);
+});
+
+test("the Trade Analyzer's results name the Trade Finder as a link that opens it at Market source", async ({ page }) => {
+    const state = await open(page);
+    await seedMls(page);
+    await showTab(page, 'scout'); // no rankings and no market values: the results say where to get them
+    await page.evaluate(async () => { (await import('/js/mls/state.js')).State.tradeSettings.autoMarket = false; });
+    await callApp(page, 'setTradePlayers', 'get', ['Bijan Robinson']);
+    await callApp(page, 'setTradePlayers', 'give', ["Ja'Marr Chase"]);
+    await page.click('#analyzeTradeBtn');
+    const link = page.locator('#tradeOutput').getByRole('button', { name: 'Trade Finder' }).first();
+    await expect(link).toBeVisible();
+    await expect(page.locator('#fetchMarketValueBtn')).toBeHidden();
+    await link.click();
+    await expect(page.locator('#fetchMarketValueBtn')).toBeVisible();
+    await expect(toggle(page, 'finder')).toBeInViewport();
+    await expect(toggle(page, 'finder')).toBeFocused();
+    await expect(toggle(page, 'finder')).toHaveAttribute('aria-expanded', 'true');
+    await expectClean(page, state);
 });

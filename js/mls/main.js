@@ -24,7 +24,7 @@ import { dismissByeCrunch, explainIrSlot, setByeCrunchOn, toggleLineupNeeds, tog
 import { activeOwnRankings, activePowerRankings, activeSeasonRankings, addAndSyncLeague, leagueQbMarketPricing, setQbMarketPrices, createManualLeague, cycleLeague, deleteLeagueManager, getLeagueRankings, getLeagueSeasonRankings, moveLeague, saveRequirements, setLeagueStyle, setLeagueType, setManualScoring, switchActiveLeague, syncActiveLeague } from './leagues/sync.js';
 import './leagues/scoutResults.js';
 import { openSetupFold, toggleSetupFold } from './leagues/setupFolds.js';
-import { toggleToolFold } from './toolFolds.js';
+import { openTradeFinder, toggleToolFold } from './toolFolds.js';
 import { checkForDraftStrategistHandoff, dismissDraftStrategistHandoff, importDraftStrategistRoster } from './leagues/handoff.js';
 import { addManualPlayer, deletePlayer } from './leagues/addPlayer.js';
 import { importAllSleeperLeagues } from './leagues/importAll.js';
@@ -289,6 +289,7 @@ const clickActions = {
     // The Scoreboard's folds (MVPs & LVPs, Still in play) and Show all (week/thisWeek.js, improvements S22), and the
     // MVP / LVP lines in Advanced Settings
     toggleSetupFold() { toggleSetupFold(this.dataset.fold); },
+    openTradeFinder() { openTradeFinder(); }, // from the Trade Analyzer's results (improvements U5)
     toggleToolFold() { toggleToolFold(this); }, // the Simulator, the Trade Finder and the SoS card (improvements U5)
     toggleWeekFold() { toggleWeekFold(this.dataset.fold); },
     // Export on the Scoreboard: a summary image to share (week/shareImage.js, S22 round 2)

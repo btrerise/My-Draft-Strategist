@@ -5962,9 +5962,16 @@ Scripts: `simulator-backtest/links.mjs` (new), `s55-live.mjs` follows the app's 
 Scoreboard's, moved from `week/thisWeek.js` to `js/mls/foldMotion.js` (new), which both use. On a phone the Simulator's subtitle shows only while it's open, so
 its line doesn't wrap. The Guide's steps 3, 6 and 10 say the cards open with a tap.
 
+**Benton's picks (2026-12-31, both offered after the user pass).** An opened tool slides up until it all shows, or as much as fits under its title
+(`scrollIntoView` nearest, once the fold has finished), as all three end their tab. "Trade Finder" in the Trade Analyzer's results is a link
+(`TRADE_FINDER_LINK`, `openTradeFinder`) that opens it with Market source; plain words in the shared image and in tooltips.
+
 **Loading (S20).** Opening the Simulator fetches its code if the background download hasn't. The Trade Finder's still comes with the Scout tab: the Trade
 Analyzer and Trade ideas import `scout/marketDisconnect.js` too, so waiting for the fold would save almost nothing.
 
 **Umami.** The two `Section` attributes A2 left for this card: `simulator` and `trade-finder`. README's list says so.
 
 **Tests.** `mls-tool-folds.spec.mjs` (new). `preparePage` opens the three for other specs, as it does U4's folds (`{ setupFolds: 'default' }` leaves them closed).
+
+**Found, not fixed (needs Benton's yes).** `trade/verdict.js`: `verdictHTML = `…`; + fail;` drops the "Market values couldn't load" line when a trade has no rankings and the
+market fetch fails (since #376). The stray `;` should go.

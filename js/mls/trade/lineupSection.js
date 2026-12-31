@@ -4,6 +4,7 @@
 // Display only: nothing is saved, and the Lineup tab's lineup and locks don't change.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getSleeperMetaByName, makeLeagueGetPos } from '../scout/waiverShared.js';
+import { TRADE_FINDER_LINK } from '../toolFolds.js';
 import { escapeHtml } from '../../shared/html.js';
 import { normalizeName } from '../../shared/names.js';
 import { slotDisplayName, tierTag } from '../constants.js';
@@ -133,7 +134,7 @@ async function powerSection(league, title, give, get, notes, cards, tradedPicks)
         : 'Start by In-Season; value, Ovr, position rooms and Future by dynasty';
     if (rankings.length === 0) {
         if (State.marketRankings.length === 0) {
-            return oneLine(title, 'Load your ROS rankings (Roster tab) or market consensus data (Trade Finder below) to see how this trade changes your Power Rankings.');
+            return oneLine(title, `Load your ROS rankings (Roster tab) or market consensus data <span class="mls-nowrap">(${TRADE_FINDER_LINK}</span> below) to see how this trade changes your Power Rankings.`);
         }
         rankings = State.marketRankings;
         via = 'by market consensus';
@@ -169,7 +170,7 @@ async function powerSection(league, title, give, get, notes, cards, tradedPicks)
         const picksNote = powerPicksNote(league, futureInfo.picks);
         if (picksNote) notes.push(about(picksNote));
     } else if (dynasty) {
-        notes.push(about("Couldn't load player ages from Sleeper, so there's no Future column. Dynasty market consensus data (Trade Finder below) gives a fallback."));
+        notes.push(about(`Couldn't load player ages from Sleeper, so there's no Future column. Dynasty market consensus data <span class="mls-nowrap">(${TRADE_FINDER_LINK}</span> below) gives a fallback.`));
     }
 
     // Which set the rooms read, by name (round 14: "these rankings" sat under a tile note naming the In-Season set).

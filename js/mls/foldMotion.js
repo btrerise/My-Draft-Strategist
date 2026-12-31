@@ -16,9 +16,9 @@ function nameForFold(els, on) {
 }
 
 // Runs update() (which folds or opens `section`), animated. within: the element around it whose later content moves too.
-// frame: whether that element is itself a box that grows (the Scoreboard's card is; a tab isn't).
-export function foldWithMotion(section, within, update, { frame = true } = {}) {
-    if (!canViewTransition()) { update(); return Promise.resolve(); }
+// onEnd: once it has finished moving. frame: whether that element is itself a box that grows (the Scoreboard's card is; a tab isn't).
+export function foldWithMotion(section, within, update, { frame = true, onEnd = () => {} } = {}) {
+    if (!canViewTransition()) { update(); onEnd(); return Promise.resolve(); }
     const els = frame ? [within, section] : [section];
     // What follows it, in its own parent and in the ones around it (S27: folds inside folds).
     for (let node = section; node && node !== within; node = node.parentElement) {
@@ -26,5 +26,5 @@ export function foldWithMotion(section, within, update, { frame = true } = {}) {
     }
     const named = els.filter(el => el && nearScreen(el));
     nameForFold(named, true);
-    return withViewTransition(update, { kind: 'cards', onEnd: () => nameForFold(named, false) });
+    return withViewTransition(update, { kind: 'cards', onEnd: () => { nameForFold(named, false); onEnd(); } });
 }

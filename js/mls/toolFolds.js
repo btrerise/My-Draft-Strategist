@@ -6,6 +6,9 @@ import { KEYS } from '../shared/storage/keys.js';
 import { foldWithMotion } from './foldMotion.js';
 import { simulator } from './lazy.js';
 
+// The Trade Finder's name in the Trade Analyzer's results, which send you there for market values: a tap opens it.
+export const TRADE_FINDER_LINK = '<button type="button" class="btn-bare btn-link-inline mls-finder-link" data-action="openTradeFinder">Trade Finder</button>';
+
 const cards = () => document.querySelectorAll('[data-tool-fold]');
 
 function stored() {
@@ -27,18 +30,39 @@ export function renderToolFolds() {
     cards().forEach(card => setOpen(card, o[card.dataset.toolFold] === true));
 }
 
+function remember(which, open) {
+    const o = stored();
+    if (open) o[which] = true; else delete o[which];
+    try {
+        if (Object.keys(o).length) localStorage.setItem(KEYS.mls.toolFolds, JSON.stringify(o)); else localStorage.removeItem(KEYS.mls.toolFolds);
+    } catch (e) { /* this visit only */ }
+}
+
+const glide = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
 export function toggleToolFold(btn) {
     const card = btn.closest('[data-tool-fold]');
     const which = card.dataset.toolFold;
     return foldWithMotion(card, card.closest('.tab-content'), () => {
         const open = card.classList.contains('is-folded');
-        const o = stored();
-        if (open) o[which] = true; else delete o[which];
-        try {
-            if (Object.keys(o).length) localStorage.setItem(KEYS.mls.toolFolds, JSON.stringify(o)); else localStorage.removeItem(KEYS.mls.toolFolds);
-        } catch (e) { /* this visit only */ }
+        remember(which, open);
         setOpen(card, open);
         // Its code (S20), if the quiet download after start-up hasn't brought it yet. The Trade Finder's came with the Scout tab.
         if (open && which === 'sim') simulator.prefetch();
-    }, { frame: false });
+    }, {
+        frame: false,
+        // These cards end their tabs, so on a phone one opens below the screen: slide up until it all shows, or as much as
+        // fits under its title (owner's pick). Nothing moves when it's all in view.
+        onEnd: () => { if (!card.classList.contains('is-folded')) card.scrollIntoView({ behavior: glide(), block: 'nearest' }); },
+    });
+}
+
+// Opens the Trade Finder with its Market source, where Fetch market value and the file are, and goes there.
+export function openTradeFinder() {
+    const card = document.querySelector('[data-tool-fold="finder"]');
+    remember('finder', true);
+    setOpen(card, true);
+    document.getElementById('marketSourceSettings').open = true;
+    card.scrollIntoView({ behavior: glide(), block: 'start' });
+    card.querySelector('.mls-tool-fold-toggle').focus({ preventScroll: true });
 }

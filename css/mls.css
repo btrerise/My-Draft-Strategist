@@ -2975,6 +2975,9 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 .card-header:has(.mls-tool-fold-toggle) > h3 { flex: 1; min-width: 0; }
 .mls-tool-fold-toggle { display: flex; align-items: center; gap: 0.5rem; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .mls-tool-fold-toggle .chevron { flex-shrink: 0; color: var(--text-muted); }
+[data-tool-fold] { scroll-margin-bottom: 1.5rem; } /* opened, it slides into view */
+@media (max-width: 599.98px) { [data-tool-fold] { scroll-margin-bottom: 6rem; } } /* above the tab bar */
+.mls-finder-link { font: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 599.98px), (pointer: coarse) { .card-header:has(.mls-tool-fold-toggle) > h3 { margin-right: 16px; } } /* the "i" beside it has its own 48px */
 @media (max-width: 599.98px) { .is-folded .mls-tool-fold-toggle .header-subtitle { display: none; } } /* one line on a phone too */
 .has-fold.is-folded > .card-header { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
