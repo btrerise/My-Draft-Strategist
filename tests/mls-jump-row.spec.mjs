@@ -1,0 +1,184 @@
+// improvements U6: the row of links at the top of Lineup and Scout (js/mls/jumpRow.js) scrolls to a section, opens it if
+// it's folded, stays under the header and marks the section you're in. Hidden where the tab has two columns.
+import { test, expect } from '@playwright/test';
+import { openApp, expectClean, showTab, seedMls, loadMlsRankings, useSiteFont, MOTION } from './helpers.mjs';
+
+const PHONE = { width: 375, height: 812 };
+const ROWS = {
+    lineup: { Lineup: 'Optimal lineup', Bench: 'Bench priorities', 'Early games': 'Early games', Simulator: 'Matchup Simulator' },
+    scout: { Waivers: 'Waiver Wire Assistant', 'Trade Analyzer': 'Trade Analyzer', 'Trade Finder': 'Trade Finder' },
+};
+const row = (page) => page.locator('.jump-row:visible');
+const link = (page, name) => row(page).getByRole('link', { name, exact: true });
+const marked = (page) => page.locator('.jump-row:visible a[aria-current]');
+// The page has stopped scrolling.
+const still = (page) => page.evaluate(() => new Promise((done) => {
+    let y = -1, same = 0;
+    const step = () => { same = window.scrollY === y ? same + 1 : 0; y = window.scrollY; if (same >= 15) done(); else requestAnimationFrame(step); };
+    step();
+}));
+// How far a card's top is below the row (null once the page can't scroll further, so it can't be at the top).
+const below = (page, id) => page.evaluate((i) => {
+    const r = [...document.querySelectorAll('.jump-row')].find(e => e.offsetHeight).getBoundingClientRect();
+    return { gap: document.getElementById(i).getBoundingClientRect().top - r.bottom, atFoot: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 };
+}, id);
+
+async function phone(page, size = PHONE) {
+    await page.setViewportSize(size);
+    const state = await openApp(page, '/lineup/', { setupFolds: 'default' });
+    return state;
+}
+
+for (const [tab, links] of Object.entries(ROWS)) {
+    test(`${tab}: each link goes to its section, by tap and by keyboard, and a folded one opens`, async ({ page }) => {
+        const state = await phone(page);
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await showTab(page, tab);
+        await expect(page.getByRole('navigation', { name: 'Jump to' })).toBeVisible();
+        await expect(row(page).locator('a')).toHaveText(Object.keys(links));
+        await expect(marked(page)).toHaveText(Object.keys(links)[0]);
+        const url = page.url();
+        for (const how of ['tap', 'key']) {
+            for (const [name, title] of Object.entries(links).reverse()) {
+                if (how === 'tap') await link(page, name).click(); else await link(page, name).press('Enter');
+                await still(page);
+                await expect(marked(page)).toHaveText(name);
+                const id = await link(page, name).getAttribute('data-jump');
+                const { gap, atFoot } = await below(page, id);
+                expect(gap, `${name} isn't under the row`).toBeGreaterThanOrEqual(0);
+                if (!atFoot) expect(gap, `${name} is right under the row`).toBeLessThan(40);
+                await expect(page.locator(':focus')).toContainText(title);
+                await expect(page.locator(`#${id}`)).toBeInViewport();
+                await expect(row(page)).toBeInViewport({ ratio: 1 });
+            }
+        }
+        const tool = tab === 'lineup' ? '#run-sim-btn' : '#findTradeTargetsBtn';
+        await expect(page.locator(tool)).toBeVisible();
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mls_tool_folds')))).toEqual({ [tab === 'lineup' ? 'sim' : 'finder']: true });
+        expect(page.url(), 'Back still leaves the tab').toBe(url);
+        await expectClean(page, state);
+    });
+}
+
+test('the marked link follows your scrolling, and a line shows under the row once it has stuck', async ({ page }) => {
+    const state = await phone(page);
+    await seedMls(page);
+    await loadMlsRankings(page);
+    await showTab(page, 'lineup');
+    await expect(row(page)).not.toHaveClass(/is-stuck/);
+    const scrollTo = (id) => page.evaluate((i) => window.scrollBy(0, document.getElementById(i).getBoundingClientRect().top - 150), id);
+    await scrollTo('benchCard');
+    await expect(marked(page)).toHaveText('Bench');
+    await expect(row(page)).toHaveClass(/is-stuck/);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(marked(page)).toHaveText('Simulator');
+    // Tapped, then scrolled away by yourself.
+    await link(page, 'Bench').click();
+    await still(page);
+    await page.mouse.move(180, 500);
+    await page.mouse.wheel(0, -5000);
+    await expect(marked(page)).toHaveText('Lineup');
+    await expect(row(page)).not.toHaveClass(/is-stuck/);
+    // Another tab and back starts at the top.
+    await link(page, 'Early games').click();
+    await showTab(page, 'scout');
+    await expect(marked(page)).toHaveText('Waivers');
+    await showTab(page, 'lineup');
+    await expect(marked(page)).toHaveText('Lineup');
+    await expectClean(page, state);
+});
+
+test('with no league yet the links still work', async ({ page }) => {
+    const state = await phone(page);
+    await showTab(page, 'scout');
+    await link(page, 'Trade Finder').click();
+    await expect(page.locator('#findTradeTargetsBtn')).toBeVisible();
+    await showTab(page, 'lineup');
+    await link(page, 'Simulator').click();
+    await expect(page.locator('#run-sim-btn')).toBeVisible();
+    await expectClean(page, state);
+});
+
+test('it fits a phone without sliding the page, and with larger text the row scrolls by itself', async ({ page }) => {
+    const state = await phone(page);
+    await seedMls(page);
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    for (const [tab, last] of [['lineup', 'Simulator'], ['scout', 'Trade Finder']]) {
+        await showTab(page, tab);
+        expect(await wide()).toBeLessThanOrEqual(0);
+        await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+        await link(page, last).click();
+        await still(page);
+        expect(await wide()).toBeLessThanOrEqual(0);
+        await expect(link(page, last)).toBeInViewport({ ratio: 0.95 });
+        const { gap } = await below(page, await link(page, last).getAttribute('data-jump'));
+        expect(gap).toBeGreaterThanOrEqual(0);
+        await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    }
+    await expectClean(page, state);
+});
+
+test('hidden with two columns; back when All leagues takes the second one', async ({ page }) => {
+    const state = await phone(page, { width: 1280, height: 900 });
+    await seedMls(page);
+    for (const tab of ['lineup', 'scout']) {
+        await showTab(page, tab);
+        await expect(row(page)).toHaveCount(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--jump-room'))).toBe('');
+    await page.evaluate(() => document.body.classList.add('has-league-panel')); // what the panel sets (render/leaguePanel.js)
+    await expect(row(page)).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--jump-room'))).not.toBe('');
+    await link(page, 'Trade Finder').click();
+    await expect(page.locator('#findTradeTargetsBtn')).toBeVisible();
+    await page.setViewportSize({ width: 900, height: 900 });
+    await expect(row(page)).toBeVisible();
+    await expectClean(page, state);
+});
+
+test.describe('touch', () => {
+    test.use({ hasTouch: true });
+    test('a swipe across the tab, the row included, still changes tab', async ({ page }) => {
+        const state = await phone(page);
+        await useSiteFont(page); // the stand-in font is wider: the row would scroll instead
+        await seedMls(page);
+        const swipe = (selector) => page.locator(selector).evaluate((el) => {
+            for (const [type, x] of [['touchstart', 320], ['touchend', 40]]) {
+                const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: 200, screenX: x, screenY: 200 });
+                el.dispatchEvent(new TouchEvent(type, { bubbles: true, changedTouches: [t], touches: type === 'touchstart' ? [t] : [] }));
+            }
+        });
+        await showTab(page, 'lineup');
+        await swipe('#benchCard');
+        await expect(page.locator('#scoreboardTab')).toHaveClass(/active/);
+        await showTab(page, 'lineup');
+        await swipe('#lineupTab .jump-row');
+        await expect(page.locator('#scoreboardTab')).toHaveClass(/active/);
+        await expectClean(page, state);
+    });
+});
+
+test.describe('with animations on', () => {
+    test.use(MOTION);
+    test('a tap glides there with its link marked the whole way', async ({ page }) => {
+        const state = await phone(page);
+        await seedMls(page);
+        await loadMlsRankings(page);
+        await showTab(page, 'lineup');
+        const seen = await page.evaluate(() => new Promise((done) => {
+            const names = new Set();
+            const r = document.querySelector('#lineupTab .jump-row');
+            r.querySelector('[data-jump="simCard"]').click();
+            let y = -1, same = 0;
+            const step = () => {
+                names.add(r.querySelector('[aria-current]').textContent);
+                same = window.scrollY === y ? same + 1 : 0; y = window.scrollY;
+                if (same >= 20) done([...names]); else requestAnimationFrame(step);
+            };
+            step();
+        }));
+        expect(seen).toEqual(['Simulator']);
+        await expectClean(page, state);
+    });
+});

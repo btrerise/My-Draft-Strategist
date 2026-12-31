@@ -4124,6 +4124,49 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
 :is(.mls-league-panel, .mls-league-sheet) .mls-lc-status { margin-left: 0; }
 .mls-panel-flags { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.45rem; font-size: var(--type-body-m); line-height: 1.45; cursor: pointer; }
 
+/* --- JUMP ROW (improvements U6; js/mls/jumpRow.js) ---
+   Links to the sections of Lineup and Scout, Material 3's filter chip shape: 32px tall, 8px corners, with the row's 8px
+   above and below making up the 48px tap area. It sticks under the header (Benton's pick) on the page's own colour, with a line
+   under it once it has stuck. Hidden where the tab has two columns (his pick too): there the sections are side by side. */
+.jump-row {
+    display: flex;
+    gap: 8px;
+    position: sticky;
+    top: var(--app-header-h, 63px);
+    z-index: 50; /* over the cards' own layers, under the header and its menus */
+    margin: -8px 0 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid transparent;
+    background: var(--bg-color);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.jump-row::-webkit-scrollbar { display: none; }
+.jump-row.is-stuck { border-bottom-color: var(--border); }
+.jump-row a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 11px;
+    border: 1px solid rgb(var(--c-outline));
+    border-radius: var(--corner-s);
+    color: var(--text-muted);
+    font-size: var(--type-label-l);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.jump-row a[aria-current] { background: var(--control-on-bg); border-color: transparent; color: var(--control-on-text); }
+.jump-row a:focus-visible { outline-offset: -3px; } /* the row clips what's outside it */
+@media (hover: hover) { .jump-row a:not([aria-current]):hover { color: var(--text-main); } }
+/* A card folding or moving in a view transition stays under it. */
+html[data-vt="cards"] .jump-row { view-transition-name: vt-jump-row; }
+#lineupTab > .jump-row { margin-top: -4px; } /* clear of the "Last week" button's tap area above */
+@media (max-width: 599.98px) { .jump-row { padding-inline: 16px; } }
+@media (min-width: 1200px) { .jump-row { display: none; } }
+@media (min-width: 1200px) and (max-width: 1599.98px) { .has-league-panel .jump-row { display: flex; } }
+
 /* --- TWO COLUMNS (improvements M12) ---
    From 1200px the Lineup, Roster and Scout tabs run two even columns (Benton's pick), 24px apart, and the Dashboard lists
    its leagues two across; from 1600px the page grows to 1440px and the leagues go three across. 1200 and not Material 3's

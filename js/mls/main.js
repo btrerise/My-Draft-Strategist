@@ -25,6 +25,7 @@ import { activeOwnRankings, activePowerRankings, activeSeasonRankings, addAndSyn
 import './leagues/scoutResults.js';
 import { openSetupFold, toggleSetupFold } from './leagues/setupFolds.js';
 import { openTradeFinder, toggleToolFold } from './toolFolds.js';
+import { jumpTo } from './jumpRow.js';
 import { checkForDraftStrategistHandoff, dismissDraftStrategistHandoff, importDraftStrategistRoster } from './leagues/handoff.js';
 import { addManualPlayer, deletePlayer } from './leagues/addPlayer.js';
 import { importAllSleeperLeagues } from './leagues/importAll.js';
@@ -291,6 +292,7 @@ const clickActions = {
     toggleSetupFold() { toggleSetupFold(this.dataset.fold); },
     openTradeFinder() { openTradeFinder(); }, // from the Trade Analyzer's results (improvements U5)
     toggleToolFold() { toggleToolFold(this); }, // the Simulator, the Trade Finder and the SoS card (improvements U5)
+    jumpTo(event) { jumpTo(this, event); }, // the row of links on Lineup and Scout (improvements U6)
     toggleWeekFold() { toggleWeekFold(this.dataset.fold); },
     // Export on the Scoreboard: a summary image to share (week/shareImage.js, S22 round 2)
     exportScoreboard() { exportScoreboard(); },

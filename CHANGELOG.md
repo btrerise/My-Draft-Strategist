@@ -418,6 +418,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Jump links on Lineup and Scout.** On phones and tablets, a row under the header takes you straight to a section: Lineup, Bench, Early games or
+  Simulator, and Waivers, Trade Analyzer or Trade Finder. It stays in view as you scroll, marks the section you're in, and opens the Simulator or the
+  Trade Finder if it's closed. With two columns on a computer, it isn't there.
 - **The tools you open now and then fold to one line.** The Matchup Simulator, the Trade Finder and the strength of schedule card are closed until you
   tap them, so the Lineup, Scout and Roster tabs are shorter, with a few words on what each is for. One you open slides into view and stays open until you close it, also after a reload. In the Trade Analyzer's
   results, "Trade Finder" is a link that opens it.

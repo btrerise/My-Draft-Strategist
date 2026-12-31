@@ -13,6 +13,7 @@ import { syncTradePicker } from './trade/form.js';
 import { applyWaiverScanSettingsToUI } from './scout/waiverShared.js';
 import { placeTips, tips } from './tips.js';
 import { renderCommishPage } from './commish/page.js';
+import { jumpRowShown } from './jumpRow.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside } from '../shared/ui/navMenu.js';
 
@@ -82,6 +83,10 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside 
         if (e && e.target && e.target.closest('.roster-container-wrapper, .lineup-container-wrapper, .sos-table-wrapper, select, input, textarea')) {
             return; 
         }
+
+        // The jump row (improvements U6) scrolls sideways only when larger text makes it wider than the screen.
+        const jumpRow = e?.target?.closest('.jump-row');
+        if (jumpRow && jumpRow.scrollWidth > jumpRow.clientWidth) return;
 
         // 20% of viewport width, with a floor so this doesn't get too twitchy on narrow
         // phones (e.g. 20% of a 320px-wide screen would be 64px, which is on the edge of
@@ -317,6 +322,8 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside 
         if (tabId !== 'lineup') scoreboardSpot = null; // used, or another tab was opened
         // An address that names a Guide section (#guide-trade-analyzer, improvements G1) lands on it.
         if (tabId === 'guide') revealGuideHash();
+
+        jumpRowShown(); // improvements U6
 
         if (typeof updatePulsePrompts === 'function') updatePulsePrompts();
 

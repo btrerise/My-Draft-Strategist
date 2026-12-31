@@ -499,7 +499,7 @@ button, input, select, textarea { font-family: inherit; }
 
 /* Keep a field reached by Tab from landing under the sticky .header (matches the
    scroll-margin-top on #rosRankingsCard). */
-html { scroll-padding-top: 5rem; }
+html { scroll-padding-top: calc(5rem + var(--jump-room, 0px)); } /* and under Lineup Strategist's jump row (js/mls/jumpRow.js) */
 
 /* Keeps the scrollbar's space on short tabs too (improvements F42): without it the header and cards moved about 15px
    sideways between a tab that scrolls and one that doesn't. No effect where scrollbars float over the page (phones, Macs). */
@@ -3780,7 +3780,7 @@ a[data-nocount-link] { color: var(--primary-green); font-weight: 600; white-spac
         margin-bottom: 8px;
     }
     .has-nav-bar .container > :not(.tab-content):not(.settings-card):not(.setup-checklist):not(.sr-only),
-    .has-nav-bar .container > .tab-content > :not(.settings-card):not(.setup-checklist):not(.sr-only):not(.player-pool-container):not(.draft-board-container):not(:has(> .settings-card)) {
+    .has-nav-bar .container > .tab-content > :not(.settings-card):not(.setup-checklist):not(.sr-only):not(.player-pool-container):not(.draft-board-container):not(.jump-row):not(:has(> .settings-card)) {
         margin-left: 16px;
         margin-right: 16px;
         width: calc(100% - 32px);
