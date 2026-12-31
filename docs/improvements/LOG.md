@@ -6006,3 +6006,8 @@ After trying the preview: on Lineup the row sits above the matchup strip, right 
 - With larger text the row scrolls sideways; only then does a swipe on it not change tab.
 
 **Tests.** `mls-jump-row.spec.mjs` (new).
+
+**Fresh review:** three findings, fixed. The row's room was cleared after a Guide section's address had scrolled (it is now cleared first, `nav.js`); Ctrl or Cmd
+with a click opens a new tab; a scroll with no touch on the page (the top of an iPhone's screen) releases a tapped link's mark.
+
+**Screenshots re-taken:** `phone/` and `phone/light-`: lineup and scout (the row), guide-part3 to 5; `desktop/`: guide-part2 and 3 (two sentences in the Guide).

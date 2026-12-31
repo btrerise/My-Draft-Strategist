@@ -13,7 +13,7 @@ import { syncTradePicker } from './trade/form.js';
 import { applyWaiverScanSettingsToUI } from './scout/waiverShared.js';
 import { placeTips, tips } from './tips.js';
 import { renderCommishPage } from './commish/page.js';
-import { jumpRowShown } from './jumpRow.js';
+import { jumpRowShown, markJumpRow } from './jumpRow.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside } from '../shared/ui/navMenu.js';
 
@@ -271,6 +271,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside 
         // The open tab, for CSS that depends on it (improvements F25): a `body:has(#lineupTab.active)` selector made
         // Chrome re-check the whole page after every change anywhere in it, which slowed Sync All on phones.
         document.body.dataset.tab = tabId;
+        jumpRowShown(); // improvements U6: before anything below scrolls
 
         document.querySelectorAll('.nav-bar .nav-btn').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
         const activeNavBtn = document.querySelector(`.nav-bar .nav-btn[data-target="${tabId}"]`);
@@ -323,7 +324,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside 
         // An address that names a Guide section (#guide-trade-analyzer, improvements G1) lands on it.
         if (tabId === 'guide') revealGuideHash();
 
-        jumpRowShown(); // improvements U6
+        markJumpRow(); // where it has scrolled to
 
         if (typeof updatePulsePrompts === 'function') updatePulsePrompts();
 

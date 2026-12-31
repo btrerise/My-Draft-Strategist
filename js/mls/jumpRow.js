@@ -9,8 +9,14 @@ const shownRow = () => rows().find(r => r.offsetHeight > 0);
 const targetOf = (link) => document.getElementById(link.dataset.jump);
 const header = () => document.querySelector('.header');
 
-// The link you tapped stays marked until you scroll by yourself: the last sections are too short to reach the top.
+// The link you tapped stays marked until you scroll by yourself: the last sections are too short to reach the top. Any scroll
+// once its own has settled counts, as a tap at the top of an iPhone's screen scrolls the page with no touch on it.
 let tapped = null;
+let settling = 0;
+const settle = () => {
+    clearTimeout(settling);
+    settling = setTimeout(() => { settling = 0; }, 400);
+};
 
 function mark(row, link) {
     if (link.hasAttribute('aria-current')) return;
@@ -20,7 +26,7 @@ function mark(row, link) {
     row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
 }
 
-function update() {
+export function markJumpRow() {
     const row = shownRow();
     if (!row) return;
     const box = row.getBoundingClientRect();
@@ -39,17 +45,18 @@ function measure() {
     const root = document.documentElement.style;
     if (row) root.setProperty('--jump-room', `${row.offsetHeight}px`); else root.removeProperty('--jump-room');
     root.setProperty('--app-header-h', `${header().offsetHeight}px`);
-    update();
+    markJumpRow();
 }
 
-// A tab was just shown (nav.js): the room is right before anything scrolls inside it.
+// A tab was just shown (nav.js): the room is right before anything scrolls inside it. markJumpRow once it has scrolled.
 export function jumpRowShown() {
     tapped = null;
     measure();
 }
 
 export function jumpTo(link, event) {
-    event.preventDefault(); // the address is only for opening the link in a new tab
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; // a new tab or window: what the address is for
+    event.preventDefault();
     const card = targetOf(link);
     if (card.classList.contains('is-folded')) openTool(card);
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -62,16 +69,18 @@ export function jumpTo(link, event) {
     }
     heading.focus({ preventScroll: true });
     tapped = link;
-    update();
+    settle();
+    markJumpRow();
 }
 
 export function initJumpRows() {
     if (!rows().length || !header()) return;
     let queued = false;
     window.addEventListener('scroll', () => {
+        if (tapped) { if (settling) settle(); else tapped = null; }
         if (queued) return;
         queued = true;
-        requestAnimationFrame(() => { queued = false; update(); });
+        requestAnimationFrame(() => { queued = false; markJumpRow(); });
     }, { passive: true });
     ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => window.addEventListener(t, () => { tapped = null; }, { capture: true, passive: true }));
     if (typeof ResizeObserver === 'function') {

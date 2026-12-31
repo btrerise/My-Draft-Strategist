@@ -89,6 +89,54 @@ test('the marked link follows your scrolling, and a line shows under the row onc
     await expectClean(page, state);
 });
 
+test('a scroll with no touch on the page (the top of an iPhone screen) moves the mark too', async ({ page }) => {
+    const state = await phone(page);
+    await seedMls(page);
+    await loadMlsRankings(page);
+    await showTab(page, 'lineup');
+    await link(page, 'Simulator').click();
+    await expect(marked(page)).toHaveText('Simulator');
+    await expect(async () => { // once the tap's own scroll has settled
+        await page.evaluate(() => { window.scrollTo(0, 1); window.scrollTo(0, 0); });
+        await expect(marked(page)).toHaveText('Lineup', { timeout: 600 });
+        await page.waitForTimeout(500);
+    }).toPass();
+    await expectClean(page, state);
+});
+
+test('Ctrl or Cmd with a click leaves the page alone: the browser opens a new tab', async ({ page }) => {
+    const state = await phone(page, { width: 900, height: 900 });
+    await seedMls(page);
+    await showTab(page, 'lineup');
+    const prevented = await link(page, 'Simulator').evaluate((a) => {
+        let stopped;
+        window.addEventListener('click', (e) => { stopped = e.defaultPrevented; e.preventDefault(); }, { once: true });
+        a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true, detail: 1 }));
+        return stopped;
+    });
+    expect(prevented).toBe(false);
+    await expect(page.locator('#run-sim-btn')).toBeHidden();
+    await expectClean(page, state);
+});
+
+test("the row's room is gone before a Guide section's address scrolls to it", async ({ page }) => {
+    const state = await phone(page);
+    await seedMls(page);
+    await showTab(page, 'lineup');
+    const room = await page.evaluate(() => new Promise((done) => {
+        const real = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = function (...a) {
+            Element.prototype.scrollIntoView = real;
+            done(document.documentElement.style.getPropertyValue('--jump-room'));
+            return real.apply(this, a);
+        };
+        location.hash = 'guide-trade-finder-market-disconnects';
+    }));
+    expect(room).toBe('');
+    await expect(page.locator('#guideTab')).toHaveClass(/active/);
+    await expectClean(page, state);
+});
+
 test('with no league yet the links still work', async ({ page }) => {
     const state = await phone(page);
     await showTab(page, 'scout');
