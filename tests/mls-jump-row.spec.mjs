@@ -76,8 +76,8 @@ test('the marked link follows your scrolling, and a line shows under the row onc
     // Tapped, then scrolled away by yourself.
     await link(page, 'Bench').click();
     await still(page);
-    await page.mouse.move(180, 500);
-    await page.mouse.wheel(0, -5000);
+    // As a wheel does it (Playwright has none for a phone in Safari's engine).
+    await page.evaluate(() => { window.dispatchEvent(new WheelEvent('wheel')); window.scrollTo({ top: 0, behavior: 'instant' }); });
     await expect(marked(page)).toHaveText('Lineup');
     await expect(row(page)).not.toHaveClass(/is-stuck/);
     // Another tab and back starts at the top.
@@ -156,12 +156,22 @@ test('it fits a phone without sliding the page, and with larger text the row scr
         await showTab(page, tab);
         expect(await wide()).toBeLessThanOrEqual(0);
         await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+        await expect.poll(() => page.evaluate(() => { // the bigger header and row have been measured
+            const css = document.documentElement.style, h = (el) => `${el.offsetHeight}px`;
+            return css.getPropertyValue('--app-header-h') === h(document.querySelector('.header'))
+                && css.getPropertyValue('--jump-room') === h([...document.querySelectorAll('.jump-row')].find(e => e.offsetHeight));
+        })).toBe(true);
+        await page.evaluate(() => new Promise((done) => { // and the tab has taken its new height
+            let h = -1, same = 0;
+            const step = () => { const now = document.documentElement.scrollHeight; same = now === h ? same + 1 : 0; h = now; if (same >= 20) done(); else requestAnimationFrame(step); };
+            step();
+        }));
         await link(page, last).click();
         await still(page);
         expect(await wide()).toBeLessThanOrEqual(0);
         await expect(link(page, last)).toBeInViewport({ ratio: 0.95 });
         const { gap } = await below(page, await link(page, last).getAttribute('data-jump'));
-        expect(gap).toBeGreaterThanOrEqual(0);
+        expect(gap, `${last} is below the row (${await page.evaluate(() => [document.querySelector('.header').offsetHeight, document.documentElement.style.cssText, window.scrollY, document.documentElement.scrollHeight].join(', '))})`).toBeGreaterThanOrEqual(0);
         await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
     }
     await expectClean(page, state);
@@ -206,9 +216,9 @@ test.describe('touch', () => {
         await useSiteFont(page); // the stand-in font is wider: the row would scroll instead
         await seedMls(page);
         const swipe = (selector) => page.locator(selector).evaluate((el) => {
+            // Plain events with the touch points added: WebKit has no Touch constructor (improvements W7).
             for (const [type, x] of [['touchstart', 320], ['touchend', 40]]) {
-                const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: 200, screenX: x, screenY: 200 });
-                el.dispatchEvent(new TouchEvent(type, { bubbles: true, changedTouches: [t], touches: type === 'touchstart' ? [t] : [] }));
+                el.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { changedTouches: [{ identifier: 1, target: el, screenX: x, clientX: x, screenY: 200, clientY: 200 }] }));
             }
         });
         await showTab(page, 'lineup');
