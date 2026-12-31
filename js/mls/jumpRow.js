@@ -39,12 +39,16 @@ export function markJumpRow() {
     mark(row, links.includes(tapped) ? tapped : atFoot ? links.at(-1) : passed.at(-1) || links[0]);
 }
 
-// The room the row takes under the header, for everything that scrolls a part of these tabs into view (css/base.css).
+// The room the row takes under the header, for everything that scrolls a part of these tabs into view (html's
+// scroll-padding-top in css/base.css). Not as a custom property on <html>: every element inherits one, and Safari's engine
+// restyled the whole page for each change of size. And in pixels: that engine keeps a rem on <html> at the old text size.
+const set = (el, name, value) => { if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); };
 function measure() {
     const row = shownRow();
-    const root = document.documentElement.style;
-    if (row) root.setProperty('--jump-room', `${row.offsetHeight}px`); else root.removeProperty('--jump-room');
-    root.setProperty('--app-header-h', `${header().offsetHeight}px`);
+    const headerHeight = `${header().offsetHeight}px`;
+    const root = document.documentElement;
+    set(root, 'scroll-padding-top', row ? `${Math.round(5 * parseFloat(getComputedStyle(root).fontSize)) + row.offsetHeight}px` : '');
+    rows().forEach(r => set(r, '--app-header-h', headerHeight));
     markJumpRow();
 }
 

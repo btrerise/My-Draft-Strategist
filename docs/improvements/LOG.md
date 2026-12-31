@@ -5999,8 +5999,9 @@ After trying the preview: on Lineup the row sits above the matchup strip, right 
 **How it works.**
 - The marked link comes from the scroll position, not an IntersectionObserver as the card said: the last sections are too short to reach the top, so the foot of the
   page marks the last one, and a tapped link stays marked until you scroll by yourself.
-- `--jump-room` on `<html>` (the row's height, unset while hidden) adds to `scroll-padding-top`, so everything that scrolls a part of these tabs into
-  view clears the row.
+- The row's height is added to `<html>`'s `scroll-padding-top` (inline, unset while hidden), so everything that scrolls a part of these tabs into view
+  clears the row. Not through a custom property on `<html>`: every element inherits it, and tests that resize Lineup Strategist took up to 1.8 times
+  as long in Safari's engine on CI. In pixels, as that engine keeps a `rem` on `<html>` at the old size when the text grows (the section went under the row).
 - The row starts 1px under the header: on his phone the header is a fraction of a pixel shorter than `offsetHeight` says, and a line of the page showed
   between them. Playwright's `deviceScaleFactor` hides it; Chromium with `--force-device-scale-factor=3.5` shows it.
 - The links narrow on small phones, so four fit across 360px. With larger text the row scrolls sideways; only then does a swipe on it not change tab.

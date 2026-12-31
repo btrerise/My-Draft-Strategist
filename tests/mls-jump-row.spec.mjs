@@ -127,7 +127,7 @@ test("the row's room is gone before a Guide section's address scrolls to it", as
         const real = Element.prototype.scrollIntoView;
         Element.prototype.scrollIntoView = function (...a) {
             Element.prototype.scrollIntoView = real;
-            done(document.documentElement.style.getPropertyValue('--jump-room'));
+            done(document.documentElement.style.scrollPaddingTop);
             return real.apply(this, a);
         };
         location.hash = 'guide-trade-finder-market-disconnects';
@@ -157,9 +157,9 @@ test('it fits a phone without sliding the page, and with larger text the row scr
         expect(await wide()).toBeLessThanOrEqual(0);
         await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
         await expect.poll(() => page.evaluate(() => { // the bigger header and row have been measured
-            const css = document.documentElement.style, h = (el) => `${el.offsetHeight}px`;
-            return css.getPropertyValue('--app-header-h') === h(document.querySelector('.header'))
-                && css.getPropertyValue('--jump-room') === h([...document.querySelectorAll('.jump-row')].find(e => e.offsetHeight));
+            const row = [...document.querySelectorAll('.jump-row')].find(e => e.offsetHeight), h = (el) => `${el.offsetHeight}px`;
+            return row.style.getPropertyValue('--app-header-h') === h(document.querySelector('.header'))
+                && document.documentElement.style.scrollPaddingTop === `${5 * 32 + row.offsetHeight}px`;
         })).toBe(true);
         await page.evaluate(() => new Promise((done) => { // and the tab has taken its new height
             let h = -1, same = 0;
@@ -184,10 +184,10 @@ test('hidden with two columns; back when All leagues takes the second one', asyn
         await showTab(page, tab);
         await expect(row(page)).toHaveCount(0);
     }
-    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--jump-room'))).toBe('');
+    expect(await page.evaluate(() => document.documentElement.style.scrollPaddingTop)).toBe('');
     await page.evaluate(() => document.body.classList.add('has-league-panel')); // what the panel sets (render/leaguePanel.js)
     await expect(row(page)).toBeVisible();
-    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--jump-room'))).not.toBe('');
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollPaddingTop)).not.toBe('');
     await link(page, 'Trade Finder').click();
     await expect(page.locator('#findTradeTargetsBtn')).toBeVisible();
     await page.setViewportSize({ width: 900, height: 900 });
