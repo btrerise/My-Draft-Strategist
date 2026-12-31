@@ -15,6 +15,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Fewer false alarms when you upload rankings.** Draft picks in your file ("2027 1st") no longer count as names that didn't match a Sleeper player. If a
+  file has a stray quote mark, the preview still lists the rows it lost, and saving no longer shows the same thing again as an error.
 - **With larger text, the top bar fits a tablet or computer window.** The draft menu or the Ko-fi cup could run off the side and make the whole page slide.
   Now the draft menu narrows to fit, and if the text is very large the app's name makes room, leaving its logo. A name
   that's cut off no longer touches the menu's arrow, on phones too.

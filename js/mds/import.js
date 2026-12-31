@@ -425,14 +425,8 @@ function parseExcel(file) {
         if (source.successToast) {
             if (!source.successToast.quiet?.()) showToast(source.successToast.text.replace('{count}', count), source.successToast.opts);
         } else {
-            // Loaded, but an unclosed quote swallowed rows (see findCsvQuoteProblem in
-            // js/shared/rankings/diagnostics.js). Shown as an error: the list is missing players the user expects.
-            if (source.quoteProblem) {
-                const q = { fileName: source.fileName || null, reason: 'unclosed-quote', row: source.quoteProblem.row, rowsLost: source.quoteProblem.rowsLost, headersFound: [], missing: [] };
-                showToast(`Loaded ${count} players, but some are missing.\n${formatRankingsDiagnostic(q)}`, { isError: true, duration: 12000 });
-            } else {
-                showToast(`Loaded ${count} players`);
-            }
+            // Rows lost to an unclosed quote aren't repeated here: the preview listed them before Save (improvements F15).
+            showToast(`Loaded ${count} players`);
         }
         offerToOtherRookieDrafts(); // asks; nobody waits for the answer
         return true;

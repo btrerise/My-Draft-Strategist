@@ -574,18 +574,12 @@ The card named does the item in its own session; remove the line when it's done.
 - What's left of a Dashboard switch with 21 leagues (~100 ms on a slow phone) is the browser laying out cards that
   `display: none` dropped. Hiding inactive tabs with `content-visibility: hidden` would keep their layout; it changes
   how every tab is hidden in both apps, so it needs its own careful card.
-- On Draft Strategist's `/`, PageSpeed's largest paint is the header's draft drop-down text, which the app's script
-  fills in about 2.3 s after the first paint on slow 4G. A name in the HTML would paint it sooner but flash "Main Draft"
-  for anyone whose draft is named otherwise; it would need the saved name before the script runs.
 - Lineup Strategist's Scout tab and Simulator load on first use since S20 (`js/mls/lazy.js`). Power Rankings, Best Available and the rankings
   upload could too (about 30, 14 and 20 KB of 837), but the first tabs you see use parts of each, so each needs untangling first.
 - Minifying (no build step, owner's choice in S17) would cut the JS from 498 to 220 KB after brotli and Lineup's
   time-to-interactive by about 0.7 s on slow 4G, if a build step is ever wanted.
 
 **Small polish, one session each**
-- After saving from Draft Strategist's upload preview, the unclosed-quote error toast still shows, though the
-  preview already listed the lost rows (a one-line change in `applyRankings`). Draft Strategist's preview also lists
-  draft-pick rows ("2026 1st") as unmatched names, which Lineup Strategist's skips (8C).
 - The shared info banner (4C feature 6) was never built for Draft Strategist; build it if an MDS message needs it,
   with a `keys.js` key if it can be dismissed (8A).
 - `weekly-success-feedback` keeps its Lineup Strategist name; rename it if Draft Strategist ever uses the blue

@@ -260,6 +260,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4e | LOG.md | Q4e — Simulator: a QB moves with his own receivers as measured
 - U5 | LOG.md | U5 — The occasional tools fold to one line
 - U6 | LOG.md | U6 — Jump links on Lineup and Scout
+- F15 | LOG.md | F15 — Draft Strategist polish before draft season
 
 ## F23 — The flash when tapping things on phones
 
@@ -6012,3 +6013,20 @@ After trying the preview: on Lineup the row sits above the matchup strip, right 
 with a click opens a new tab; a scroll with no touch on the page (the top of an iPhone's screen) releases a tapped link's mark.
 
 **Screenshots re-taken:** `phone/` and `phone/light-`: lineup and scout (the row), guide-part3 to 5; `desktop/`: guide-part2 and 3 (two sentences in the Guide).
+
+## F15 — Draft Strategist polish before draft season
+
+2026-12-31, branch `claude/project-thread-gc2pi4`. Each of the card's five items was checked on v3.1.42 first.
+
+1. **The error after saving a file with an unclosed quote: fixed.** `applyRankings` (`js/mds/import.js`) says only "Loaded N players"; the preview has
+   already listed the lost rows, and nothing with a quote problem skips the preview.
+2. **Draft picks listed as unmatched names: fixed.** `js/mds/uploadPreview.js` skips them with Lineup Strategist's `isDraftPickName`, now in
+   `js/shared/names.js` (`js/mls/trade/valueCurve.js` still exports it). Picks still load and still count in "N players parsed".
+   Also "1 of 4 name" in that line now reads "1 of 4 names".
+3. **The header's draft name on first paint: skipped, with numbers** (`performance.md`). The largest paint now comes with the first one.
+4. **T-Score badges frozen on the preseason numbers: waiting for Benton's choice** (by hand each preseason, a quiet fetch, or leave it). Found on the way:
+   a saved `tscore_cache` wins over the bundled `js/shared/data/tscore.js` for good, and `tscore_page_cache` over the T-Score page's tables, so new bundled
+   numbers wouldn't reach a browser that pressed the old Sync button unless those keys are retired too.
+5. **The Guide naming the Settings page: already done** (steps 4 and 9).
+
+**Tests.** Two in `mds-upload-preview.spec.mjs`; both failed on main. No screenshots change.
