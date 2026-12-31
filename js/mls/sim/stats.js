@@ -152,7 +152,7 @@ export function scoreQuantile(shape, u) {
 export const QB_LINK = { WR: 0.32, TE: 0.27 };
 
 /**
- * players: [{ pos, team }], one side's (the Final Window: every live player's). Returns [{ qb: index,
+ * players: [{ pos, team }]: both sides of a matchup (the Final Window: every live player; the playoff chances: one team). Returns [{ qb: index,
  * to: [[receiver's index, link], ...], zShare, eShare, own }], one per QB with a WR or TE of his own NFL team there; own is
  * the part of his z that stays his. zShare and eShare are 1 up to three receivers. More would claim more than all of his
  * big games, so each gets less of his e and more of his z, for the same link; from about six (only across many leagues

@@ -34,9 +34,9 @@ function drawScore(p, z, e) {
     return Math.max(floor, p.mean + p.stdDev * x);
 }
 
-// How strongly a QB's score moves with each of his own NFL team's WRs and TEs on the same roster (improvements Q4e). Game
-// script moves a passing game together, but his receivers split the targets, so they aren't linked to each other. Nor is
-// anyone else: RBs, K and DEF, or players on the other roster. This is stats.js's QB_LINK, qbLinks and linkQbs
+// How strongly a QB's score moves with each of his own NFL team's WRs and TEs, whichever side starts them (improvements Q4e).
+// Game script moves a passing game together, but his receivers split the targets, so they aren't linked to each other. Nor is
+// anyone else: RBs, K, DEF, or a QB with the QB or the defense he faces. This is stats.js's QB_LINK, qbLinks and linkQbs
 // (measured figures and the reasoning there), copied because this classic worker can't import;
 // tests/unit/qbLinks.test.mjs checks they agree.
 const QB_LINK = { WR: 0.32, TE: 0.27 };
@@ -69,21 +69,13 @@ function linkQbs(links, z, e, random) {
 }
 
 /**
- * Draws one simulated week for an entire team: every player's own z and e, each QB's tied to his receivers' (links:
- * qbLinks, built once per run), then score = drawScore(player, z, e). Every z stays a standard normal and every e an
- * exponential with mean 1, so each player keeps the mean and spread getPlayerVarianceProfile gave him.
+ * One team's total from this run's draws: score = drawScore(player, z, e), his z and e at `from` + his place in players.
  *
  * A locked-in player (stdDev === 0, from getPlayerVarianceProfile's actualScore handling in sim/stats.js -- his real
  * game is over) resolves to exactly his real score whatever he's linked to. Players of one NFL team share a kickoff, so
  * a QB and his receivers lock together.
  */
-function simulateTeamScore(players, links, z, e) {
-    for (let i = 0; i < players.length; i++) {
-        z[i] = randomNormal();
-        e[i] = randomExponential();
-    }
-    linkQbs(links, z, e, Math.random);
-
+function teamScore(players, z, e, from) {
     let total = 0;
     for (let i = 0; i < players.length; i++) {
         const p = players[i];
@@ -101,7 +93,7 @@ function simulateTeamScore(players, links, z, e) {
             continue;
         }
 
-        const score = drawScore(p, z[i], e[i]);
+        const score = drawScore(p, z[from + i], e[from + i]);
         // Questionable / Doubtful (improvements Q4b): p.playP is his chance to play (sim/stats.js playChance); a run
         // where he doesn't, he scores 0.
         if (typeof p.playP === 'number' && p.playP < 1 && Math.random() >= p.playP) continue;
@@ -116,9 +108,10 @@ self.onmessage = function(e) {
     const { team1, team2, iterations = 10000, fallbackCount = 0, projectionCount = 0, actualCount = 0 } = e.data;
 
     // Built once per run, not per iteration: who's linked never changes, only the draws do.
-    const links1 = qbLinks(team1), links2 = qbLinks(team2);
-    const size = Math.max(team1.length, team2.length);
-    const z = new Array(size), e2 = new Array(size);
+    // Both sides together: a QB and his WR score together whoever starts them, as in the Final Window (week/lastWindow.js).
+    const everyone = [...team1, ...team2];
+    const links = qbLinks(everyone);
+    const z = new Array(everyone.length), exp = new Array(everyone.length);
 
     let team1Wins = 0;
     let team2Wins = 0;
@@ -126,8 +119,15 @@ self.onmessage = function(e) {
 
     // The Monte Carlo Loop
     for (let i = 0; i < iterations; i++) {
-        const currentTeam1Score = simulateTeamScore(team1, links1, z, e2);
-        const currentTeam2Score = simulateTeamScore(team2, links2, z, e2);
+        // Every player's own z (a standard normal) and e (an exponential with mean 1), then each QB's tied to his
+        // receivers', which keeps both that way: each player keeps the mean and spread his profile gave him.
+        for (let k = 0; k < everyone.length; k++) {
+            z[k] = randomNormal();
+            exp[k] = randomExponential();
+        }
+        linkQbs(links, z, exp, Math.random);
+        const currentTeam1Score = teamScore(team1, z, exp, 0);
+        const currentTeam2Score = teamScore(team2, z, exp, team1.length);
 
         // Tally the winner of this specific simulation
         if (currentTeam1Score > currentTeam2Score) {

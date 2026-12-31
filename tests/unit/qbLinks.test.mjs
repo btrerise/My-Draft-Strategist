@@ -115,6 +115,22 @@ describe('every simulation uses it', () => {
         close(win('BUF'), together, 0.005);
         close(win('MIA'), apart, 0.005);
     });
+    test('a QB and his receiver on opposite sides: linked too, both ways round, the same as in the Final Window', () => {
+        // They rise and fall together, so a lead of 14 is harder to turn over than if they were strangers.
+        const q = { id: 'q', ...P('QB', 20, 7) }, w = (team) => ({ id: 'w', ...P('WR', 15, 6, team) }), lead = (n) => ({ mean: n, stdDev: 0 });
+        const sim = (team1, team2) => {
+            let out; ctx.self.postMessage = (d) => { out = d; };
+            ctx.self.onmessage({ data: { team1, team2, iterations: RUNS } });
+            return [out.team1WinProb / 100, out.team2WinProb / 100];
+        };
+        const live = (p) => ({ id: p.id, pos: p.pos, team: p.team, mean: p.mean, sd: p.stdDev });
+        const night = (team) => simulateWindow([{ key: 'a', margin: -14, mine: [live(q)], theirs: [live(w(team))] }], { runs: RUNS, random: seeded(5) }).chances.get('a');
+        for (const team of ['BUF', 'MIA']) {
+            close(sim([q], [w(team), lead(14)])[0], night(team), 0.006, `your QB, their ${team} WR:`);
+            close(sim([w(team), lead(14)], [q])[1], night(team), 0.006, `your ${team} WR, their QB:`);
+        }
+        assert.ok(night('BUF') < night('MIA') - 0.03, `${night('BUF')} vs ${night('MIA')}`);
+    });
     test('the Final Window, also when QB and WR sit in one matchup', () => {
         const win = (team) => simulateWindow([{ key: 'a', margin: -target, theirs: [], mine: [
             { id: 'q', pos: 'QB', team: 'BUF', mean: 20, sd: 7 }, { id: 'w', pos: 'WR', team, mean: 15, sd: 6 }] }], { runs: RUNS, random: seeded(5) }).chances.get('a');

@@ -5940,11 +5940,14 @@ two WRs of one team too much. The figures come from 2024 to 2026 (3,999 QB-WR pa
 **Win chances:** same accuracy (Brier 0.1842 before and after at kickoff, 803 games). The card hoped for a truer range of scores, but no
 screen shows a team's range, so the visible effect is a chance moving by about half a point.
 
-**Benton's decision (2026-12-30):** one roster only. Links across the two rosters were tried and left out (section 6).
+**Benton's decision (2026-12-30):** no links for your DEF against their QB or the two QBs of one game (tried, section 6). Then, in the pull
+request: a QB and his own receiver stay linked when they start on opposite sides, so the Simulator matches the Final Window. 45% of
+matchups have such a pair; the chance moves about 0.3 points at kickoff, 0.9 on a Monday, with the same accuracy.
 
 **Fresh review:** two findings, both in the Final Window. Four or more receivers of one NFL team across your leagues weakened a QB's link in all of them:
-fixed (up to about five keep the full figure). It also ties your QB to his WR on the other side, which the Simulator doesn't: kept and
-commented, as before Q4e, since a player there is drawn once for every matchup he's in.
+fixed (up to about five keep the full figure). It also tied your QB to his WR on the other side, which the Simulator didn't: now both do.
+
+**Left as is.** The playoff chances draw each fantasy team by itself, so a pair on opposite sides isn't linked there.
 
 **Tests.** `qbLinks.test.mjs` (new): pairs come out within 0.02 of the figures in both copies, and all three simulations use them.
 Scripts: `simulator-backtest/links.mjs` (new), `s55-live.mjs` follows the app's rule.

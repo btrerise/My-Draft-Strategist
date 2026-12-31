@@ -19,7 +19,7 @@ Sunday evening](simulator-calibration.svg)
 | Each player's center | Sleeper's weekly projection in the league's preset (PPR, half or standard); no projection: the average of his past weeks | `matchup.js`, `stats.js` `getPlayerVarianceProfile` |
 | Each player's spread | Standard deviation of his weekly scores this season; under 3 games, last season's are added; under 3 in all, at least 40% of the center (`FALLBACK_CV`). No separate rule per position: the spread comes from his own games | `stats.js` |
 | Shape | Normal (Box-Muller), clipped at 0 (or at his points so far, mid-game). **Since Q4a:** an ex-Gaussian with the same mean and spread (normal plus an exponential "big game", skew share 0.7), same clipping | `worker.js`, `stats.js` `scoreShape` |
-| Correlation | A QB and his own NFL team's WRs/TEs on the same roster share one factor, ρ = 0.35 between every pair in the group (so two WRs also get 0.35). Nothing else: no RB, DEF, K, opponent or same-game links, and nothing across the two rosters. **Since Q4e:** the QB with each own WR 0.32 and TE 0.27, his receivers not with each other (section 6) | `worker.js`, `stats.js` `QB_LINK` |
+| Correlation | A QB and his own NFL team's WRs/TEs on the same roster share one factor, ρ = 0.35 between every pair in the group (so two WRs also get 0.35). Nothing else: no RB, DEF, K, opponent or same-game links, and nothing across the two rosters. **Since Q4e:** the QB with each own WR 0.32 and TE 0.27, whichever side starts them, his receivers not with each other (section 6) | `worker.js`, `stats.js` `QB_LINK` |
 | Questionable | Counted in full at his projection. Doubtful, Out, IR, PUP, SUS, NFI, DNR are left out; so are byes and anyone with no game history | `helpers.js` `SIM_EXCLUDE_STATUSES`, `matchup.js` |
 | Live games | Once his team kicks off: his points so far, plus his usual distribution scaled to the share of the game left (mean × share, spread × √share, from ESPN's quarter and clock), floored at what he has. Final: a fixed number | `stats.js` `gameShareLeft`, `getPlayerVarianceProfile` |
 | Runs | 10,000 per matchup in a Web Worker: about ±0.5 points of noise at 50%, ±0.3 at 90%. Enough | `ui.js`, `winChance.js` |
@@ -180,7 +180,7 @@ same change.
    for matchups, but it fixes the noisy single-player spreads (z SD 1.2-3.9) that bench-vs-starter, waiver insights and
    Boom/Bust read one at a time. Needs its own check: a backtest of "bench player beats starter X%" calibration first.
    **S55:** no (it already uses 40% of the projection, no history).
-5. **Q4e: Correlation as measured.** *Built for one roster; see section 6.* QB with each own WR/TE 0.30 (from 0.35) but receivers not with each other
+5. **Q4e: Correlation as measured.** *Built, without the DEF and QB-QB links; see section 6.* QB with each own WR/TE 0.30 (from 0.35) but receivers not with each other
    (pairwise, through the QB); optionally across rosters: a QB and the DEF facing him -0.44, the two QBs of one game
    +0.28. Gain: none in win chances (ρ 0 scored the same); it makes the range of scores truer and helps the
    "you're starting his opponent's defense" sort of question. Low priority. **S55:** keep its copy of the constant in
@@ -267,8 +267,14 @@ normal part alone (51% of the spread squared). The link now sits in both parts, 
 Sunday evening 0.1046 and 0.1049, Monday 0.0412 and 0.0411. A chance moves 0.5 points on average, most of that the
 10,000 runs' own noise. The stronger QB link and the dropped receiver link nearly cancel in a team's total.
 
-**Across the two rosters** (your DEF against their QB, the two QBs of one game), tried on 1,000 games of weeks 2-15: 121 have such a pair;
+**The two links left out** (your DEF against their QB, the two QBs of one game), tried on 1,000 games of weeks 2-15: 121 have such a pair;
 their chances move 0.24 points on average (0.8 at most at kickoff, 2 on a Monday), with the same Brier.
+
+**A QB and his own receiver on opposite sides** (Benton, 2026-12-30: linked, as the Final Window always did). Common: 453 of the same 1,000
+games have one at kickoff, 197 on Sunday evening, 42 on a Monday. Against linking each roster alone, with enough runs to leave little noise, those chances move about
+0.3 points on average at kickoff (1.2 at most in the 42 games sampled) and 0.9 on a Monday (3.5 at most). Accuracy doesn't change:
+Brier 0.1848 and 0.1849 at kickoff, 0.0984 and 0.0982 on Sunday evening, 0.0271 and 0.0265 on a Monday (± 0.0009).
+The playoff chances draw each team by itself, so they link a QB only with receivers on his own fantasy team.
 
 ## Re-running it
 

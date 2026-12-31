@@ -108,8 +108,7 @@ export function simulateWindow(matchups, { runs = DEFAULT_RUNS, random = Math.ra
         theirs: (m.theirs || []).map(entry),
     }));
     // A QB with his own team's WRs and TEs, across every league: one Josh Allen draw per run, tied to one per BUF WR/TE.
-    // A player scores once a night whoever starts him, so unlike the Simulator (one roster at a time) this also ties your
-    // QB to his WR on the other side, as it has since S36.
+    // A player scores once a night whoever starts him, so your QB is tied to his WR on the other side too (as in sim/worker.js).
     const links = qbLinks(info);
     const z = new Float64Array(info.length), e = new Float64Array(info.length);
     const won = new Uint8Array(runs * n);
