@@ -255,6 +255,7 @@ export const exportTrade = async function() {
                 // On-screen only: tooltips, "i" icons, dotted underlines, and the notes written for you rather
                 // than the league (.mls-trade-impact-help: injuries left out, typos, ...).
                 clone.querySelectorAll('.tooltip-text, .tooltip-icon').forEach(el => el.remove());
+                clone.querySelectorAll('.mls-finder-link').forEach(el => el.replaceWith(el.textContent)); // words, not a link (U5)
                 clone.querySelectorAll('.mls-dotted-underline').forEach(el => el.classList.remove('mls-dotted-underline'));
                 clone.querySelectorAll('.mls-trade-impact-about').forEach(el => el.remove());
                 // The note about your own rankings' format (S24, round 11) is for you, not the league chat; the notes

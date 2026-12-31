@@ -1,6 +1,7 @@
 // Moved out of js/mls/scout/engine.js in refactor chunk 3G: runScout's TRADE FAIRNESS VERDICT(S) block,
 // now buildTradeVerdictHTML (its lines re-indented, otherwise unchanged), and renderTradeVerdict, which
 // only that block calls.
+import { TRADE_FINDER_LINK } from '../toolFolds.js';
 import { escapeHtml } from '../../shared/html.js';
 import { verdictFromValues } from './fairness.js';
 import { State } from '../state.js';
@@ -85,7 +86,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             ]);
             const tiles = dualVerdictTiles(seasonSet, now, later, dualHeadline(both.now, both.later), box.marks, laterFirst);
             verdictHTML = tiles + box.html + oneQbNote(getResults, giveResults, seasonSet) + marketStrip(market, box.marks.market) + marketAgeHTML();
-            return (verdictHTML || `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS rankings (Roster tab) and/or market value data (Trade Finder section below) to get a value total and fairness verdict.</div>`) + noMarketFailHTML();
+            return (verdictHTML || `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS rankings (Roster tab) and/or market value data <span class="mls-nowrap">(${TRADE_FINDER_LINK}</span> section below) to get a value total and fairness verdict.</div>`) + noMarketFailHTML();
         } else {
             yours = renderTradeVerdict(
                 "Your rankings", YOUR_METHOD,
@@ -113,7 +114,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         }
 
         if (!verdictHTML) {
-            verdictHTML = `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS rankings (Roster tab) and/or market value data (Trade Finder section below) to get a value total and fairness verdict.</div>`; + fail;
+            verdictHTML = `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS rankings (Roster tab) and/or market value data <span class="mls-nowrap">(${TRADE_FINDER_LINK}</span> section below) to get a value total and fairness verdict.</div>` + fail;
         }
         return verdictHTML;
     }
@@ -138,7 +139,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
     // Values with no saved format are an uploaded file, or a fetch from before formats were saved (S23 follow-up): the
     // app can't tell which, so it never replaces them by itself (improvements S38). Once they're a day old the line
     // says so and names the button that does.
-    const OLD_FILE_NOTE = ". They're from a file or an earlier fetch, so they aren't refreshed automatically: tap Fetch market value in Trade Finder (below) for current ones.";
+    const OLD_FILE_NOTE = `. They're from a file or an earlier fetch, so they aren't refreshed automatically: tap Fetch market value in ${TRADE_FINDER_LINK} (below) for current ones.`;
 
     function marketAgeHTML() {
         if (State.marketRankings.length === 0) return '';
@@ -154,9 +155,9 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             ? `Market values from <a href="https://fantasycalc.com" target="_blank" rel="noopener noreferrer">FantasyCalc</a>${size}, ${fresh ? fresh.detail.charAt(0).toLowerCase() + fresh.detail.slice(1) : ''}`
             : `Market values: ${fresh ? fresh.detail : ''}`;
         return (fresh
-            ? `<div class="mls-trade-market-age${fresh.isStale ? ' is-stale' : ''}">${source}${fresh.isStale ? (State.marketFormat ? '. Refresh them in Trade Finder (below) before you trade.' : OLD_FILE_NOTE) : '.'}</div>`
+            ? `<div class="mls-trade-market-age${fresh.isStale ? ' is-stale' : ''}">${source}${fresh.isStale ? (State.marketFormat ? `. Refresh them in ${TRADE_FINDER_LINK} (below) before you trade.` : OLD_FILE_NOTE) : '.'}</div>`
             : '')
-            + (warning ? `<div class="mls-trade-market-age is-stale">${escapeHtml(warning)} Fetch again in Trade Finder (below).</div>` : '')
+            + (warning ? `<div class="mls-trade-market-age is-stale">${escapeHtml(warning)} Fetch again in ${TRADE_FINDER_LINK} (below).</div>` : '')
             + marketFailHTML();
     }
 
@@ -347,7 +348,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
             const many = picks.length > 1;
             unmatchedNote += State.marketRankings.length > 0
                 ? `<div class="trade-verdict-note" data-picks-unvalued>${names} ${many ? "aren't" : "isn't"} in the market consensus data, so this total is missing ${many ? 'them' : 'it'}.</div>`
-                : `<div class="trade-verdict-note" data-picks-unvalued>${names} ${many ? 'need' : 'needs'} market values, so this total is missing ${many ? 'them' : 'it'}.${marketFetchFailed() ? '' : ' Turn on Auto-fetch market values (Value settings, above), or fetch them in Trade Finder (below).'}</div>`;
+                : `<div class="trade-verdict-note" data-picks-unvalued>${names} ${many ? 'need' : 'needs'} market values, so this total is missing ${many ? 'them' : 'it'}.${marketFetchFailed() ? '' : ` Turn on Auto-fetch market values (Value settings, above), or fetch them in ${TRADE_FINDER_LINK} (below).`}</div>`;
         }
 
         let verdictClass, verdictText;

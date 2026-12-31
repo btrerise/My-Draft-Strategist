@@ -258,6 +258,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S70 | LOG.md | S70 — The Commissioner page: a weekly lineup check
 - S20 | LOG.md | S20 — Scout and the Simulator load when they're first needed
 - Q4e | LOG.md | Q4e — Simulator: a QB moves with his own receivers as measured
+- U5 | LOG.md | U5 — The occasional tools fold to one line
 
 ## F23 — The flash when tapping things on phones
 
@@ -5951,3 +5952,32 @@ fixed (up to about five keep the full figure). It also tied your QB to his WR on
 
 **Tests.** `qbLinks.test.mjs` (new): pairs come out within 0.02 of the figures in both copies, and all three simulations use them.
 Scripts: `simulator-backtest/links.mjs` (new), `s55-live.mjs` follows the app's rule.
+
+## U5 — The occasional tools fold to one line
+
+2026-12-31, branch `claude/project-thread-m7coz0`. From U1's option 1. Lineup Strategist.
+
+**What changed.** The Matchup Simulator (Lineup), the Trade Finder (Scout) and the SoS card (Roster) are one line until tapped, and stay as you left them.
+`js/mls/toolFolds.js` (new) with one key, `mls_tool_folds`, holding only the open ones; it stays on its own device (S69). The animation is the
+Scoreboard's, moved from `week/thisWeek.js` to `js/mls/foldMotion.js` (new), which both use. Closed, a few grey words beside
+the title say what's inside (Benton's pick, in place of one-time tips); open, they go and the Simulator has its subtitle back. The Guide's steps 3, 6 and 10 say the cards open with a tap.
+
+**Benton's picks (2026-12-31, both offered after the user pass).** An opened tool slides up until it all shows, or as much as fits under its title
+(`scrollIntoView` nearest, once the fold has finished), as all three end their tab. "Trade Finder" in the Trade Analyzer's results is a link
+(`TRADE_FINDER_LINK`, `openTradeFinder`) that opens it with Market source; plain words in the shared image and in tooltips.
+
+**Loading (S20).** Opening the Simulator fetches its code if the background download hasn't. The Trade Finder's still comes with the Scout tab: the Trade
+Analyzer and Trade ideas import `scout/marketDisconnect.js` too, so waiting for the fold would save almost nothing.
+
+**Umami.** The two `Section` attributes A2 left for this card: `simulator` and `trade-finder`. README's list says so.
+
+**Tests.** `mls-tool-folds.spec.mjs` (new). `preparePage` opens the three for other specs, as it does U4's folds (`{ setupFolds: 'default' }` leaves them closed).
+
+**Fresh review:** two findings, both about the link, fixed. In a tooltip it couldn't be tapped (tooltips pass taps through), so it's plain words there; and its
+invisible 48px tap area reached over FantasyCalc's link on the line above.
+
+**Screenshots re-taken** (the league Roster, Lineup and Scout, whose cards fold, and the Guide, whose steps 3, 6 and 10 grew): in `desktop/`,
+`mls-league-` roster, lineup, scout and guide-part1 to 3; in `phone/`, dark and `light-`, roster, lineup, scout and guide-part2 to 5.
+
+**Bug fixed on the way (Benton's yes).** `trade/verdict.js`: a stray `;` before `+ fail` dropped the "Market values couldn't load" line when a trade had no rankings
+and the market fetch failed (since #376). Test in `mls-trade-picks-market.spec.mjs`.

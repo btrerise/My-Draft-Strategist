@@ -429,3 +429,14 @@ test.describe('Trade Analyzer: market values on Analyze', () => {
         await expectClean(page, state);
     });
 });
+
+// Found in improvements U5: a stray `;` dropped the line since #376.
+test("with no rankings at all, a failed market fetch still says so under the note on what to load", async ({ page }) => {
+    await openApp(page, '/lineup/');
+    await seedMls(page);
+    await showTab(page, 'scout');
+    await setTrade(page, ['Bijan Robinson'], ["Ja'Marr Chase"]);
+    await analyze(page); // /api/fantasycalc is offline here (helpers.mjs)
+    await expect(page.locator('#tradeOutput .trade-verdict-note').first()).toContainText('Load your ROS rankings');
+    await expect(page.locator('#tradeOutput [data-market-fail]')).toHaveText("Market values couldn't load. Analyze again to retry.");
+});

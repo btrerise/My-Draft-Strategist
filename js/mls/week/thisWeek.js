@@ -72,7 +72,7 @@ import { openPlayerCard } from '../playerCard.js';
 import { scoreboardImageHTML } from './shareImage.js';
 import { ensureHtml2Canvas } from '../../shared/ui/scriptLoader.js';
 import { useProportionalDigits, drawImage, surfaceColor, fontsReady, shareOrSaveImage } from '../../shared/ui/exportImage.js';
-import { canViewTransition, withViewTransition } from '../../shared/ui/viewTransition.js';
+import { foldWithMotion } from '../foldMotion.js';
 import { showToast } from '../../shared/ui/toast.js';
 import { SHARE_ICON } from '../../shared/ui/share.js';
 import {
@@ -2200,17 +2200,6 @@ function foldSection(which, headHTML, bodyHTML, label, extraClass = '') {
         <div id="${id}" class="mls-week-fold-body"${open ? '' : ' hidden'}>${bodyHTML}</div>
     </section>`;
 }
-function nearScreen(el) {
-    const r = el.getBoundingClientRect();
-    return r.height > 0 && r.bottom > -window.innerHeight * 0.5 && r.top < window.innerHeight * 1.5;
-}
-function nameForFold(els, on) {
-    els.forEach((el, i) => {
-        el.style.setProperty('view-transition-name', on ? `vt-week-fold-${i}` : '');
-        el.style.setProperty('view-transition-class', on ? 'vt-card' : '');
-        if (!on && !el.getAttribute('style')) el.removeAttribute('style');
-    });
-}
 export function toggleWeekFold(which) {
     const find = () => document.querySelector(`#thisWeekCard .mls-week-fold[data-fold="${which}"]`);
     const section = find();
@@ -2226,17 +2215,7 @@ export function toggleWeekFold(which) {
         // The Final Window's fold decides whether Still in play is a pointer or its list (S36): redraw for that.
         if (which === 'final') renderThisWeek();
     };
-    if (!canViewTransition()) { update(); return Promise.resolve(); }
-    // The card, the section and what follows it in the card, near the screen only (as leagueCards.js's nameCards does).
-    const card = document.getElementById('thisWeekCard');
-    const els = [card, section];
-    // What follows it, in its own section and in the ones around it (S27: the folds sit inside League / Player Scoreboard).
-    for (let node = section; node && node !== card; node = node.parentElement) {
-        for (let el = node.nextElementSibling; el; el = el.nextElementSibling) els.push(el);
-    }
-    const named = els.filter(el => el && nearScreen(el));
-    nameForFold(named, true);
-    return withViewTransition(update, { kind: 'cards', onEnd: () => nameForFold(named, false) });
+    return foldWithMotion(section, document.getElementById('thisWeekCard'), update);
 }
 
 export function showAllRecap(list) {

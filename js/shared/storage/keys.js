@@ -113,6 +113,7 @@ export const KEYS = {
         playerRecapOpen: 'mls_player_recap_open', // '1' while the Scoreboard's MVPs & LVPs section is open (improvements S22)
         stillInPlayFolded: 'mls_still_in_play_folded', // '1' while the Scoreboard's Still in play is folded (improvements S22, round 3)
         setupFolds: 'mls_setup_folds', // { sync?, reqs?: true } for the Dashboard's Add/Sync League and Active League Requirements, only the ones opened while a league exists; closed is the default (improvements U4)
+        toolFolds: 'mls_tool_folds', // { sim?, finder?, sos?: true } for the Matchup Simulator, the Trade Finder and the SoS card, only the ones left open; closed is the default (improvements U5)
         scoreboardFolds: 'mls_scoreboard_folds', // { league?, player?, root?, final?, clinch?: boolean } for the Scoreboard's League / Player Scoreboard, Who to root for, the Final Window and Clinch Watch, only while not the default (open) (improvements S27, S36, S59)
         clinchWeekEnd: 'mls_clinch_week_end', // 'season:week' of the last week whose Clinch Watch totals popped up once it was final (improvements S59)
         recapLines: 'mls_recap_lines', // the MVPs & LVPs Boom / Bust lines, { QB: { boom, bust }, ... } (improvements S22)
@@ -282,7 +283,7 @@ const DEVICE_KEYS = {
     mls: ['autoSubTipShown', 'clinchWeekEnd', 'dontStartHint', 'hasOptimized', 'hasSeenRankingsToast', 'hideDraftBanner', 'hideGuideBanner',
         'hideSleeperSyncBanner', 'keyNamesVersion', 'kickoffs', 'leagueCardsCollapsed', 'lineupNeedsCollapsed', 'menuCollapsed', 'paidHintDismissed',
         'playerRecapOpen', 'reloadSpot', 'scoreboardFolds', 'seasonBackup', 'sendDone', 'setupFolds', 'starterAlerts', 'starterAlertsSent',
-        'stillInPlayFolded', 'syncLogs', 'tipsSeen'],
+        'stillInPlayFolded', 'syncLogs', 'tipsSeen', 'toolFolds'],
 };
 /** Does this key (today's name or an old one) stay on its own device? `page` is 'mds' or 'mls'. */
 export const isDeviceKey = (page, k) => DEVICE_KEYS[page].some(name => KEYS[page][name] === renamedKey(k));

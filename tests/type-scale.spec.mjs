@@ -54,7 +54,7 @@ for (const { name, path, tabs, show } of PAGES) {
             // With every section on the tab open (improvements F73): folded ones hid more that was too wide.
             await page.evaluate(() => {
                 for (const d of document.querySelectorAll('details')) d.open = true;
-                for (const b of document.querySelectorAll('[data-action="toggleSetupFold"][aria-expanded="false"]')) b.click();
+                for (const b of document.querySelectorAll(':is([data-action="toggleSetupFold"], [data-action="toggleToolFold"])[aria-expanded="false"]')) b.click();
             });
             for (const [size, width] of [[150, 320], [200, 320]]) {
                 expect(await overflowAt(page, size, width), `${tab} opened, ${width}px at ${size}%`).toBeLessThanOrEqual(0);
@@ -260,7 +260,10 @@ for (const { name, path, tabs, show } of PAGES.slice(0, 2)) test(`${name}: at no
     let seen = 0;
     for (const tab of tabs) {
         await show(page, tab);
-        await page.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; });
+        await page.evaluate(() => {
+            for (const d of document.querySelectorAll('details')) d.open = true;
+            for (const b of document.querySelectorAll('[data-action="toggleToolFold"][aria-expanded="false"]')) b.click();
+        });
         // Not 320px in Safari's engine: "premium" in Linux's stand-in font is wider there than half that screen has room for.
         for (const width of browserName === 'webkit' ? [344, 360, 375, 390, 412] : [320, 344, 360, 375, 390, 412]) {
             await overflowAt(page, 100, width);
