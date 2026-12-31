@@ -5940,7 +5940,7 @@ two WRs of one team too much. The figures come from 2024 to 2026 (3,999 QB-WR pa
 **Win chances:** same accuracy (Brier 0.1842 before and after at kickoff, 803 games). The card hoped for a truer range of scores, but no
 screen shows a team's range, so the visible effect is a chance moving by about half a point.
 
-**Benton's decision:** PENDING
+**Benton's decision (2026-12-30):** one roster only. Links across the two rosters were tried and left out (section 6).
 
 **Tests.** `qbLinks.test.mjs` (new): pairs come out within 0.02 of the figures in both copies, and all three simulations use them.
 Scripts: `simulator-backtest/links.mjs` (new), `s55-live.mjs` follows the app's rule.
