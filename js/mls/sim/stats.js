@@ -152,9 +152,11 @@ export function scoreQuantile(shape, u) {
 export const QB_LINK = { WR: 0.32, TE: 0.27 };
 
 /**
- * players: [{ pos, team }] on one side. Returns [{ qb: index, to: [[receiver's index, link], ...], own }], one per QB
- * with a WR or TE of his own NFL team there; own is the share of his z that stays his. More than three receivers would
- * claim more than all of his big games, so their links shrink to fit.
+ * players: [{ pos, team }], one side's (the Final Window: every live player's). Returns [{ qb: index,
+ * to: [[receiver's index, link], ...], zShare, eShare, own }], one per QB with a WR or TE of his own NFL team there; own is
+ * the part of his z that stays his. zShare and eShare are 1 up to three receivers. More would claim more than all of his
+ * big games, so each gets less of his e and more of his z, for the same link; from about six (only across many leagues
+ * at once) his z runs out too and the links ease a little.
  */
 export function qbLinks(players) {
     const out = [];
@@ -163,21 +165,22 @@ export function qbLinks(players) {
         const to = [];
         players.forEach((p, i) => { if (p.team === q.team && (p.pos === 'WR' || p.pos === 'TE')) to.push([i, QB_LINK[p.pos]]); });
         if (!to.length) return;
-        const scale = Math.min(1, 1 / to.reduce((t, [, r]) => t + r, 0));
-        to.forEach(l => { l[1] *= scale; });
-        out.push({ qb, to, own: Math.sqrt(1 - to.reduce((t, [, r]) => t + r * r, 0)) });
+        const squares = to.reduce((t, [, r]) => t + r * r, 0);
+        const eShare = Math.min(1, 1 / to.reduce((t, [, r]) => t + r, 0));
+        const zShare = Math.min((1 - SKEW_SHARE * SKEW_SHARE * eShare) / (SKEW_A * SKEW_A), 1 / Math.sqrt(squares));
+        out.push({ qb, to, zShare, eShare, own: Math.sqrt(Math.max(0, 1 - zShare * zShare * squares)) });
     });
     return out;
 }
 
 /** Ties each QB's own z and e to his receivers' (links from qbLinks), in place. random() is called once per QB. */
 export function linkQbs(links, z, e, random) {
-    for (const { qb, to, own } of links) {
+    for (const { qb, to, zShare, eShare, own } of links) {
         let sum = own * z[qb], u = random();
         for (const [i, r] of to) {
-            sum += r * z[i];
-            if (u >= 0 && u < r) e[qb] = e[i];
-            u -= r;
+            sum += zShare * r * z[i];
+            if (u >= 0 && u < eShare * r) e[qb] = e[i];
+            u -= eShare * r;
         }
         z[qb] = sum;
     }

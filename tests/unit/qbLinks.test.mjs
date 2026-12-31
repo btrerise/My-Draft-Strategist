@@ -81,13 +81,19 @@ describe('the scores move together as measured', () => {
         close(mean(qb), 20, 0.12);
         close(Math.sqrt(cov(qb, qb)), 6, 0.12);
     });
-    test('four receivers claim no more than all of him: links shrink evenly, his spread stays', () => {
-        const side = [P('QB', 20, 6), P('WR', 15, 5), P('WR', 12, 4), P('WR', 11, 4), P('TE', 10, 3.5)];
-        const [l] = qbLinks(side);
-        close(l.to.reduce((t, [, r]) => t + r, 0), 1, 1e-9);
+    test('five receivers: each link keeps its figure, his spread stays, and they stay unlinked', () => {
+        const side = [P('QB', 20, 6), P('WR', 15, 5), P('WR', 12, 4), P('WR', 11, 4), P('WR', 10, 3.5), P('TE', 10, 3.5)];
         const s = scores(side);
         close(Math.sqrt(cov(s[0], s[0])), 6, 0.12);
-        for (const [i, r] of l.to) close(corr(s[0], s[i]), r, 0.02);
+        for (let i = 1; i < 6; i++) close(corr(s[0], s[i]), QB_LINK[side[i].pos], 0.02);
+        close(corr(s[1], s[2]), 0, 0.02);
+    });
+    test('eight receivers (many leagues at once): never more than all of him', () => {
+        const side = [P('QB', 20, 6), ...Array.from({ length: 8 }, () => P('WR', 12, 4))];
+        assert.ok(qbLinks(side)[0].own >= 0);
+        const s = scores(side);
+        close(Math.sqrt(cov(s[0], s[0])), 6, 0.12);
+        close(corr(s[0], s[1]), 0.26, 0.03);
     });
 });
 
@@ -114,6 +120,11 @@ describe('every simulation uses it', () => {
             { id: 'q', pos: 'QB', team: 'BUF', mean: 20, sd: 7 }, { id: 'w', pos: 'WR', team, mean: 15, sd: 6 }] }], { runs: RUNS, random: seeded(5) }).chances.get('a');
         close(win('BUF'), together, 0.005);
         close(win('MIA'), apart, 0.005);
+    });
+    test('the Final Window: receivers in another league don\'t change this one\'s chance', () => {
+        const a = { key: 'a', margin: -target, theirs: [], mine: [{ id: 'q', pos: 'QB', team: 'BUF', mean: 20, sd: 7 }, { id: 'w', pos: 'WR', team: 'BUF', mean: 15, sd: 6 }] };
+        const b = { key: 'b', margin: 0, theirs: [], mine: ['x', 'y', 'v'].map(id => ({ id, pos: 'WR', team: 'BUF', mean: 12, sd: 5 })).concat({ id: 't', pos: 'TE', team: 'BUF', mean: 9, sd: 4 }) };
+        close(simulateWindow([a, b], { runs: RUNS, random: seeded(5) }).chances.get('a'), together, 0.004);
     });
     // The playoff chances' week being played: the three widest spreads drawn one by one, the rest one normal.
     const playoffs = (draws, links, goal) => {

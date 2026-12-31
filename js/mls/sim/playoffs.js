@@ -160,10 +160,10 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
             const links = [];
             let restCov = 0;
             const spread = (x) => (x.kind === 'fixed' ? 0 : x.stdDev);
-            (d.links || []).forEach(({ qb, to }) => {
+            (d.links || []).forEach(({ qb, to, zShare, eShare }) => {
                 if (!drawnAt.has(qb)) { to.forEach(([i, r]) => { if (!drawnAt.has(i)) restCov += 2 * r * all[qb].play * all[i].play * spread(all[qb]) * spread(all[i]); }); return; }
                 const near = to.filter(([i]) => drawnAt.has(i)).map(([i, r]) => [drawnAt.get(i), r]);
-                if (near.length) links.push({ qb: drawnAt.get(qb), to: near, own: Math.sqrt(1 - near.reduce((t, [, r]) => t + r * r, 0)) });
+                if (near.length) links.push({ qb: drawnAt.get(qb), to: near, zShare, eShare, own: Math.sqrt(Math.max(0, 1 - near.reduce((t, [, r]) => t + (zShare * r) ** 2, 0))) });
             });
             let restMean = 0, restVar = restCov;
             rest.forEach((x) => {

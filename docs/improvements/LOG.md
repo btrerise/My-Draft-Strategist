@@ -5932,7 +5932,7 @@ tapped. The Trade Finder's gap resets with its menus, not later. After a failed 
 **What changed.** One rule in `sim/stats.js` (`QB_LINK`: WR 0.32, TE 0.27; `qbLinks`, `linkQbs`) replaces three copies of the 0.35 shared
 factor: `week/lastWindow.js` (the Final Window), `sim/playoffStrength.js` with `sim/playoffs.js` (playoff chances), and `sim/worker.js`, which keeps its own copy
 as with the draw. The QB is built from his receivers' draws, so they stay unlinked from each other. He takes a share of each one's normal part and
-sometimes one's whole "big game", so every player keeps his own mean, spread and curve (Q4a untouched). More than three receivers shrink to fit.
+sometimes one's whole "big game", so every player keeps his own mean, spread and curve (Q4a untouched).
 
 **Found on the way.** Since Q4a the old 0.35 came out as about 0.18 in the scores, as only the normal part carried it: QBs were linked too little, and
 two WRs of one team too much. The figures come from 2024 to 2026 (3,999 QB-WR pairs), not only Q4's 11 weeks (0.30 and 0.26); they agree.
@@ -5941,6 +5941,10 @@ two WRs of one team too much. The figures come from 2024 to 2026 (3,999 QB-WR pa
 screen shows a team's range, so the visible effect is a chance moving by about half a point.
 
 **Benton's decision (2026-12-30):** one roster only. Links across the two rosters were tried and left out (section 6).
+
+**Fresh review:** two findings, both in the Final Window. Four or more receivers of one NFL team across your leagues weakened a QB's link in all of them:
+fixed (up to about five keep the full figure). It also ties your QB to his WR on the other side, which the Simulator doesn't: kept and
+commented, as before Q4e, since a player there is drawn once for every matchup he's in.
 
 **Tests.** `qbLinks.test.mjs` (new): pairs come out within 0.02 of the figures in both copies, and all three simulations use them.
 Scripts: `simulator-backtest/links.mjs` (new), `s55-live.mjs` follows the app's rule.

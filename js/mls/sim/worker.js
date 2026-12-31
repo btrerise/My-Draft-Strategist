@@ -48,20 +48,21 @@ function qbLinks(players) {
         const to = [];
         players.forEach((p, i) => { if (p.team === q.team && (p.pos === 'WR' || p.pos === 'TE')) to.push([i, QB_LINK[p.pos]]); });
         if (!to.length) return;
-        const scale = Math.min(1, 1 / to.reduce((t, [, r]) => t + r, 0));
-        to.forEach(l => { l[1] *= scale; });
-        out.push({ qb, to, own: Math.sqrt(1 - to.reduce((t, [, r]) => t + r * r, 0)) });
+        const squares = to.reduce((t, [, r]) => t + r * r, 0);
+        const eShare = Math.min(1, 1 / to.reduce((t, [, r]) => t + r, 0));
+        const zShare = Math.min((1 - SKEW_SHARE * SKEW_SHARE * eShare) / (SKEW_A * SKEW_A), 1 / Math.sqrt(squares));
+        out.push({ qb, to, zShare, eShare, own: Math.sqrt(Math.max(0, 1 - zShare * zShare * squares)) });
     });
     return out;
 }
 
 function linkQbs(links, z, e, random) {
-    for (const { qb, to, own } of links) {
+    for (const { qb, to, zShare, eShare, own } of links) {
         let sum = own * z[qb], u = random();
         for (const [i, r] of to) {
-            sum += r * z[i];
-            if (u >= 0 && u < r) e[qb] = e[i];
-            u -= r;
+            sum += zShare * r * z[i];
+            if (u >= 0 && u < eShare * r) e[qb] = e[i];
+            u -= eShare * r;
         }
         z[qb] = sum;
     }
