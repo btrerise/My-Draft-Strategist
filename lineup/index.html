@@ -1040,6 +1040,14 @@
 <div id="lineupTab" class="tab-content">
     <h2 class="sr-only">Lineup</h2>
 
+    <!-- Jump row (improvements U6, js/mls/jumpRow.js) -->
+    <nav class="jump-row" aria-label="Jump to">
+        <a href="#lineup" data-action="jumpTo" data-jump="optimalLineupCard" aria-current="location">Lineup</a>
+        <a href="#lineup" data-action="jumpTo" data-jump="benchCard">Bench</a>
+        <a href="#lineup" data-action="jumpTo" data-jump="earlyGamesCard">Early games</a>
+        <a href="#lineup" data-action="jumpTo" data-jump="simCard">Simulator</a>
+    </nav>
+
     <!-- This league's matchup this week (js/mls/week/thisWeek.js, improvements S21): your opponent, both scores, the
          margin, your win chance and who's still to play. Opens the Scoreboard tab. Hidden for manual leagues. -->
     <!-- "‹ Last week" (improvements S41, js/mls/week/pastLineup.js): last week, read-only. Inside the strip's frame at its
@@ -1052,14 +1060,6 @@
     <p id="lineupWeekAnnouncer" class="sr-only" aria-live="polite"></p>
     <!-- A playoff bye or a season that's over (improvements S64): why the rankings, Optimize and to-dos are gone. -->
     <p id="lineupRestNote" class="mls-lineup-rest-note" hidden></p>
-
-    <!-- Jump row (improvements U6, js/mls/jumpRow.js) -->
-    <nav class="jump-row" aria-label="Jump to">
-        <a href="#lineup" data-action="jumpTo" data-jump="optimalLineupCard" aria-current="location">Lineup</a>
-        <a href="#lineup" data-action="jumpTo" data-jump="benchCard">Bench</a>
-        <a href="#lineup" data-action="jumpTo" data-jump="earlyGamesCard">Early games</a>
-        <a href="#lineup" data-action="jumpTo" data-jump="simCard">Simulator</a>
-    </nav>
 
     <!-- WEEKLY MATCHUP RANKINGS (moved to top: this is the one upload that needs re-doing
          every single week, so freshness needs to be visible before anything else here) -->

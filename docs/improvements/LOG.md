@@ -5994,12 +5994,15 @@ title. The section you're in is marked. `js/mls/jumpRow.js` (new; not `js/shared
 
 **Benton's picks (2026-12-31, from sketches of his leagues).** The row stays under the header as you scroll (over only at the top). Hidden where the
 tab has two columns (over shown at every width); it comes back when All leagues takes the second column.
+After trying the preview: on Lineup the row sits above the matchup strip, right under the header, as on Scout (it was below the strip).
 
 **How it works.**
 - The marked link comes from the scroll position, not an IntersectionObserver as the card said: the last sections are too short to reach the top, so the foot of the
   page marks the last one, and a tapped link stays marked until you scroll by yourself.
 - `--jump-room` on `<html>` (the row's height, unset while hidden) adds to `scroll-padding-top`, so everything that scrolls a part of these tabs into
   view clears the row.
+- The row starts 1px under the header: on his phone the header is a fraction of a pixel shorter than `offsetHeight` says, and a line of the page showed
+  between them. Playwright's `deviceScaleFactor` hides it; Chromium with `--force-device-scale-factor=3.5` shows it.
 - With larger text the row scrolls sideways; only then does a swipe on it not change tab.
 
 **Tests.** `mls-jump-row.spec.mjs` (new).

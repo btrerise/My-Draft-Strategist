@@ -4132,10 +4132,10 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
     display: flex;
     gap: 8px;
     position: sticky;
-    top: var(--app-header-h, 63px);
+    top: calc(var(--app-header-h, 63px) - 1px); /* 1px under the header, whose height isn't whole pixels on every phone: a line of the page showed between them */
     z-index: 50; /* over the cards' own layers, under the header and its menus */
-    margin: -8px 0 8px;
-    padding: 8px 0;
+    margin: -9px 0 8px;
+    padding: 9px 0 8px;
     border-bottom: 1px solid transparent;
     background: var(--bg-color);
     overflow-x: auto;
@@ -4162,7 +4162,6 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
 @media (hover: hover) { .jump-row a:not([aria-current]):hover { color: var(--text-main); } }
 /* A card folding or moving in a view transition stays under it. */
 html[data-vt="cards"] .jump-row { view-transition-name: vt-jump-row; }
-#lineupTab > .jump-row { margin-top: -4px; } /* clear of the "Last week" button's tap area above */
 @media (max-width: 599.98px) { .jump-row { padding-inline: 16px; } }
 @media (min-width: 1200px) { .jump-row { display: none; } }
 @media (min-width: 1200px) and (max-width: 1599.98px) { .has-league-panel .jump-row { display: flex; } }

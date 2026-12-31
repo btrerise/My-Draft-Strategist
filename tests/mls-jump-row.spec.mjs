@@ -182,3 +182,22 @@ test.describe('with animations on', () => {
         await expectClean(page, state);
     });
 });
+
+// On a phone whose pixel ratio isn't a whole number the header isn't a whole number of pixels tall, and offsetHeight rounds
+// it up: a hairline of the page showed between it and the row (on Benton's phone).
+test('the row starts under the header, so nothing shows between them, whatever the header height', async ({ page }) => {
+    const state = await phone(page);
+    await seedMls(page);
+    await loadMlsRankings(page);
+    await showTab(page, 'lineup');
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await expect(row(page)).toHaveClass(/is-stuck/);
+    for (const height of [62.4, 62.55, 63, 64.57]) {
+        await page.addStyleTag({ content: `.header { box-sizing: border-box; height: ${height}px !important; }` });
+        await expect.poll(() => page.evaluate((h) => {
+            const box = (s) => document.querySelector(s).getBoundingClientRect();
+            return Math.abs(box('.header').height - h) < 0.1 && box('.header').bottom - box('#lineupTab .jump-row').top;
+        }, height), `header ${height}px`).toBeGreaterThanOrEqual(0.4);
+    }
+    await expectClean(page, state);
+});
