@@ -5973,5 +5973,5 @@ Analyzer and Trade ideas import `scout/marketDisconnect.js` too, so waiting for 
 
 **Tests.** `mls-tool-folds.spec.mjs` (new). `preparePage` opens the three for other specs, as it does U4's folds (`{ setupFolds: 'default' }` leaves them closed).
 
-**Found, not fixed (needs Benton's yes).** `trade/verdict.js`: `verdictHTML = `…`; + fail;` drops the "Market values couldn't load" line when a trade has no rankings and the
-market fetch fails (since #376). The stray `;` should go.
+**Bug fixed on the way (Benton's yes).** `trade/verdict.js`: a stray `;` before `+ fail` dropped the "Market values couldn't load" line when a trade had no rankings
+and the market fetch failed (since #376). Test in `mls-trade-picks-market.spec.mjs`.

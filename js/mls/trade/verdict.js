@@ -114,7 +114,7 @@ import { dualHeadline, dualVerdictNumbers, qbMarketNoteHTML, SF_QB_NOTE, superfl
         }
 
         if (!verdictHTML) {
-            verdictHTML = `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS rankings (Roster tab) and/or market value data <span class="mls-nowrap">(${TRADE_FINDER_LINK}</span> section below) to get a value total and fairness verdict.</div>`; + fail;
+            verdictHTML = `<div class="trade-verdict-note" style="margin-bottom:1rem;">Load your ROS rankings (Roster tab) and/or market value data <span class="mls-nowrap">(${TRADE_FINDER_LINK}</span> section below) to get a value total and fairness verdict.</div>` + fail;
         }
         return verdictHTML;
     }
