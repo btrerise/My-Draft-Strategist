@@ -115,6 +115,7 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
     // (improvements U4). Most specs fill those fields after syncing, so by default the first load starts with both
     // opened, as a person would have left them; once per tab (sessionStorage), so a reload keeps what a spec then does.
     // { setupFolds: 'default' } leaves them alone: the fold's own spec and the screenshots.
+    // So do the Matchup Simulator, the Trade Finder and the SoS card, closed until opened (improvements U5).
     // Draft Strategist's setup steps (improvements S42) the same way: every form open, and the draft form with all its fields.
     if (setupFolds === 'open') {
         await page.addInitScript(() => {
@@ -131,6 +132,7 @@ export async function preparePage(page, { setupFolds = 'open', scrollbars = fals
                 sessionStorage.setItem('test_setup_folds_seeded', '1');
                 if (location.pathname.startsWith('/lineup') && localStorage.getItem('mls_setup_folds') === null) {
                     localStorage.setItem('mls_setup_folds', '{"sync":true,"reqs":true}');
+                    localStorage.setItem('mls_tool_folds', '{"sim":true,"finder":true,"sos":true}');
                 }
             } catch (e) { /* no storage */ }
         });

@@ -418,6 +418,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The tools you open now and then fold to one line.** The Matchup Simulator, the Trade Finder and the strength of schedule card are closed until you
+  tap them, so the Lineup, Scout and Roster tabs are shorter. One you open stays open until you close it, also after a reload.
 - **The Matchup Simulator links a quarterback with his own receivers as real games do.** A QB's simulated score now rises and falls with his own
   wide receivers and tight end about as much as it has since 2024, also when one of them starts for your opponent. Two receivers on one NFL team no longer rise together, since they split the
   targets. The Final Window now uses the same links, and the playoff chances use them within each team. Chances to win barely move, usually by less than a point.

@@ -995,14 +995,15 @@
     </section>
 
     <!-- POSITIONAL STRENGTH OF SCHEDULE -->
-    <section class="settings-card">
+    <section class="settings-card has-fold is-folded" data-tool-fold="sos">
         <header class="card-header">
-            <h3><span>Positional strength of schedule (SoS)</span></h3>
+            <h3><button type="button" class="btn-bare mls-tool-fold-toggle" data-action="toggleToolFold" aria-expanded="false" aria-controls="toolFold-sos"><svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg><span>Positional strength of schedule (SoS)</span></button></h3>
             <div class="tooltip-container">
                 <div class="tooltip-icon">i</div>
                 <span class="tooltip-text">Upload a CSV or enter positional matchup ranks (1-32): 1 = easiest schedule, 32 = hardest. They become color-coded badges on player cards. If your source ranks 1 = hardest, upload it and turn on "My SoS files rank 1 = hardest" below.</span>
             </div>
         </header>
+        <div id="toolFold-sos" class="mls-tool-fold-body" hidden>
         
         <input type="file" id="sosFileInput" class="form-input file-input" accept=".csv, text/csv, .xlsx, .xls" aria-label="Upload strength of schedule file">
         <div id="sosSuccessMsg" class="success-feedback" role="status">SoS uploaded successfully!</div>
@@ -1030,6 +1031,7 @@
             </div>
             <button class="btn btn-primary mt-3" data-action="saveManualSoS">Save manual SoS</button>
         </details>
+        </div>
     </section>
     </div>
 </div>
@@ -1278,16 +1280,15 @@
     </section>
 
     <!-- Monte Carlo Simulation -->
-    <section class="settings-card pane-left">
+    <section class="settings-card has-fold is-folded pane-left" data-tool-fold="sim">
         <header class="card-header">
-            <h3>
-                <span> Matchup Simulator <span class="header-subtitle">(Simulates your lineup versus your opponent's)</span></span>                    
-                </h3>
+            <h3><button type="button" class="btn-bare mls-tool-fold-toggle" data-action="toggleToolFold" aria-expanded="false" aria-controls="toolFold-sim" data-umami-event="Section" data-umami-event-section="simulator"><svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg><span>Matchup Simulator <span class="header-subtitle">(Simulates your lineup versus your opponent's)</span></span></button></h3>
             <div class="tooltip-container">
                 <div class="tooltip-icon">i</div>
                 <span class="tooltip-text">Runs 10,000 simulations from past games, Sleeper's weekly projections and estimated variance. Each player's range is where 2 weeks in 3 land. For exploring, not start/sit advice: it can't see a role or coaching change the data hasn't shown yet.</span>
             </div>
         </header>
+        <div id="toolFold-sim" class="mls-tool-fold-body" hidden>
         <p class="card-desc">Evaluate your lineup's realistic boom/bust ranges against your current opponent. Boom/Bust thresholds are position-specific - see the user guide for the exact numbers.</p>
         
         <div class="settings-subsection">
@@ -1317,6 +1318,7 @@
             <p class="text-helper mb-2">Search any NFL player to see their standalone boom/bust range for this week - handy for checking out a "sleeper" someone recommended before you add them.</p>
             <input type="text" id="simPlayerSearch" class="form-input" placeholder="Search a player name…" autocomplete="off" aria-label="Search for a player to simulate">
             <div id="simPlayerLookupResult" class="mt-3" style="display: none;"></div>
+        </div>
         </div>
     </section>
 
@@ -1595,16 +1597,15 @@
     </section>
     
 <!-- TRADE FINDER -->
-<section class="settings-card">
+<section class="settings-card has-fold is-folded" data-tool-fold="finder">
     <header class="card-header">
-        <h3>
-            <span>Trade Finder</span>
-        </h3>
+        <h3><button type="button" class="btn-bare mls-tool-fold-toggle" data-action="toggleToolFold" aria-expanded="false" aria-controls="toolFold-finder" data-umami-event="Section" data-umami-event-section="trade-finder"><svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg><span>Trade Finder</span></button></h3>
         <div class="tooltip-container">
             <div class="tooltip-icon">i</div>
             <span class="tooltip-text"><span class="tt-lead">Compare market consensus with your custom ROS rankings to expose buy-low and sell-high candidates.</span><ul><li>Upload a market CSV or pull live market values.</li><li><strong>Rank basis</strong> (below) compares overall rank or within-position rank.</li><li>Positional rank is more accurate for Superflex and TE premium leagues, where market data prices whole positions differently than a standard board does.</li></ul></span>
         </div>
     </header>
+        <div id="toolFold-finder" class="mls-tool-fold-body" hidden>
     
     <div id="marketMetaDisplay" class="status-badge-meta"></div>
     
@@ -1727,7 +1728,8 @@
         </div>
     
     <div id="marketDisconnectOutput" class="scout-output-container" aria-live="polite"></div>
-</section>
+        </div>
+    </section>
     </div>
 </div>
         <!-- SETTINGS TAB (improvements S45): the set-once settings, moved off the Dashboard -->
@@ -2062,7 +2064,7 @@
                         </ul>
                     </li>
                     <li><strong class="text-main">Auto-Fetch ROS rankings:</strong> No ROS file? Pull market consensus values from FantasyCalc instead, matched to your league type, QB format, scoring, and TE premium. These settings are shared with the Scout tab's Trade Finder.</li>
-                    <li><strong class="text-main">Manual SoS:</strong> Under "Edit manual SoS grid", enter each team's matchup rank (1-32: 1 = easiest, 32 = hardest) for QB, RB, WR, and TE, then tap "Save manual SoS". With "My SoS files rank 1 = hardest" on, the grid uses that scale instead.</li>
+                    <li><strong class="text-main">Strength of schedule (SoS):</strong> The card at the bottom of the tab opens with a tap, and stays open until you close it. Upload your SoS file there, or, under "Edit manual SoS grid", enter each team's matchup rank (1-32: 1 = easiest, 32 = hardest) for QB, RB, WR, and TE, then tap "Save manual SoS". With "My SoS files rank 1 = hardest" on, the grid uses that scale instead.</li>
                 </ul>
             </div>
 
@@ -2088,7 +2090,7 @@
             <!-- Step 6 -->
             <div class="guide-step">
                 <h4 class="step-title" id="guideSim" tabindex="-1"><span class="step-num blue-step">6</span> Matchup Simulator</h4>
-                <p class="step-desc">Found on the <strong class="text-main">Lineup</strong> tab, this runs 10,000 simulated matchups between your starting lineup and your current Sleeper opponent's, using each player's own week-to-week variance rather than just their season average. If you swap a player in the Lineup Optimizer before running it, the simulation reflects your in-app lineup - even if you haven't made that change in Sleeper yet - so you can test "what if I started X instead of Y" before committing to it.</p>
+                <p class="step-desc">Found on the <strong class="text-main">Lineup</strong> tab, folded to one line: tap it to open, and it stays open until you close it. It runs 10,000 simulated matchups between your starting lineup and your current Sleeper opponent's, using each player's own week-to-week variance rather than just their season average. If you swap a player in the Lineup Optimizer before running it, the simulation reflects your in-app lineup - even if you haven't made that change in Sleeper yet - so you can test "what if I started X instead of Y" before committing to it.</p>
                 <p class="step-desc mt-2">The <strong class="text-main">Scoreboard</strong> tab uses the same simulation for each matchup still in play, with your Sleeper lineup, to show your chance to win and to put the closest ones first.</p>
                 <p class="step-desc mt-2">Each player's expected score comes from whichever of these is available, in order: their actual score if their game has already started, Sleeper's own weekly projection for this specific matchup (factors in opponent, injury designation, etc.), then their scoring history. That history is this season's scores, plus last season's for players who have played fewer than 3 games this season; once a player reaches 3 games, last season's scores are no longer used for him.</p>
                 <p class="step-desc mt-2"><strong class="text-main">Boom/Bust thresholds</strong> are fixed point totals, not relative to any one player's own average, so "boom" means the same real accomplishment whether it's your WR1 or your flex streamer:</p>
@@ -2139,7 +2141,7 @@
             <!-- Step 10 -->
             <div class="guide-step">
                 <h4 class="step-title" id="guideFinder" tabindex="-1"><span class="step-num blue-step">10</span> Trade Finder & market disconnects</h4>
-                <p class="step-desc">Pull live market consensus values from <strong class="text-main">FantasyCalc</strong> (or upload a market CSV). Use the Trade Finder to filter by flat rank gaps or percentage shifts to instantly uncover high-value buy-low targets and overvalued sell-high assets relative to your custom ROS board. <strong class="text-main">Rank basis</strong> controls what those gaps are measured against: Overall compares each player's rank across the whole player pool, while Positional rank compares them only against others at their own position (QB vs QB, RB vs RB, etc.). Positional rank is the better choice in Superflex or TE premium leagues; those formats make market consensus price entire positions differently than a standard board would, which can otherwise flag a fairly-valued player (e.g. a top QB in a Superflex league) as a false buy-low or sell-high. One thing to know: positional gaps run much smaller than overall ones; a 10-spot Overall gap is a reasonable default, but a 10-spot gap within a single position is enormous, so lower the Minimum rank gap (2-4 is a good starting point) when you switch to Positional rank.</p>
+                <p class="step-desc">Found at the bottom of the <strong class="text-main">Scout</strong> tab, folded to one line: tap it to open, and it stays open until you close it. Pull live market consensus values from <strong class="text-main">FantasyCalc</strong> (or upload a market CSV). Use the Trade Finder to filter by flat rank gaps or percentage shifts to instantly uncover high-value buy-low targets and overvalued sell-high assets relative to your custom ROS board. <strong class="text-main">Rank basis</strong> controls what those gaps are measured against: Overall compares each player's rank across the whole player pool, while Positional rank compares them only against others at their own position (QB vs QB, RB vs RB, etc.). Positional rank is the better choice in Superflex or TE premium leagues; those formats make market consensus price entire positions differently than a standard board would, which can otherwise flag a fairly-valued player (e.g. a top QB in a Superflex league) as a false buy-low or sell-high. One thing to know: positional gaps run much smaller than overall ones; a 10-spot Overall gap is a reasonable default, but a 10-spot gap within a single position is enormous, so lower the Minimum rank gap (2-4 is a good starting point) when you switch to Positional rank.</p>
             </div>
 
             <!-- Step 11 -->
