@@ -11,7 +11,7 @@
 // draws every live player once and scores him in every league he's in (with that league's mean and spread), so one big
 // night from a player moves all his matchups together, which per-league win chances combined as if independent miss.
 // Each player's points still to come follow the Simulator's own skewed curve (sim/stats.js scoreShape, Q4a).
-import { drawScore, scoreQuantile, scoreShape } from '../sim/stats.js';
+import { drawScore, linkQbs, qbLinks, scoreQuantile, scoreShape } from '../sim/stats.js';
 
 // A window's games all kick off on the same day (US Eastern) at or after this hour: the night games. Two Monday games
 // (7:15 and 8:15 PM, or 8:15 and 10:30 PM) are one window; SNF alone is one when nobody you care about plays Monday.
@@ -20,9 +20,6 @@ export const DEFAULT_RUNS = 10000;
 // A matchup the shared simulation puts under this share (or over 1 − it) is settled, as the Scoreboard's own rule for
 // "effectively decided" (thisWeek.js buildModel: under 0.5% or over 99.5%).
 export const SETTLED = 0.005;
-// The same game-script link the Simulator's worker uses (sim/worker.js QB_STACK_CORRELATION) between a QB and his own
-// team's pass-catchers. Here it spans leagues: one Josh Allen draw per run, linked to one draw for each BUF WR/TE.
-export const STACK_CORRELATION = 0.35;
 // The "big night" row of the two-player table: the 90th percentile of his remaining points (on the Simulator's
 // skewed curve since Q4a; it was mean + 1.28 spreads on the normal one).
 export const BIG_NIGHT_QUANTILE = 0.9;
@@ -89,7 +86,7 @@ export function certainResult(m) {
 /**
  * matchups: [{ key, margin (your points less theirs, now), mine: [P], theirs: [P] }], P being a live player as scored in
  * that league: { id, pos, team, mean, sd }, mean and sd of his points still to come (drawn on scoreShape's curve, never
- * below 0). Each run draws one standard normal per player id (QB and his team's WR/TE share part of it), and every matchup
+ * below 0). Each run draws each player id once (a QB tied to his own team's WRs and TEs, sim/stats.js qbLinks), and every matchup
  * scores it with its own mean and sd. Options: runs, random (for tests).
  * Returns { runs, chances: Map key -> your win share 0-1, tiles: { live, atStake, stake: [keys], expected, low, high,
  * best, bestShare, likely (the most common number of wins), likelyShare, sweepShare, dist: [share of runs with 0, 1, …
@@ -110,31 +107,19 @@ export function simulateWindow(matchups, { runs = DEFAULT_RUNS, random = Math.ra
         mine: (m.mine || []).map(entry),
         theirs: (m.theirs || []).map(entry),
     }));
-    // Stacks: a QB and his own team's WR/TE, across every league.
-    const byTeam = new Map();
-    info.forEach((p, i) => {
-        if (!p.team || !['QB', 'WR', 'TE'].includes(p.pos)) return;
-        if (!byTeam.has(p.team)) byTeam.set(p.team, []);
-        byTeam.get(p.team).push(i);
-    });
-    const stackOf = new Array(info.length).fill(-1);
-    let stacks = 0;
-    byTeam.forEach(list => {
-        if (list.length < 2 || !list.some(i => info[i].pos === 'QB') || !list.some(i => info[i].pos !== 'QB')) return;
-        list.forEach(i => { stackOf[i] = stacks; });
-        stacks++;
-    });
-    const a = Math.sqrt(STACK_CORRELATION), b = Math.sqrt(1 - STACK_CORRELATION);
-    const z = new Float64Array(info.length), e = new Float64Array(info.length), shared = new Float64Array(stacks);
+    // A QB with his own team's WRs and TEs, across every league: one Josh Allen draw per run, tied to one per BUF WR/TE.
+    // A player scores once a night whoever starts him, so your QB is tied to his WR on the other side too (as in sim/worker.js).
+    const links = qbLinks(info);
+    const z = new Float64Array(info.length), e = new Float64Array(info.length);
     const won = new Uint8Array(runs * n);
     const wins = new Float64Array(n);
     const score = (list) => { let t = 0; for (const [i, shape] of list) t += drawScore(shape, z[i], e[i]); return t; };
     for (let r = 0; r < runs; r++) {
-        for (let s = 0; s < stacks; s++) shared[s] = randomNormal(random);
         for (let i = 0; i < info.length; i++) {
-            z[i] = stackOf[i] >= 0 ? a * shared[stackOf[i]] + b * randomNormal(random) : randomNormal(random);
+            z[i] = randomNormal(random);
             e[i] = -Math.log(1 - random()); // his own big-game part (one per player, as z)
         }
+        linkQbs(links, z, e, random);
         for (let k = 0; k < n; k++) {
             const s = sides[k];
             if (s.margin + score(s.mine) - score(s.theirs) > 0) { won[r * n + k] = 1; wins[k]++; }

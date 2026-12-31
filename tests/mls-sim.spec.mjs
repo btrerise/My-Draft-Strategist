@@ -50,9 +50,11 @@ test('matchup simulator gives the same results for a fixed seed', async ({ page 
     });
 
     expect(workerUrls).toEqual(['/js/mls/sim/worker.js', '/js/mls/sim/worker.js']);
+    // Improvements Q4e: a QB linked to his own NFL team's receivers on either side; both lineups here share one NFL team,
+    // so the two scores rise together and the favorite gains (was 85.26% / 14.74%).
     // Improvements Q4a: each player drawn on the skewed curve, and Boom/Bust from it (was 84.77% / 15.23%; Bravo RB
     // 0.5% / 17%, Charlie WR 27.2% / 2.7%, Golf WR 33.8% / 0.1%, Kilo DEF 54% / 18.2% on the normal curve).
-    expect(text).toContain('Your team: 85.26% Opponent: 14.74%');
+    expect(text).toContain('Your team: 86.74% Opponent: 13.26%');
     expect(text).toContain('0 ties in 10,000 simulations');
     // Improvements Q4f: each range is the 16th-84th percentiles of his curve (was mean ± spread: Alpha 18.25–25.31,
     // Echo 16.8–23.7, Fox 11.62–18.58, Bravo 12.83–20.17, Charlie ~5.55–15.45, Golf ~5.4–12.6, India 4–11.34,

@@ -139,6 +139,53 @@ export function scoreQuantile(shape, u) {
     return (lo + hi) / 2;
 }
 
+// --- A QB AND HIS OWN RECEIVERS (improvements Q4e) ---
+// How strongly a QB's score moves with each of his own NFL team's WRs and TEs, as measured: scored minus projected
+// (PPR) over 2024, 2025 and weeks 2-16 of 2026, WR 0.32 +/- 0.03 (3,999 pairs), TE 0.27 +/- 0.05 (1,419). His
+// receivers don't move with each other (WR-WR -0.02, WR-TE -0.01: they split the targets), nor do RBs with either.
+// So the QB is built from his receivers, never the other way round: each receiver draws his own z and e (scoreShape),
+// and the QB takes a share of every receiver's z, and now and then one receiver's whole big game (his e). Both parts
+// carry the link, so the scores themselves correlate at these figures; before, one shared factor of 0.35 sat in the
+// normal part alone, which left QB-WR near 0.18 and gave two WRs the same 0.18. Every player keeps his own mean,
+// spread and curve. sim/worker.js keeps its own copy (a classic worker can't import); tests/unit/qbLinks.test.mjs
+// checks they agree. How it was measured: docs/improvements/simulator.md, section 6.
+export const QB_LINK = { WR: 0.32, TE: 0.27 };
+
+/**
+ * players: [{ pos, team }]: both sides of a matchup (the Final Window: every live player; the playoff chances: one team). Returns [{ qb: index,
+ * to: [[receiver's index, link], ...], zShare, eShare, own }], one per QB with a WR or TE of his own NFL team there; own is
+ * the part of his z that stays his. zShare and eShare are 1 up to three receivers. More would claim more than all of his
+ * big games, so each gets less of his e and more of his z, for the same link; from about six (only across many leagues
+ * at once) his z runs out too and the links ease a little.
+ */
+export function qbLinks(players) {
+    const out = [];
+    players.forEach((q, qb) => {
+        if (q.pos !== 'QB' || !q.team) return;
+        const to = [];
+        players.forEach((p, i) => { if (p.team === q.team && (p.pos === 'WR' || p.pos === 'TE')) to.push([i, QB_LINK[p.pos]]); });
+        if (!to.length) return;
+        const squares = to.reduce((t, [, r]) => t + r * r, 0);
+        const eShare = Math.min(1, 1 / to.reduce((t, [, r]) => t + r, 0));
+        const zShare = Math.min((1 - SKEW_SHARE * SKEW_SHARE * eShare) / (SKEW_A * SKEW_A), 1 / Math.sqrt(squares));
+        out.push({ qb, to, zShare, eShare, own: Math.sqrt(Math.max(0, 1 - zShare * zShare * squares)) });
+    });
+    return out;
+}
+
+/** Ties each QB's own z and e to his receivers' (links from qbLinks), in place. random() is called once per QB. */
+export function linkQbs(links, z, e, random) {
+    for (const { qb, to, zShare, eShare, own } of links) {
+        let sum = own * z[qb], u = random();
+        for (const [i, r] of to) {
+            sum += zShare * r * z[i];
+            if (u >= 0 && u < eShare * r) e[qb] = e[i];
+            u -= eShare * r;
+        }
+        z[qb] = sum;
+    }
+}
+
 // --- A PLAYER'S RANGE (improvements Q4f) ---
 // The range the Simulator shows for a player (his rows, Look Up a Specific Player) is the middle two-thirds of the
 // curve he's drawn from: the 16th to 84th percentiles of scoreShape, so 2 weeks in 3 land in it. On a normal curve
@@ -344,7 +391,7 @@ function beatsOnGrid(a, b) {
 
 /**
  * P(player A outscores player B in a given week), each drawn independently from the Simulator's own shape (scoreShape)
- * -- the same independence the worker's team-vs-team simulation assumes for players outside a QB stack. Two skewed
+ * -- the same independence the worker's team-vs-team simulation assumes for players not linked to a QB. Two skewed
  * curves have no closed-form difference, so this adds it up on a grid (beatsOnGrid), both ways round; the mean of the
  * two keeps P(A > B) + P(B > A) at exactly 100. A player with no spread is one fixed score, answered exactly from the
  * other's CDF.

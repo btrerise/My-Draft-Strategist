@@ -1,5 +1,5 @@
 // --- PLAYOFF CHANCES: THE SEASON AND BRACKET SIMULATION (improvements S55) ---
-// Pure functions (no DOM; one import, the Simulator's score shape): run in sim/playoffWorker.js, unit-tested in
+// Pure functions (no DOM; one import, the Simulator's score shape and QB links): run in sim/playoffWorker.js, unit-tested in
 // tests/unit/playoffs.test.mjs.
 // The inputs are built by sim/playoffOdds.js from what sync saved (leagues/playoffData.js).
 //
@@ -10,7 +10,7 @@
 // The week being played is the exception (Q4a, owner's choice): there each starter still to play is drawn as the
 // Simulator draws him (week.live, playoffStrength.js liveDraws), so a single big game can flip the odds as it can the
 // matchup. Only that week: a handful of players per team, and fewer as the week goes on.
-import { SKEW_SHARE, scoreShape } from './stats.js';
+import { SKEW_SHARE, linkQbs, scoreShape } from './stats.js';
 
 const SKEW_A = Math.sqrt(1 - SKEW_SHARE * SKEW_SHARE);
 // How many of a team's players still to play are drawn one by one in the week being played (the rest: one normal).
@@ -148,23 +148,31 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
         live: teams.map(t => {
             const d = w.live && w.live[t.rid];
             if (!d) return null;
-            const rho = Number(d.rho) || 0;
             // The cap (Q4a, owner's choice): the LIVE_DRAWN widest spreads drawn one by one, the rest folded into one
-            // normal (their means, and their spreads with any stack links among them). Many players left add up to a
+            // normal (their means, and their spreads with any QB links among them). Many players left add up to a
             // near-normal total anyway, so only the late week's last few need their own skewed draws.
-            const all = (d.draws || []).map(x => ({ ...scoreShape(x), stack: Number.isInteger(x.stack) ? x.stack : -1, play: x.playP > 0 && x.playP < 1 ? x.playP : 1 }));
+            const all = (d.draws || []).map(x => ({ ...scoreShape(x), play: x.playP > 0 && x.playP < 1 ? x.playP : 1 }));
             const order = all.map((x, k) => k).sort((p, q) => (all[q].stdDev || 0) - (all[p].stdDev || 0));
             const list = order.slice(0, LIVE_DRAWN).map(k => all[k]);
             const rest = order.slice(LIVE_DRAWN).map(k => all[k]);
-            let restMean = 0, restVar = 0;
-            rest.forEach((x, k) => {
+            // Each QB's links to his own receivers (qbLinks, by index in d.draws), kept where both were drawn, or both folded.
+            const drawnAt = new Map(order.slice(0, LIVE_DRAWN).map((k, at) => [k, at]));
+            const links = [];
+            let restCov = 0;
+            const spread = (x) => (x.kind === 'fixed' ? 0 : x.stdDev);
+            (d.links || []).forEach(({ qb, to, zShare, eShare }) => {
+                if (!drawnAt.has(qb)) { to.forEach(([i, r]) => { if (!drawnAt.has(i)) restCov += 2 * r * all[qb].play * all[i].play * spread(all[qb]) * spread(all[i]); }); return; }
+                const near = to.filter(([i]) => drawnAt.has(i)).map(([i, r]) => [drawnAt.get(i), r]);
+                if (near.length) links.push({ qb: drawnAt.get(qb), to: near, zShare, eShare, own: Math.sqrt(Math.max(0, 1 - near.reduce((t, [, r]) => t + (zShare * r) ** 2, 0))) });
+            });
+            let restMean = 0, restVar = restCov;
+            rest.forEach((x) => {
                 // A Questionable / Doubtful player (Q4b) in the folded part: plays with his chance, else 0, so his mean is
                 // play * mean and his variance play * (sd^2 + mean^2) - (play * mean)^2.
                 const m = x.kind === 'fixed' ? x.value : x.mean, pl = x.play;
                 restMean += pl * m;
                 const sx = x.kind === 'fixed' ? 0 : (pl < 1 ? Math.sqrt(pl * (x.stdDev * x.stdDev + m * m) - pl * pl * m * m) : x.stdDev);
                 restVar += sx * sx;
-                for (let m = k + 1; m < rest.length; m++) if (x.stack >= 0 && rest[m].stack === x.stack) restVar += 2 * rho * sx * (rest[m].stdDev || 0);
             });
             return {
                 restMean, restSd: Math.sqrt(restVar),
@@ -173,23 +181,21 @@ export function simulatePlayoffs({ teams, weeks = [], median = false, playoffTea
                 sd: Float64Array.from(list, x => (x.kind === 'fixed' ? 0 : x.stdDev)),
                 floor: Float64Array.from(list, x => (x.kind === 'fixed' ? -Infinity : x.floor)),
                 skew: Uint8Array.from(list, x => (x.kind === 'exgauss' ? 1 : 0)),
-                stack: Int32Array.from(list, x => x.stack),
                 play: Float64Array.from(list, x => x.play),
-                shared: new Float64Array(Math.max(0, Number(d.stacks) || 0)),
-                a: Math.sqrt(rho), b: Math.sqrt(1 - rho),
+                links, z: new Float64Array(list.length), e: new Float64Array(list.length),
             };
         }),
     }));
     // One team's week from its players (week.live): points in, plus a draw per starter still to play, drawScore's
     // arithmetic inlined (a Thursday night is about 100 draws a run in a 12-team league).
     const liveScore = (L) => {
-        for (let k = 0; k < L.shared.length; k++) L.shared[k] = normal();
+        const linked = L.links.length > 0;
+        for (let k = 0; k < L.mean.length; k++) { L.z[k] = normal(); if (L.skew[k] || linked) L.e[k] = -Math.log(1 - random()); }
+        if (linked) linkQbs(L.links, L.z, L.e, random);
         let t = L.fixed + L.restMean + (L.restSd > 0 ? L.restSd * normal() : 0);
         for (let k = 0; k < L.mean.length; k++) {
-            const sk = L.stack[k];
-            let z = sk >= 0 ? L.a * L.shared[sk] + L.b * normal() : normal();
-            if (L.skew[k]) z = SKEW_A * z + SKEW_SHARE * (-Math.log(1 - random()) - 1);
-            const x = L.mean[k] + L.sd[k] * z;
+            const v = L.skew[k] ? SKEW_A * L.z[k] + SKEW_SHARE * (L.e[k] - 1) : L.z[k];
+            const x = L.mean[k] + L.sd[k] * v;
             if (L.play[k] < 1 && random() >= L.play[k]) continue; // Q4b: he doesn't play this run
             t += x > L.floor[k] ? x : L.floor[k];
         }
