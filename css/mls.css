@@ -2978,6 +2978,7 @@ button.ir-slot-badge { font-family: inherit; line-height: inherit; cursor: point
 [data-tool-fold] { scroll-margin-bottom: 1.5rem; } /* opened, it slides into view */
 @media (max-width: 599.98px) { [data-tool-fold] { scroll-margin-bottom: 6rem; } } /* above the tab bar */
 .mls-finder-link { font: inherit; text-decoration: underline; cursor: pointer; }
+.mls-finder-link::after { inset: 0; } /* a link in a sentence: no 48px area over the lines and links around it */
 @media (max-width: 599.98px), (pointer: coarse) { .card-header:has(.mls-tool-fold-toggle) > h3 { margin-right: 16px; } } /* the "i" beside it has its own 48px */
 /* Closed, a few words on what's inside (Benton's pick), under the title where they don't fit beside it. Open, the card says it. */
 .mls-tool-fold-words { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4rem; min-width: 0; }

@@ -170,7 +170,7 @@ async function powerSection(league, title, give, get, notes, cards, tradedPicks)
         const picksNote = powerPicksNote(league, futureInfo.picks);
         if (picksNote) notes.push(about(picksNote));
     } else if (dynasty) {
-        notes.push(about(`Couldn't load player ages from Sleeper, so there's no Future column. Dynasty market consensus data <span class="mls-nowrap">(${TRADE_FINDER_LINK}</span> below) gives a fallback.`));
+        notes.push(about("Couldn't load player ages from Sleeper, so there's no Future column. Dynasty market consensus data (Trade Finder below) gives a fallback."));
     }
 
     // Which set the rooms read, by name (round 14: "these rankings" sat under a tile note naming the In-Season set).

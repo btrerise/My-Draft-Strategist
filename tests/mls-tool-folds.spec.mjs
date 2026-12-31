@@ -149,6 +149,8 @@ test("the Trade Analyzer's results name the Trade Finder as a link that opens it
     await page.click('#analyzeTradeBtn');
     const link = page.locator('#tradeOutput').getByRole('button', { name: 'Trade Finder' }).first();
     await expect(link).toBeVisible();
+    // Its tap area is its own words: 48px of it would cover the lines and links around it.
+    expect(await link.evaluate((el) => { const a = getComputedStyle(el, '::after'); return [a.top, a.bottom, a.left, a.right]; })).toEqual(['0px', '0px', '0px', '0px']);
     await expect(page.locator('#fetchMarketValueBtn')).toBeHidden();
     await link.click();
     await expect(page.locator('#fetchMarketValueBtn')).toBeVisible();

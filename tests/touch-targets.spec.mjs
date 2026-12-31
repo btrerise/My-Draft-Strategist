@@ -23,6 +23,7 @@ test.beforeEach(({}, info) => test.skip(info.project.name !== 'phone', 'sets its
 const ALLOW = [
     // Not targets of their own.
     { sel: '[data-inline-link]', why: "a link inside a sentence (WCAG 2.5.8's inline exception)" },
+    { sel: '.mls-finder-link', why: "Trade Finder in the Trade Analyzer's results: a link inside a sentence, near FantasyCalc's (U5)" },
     // Can't carry an invisible area.
     { sel: 'input:not([type=checkbox]), select, textarea', why: "text fields and selects (44 to 45px tall; Draft Strategist's header draft menu 32px) can't have an ::after; growing them changes how every form looks (LOG M2, for the owner)" },
     { sel: '.mls-lc-status > .tooltip-container, .mls-power-table td .tooltip-container', why: "League card status chips and Power Rankings cells: position: static so their tooltip is placed against the card or table, which an ::after would follow too" },
