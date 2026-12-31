@@ -1,7 +1,7 @@
 // improvements U5: the Matchup Simulator (Lineup), the Trade Finder (Scout) and the SoS card (Roster) are one line until
 // you open them, and stay as you left them (js/mls/toolFolds.js).
 import { test, expect } from '@playwright/test';
-import { openApp, expectClean, showTab, seedMls, loadMlsRankings, callApp, MOTION } from './helpers.mjs';
+import { openApp, expectClean, showTab, seedMls, loadMlsRankings, callApp, transitionsDone, MOTION } from './helpers.mjs';
 
 const TOOLS = [
     { which: 'sos', tab: 'roster', inside: '#sosFileInput' },
@@ -11,9 +11,21 @@ const TOOLS = [
 const card = (page, which) => page.locator(`[data-tool-fold="${which}"]`);
 const toggle = (page, which) => card(page, which).locator('.mls-tool-fold-toggle');
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mls_tool_folds')));
+// The fold and then the slide into view are over (with the site's animations on, as in Safari's run): the page holds still.
+async function still(page) {
+    await transitionsDone(page);
+    await page.evaluate(() => new Promise((done) => {
+        let y = -1, same = 0;
+        const step = () => { same = window.scrollY === y ? same + 1 : 0; y = window.scrollY; if (same >= 20) done(); else requestAnimationFrame(step); };
+        step();
+    }));
+}
 const open = (page) => openApp(page, '/lineup/', { setupFolds: 'default' });
 
-test('closed by default, open on tap, and remembered across a reload', async ({ page }) => {
+// Playwright's WebKit runs with a wider stand-in for the site's font, which takes the SoS title to a second line.
+const oneMoreLine = 20;
+test('closed by default, open on tap, and remembered across a reload', async ({ page, browserName }) => {
+    const titleRoom = browserName === 'webkit' ? oneMoreLine : 0;
     const state = await open(page);
     await seedMls(page);
     for (const { which, tab, inside } of TOOLS) {
@@ -22,7 +34,7 @@ test('closed by default, open on tap, and remembered across a reload', async ({ 
         await expect(page.locator(inside)).toBeHidden();
         expect((await card(page, which).boundingBox()).height, `${which} is one line`).toBeLessThan(90);
         await expect(card(page, which).locator('.mls-tool-fold-hint'), 'says what is inside').toBeVisible();
-        expect((await toggle(page, which).boundingBox()).height, `${which}: the title, and at most its few words under it`).toBeLessThan(48);
+        expect((await toggle(page, which).boundingBox()).height, `${which}: the title, and at most its few words under it`).toBeLessThan(48 + titleRoom);
         await toggle(page, which).click();
         await expect(toggle(page, which)).toHaveAttribute('aria-expanded', 'true');
         await expect(page.locator(inside)).toBeVisible();
@@ -120,6 +132,7 @@ test("on a phone, opening a tool at the foot of its tab brings it into view; one
         await showTab(page, tab);
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         await toggle(page, which).click();
+        await still(page);
         await expect(page.locator(inside)).toBeInViewport({ ratio: 1 });
         const bar = (await page.locator('.nav-btn:visible').first().boundingBox()).y;
         const main = await page.locator(inside).boundingBox();
@@ -130,8 +143,10 @@ test("on a phone, opening a tool at the foot of its tab brings it into view; one
         const y = () => page.evaluate(() => window.scrollY);
         const before = await y();
         await toggle(page, which).click();
+        await still(page);
         const closed = await y(); // the page is shorter, so it may have moved up
         await toggle(page, which).click();
+        await still(page);
         await expect(page.locator(inside)).toBeInViewport({ ratio: 1 });
         expect(await y()).toBeGreaterThanOrEqual(closed);
         expect(await y()).toBeLessThanOrEqual(before);
