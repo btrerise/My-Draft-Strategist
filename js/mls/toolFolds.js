@@ -57,11 +57,18 @@ export function toggleToolFold(btn) {
     });
 }
 
+// Opens one at once, for a link that then goes there.
+export function openTool(card) {
+    const which = card.dataset.toolFold;
+    remember(which, true);
+    setOpen(card, true);
+    if (which === 'sim') simulator.prefetch();
+}
+
 // Opens the Trade Finder with its Market source, where Fetch market value and the file are, and goes there.
 export function openTradeFinder() {
     const card = document.querySelector('[data-tool-fold="finder"]');
-    remember('finder', true);
-    setOpen(card, true);
+    openTool(card);
     document.getElementById('marketSourceSettings').open = true;
     card.scrollIntoView({ behavior: glide(), block: 'start' });
     card.querySelector('.mls-tool-fold-toggle').focus({ preventScroll: true });

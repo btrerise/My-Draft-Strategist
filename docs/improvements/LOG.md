@@ -259,6 +259,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S20 | LOG.md | S20 — Scout and the Simulator load when they're first needed
 - Q4e | LOG.md | Q4e — Simulator: a QB moves with his own receivers as measured
 - U5 | LOG.md | U5 — The occasional tools fold to one line
+- U6 | LOG.md | U6 — Jump links on Lineup and Scout
 
 ## F23 — The flash when tapping things on phones
 
@@ -5981,3 +5982,33 @@ invisible 48px tap area reached over FantasyCalc's link on the line above.
 
 **Bug fixed on the way (Benton's yes).** `trade/verdict.js`: a stray `;` before `+ fail` dropped the "Market values couldn't load" line when a trade had no rankings
 and the market fetch failed (since #376). Test in `mls-trade-picks-market.spec.mjs`.
+
+## U6 — Jump links on Lineup and Scout
+
+2026-12-31, branch `claude/project-thread-9y5e48`. From U1's option 1. Lineup Strategist.
+
+**What changed.** A row of links at the top of both tabs: Lineup · Bench · Early games · Simulator, and Waivers · Trade Analyzer · Trade Finder. A tap
+scrolls there, opens the Simulator or the Trade Finder if it's folded (and, as with a tap on its title, it stays open), and moves focus to the section's
+title. The section you're in is marked. `js/mls/jumpRow.js` (new; not `js/shared/`, as only this app has one), the rows in `lineup/index.html`, JUMP ROW in
+`css/mls.css`. The Guide's Lineup and Waiver Wire steps mention it. No legend line: a link says only its own name.
+
+**Benton's picks (2026-12-31, from sketches of his leagues).** The row stays under the header as you scroll (over only at the top). Hidden where the
+tab has two columns (over shown at every width); it comes back when All leagues takes the second column.
+After trying the preview: on Lineup the row sits above the matchup strip, right under the header, as on Scout (it was below the strip).
+
+**How it works.**
+- The marked link comes from the scroll position, not an IntersectionObserver as the card said: the last sections are too short to reach the top, so the foot of the
+  page marks the last one, and a tapped link stays marked until you scroll by yourself.
+- The row's height is added to `<html>`'s `scroll-padding-top` (inline, unset while hidden), so everything that scrolls a part of these tabs into view
+  clears the row. Not through a custom property on `<html>`: every element inherits it, and tests that resize Lineup Strategist took up to 1.8 times
+  as long in Safari's engine on CI. In pixels, as that engine keeps a `rem` on `<html>` at the old size when the text grows (the section went under the row).
+- The row starts 1px under the header: on his phone the header is a fraction of a pixel shorter than `offsetHeight` says, and a line of the page showed
+  between them. Playwright's `deviceScaleFactor` hides it; Chromium with `--force-device-scale-factor=3.5` shows it.
+- The links narrow on small phones, so four fit across 360px. With larger text the row scrolls sideways; only then does a swipe on it not change tab.
+
+**Tests.** `mls-jump-row.spec.mjs` (new).
+
+**Fresh review:** three findings, fixed. The row's room was cleared after a Guide section's address had scrolled (it is now cleared first, `nav.js`); Ctrl or Cmd
+with a click opens a new tab; a scroll with no touch on the page (the top of an iPhone's screen) releases a tapped link's mark.
+
+**Screenshots re-taken:** `phone/` and `phone/light-`: lineup and scout (the row), guide-part3 to 5; `desktop/`: guide-part2 and 3 (two sentences in the Guide).

@@ -1040,6 +1040,14 @@
 <div id="lineupTab" class="tab-content">
     <h2 class="sr-only">Lineup</h2>
 
+    <!-- Jump row (improvements U6, js/mls/jumpRow.js) -->
+    <nav class="jump-row" aria-label="Jump to">
+        <a href="#lineup" data-action="jumpTo" data-jump="optimalLineupCard" aria-current="location">Lineup</a>
+        <a href="#lineup" data-action="jumpTo" data-jump="benchCard">Bench</a>
+        <a href="#lineup" data-action="jumpTo" data-jump="earlyGamesCard">Early games</a>
+        <a href="#lineup" data-action="jumpTo" data-jump="simCard">Simulator</a>
+    </nav>
+
     <!-- This league's matchup this week (js/mls/week/thisWeek.js, improvements S21): your opponent, both scores, the
          margin, your win chance and who's still to play. Opens the Scoreboard tab. Hidden for manual leagues. -->
     <!-- "‹ Last week" (improvements S41, js/mls/week/pastLineup.js): last week, read-only. Inside the strip's frame at its
@@ -1145,7 +1153,7 @@
     </div>
     
     <!-- OPTIMAL LINEUP CARD -->
-    <section class="settings-card main-card pane-left">
+    <section class="settings-card main-card pane-left" id="optimalLineupCard">
         <header class="card-header">
             <h3><span>Optimal lineup<span id="lineupWeekLabel" class="mls-lineup-week"></span></span></h3>
             <div class="header-actions-inline">
@@ -1235,7 +1243,7 @@
     </section>
 
     <!-- BENCH PRIORITIES -->
-    <section class="settings-card pane-right">
+    <section class="settings-card pane-right" id="benchCard">
         <header class="card-header">
             <h3>Bench priorities</h3>
         </header>
@@ -1247,7 +1255,7 @@
     </section>
     
     <!-- EARLY GAMES -->
-    <section class="settings-card pane-right">
+    <section class="settings-card pane-right" id="earlyGamesCard">
         <header class="card-header">
             <h3>
                 <span>Early games <span class="header-subtitle">(TNF, London, etc.)</span></span>
@@ -1280,7 +1288,7 @@
     </section>
 
     <!-- Monte Carlo Simulation -->
-    <section class="settings-card has-fold is-folded pane-left" data-tool-fold="sim">
+    <section class="settings-card has-fold is-folded pane-left" id="simCard" data-tool-fold="sim">
         <header class="card-header">
             <h3><button type="button" class="btn-bare mls-tool-fold-toggle" data-action="toggleToolFold" aria-expanded="false" aria-controls="toolFold-sim" data-umami-event="Section" data-umami-event-section="simulator"><svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="mls-tool-fold-words"><span>Matchup Simulator <span class="header-subtitle">(Simulates your lineup versus your opponent's)</span></span> <span class="mls-tool-fold-hint">your chance to win this week</span></span></button></h3>
             <div class="tooltip-container">
@@ -1352,6 +1360,13 @@
     </div>
     <button class="close-banner-btn close-banner-btn-sm ml-3" data-action="dismissBanner" data-banner="sleeperSyncBanner" data-storage-key="mls_hide_sleeper_sync_banner" aria-label="Dismiss banner" style="flex-shrink: 0;">✕</button>
 </div>
+
+    <!-- Jump row (improvements U6, js/mls/jumpRow.js) -->
+    <nav class="jump-row" aria-label="Jump to">
+        <a href="#scout" data-action="jumpTo" data-jump="waiverCard" aria-current="location">Waivers</a>
+        <a href="#scout" data-action="jumpTo" data-jump="tradeCard">Trade Analyzer</a>
+        <a href="#scout" data-action="jumpTo" data-jump="finderCard">Trade Finder</a>
+    </nav>
 
     <!-- WAIVER WIRE ASSISTANT: one card, three modes (improvements S1). Each block names the modes
          it belongs to in data-waiver-modes; applyWaiverScanSettingsToUI (scout/waivers.js) hides the
@@ -1480,7 +1495,7 @@
     <!-- The right-hand column from 1200px (improvements M12). -->
     <div class="pane-group">
     <!-- Trade Analyzer -->
-    <section class="settings-card">
+    <section class="settings-card" id="tradeCard">
         <header class="card-header">
             <h3>
                 <span>Trade Analyzer</span>
@@ -1597,7 +1612,7 @@
     </section>
     
 <!-- TRADE FINDER -->
-<section class="settings-card has-fold is-folded" data-tool-fold="finder">
+<section class="settings-card has-fold is-folded" id="finderCard" data-tool-fold="finder">
     <header class="card-header">
         <h3><button type="button" class="btn-bare mls-tool-fold-toggle" data-action="toggleToolFold" aria-expanded="false" aria-controls="toolFold-finder" data-umami-event="Section" data-umami-event-section="trade-finder"><svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="mls-tool-fold-words"><span>Trade Finder</span> <span class="mls-tool-fold-hint">who to buy low and sell high</span></span></button></h3>
         <div class="tooltip-container">
@@ -2083,6 +2098,7 @@
                     <li><strong class="text-main">Automatic game-time locks:</strong> Once a player's game kicks off, the optimizer locks him in place so he's never moved or benched after the fact. If a lock is wrong, you can override it for that player. "Unlock all" clears your manual locks for the league, but leaves game-time locks alone. Manual locks (and swaps, which lock) last for the week: they clear on their own when a new NFL week starts.</li>
                     <li><strong class="text-main">FLEX kickoff optimization:</strong> On by default. Who starts is always decided by rank first. Then your starters are arranged so SFLEX holds the latest kickoff it can (a QB or an RB/WR/TE), then FLEX, then W/T and W/R, giving you the most time to make a late swap. Turn it off if you'd rather these slots simply follow rank order.</li>
                     <li><strong class="text-main">Bench priorities:</strong> Lists your bench from best to worst for this week, with taxi-squad players at the bottom.</li>
+                    <li><strong class="text-main">Jump links:</strong> On a phone or tablet, the links under the header take you to the lineup, your bench, Early games or the Matchup Simulator, from anywhere on the tab.</li>
                     <li><strong class="text-main">Undo / redo:</strong> Press Ctrl+Z (Cmd+Z on Mac) to undo your last lineup edit, and Ctrl+Y or Ctrl+Shift+Z to redo it.</li>
                 </ul>
             </div>
@@ -2119,7 +2135,7 @@
             <!-- Step 8 -->
             <div class="guide-step">
                 <h4 class="step-title" id="guideWaiver" tabindex="-1"><span class="step-num blue-step">8</span> Scout: Waiver Wire Assistant</h4>
-                <p class="step-desc">The <strong class="text-main">Scout</strong> tab is your interactive transaction hub. The app cross-references your <strong class="text-main">Sleeper sync</strong> data to show whether players are available on waivers, on your roster, or owned by opponents, alongside side-by-side Weekly and ROS ranks.</p>
+                <p class="step-desc">The <strong class="text-main">Scout</strong> tab is your interactive transaction hub. The app cross-references your <strong class="text-main">Sleeper sync</strong> data to show whether players are available on waivers, on your roster, or owned by opponents, alongside side-by-side Weekly and ROS ranks. On a phone or tablet, the links under the header jump to <strong class="text-main">Waivers</strong>, the <strong class="text-main">Trade Analyzer</strong> or the <strong class="text-main">Trade Finder</strong>.</p>
                 <ul class="guide-list">
                     <li><strong class="text-main">Top available:</strong> The best-ranked players nobody in this league has rostered, by your Weekly or ROS rankings (<strong class="text-main">Rank by</strong>; in dynasty and keeper leagues ROS reads <strong class="text-main">Dynasty rank</strong>, plus <strong class="text-main">In-Season rank</strong> when the league has In-Season rankings), filtered by <strong class="text-main">Position</strong>, with each one's weekly positional and FLEX rank. All shows the top 5 at each position; a position or FLEX shows more. "Starts" means he'd make your lineup this week. Ownership comes from your last sync; in a manual league the app only knows your own roster, so the list is everyone not on it. When Sleeper's trending data loads, a trending-up icon marks players among Sleeper's 50 most-added of the last 24 hours (hover for the add count), and <strong class="text-main">Show: Trending</strong> lists those still available here, most adds first, with your position rank or UR (unranked). It never changes the order of your rankings.</li>
                     <li><strong class="text-main">Auto-Find:</strong> Scans the same players against your team, using <strong class="text-main">Compare against</strong> and <strong class="text-main">Rank by</strong>. <strong class="text-main">Show top</strong> sets how many it checks. Turn on <strong class="text-main">Only would-starts</strong> to hide anyone who wouldn't crack your lineup.</li>

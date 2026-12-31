@@ -16,6 +16,7 @@ import { populateEarlyGameDropdown } from './lineup/earlyGames.js';
 import { getLeagueRankings, loadActiveLeagueData, refreshLeagueDropdown, syncHeaderLeagueLabel } from './leagues/sync.js';
 import { renderSetupFolds } from './leagues/setupFolds.js';
 import { renderToolFolds } from './toolFolds.js';
+import { initJumpRows } from './jumpRow.js';
 import { initManualAddForm } from './leagues/addPlayer.js';
 import { syncByeCrunchToggles } from './lineup/gameInfo.js';
 import { syncEarlyFromScheduleToggles } from './lineup/earlyGames.js';
@@ -178,6 +179,7 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
 
     export const onload = function() {
         renderToolFolds(); // before the page is put back where you left it: an open card is part of its height
+        initJumpRows();
         tips.start(!!(State.leagues.length || State.rosRankings.length || State.weeklyRankings.length));
         initManualAddForm();
         syncTradePicker();
