@@ -195,9 +195,15 @@ test('hidden with two columns; back when All leagues takes the second one', asyn
     await expectClean(page, state);
 });
 
+// The site's font at its true widths, as phones draw it: CI's Chromium rounds every letter to a whole pixel, 14px more in the row.
+async function phoneText(page) {
+    await useSiteFont(page);
+    await page.evaluate(() => { document.body.style.textRendering = 'geometricPrecision'; });
+}
+
 test("all four of Lineup's links fit across a small phone", async ({ page }) => {
     const state = await phone(page, { width: 360, height: 740 });
-    await useSiteFont(page);
+    await phoneText(page);
     await seedMls(page);
     await showTab(page, 'lineup');
     for (const width of [360, 375, 390]) {
@@ -213,7 +219,7 @@ test.describe('touch', () => {
     test.use({ hasTouch: true });
     test('a swipe across the tab, the row included, still changes tab', async ({ page }) => {
         const state = await phone(page);
-        await useSiteFont(page); // the stand-in font is wider: the row would scroll instead
+        await phoneText(page); // the stand-in font is wider: the row would scroll instead
         await seedMls(page);
         const swipe = (selector) => page.locator(selector).evaluate((el) => {
             // Plain events with the touch points added: WebKit has no Touch constructor (improvements W7).
