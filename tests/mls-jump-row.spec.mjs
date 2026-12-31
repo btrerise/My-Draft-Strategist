@@ -185,6 +185,20 @@ test('hidden with two columns; back when All leagues takes the second one', asyn
     await expectClean(page, state);
 });
 
+test("all four of Lineup's links fit across a small phone", async ({ page }) => {
+    const state = await phone(page, { width: 360, height: 740 });
+    await useSiteFont(page);
+    await seedMls(page);
+    await showTab(page, 'lineup');
+    for (const width of [360, 375, 390]) {
+        await page.setViewportSize({ width, height: 740 });
+        expect(await row(page).evaluate((r) => r.scrollWidth - r.clientWidth), `${width}px`).toBe(0);
+        const [last, all] = [await row(page).locator('a').last().boundingBox(), await row(page).boundingBox()];
+        expect(all.x + all.width - last.x - last.width, `${width}px: room for text drawn a little wider`).toBeGreaterThan(17);
+    }
+    await expectClean(page, state);
+});
+
 test.describe('touch', () => {
     test.use({ hasTouch: true });
     test('a swipe across the tab, the row included, still changes tab', async ({ page }) => {

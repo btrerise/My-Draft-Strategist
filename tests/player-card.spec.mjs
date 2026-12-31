@@ -218,9 +218,9 @@ test('market values from your own file: its positions read as ours, and not call
         State.marketFormat = null;
         State.marketUpdatedAt = new Date(new Date().getFullYear(), 9, 25, 12).getTime();
         State.marketRankings = [['Justin Jefferson', 'WR1', 1], ["Ja'Marr Chase", 'WR2', 2]].map(([name, pos, marketVal]) => ({ name, cleanName: name.toLowerCase().replace(/[^a-z]/g, ''), pos, marketVal }));
-        document.getElementById('lineupTab').insertAdjacentHTML('afterbegin', playerNameHTML({ name: "Ja'Marr Chase", pos: 'WR2' }));
+        document.getElementById('optimalLineupCard').insertAdjacentHTML('afterbegin', playerNameHTML({ name: "Ja'Marr Chase", pos: 'WR2' }));
     });
-    await page.locator('#lineupTab > .player-name-btn').click();
+    await page.locator('#optimalLineupCard > .player-name-btn').click();
     await expect(section(page, 'head')).toContainText('WR CIN');
     await expect(section(page, 'ranks').locator('.pcard-tile').last()).toHaveText('WR2Market#2 overall');
     await expect(page.locator('.pcard-credit')).toHaveText('Stats and projections: Sleeper. Market rank as of Oct 25.');

@@ -4148,7 +4148,7 @@ body.has-league-panel #mainApp { margin-right: var(--panel-inset); }
     flex: none;
     align-items: center;
     min-height: 32px;
-    padding: 0 11px;
+    padding: 0 clamp(8px, 12vw - 34.5px, 11px); /* narrower on small phones, so Lineup's four fit across 360px */
     border: 1px solid rgb(var(--c-outline));
     border-radius: var(--corner-s);
     color: var(--text-muted);

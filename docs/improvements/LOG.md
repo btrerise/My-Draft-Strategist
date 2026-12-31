@@ -6003,7 +6003,7 @@ After trying the preview: on Lineup the row sits above the matchup strip, right 
   view clears the row.
 - The row starts 1px under the header: on his phone the header is a fraction of a pixel shorter than `offsetHeight` says, and a line of the page showed
   between them. Playwright's `deviceScaleFactor` hides it; Chromium with `--force-device-scale-factor=3.5` shows it.
-- With larger text the row scrolls sideways; only then does a swipe on it not change tab.
+- The links narrow on small phones, so four fit across 360px. With larger text the row scrolls sideways; only then does a swipe on it not change tab.
 
 **Tests.** `mls-jump-row.spec.mjs` (new).
 
