@@ -5959,8 +5959,8 @@ Scripts: `simulator-backtest/links.mjs` (new), `s55-live.mjs` follows the app's 
 
 **What changed.** The Matchup Simulator (Lineup), the Trade Finder (Scout) and the SoS card (Roster) are one line until tapped, and stay as you left them.
 `js/mls/toolFolds.js` (new) with one key, `mls_tool_folds`, holding only the open ones; it stays on its own device (S69). The animation is the
-Scoreboard's, moved from `week/thisWeek.js` to `js/mls/foldMotion.js` (new), which both use. On a phone the Simulator's subtitle shows only while it's open, so
-its line doesn't wrap. The Guide's steps 3, 6 and 10 say the cards open with a tap.
+Scoreboard's, moved from `week/thisWeek.js` to `js/mls/foldMotion.js` (new), which both use. Closed, a few grey words beside
+the title say what's inside (Benton's pick, in place of one-time tips); open, they go and the Simulator has its subtitle back. The Guide's steps 3, 6 and 10 say the cards open with a tap.
 
 **Benton's picks (2026-12-31, both offered after the user pass).** An opened tool slides up until it all shows, or as much as fits under its title
 (`scrollIntoView` nearest, once the fold has finished), as all three end their tab. "Trade Finder" in the Trade Analyzer's results is a link

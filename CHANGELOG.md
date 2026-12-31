@@ -419,7 +419,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **The tools you open now and then fold to one line.** The Matchup Simulator, the Trade Finder and the strength of schedule card are closed until you
-  tap them, so the Lineup, Scout and Roster tabs are shorter. One you open slides into view and stays open until you close it, also after a reload. In the Trade Analyzer's
+  tap them, so the Lineup, Scout and Roster tabs are shorter, with a few words on what each is for. One you open slides into view and stays open until you close it, also after a reload. In the Trade Analyzer's
   results, "Trade Finder" is a link that opens it.
 - **Fixed:** with no rankings loaded, the Trade Analyzer didn't say when market values couldn't load. Now it does.
 - **The Matchup Simulator links a quarterback with his own receivers as real games do.** A QB's simulated score now rises and falls with his own

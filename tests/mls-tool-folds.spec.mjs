@@ -13,7 +13,7 @@ const toggle = (page, which) => card(page, which).locator('.mls-tool-fold-toggle
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mls_tool_folds')));
 const open = (page) => openApp(page, '/lineup/', { setupFolds: 'default' });
 
-test('closed to one line by default, open on tap, and remembered across a reload', async ({ page }) => {
+test('closed by default, open on tap, and remembered across a reload', async ({ page }) => {
     const state = await open(page);
     await seedMls(page);
     for (const { which, tab, inside } of TOOLS) {
@@ -21,10 +21,12 @@ test('closed to one line by default, open on tap, and remembered across a reload
         await expect(toggle(page, which)).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator(inside)).toBeHidden();
         expect((await card(page, which).boundingBox()).height, `${which} is one line`).toBeLessThan(90);
-        expect((await toggle(page, which).boundingBox()).height, `${which}'s title doesn't wrap`).toBeLessThan(30);
+        await expect(card(page, which).locator('.mls-tool-fold-hint'), 'says what is inside').toBeVisible();
+        expect((await toggle(page, which).boundingBox()).height, `${which}: the title, and at most its few words under it`).toBeLessThan(48);
         await toggle(page, which).click();
         await expect(toggle(page, which)).toHaveAttribute('aria-expanded', 'true');
         await expect(page.locator(inside)).toBeVisible();
+        await expect(card(page, which).locator('.mls-tool-fold-hint')).toBeHidden();
     }
     expect(await saved(page)).toEqual({ sos: true, sim: true, finder: true });
 
