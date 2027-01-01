@@ -12,13 +12,13 @@
 // `node render-env.mjs` (from tests/) prints both environments and exits 1 if they differ.
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fallbackChromium, fallbackChromiumVersion } from './browser.mjs';
+import { chromiumVersion, pinnedChromium } from './browser.mjs';
 
 export const BASELINE_ENV = {
     playwright: '1.63.0',        // @playwright/test; it decides the Chromium build
-    chromiumRevision: '1243',    // Chromium 153.0.8010.12, the build in the cloud sessions' /opt/pw-browsers (improvements, 2026-11-05)
+    chromiumRevision: '1243',    // Playwright's number for that build
+    chromiumVersion: '153.0.8010.12', // what the browser itself says: a cloud image's folder for 1243 holds 159 (browser.mjs, improvements W20)
     os: 'Ubuntu 24.04',          // the cloud sessions' image and CI's `runs-on: ubuntu-24.04`
     fonts: 'CI',                 // CI's fontconfig: none of FONT_RULES_NOT_ON_CI below
 };
@@ -47,21 +47,13 @@ function readOs() {
     }
 }
 
-/** What this machine renders with. The Chromium revision is the one this Playwright version installs. */
+/** What this machine renders with. The Chromium revision is the one this Playwright version pins. */
 export function currentRenderEnv() {
     const playwright = require('@playwright/test/package.json').version;
-    // browsers.json isn't in playwright-core's "exports", so read it next to the package.json.
-    const core = dirname(require.resolve('playwright-core/package.json'));
-    const { browsers } = JSON.parse(readFileSync(join(core, 'browsers.json'), 'utf8'));
-    const chromium = browsers.find((b) => b.name === 'chromium');
-    // The browser the tests actually launch (browser.mjs): the pinned build, or the cloud image's preinstalled
-    // Chromium when the pinned one isn't installed. Before improvements S23 this read only the pin, so a newer
-    // preinstalled build passed the check and all 40 screenshots failed instead.
-    const fallback = fallbackChromium();
     return {
         playwright,
-        chromiumRevision: fallback ? `${chromium.revision} not installed, so the preinstalled ${fallback}` : chromium.revision,
-        chromiumVersion: fallback ? fallbackChromiumVersion() : chromium.browserVersion,
+        chromiumRevision: pinnedChromium().revision,
+        chromiumVersion: chromiumVersion(), // of the browser the tests really launch (browser.mjs)
         os: process.platform === 'linux' ? readOs() : process.platform,
         fonts: process.platform === 'linux' ? readFonts() : process.platform,
         // Set on GitHub's hosted runners (for example 20250929.1). Shown, not checked: it changes weekly.
@@ -75,7 +67,7 @@ export function currentRenderEnv() {
  */
 export function renderEnvProblems(env = currentRenderEnv()) {
     if (process.platform !== 'linux') return [];
-    return ['playwright', 'chromiumRevision', 'os', 'fonts']
+    return ['playwright', 'chromiumRevision', 'chromiumVersion', 'os', 'fonts']
         .filter((key) => env[key] !== BASELINE_ENV[key])
         .map((key) => `${key}: baselines were made with ${BASELINE_ENV[key]}, this run has ${env[key]}`);
 }
@@ -99,7 +91,7 @@ export function renderEnvError(problems) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const env = currentRenderEnv();
     const problems = renderEnvProblems(env);
-    console.log(`baselines: Playwright ${BASELINE_ENV.playwright}, Chromium revision ${BASELINE_ENV.chromiumRevision}, ${BASELINE_ENV.os}, fonts: ${BASELINE_ENV.fonts}`);
+    console.log(`baselines: Playwright ${BASELINE_ENV.playwright}, Chromium ${BASELINE_ENV.chromiumVersion} (revision ${BASELINE_ENV.chromiumRevision}), ${BASELINE_ENV.os}, fonts: ${BASELINE_ENV.fonts}`);
     console.log(`this run:  ${describeRenderEnv(env)}`);
     if (process.platform !== 'linux') console.log(`not checked on ${process.platform}: only Linux baselines are committed`);
     if (problems.length) {
