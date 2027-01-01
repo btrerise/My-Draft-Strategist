@@ -8,9 +8,9 @@ const ROWS = {
     lineup: { Lineup: 'Optimal lineup', Bench: 'Bench priorities', 'Early games': 'Early games', Simulator: 'Matchup Simulator' },
     scout: { Waivers: 'Waiver Wire Assistant', 'Trade Analyzer': 'Trade Analyzer', 'Trade Finder': 'Trade Finder' },
 };
-const row = (page) => page.locator('.jump-row:visible');
+const row = (page) => page.locator('.tab-content.active .jump-row:visible');
 const link = (page, name) => row(page).getByRole('link', { name, exact: true });
-const marked = (page) => page.locator('.jump-row:visible a[aria-current]');
+const marked = (page) => page.locator('.tab-content.active .jump-row:visible a[aria-current]');
 // The page has stopped scrolling.
 const still = (page) => page.evaluate(() => new Promise((done) => {
     let y = -1, same = 0;
@@ -35,7 +35,7 @@ for (const [tab, links] of Object.entries(ROWS)) {
         await seedMls(page);
         await loadMlsRankings(page);
         await showTab(page, tab);
-        await expect(page.getByRole('navigation', { name: 'Jump to' })).toBeVisible();
+        await expect(page.locator('.tab-content.active').getByRole('navigation', { name: 'Jump to' })).toBeVisible();
         await expect(row(page).locator('a')).toHaveText(Object.keys(links));
         await expect(marked(page)).toHaveText(Object.keys(links)[0]);
         const url = page.url();

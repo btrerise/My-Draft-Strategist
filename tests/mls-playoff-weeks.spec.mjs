@@ -150,8 +150,12 @@ async function strip(page, leagueId) {
 }
 
 const optimizeBtn = (page) => page.locator('#lineupTab [data-action="optimizeLineup"]');
-// Playwright waits for an aria-disabled button to be enabled; a person can tap it.
-const tapOptimize = (page) => optimizeBtn(page).click({ force: true });
+// Playwright waits for an aria-disabled button to be enabled; a person can tap it. A forced click lands on whatever is there,
+// so bring it out from under the bottom bar first.
+const tapOptimize = async (page) => {
+    await optimizeBtn(page).evaluate(b => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await optimizeBtn(page).click({ force: true });
+};
 const toast = (page) => page.locator('#mds-toast');
 const lineupOf = (page) => page.evaluate(async () => { const { State } = await import('/js/mls/state.js'); return JSON.stringify(State.manualStartersMap[State.activeLeagueId]); });
 

@@ -447,7 +447,9 @@ shot and S10 took four runs for 14.)
   class, the pill helpers' classes, and CSS compounds such as `.slot-badge.slot-FLEX`) and fails naming any the
   legend's HTML lacks; a class that isn't a symbol of its own (layout, sizing, filter state) goes in its `ALLOWED`.
 - **Hidden tabs keep their layout** (improvements S43): `content-visibility: hidden`, not `display: none`. What's in one still has a size and an
-  `offsetParent`, so ask `isShown()` (`js/shared/ui/hiddenTabs.js`) whether something is on the page; in a test, `checkVisibility()`. An animation in
+  `offsetParent`, so ask `isShown()` (`js/shared/ui/hiddenTabs.js`) whether something is on the page; in a test, `checkVisibility()`.
+  In WebKit, Playwright's `:visible` and `toBeHidden()` go by size too, so start a locator that could match another tab with `.tab-content.active`.
+  An element with its own `content-visibility: auto` needs a rule for hidden tabs in Safari (`css/mds.css`, the Tracker's cards). An animation in
   a hidden tab waits for the tab to open, so a test that awaits every animation on the page leaves those out.
 - **A rule that goes on after its `:has()` ends in a class or an id** (S43; F25 before it), never a bare tag or `*`: Chrome re-checks everything that end
   could match after any change near any `:has()`. `tests/unit/hasSubjects.test.mjs` fails otherwise.

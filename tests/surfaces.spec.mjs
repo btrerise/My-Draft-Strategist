@@ -5,7 +5,7 @@ import { loadMlsRankings, openApp, seedMds, seedMls, showTab } from './helpers.m
 
 const CARD = 'rgb(19, 27, 44)', MAIN = 'rgb(24, 34, 55)', INSET = 'rgb(24, 34, 55)';
 // The background of every card showing, as a set, and any card with a shadow.
-const cards = (page) => page.locator('.settings-card:visible').evaluateAll(els => ({
+const cards = (page) => page.locator('.tab-content.active .settings-card:visible').evaluateAll(els => ({
     main: [...new Set(els.filter(e => e.matches('.main-card')).map(e => getComputedStyle(e).backgroundColor))],
     other: [...new Set(els.filter(e => !e.matches('.main-card')).map(e => getComputedStyle(e).backgroundColor))],
     shadows: els.filter(e => getComputedStyle(e).boxShadow !== 'none').length,
@@ -29,7 +29,7 @@ test('buttons: 12px corners, 8px while pressed', async ({ page }) => {
     await seedMls(page);
     await loadMlsRankings(page);
     await showTab(page, 'lineup');
-    const button = page.locator('.main-card .btn-primary:visible').first();
+    const button = page.locator('.tab-content.active .main-card .btn-primary:visible').first();
     await expect(button).toHaveCSS('border-top-left-radius', '12px');
     await button.hover();
     await page.mouse.down();

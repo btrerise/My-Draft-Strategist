@@ -10,7 +10,7 @@ const APPS = [
 ];
 
 for (const app of APPS) {
-    test(`${app.name}: a hidden tab keeps its layout but is out of reach`, async ({ page }) => {
+    test(`${app.name}: a hidden tab keeps its layout but is out of reach`, async ({ page, browserName }) => {
         await openApp(page, app.path);
         await app.seed(page);
         await showTab(page, app.tab);
@@ -20,7 +20,8 @@ for (const app of APPS) {
         await control.focus();
         await showTab(page, 'guide');
 
-        await expect(control).toBeHidden();
+        // Asked of the browser: in WebKit, Playwright's own toBeHidden() goes by size, which a hidden tab keeps.
+        await expect.poll(() => handle.evaluate(el => el.checkVisibility())).toBe(false);
         const seen = await handle.evaluate(async (el, tab) => {
             const { isShown } = await import('/js/shared/ui/hiddenTabs.js');
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -33,14 +34,21 @@ for (const app of APPS) {
         }, app.tab);
         expect(seen).toEqual({ connected: true, keepsSize: true, shown: false, focusKept: false, focused: false, room: 0 });
 
-        // What a screen reader is given: nothing from the hidden tab.
-        const cdp = await page.context().newCDPSession(page);
-        const { nodes } = await cdp.send('Accessibility.getFullAXTree');
-        const ids = await page.evaluate(() => document.querySelectorAll('.tab-content:not(.active) button').length);
-        expect(ids).toBeGreaterThan(5);
-        const buttons = nodes.filter(n => !n.ignored && n.role?.value === 'button').length;
-        const onPage = await page.evaluate(() => [...document.querySelectorAll('button, summary, [role="button"]')].filter(b => b.checkVisibility({ visibilityProperty: true })).length);
-        expect(buttons).toBeLessThanOrEqual(onPage);
+        // None of its controls, not just that one: a Tracker card's own content-visibility once let them through in Safari's engine.
+        const reached = await page.evaluate(() => [...document.querySelectorAll('.tab-content:not(.active) :is(button, a, input, select, summary, [tabindex])')]
+            .filter(el => { el.focus({ preventScroll: true }); return el.checkVisibility() || document.activeElement === el; }).map(el => el.outerHTML.slice(0, 80)));
+        expect(reached).toEqual([]);
+
+        // What a screen reader is given: nothing from the hidden tab. Only Chrome's DevTools can say.
+        if (browserName === 'chromium') {
+            const cdp = await page.context().newCDPSession(page);
+            const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+            const ids = await page.evaluate(() => document.querySelectorAll('.tab-content:not(.active) button').length);
+            expect(ids).toBeGreaterThan(5);
+            const buttons = nodes.filter(n => !n.ignored && n.role?.value === 'button').length;
+            const onPage = await page.evaluate(() => [...document.querySelectorAll('button, summary, [role="button"]')].filter(b => b.checkVisibility({ visibilityProperty: true })).length);
+            expect(buttons).toBeLessThanOrEqual(onPage);
+        }
 
         // Back on it, everything is where it was.
         await showTab(page, app.tab);
@@ -68,7 +76,7 @@ test('Tab never stops in a hidden tab', async ({ page }) => {
     }
 });
 
-test('Draft Strategist: a step that finishes after you\'ve gone to the Tracker doesn\'t move the Tracker', async ({ page }) => {
+test('Draft Strategist: a step that finishes after you\'ve gone to the Tracker doesn\'t scroll to its card', async ({ page }) => {
     await openApp(page, '/', { setupFolds: 'default' });
     await seedMds(page);
     let answer;
@@ -85,13 +93,18 @@ test('Draft Strategist: a step that finishes after you\'ve gone to the Tracker d
     await page.locator('#setupAdpCard [data-action="fetchMarketValue"]').click();
     await asked;
     await showTab(page, 'tracker');
-    await page.evaluate(() => window.scrollTo(0, 1200));
-    const y = await page.evaluate(() => window.scrollY);
-    expect(y).toBeGreaterThan(600);
+    // What it asks for, not where the page ends up: Chrome ignores a scroll into a hidden tab.
+    await page.evaluate(() => {
+        window.scrolledTo = [];
+        const real = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = function (...a) { window.scrolledTo.push(this.id || this.className); return real.apply(this, a); };
+        window.scrollTo({ top: 1200, behavior: 'instant' });
+    });
+    expect(await page.evaluate(() => document.getElementById('setupAdpCard').getBoundingClientRect().top)).toBeLessThan(0);
     answer();
     await expect(page.locator('#setupAdpCard')).not.toHaveAttribute('open', '');
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    expect(Math.abs(await page.evaluate(() => window.scrollY) - y)).toBeLessThan(200); // the new ADP can change a card's height, not throw you to the top
+    expect(await page.evaluate(() => window.scrolledTo)).toEqual([]);
 });
 
 test.describe('with motion', () => {

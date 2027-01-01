@@ -254,7 +254,7 @@ test('no name sits inside another control, or under one\'s tap area', async ({ p
         const nested = await page.locator('.player-name-btn').evaluateAll(els => els.filter(e => !e.closest('.tooltip-text') && e.parentElement.closest('button, a, summary, [role=button]')).map(e => e.textContent));
         expect(nested, `names inside a control on ${tab}`).toEqual([]);
         // A badge's 48px tap area reaches over the line above it: his name wins there.
-        const under = await page.locator('.player-name-btn:visible').evaluateAll(els => els.filter(e => {
+        const under = await page.locator('.tab-content.active .player-name-btn:visible').evaluateAll(els => els.filter(e => {
             if (e.closest('.tooltip-text')) return false;
             e.scrollIntoView({ block: 'center', behavior: 'instant' });
             const r = e.getClientRects()[0];

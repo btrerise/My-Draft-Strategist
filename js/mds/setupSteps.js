@@ -117,7 +117,7 @@ function fold(id) {
     card.open = false;
     if (hadFocus) card.querySelector('summary').focus({ preventScroll: true });
     // The form was longer than the screen: the step you were in stays in view.
-    // Not when the list arrives after you've gone to another tab: that page would jump (improvements S43).
+    // Only while you're still on this tab: the list can arrive after you've gone to another (improvements S43).
     if (isShown(card) && card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'center' });
 }
 

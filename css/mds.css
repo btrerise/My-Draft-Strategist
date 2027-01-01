@@ -243,6 +243,12 @@
 @media (max-width: 839.98px) {
     #playerPool .player-card { contain-intrinsic-size: auto 74px; }
 }
+/* In Safari's engine a card's own auto wins over the hidden tab around it (css/base.css, S43), so Tab and VoiceOver reached
+   its buttons from the other tabs. Only Safari has hanging-punctuation; elsewhere the cards needn't be restyled. */
+@supports (hanging-punctuation: first) {
+    .tab-content:not(.active) #playerPool .player-card { content-visibility: hidden; }
+}
+
 /* content-visibility: auto implies paint containment, which clips anything that overflows the
    card -- the T-Score tooltip opens below the stats row and would be cut off at the card edge.
    Drop the containment on the one card being interacted with, and lift it above its neighbours

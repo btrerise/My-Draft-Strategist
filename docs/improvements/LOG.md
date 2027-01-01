@@ -6151,7 +6151,10 @@ no room, and isn't in the accessibility tree (`hidden-tabs.spec.mjs`, new).
 **Fresh review** (with F79, one pull request): code that scrolls to a card after waiting on a fetch now checks that its tab is open (the setup steps, trade ideas, the drop and
 all-leagues searches). Chrome ignores a scroll into a hidden tab anyway; other browsers might not.
 
-**Left over.** Not tried in Safari: cloud sessions have no WebKit, so CI's phone specs are its first check. The Lineup tab is still the slowest to open, as it redraws each time.
+**Safari.** CI's WebKit run found a real one: a Tracker card's own `content-visibility: auto` wins over the hidden tab around it there, so Tab and VoiceOver reached 114 hidden
+controls from the other tabs. `css/mds.css` hides them for Safari only. The speed-up hasn't been measured in Safari.
+
+**Left over.** In Safari, market values that arrive while you're scrolled down the Tracker send the page to the top; main does it too, not fixed here. The Lineup tab is still the slowest to open, as it redraws each time.
 
 ## F79 — Lineup tab: Optimize stays, gray, when you have no game
 
