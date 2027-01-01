@@ -21,10 +21,15 @@ test('rankings uploaded yesterday morning read "yesterday" the next morning, wit
 
     // 8 AM the next day, 21 hours later: yesterday (it read "today" until 11 AM under 24-hour counting).
     await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + 21 * 60 * 60 * 1000));
+    const simulator = page.waitForEvent('framenavigated') // the new page's download, not one the old page is still finishing
+        .then(() => page.waitForEvent('requestfinished', (r) => r.url().endsWith('/js/mls/sim/worker.js')));
     await page.reload();
     await showTab(page, 'lineup');
     await expect(header).toHaveText('Updated yesterday');
     await expect(meta).toContainText('Updated yesterday at 11:00 AM');
+
+    // The page downloads the Simulator in the background. A reload that cuts it off logs "Monte Carlo worker error" in Safari's engine (improvements W20).
+    await simulator;
 
     // Two days on, the age stays first and the date follows.
     await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + 45 * 60 * 60 * 1000));

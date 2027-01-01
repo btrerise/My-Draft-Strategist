@@ -43,15 +43,15 @@ page. Then watch CI and fix what it finds. See "While iterating" in `docs/TESTIN
 
 CI (`.github/workflows/check.yml`) runs `npm run check`'s steps (check-precache, unit tests, every Playwright spec) on every pull request. Screenshots must stay pixel-identical
 unless the change is meant to be visible; see "Accepting an intended visual change" in `docs/TESTING.md`.
-In cloud sessions Chromium is preinstalled at `/opt/pw-browsers`: don't run `playwright install`. The pinned Playwright
-(1.63.0, Chromium 153, revision 1243) matches the image's build since 2026-11-05, so specs run on the same browser as CI.
-If the image moves ahead again, the tests launch the preinstalled one by themselves (`tests/browser.mjs`). Screenshots
-still can't match in a cloud session: the image adds font rules CI doesn't have, and `visual.spec.mjs` fails with one
-message saying so. Compare main and your branch in the same container ("When your machine can't reproduce the
-baselines" in `docs/TESTING.md`), then have CI re-take the changed ones before the pull request: a commit message
+In cloud sessions Chromium is preinstalled at `/opt/pw-browsers`: don't run `playwright install`. The image's own default is newer
+than CI's (Chrome 159, in a folder named for 153), so the tests pick CI's version, 153, by themselves (`tests/browser.mjs`);
+`cd tests && node render-env.mjs` says which one they launch. Your own scripts get 159 unless they use `chromiumLaunchOptions()` from there.
+Screenshots don't match as they are: the image adds font rules CI doesn't have, and `visual.spec.mjs` fails with one
+message saying so. With CI's fonts they do ("When your machine can't reproduce the
+baselines" in `docs/TESTING.md`). Have CI re-take the changed ones before the pull request: a commit message
 containing `[update screenshots: desktop/x.png phone/x.png]` (the PNGs you predicted) starts
 `.github/workflows/update-screenshots.yml`, which commits them to your branch, or fails and commits nothing if any
-other screenshot changed ("Cloud sessions: let CI re-take them" in `docs/TESTING.md`). `cd tests && node render-env.mjs` shows the browser and fonts.
+other screenshot changed ("Cloud sessions: let CI re-take them" in `docs/TESTING.md`).
 Baselines are tied to Playwright 1.63.0 on Ubuntu 24.04 with CI's fonts (`tests/render-env.mjs`); upgrading either means
 re-taking all of them ("Upgrading Playwright or the CI runner" in `docs/TESTING.md`).
 

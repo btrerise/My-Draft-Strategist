@@ -36,7 +36,7 @@ export default defineConfig({
         // processor time of the specs measured (docs/TESTING.md, "Animations"). TEST_MOTION=1 turns them on everywhere; CI does that on main, after each merge.
         contextOptions: { reducedMotion: process.env.TEST_MOTION ? 'no-preference' : 'reduce' },
         deviceScaleFactor: 1,
-        // The pinned Chromium, or the cloud image's preinstalled one when the pinned build isn't there (browser.mjs).
+        // The Chromium version CI runs, also in a cloud session, whose image has a newer one in its place (browser.mjs).
         launchOptions: chromiumLaunchOptions(),
     },
     projects: [
