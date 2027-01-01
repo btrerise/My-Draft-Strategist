@@ -260,6 +260,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4e | LOG.md | Q4e — Simulator: a QB moves with his own receivers as measured
 - U5 | LOG.md | U5 — The occasional tools fold to one line
 - U6 | LOG.md | U6 — Jump links on Lineup and Scout
+- Q4d | LOG.md | Q4d — Simulator: steadier spreads for Boom/Bust and bench calls
 
 ## F23 — The flash when tapping things on phones
 
@@ -6012,3 +6013,24 @@ After trying the preview: on Lineup the row sits above the matchup strip, right 
 with a click opens a new tab; a scroll with no touch on the page (the top of an iPhone's screen) releases a tapped link's mark.
 
 **Screenshots re-taken:** `phone/` and `phone/light-`: lineup and scout (the row), guide-part3 to 5; `desktop/`: guide-part2 and 3 (two sentences in the Guide).
+
+## Q4d — Simulator: steadier spreads for Boom/Bust and bench calls
+
+2026-12-31, branch `claude/project-thread-ns0wn4`. From Q4's research (`simulator.md`, card 4; numbers in its new section 7).
+
+**What changed.** `steadySpread` in `sim/stats.js`, used by `getPlayerVarianceProfile`: a player's own spread is blended with the typical one for his
+projection (2.5 + 0.35 x it), his own games weighing n/(n+6). A mean of 0 or less keeps his own, so someone with nothing known stays at a plain 0.
+
+**Found.** Starters shown under 5% bust really busted 13%; blended, half as many are, and they busted 8%. Boom/Bust and bench calls were truer on the owner's leagues and on
+2023-2025, which played no part in choosing the blend. Bench calls move under a point in the middle, and the swaps suggested are no better.
+
+**Benton's decision (2026-12-31):** ship it, after seeing before and after for his own players.
+
+**User-visible.** Boom/Bust for players with a projection, player ranges, and the bench and waiver percentages; matchup chances by about half a point, just as accurate.
+
+**Playoff chances.** The week being played follows the Simulator, as before (Q4a's choice), with the same accuracy. The weeks ahead keep 40% of the projection
+(`FALLBACK_CV`, now read directly in `playoffStrength.js`), as their scale was measured on it; their numbers don't change.
+
+**Left over.** Bust is still too low for WR and TE (WR said 29%, was 37%): the curve's shape, not the spread. Weighing his own games less, n/(n+12), did very slightly better.
+
+**Tests.** `statsEngine.test.mjs` (`steadySpread`, new); pinned numbers re-taken there, in `playoffs.test.mjs`, `mls-sim.spec.mjs` and `mls-waiver-insights.spec.mjs`. Scripts: `spread.mjs`, `spread-matchups.mjs` (new).

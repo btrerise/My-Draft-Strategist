@@ -230,7 +230,7 @@ async function withFinals(l) {
 // The week being played (Q4a): the past weekly scores of every starter still to play, in the league's scoring, as the
 // This week card's win chances read them (sim/winChance.js), so S55 draws them with the same spreads. Weekly stats
 // downloads are cached, so leagues after the first cost little; once every game is final nothing is asked. null when
-// they don't load: the Simulator's fallback spreads (40% of the projection) stand in.
+// they don't load: the spreads the Simulator gives a player with no history stand in.
 async function liveHistory(l, live, playerMap) {
     const score = leagueScorer(l);
     const ids = [...new Set(live.flatMap(e => livePlayers(l, e, { playerMap, data: null, score }))

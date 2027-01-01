@@ -130,7 +130,7 @@ describe('team strength', () => {
     const proj = { q: 20, w1: 15, w2: 12, r: 10, b: 3 };
     test('the best lineup by projection, its spread widened by a QB-WR link', () => {
         const got = projectedStrength(['QB', 'WR', 'FLEX'], Object.keys(pos), { projOf: id => proj[id], posOf: id => pos[id], teamOf: id => team[id] });
-        // No history: the Simulator's fallback spread, 40% of each projection.
+        // 40% of each projection; the Simulator's steadier spreads (Q4d) stay out of the weeks ahead.
         assert.equal(got[0], 47);
         const sd = (x) => x * 0.4;
         const variance = sd(20) ** 2 + sd(15) ** 2 + sd(12) ** 2 + 2 * QB_LINK.WR * sd(20) * sd(15);
@@ -205,8 +205,8 @@ describe('live scores (round 4)', () => {
         assert.equal(d.fixed, 20);
         assert.deepEqual(d.draws.map(x => [x.mean, x.floorAt]), [[12, 6], [10, undefined], [7, undefined]]);
         assert.ok(d.draws.every(x => x.stdDev > 0));
-        // c's spread is his own past weeks' (sample sd of 6, 12, 9, 13: 3.16), not 40% of his projection.
-        assert.equal(d.draws[1].stdDev, 3.16);
+        // c's spread is his own past weeks' (sample sd of 6, 12, 9, 13: 3.16) steadied toward 6, as in the Simulator (Q4d).
+        assert.equal(d.draws[1].stdDev, 5.06);
         // Of 37 projected points, 6 (half of b) + 10 (c) are still to play.
         assert.ok(Math.abs(d.share - 16 / 37) < 1e-9);
         assert.deepEqual(liveDraws([{ id: 'a', actual: 20, shareLeft: 0, projected: 15 }]), { fixed: 20, links: [], share: 0, draws: [] });

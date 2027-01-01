@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import * as stats from '../../js/mls/sim/stats.js';
 import {
     MIN_RELIABLE_GAMES, calculateMean, calculateStandardDeviation, standardNormalCDF, scoreCDF, scoreShape,
-    gameShareLeft, getBoomBustRates, getProbabilityBeats, getPlayerVarianceProfile, shareLeftOf
+    gameShareLeft, getBoomBustRates, getProbabilityBeats, getPlayerVarianceProfile, shareLeftOf, steadySpread
 } from '../../js/mls/sim/stats.js';
 
 const close = (actual, expected, eps = 1e-9) =>
@@ -18,9 +18,9 @@ const close = (actual, expected, eps = 1e-9) =>
 describe('exports', () => {
     test('public surface is unchanged', () => {
         assert.deepEqual(Object.keys(stats).sort(), [
-            'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'PRE_GRACE_MS', 'QB_LINK', 'RANGE_HIGH', 'RANGE_LOW', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
+            'FALLBACK_CV', 'MIN_RELIABLE_GAMES', 'PLAY_RATES', 'PRE_GRACE_MS', 'QB_LINK', 'RANGE_HIGH', 'RANGE_LOW', 'SKEW_SHARE', 'calculateMean', 'calculateStandardDeviation', 'canSimulate', 'drawScore', 'gameShareLeft',
             'getBoomBustRates', 'getPlayerVarianceProfile', 'getProbabilityBeats', 'inverseStandardNormalCDF', 'linkQbs', 'playChance',
-            'playerRange', 'qbLinks', 'scoreCDF', 'scoreGap', 'scoreQuantile', 'scoreShape', 'shareLeftOf', 'standardNormalCDF'
+            'playerRange', 'qbLinks', 'scoreCDF', 'scoreGap', 'scoreQuantile', 'scoreShape', 'shareLeftOf', 'standardNormalCDF', 'steadySpread'
         ]);
         assert.equal(MIN_RELIABLE_GAMES, 3);
     });
@@ -65,25 +65,26 @@ describe('standardNormalCDF (A&S 7.1.26 erf approximation)', () => {
 
 describe('getPlayerVarianceProfile', () => {
     // floor / ceiling are the 16th and 84th percentiles of his skewed curve (Q4f; before: mean ± spread, e.g. 9-21 for 15 ± 6).
-    test('full sample: historical mean and sample stdDev, rounded to 2 dp', () => {
+    // Q4d: every spread is blended with the typical one for his mean (own 6.83 -> 7.44, 4.8 -> 6.46, 6 -> 7.52 / 7.75, 9.81 -> 7.12).
+    test('full sample: historical mean and steadied sample stdDev, rounded to 2 dp', () => {
         assert.deepEqual(getPlayerVarianceProfile([14.2, 8.5, 22.1]), {
-            mean: 14.93, stdDev: 6.83, floor: 8.46, ceiling: 21.27,
+            mean: 14.93, stdDev: 7.44, floor: 7.88, ceiling: 21.84,
             gamesPlayed: 3, usedFallback: false, usingProjection: false, isActual: false
         });
     });
-    test('fewer than MIN_RELIABLE_GAMES: stdDev floors at 40% of the mean', () => {
+    test('fewer than MIN_RELIABLE_GAMES: his own spread is at least 40% of the mean, then steadied', () => {
         assert.deepEqual(getPlayerVarianceProfile([12]), {
-            mean: 12, stdDev: 4.8, floor: 7.45, ceiling: 16.45,
+            mean: 12, stdDev: 6.46, floor: 5.87, ceiling: 18,
             gamesPlayed: 1, usedFallback: true, usingProjection: false, isActual: false
         });
     });
     test('projectedMean replaces the historical mean; fallback CV uses the projected mean', () => {
         assert.deepEqual(getPlayerVarianceProfile([12], { projectedMean: 15 }), {
-            mean: 15, stdDev: 6, floor: 9.31, ceiling: 20.57,
+            mean: 15, stdDev: 7.52, floor: 7.87, ceiling: 21.98,
             gamesPlayed: 1, usedFallback: true, usingProjection: true, isActual: false
         });
         assert.deepEqual(getPlayerVarianceProfile([], { projectedMean: 15 }), {
-            mean: 15, stdDev: 6, floor: 9.31, ceiling: 20.57,
+            mean: 15, stdDev: 7.75, floor: 7.65, ceiling: 22.19,
             gamesPlayed: 0, usedFallback: true, usingProjection: true, isActual: false
         });
     });
@@ -105,9 +106,40 @@ describe('getPlayerVarianceProfile', () => {
     });
     test('floor is clamped at 0 (the clip at 0 pulls the 84th percentile in too)', () => {
         assert.deepEqual(getPlayerVarianceProfile([4, -2, 20, 1]), {
-            mean: 5.75, stdDev: 9.81, floor: 0, ceiling: 14.85,
+            mean: 5.75, stdDev: 7.12, floor: 0, ceiling: 12.36,
             gamesPlayed: 4, usedFallback: false, usingProjection: false, isActual: false
         });
+    });
+});
+
+// Improvements Q4d: his own spread blended with 2.5 + 0.35 x his mean, his own weighing n / (n + 6).
+describe('steadySpread', () => {
+    test('no games: the typical spread for his projection', () => {
+        close(steadySpread(0, 0, 15), 7.75);
+        close(steadySpread(99, 0, 4), 3.9);
+    });
+    test('many games: mostly his own', () => {
+        assert.ok(Math.abs(steadySpread(3, 600, 15) - 3) < 0.1);
+        assert.ok(Math.abs(steadySpread(12, 600, 15) - 12) < 0.1);
+    });
+    test('six games: halfway (as variances), from either side', () => {
+        close(steadySpread(2, 6, 10), Math.sqrt((4 + 36) / 2));
+        close(steadySpread(10, 6, 10), Math.sqrt((100 + 36) / 2));
+    });
+    test('a mean of 0 or less keeps his own spread, so a player with nothing known stays a plain 0', () => {
+        assert.equal(steadySpread(3.96, 5, -1.8), 3.96);
+        assert.equal(steadySpread(0, 0, 0), 0);
+    });
+    test('a few alike weeks no longer read as a sure thing', () => {
+        const weeks = [14.8, 15.1, 15.3, 14.9], profile = getPlayerVarianceProfile(weeks, { projectedMean: 15 });
+        const { bustRate } = getBoomBustRates({ ...profile, pos: 'RB' }, weeks);
+        assert.ok(bustRate > 5 && bustRate < 15, `bust ${bustRate}%`); // 0% on his own spread of 0.22
+        assert.equal(profile.usedFallback, false);
+    });
+    test('a game under way: the steadied spread for the share left; a finished one: none', () => {
+        const half = getPlayerVarianceProfile([10, 20, 30], { projectedMean: 20, actualScore: 9, shareLeft: 0.5 });
+        close(half.stdDev, steadySpread(10, 3, 20) * Math.SQRT1_2, 0.01);
+        assert.equal(getPlayerVarianceProfile([10, 20, 30], { actualScore: 9 }).stdDev, 0);
     });
 });
 
@@ -398,10 +430,10 @@ describe('canSimulate (players with no game history)', () => {
         assert.equal(stats.canSimulate([], {}), false);
         assert.equal(stats.canSimulate(undefined, { projectedMean: null }), false);
     });
-    test('a projected rookie gets his projection with the 40% fallback spread', () => {
+    test('a projected rookie gets his projection with the typical spread for it (Q4d; 40% of it before)', () => {
         const p = getPlayerVarianceProfile([], { projectedMean: 15 });
         assert.equal(p.mean, 15);
-        assert.equal(p.stdDev, 6);
+        assert.equal(p.stdDev, 7.75);
         assert.equal(p.usedFallback, true);
     });
 });

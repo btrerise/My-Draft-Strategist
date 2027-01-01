@@ -32,10 +32,11 @@ async function runSimWithWaiverInsights(page) {
 
 // Improvements Q4a: on the Simulator's skewed curve (was 100%, 98.3%, 82.9% and 55.7% on the normal one).
 const COMPARED = [
-    'Chase Brown RB (available) outscored Derrick Henry RB (starting) in 99.7% of simulated weeks.',
-    'Jayden Daniels QB (available) outscored Josh Allen QB (starting) in 98.6% of simulated weeks.',
-    'Jaxon Smith-Njigba WR (available) outscored Justin Jefferson WR (starting) in 84% of simulated weeks.',
-    'Zay Flowers WR (available) outscored Justin Jefferson WR (starting) in 52.9% of simulated weeks.',
+    // Improvements Q4d, steadier spreads: 98.6%, 84%, 99.7% and 52.9% before.
+    'Jayden Daniels QB (available) outscored Josh Allen QB (starting) in 89.8% of simulated weeks.',
+    'Jaxon Smith-Njigba WR (available) outscored Justin Jefferson WR (starting) in 73.3% of simulated weeks.',
+    'Chase Brown RB (available) outscored Derrick Henry RB (starting) in 66.9% of simulated weeks.',
+    'Zay Flowers WR (available) outscored Justin Jefferson WR (starting) in 53.5% of simulated weeks.',
 ];
 
 test.describe('Lineup Strategist Waiver insights', () => {
@@ -51,7 +52,7 @@ test.describe('Lineup Strategist Waiver insights', () => {
         const insights = await runSimWithWaiverInsights(page);
         const text = (await insights.textContent()).replace(/\s+/g, ' ').trim();
         expect(text).toBe('Waiver insights ' + COMPARED.join(' '));
-        await expect(page.locator('#monte-carlo-results')).toContainText('Your team: 2.93% Opponent: 97.07%'); // 2.99% / 97.01% before Q4a
+        await expect(page.locator('#monte-carlo-results')).toContainText('Your team: 10.89% Opponent: 89.11%'); // 2.93% / 97.07% before Q4d
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);
         await expectClean(page, state);
     });

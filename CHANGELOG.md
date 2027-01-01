@@ -418,6 +418,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Steadier Boom and Bust percentages in the Matchup Simulator.** A player who happened to have a few alike weeks could show almost no chance of a bust. His
+  spread now also counts what's typical for a player projected like him. Player ranges and the bench and waiver percentages use it too, and win
+  chances move slightly.
 - **Jump links on Lineup and Scout.** On phones and tablets, a row under the header takes you straight to a section: Lineup, Bench, Early games or
   Simulator, and Waivers, Trade Analyzer or Trade Finder. It stays in view as you scroll, marks the section you're in, and opens the Simulator or the
   Trade Finder if it's closed. With two columns on a computer, it isn't there.
