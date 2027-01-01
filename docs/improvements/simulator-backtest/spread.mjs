@@ -11,7 +11,7 @@ const J = f => JSON.parse(fs.readFileSync(`${dir}/${f}`));
 const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 
 // --- the candidates: (the app's profile, games in his sample, position) -> spread ---
-const typical = m => 2.5 + 0.35 * Math.max(m, 0);
+const typical = m => Math.min(2.5 + 0.35 * m, 2 * m);
 // How far each position sits from `typical`, from 2023 and 2024 only (the `seasons` run prints them).
 const POS_FIT = JSON.parse(process.env.POS_FIT || 'null');
 const blend = (k, t = typical) => (b, n, pos) => { const w = n / (n + k); return Math.sqrt(w * b.stdDev ** 2 + (1 - w) * t(b.mean, pos) ** 2); };

@@ -6093,4 +6093,9 @@ projection (2.5 + 0.35 x it), his own games weighing n/(n+6). A mean of 0 or les
 
 **Left over.** Bust is still too low for WR and TE (WR said 29%, was 37%): the curve's shape, not the spread. Weighing his own games less, n/(n+12), did very slightly better.
 
+**Fresh review:** two findings, fixed. Someone projected for almost nothing scored about a point in the runs: the typical spread is now at most twice his
+projection. And tests in `mls-this-week` and `mls-mvp-lvp.spec.mjs` counted on the old narrow spread.
+
+**Benton's pick after the user pass:** don't round the Simulator's numbers.
+
 **Tests.** `statsEngine.test.mjs` (`steadySpread`, new); pinned numbers re-taken there, in `playoffs.test.mjs`, `mls-sim.spec.mjs` and `mls-waiver-insights.spec.mjs`. Scripts: `spread.mjs`, `spread-matchups.mjs` (new).

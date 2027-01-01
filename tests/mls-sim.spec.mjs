@@ -57,7 +57,7 @@ test('matchup simulator gives the same results for a fixed seed', async ({ page 
     // Improvements Q4d: each spread blended with the typical one for his projection or average (was 86.74% / 13.26%; Bravo RB
     // 0.1% / 15.3%, Charlie WR 27.7% / 4%, Golf WR 35.5% / 0.8%, Kilo DEF 57.9% / 16.3%, and narrower ranges). These fixtures'
     // few games sit close together, so they move more than real players do.
-    expect(text).toContain('Your team: 79.76% Opponent: 20.24%');
+    expect(text).toContain('Your team: 79.77% Opponent: 20.23%');
     expect(text).toContain('0 ties in 10,000 simulations');
     // Improvements Q4f: each range is the 16th-84th percentiles of his curve (was mean ± spread: Alpha 18.25–25.31,
     // Echo 16.8–23.7, Fox 11.62–18.58, Bravo 12.83–20.17, Charlie ~5.55–15.45, Golf ~5.4–12.6, India 4–11.34,
@@ -78,7 +78,7 @@ test('matchup simulator gives the same results for a fixed seed', async ({ page 
     expect(text).toContain('India K Bust: 16.7% • Boom: 16.7% 3.41–11.83 (7.67 avg)');
     expect(text).toContain('Lima K Bust: 10% • Boom: 10% 4.9–13.22 (9.1 avg)');
     expect(text).toContain('Juliet DEF Bust: 80% • Boom: 0% 0–2.03 (-1.8 avg)');
-    expect(text).toContain('Kilo DEF Bust: 59.5% • Boom: 10.2% ~0–4.84 (1.5 avg)');
+    expect(text).toContain('Kilo DEF Bust: 59.5% • Boom: 10.2% ~0–4.83 (1.5 avg)');
     expect(raw).toEqual({ team1WinProb: 91.56, team2WinProb: 8.44, // 89.7 / 10.3 before Q4a
         ties: 0, iterations: 5000, fallbackCount: 1, projectionCount: 0, actualCount: 1 });
     await expectClean(page, state);

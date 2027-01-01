@@ -10,7 +10,7 @@ const cut = {}; for (let w = 2; w <= LAST; w++) cut[w] = HOURS === null ? -Infin
 let seed; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed + 0.5) / 4294967296; };
 // His own spread, as the app had it before Q4d, whatever it does now.
 const own = (s, m) => { const a = s.length ? mean(s) : 0, sd = s.length < 2 ? 0 : Math.sqrt(s.reduce((t, x) => t + (x - a) ** 2, 0) / (s.length - 1)); return s.length < 3 ? Math.max(sd, m * 0.4) : sd; };
-const RULES = { app: (s, m) => own(s, m) }; for (const k of [6, 12]) RULES[`n/(n+${k})`] = (s, m) => { const w = s.length / (s.length + k); return Math.sqrt(w * own(s, m) ** 2 + (1 - w) * (2.5 + 0.35 * Math.max(m, 0)) ** 2); };
+const RULES = { app: (s, m) => own(s, m) }; for (const k of [6, 12]) RULES[`n/(n+${k})`] = (s, m) => { if (!(m > 0)) return own(s, m); const w = s.length / (s.length + k); return Math.sqrt(w * own(s, m) ** 2 + (1 - w) * Math.min(2.5 + 0.35 * m, 2 * m) ** 2); };
 const res = {}, y = G.map(g => (g.sides[0].points > g.sides[1].points ? 1 : 0));
 for (const k in RULES) res[k] = G.map((g, i) => {
   const t = s => s.players.filter(p => !p.excluded || (p.kick != null && p.kick < cut[g.w])).map(p => {

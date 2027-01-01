@@ -130,6 +130,11 @@ describe('steadySpread', () => {
         assert.equal(steadySpread(3.96, 5, -1.8), 3.96);
         assert.equal(steadySpread(0, 0, 0), 0);
     });
+    test('projected for almost nothing: at most twice his mean, so no jump between 0 and 0.1', () => {
+        close(steadySpread(0, 0, 0.1), 0.2);
+        close(steadySpread(0, 0, 1), 2);
+        close(steadySpread(0, 0, 2), 3.2);
+    });
     test('a few alike weeks no longer read as a sure thing', () => {
         const weeks = [14.8, 15.1, 15.3, 14.9], profile = getPlayerVarianceProfile(weeks, { projectedMean: 15 });
         const { bustRate } = getBoomBustRates({ ...profile, pos: 'RB' }, weeks);

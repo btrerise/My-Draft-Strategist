@@ -457,13 +457,14 @@ export const FALLBACK_CV = 0.40;
 // spread of a player projected like him, TYPICAL_BASE + TYPICAL_SHARE x his mean (from Q4's backtest), his own weighing
 // n / (n + OWN_GAMES_WEIGHT) after n games. Tested on the owner's 13 leagues (weeks 2-16 of 2026) and on 2023-2025, which
 // played no part in choosing it: truer Boom/Bust and bench calls, win chances as accurate as before
-// (docs/improvements/simulator.md, section 7). Owner's choice, 2026-12-31.
-const TYPICAL_BASE = 2.5, TYPICAL_SHARE = 0.35, OWN_GAMES_WEIGHT = 6;
+// (docs/improvements/simulator.md, section 7). Owner's choice, 2026-12-31. Never more than TYPICAL_MAX x his mean: someone
+// projected for 0.1 would otherwise score about a point in the runs, as they can't go under 0.
+const TYPICAL_BASE = 2.5, TYPICAL_SHARE = 0.35, TYPICAL_MAX = 2, OWN_GAMES_WEIGHT = 6;
 
 /** own: the spread from his n games; mean: his projection or average. At a mean of 0 or less nothing is typical: his own stays. */
 export function steadySpread(own, n, mean) {
     if (!(mean > 0)) return own;
-    const w = n / (n + OWN_GAMES_WEIGHT), typical = TYPICAL_BASE + TYPICAL_SHARE * mean;
+    const w = n / (n + OWN_GAMES_WEIGHT), typical = Math.min(TYPICAL_BASE + TYPICAL_SHARE * mean, TYPICAL_MAX * mean);
     return Math.sqrt(w * own * own + (1 - w) * typical * typical);
 }
 

@@ -340,8 +340,8 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
 
     // Round 4: Biggest win and Worst loss under the record, among matchups already settled.
     test('Biggest win and Worst loss: settled matchups only, each opening its league\'s lineup', async ({ page }) => {
-        // Jefferson projected 6: the Simulator settles Fixture League's −12.0 as a loss.
-        const state = await setup(page, { jefferson: 6 });
+        // Jefferson projected 2: the Simulator settles Fixture League's −12.0 as a loss.
+        const state = await setup(page, { jefferson: 2 });
         const ext = page.locator('#thisWeekCard .mls-week-extremes .mls-week-extreme');
         await expect(ext).toHaveCount(2, { timeout: 15000 });
         await expect(ext.nth(0)).toHaveText(/Biggest win\s*Second Fixture League\s*\+35\.2/);

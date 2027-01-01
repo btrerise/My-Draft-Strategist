@@ -301,6 +301,9 @@ under half the typical one, his real miss was 2.6 times it; blended, 1.3 times.
 appear in one version and not the other, and the blend was right on 98: which swaps are suggested gets no better.
 Bust stays too low for WR and TE either way (WR said 29%, was 37%): the curve's shape, not the spread.
 
+**Projected for almost nothing.** The typical spread is at most twice the projection. Without that, someone projected for under half a point (982 player-weeks of 2023-2025; they
+scored 0.80 on average) came out at 1.22 in the runs; with it 0.79. It only matters under about 1.5 points.
+
 **Matchup chances** (`spread-matchups.mjs`, 1,073 games, weeks 2-16, 1,200 runs each): kickoff Brier 0.1845 and 0.1849 (+0.0004 ± 0.0002), Sunday evening 0.1055 and
 0.1050, Monday 0.0375 and 0.0376. They move 0.4 to 0.7 points on average.
 The playoff chances' week being played (`s55-live.mjs`, weeks 2-12) is as accurate too: Monday 0.0412 before and after; later weeks don't use these spreads.
