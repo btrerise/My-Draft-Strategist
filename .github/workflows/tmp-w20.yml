@@ -1,0 +1,43 @@
+name: W20 trial (temporary)
+on:
+  push:
+    branches: [claude/project-thread-3jea6o]
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: freshness, before, slow worker
+        if: always()
+        run: npx playwright test -c tmp-webkit.config.mjs tmp-freshold.spec.mjs -g "yesterday" --repeat-each=12
+      - name: freshness, after, slow worker
+        if: always()
+        run: npx playwright test -c tmp-webkit.config.mjs mls-freshness.spec.mjs -g "yesterday" --repeat-each=12
+      - name: freshness, after
+        if: always()
+        run: npx playwright test -c webkit.config.mjs mls-freshness.spec.mjs --repeat-each=12 --retries=0
+      - name: projections, after, slow worker
+        if: always()
+        run: npx playwright test -c tmp-webkit.config.mjs mls-shared-projections.spec.mjs -g "they failed|they arrived" --repeat-each=10
+      - name: tooltips, before, redraws
+        if: always()
+        run: npx playwright test -c tmp-webkit.config.mjs tmp-ttold.spec.mjs -g "Lineup Strategist, every" --repeat-each=10
+      - name: tooltips, after, redraws
+        if: always()
+        run: npx playwright test -c tmp-webkit.config.mjs tmp-tt.spec.mjs -g "Lineup Strategist, every" --repeat-each=10
+      - name: sim specs, after
+        if: always()
+        run: npx playwright test -c webkit.config.mjs mls-sim.spec.mjs mls-sim-starters.spec.mjs mls-waiver-insights.spec.mjs --retries=0
