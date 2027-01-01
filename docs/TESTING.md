@@ -93,11 +93,12 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   `node --test tests/unit/rankingsParser.test.mjs`. One Playwright spec: `npx playwright test mls-sim.spec.mjs`.
 - **Chromium:** Claude Code cloud sessions have it preinstalled at `/opt/pw-browsers`; don't run
   `playwright install` there. Elsewhere (CI, a laptop): `npx playwright install --with-deps chromium`. The pinned
-  `@playwright/test` (1.63.0) uses Chromium 153, revision 1243: the build the cloud image preinstalls (pinned to it on
-  2026-11-05; before, 1.56.1's revision 1194 wasn't in the image). If the image runs ahead again, `tests/browser.mjs`
-  has both configs launch `/opt/pw-browsers/chromium` instead (improvements S23; before, every test failed with
-  "Executable doesn't exist"). `node render-env.mjs` names the browser and fonts in use, and `visual.spec.mjs` fails
-  with one message rather than 42 diffs: in a cloud session the fonts still differ (below).
+  `@playwright/test` (1.63.0) uses Chromium 153, revision 1243, and so does CI. **The cloud image's folder for 1243 holds Chrome
+  159**, which hid a bug only 153 has (improvements S20). The image keeps the 153 build in
+  `/opt/pw-browsers/headless_shell_as_downloaded`, so `tests/browser.mjs` asks each browser its version and launches that one
+  (improvements W20). The image can change again: `cd tests && node render-env.mjs` says which version the tests launch and whether
+  it's CI's (or run the browser with `--version`; never trust the folder's name). If the image has no 153, the tests run on what's there
+  (S23). `visual.spec.mjs` fails with one message rather than 42 diffs when the browser or the fonts differ, and in a cloud session the fonts do (below).
   Compare main and your branch for screenshots (below) and treat a failure that main shows in the same container as
   the container's, not yours.
 - **check-precache** (`scripts/check-precache.mjs`) walks the import graph from each page's scripts, adds
@@ -155,6 +156,10 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
 - **Holding on to an element after a sync** (improvements F68): `seedMls()` can return before the week's scores are in, and
   they redraw the League Command Center once. Locators find the new element by themselves; a DevTools node id or an
   element handle doesn't. Wait for `mls:playoff-brackets` first, as `tap-feedback.spec.mjs` does.
+- **Lineup Strategist downloads Scout and the Simulator in the background** after it has painted (improvements S20), so a test can end, or
+  reload, in the middle of it (improvements W20). A route handler that waits for the network (`route.fetch()`) can then fail a test that had
+  passed: answer from disk, as `seedSimRandom` does. In Safari's engine a reload that cuts the Simulator's worker file off logs "Monte Carlo
+  worker error": before a second reload, wait for that file, as `mls-freshness.spec.mjs` does.
 - **Page changes** (improvements S18): `/`, `/lineup/` and `/t-score/` fade into each other (cross-document view
   transitions). Three things to keep: (1) the opt-in, `@view-transition { navigation: auto; }`, is an **inline
   `<style>` in each page's head**, not in `css/base.css`: in Chromium a stylesheet's opt-in was lost on pages that load
@@ -198,8 +203,8 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   so and stops. A WebKit failure is worked on through CI (its `webkit-results-shard-N` artifact).
   To look into a layout failure there, `apt-get install webkit2gtk-driver` gives a close relative: save the tab's HTML from Chromium (scripts
   out, a `<base>` in), open it through `WebKitWebDriver`, and set `font-family: 'DejaVu Sans'`, CI's fallback font in that engine (M8).
-  A Chromium failure that only CI shows is often its fonts, too: point `FONTCONFIG_FILE` at a file that names only
-  `/usr/share/fonts/truetype/liberation` and prefers Liberation Sans for `sans-serif`, and run the spec again.
+  A Chromium failure that only CI shows is often its fonts, too: run the spec with CI's font rules ("When your machine can't reproduce the
+  baselines", below).
 - **It isn't an iPhone.** Outside services are stubbed, the site's fonts are blocked as in the other specs (Linux's stand-in is
   wider), and the on-screen keyboard and VoiceOver aren't there. So, by hand, now and then:
 
@@ -297,7 +302,17 @@ visual change cost a red CI run just to get CI's pixels). `.github/workflows/upd
 It never runs on main, and it doesn't replace looking at the images.
 
 **When your machine can't reproduce the baselines** (Claude Code cloud sessions since 2026-10-03, whose image adds
-fonts and font rules CI doesn't have, and since 2026-10 a newer Chromium; see docs/improvements/LOG.md, F1, S9 and S23):
+font rules CI doesn't have; see docs/improvements/LOG.md, F1 and S9). First try CI's font rules. With them and CI's Chromium
+(`browser.mjs`), every baseline matched in a cloud session on 2026-12-31 (improvements W20):
+
+```sh
+cp -rL /etc/fonts /tmp/cifonts && rm /tmp/cifonts/conf.d/{12-unhinted-grayscale,56-prefer-inter}.conf
+sed -i 's#>conf.d<#>/tmp/cifonts/conf.d<#' /tmp/cifonts/fonts.conf
+cd tests && FONTCONFIG_FILE=/tmp/cifonts/fonts.conf RENDER_ENV=any npx playwright test visual.spec.mjs
+```
+
+Then the PNGs that fail are the ones your change touches. The same `FONTCONFIG_FILE` helps any spec that fails only on CI because of
+how wide its text is. If main's own PNGs fail there too, the image has changed:
 render main and your branch the same way there and compare them with `npm run pxdiff` to find the PNGs your change
 touches. For main, a worktree works: `git worktree add <scratch dir> origin/main`, `npm ci` in its `tests/`, then
 `RENDER_ENV=any npx playwright test visual.spec.mjs --update-snapshots=all` there and in yours, one at a time (both
