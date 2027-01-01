@@ -308,6 +308,39 @@ scored 0.80 on average) came out at 1.22 in the runs; with it 0.79. It only matt
 0.1050, Monday 0.0375 and 0.0376. They move 0.4 to 0.7 points on average.
 The playoff chances' week being played (`s55-live.mjs`, weeks 2-12) is as accurate too: Monday 0.0412 before and after; later weeks don't use these spreads.
 
+## 8. Bust chances for WRs and TEs (Q4g, 2026-12-31)
+
+**Question.** Q4d left bust too low for WRs and TEs and blamed the curve's shape. Is it? **Mostly not: their spreads are too narrow.** Real WR and TE
+scores miss their projections by 1.03 to 1.20 times the spread the app gives (2023-2025); a more skewed curve alone moves bust under 2 points and, at 0.9, scored
+2023-24 worse.
+
+**Data** (`bust.mjs`). Every startable player of 2023-24 (the change was chosen on these) and 2025 (it wasn't), PPR; and the starters in the owner's 13 leagues,
+weeks 2-16 of 2026, each league's scoring. The change: the typical spread 1.3 times as wide for WRs and TEs, his own games weighing n/(n+12). Differences are
+Brier scores against the app, ± one standard error with weeks as the unit.
+
+| | Weeks | Bust: app | Changed | Was | Bust error | Boom: app | Changed | Was | Boom error |
+|---|---|---|---|---|---|---|---|---|---|
+| WR 2023-24 | 2,302 | 34.6 | 37.1 | 39.7 | -0.0012 ± 0.0008 | 11.5 | 13.6 | 14.6 | -0.0011 ± 0.0004 |
+| WR 2025 | 1,086 | 32.5 | 35.4 | 41.7 | -0.0035 ± 0.0012 | 12.4 | 14.7 | 13.5 | -0.0005 ± 0.0005 |
+| WR, leagues 2026 | 6,281 | 29.3 | 32.3 | 36.7 | -0.0053 ± 0.0010 | 16.8 | 18.8 | 17.6 | -0.0007 ± 0.0005 |
+| TE 2023-24 | 869 | 32.5 | 35.6 | 33.6 | -0.0013 ± 0.0013 | 13.9 | 16.5 | 19.1 | -0.0026 ± 0.0010 |
+| TE 2025 | 507 | 30.0 | 33.5 | 34.3 | -0.0020 ± 0.0015 | 15.5 | 18.2 | 17.8 | -0.0018 ± 0.0014 |
+| TE, leagues 2026 | 2,748 | 21.0 | 24.7 | 32.7 | -0.0087 ± 0.0017 | 28.8 | 30.3 | 24.2 | +0.0006 ± 0.0010 |
+
+The whole score is predicted better in all six rows too.
+
+**What's left is partly the projections.** In the owner's leagues TEs scored 0.9 to 1.6 points under theirs in 2026, and WRs projected 14 and up 1.1 under. With each third
+of the players centered on what it really scored, the changed bust would read 30.8 for TEs (was 32.7) and 33.9 for WRs (was 36.7). Not corrected: in 2023-24 TEs scored 0.8 *over*.
+The rest is the shape. A skew share of 0.8 on top adds under a point of WR bust, for a second curve in every simulation.
+
+**n/(n+12) in place of n/(n+6)** is a little better at every position and in every set (whole score), so the gain Q4d saw holds.
+
+**RB and QB.** RB bust was about right in 2023-24 (27.8, was 28.2) and too low in 2025 and 2026 (26.0 and 21.8, was 32.1 and 27.1), when RBs projected 12 to 16 scored 1.2 under (2026). QB bust
+was 7 to 9 points too low in 2023-2025, because Sleeper's QB projections ran 1.8 to 2.7 points high; in 2026 it's right (19.0, was 20.1). Neither is a spread problem.
+
+**Matchup chances** (`spread-matchups.mjs`, 1,073 games, weeks 2-16): kickoff Brier 0.1849 and 0.1847 (-0.0002 ± 0.0004), Sunday evening 0.1051 and 0.1047, Monday 0.0376 both.
+Chances move 1.2, 1.0 and 0.4 points on average; wrong 99% calls go from 1, 4 and 1 to 0, 1 and 0.
+
 ## Re-running it
 
 ```sh
@@ -323,6 +356,7 @@ node links.mjs <folder for its files> [last week]   # Q4e: section 6's table, 20
 node shapes.mjs <data dir> [0.7]; node s55-live.mjs <data dir>   # Q4a: the shape, and S55's week being played
 node spread.mjs leagues <data dir> [last week]; node spread.mjs seasons <folder for its files>   # Q4d: section 7 (~90 s each)
 node spread-matchups.mjs <data dir> [last week] [kickoff|evening|monday]   # Q4d: matchup chances
+node bust.mjs leagues <data dir>; node bust.mjs seasons <the folder spread.mjs filled>   # Q4g: section 8 (~5 s each)
 node opponent.mjs <data dir fetched to week 15> <folder for 2023-2026 player files>   # S40 (~95 s; downloads ~250 MB the first time)
 ```
 
