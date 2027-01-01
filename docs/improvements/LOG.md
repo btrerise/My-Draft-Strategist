@@ -267,6 +267,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S43 | LOG.md | S43 — Faster tab switches with many leagues
 - F79 | LOG.md | F79 — Lineup tab: Optimize stays, gray, when you have no game
 - R1 | LOG.md | R1 — The parked items sorted, and five small ones built
+- N8 | LOG.md | N8 — Research: a notification center
 
 ## F23 — The flash when tapping things on phones
 
@@ -6213,3 +6214,17 @@ Contender / Retool and points for on league cards (S51), a Don't start button on
 kickoff got part of his projection in the Scoreboard's chances and the playoff odds (also with the feed up); now he's left out, as the Simulator does (`sim/winChance.js`, `playoffStrength.js`).
 
 **Screenshots re-taken:** the Lineup Guide's, one sentence and two legend lines longer: `mls-league-guide-part1` to `3` (desktop), `part1` to `5` (phone, and `light-`).
+
+## N8 — Research: a notification center
+
+2027-01-01, branch `claude/project-thread-k2pnxe`. Research only, no app code. The proposal is the last part of
+`docs/improvements/notifications.md`.
+
+**Found.** Only a sync's roster changes are both lost and worth rereading: each Sync All replaces the log, also the starter
+alert's quiet one, and one with no changes empties it. Starter alerts live on the Dashboard, which clears as you fix them;
+"on the clock" expires with the pick. On a phone a bell would cut 17 of Benton's 19 league names in the header (7 today).
+
+**Recommended.** No bell. N9: keep two weeks of roster changes behind one Dashboard line, in place of "Recent sync logs".
+N5 to N7 don't change that.
+
+**Benton's decision:** waiting.

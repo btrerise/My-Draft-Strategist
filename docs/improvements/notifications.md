@@ -292,3 +292,72 @@ days), `js/mls/rankings/rosFetch.js` (button-only ROS fetch), `manifest.json` (`
 **C, a mix by trigger:** starter alerts only while the site is open (N2); "on the clock" while open (N4), then also
 by web push when closed (new cards N5 push setup, N6 `sw.js` push and Settings, N7 the draft poller). **N3 dropped**,
 with a stale-Weekly-rankings line in N2's alert. The cards in full are in `docs/improvements/LOG.md` under N1.
+
+# A notification center? (improvements N8, 2027-01-01)
+
+Research only; no app code changed. The question: a bell in the header with an unread badge and a history, now that
+there are several kinds of message.
+
+## Short answer
+
+**No bell. Keep two weeks of roster changes instead, behind one line on Lineup Strategist's Dashboard.** Of everything the
+apps tell you, only the sync's changes are lost and still worth reading later. Everything else has a home that stays
+correct, or is worthless a few minutes on.
+
+## What would go in it
+
+| Message | Where it lives today | Worth keeping? |
+|---|---|---|
+| Starter alert (N2) | The Dashboard's "lineups need you" line and the league cards, which clear as you fix things | No. A history entry would stay "unread" after the fix |
+| On the clock (N4; N5 to N7 with the page closed) | The Tracker's next-pick box | No. Worthless once the pick is made, and `clearAlert` already takes it back |
+| **Roster changes from a sync** (added, dropped, newly Out) | "Recent sync logs", under every league card | **Yes: see below** |
+| Rankings loaded, lineup set, backup saved | A toast, right after your own tap | No |
+| Errors | A toast that stays until you close it | No |
+| New week, league renewed | A toast; the page then shows it | No |
+
+**The one real gap, in the code.** `syncAllLeagues` (`js/mls/render/dashboard.js`) replaces `State.syncLogs` on every run:
+- A second sync with no changes leaves the log empty.
+- The starter alert's own quiet sync, an hour before kickoff, replaces it too, without your having tapped anything.
+- Syncing a single league says its changes in a toast and never logs them (`js/mls/leagues/sync.js`).
+
+In the owner's five backups from December the log was empty in two, and held 5, 7 and 11 leagues' changes in the others.
+His 18 Sleeper leagues had about 23 won waiver claims a week in weeks 2 to 16 (Sleeper's transactions), so there is plenty to lose.
+
+## Where a bell would sit
+
+- **Phones: no good place.** At 375px the header is the menu, two arrows and the league picker. A 44px bell takes the
+  picker's name from 164px to 108px: 17 of the owner's 19 league names would be cut off, against 7 today (measured). In
+  the menu it would be out of sight, which defeats an unread badge.
+- **Computers:** it fits beside the Ko-fi cup.
+- **Two counts.** M10 may put "lineups need you" on the Dashboard's nav icon. A bell would show a second number for
+  partly the same thing, and the two would disagree once you fix a lineup. One count is enough: M10's, if M10 is built.
+- **Material 3** ties a badge to a navigation destination, hides it in a navigation bar once that destination is
+  selected, and suggests the small dot, not a number, in tight places such as app bars
+  (https://m3.material.io/components/badges/guidelines). That is M10's badge. I found no Material page on notification lists.
+
+## With the site closed (N5 to N7)
+
+They don't change the answer. Their only message is "on the clock", which expires. The phone's own notification list
+already holds it until it's tapped or swiped. Storing pushes would mean `sw.js` writing to IndexedDB (a service worker can't
+use localStorage) for a list nobody needs afterwards. Look again only if a server ever sends something worth rereading.
+
+## Proposed card: N9, roster changes for the last two weeks (Lineup Strategist, about 10k tok)
+
+- A line on the Dashboard under the week's matchups, "3 leagues changed this sync", shown only when there is something in
+  the last two weeks. It opens the shared sheet (`js/shared/ui/sheet.js`), grouped by sync, newest first. It replaces
+  "Recent sync logs" at the foot of the cards.
+- Every sync adds to it: Sync and optimize, the quiet one, and a single league's. A sync with no changes adds nothing.
+- No unread count: the line already says what's new.
+- Storage: the same key (`KEYS.mls.syncLogs`) with a time on each sync. Old entries without one are dropped. Capped at 14
+  days and 30 syncs. The largest log in those backups, 11 leagues, was 1.7 KB, so at most about 50 KB. Backup and Factory Reset already
+  cover the key, and "lost" here costs nothing, so it saves quietly.
+- League cards keep showing this visit's changes, as now.
+
+## The options for the owner
+
+1. **No bell, keep the changes** (N9). Recommended.
+2. **A bell**, in Lineup Strategist, holding the same changes plus past starter alerts. About 20k tok, and the phone header
+   problem above to solve first.
+3. **Neither.** Close N8; the log keeps only the last sync.
+
+Draft Strategist gets nothing in any of them: it has no message worth keeping.
