@@ -177,13 +177,14 @@ test.describe('Final Window: Optimal stat lines', () => {
 
     // Third Fixture League 4 up here rather than 2 down (Q4a): from 2 down, Jefferson half through his game had to
     // outscore Butker by 2 more, which needs a kicker's dud under 2 points: 0.9% on the normal curve, under the 0.5%
-    // "settled" line on the skewed one, so with nothing at stake the window had no lines to show.
+    // "settled" line on the skewed one, so with nothing at stake the window had no lines to show. With a WR's wider spread
+    // (Q4g) more than one matchup rides on him, so a "swings 2 W" follows his name line.
     test('Mid-game: his box score so far is part of the line', async ({ page }) => {
         const state = await setup(page, LIVE);
         const line = section(page).locator('.mls-fw-lines .mls-fw-sl-line').filter({ hasText: 'Justin Jefferson' }).first();
         await expect(line).toBeVisible();
         // Round 6: what he has so far on his name line, and the row shown says it's the full game.
-        await expect(line.locator('.mls-fw-sl-who')).toHaveText('WR Justin Jefferson 3 rec 40 yds so far · needs');
+        await expect(line.locator('.mls-fw-sl-who')).toContainText('WR Justin Jefferson 3 rec 40 yds so far · needs');
         const shown = line.locator('.mls-fw-sl-rows li:not([hidden])');
         await expect(shown.locator('.mls-fw-sl-full')).toHaveText('full game');
         // At least the 3 catches for 40 yards he has.

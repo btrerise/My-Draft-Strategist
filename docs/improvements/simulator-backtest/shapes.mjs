@@ -15,7 +15,7 @@ const models = { normal: { draw: (p, z) => Math.max(p.floorAt ?? 0, p.mean + p.s
   lognormal: { draw: (p, z) => S.drawScore(S.scoreShape(p), z), cdf: (p, x) => S.scoreCDF(S.scoreShape(p), x) } };
 for (const b of (process.argv[3] || '0.5,0.6,0.7,0.8').split(',').map(Number)) models['exG' + b] = exg(b);
 const seen = new Set(), rows = [];
-for (const g of games) for (const s of g.sides) { s.L = []; for (const p of s.players) { if (p.excluded || p.noProj) continue; const pr = getPlayerVarianceProfile(p.scores, { projectedMean: p.proj }); if (!(pr.stdDev > 0) || !(pr.mean > 0)) continue;
+for (const g of games) for (const s of g.sides) { s.L = []; for (const p of s.players) { if (p.excluded || p.noProj) continue; const pr = getPlayerVarianceProfile(p.scores, { pos: p.pos, projectedMean: p.proj }); if (!(pr.stdDev > 0) || !(pr.mean > 0)) continue;
   const r = { pos: p.pos, pr, y: p.actualKey }; s.L.push(r); const k = p.id + '|' + g.w + '|' + g.key; if (!seen.has(k)) { seen.add(k); rows.push(r); } } }
 const BB = { QB: [24, 12], RB: [20, 7], WR: [20, 7.5], TE: [15, 5.5] };
 const pairs = []; for (const g of games) for (const s of g.sides) for (let i = 0; i < s.L.length; i++) for (let j = i + 1; j < s.L.length; j++) if (s.L[i].pos === s.L[j].pos && s.L[i].y !== s.L[j].y) pairs.push([s.L[i], s.L[j]]);
@@ -38,7 +38,7 @@ for (const [name, m] of Object.entries(models)) {
   console.log(`\n${name}: <25%: ${f(rows, r => m.cdf(r.pr, .25 * r.pr.mean))} >2sd: ${f(rows, r => 1 - m.cdf(r.pr, r.pr.mean + 2 * r.pr.stdDev))} >3sd: ${f(rows, r => 1 - m.cdf(r.pr, r.pr.mean + 3 * r.pr.stdDev))} | player log score ${ll} | Boom+Bust Brier (sum of 8) ${bb.toFixed(4)} | pairs ${pp}`);
   const out = []; for (const [label, h] of [['kickoff', null], ['Sun eve', 19], ['Monday', 28]]) { seed = 9; const ps = [];
     for (const g of G) { const cut = h == null ? -Infinity : sunday[g.w] + h * 3600e3;
-      const t = s => s.players.filter(p => !p.excluded || (p.kick != null && p.kick < cut)).map(p => ({ pos: p.pos, team: p.team, ...getPlayerVarianceProfile(p.scores, { projectedMean: p.proj, actualScore: (p.kick != null && p.kick < cut) ? p.actual : null }) }));
+      const t = s => s.players.filter(p => !p.excluded || (p.kick != null && p.kick < cut)).map(p => ({ pos: p.pos, team: p.team, ...getPlayerVarianceProfile(p.scores, { pos: p.pos, projectedMean: p.proj, actualScore: (p.kick != null && p.kick < cut) ? p.actual : null }) }));
       ps.push([sim(t(g.sides[0]), t(g.sides[1]), m.draw), g.sides[0].points > g.sides[1].points ? 1 : 0]); }
     out.push(`${label}: ${sc(ps)}`); }
   console.log('   ' + out.join(' || '));

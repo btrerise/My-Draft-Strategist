@@ -455,16 +455,19 @@ export const FALLBACK_CV = 0.40;
 // A spread from 3 to 15 of his own games is right on average but noisy one player at a time: a few alike weeks gave a
 // starter a tiny one, and a bust chance under 5% that came true 13% of the time. So it's blended with the typical
 // spread of a player projected like him, TYPICAL_BASE + TYPICAL_SHARE x his mean (from Q4's backtest), his own weighing
-// n / (n + OWN_GAMES_WEIGHT) after n games. Tested on the owner's 13 leagues (weeks 2-16 of 2026) and on 2023-2025, which
+// n / (n + OWN_GAMES_WEIGHT) after n games. A WR's and a TE's typical spread is WIDER times that (Q4g): their real misses ran 3 to 20%
+// past the spread the app gave, so bust chances read too low, and weighing a player's own games against 12 rather than 6 was truer at every
+// position (simulator.md, section 8; owner's choice, 2026-12-31: everywhere the spread is used). Tested on the owner's 13 leagues (weeks 2-16 of 2026) and on 2023-2025, which
 // played no part in choosing it: truer Boom/Bust and bench calls, win chances as accurate as before
 // (docs/improvements/simulator.md, section 7). Owner's choice, 2026-12-31. Never more than TYPICAL_MAX x his mean: someone
 // projected for 0.1 would otherwise score about a point in the runs, as they can't go under 0.
-const TYPICAL_BASE = 2.5, TYPICAL_SHARE = 0.35, TYPICAL_MAX = 2, OWN_GAMES_WEIGHT = 6;
+const TYPICAL_BASE = 2.5, TYPICAL_SHARE = 0.35, TYPICAL_MAX = 2, OWN_GAMES_WEIGHT = 12;
+const WIDER = { WR: 1.3, TE: 1.3 };
 
-/** own: the spread from his n games; mean: his projection or average. At a mean of 0 or less nothing is typical: his own stays. */
-export function steadySpread(own, n, mean) {
+/** own: the spread from his n games; mean: his projection or average; pos: his position. At a mean of 0 or less nothing is typical: his own stays. */
+export function steadySpread(own, n, mean, pos) {
     if (!(mean > 0)) return own;
-    const w = n / (n + OWN_GAMES_WEIGHT), typical = Math.min(TYPICAL_BASE + TYPICAL_SHARE * mean, TYPICAL_MAX * mean);
+    const w = n / (n + OWN_GAMES_WEIGHT), typical = Math.min((WIDER[pos] || 1) * (TYPICAL_BASE + TYPICAL_SHARE * mean), TYPICAL_MAX * mean);
     return Math.sqrt(w * own * own + (1 - w) * typical * typical);
 }
 
@@ -548,11 +551,13 @@ export const canSimulate = (weeklyScores, { projectedMean = null, actualScore = 
  *   priority over BOTH projectedMean and the historical trailing average whenever it's
  *   present, short-circuiting the rest of this function entirely -- unless shareLeft says
  *   his game is still being played.
+ * @param {string|null} [options.pos] - his position, for the typical spread (steadySpread). Every caller passes it, or the same
+ *   WR would get a different spread on two screens.
  * @param {number} [options.shareLeft=0] - the share of his game still to play (0-1), while it's
  *   under way: his points so far plus the rest of his usual game, scaled to that share.
  */
 export const getPlayerVarianceProfile = (weeklyScores, options = {}) => {
-    const { projectedMean = null, actualScore = null, shareLeft = 0 } = options;
+    const { projectedMean = null, actualScore = null, shareLeft = 0, pos = null } = options;
 
     // A game still being played (improvements S21, round 12): his points so far are real, but they aren't his final
     // score. A receiver on 3 points in the first quarter used to count as finished on 3, so win chances during games
@@ -563,8 +568,11 @@ export const getPlayerVarianceProfile = (weeklyScores, options = {}) => {
     // has already scored.
     if (typeof actualScore === 'number' && shareLeft > 0) {
         const share = Math.min(shareLeft, 1);
-        const full = getPlayerVarianceProfile(weeklyScores, { projectedMean });
-        const restMean = full.mean * share, restSd = full.stdDev * Math.sqrt(share);
+        const full = getPlayerVarianceProfile(weeklyScores, { projectedMean, pos });
+// A WR's and a TE's extra width (WIDER, Q4g) is mostly a projection that's off, and what's left of that miss shrinks with the share
+        // itself, not its square root. Without this, a WR's last minutes were drawn further above what he's expected to add.
+        const plain = getPlayerVarianceProfile(weeklyScores, { projectedMean }).stdDev;
+        const restMean = full.mean * share, restSd = Math.sqrt(plain ** 2 * share + (full.stdDev ** 2 - plain ** 2) * share ** 2);
         return {
             mean: Number((actualScore + restMean).toFixed(2)),
             stdDev: Number(restSd.toFixed(2)),
@@ -610,7 +618,7 @@ export const getPlayerVarianceProfile = (weeklyScores, options = {}) => {
 
     const usedFallback = gamesPlayed < MIN_RELIABLE_GAMES;
     const ownSpread = usedFallback ? Math.max(sampleStdDev, mean * FALLBACK_CV) : sampleStdDev;
-    const stdDev = steadySpread(ownSpread, gamesPlayed, mean);
+    const stdDev = steadySpread(ownSpread, gamesPlayed, mean, pos);
 
     return {
         mean: Number(mean.toFixed(2)),

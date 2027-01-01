@@ -5,6 +5,7 @@
 // say so in LOG.md.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import * as stats from '../../js/mls/sim/stats.js';
 import {
@@ -65,22 +66,22 @@ describe('standardNormalCDF (A&S 7.1.26 erf approximation)', () => {
 
 describe('getPlayerVarianceProfile', () => {
     // floor / ceiling are the 16th and 84th percentiles of his skewed curve (Q4f; before: mean ± spread, e.g. 9-21 for 15 ± 6).
-    // Q4d: every spread is blended with the typical one for his mean (own 6.83 -> 7.44, 4.8 -> 6.46, 6 -> 7.52 / 7.75, 9.81 -> 7.12).
+    // Q4d: every spread is blended with the typical one for his mean (own 6.83 -> 7.56, 4.8 -> 6.57, 6 -> 7.63 / 7.75, 9.81 -> 6.27; Q4g: his own games weigh n / (n + 12)).
     test('full sample: historical mean and steadied sample stdDev, rounded to 2 dp', () => {
         assert.deepEqual(getPlayerVarianceProfile([14.2, 8.5, 22.1]), {
-            mean: 14.93, stdDev: 7.44, floor: 7.88, ceiling: 21.84,
+            mean: 14.93, stdDev: 7.56, floor: 7.77, ceiling: 21.94,
             gamesPlayed: 3, usedFallback: false, usingProjection: false, isActual: false
         });
     });
     test('fewer than MIN_RELIABLE_GAMES: his own spread is at least 40% of the mean, then steadied', () => {
         assert.deepEqual(getPlayerVarianceProfile([12]), {
-            mean: 12, stdDev: 6.46, floor: 5.87, ceiling: 18,
+            mean: 12, stdDev: 6.57, floor: 5.77, ceiling: 18.1,
             gamesPlayed: 1, usedFallback: true, usingProjection: false, isActual: false
         });
     });
     test('projectedMean replaces the historical mean; fallback CV uses the projected mean', () => {
         assert.deepEqual(getPlayerVarianceProfile([12], { projectedMean: 15 }), {
-            mean: 15, stdDev: 7.52, floor: 7.87, ceiling: 21.98,
+            mean: 15, stdDev: 7.63, floor: 7.77, ceiling: 22.08,
             gamesPlayed: 1, usedFallback: true, usingProjection: true, isActual: false
         });
         assert.deepEqual(getPlayerVarianceProfile([], { projectedMean: 15 }), {
@@ -106,25 +107,25 @@ describe('getPlayerVarianceProfile', () => {
     });
     test('floor is clamped at 0 (the clip at 0 pulls the 84th percentile in too)', () => {
         assert.deepEqual(getPlayerVarianceProfile([4, -2, 20, 1]), {
-            mean: 5.75, stdDev: 7.12, floor: 0, ceiling: 12.36,
+            mean: 5.75, stdDev: 6.27, floor: 0, ceiling: 11.57,
             gamesPlayed: 4, usedFallback: false, usingProjection: false, isActual: false
         });
     });
 });
 
-// Improvements Q4d: his own spread blended with 2.5 + 0.35 x his mean, his own weighing n / (n + 6).
+// Improvements Q4d: his own spread blended with 2.5 + 0.35 x his mean, his own weighing n / (n + 12) (Q4g; 6 before).
 describe('steadySpread', () => {
     test('no games: the typical spread for his projection', () => {
         close(steadySpread(0, 0, 15), 7.75);
         close(steadySpread(99, 0, 4), 3.9);
     });
     test('many games: mostly his own', () => {
-        assert.ok(Math.abs(steadySpread(3, 600, 15) - 3) < 0.1);
-        assert.ok(Math.abs(steadySpread(12, 600, 15) - 12) < 0.1);
+        assert.ok(Math.abs(steadySpread(3, 1200, 15) - 3) < 0.1);
+        assert.ok(Math.abs(steadySpread(12, 1200, 15) - 12) < 0.1);
     });
-    test('six games: halfway (as variances), from either side', () => {
-        close(steadySpread(2, 6, 10), Math.sqrt((4 + 36) / 2));
-        close(steadySpread(10, 6, 10), Math.sqrt((100 + 36) / 2));
+    test('twelve games: halfway (as variances), from either side', () => {
+        close(steadySpread(2, 12, 10), Math.sqrt((4 + 36) / 2));
+        close(steadySpread(10, 12, 10), Math.sqrt((100 + 36) / 2));
     });
     test('a mean of 0 or less keeps his own spread, so a player with nothing known stays a plain 0', () => {
         assert.equal(steadySpread(3.96, 5, -1.8), 3.96);
@@ -134,6 +135,36 @@ describe('steadySpread', () => {
         close(steadySpread(0, 0, 0.1), 0.2);
         close(steadySpread(0, 0, 1), 2);
         close(steadySpread(0, 0, 2), 3.2);
+    });
+    test('a WR and a TE: 1.3 times the typical spread, still at most twice his mean (Q4g)', () => {
+        for (const pos of ['WR', 'TE']) { close(steadySpread(0, 0, 10, pos), 7.8); close(steadySpread(0, 0, 1, pos), 2); }
+        for (const pos of ['QB', 'RB', 'K', 'DEF', undefined, null]) close(steadySpread(0, 0, 10, pos), 6);
+    });
+    // Measured over 2023-2025: 1,251 WR weeks projected 9 to 13 (10.9 on average) and 566 TE weeks projected 7 to 10 (8.5).
+    // Before Q4g the app said 30.2% and 28.6% for these two.
+    for (const [pos, projectedMean, weeks, busted] of [
+        ['WR', 10.9, [4.1, 18.6, 9.3, 6.2, 21.4, 11.8, 3.5, 10.7, 14.2], 38.4],
+        ['TE', 8.5, [3.1, 14.9, 6.4, 4.8, 16.2, 9.7, 2.4, 8.1, 11.3], 35.9]]) {
+        test(`a typical ${pos}'s bust chance is near how often such players really bust (Q4g)`, () => {
+            const { bustRate } = getBoomBustRates({ ...getPlayerVarianceProfile(weeks, { projectedMean, pos }), pos }, weeks);
+            assert.ok(Math.abs(bustRate - busted) < 5, `bust ${bustRate}%, measured ${busted}%`);
+        });
+    }
+    test('a WR mid-game: as wide as before kickoff with it all to play, hardly wider than others near the end (Q4g)', () => {
+        const live = (shareLeft, pos) => getPlayerVarianceProfile([], { projectedMean: 10, actualScore: 8, shareLeft, pos }).stdDev;
+        close(live(1, 'WR'), 7.8, 0.01);
+        close(live(0.25, 'WR'), Math.sqrt(36 * 0.25 + (7.8 ** 2 - 36) * 0.0625), 0.01);
+        assert.ok(live(0.05, 'WR') < live(0.05, 'RB') * 1.02, `${live(0.05, 'WR')} vs ${live(0.05, 'RB')}`);
+    });
+    test('everything that builds a profile passes his position, so he has one spread on every screen', () => {
+        const calls = [];
+        for (const f of fs.readdirSync(new URL('../../js/', import.meta.url), { recursive: true }).filter(f => f.endsWith('.js'))) {
+            const src = fs.readFileSync(new URL(`../../js/${f}`, import.meta.url), 'utf8');
+            for (const [, args] of src.matchAll(/getPlayerVarianceProfile\((\w[\w.]*, \{[^}]*\})/g)) calls.push([f, args]);
+        }
+        assert.ok(calls.length >= 9, `found ${calls.length}`);
+        // The one without it is stats.js's own `plain`, the spread before a WR's or TE's extra width.
+        assert.deepEqual(calls.filter(([, args]) => !/\bpos\b/.test(args)).map(([f]) => f), ['mls/sim/stats.js']);
     });
     test('a few alike weeks no longer read as a sure thing', () => {
         const weeks = [14.8, 15.1, 15.3, 14.9], profile = getPlayerVarianceProfile(weeks, { projectedMean: 15 });

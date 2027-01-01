@@ -8,7 +8,7 @@ const y = g => g.sides[0].points > g.sides[1].points ? 1 : 0;
 const seen = new Set(); const byPos = {};
 for (const g of G) for (const s of g.sides) for (const p of s.players) {
   if (p.excluded || p.noProj) continue; const k = `${p.id}|${g.w}|${g.key}`; if (seen.has(k)) continue; seen.add(k);
-  const prof = getPlayerVarianceProfile(p.scores, { projectedMean: p.proj });
+  const prof = getPlayerVarianceProfile(p.scores, { pos: p.pos, projectedMean: p.proj });
   (byPos[p.pos] ||= []).push({ proj: p.proj, act: p.actualKey, sd: prof.stdDev, played: p.played, n: p.scores.length });
 }
 const sd = a => { const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };

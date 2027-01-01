@@ -71,7 +71,7 @@ export async function matchupWinChances(matchups, { season, week }) {
             const actual = typeof p.actual === 'number' ? p.actual : null;
             if (p.excluded && actual === null) return arr;
             if (!canSimulate(scores, { projectedMean: p.projected, actualScore: actual })) return arr; // same rule as the Simulator
-            arr.push({ pos: p.pos, team: p.team, ...(p.playP < 1 ? { playP: p.playP } : {}), ...getPlayerVarianceProfile(scores, { projectedMean: p.projected, actualScore: actual, shareLeft: p.shareLeft || 0 }) });
+            arr.push({ pos: p.pos, team: p.team, ...(p.playP < 1 ? { playP: p.playP } : {}), ...getPlayerVarianceProfile(scores, { pos: p.pos, projectedMean: p.projected, actualScore: actual, shareLeft: p.shareLeft || 0 }) });
             return arr;
         }, []);
         const team1 = profiles(m.mine), team2 = profiles(m.theirs);
@@ -99,7 +99,7 @@ export async function remainingProfiles(matchups, { season, week }) {
         const actual = typeof p.actual === 'number' ? p.actual : null;
         const shareLeft = actual === null ? 1 : (p.shareLeft || 0);
         if (actual !== null && shareLeft <= 0) return { id: p.id, pos: p.pos, team: p.team, mean: 0, sd: 0 };
-        const prof = getPlayerVarianceProfile(scores, { projectedMean: p.projected, actualScore: actual, shareLeft });
+        const prof = getPlayerVarianceProfile(scores, { pos: p.pos, projectedMean: p.projected, actualScore: actual, shareLeft });
         const mean = (Number(prof.mean) || 0) - (actual || 0), sd = Number(prof.stdDev) || 0;
         return { id: p.id, pos: p.pos, team: p.team, mean: isFinite(mean) ? Math.max(mean, 0) : 0, sd: isFinite(sd) ? Math.max(sd, 0) : 0 };
     };

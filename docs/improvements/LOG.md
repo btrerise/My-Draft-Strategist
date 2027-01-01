@@ -263,6 +263,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F15 | LOG.md | F15 — Draft Strategist polish before draft season
 - W20 | LOG.md | W20 — Three unsteady tests, and CI's browser in cloud sessions
 - Q4d | LOG.md | Q4d — Simulator: steadier spreads for Boom/Bust and bench calls
+- Q4g | LOG.md | Q4g — Simulator: truer bust chances for WRs and TEs
 
 ## F23 — The flash when tapping things on phones
 
@@ -6099,3 +6100,28 @@ projection. And tests in `mls-this-week` and `mls-mvp-lvp.spec.mjs` counted on t
 **Benton's pick after the user pass:** don't round the Simulator's numbers.
 
 **Tests.** `statsEngine.test.mjs` (`steadySpread`, new); pinned numbers re-taken there, in `playoffs.test.mjs`, `mls-sim.spec.mjs` and `mls-waiver-insights.spec.mjs`. Scripts: `spread.mjs`, `spread-matchups.mjs` (new).
+
+## Q4g — Simulator: truer bust chances for WRs and TEs
+
+2026-12-31, branch `claude/project-thread-34acnz`. Q4d's leftover (numbers in `simulator.md`, section 8).
+
+**What changed.** `steadySpread` in `sim/stats.js`: the typical spread is 1.3 times as wide for WRs and TEs (`WIDER`), and a player's own games weigh n/(n+12), not n/(n+6), at
+every position. `getPlayerVarianceProfile` takes his `pos`, and a unit test fails if a caller leaves it out. The curve and `worker.js` are untouched.
+
+**Found.** The card blamed the curve's shape; it's mostly the spread. Bust in the owner's leagues, said before, now, and what happened: WR 29%, 32%, 37%; TE 21%, 25%, 33%. Chosen on
+2023-24 and checked on 2025 and 2026. Boom is truer or the same. TE bust in 2023-24 goes from 1 point low to 2 high.
+
+**Benton's decision (2026-12-31):** fix it everywhere, not only in the Boom/Bust numbers. To merge after his title games end on Jan 4.
+
+**User-visible.** Boom/Bust, ranges, bench and waiver percentages, win chances (about 1 point at kickoff, as accurate), the Final Window and the playoff chances' week being played.
+
+**Left over, not carded.** What's left for TEs is mostly Sleeper's projections running high (0.9 to 1.6 points in 2026; the other way in 2023-24), so it isn't corrected. For WRs about a third is
+that and the rest the curve's shape; a more skewed curve adds under a point. QB bust read 7 to 9 points low in 2023-2025 for the projections' sake, and is right in 2026.
+
+**Fresh review:** two findings. Fixed: mid-game, a WR's or TE's extra width now shrinks with the share of the game left, so his last minutes aren't drawn too high. Kept, with numbers in section 8:
+one projected 2 to 4 averages 0.2 more in the runs, but the wider spread still predicts him better.
+
+**Tests.** `statsEngine.test.mjs` (typical WR and TE bust against the measured rate fails on main); pinned numbers re-taken there, in `playoffs.test.mjs`, `mls-sim`, `mls-waiver-insights` and
+`mls-final-window-lines.spec.mjs`. No screenshots expected to change. Scripts: `bust.mjs` (new), `spread-matchups.mjs`.
+On the pull request `mls-mvp-lvp.spec.mjs` ("at 375px") failed once, on timing, not this change: the Scoreboard redrew between finding the rows and measuring them, so they
+measured 0. It now does both in one step. With redraws forced, the old test fails 10 of 10 the same way and the new one 0 of 10.

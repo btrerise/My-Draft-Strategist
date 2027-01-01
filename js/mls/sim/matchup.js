@@ -322,7 +322,7 @@ export const runMatchupSim = async function() {
             .map(s => ({ id: s.player.id, slotType: s.slot.replace(/[0-9]/g, '') }));
 
         const team1ProfilesById = {};
-        team1Players.forEach(p => { team1ProfilesById[p.id] = { ...getPlayerVarianceProfile(p.weeklyScores, { projectedMean: p.projectedMean, actualScore: p.actualScore, shareLeft: p.shareLeft }), playP: p.playP }; });
+        team1Players.forEach(p => { team1ProfilesById[p.id] = { ...getPlayerVarianceProfile(p.weeklyScores, { pos: p.pos, projectedMean: p.projectedMean, actualScore: p.actualScore, shareLeft: p.shareLeft }), playP: p.playP }; });
 
         // Given a candidate's own variance profile and position, finds the weakest eligible
         // starter they could replace and returns the win probability against that starter --
@@ -359,7 +359,7 @@ export const runMatchupSim = async function() {
             const benchObjs = toPlayerObjs(benchIds, myEntry, { starters: false });
 
             benchObjs.forEach(benchPlayer => {
-                const benchProfile = { ...getPlayerVarianceProfile(benchPlayer.weeklyScores, { projectedMean: benchPlayer.projectedMean, actualScore: benchPlayer.actualScore, shareLeft: benchPlayer.shareLeft }), playP: benchPlayer.playP };
+                const benchProfile = { ...getPlayerVarianceProfile(benchPlayer.weeklyScores, { pos: benchPlayer.pos, projectedMean: benchPlayer.projectedMean, actualScore: benchPlayer.actualScore, shareLeft: benchPlayer.shareLeft }), playP: benchPlayer.playP };
                 const result = compareAgainstWeakestStarter(benchProfile, benchPlayer.pos);
                 if (!result) return;
 
@@ -474,7 +474,7 @@ export const lookupSimPlayer = async function(p) {
         const proj = projections && projections[id];
         const projectedMean = (proj && typeof proj[scoringKey] === 'number') ? proj[scoringKey] : null;
 
-        const profile = getPlayerVarianceProfile(weeklyScores, { projectedMean });
+        const profile = getPlayerVarianceProfile(weeklyScores, { pos: fantasyPosition(rawPlayer), projectedMean });
         const shortInj = getShortInjuryStatus(rawPlayer);
         const isExcluded = shortInj !== null && SIM_EXCLUDE_STATUSES.includes(shortInj);
 

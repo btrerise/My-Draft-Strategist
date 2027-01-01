@@ -422,6 +422,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Truer bust chances for WRs and TEs in the Matchup Simulator.** Real receiver and tight end scores land further from their projections than the Simulator allowed, so their bust
+  chances read too low. Their ranges are now wider, which raises Bust by a few points and Boom a little. Win chances, the Final Window and this week's playoff chances use the
+  same ranges and move by about a point.
 - **Steadier Boom and Bust percentages in the Matchup Simulator.** A player who happened to have a few alike weeks could show almost no chance of a bust. His
   spread now also counts what's typical for a player projected like him. Player ranges and the bench and waiver percentages use it too, and win
   chances move slightly.

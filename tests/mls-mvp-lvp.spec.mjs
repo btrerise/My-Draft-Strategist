@@ -435,7 +435,9 @@ test.describe('Scoreboard: MVPs & LVPs', () => {
             // Points changed so both tables have rows: 2 MVPs and Bowers, a started LVP.
             const state = await setup(page, { league2Points: { 11604: 0, 6786: 8, 7547: 24 }, statsHalf: { 11604: 4, 7547: 21 } });
             await openRecap(page);
-            const rows = await section(page).locator('.mls-recap-row:not(.mls-recap-headrow)').evaluateAll(rs => rs.map(r => {
+            // Found and measured in one step in the page: between a locator's two, the win chances landing could redraw the Scoreboard,
+            // and a replaced row measures 0 everywhere.
+            const rows = await page.evaluate(() => [...document.querySelectorAll('#thisWeekCard .mls-recap .mls-recap-row:not(.mls-recap-headrow)')].map(r => {
                 const name = r.querySelector('.mls-recap-name'), started = r.querySelector('.mls-recap-started');
                 const nb = name.getBoundingClientRect(), sb = started.getBoundingClientRect();
                 // Every cell inside the section (S22: at first the Pts column ran past the card's edge on phones).

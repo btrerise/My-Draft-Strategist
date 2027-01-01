@@ -4,7 +4,7 @@ import { appWorker, simulate, reseed } from './sim.mjs';
 const { games } = load(process.argv[2]);
 const outDir = process.argv[3];
 // --- inputs as the app builds them ---
-const appProfile = p => ({ pos: p.pos, team: p.team, opp: p.opp, ...getPlayerVarianceProfile(p.scores, { projectedMean: p.proj }) });
+const appProfile = p => ({ pos: p.pos, team: p.team, opp: p.opp, ...getPlayerVarianceProfile(p.scores, { pos: p.pos, projectedMean: p.proj }) });
 const rows = [];
 for (const g of games) {
   const [A, B] = g.sides; if (A.points === B.points) continue;

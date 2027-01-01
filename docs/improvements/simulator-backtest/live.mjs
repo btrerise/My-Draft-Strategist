@@ -16,7 +16,7 @@ for (const [name, h] of Object.entries(checkpoints)) {
     const cut = sunday[g.w] + h * 3600e3;
     const t = s => s.players.filter(p => !p.excluded || (p.kick != null && p.kick < cut)).map(p => {
       const final = p.kick != null && p.kick < cut;
-      return { pos: p.pos, team: p.team, ...getPlayerVarianceProfile(p.scores, { projectedMean: p.proj, actualScore: final ? p.actual : null }) };
+      return { pos: p.pos, team: p.team, ...getPlayerVarianceProfile(p.scores, { pos: p.pos, projectedMean: p.proj, actualScore: final ? p.actual : null }) };
     });
     const r = appWorker(t(g.sides[0]), t(g.sides[1]), 4000);
     ps.push([(r.team1WinProb + r.ties / r.iterations * 50) / 100, g.sides[0].points > g.sides[1].points ? 1 : 0]);

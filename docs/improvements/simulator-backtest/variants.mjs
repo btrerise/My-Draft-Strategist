@@ -5,7 +5,7 @@ const { games } = load(process.argv[2]);
 const G = games.filter(g => g.sides[0].points !== g.sides[1].points);
 const Y = G.map(g => g.sides[0].points > g.sides[1].points ? 1 : 0);
 const cvFit = JSON.parse(fs.readFileSync(process.argv[3] + '/cvfit.json'));
-const base = p => getPlayerVarianceProfile(p.scores, { projectedMean: p.proj });
+const base = p => getPlayerVarianceProfile(p.scores, { pos: p.pos, projectedMean: p.proj });
 const prof = {
   app: p => base(p),
   'sd x0.9': p => { const b = base(p); return { ...b, stdDev: b.stdDev * 0.9 }; },
@@ -15,7 +15,7 @@ const prof = {
   'sd = position CV x projection': p => { const b = base(p); return { ...b, stdDev: (cvFit[p.pos] ?? 0.6) * b.mean }; },
   'sd = 2.5 + 0.35 x projection': p => { const b = base(p); return { ...b, stdDev: 2.5 + 0.35 * Math.max(b.mean, 0) }; },
   'sd shrunk: history + (2.5+0.35 proj), n/(n+6)': p => { const b = base(p); const n = p.scores.length, w = n / (n + 6); const pr = 2.5 + 0.35 * Math.max(b.mean, 0); return { ...b, stdDev: Math.sqrt(w * b.stdDev ** 2 + (1 - w) * pr ** 2) }; },
-  'mean in league scoring (TEP etc.)': p => { const b = getPlayerVarianceProfile(p.scores, { projectedMean: p.projLeague ?? p.proj }); return b; },
+  'mean in league scoring (TEP etc.)': p => { const b = getPlayerVarianceProfile(p.scores, { pos: p.pos, projectedMean: p.projLeague ?? p.proj }); return b; },
 };
 const opts = { app: {}, 'no QB stack (rho 0)': { rho: 0 }, 'same-game factor 0.15': { game: 0.15 }, 'skewed (lognormal) draws': { lognormal: true }, 'extra team-level sd 8': { teamSd: 8 } };
 const results = {};
