@@ -174,11 +174,12 @@ export const KEYS = {
         // and kept by both apps' resets. js/theme.js spells it too: it runs before the first paint and can't import.
         theme: 'shared_theme',
     },
-    // Written by the T-Score page, in neither app's backup. cache is read back by MDS for its
-    // T-Score column.
+    // In neither app's backup.
     tscore: {
+        // Draft Strategist's T-Score labels, from the preseason sheets, and when it read them (js/mds/tscoreSheets.js, improvements F15).
         cache: 'tscore_cache',
-        pageCache: 'tscore_page_cache',
+        cacheFetchedAt: 'tscore_cache_fetched_at',
+        pageCache: 'tscore_page_cache', // the T-Score page's preseason tables, saved by its old Sync button; nothing writes it since T3
         // The In-Season tab's last loaded sheet (improvements T1): { wr, rb, te, weights, fetchedAt }, drawn at once on
         // the next visit and kept when the sheet can't be reached. Only the T-Score page reads it.
         inSeasonCache: 'tscore_inseason_cache',

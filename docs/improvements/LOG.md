@@ -260,6 +260,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4e | LOG.md | Q4e — Simulator: a QB moves with his own receivers as measured
 - U5 | LOG.md | U5 — The occasional tools fold to one line
 - U6 | LOG.md | U6 — Jump links on Lineup and Scout
+- F15 | LOG.md | F15 — Draft Strategist polish before draft season
 
 ## F23 — The flash when tapping things on phones
 
@@ -6012,3 +6013,28 @@ After trying the preview: on Lineup the row sits above the matchup strip, right 
 with a click opens a new tab; a scroll with no touch on the page (the top of an iPhone's screen) releases a tapped link's mark.
 
 **Screenshots re-taken:** `phone/` and `phone/light-`: lineup and scout (the row), guide-part3 to 5; `desktop/`: guide-part2 and 3 (two sentences in the Guide).
+
+## F15 — Draft Strategist polish before draft season
+
+2026-12-31, branch `claude/project-thread-gc2pi4`. Each of the card's five items was checked on v3.1.42 first.
+
+1. **The error after saving a file with an unclosed quote: fixed.** `applyRankings` (`js/mds/import.js`) says only "Loaded N players"; the preview has
+   already listed the lost rows, and nothing with a quote problem skips the preview.
+2. **Draft picks listed as unmatched names: fixed.** `js/mds/uploadPreview.js` skips them with Lineup Strategist's `isDraftPickName`, now in
+   `js/shared/names.js` (`js/mls/trade/valueCurve.js` still exports it). Picks still load and still count in "N players parsed".
+   Also "1 of 4 name" in that line now reads "1 of 4 names", in Lineup Strategist too (Benton's yes).
+3. **The header's draft name on first paint: skipped, with numbers** (`performance.md`). The largest paint now comes with the first one.
+4. **T-Score badges frozen on the preseason numbers: fetched from the sheets** (Benton's pick, 2026-12-31, over updating them by hand each
+   preseason or leaving them). `js/mds/tscoreSheets.js` (new) reads the two published sheets the T-Score page's old Sync button read, the first
+   time a visit shows a T-Score (labels on, or a player's card); otherwise Google isn't asked. A copy under 12 hours old will do unless the page was
+   reloaded, as on the In-Season tab (Q2f). Both sheets or neither; an unreachable or half-edited sheet (a column gone, under 20 players with a score
+   and a known label) leaves the last numbers, silently. New key `tscore_cache_fetched_at`. Benton checked it with the real sheets on the preview.
+   **Left over, for when the 2027 numbers are in:** the T-Score page's preseason tables are in its HTML under "2026" headings and still need a release;
+   then retire `tscore_page_cache` too, or a browser that pressed the old Sync button keeps its old tables.
+5. **The Guide naming the Settings page: already done** (steps 4 and 9).
+
+**Tests.** Two in `mds-upload-preview.spec.mjs`, which failed on main; `mds-tscore-sheets.spec.mjs` and `tscoreSheets.test.mjs` (new); one in
+`mls-rankings.spec.mjs`. No screenshots change.
+
+**Fresh review:** three findings, fixed. Draft Strategist no longer saves the T-Score page's tables (2027 numbers would have shown under "2026" headings, and an
+old copy would have hidden newer released tables), and a row whose label is empty or a formula error is skipped.

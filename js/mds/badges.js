@@ -24,7 +24,7 @@ const TSCORE_COLORS = {
 };
 export function tScoreBadgeMarkup(cls, label) {
     const [tsColor, tsBg, tsBorder] = TSCORE_COLORS[cls] || ['rgb(var(--c-text-muted))', 'rgb(var(--c-tint) / 0.1)', 'var(--border)'];
-    return `<span class="badge" style="background: ${tsBg}; color: ${tsColor}; border: 1px solid ${tsBorder}; font-weight: 700;">${label}</span>`;
+    return `<span class="badge" style="background: ${tsBg}; color: ${tsColor}; border: 1px solid ${tsBorder}; font-weight: 700;">${escapeHtml(label)}</span>`;
 }
 
 // "Stack": a WR or TE whose QB you drafted, or a QB whose WR or TE you did (Highlight Stacks).

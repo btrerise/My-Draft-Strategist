@@ -328,3 +328,17 @@ its background fetch (6 runs each), alternated in one container.
   between, so the gain isn't S20's alone; `/`, which S20 doesn't touch, went from 89 to 100 too. S20's own effect is the table above.
 - Best Practices 96 on both pages: "Browser errors were logged to the console". The PDFs don't say which; `/` has it too.
   SEO 69 is the preview's `noindex`.
+
+## Draft Strategist's header name (improvements F15, 2026-12-31)
+
+`npm run perf -- --pages / --server cf` on v3.1.42, a new visitor, median of 3. The largest paint is still the header's draft name, but it now comes
+with the first paint: the page's HTML has "No drafts" there since S17's runs, and the start card (U2b) keeps the page short.
+
+| | First paint | Largest paint |
+|---|---|---|
+| PageSpeed's simulation | 1.80 s | 2.40 s (S17: 1.6 and 3.3 s) |
+| Really slowed (slow 4G, 4x CPU) | 2.08 s | 2.08 s |
+| Repeat visit | 0.20 s | 0.20 s |
+
+With a saved draft and the site saved by the service worker (4x CPU, 3 runs), its name is in the header at 313 to 383 ms, before the first paint (408 to
+480 ms). Only someone with saved drafts and none of the site's files saved reads "No drafts" until the app loads. Not changed.

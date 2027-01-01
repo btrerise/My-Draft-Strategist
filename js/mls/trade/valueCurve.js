@@ -4,22 +4,9 @@ import { State } from '../state.js';
 import { rankingIndex } from '../helpers.js';
 import { pickKey } from '../leagues/picks.js';
 import { rankToTradeValue } from './rankValue.js';
+import { isDraftPickName } from '../../shared/names.js';
 
-    export { rankToTradeValue };
-
-    // Detects a rookie draft pick asset ("2027 1st (Early)", "2026 2nd", "2025 3rd Round",
-    // etc.) by shape -- a draft year plus a round ordinal -- rather than by trusting any one
-    // market source's internal "position" field, which isn't consistently documented across
-    // market sources (FantasyCalc; LeagueLogs before refactor 7A) and isn't worth taking on faith. No real NFL player's name will
-    // ever contain both a 4-digit year and a round ordinal, so this is a safe, source-agnostic
-    // classifier. Used to keep picks out of contexts where they're not actually a fit: they're
-    // never "rostered" in globalRosterMap (nobody's Sleeper roster contains a pick), so without
-    // this they'd look identical to a genuinely available free-agent player -- and picks aren't
-    // available via waivers at all, so that's a real mismatch, not just an edge case.
-    export function isDraftPickName(name) {
-        if (!name) return false;
-        return /\b(19|20)\d{2}\b/.test(name) && /\b(1st|2nd|3rd|4th)\b/i.test(name);
-    }
+    export { rankToTradeValue, isDraftPickName };
 
     // Looks up a player's MARKET value by clean name (the optional/secondary lens -- see
     // rankToTradeValue above). Returns null if no Market Value data is loaded at all, or if this

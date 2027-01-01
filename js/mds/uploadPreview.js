@@ -7,6 +7,7 @@
 // or leagues, and the unmatched names are the rows processData itself couldn't link to a Sleeper
 // player (the ones saved with a custom_ id), not a second lookup.
 import { escapeHtml } from '../shared/html.js';
+import { isDraftPickName } from '../shared/names.js';
 import { createPreviewShell, formatUnmatchedNames } from '../shared/rankings/uploadPreview.js';
 import { formatRankingsDiagnostic } from '../shared/rankings/diagnostics.js';
 import { State } from './state.js';
@@ -56,12 +57,13 @@ import { State } from './state.js';
 
         const unmatchedEl = document.getElementById('rankingsPreviewUnmatched');
         if (unmatchedEl) {
+            // Draft picks ("2027 1st") aren't players, so Sleeper not having them is no surprise (as in Lineup Strategist).
             const names = sleeperChecked
-                ? players.filter(p => String(p.sleeperId).startsWith('custom_')).map(p => p.name)
+                ? players.filter(p => String(p.sleeperId).startsWith('custom_') && !isDraftPickName(p.name)).map(p => p.name)
                 : [];
             if (names.length > 0) {
                 unmatchedEl.querySelector('.preview-unmatched-title').textContent =
-                    `${names.length} of ${players.length} name${names.length === 1 ? '' : 's'} didn't match a Sleeper player`;
+                    `${names.length} of ${players.length} name${players.length === 1 ? '' : 's'} didn't match a Sleeper player`;
                 unmatchedEl.querySelector('.preview-unmatched-list').innerHTML = formatUnmatchedNames(names, 12);
                 unmatchedEl.style.display = 'block';
             } else {
