@@ -32,11 +32,12 @@ async function runSimWithWaiverInsights(page) {
 
 // Improvements Q4a: on the Simulator's skewed curve (was 100%, 98.3%, 82.9% and 55.7% on the normal one).
 const COMPARED = [
-    // Improvements Q4d, steadier spreads: 98.6%, 84%, 99.7% and 52.9% before.
-    'Jayden Daniels QB (available) outscored Josh Allen QB (starting) in 89.8% of simulated weeks.',
-    'Jaxon Smith-Njigba WR (available) outscored Justin Jefferson WR (starting) in 73.3% of simulated weeks.',
-    'Chase Brown RB (available) outscored Derrick Henry RB (starting) in 66.9% of simulated weeks.',
-    'Zay Flowers WR (available) outscored Justin Jefferson WR (starting) in 53.5% of simulated weeks.',
+    // Improvements Q4d, steadier spreads: 98.6%, 84%, 99.7% and 52.9% before. Q4g, his own games weighing less and WRs wider: 89.8%,
+    // 73.3%, 66.9% and 53.5% before.
+    'Jayden Daniels QB (available) outscored Josh Allen QB (starting) in 85.7% of simulated weeks.',
+    'Jaxon Smith-Njigba WR (available) outscored Justin Jefferson WR (starting) in 66.4% of simulated weeks.',
+    'Chase Brown RB (available) outscored Derrick Henry RB (starting) in 63.5% of simulated weeks.',
+    'Zay Flowers WR (available) outscored Justin Jefferson WR (starting) in 53.4% of simulated weeks.',
 ];
 
 test.describe('Lineup Strategist Waiver insights', () => {
@@ -52,7 +53,7 @@ test.describe('Lineup Strategist Waiver insights', () => {
         const insights = await runSimWithWaiverInsights(page);
         const text = (await insights.textContent()).replace(/\s+/g, ' ').trim();
         expect(text).toBe('Waiver insights ' + COMPARED.join(' '));
-        await expect(page.locator('#monte-carlo-results')).toContainText('Your team: 10.89% Opponent: 89.11%'); // 2.93% / 97.07% before Q4d
+        await expect(page.locator('#monte-carlo-results')).toContainText('Your team: 16.55% Opponent: 83.45%'); // 2.93% / 97.07% before Q4d, 10.89% / 89.11% before Q4g
         expect(state.unmocked, 'Sleeper URLs with no fixture').toEqual([]);
         await expectClean(page, state);
     });

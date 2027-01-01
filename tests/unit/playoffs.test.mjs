@@ -205,8 +205,10 @@ describe('live scores (round 4)', () => {
         assert.equal(d.fixed, 20);
         assert.deepEqual(d.draws.map(x => [x.mean, x.floorAt]), [[12, 6], [10, undefined], [7, undefined]]);
         assert.ok(d.draws.every(x => x.stdDev > 0));
-        // c's spread is his own past weeks' (sample sd of 6, 12, 9, 13: 3.16) steadied toward 6, as in the Simulator (Q4d).
-        assert.equal(d.draws[1].stdDev, 5.06);
+        // c's spread is his own past weeks' (sample sd of 6, 12, 9, 13: 3.16) steadied toward 6, as in the Simulator (Q4d, Q4g); a WR's toward 1.3 times that.
+        assert.equal(d.draws[1].stdDev, 5.43);
+        const wr = liveDraws([{ id: 'c', actual: null, projected: 10 }], { historyOf: (id) => hist[id], posOf: () => 'WR' });
+        assert.equal(wr.draws[0].stdDev, 6.94);
         // Of 37 projected points, 6 (half of b) + 10 (c) are still to play.
         assert.ok(Math.abs(d.share - 16 / 37) < 1e-9);
         assert.deepEqual(liveDraws([{ id: 'a', actual: 20, shareLeft: 0, projected: 15 }]), { fixed: 20, links: [], share: 0, draws: [] });

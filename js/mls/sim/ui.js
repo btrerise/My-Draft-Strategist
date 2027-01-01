@@ -214,7 +214,7 @@ export const runMatchupSimulation = (team1Players, team2Players, options = {}) =
     // getPlayerVarianceProfile itself -- see its own comment -- so it's just passed through
     // here alongside projectedMean rather than branched on in this module.
     const toProfile = (player) => {
-        const profile = { ...player, ...getPlayerVarianceProfile(player.weeklyScores, { projectedMean: player.projectedMean, actualScore: player.actualScore, shareLeft: player.shareLeft }) };
+        const profile = { ...player, ...getPlayerVarianceProfile(player.weeklyScores, { pos: player.pos, projectedMean: player.projectedMean, actualScore: player.actualScore, shareLeft: player.shareLeft }) };
         const boomBust = getBoomBustRates(profile, player.weeklyScores, {
             currentSeasonScores: player.currentSeasonScores, currentWeek
         });

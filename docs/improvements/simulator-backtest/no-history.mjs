@@ -4,7 +4,7 @@ const { games } = load(process.argv[2]);
 let rows = [];
 for (const g of games) { if (g.sides[0].points === g.sides[1].points) continue; if (!g.sides.some(s => s.players.some(p => p.excluded === 'nohist'))) continue;
   const y = g.sides[0].points > g.sides[1].points ? 1 : 0;
-  const run = inc => { const t = s => s.players.filter(p => !p.excluded || (inc && p.excluded === 'nohist')).map(p => ({ pos: p.pos, team: p.team, ...getPlayerVarianceProfile(p.scores, { projectedMean: p.proj }) })); const r = appWorker(t(g.sides[0]), t(g.sides[1]), 10000); return r.team1WinProb / 100; };
+  const run = inc => { const t = s => s.players.filter(p => !p.excluded || (inc && p.excluded === 'nohist')).map(p => ({ pos: p.pos, team: p.team, ...getPlayerVarianceProfile(p.scores, { pos: p.pos, projectedMean: p.proj }) })); const r = appWorker(t(g.sides[0]), t(g.sides[1]), 10000); return r.team1WinProb / 100; };
   rows.push({ y, app: run(false), fix: run(true), pts: g.sides.flatMap(s => s.players.filter(p => p.excluded === 'nohist').map(p => `${p.pos} proj ${p.proj} scored ${p.actual}`)) });
 }
 const b = k => rows.reduce((s, r) => s + (r[k] - r.y) ** 2, 0) / rows.length;

@@ -80,7 +80,7 @@ export function liveDraws(players, { historyOf = () => [], posOf = () => null, t
         if (p.excluded && actual === null) return;
         if (!canSimulate(scores, { projectedMean: projected, actualScore: actual })) return;
         const shareLeft = actual === null ? 0 : (p.shareLeft || 0);
-        const prof = getPlayerVarianceProfile(scores, { projectedMean: projected, actualScore: actual, shareLeft });
+        const prof = getPlayerVarianceProfile(scores, { pos: posOf(p.id), projectedMean: projected, actualScore: actual, shareLeft });
         const full = projected !== null && projected > 0 ? projected : 0;
         planned += full;
         left += actual === null ? full : full * Math.min(shareLeft, 1);

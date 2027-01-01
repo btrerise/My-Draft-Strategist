@@ -81,7 +81,7 @@ import { getTopWaiverCandidatesByPosition } from '../trade/waiverValue.js';
                         const rawPlayer = playerMap[c.id] || {};
                         const faPos = fantasyPosition(rawPlayer) || c.pos;
                         // A Questionable free agent counts at his chance to play (Q4b); Doubtful and worse are left out above.
-                        const profile = { ...getPlayerVarianceProfile(weeklyScores, { projectedMean }), playP: playChance(getShortInjuryStatus(rawPlayer), { projected: projectedMean }) };
+                        const profile = { ...getPlayerVarianceProfile(weeklyScores, { projectedMean, pos: faPos }), playP: playChance(getShortInjuryStatus(rawPlayer), { projected: projectedMean }) };
                         const result = compareAgainstWeakestStarter(profile, faPos);
                         if (!result) return;
 

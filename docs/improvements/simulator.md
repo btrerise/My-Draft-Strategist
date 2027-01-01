@@ -17,7 +17,7 @@ Sunday evening](simulator-calibration.svg)
 | Part | How it works today | Where |
 |---|---|---|
 | Each player's center | Sleeper's weekly projection in the league's preset (PPR, half or standard); no projection: the average of his past weeks | `matchup.js`, `stats.js` `getPlayerVarianceProfile` |
-| Each player's spread | Standard deviation of his weekly scores this season; under 3 games, last season's are added; under 3 in all, at least 40% of the center (`FALLBACK_CV`). No separate rule per position: the spread comes from his own games. **Since Q4d:** blended with 2.5 + 0.35 x the center, his own games weighing n/(n+6) (section 7) | `stats.js` |
+| Each player's spread | Standard deviation of his weekly scores this season; under 3 games, last season's are added; under 3 in all, at least 40% of the center (`FALLBACK_CV`). No separate rule per position: the spread comes from his own games. **Since Q4d:** blended with 2.5 + 0.35 x the center, his own games weighing n/(n+6) (section 7); **since Q4g** n/(n+12), and the typical one 1.3 times as wide for WRs and TEs (section 8) | `stats.js` |
 | Shape | Normal (Box-Muller), clipped at 0 (or at his points so far, mid-game). **Since Q4a:** an ex-Gaussian with the same mean and spread (normal plus an exponential "big game", skew share 0.7), same clipping | `worker.js`, `stats.js` `scoreShape` |
 | Correlation | A QB and his own NFL team's WRs/TEs on the same roster share one factor, ρ = 0.35 between every pair in the group (so two WRs also get 0.35). Nothing else: no RB, DEF, K, opponent or same-game links, and nothing across the two rosters. **Since Q4e:** the QB with each own WR 0.32 and TE 0.27, whichever side starts them, his receivers not with each other (section 6) | `worker.js`, `stats.js` `QB_LINK` |
 | Questionable | Counted in full at his projection. Doubtful, Out, IR, PUP, SUS, NFI, DNR are left out; so are byes and anyone with no game history | `helpers.js` `SIM_EXCLUDE_STATUSES`, `matchup.js` |
@@ -310,7 +310,7 @@ The playoff chances' week being played (`s55-live.mjs`, weeks 2-12) is as accura
 
 ## 8. Bust chances for WRs and TEs (Q4g, 2026-12-31)
 
-**Question.** Q4d left bust too low for WRs and TEs and blamed the curve's shape. Is it? **Mostly not: their spreads are too narrow.** Real WR and TE
+**Question.** Q4d left bust too low for WRs and TEs and blamed the curve's shape. Is it? **Mostly not: their spreads are too narrow.** Built everywhere the spread is used (`WIDER` in `stats.js`, owner's choice). Real WR and TE
 scores miss their projections by 1.03 to 1.20 times the spread the app gives (2023-2025); a more skewed curve alone moves bust under 2 points and, at 0.9, scored
 2023-24 worse.
 
@@ -340,6 +340,8 @@ was 7 to 9 points too low in 2023-2025, because Sleeper's QB projections ran 1.8
 
 **Matchup chances** (`spread-matchups.mjs`, 1,073 games, weeks 2-16): kickoff Brier 0.1849 and 0.1847 (-0.0002 ± 0.0004), Sunday evening 0.1051 and 0.1047, Monday 0.0376 both.
 Chances move 1.2, 1.0 and 0.4 points on average; wrong 99% calls go from 1, 4 and 1 to 0, 1 and 0.
+The playoff chances' week being played (`s55-live.mjs`, weeks 2-12, as the app caps it): kickoff 0.1843 and 0.1846, Sunday evening 0.1044 both, Monday 0.0412 and 0.0413
+(log loss 0.1351 and 0.1336). Later weeks don't use these spreads.
 
 ## Re-running it
 
@@ -361,4 +363,4 @@ node opponent.mjs <data dir fetched to week 15> <folder for 2023-2026 player fil
 ```
 
 Uses the repo's own `js/mls/sim/stats.js` and `worker.js`, so a changed model can be backtested the same way.
-Since Q4d the app's spreads are the blended ones, so the "shrunk" row of `variants.mjs` blends twice; `spread.mjs` and `spread-matchups.mjs` rebuild the old spreads themselves.
+Since Q4d the app's spreads are the blended ones (and since Q4g a WR's and a TE's are wider, so these scripts pass his position), so the "shrunk" row of `variants.mjs` blends twice; `spread.mjs` and `spread-matchups.mjs` rebuild the old spreads themselves.

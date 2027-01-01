@@ -70,7 +70,7 @@ console.log('2026 players, average squared miss: as is', mse(now, () => 0).toFix
 const G = load(gameDir, 15).games.filter(g => g.w >= 5 && g.sides[0].points !== g.sides[1].points);
 const Y = G.map(g => (g.sides[0].points > g.sides[1].points ? 1 : 0));
 const zOf = (p, w) => Z[2026][w][p.pos]?.[fix(p.opp)]?.z ?? 0;
-const base = p => getPlayerVarianceProfile(p.scoresLeague, { projectedMean: p.projLeague });
+const base = p => getPlayerVarianceProfile(p.scoresLeague, { pos: p.pos, projectedMean: p.projLeague });
 const bump = (m, s) => (p, w) => { const b = base(p), z = zOf(p, w); return { ...b, mean: Math.max(b.mean + m(p) * z, 0), stdDev: b.stdDev * Math.max(1 + s(p) * z, 0.3) }; };
 const no = () => 0;
 const variants = {

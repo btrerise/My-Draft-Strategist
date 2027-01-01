@@ -19,7 +19,7 @@ for (const [label, h] of [['kickoff', null], ['Sun morning', 12], ['Sun eve', 19
         if (!(!ko && (p.excluded || proj === null))) { planned += proj ?? 0; if (ko) fixed += p.actual; else { left += proj; restProj.push(proj); } }
         // Simulator profiles
         if (!ko && p.excluded) continue;
-        const pr = getPlayerVarianceProfile(p.scores, { projectedMean: p.proj, actualScore: ko ? p.actual : null });
+        const pr = getPlayerVarianceProfile(p.scores, { pos: p.pos, projectedMean: p.proj, actualScore: ko ? p.actual : null });
         if (pr.stdDev > 0) rest.push({ ...pr, pos: p.pos, team: p.team }); }
       return { fixed, rest, restProj, share: planned > 0 ? left / planned : 0, fixedSim: s.players.filter(p => p.kick != null && p.kick < cut).reduce((a, p) => a + p.actual, 0) }; };
     const [a, b] = g.sides.map(side);
