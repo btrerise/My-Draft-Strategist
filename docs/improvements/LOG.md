@@ -6029,7 +6029,12 @@ tests' timing, not the app.
 
 **Measured**, with five redraws forced as the Scoreboard opens, or the worker file held back 2.5 s:
 
-@@TABLE@@
+| Test | Engine | Before | After |
+|---|---|---|---|
+| Tooltips | Chromium 153 | 14 of 40 failed | 0 of 40 |
+| Tooltips | Safari's (on CI) | 2 of 10 failed | 0 of 10 |
+| Projections | Chromium 153 | 15 errors in 16 runs | 0 in 40 |
+| Freshness | Safari's (on CI) | 9 of 12 failed | 0 of 12 |
 
 **CI's browser.** The cloud image's folder for Chromium 153 holds Chrome 159. `tests/browser.mjs` now asks the browsers their version and launches the 153 the
 image keeps beside it; `render-env.mjs` reports and checks the real version. `CLAUDE.md` and `docs/TESTING.md` say so.
@@ -6037,4 +6042,4 @@ image keeps beside it; `render-env.mjs` reports and checks the real version. `CL
 **Found on the way.** With that browser and CI's font rules, all the screenshots match in a cloud session, so a visual change can be checked here before CI.
 The three commands are in `docs/TESTING.md`, "When your machine can't reproduce the baselines".
 
-**Benton's decision:** @@DECISION@@
+**Asked Benton** (2026-12-31): the tests pick 153 by themselves (built, the suggestion), or only the notes change. Not answered yet.
