@@ -505,6 +505,9 @@ done or dropped, remove its line here in the same change. Background for each is
 - **After NFL week 17 (about January 6, 2027):** check what Sleeper's `/v1/state/nfl` reports once the championship week is over, to confirm the Lineup Strategist's Full season button (`FULL_FROM = 18` in `js/mls/week/seasonView.js`) appears; if the week resets or `display_week` stops at 17, change the rule. Also look at Rock Steady, Steals of your drafts and Decisive starts on a finished season (improvements S47, round 11).
 - **May 2027:** run `node scripts/update-byes.mjs 2027` once the NFL schedule is out (7C). Until then 2027 has no
   byes. Draft Strategist uses the calendar year for byes, not the draft's season.
+- **When the 2027 preseason T-Score numbers are in the sheets:** draft cards read them by themselves (F15), but the T-Score page's preseason
+  tables and their "2026" headings are in `t-score/index.html` and need a release. Move `tscore_page_cache` to `RETIRED_KEYS` with it, or a
+  browser that pressed the old Sync button keeps drawing its old tables.
 - **After the NFL regular season (early January 2027):** value draft picks by their slot. In season FantasyCalc
   prices a plain "2027 1st" plus Early / Mid / Late versions; once the season ends it prices specific picks (check the names
   in its API then, probably like "2027 Pick 1.05"), which `pickKey` in `js/mls/leagues/picks.js` doesn't recognize yet. Then give each synced pick its
@@ -519,10 +522,6 @@ done or dropped, remove its line here in the same change. Background for each is
   whatever his week of practice looked like, though one who practised in full is likelier to play than one who
   didn't. Owner left it: not clear how to fold the reports in, and not worth it yet. Would need a practice-status
   source and a rate per level (`PLAY_RATES` and `playChance` in `js/mls/sim/stats.js` are the one place to change).
-- Draft Strategist's T-Score badges are frozen (T3): the T-Score page's Sync button, the only thing that wrote
-  `tscore_cache` from the preseason sheets, is gone, so draft cards show the last copy a browser saved or the bundled
-  `js/shared/data/tscore.js`. Before next draft season, either update the bundled data when the preseason model is
-  reworked, or fetch the preseason sheets quietly on the T-Score page's (or Draft Strategist's) load.
 - A "Show drop badges" switch (S54): if the Roster tab's Drop 1-3 badges start to feel like clutter, a Settings switch
   beside the FAAB-bid one, on by default, hiding only the badges (Auto-Find keeps its pick); one `mls_` key in `keys.js`.
 - Who to drop's weights are fixed (S54): rankings 50, depth 20, Power Rankings place 15, upside 15, constants in
@@ -574,18 +573,12 @@ The card named does the item in its own session; remove the line when it's done.
 - What's left of a Dashboard switch with 21 leagues (~100 ms on a slow phone) is the browser laying out cards that
   `display: none` dropped. Hiding inactive tabs with `content-visibility: hidden` would keep their layout; it changes
   how every tab is hidden in both apps, so it needs its own careful card.
-- On Draft Strategist's `/`, PageSpeed's largest paint is the header's draft drop-down text, which the app's script
-  fills in about 2.3 s after the first paint on slow 4G. A name in the HTML would paint it sooner but flash "Main Draft"
-  for anyone whose draft is named otherwise; it would need the saved name before the script runs.
 - Lineup Strategist's Scout tab and Simulator load on first use since S20 (`js/mls/lazy.js`). Power Rankings, Best Available and the rankings
   upload could too (about 30, 14 and 20 KB of 837), but the first tabs you see use parts of each, so each needs untangling first.
 - Minifying (no build step, owner's choice in S17) would cut the JS from 498 to 220 KB after brotli and Lineup's
   time-to-interactive by about 0.7 s on slow 4G, if a build step is ever wanted.
 
 **Small polish, one session each**
-- After saving from Draft Strategist's upload preview, the unclosed-quote error toast still shows, though the
-  preview already listed the lost rows (a one-line change in `applyRankings`). Draft Strategist's preview also lists
-  draft-pick rows ("2026 1st") as unmatched names, which Lineup Strategist's skips (8C).
 - The shared info banner (4C feature 6) was never built for Draft Strategist; build it if an MDS message needs it,
   with a `keys.js` key if it can be dismissed (8A).
 - `weekly-success-feedback` keeps its Lineup Strategist name; rename it if Draft Strategist ever uses the blue

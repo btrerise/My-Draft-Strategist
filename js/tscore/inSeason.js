@@ -6,7 +6,7 @@
 // has all four tabs, that's all (improvements Q2f; the owner's pick, 2026-12-24); otherwise, and always when the page is
 // reloaded or Refresh is tapped, fetch the four CSVs and redraw. Offline, or when Google doesn't answer, the saved copy stays with a line saying so. A tab that loads
 // but lacks a column the table needs shows a plain message (and keeps that position's last good data, if any).
-// Draft Strategist never reads this data: its T-Score badges stay on the preseason model (main.js's tscore_cache).
+// Draft Strategist never reads this data: its T-Score badges stay on the preseason model (js/mds/tscoreSheets.js).
 import { escapeHtml } from '../shared/html.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { mdsFetch } from '../shared/net.js';

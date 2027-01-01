@@ -59,3 +59,11 @@ test.describe('Lineup Strategist ranking sets', () => {
         await expectClean(page, state);
     });
 });
+
+test('one name that Sleeper doesn\'t know reads "1 of 4 names" in the upload preview (improvements F15)', async ({ page }) => {
+    await openApp(page, '/lineup/');
+    await seedMls(page);
+    const csv = "Rank,Player,Pos,Team\n1,Ja'Marr Chase,WR,CIN\n2,Bijan Robinson,RB,ATL\n3,Justin Jefferson,WR,MIN\n4,Zzyzx Nobody,WR,NYJ\n";
+    await page.setInputFiles('#rosFileInput', { name: 'one.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await expect(page.locator('#rankingsPreviewUnmatched .preview-unmatched-title')).toHaveText("1 of 4 names didn't match a Sleeper player");
+});

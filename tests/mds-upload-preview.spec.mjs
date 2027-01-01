@@ -171,4 +171,32 @@ test.describe('Draft Strategist rankings upload preview', () => {
         await showTab(page, 'tracker'); // still an empty pool behind the cancelled previews
         await expectClean(page, state);
     });
+
+    // Improvements F15
+    test('saving a file with an unclosed quote shows no error: the preview already listed the lost rows', async ({ page }) => {
+        const state = await openApp(page, '/');
+        await pasteRankings(page, QUOTE_CSV);
+        await expect(page.locator('#rankingsPreviewSkipped')).toBeVisible();
+        await confirmMdsPreview(page);
+        await expect(toast(page, /^Loaded \d+ players$/)).toBeVisible();
+        await expect(toast(page, 'some are missing')).toHaveCount(0);
+        await expectClean(page, state);
+    });
+
+    test('draft picks in a file are not listed as unmatched names, and still load', async ({ page }) => {
+        const state = await openApp(page, '/');
+        const picks = "Rank,Player,Pos,Team\n1,Ja'Marr Chase,WR,CIN\n2,2027 1st,PICK,\n3,2027 2nd (Early),PICK,\n";
+        await pasteRankings(page, picks + '4,Zzyzx Nobody,WR,NYJ\n');
+        const unmatched = page.locator('#rankingsPreviewUnmatched');
+        await expect(unmatched.locator('.preview-unmatched-title')).toHaveText("1 of 4 names didn't match a Sleeper player");
+        await expect(unmatched.locator('.preview-unmatched-list')).toHaveText('Zzyzx Nobody.');
+        await page.getByRole('button', { name: 'Cancel' }).click();
+
+        await pasteRankings(page, picks);
+        await expect(unmatched).toBeHidden();
+        await confirmMdsPreview(page);
+        await expect(toast(page, 'Loaded 3 players')).toBeVisible();
+        expect((await saved(page)).names).toEqual(["Ja'Marr Chase", '2027 1st', '2027 2nd (Early)']);
+        await expectClean(page, state);
+    });
 });
