@@ -535,9 +535,6 @@ done or dropped, remove its line here in the same change. Background for each is
   in its API then, probably like "2027 Pick 1.05"), which `pickKey` in `js/mls/leagues/picks.js` doesn't recognize yet. Then give each synced pick its
   slot (Sleeper's draft order, or the final standings until it's set) and look up that pick's market value, in the
   Trade Analyzer, "To make it fair" and the Future column. Not needed in season (improvements S19, round 4).
-- **When U5 or U6 lands:** add Umami `Section` attributes (`data-umami-event="Section"` plus `data-umami-event-section`) to the
-  Matchup Simulator and Trade Finder fold toggles (`simulator`, `trade-finder`) and to U6's chips (A2; same markup as the
-  Scoreboard folds in `js/mls/week/thisWeek.js`). Remove this line then.
 
 **Needs the owner's decision first**
 - Practice reports for the Simulator's play chance (Q4b): a Questionable player counts at the same 71% (Doubtful 7%)
@@ -550,35 +547,11 @@ done or dropped, remove its line here in the same change. Background for each is
   `js/mls/scout/droppable.js`. If the order feels off after a few weeks of use, offer three presets (Balanced /
   Rankings first / Need first) rather than sliders: one `mls_` key in `keys.js`, read by `dropPicks.js`.
 - Merge `dropTitleRows` and `findHeaderRowIndex` in `js/shared/rankings/parse.js` into one title-row finder. That
-  changes how some rankings files are read, so do it only if a file parses wrong (2C).
-- IDP positions (LB, DL, DB) get K/DEF's Boom/Bust floor of 4. Owner chose to leave it until IDP leagues matter (9B).
+  changes how some rankings files are read, so only once a file parses wrong (2C; Benton, R1: keep waiting).
+- IDP positions (LB, DL, DB) get K/DEF's Boom/Bust floor of 4. Owner chose to leave it until IDP leagues matter (9B; again in R1).
 - The Matchup Simulator plays one fixed lineup, so in Best Ball (where the bench can still replace a starter's
   score) its chance can be well off. Simulating the whole roster and keeping the best lineup in each run would fix it
   (the worker picks per iteration); until then the Scoreboard shows no chance for Best Ball (S21, mid-game replay).
-- Save the name → position lookup (`window.sleeperPosByName`) so a new page doesn't rebuild it from the player map.
-  Only a speed-up, and it needs a new storage key (3G).
-
-**Handed on by S36 for the owner to decide: a lighter Scoreboard on phones** (owner, 2026-11-13, after a review as
-a user of the whole Scoreboard on a Monday night; details in docs/improvements/LOG.md, S36 round 8). Not built; the card
-named reviews it with the owner.
-- **Review in S37 (the stat lines for the last game): Player Scoreboard on a thin night.** With one or two players
-  still to play, Who to root for's three boxes are mostly empty states ("6 finished", "All 2 have finished.") and the
-  list by kickoff names the same players again, about a phone screen and a half. It could shrink to one line ("Root for
-  Justin Jefferson · Against Harrison Butker", tap for the boxes) when few players are left. S37 adds a per-player view
-  of the same night to the Final Window, so decide there whether both are needed (S27, S33's `rootHTML` in
-  js/mls/week/thisWeek.js).
-
-**Handed on by M2 to later Material 3 cards** (the owner's decision, after M2; details in docs/improvements/LOG.md, M2).
-The card named does the item in its own session; remove the line when it's done.
-- **M5 (text fields): every text field and drop-down 48px tall.** Today `.form-input` fields and selects are 44 to 45px
-  (Material 3's touch minimum is 48px; its own text field is 56px, which M2 suggested is too bulky on phones, and the
-  owner sent 48px here). Give `.form-input` inputs and selects `min-height: 48px` in css/base.css. Both
-  header pickers follow (css/base.css, HEADER PICKER: Lineup Strategist's league menu, Draft Strategist's draft menu),
-  so bring the buttons beside them to 48px too, keeping the header even: the league arrows on phones
-  (`.league-nav-btn`, css/base.css's phone block, 44px today) and Draft Strategist's Sync (`#headerSyncBtn`,
-  css/mds.css, `min-width: 44px`). Then remove the `input:not([type=checkbox]), select, textarea` entry from `ALLOW`
-  in tests/touch-targets.spec.mjs (the spec must still pass), and re-take the screenshots this changes (most of both
-  apps': every form and the header).
 
 **From the starter alert (improvements N2)**
 - **M10 (nav badges): one count for the badge and the title.** N2's alerts flash the tab title while it's hidden
@@ -591,15 +564,6 @@ The card named does the item in its own session; remove the line when it's done.
   badge relates to M10's nav badges, and its storage (`keys.js`). Until then alerts use notify.js's card, which goes
   12 seconds after you're back on the page.
 
-**Speed (improvements S17, details in docs/improvements/performance.md)**
-- Lineup Strategist's Scout tab and Simulator load on first use since S20 (`js/mls/lazy.js`). Power Rankings, Best Available and the rankings
-  upload could too (about 30, 14 and 20 KB of 837), but the first tabs you see use parts of each, so each needs untangling first.
-- Minifying (no build step, owner's choice in S17) would cut the JS from 498 to 220 KB after brotli and Lineup's
-  time-to-interactive by about 0.7 s on slow 4G, if a build step is ever wanted.
-
-**Small polish, one session each**
-- The shared info banner (4C feature 6) was never built for Draft Strategist; build it if an MDS message needs it,
-  with a `keys.js` key if it can be dismissed (8A).
-- `weekly-success-feedback` keeps its Lineup Strategist name; rename it if Draft Strategist ever uses the blue
-  variant (8B). `analyzeRankingsFile` lives in `js/mls/scout/waivers.js`; if Draft Strategist needs it, pass in
-  MLS's inputs rather than importing `js/mls/` from `js/shared/` (8C).
+**Only if it happens**
+- `tests/headshot-block.spec.mjs` ran out of its 30 s in 10 of 100 runs under heavy load (F53), while `seeAll` scrolls photos into view one by one.
+  If it times out on CI, make `seeAll` quicker (Benton, R1: keep waiting).

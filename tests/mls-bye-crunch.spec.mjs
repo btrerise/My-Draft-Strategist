@@ -321,6 +321,11 @@ test.describe('Waiver tools on Tuesday read next week\'s byes (S52, S34\'s lefto
         await expect(cook).toContainText('Bye');
         await expect(cook).toContainText('On bye next week - a stash, not a start.');
         await expect(cook).not.toContainText('Would start');
+        // His BYE tag too (R1): Buffalo's bye is the coming week, week 7. A team whose bye was the week just over has none.
+        await expect(cook.locator('.bye-badge')).toHaveCount(1);
+        await callApp(page, 'setWaiverMode', 'top');
+        const row = page.locator('#waiverOutput .mls-ta-row').filter({ hasText: 'James Cook' }).first();
+        await expect(row.locator('.bye-badge')).toHaveCount(1);
         await expectClean(page, state);
     });
 });

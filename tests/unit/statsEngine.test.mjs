@@ -417,13 +417,18 @@ describe('a game still being played', () => {
         const kick = Date.parse('2026-12-20T21:25:00Z'), at = (min) => kick + min * 60000;
         assert.equal(shareLeftOf({ state: 'pre', left: 1 }, '2026-12-20T21:25:00Z', at(3)), 1);
         assert.equal(shareLeftOf({ state: 'pre' }, kick, at(30)), 1);
-        // A 'pre' long after kickoff is a feed that stopped refreshing: his points count as they stand, as before.
-        assert.equal(shareLeftOf({ state: 'pre', left: 1 }, kick, at(31)), 0);
+        // A 'pre' long after kickoff is a feed that stopped refreshing, and no entry one that didn't load: the time since
+        // kickoff says about how much is left (R1), none once the game must be over.
+        close(shareLeftOf({ state: 'pre', left: 1 }, kick, at(39)), 0.8);
+        close(shareLeftOf(undefined, '2026-12-20T21:25:00Z', at(97.5)), 0.5);
+        assert.equal(shareLeftOf(undefined, kick, at(195)), 0);
+        assert.equal(shareLeftOf({ state: 'pre', left: 1 }, kick, at(300)), 0);
+        assert.equal(shareLeftOf(undefined, kick, at(-5)), 0);
         assert.equal(shareLeftOf({ state: 'pre', left: 1 }, null, at(3)), 0);
         assert.equal(shareLeftOf({ state: 'in', left: 0.25 }, kick, at(200)), 0.25);
         assert.equal(shareLeftOf({ state: 'in' }), 0.5);
         assert.equal(shareLeftOf({ state: 'post', left: 0 }, kick, at(3)), 0);
-        assert.equal(shareLeftOf(null, kick, at(3)), 0);
+        assert.equal(shareLeftOf(null, null, at(3)), 0);
         // What the Simulator then shows: in progress on his 0 so far, not Final.
         const prof = getPlayerVarianceProfile([10, 14, 8, 12], { projectedMean: 12, actualScore: 0, shareLeft: shareLeftOf({ state: 'pre', left: 1 }, kick, at(3)) });
         assert.equal(prof.isActual, false);
@@ -438,6 +443,7 @@ describe('a game still being played', () => {
         assert.equal(gameShareLeft(st('in', 2, 0)), 0.5); // halftime
         assert.equal(gameShareLeft(st('in', 4, 450)), 0.125);
         close(gameShareLeft(st('in', 5, 300)), 300 / 3600); // overtime
+        close(gameShareLeft(st('in', 5)), 300 / 3600); // overtime, no clock: half of it (R1), not half a game
         assert.equal(gameShareLeft(st('in')), 0.5); // no clock
         assert.equal(gameShareLeft(null), 1);
     });

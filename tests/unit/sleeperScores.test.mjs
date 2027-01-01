@@ -60,7 +60,7 @@ test('overtime: quarter_num runs 4, 5, 6; the period is 5 and a 0:00 clock there
     assert.equal(one(game({ status: 'in_game', quarter: 'OT', num: 4, clock: '10:00', inProgress: true })).left, 600 / 3600);
     assert.equal(one(game({ status: 'in_game', quarter: 'OT', num: 5, clock: '04:30', ot: true, inProgress: true })).left, 270 / 3600);
     const stuck = one(game({ status: 'in_game', quarter: 'OT', num: 6, clock: '00:00', ot: true, inProgress: true }));
-    assert.equal(stuck.state, 'in'); assert.equal(stuck.left, 0.5);
+    assert.equal(stuck.state, 'in'); assert.equal(stuck.left, 300 / 3600); // half of overtime (R1)
 });
 
 test('team codes use the apps\' own (WSH is WAS)', () => {

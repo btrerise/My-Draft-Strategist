@@ -266,6 +266,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4g | LOG.md | Q4g — Simulator: truer bust chances for WRs and TEs
 - S43 | LOG.md | S43 — Faster tab switches with many leagues
 - F79 | LOG.md | F79 — Lineup tab: Optimize stays, gray, when you have no game
+- R1 | LOG.md | R1 — The parked items sorted, and five small ones built
 
 ## F23 — The flash when tapping things on phones
 
@@ -6182,3 +6183,33 @@ or during a load, Optimize went by the league you left. And "Sleeper has no new 
 your leagues: each has its own words now (`newSeasonAnswer` in `leagues/renewal.js`).
 
 **Left over.** A redraft league whose commissioner starts a new league instead of renewing can't be found by a sync; it has to be added.
+
+## R1 — The parked items sorted, and five small ones built
+
+2027-01-01, branch `claude/project-thread-f59phu`. Every item parked in R1, with Benton's decision (he took all the suggestions).
+
+**Built (Lineup Strategist).**
+- **Final Window in playoff weeks** (S64's leftover). Each matchup has its round's chip, and when every matchup at stake is a final, the section counts titles, not wins
+  (`stakesTitles` in `week/thisWeek.js`, `decidesTitle` in `week/playoffStatus.js`; not in a two-week final). His pick, from a sketch, over the chips alone.
+- **Chances when the scores feed fails or stops mid-game** (F45's leftover). `shareLeftOf` (`sim/stats.js`) goes by the time since kickoff, 195 minutes a game, where it said none was
+  left. The Scoreboard still can't tell a finished game from a live one then, so the Final Window doesn't show.
+- **Overtime with no clock** (Q1's leftover): half of overtime left (5 minutes), not half a game.
+- **The BYE badge on Top Available and Auto-Find rows** follows the week their verdicts are about: the coming one from Tuesday (S52's leftover).
+- **Finished weeks' matchups** on the Scoreboard's arrows and the Lineup tab's past weeks are kept in the browser (Q2b's `leagueMatchups`). Refresh asks again.
+
+**To be a card:** Best Available picks whom to drop by rank, the Roster tab's Drop 1 by `dropPicksFor`, which scores only the active league (F33's leftover). Before next season.
+
+**Keep waiting:** IDP Boom/Bust floor (9B), one title-row finder (2C), a stat line for manual players (with S67), the photo test's time limit (F53). In `docs/TESTING.md`, but the third, which goes to S67.
+
+**Dropped:** a build step (S17; PageSpeed was 98 and 100 in S20), Umami on U6's jump links, loading Power Rankings, Best Available and the upload later (S20), saving the name to position lookup (3G),
+Contender / Retool and points for on league cards (S51), a Don't start button on unmarked bench rows (S56), Bye Crunch for Best Ball (S52), yardage bonuses in projections (S49), fields 48px tall
+(M2; they're 46px), renaming `weekly-success-feedback` and Draft Strategist's info banner (8A, 8B), a shorter Player Scoreboard on a thin night (S36), a faster Lineup tab (S43).
+
+**Already done by others:** manual league types (S58), league scoring in the Simulator (S49), `analyzeRankingsFile`'s move (S20), Umami on the Simulator and Trade Finder folds (U5).
+
+**Tests.** New cases in `mls-final-window`, `mls-finished-weeks` and `mls-bye-crunch.spec.mjs` (they fail on main), and in `statsEngine`, `sleeperScores` and `playoffStatus.test.mjs`.
+
+**Fresh review:** two findings, fixed. In the last week of a two-week final the title chance ignored the first week's score, so those keep counting wins. And an Out starter still on 0 after
+kickoff got part of his projection in the Scoreboard's chances and the playoff odds (also with the feed up); now he's left out, as the Simulator does (`sim/winChance.js`, `playoffStrength.js`).
+
+**Screenshots re-taken:** the Lineup Guide's, one sentence and two legend lines longer: `mls-league-guide-part1` to `3` (desktop), `part1` to `5` (phone, and `light-`).

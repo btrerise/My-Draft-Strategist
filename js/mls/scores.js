@@ -22,7 +22,7 @@ function gameState(g, m) {
 
 // Sleeper's game -> the status shape gameShareLeft reads (type.state, period, clock in seconds). Halftime is
 // quarter "HALF" with quarter_num 2 and 0:00, which reads as half left. Overtime is period 5, and a 0:00 clock there is
-// unknown (Sleeper showed 00:00 for about two minutes mid-overtime), so it reads as half left rather than none.
+// unknown (Sleeper showed 00:00 for about two minutes mid-overtime), so it reads as half of overtime left rather than none.
 function statusFor(state, m) {
     const ot = m.is_overtime === true || m.quarter === 'OT';
     const period = ot ? 5 : Number(m.quarter_num);

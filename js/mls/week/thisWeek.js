@@ -52,7 +52,7 @@ import { fantasyPosition } from '../constants.js';
 import { renderLineupUI } from '../main.js';
 import { ensureLineupProjections, formatKickoffLabel, storeLeagueMatchups } from '../lineup/gameInfo.js';
 import { announceStatuses, inTwoWeekRound, loadPlayoffBrackets, playoffStatusFor, setRoundScores, titleOf, undecidedWeeks } from './playoffBrackets.js';
-import { isConsolationGame, isTitleGame, playoffLabel } from './playoffStatus.js';
+import { decidesTitle, isConsolationGame, isTitleGame, playoffLabel } from './playoffStatus.js';
 import { ROOT_ICONS, autoSubBadgeMarkup, playoffChipMarkup, finalChanceMarkup, paidBadgeMarkup, swingWinsMarkup, rootCountBadgeMarkup, rootOfBadgeMarkup, rootShareMarkup, weekResultMarkup, weekStatusMarkup } from '../badges.js';
 import { playerHeadshotHTML } from '../lineup/headshots.js';
 import { buildRootFor, kickoffOrder, sideOrder, starterIdsOf } from './rootFor.js';
@@ -547,7 +547,7 @@ export function refreshThisWeek({ force = false } = {}) {
                 const fresh = cached && cached.matchups.length && Date.now() - cached.fetchedAt < FRESH_MS;
                 if (force || !fresh) {
                     try {
-                        const got = await getSleeperMatchups(l.leagueId, week);
+                        const got = await leagueMatchups(l, week, { fresh: force });
                         if (isOther) otherWeek(week).matchups.set(l.leagueId, { week, matchups: Array.isArray(got) ? got : [], fetchedAt: Date.now() });
                         else storeLeagueMatchups(l, week, got);
                     } catch (e) {
@@ -645,7 +645,7 @@ async function loadUndecidedRound(l, { force, shown }) {
         try {
             const cached = cachedFor(l, w);
             if (w !== shown && (force || !cached || !cached.matchups.length)) {
-                const got = await getSleeperMatchups(l.leagueId, w);
+                const got = await leagueMatchups(l, w, { fresh: force });
                 otherWeek(w).matchups.set(l.leagueId, { week: w, matchups: Array.isArray(got) ? got : [], fetchedAt: Date.now() });
             }
             // Whether your named auto-subs count needs that week's final stats too.
@@ -688,7 +688,7 @@ export function loadLeagueWeek(l, week) {
             ]);
             if (!cachedFor(l, week) && l.currentId) await loadOldWeek(l, week);
             else if (!cachedFor(l, week)) {
-                const got = await getSleeperMatchups(l.leagueId, week);
+                const got = await leagueMatchups(l, week);
                 otherWeek(week).matchups.set(l.leagueId, { week, matchups: Array.isArray(got) ? got : [], fetchedAt: Date.now() });
             }
             return cachedFor(l, week);
@@ -1717,6 +1717,8 @@ export function showAllFinal() {
     view.allFinalWeek = view.allFinalWeek === week ? null : week;
     renderThisWeek();
 }
+// His game has kicked off and isn't over, also when the scores feed hasn't said so or didn't load (R1).
+const underWay = (p) => p.gameState === 'in' || (p.gameState !== 'post' && p.actual !== null);
 const liveSide = (side) => side.live.map(p => ({ id: p.id, name: p.name, pos: p.pos, team: p.team, actual: p.actual, shareLeft: p.shareLeft, projected: p.projected }));
 
 // The window and the matchups it decides, or null. Best Ball's live players (bench too) and a league with no opponent
@@ -1796,8 +1798,15 @@ function finalSummary(fm) {
     const t = finalResultFor(fm)?.tiles;
     const on = fm.win.games.length === 1 ? 'it' : 'them';
     const stakes = !t ? `${n} live matchup${n === 1 ? '' : 's'}`
-        : (t.atStake ? `${t.atStake} matchup${t.atStake === 1 ? ' rides' : 's ride'} on ${on}` : `nothing rides on ${on}`) + (n - t.atStake ? ` · ${n - t.atStake} settled` : '');
+        : (t.atStake ? `${t.atStake} ${stakesTitles(fm, t) ? 'title' : 'matchup'}${t.atStake === 1 ? ' rides' : 's ride'} on ${on}` : `nothing rides on ${on}`) + (n - t.atStake ? ` · ${n - t.atStake} settled` : '');
     return `${when} · ${stakes}`;
+}
+// What the matchups at stake are called (improvements R1, Benton's choice): titles when every one of them is a one-week
+// final, else matchups and wins. t: the runs' tiles.
+function stakesTitles(fm, t) {
+    const at = new Set(t ? t.stake : []);
+    return at.size > 0 && fm.rows.filter(r => at.has(r.league.leagueId))
+        .every(({ league: l, res }) => decidesTitle(res.po, { start: l.playoffStart, roundType: l.playoffRoundType }));
 }
 const finalTile = (label, value, sub) => `<div class="mls-fw-tile"><span class="mls-fw-tile-label">${label}</span><b class="mls-fw-tile-value">${value}</b><span class="mls-fw-tile-sub">${sub}</span></div>`;
 const posBadge = (pos) => `<span class="badge pos-badge ${escapeHtml(pos)} mls-root-pos">${escapeHtml(pos === 'DEF' ? 'D/ST' : pos)}</span>`;
@@ -1808,7 +1817,7 @@ const fwName = (p) => `<span class="mls-fw-name">${posBadge(p.pos)} <strong>${pl
 // wins, its height the share of runs that ended that way, the last one a clean sweep. It replaced Most likely, Best case
 // and Clean sweep, which, when one player decides several matchups, couldn't show that the runs pile up at both ends
 // (Expected 2.0 with "most likely 0" beside it). Labels: every bar up to 10 at stake; past that, only bars of 5% or more.
-function finalBars(t) {
+function finalBars(t, titles) {
     const dist = t.dist || [];
     const max = Math.max(...dist, 0) || 1;
     const many = dist.length > 11;
@@ -1818,21 +1827,22 @@ function finalBars(t) {
         const show = !many || p >= 0.05;
         return `<div class="mls-fw-bars-col"><span class="mls-fw-bars-pct">${show ? label(p) : ''}</span><span class="mls-fw-bars-bar" style="height:${h}px"></span><span class="mls-fw-bars-w">${w}</span></div>`;
     }).join('');
-    const said = dist.map((p, w) => `${w} W ${label(p)}`).join(', ');
-    return `<div class="mls-fw-bars"><div class="mls-fw-bars-head">How many of the ${t.atStake} you win <span>(share of ${DEFAULT_RUNS.toLocaleString('en-US')} runs)</span></div>`
-        + `<div class="mls-fw-bars-cols" role="img" aria-label="How many of the ${t.atStake} at stake you win: ${said}" style="grid-template-columns:repeat(${dist.length},minmax(0,1fr))">${cols}</div>`
-        + `<div class="mls-fw-bars-axis" aria-hidden="true">wins</div></div>`;
+    const said = dist.map((p, w) => `${w}${titles ? '' : ' W'} ${label(p)}`).join(', ');
+    return `<div class="mls-fw-bars"><div class="mls-fw-bars-head">How many of the ${t.atStake}${titles ? ' titles' : ''} you win <span>(${DEFAULT_RUNS.toLocaleString('en-US')} runs)</span></div>`
+        + `<div class="mls-fw-bars-cols" role="img" aria-label="How many of the ${t.atStake}${titles ? ' titles' : ''} at stake you win: ${said}" style="grid-template-columns:repeat(${dist.length},minmax(0,1fr))">${cols}</div>`
+        + `<div class="mls-fw-bars-axis" aria-hidden="true">${titles ? 'titles' : 'wins'}</div></div>`;
 }
 
 function finalHTML(fm, ctx) {
     const res = finalResultFor(fm);
     const failed = finalView.week === fm.week && finalView.key === fm.key && finalView.failed;
     const t = res && res.tiles;
+    const titles = stakesTitles(fm, t), won = titles ? 'titles' : 'W'; // tiles show from two at stake
     const dash = failed ? '–' : '…';
     const n = fm.rows.length;
     const tiles = t ? [
-        finalTile('At stake', `${t.atStake} W`, `of ${n} live matchup${n === 1 ? '' : 's'}`),
-        finalTile('Expected', `${t.expected.toFixed(1)} W`, 'on average'),
+        finalTile('At stake', `${t.atStake} ${won}`, `of ${n} live matchup${n === 1 ? '' : 's'}`),
+        finalTile('Expected', `${t.expected.toFixed(1)} ${won}`, 'on average'),
     ] : ['At stake', 'Expected'].map((l, i) => finalTile(l, i === 0 ? `${n} live` : dash, i === 0 ? `matchup${n === 1 ? '' : 's'}` : (failed ? "couldn't run" : 'working it out')));
     const parts = [];
     const chance = (r) => res ? res.chances.get(r.league.leagueId) : null;
@@ -1841,11 +1851,11 @@ function finalHTML(fm, ctx) {
     // so one line names it; with none, one line says so instead of four empty tiles.
     if (!t || t.atStake >= 2) {
         // The two tiles and the bars: stacked on phones, side by side from 900px (the tiles in a column at the left).
-        parts.push(`<div class="mls-fw-top${t ? '' : ' is-waiting'}"><div class="mls-fw-tiles"${t ? '' : ' aria-busy="true"'}>${tiles.join('')}</div>${t ? finalBars(t) : ''}</div>`);
+        parts.push(`<div class="mls-fw-top${t ? '' : ' is-waiting'}"><div class="mls-fw-tiles"${t ? '' : ' aria-busy="true"'}>${tiles.join('')}</div>${t ? finalBars(t, titles) : ''}</div>`);
     }
     else if (t.atStake === 1) {
         const r = fm.rows.find(x => !settled(chance(x)));
-        parts.push(`<p class="mls-fw-oneline"><strong>One matchup at stake:</strong> ${r ? `${leagueName(r.league)}, ${pctText(chance(r) * 100)} to win` : ''}</p>`);
+        parts.push(`<p class="mls-fw-oneline"><strong>One ${titles ? 'title' : 'matchup'} at stake:</strong> ${r ? `${leagueName(r.league)}, ${pctText(chance(r) * 100)} to win` : ''}</p>`);
     } else {
         const w = fm.rows.filter(r => chance(r) > 0.5).length;
         parts.push(`<p class="mls-fw-oneline"><strong>Nothing rides on tonight:</strong> all ${n} live matchup${n === 1 ? ' is' : 's are'} settled (${w} W, ${n - w} L).</p>`);
@@ -1896,7 +1906,7 @@ function finalHTML(fm, ctx) {
         }
         return `<li class="mls-fw-match${edge}" data-league-id="${escapeHtml(l.leagueId)}">
             <button type="button" class="btn-bare mls-fw-match-open" data-action="openLeagueLineup" data-league-id="${escapeHtml(l.leagueId)}" aria-label="${leagueName(l)}: open its lineup">
-                <span class="mls-fw-match-head"><span class="mls-week-line-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}<span class="mls-week-name">${leagueName(l)}</span></span>${cl ? cl.chip : ''}<span class="mls-week-margin${x.margin < 0 ? ' is-behind' : ''}">${signed(x.margin)}</span>${TILE_ARROW}</span>
+                <span class="mls-fw-match-head"><span class="mls-week-line-name">${l.paid ? paidBadgeMarkup() + ' ' : ''}<span class="mls-week-name">${leagueName(l)}</span></span>${cl ? cl.chip : ''}${x.po ? playoffChipMarkup(x.po.kind, playoffLabel(x.po)) : ''}<span class="mls-week-margin${x.margin < 0 ? ' is-behind' : ''}">${signed(x.margin)}</span>${TILE_ARROW}</span>
                 <span class="mls-fw-score">You ${fmt(x.me.points)} &middot; ${escapeHtml(x.oppName)} ${fmt(x.them.points)}</span>
             </button>
             ${bar}
@@ -1947,8 +1957,8 @@ function statLinesFor(open, res, ctx, week) {
         const player = (p, side, list) => ({
             id: p.id, name: p.name, pos: p.pos, team: p.team, side, mean: meanOf(list, p.id),
             // In his game: the share of it left (half when the clock isn't known); before it, all of it.
-            left: p.gameState === 'in' ? (p.shareLeft > 0 ? p.shareLeft : 0.5) : 1,
-            current: p.gameState === 'in' && stats ? own(stats[p.id]) : {},
+            left: underWay(p) ? (p.shareLeft > 0 ? p.shareLeft : 0.5) : 1,
+            current: underWay(p) && stats ? own(stats[p.id]) : {},
             proj: ctx.projections ? ctx.projections[p.id] || null : null,
         });
         return {
@@ -2376,7 +2386,7 @@ function rootState(week) {
 function remainingOf(p, ctx) {
     if (ctx.past || p.gameState === 'post') return 0;
     if (typeof p.projected !== 'number') return null;
-    return p.gameState === 'in' ? p.projected * (p.shareLeft || 0) : p.projected;
+    return underWay(p) ? p.projected * (p.shareLeft || 0) : p.projected;
 }
 
 // The board's model from the Scoreboard's rows: { rf (buildRootFor), info: Map id -> the player's name, team, game and

@@ -474,7 +474,7 @@ import { updateWaiverScanSetting, rosterBenchmark, getSleeperMetaByName, makeLea
                     <span>${playerNameHTML({ name: fa.name, pos: player.pos, team: player.team })}</span>
                     ${teamText}
                 </div>
-                <div class="mls-player-badges-row">${waiverChipHTML(ctx.waiverStatusOf(fa.cleanName))}${injBadge}${getByeBadgeHTML(player.team)}${getGameInfoHTML(player.team, waiverOpponentPlayer(ctx, fa.cleanName, player))}${getSoSBadgeHTML(player.team, player.pos, WAIVER_SOS_OPTS)}</div>
+                <div class="mls-player-badges-row">${waiverChipHTML(ctx.waiverStatusOf(fa.cleanName))}${injBadge}${getByeBadgeHTML(player.team, ctx.byeWeek)}${getGameInfoHTML(player.team, waiverOpponentPlayer(ctx, fa.cleanName, player))}${getSoSBadgeHTML(player.team, player.pos, WAIVER_SOS_OPTS)}</div>
                 ${waiverRanksRowHTML(ctx, fa.cleanName, player.pos)}
                 ${shownLine ? `<div class="mls-scan-verdict">${shownLine}</div>` : ''}
                 ${ctx.bidHTML ? wrapBid(ctx.bidHTML(fa.cleanName, player.pos, verdict, fa.name)) : ''}

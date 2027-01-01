@@ -33,13 +33,11 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
     // guessing. Used alongside the "(##)" bye-week text so a roster/lineup card still shows the
     // raw week number for season-long planning either way. Both come from the shared bye table
     // (js/shared/data/byes.js) for Sleeper's current season, so neither shows until it's known.
-    export function getByeBadgeHTML(team) {
-        return isOnByeThisWeek(team) ? BYE_BADGE_HTML : "";
+    // week: another week to ask about; the waiver lists pass the coming one once this week's games are over (R1).
+    export function getByeBadgeHTML(team, week = State.currentNflWeek) {
+        return week != null && getByeWeek(team, State.currentNflSeason) === week ? BYE_BADGE_HTML : "";
     }
-
-    function isOnByeThisWeek(team) {
-        return State.currentNflWeek != null && getByeWeek(team, State.currentNflSeason) === State.currentNflWeek;
-    }
+    const isOnByeThisWeek = (team) => getByeBadgeHTML(team) !== "";
 
     // A player in your Sleeper IR slot (isReserve, set at sync; improvements S9): an "IR" badge styled
     // like TAXI, on Roster and Lineup rows. A small button: hovering shows what it means (title), and a
