@@ -6042,4 +6042,4 @@ image keeps beside it; `render-env.mjs` reports and checks the real version. `CL
 **Found on the way.** With that browser and CI's font rules, all the screenshots match in a cloud session, so a visual change can be checked here before CI.
 The three commands are in `docs/TESTING.md`, "When your machine can't reproduce the baselines".
 
-**Asked Benton** (2026-12-31): the tests pick 153 by themselves (built, the suggestion), or only the notes change. Not answered yet.
+**Benton's decision** (2026-12-31): the tests pick 153 by themselves, over only correcting the notes.
