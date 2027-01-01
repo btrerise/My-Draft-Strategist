@@ -519,10 +519,6 @@ done or dropped, remove its line here in the same change. Background for each is
   whatever his week of practice looked like, though one who practised in full is likelier to play than one who
   didn't. Owner left it: not clear how to fold the reports in, and not worth it yet. Would need a practice-status
   source and a rate per level (`PLAY_RATES` and `playChance` in `js/mls/sim/stats.js` are the one place to change).
-- Draft Strategist's T-Score badges are frozen (T3): the T-Score page's Sync button, the only thing that wrote
-  `tscore_cache` from the preseason sheets, is gone, so draft cards show the last copy a browser saved or the bundled
-  `js/shared/data/tscore.js`. Before next draft season, either update the bundled data when the preseason model is
-  reworked, or fetch the preseason sheets quietly on the T-Score page's (or Draft Strategist's) load.
 - A "Show drop badges" switch (S54): if the Roster tab's Drop 1-3 badges start to feel like clutter, a Settings switch
   beside the FAAB-bid one, on by default, hiding only the badges (Auto-Find keeps its pick); one `mls_` key in `keys.js`.
 - Who to drop's weights are fixed (S54): rankings 50, depth 20, Power Rankings place 15, upside 15, constants in

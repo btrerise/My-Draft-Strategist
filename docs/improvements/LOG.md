@@ -6022,11 +6022,16 @@ with a click opens a new tab; a scroll with no touch on the page (the top of an 
    already listed the lost rows, and nothing with a quote problem skips the preview.
 2. **Draft picks listed as unmatched names: fixed.** `js/mds/uploadPreview.js` skips them with Lineup Strategist's `isDraftPickName`, now in
    `js/shared/names.js` (`js/mls/trade/valueCurve.js` still exports it). Picks still load and still count in "N players parsed".
-   Also "1 of 4 name" in that line now reads "1 of 4 names".
+   Also "1 of 4 name" in that line now reads "1 of 4 names", in Lineup Strategist too (Benton's yes).
 3. **The header's draft name on first paint: skipped, with numbers** (`performance.md`). The largest paint now comes with the first one.
-4. **T-Score badges frozen on the preseason numbers: waiting for Benton's choice** (by hand each preseason, a quiet fetch, or leave it). Found on the way:
-   a saved `tscore_cache` wins over the bundled `js/shared/data/tscore.js` for good, and `tscore_page_cache` over the T-Score page's tables, so new bundled
-   numbers wouldn't reach a browser that pressed the old Sync button unless those keys are retired too.
+4. **T-Score badges frozen on the preseason numbers: fetched from the sheets** (Benton's pick, 2026-12-31, over updating them by hand each
+   preseason or leaving them). `js/mds/tscoreSheets.js` (new) reads the two published sheets the T-Score page's old Sync button read, the first
+   time a visit shows a T-Score (labels on, or a player's card); otherwise Google isn't asked. A copy under 12 hours old will do unless the page was
+   reloaded, as on the In-Season tab (Q2f). Both sheets or neither; a failed, half-edited (no column it needs, under 20 players) or unreachable sheet
+   leaves the last numbers, silently. It saves `tscore_cache` and `tscore_page_cache` (now with `fetchedAt`), so the T-Score page's preseason tables
+   show the same numbers in that browser; that page itself still doesn't ask for them (T3). Labels are escaped, now that they come from a sheet.
+   Not checked against the real sheets: cloud sessions can't reach the googleusercontent.com address they redirect to.
 5. **The Guide naming the Settings page: already done** (steps 4 and 9).
 
-**Tests.** Two in `mds-upload-preview.spec.mjs`; both failed on main. No screenshots change.
+**Tests.** Two in `mds-upload-preview.spec.mjs`, which failed on main; `mds-tscore-sheets.spec.mjs` and `tscoreSheets.test.mjs` (new); one in
+`mls-rankings.spec.mjs`. No screenshots change.
