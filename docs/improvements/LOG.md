@@ -261,6 +261,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - U5 | LOG.md | U5 — The occasional tools fold to one line
 - U6 | LOG.md | U6 — Jump links on Lineup and Scout
 - F15 | LOG.md | F15 — Draft Strategist polish before draft season
+- W20 | LOG.md | W20 — Three unsteady tests, and CI's browser in cloud sessions
 
 ## F23 — The flash when tapping things on phones
 
@@ -6038,3 +6039,36 @@ with a click opens a new tab; a scroll with no touch on the page (the top of an 
 
 **Fresh review:** three findings, fixed. Draft Strategist no longer saves the T-Score page's tables (2027 numbers would have shown under "2026" headings, and an
 old copy would have hidden newer released tables), and a row whose label is empty or a formula error is skipped.
+
+## W20 — Three unsteady tests, and CI's browser in cloud sessions
+
+2026-12-31, branch `claude/project-thread-3jea6o`. Tests and docs only: no `CACHE_NAME`, nothing on the site changes, no PNG re-taken. All three were the
+tests' timing, not the app.
+
+- **`tooltips-onscreen.spec.mjs`, Lineup Strategist.** The Scoreboard redrew between the tap and the check, and a replaced tooltip has empty styles. A
+  redraw could also swap in triggers the test never looked at, so a tooltip off the screen could pass unseen. It now looks again until every trigger on
+  screen has been checked. With a tooltip pushed off the screen and the redraws on, it fails 20 of 20.
+- **`mls-shared-projections.spec.mjs`, "they failed: the note that says so".** The test ended while `seedSimRandom` was still fetching the Simulator's worker
+  file, which S20 downloads in the background. It now reads the file from disk, for the four specs that use it.
+- **`mls-freshness.spec.mjs:10` in Safari's engine.** Not the same helper, but the same download: the test's second reload cut it off, and that engine logs
+  "Monte Carlo worker error" on the page going away. It now waits for the file before reloading again.
+
+**Measured**, with five redraws forced as the Scoreboard opens, or the worker file held back 2.5 s:
+
+| Test | Engine | Before | After |
+|---|---|---|---|
+| Tooltips | Chromium 153 | 14 of 40 failed | 0 of 40 |
+| Tooltips | Safari's (on CI) | 2 of 10 failed | 0 of 10 |
+| Projections | Chromium 153 | 15 errors in 16 runs | 0 in 40 |
+| Freshness | Safari's (on CI) | 9 of 12 failed | 0 of 12 |
+
+**CI's browser.** The cloud image's folder for Chromium 153 holds Chrome 159. `tests/browser.mjs` now asks the browsers their version and launches the 153 the
+image keeps beside it; `render-env.mjs` reports and checks the real version. `CLAUDE.md` and `docs/TESTING.md` say so.
+
+**Found on the way.** With that browser and CI's font rules, all the screenshots match in a cloud session, so a visual change can be checked here before CI.
+The three commands are in `docs/TESTING.md`, "When your machine can't reproduce the baselines".
+
+**Benton's decision** (2026-12-31): the tests pick 153 by themselves, over only correcting the notes.
+
+**Fresh review:** three findings, fixed. The reported version could be another browser's than the one launched; a version check that failed put the tests back on
+159 without a word (it now stops and says so, and is made once for all workers); and the freshness test's wait could be met by the page being left.

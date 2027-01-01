@@ -6,23 +6,30 @@ import { test, expect } from '@playwright/test';
 import { openApp, expectClean, showTab, seedMds, seedMls, loadMlsRankings, callApp } from './helpers.mjs';
 
 // Opens each visible tooltip trigger on the page in turn; returns the ones whose tooltip crosses a screen edge.
+// A redraw (the Scoreboard has about three as it opens) can replace a trigger or its tooltip before it's checked: a replaced
+// tooltip measures 0 wide with empty styles, and a new trigger isn't in the list. So it looks again until nothing is left to check.
 async function offScreen(page) {
     return page.evaluate(async () => {
         const frame = () => new Promise(r => requestAnimationFrame(() => r()));
-        document.querySelectorAll('.tab-content.active details, .tab-pane.active details, details').forEach(d => {
-            const r = d.getBoundingClientRect();
-            if (r.width) d.open = true;
-        });
-        await frame(); await frame(); // the MutationObserver enhances new triggers on the next frame
+        const shown = (el) => { const r = el.getBoundingClientRect(); return r.width && r.height; };
+        const textOf = (trigger) => trigger.classList.contains('tooltip-icon') ? trigger.nextElementSibling : trigger.querySelector(':scope > .tooltip-text');
+        const checked = new WeakSet();
+        // The triggers on screen (not in another tab or a closed fold) still to check, once the folds are open and the
+        // MutationObserver has enhanced new triggers, on the next frame.
+        const toCheck = async () => {
+            document.querySelectorAll('details').forEach(d => { if (d.getBoundingClientRect().width) d.open = true; });
+            do { await frame(); await frame(); } while ([...document.querySelectorAll('.tooltip-icon:not([data-tt])')].some(shown));
+            return [...document.querySelectorAll('[data-tt]')].filter(t => !checked.has(t) && shown(t) && textOf(t));
+        };
         const vw = document.documentElement.clientWidth;
         const bad = [];
-        for (const trigger of document.querySelectorAll('[data-tt]')) {
-            const t = trigger.getBoundingClientRect();
-            if (!t.width || !t.height) continue; // not on screen (another tab, a closed fold)
-            const text = trigger.classList.contains('tooltip-icon') ? trigger.nextElementSibling : trigger.querySelector(':scope > .tooltip-text');
-            if (!text) continue;
+        for (let triggers = await toCheck(); triggers.length; triggers = await toCheck()) for (const trigger of triggers) {
+            const text = textOf(trigger);
+            if (!trigger.isConnected || !text) break; // redrawn: look again
             trigger.click();
             await frame();
+            if (!trigger.isConnected || !text.isConnected) break;
+            checked.add(trigger);
             const r = text.getBoundingClientRect();
             // An (i) inside an uppercase label (the verdict's "BY YOUR RANKINGS") rendered as a capital I, and its
             // tooltip would be uppercase too (owner's report, S19 round 8). innerText applies text-transform.

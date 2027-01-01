@@ -394,16 +394,18 @@ export const SIM_SEED = `(() => { let a = 0x9E3779B9; Math.random = function () 
 
 /**
  * Replaces Math.random with a seeded generator in the page (init script) and in the simulator's
- * Web Worker (the worker script is rewritten on its way in). Call before page.goto(). Returns the
+ * Web Worker (the worker script is served with the seed in front). Call before page.goto(). Returns the
  * list of worker script paths the page loads, filled in as it runs.
  */
+// The worker is read from disk, not fetched from the test server: the page downloads the Simulator in the background
+// (improvements S20), so a test could end during that fetch and Playwright then failed it, "Response has been disposed" (W20).
+const SIM_WORKER = new URL('../js/mls/sim/worker.js', import.meta.url);
 export async function seedSimRandom(page) {
     const workerUrls = [];
     await page.addInitScript(SIM_SEED);
-    await page.route(/\/worker\.js$/, async (route) => {
+    await page.route(/\/js\/mls\/sim\/worker\.js$/, async (route) => {
         workerUrls.push(new URL(route.request().url()).pathname);
-        const res = await route.fetch();
-        await route.fulfill({ response: res, body: SIM_SEED + await res.text() });
+        await route.fulfill({ contentType: 'text/javascript', body: SIM_SEED + readFileSync(SIM_WORKER, 'utf8') });
     });
     return workerUrls;
 }
