@@ -17,7 +17,7 @@ Sunday evening](simulator-calibration.svg)
 | Part | How it works today | Where |
 |---|---|---|
 | Each player's center | Sleeper's weekly projection in the league's preset (PPR, half or standard); no projection: the average of his past weeks | `matchup.js`, `stats.js` `getPlayerVarianceProfile` |
-| Each player's spread | Standard deviation of his weekly scores this season; under 3 games, last season's are added; under 3 in all, at least 40% of the center (`FALLBACK_CV`). No separate rule per position: the spread comes from his own games | `stats.js` |
+| Each player's spread | Standard deviation of his weekly scores this season; under 3 games, last season's are added; under 3 in all, at least 40% of the center (`FALLBACK_CV`). No separate rule per position: the spread comes from his own games. **Since Q4d:** blended with 2.5 + 0.35 x the center, his own games weighing n/(n+6) (section 7) | `stats.js` |
 | Shape | Normal (Box-Muller), clipped at 0 (or at his points so far, mid-game). **Since Q4a:** an ex-Gaussian with the same mean and spread (normal plus an exponential "big game", skew share 0.7), same clipping | `worker.js`, `stats.js` `scoreShape` |
 | Correlation | A QB and his own NFL team's WRs/TEs on the same roster share one factor, ρ = 0.35 between every pair in the group (so two WRs also get 0.35). Nothing else: no RB, DEF, K, opponent or same-game links, and nothing across the two rosters. **Since Q4e:** the QB with each own WR 0.32 and TE 0.27, whichever side starts them, his receivers not with each other (section 6) | `worker.js`, `stats.js` `QB_LINK` |
 | Questionable | Counted in full at his projection. Doubtful, Out, IR, PUP, SUS, NFI, DNR are left out; so are byes and anyone with no game history | `helpers.js` `SIM_EXCLUDE_STATUSES`, `matchup.js` |
@@ -176,7 +176,7 @@ same change.
    `remainingProfiles` already does) instead of leaving them out. Gain: 2% of games (rookie QBs, mid-season
    call-ups); Brier on those 0.212 → 0.200. A few lines in `matchup.js` and `winChance.js`; the "excluded" toast loses
    a case. **S55:** no (it uses projections, not history).
-4. **Q4d: Shrink each player's spread toward 2.5 + 0.35 × projection** (weight n/(n+6) on his own history). Neutral
+4. **Q4d: Shrink each player's spread toward 2.5 + 0.35 × projection** *(built; see section 7)* (weight n/(n+6) on his own history). Neutral
    for matchups, but it fixes the noisy single-player spreads (z SD 1.2-3.9) that bench-vs-starter, waiver insights and
    Boom/Bust read one at a time. Needs its own check: a backtest of "bench player beats starter X%" calibration first.
    **S55:** no (it already uses 40% of the projection, no history).
@@ -276,6 +276,38 @@ games have one at kickoff, 197 on Sunday evening, 42 on a Monday. Against linkin
 Brier 0.1848 and 0.1849 at kickoff, 0.0984 and 0.0982 on Sunday evening, 0.0271 and 0.0265 on a Monday (± 0.0009).
 The playoff chances draw each team by itself, so they link a QB only with receivers on his own fantasy team.
 
+## 7. Steadier spreads for one player (Q4d, 2026-12-31)
+
+**Question.** A player's spread comes from his own 3 to 15 games, so a few alike weeks make it far too small. Does blending it with a
+typical spread, 2.5 + 0.35 x projection (his own weighs n/(n+6)), make one-on-one calls and Boom/Bust truer?
+**Yes: Boom/Bust a little, bench calls barely, matchup chances not at all.** Built (`steadySpread` in `stats.js`, owner's choice), n/(n+6).
+
+**Data** (`spread.mjs`). The owner's 13 leagues, weeks 2-16 of 2026, each league's scoring, at kickoff; and every startable player of 2023-2025
+(PPR), which played no part in choosing the blend. Error is the Brier score, ± one standard error with weeks as the unit.
+
+| | Calls | Error before | Blend, n/(n+6) | n/(n+12) |
+|---|---|---|---|---|
+| Bench player against the starter he'd replace | 18,712 | 0.2051 | -0.0016 ± 0.0004 | -0.0017 |
+| Of those, shown (over 50%) | 3,702 | 0.2420 | -0.0017 ± 0.0006 | -0.0018 |
+| Same position, 2023-2025 | 35,547 | 0.2447 | -0.0009 ± 0.0001 | -0.0010 |
+| Boom, 2026 / 2023-2025 | 17,350 / 11,144 | 0.1535 / 0.1427 | -0.0025 ± 0.0006 / -0.0018 ± 0.0004 | -0.0029 / -0.0020 |
+| Bust, 2026 / 2023-2025 | 17,350 / 11,144 | 0.1941 / 0.2028 | -0.0052 ± 0.0006 / -0.0061 ± 0.0006 | -0.0059 / -0.0070 |
+
+**Where it shows.** The sure-sounding ends. Starters given under a 5% bust chance busted 13.4% of the time (2026); the blend puts half as many
+there, and those busted 8.3%. Bench and starter calls of 90% and up: said 95.1, was 88.5; blended, said 93.6, was 91.7. Where a player's own spread was
+under half the typical one, his real miss was 2.6 times it; blended, 1.3 times.
+
+**What it doesn't do.** His bench calls move 0.8 points in the middle (3.2 at the 90th percentile, 9.8 at most). Only 198 of the 3,702 shown calls
+appear in one version and not the other, and the blend was right on 98: which swaps are suggested gets no better.
+Bust stays too low for WR and TE either way (WR said 29%, was 37%): the curve's shape, not the spread.
+
+**Projected for almost nothing.** The typical spread is at most twice the projection. Without that, someone projected for under half a point (982 player-weeks of 2023-2025; they
+scored 0.80 on average) came out at 1.22 in the runs; with it 0.79. It only matters under about 1.5 points.
+
+**Matchup chances** (`spread-matchups.mjs`, 1,073 games, weeks 2-16, 1,200 runs each): kickoff Brier 0.1845 and 0.1849 (+0.0004 ± 0.0002), Sunday evening 0.1055 and
+0.1050, Monday 0.0375 and 0.0376. They move 0.4 to 0.7 points on average.
+The playoff chances' week being played (`s55-live.mjs`, weeks 2-12) is as accurate too: Monday 0.0412 before and after; later weeks don't use these spreads.
+
 ## Re-running it
 
 ```sh
@@ -289,7 +321,10 @@ node variants.mjs <data dir> <out dir>         # the alternatives table (~2 min)
 node correlations.mjs <data dir>; node tails.mjs <data dir>; node no-history.mjs <data dir>
 node links.mjs <folder for its files> [last week]   # Q4e: section 6's table, 2024 on (~30 s)
 node shapes.mjs <data dir> [0.7]; node s55-live.mjs <data dir>   # Q4a: the shape, and S55's week being played
+node spread.mjs leagues <data dir> [last week]; node spread.mjs seasons <folder for its files>   # Q4d: section 7 (~90 s each)
+node spread-matchups.mjs <data dir> [last week] [kickoff|evening|monday]   # Q4d: matchup chances
 node opponent.mjs <data dir fetched to week 15> <folder for 2023-2026 player files>   # S40 (~95 s; downloads ~250 MB the first time)
 ```
 
 Uses the repo's own `js/mls/sim/stats.js` and `worker.js`, so a changed model can be backtested the same way.
+Since Q4d the app's spreads are the blended ones, so the "shrunk" row of `variants.mjs` blends twice; `spread.mjs` and `spread-matchups.mjs` rebuild the old spreads themselves.

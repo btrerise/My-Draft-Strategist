@@ -2,13 +2,13 @@
 // Pure: unit-tested in tests/unit/playoffs.test.mjs. Owner's choice: Sleeper's projections for the week, with the
 // points so far when there are none.
 // - With projections: the team's best lineup by projection (bestBallLineup, the slots most specific first), its mean
-//   the sum of the starters' projections and its spread from each starter's spread (the Matchup Simulator's
-//   getPlayerVarianceProfile; with no past weeks given, as since round 8, 40% of his projection). A QB moves with his
+//   the sum of the starters' projections and its spread from 40% of each starter's projection (since round 8;
+//   WEEKLY_SPREAD_SCALE was measured on that, so the Simulator's steadier spreads, Q4d, don't apply here). A QB moves with his
 //   own NFL team's WRs and TEs, as in the Simulator (sim/stats.js qbLinks), which widens the spread.
 // - Without (no projections for the week, or nobody projected): points for per week played so far, and a spread of
 //   PF_SPREAD_CV of that.
 import { bestBallLineup } from '../week/playerRecap.js';
-import { canSimulate, getPlayerVarianceProfile, qbLinks } from './stats.js';
+import { FALLBACK_CV, canSimulate, getPlayerVarianceProfile, qbLinks } from './stats.js';
 
 // A team's week-to-week spread as a share of its average (fantasy teams typically swing 15-20%).
 export const PF_SPREAD_CV = 0.18;
@@ -24,10 +24,9 @@ export const LASTING_SD = 8.6;
 /**
  * slots: the league's starting slots (league.starterSlots); playerIds: the roster.
  * projOf(id) -> number | undefined; posOf(id) -> fantasy position | null; teamOf(id) -> NFL team | null;
- * historyOf(id) -> [past weekly scores] (may be empty: the Simulator's fallback spread then applies).
  * Returns [mean, sd], or null when nobody in the lineup is projected.
  */
-export function projectedStrength(slots, playerIds, { projOf, posOf, teamOf = () => null, historyOf = () => [] }) {
+export function projectedStrength(slots, playerIds, { projOf, posOf, teamOf = () => null }) {
     if (!Array.isArray(slots) || !slots.length || !Array.isArray(playerIds)) return null;
     const pts = (id) => { const v = projOf(id); return typeof v === 'number' && v > 0 ? v : 0; };
     const lineup = [...bestBallLineup(slots, playerIds, pts, posOf)].filter(id => pts(id) > 0);
@@ -35,10 +34,10 @@ export function projectedStrength(slots, playerIds, { projOf, posOf, teamOf = ()
     let mean = 0, variance = 0;
     const sds = new Map();
     lineup.forEach(id => {
-        const p = getPlayerVarianceProfile(historyOf(id) || [], { projectedMean: pts(id) });
-        mean += p.mean;
-        variance += p.stdDev * p.stdDev;
-        sds.set(id, p.stdDev);
+        const sd = pts(id) * FALLBACK_CV;
+        mean += pts(id);
+        variance += sd * sd;
+        sds.set(id, sd);
     });
     // A QB with his own receivers: each pair adds twice its covariance (the receivers aren't linked to each other).
     const sdAt = lineup.map(id => sds.get(id));

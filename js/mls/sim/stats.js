@@ -442,14 +442,31 @@ function beatsPlaying(profileA, profileB) {
 // MIN_RELIABLE_GAMES/FALLBACK_CV give small samples a non-zero, honestly-labeled estimate
 // instead: below the threshold, stdDev floors at (mean * FALLBACK_CV) -- 40% is a commonly-cited
 // ballpark coefficient of variation for single-game fantasy scoring across skill positions, used
-// here only as a floor, not a measurement. getPlayerVarianceProfile reports usedFallback so
+// here only as a floor, not a measurement (steadySpread then blends it). getPlayerVarianceProfile reports usedFallback so
 // callers can label these players' ranges as estimated rather than implying it's the same rigor
 // as a full-sample standard deviation.
 // Exported so other modules (e.g. js/shared/api/sleeperStats.js's prior-season supplementation) use the
 // exact same "is this sample big enough" threshold rather than a second hardcoded copy that
 // could silently drift out of sync with this one.
 export const MIN_RELIABLE_GAMES = 3;
-const FALLBACK_CV = 0.40;
+export const FALLBACK_CV = 0.40;
+
+// --- A STEADIER SPREAD (improvements Q4d) ---
+// A spread from 3 to 15 of his own games is right on average but noisy one player at a time: a few alike weeks gave a
+// starter a tiny one, and a bust chance under 5% that came true 13% of the time. So it's blended with the typical
+// spread of a player projected like him, TYPICAL_BASE + TYPICAL_SHARE x his mean (from Q4's backtest), his own weighing
+// n / (n + OWN_GAMES_WEIGHT) after n games. Tested on the owner's 13 leagues (weeks 2-16 of 2026) and on 2023-2025, which
+// played no part in choosing it: truer Boom/Bust and bench calls, win chances as accurate as before
+// (docs/improvements/simulator.md, section 7). Owner's choice, 2026-12-31. Never more than TYPICAL_MAX x his mean: someone
+// projected for 0.1 would otherwise score about a point in the runs, as they can't go under 0.
+const TYPICAL_BASE = 2.5, TYPICAL_SHARE = 0.35, TYPICAL_MAX = 2, OWN_GAMES_WEIGHT = 6;
+
+/** own: the spread from his n games; mean: his projection or average. At a mean of 0 or less nothing is typical: his own stays. */
+export function steadySpread(own, n, mean) {
+    if (!(mean > 0)) return own;
+    const w = n / (n + OWN_GAMES_WEIGHT), typical = Math.min(TYPICAL_BASE + TYPICAL_SHARE * mean, TYPICAL_MAX * mean);
+    return Math.sqrt(w * own * own + (1 - w) * typical * typical);
+}
 
 // The share of an NFL game still to play (0-1), from the scores feed status for it: 1 before kickoff, 0 once
 // final, and in between from the quarter and the clock (four 15-minute quarters; at halftime, quarter 2 with 0:00
@@ -517,7 +534,7 @@ export const canSimulate = (weeklyScores, { projectedMean = null, actualScore = 
  * @param {number|null} [options.projectedMean] - a matchup-specific projection (e.g. Sleeper's
  *   own weekly projection, which factors in this week's opponent, injury designation, bye
  *   weeks, etc.) to use as the distribution's center instead of the flat trailing average of
- *   weeklyScores. Volatility (stdDev) is still measured from real history regardless -- a
+ *   weeklyScores. Volatility (stdDev) still comes from real history, steadied by steadySpread -- a
  *   single projected number is a point estimate, not a distribution, so it has nothing to say
  *   about spread. Omitted/null when no projection is available, which is the common case for
  *   deep bench/waiver-tier players Sleeper doesn't bother projecting.
@@ -592,7 +609,8 @@ export const getPlayerVarianceProfile = (weeklyScores, options = {}) => {
     const mean = usingProjection ? projectedMean : historicalMean;
 
     const usedFallback = gamesPlayed < MIN_RELIABLE_GAMES;
-    const stdDev = usedFallback ? Math.max(sampleStdDev, mean * FALLBACK_CV) : sampleStdDev;
+    const ownSpread = usedFallback ? Math.max(sampleStdDev, mean * FALLBACK_CV) : sampleStdDev;
+    const stdDev = steadySpread(ownSpread, gamesPlayed, mean);
 
     return {
         mean: Number(mean.toFixed(2)),
