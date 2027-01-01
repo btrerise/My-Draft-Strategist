@@ -1317,7 +1317,7 @@ tap area clipped by the row (`:has(.mls-drop-badge)`), and the tab's extra redra
 
 ## S48 — Playoff strength of schedule (parked to the off-season)
 
-**Status.** Not built, no code changed. Owner (2026-11-23): this is more niche than expected and needs research and
+**Status.** Not built, no code changed; researched 2027-01-01, below. Owner (2026-11-23): this is more niche than expected and needs research and
 testing past week 12, so it waits for the off-season, ahead of next August's drafts.
 
 **What the owner's analyst gives.** An image (Discord), not a file: "Fantasy Playoff Schedule", 32 teams x QB, RB,
@@ -1332,11 +1332,11 @@ Claude chat reads it fine; spot-check digits); (4) ship the numbers in the repo,
 refresh; (5) compute our own from the NFL schedule weeks 15-17 and points allowed by position, a separate bigger card.
 Recommended then: 2 with 3 as fallback.
 
-**Open questions for the off-season.** Can a typical user get this data at all (the owner: "I have to consider the
-typical user")? Is option 5 the only version that scales? Badge shows PO only or a PO/F2 switch (suggested PO, with
-weeks and F2 in the tap-to-explain)? Where: Roster, Waiver Wire, Trade Analyzer (suggested), Draft Strategist later;
-display only (suggested, as S7). Per the card: separate storage from season SoS (a test each way), the scale switch
-applies, upload preview names it, legend line, CHANGELOG line.
+**Researched 2027-01-01** (`docs/improvements/playoff-schedule.md`; notes and scripts only, no app change). A typical user can't get
+this as a file, but the app can work it out: Sleeper's week stats carry points allowed by position. Over 16 seasons the easiest 8 schedules
+beat the hardest 8 by about 0.7 points a game: real, small, a tie-breaker. August ranks are close to chance (32% of the easiest 8 still are by
+week 13; chance is 25%). Recommended: Lineup Strategist only, worked out by the app, only "PO easy" / "PO hard", tap to explain, no upload,
+nothing in Draft Strategist. Owner's choice: pending.
 
 ## T3 — T-Score table on phones, its tooltips, and no Sync button
 
