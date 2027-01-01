@@ -276,6 +276,34 @@ games have one at kickoff, 197 on Sunday evening, 42 on a Monday. Against linkin
 Brier 0.1848 and 0.1849 at kickoff, 0.0984 and 0.0982 on Sunday evening, 0.0271 and 0.0265 on a Monday (± 0.0009).
 The playoff chances draw each team by itself, so they link a QB only with receivers on his own fantasy team.
 
+## 7. Steadier spreads for one player (Q4d, 2026-12-31)
+
+**Question.** A player's spread comes from his own 3 to 15 games, so a few alike weeks make it far too small. Does blending it with a
+typical spread, 2.5 + 0.35 x projection (his own weighs n/(n+6)), make one-on-one calls and Boom/Bust truer?
+**Yes: Boom/Bust a little, bench calls barely, matchup chances not at all.** Nothing built yet.
+
+**Data** (`spread.mjs`). The owner's 13 leagues, weeks 2-16 of 2026, each league's scoring, at kickoff; and every startable player of 2023-2025
+(PPR), which played no part in choosing the blend. Error is the Brier score, ± one standard error with weeks as the unit.
+
+| | Calls | Error before | Blend, n/(n+6) | n/(n+12) |
+|---|---|---|---|---|
+| Bench player against the starter he'd replace | 18,712 | 0.2051 | -0.0016 ± 0.0004 | -0.0017 |
+| Of those, shown (over 50%) | 3,702 | 0.2420 | -0.0017 ± 0.0006 | -0.0018 |
+| Same position, 2023-2025 | 35,547 | 0.2447 | -0.0009 ± 0.0001 | -0.0010 |
+| Boom, 2026 / 2023-2025 | 17,350 / 11,144 | 0.1535 / 0.1427 | -0.0025 ± 0.0006 / -0.0018 ± 0.0004 | -0.0029 / -0.0020 |
+| Bust, 2026 / 2023-2025 | 17,350 / 11,144 | 0.1941 / 0.2028 | -0.0052 ± 0.0006 / -0.0061 ± 0.0006 | -0.0059 / -0.0070 |
+
+**Where it shows.** The sure-sounding ends. Starters given under a 5% bust chance busted 13.4% of the time (2026); the blend puts half as many
+there, and those busted 8.3%. Bench and starter calls of 90% and up: said 95.1, was 88.5; blended, said 93.6, was 91.7. Where a player's own spread was
+under half the typical one, his real miss was 2.6 times it; blended, 1.3 times.
+
+**What it doesn't do.** His bench calls move 0.8 points in the middle (3.2 at the 90th percentile, 9.8 at most). Only 198 of the 3,702 shown calls
+appear in one version and not the other, and the blend was right on 98: which swaps are suggested gets no better.
+Bust stays too low for WR and TE either way (WR said 29%, was 37%): the curve's shape, not the spread.
+
+**Matchup chances** (`spread-matchups.mjs`, 1,073 games, weeks 2-16, 1,200 runs each): kickoff Brier 0.1845 and 0.1849 (+0.0004 ± 0.0002), Sunday evening 0.1055 and
+0.1050, Monday 0.0375 and 0.0376. They move 0.4 to 0.7 points on average.
+
 ## Re-running it
 
 ```sh
@@ -289,6 +317,8 @@ node variants.mjs <data dir> <out dir>         # the alternatives table (~2 min)
 node correlations.mjs <data dir>; node tails.mjs <data dir>; node no-history.mjs <data dir>
 node links.mjs <folder for its files> [last week]   # Q4e: section 6's table, 2024 on (~30 s)
 node shapes.mjs <data dir> [0.7]; node s55-live.mjs <data dir>   # Q4a: the shape, and S55's week being played
+node spread.mjs leagues <data dir> [last week]; node spread.mjs seasons <folder for its files>   # Q4d: section 7 (~90 s each)
+node spread-matchups.mjs <data dir> [last week] [kickoff|evening|monday]   # Q4d: matchup chances
 node opponent.mjs <data dir fetched to week 15> <folder for 2023-2026 player files>   # S40 (~95 s; downloads ~250 MB the first time)
 ```
 
