@@ -2,6 +2,7 @@
 // Strategist can build the same "Setup Progress" box. Taken from renderSetupStep and goToSetupStep
 // in js/mls/init.js. Each app keeps its own step list, done conditions and pulse rules. The styles are
 // in css/base.css (LIVE INDICATOR: .setup-checklist*, .setup-step-*). Pure: no load-time side effects.
+import { isShown } from './hiddenTabs.js';
 
 // Fills one setup-checklist <li>. The ✓ / — mark is decorative; the sr-only prefix
 // carries the done/not-done state for screen readers. `how` (a sentence of instructions)
@@ -52,5 +53,5 @@ export function scrollToCard(card, focusEl) {
     if (!card) return;
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    if (focusEl && focusEl.offsetParent !== null) focusEl.focus({ preventScroll: true });
+    if (isShown(focusEl)) focusEl.focus({ preventScroll: true });
 }

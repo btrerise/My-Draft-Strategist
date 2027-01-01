@@ -15,6 +15,7 @@ import { placeTips, tips } from './tips.js';
 import { renderCommishPage } from './commish/page.js';
 import { jumpRowShown, markJumpRow } from './jumpRow.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { settleTab } from '../shared/ui/hiddenTabs.js';
 import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside } from '../shared/ui/navMenu.js';
 
     // --- DRAWER & SWIPE LOGIC ---
@@ -325,6 +326,7 @@ import { closeMenuOnBack, menuClosed, menuOpened, setBackdrop, toggleMenuBeside 
         if (tabId === 'guide') revealGuideHash();
 
         markJumpRow(); // where it has scrolled to
+        settleTab(targetTab);
 
         if (typeof updatePulsePrompts === 'function') updatePulsePrompts();
 

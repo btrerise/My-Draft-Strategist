@@ -19,7 +19,7 @@ const still = (page) => page.evaluate(() => new Promise((done) => {
 }));
 // How far a card's top is below the row (null once the page can't scroll further, so it can't be at the top).
 const below = (page, id) => page.evaluate((i) => {
-    const r = [...document.querySelectorAll('.jump-row')].find(e => e.offsetHeight).getBoundingClientRect();
+    const r = [...document.querySelectorAll('.jump-row')].find(e => e.checkVisibility()).getBoundingClientRect();
     return { gap: document.getElementById(i).getBoundingClientRect().top - r.bottom, atFoot: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 };
 }, id);
 
@@ -157,7 +157,7 @@ test('it fits a phone without sliding the page, and with larger text the row scr
         expect(await wide()).toBeLessThanOrEqual(0);
         await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
         await expect.poll(() => page.evaluate(() => { // the bigger header and row have been measured
-            const row = [...document.querySelectorAll('.jump-row')].find(e => e.offsetHeight), h = (el) => `${el.offsetHeight}px`;
+            const row = [...document.querySelectorAll('.jump-row')].find(e => e.checkVisibility()), h = (el) => `${el.offsetHeight}px`;
             return row.style.getPropertyValue('--app-header-h') === h(document.querySelector('.header'))
                 && document.documentElement.style.scrollPaddingTop === `${5 * 32 + row.offsetHeight}px`;
         })).toBe(true);

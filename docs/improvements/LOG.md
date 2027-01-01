@@ -264,6 +264,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W20 | LOG.md | W20 — Three unsteady tests, and CI's browser in cloud sessions
 - Q4d | LOG.md | Q4d — Simulator: steadier spreads for Boom/Bust and bench calls
 - Q4g | LOG.md | Q4g — Simulator: truer bust chances for WRs and TEs
+- S43 | LOG.md | S43 — Faster tab switches with many leagues
 
 ## F23 — The flash when tapping things on phones
 
@@ -6125,3 +6126,25 @@ one projected 2 to 4 averages 0.2 more in the runs, but the wider spread still p
 `mls-final-window-lines.spec.mjs`. No screenshots expected to change. Scripts: `bust.mjs` (new), `spread-matchups.mjs`.
 On the pull request `mls-mvp-lvp.spec.mjs` ("at 375px") failed once, on timing, not this change: the Scoreboard redrew between finding the rows and measuring them, so they
 measured 0. It now does both in one step. With redraws forced, the old test fails 10 of 10 the same way and the new one 0 of 10.
+
+## S43 — Faster tab switches with many leagues
+
+2027-01-01, branch `claude/project-thread-nczvjl`. From S17's leftover. Numbers in `performance.md` (last section).
+
+**User-visible.** With 21 leagues on a slowed CPU, a tab switch's longest pause is about 30 to 45% shorter on a phone and 20 to 55% on a computer, and league switches are faster
+too. Draft Strategist's Dashboard reopens in about a third of the time. Nothing looks different.
+
+**What changed.**
+- **The bigger cause, not in the card:** four `:has()` rules in `css/mls.css` ended in a bare `svg`, `span` or `*`, so any change near any `:has()` restyled most of the page,
+  several times per switch. "Matches Sleeper" in the lineup box is now a class (`.lineup-needs-title.has-match`), and the past week's card names its two parts.
+  `hasSubjects.test.mjs` (new) stops the next one.
+- **The card's idea:** hidden tabs in both apps use `content-visibility: hidden` (`css/base.css`), with `display: none` where a browser doesn't have it. T-Score keeps `display: none`.
+- **What that needed** (`js/shared/ui/hiddenTabs.js`, new): `isShown()` replaces checks by size or `offsetParent`, which a hidden tab now passes (jump links, tips, focus after a
+  redraw, card transitions). `settleTab()` ends transitions as a tab opens: a switch changed while its tab was hidden would otherwise have slid.
+
+**Checked.** Every element on every tab sits where it did, in both apps at 375, 700, 1280 and 1700px. All screenshots match main's baselines; none re-taken. A hidden tab can't be focused, takes
+no room, and isn't in the accessibility tree (`hidden-tabs.spec.mjs`, new).
+
+**Tests changed, not the app:** `tooltips-onscreen`, `mls-jump-row`, `tap-feedback`, `contrast` and `touch-targets` judged "on screen" by size, or waited for animations in hidden tabs.
+
+**Left over.** Not tried in Safari: cloud sessions have no WebKit, so CI's phone specs are its first check. The Lineup tab is still the slowest to open, as it redraws each time.

@@ -1035,6 +1035,15 @@ html { scrollbar-gutter: stable; }
 .tab-content { 
     display: none; 
 }
+/* A tab you're not on is skipped, not dropped (improvements S43): the browser keeps its styles and layout, so coming back to
+   one costs about half as much. Like `display: none` it can't be seen, focused, found with Ctrl+F or read by a screen reader.
+   But what's in it still has a size, so ask isShown() (js/shared/ui/hiddenTabs.js) whether something is on the page. */
+@supports (content-visibility: hidden) {
+    .tab-content:not(.active) {
+        display: block;
+        content-visibility: hidden;
+    }
+}
 
 .tab-content.active { 
     display: block; 

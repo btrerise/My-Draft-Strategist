@@ -13,6 +13,7 @@ import { getPlayerSeason } from '../shared/api/sleeperStats.js';
 import { escapeHtml } from '../shared/html.js';
 import { normalizeName } from '../shared/names.js';
 import { delegate } from '../shared/ui/delegate.js';
+import { isShown } from '../shared/ui/hiddenTabs.js';
 import { INJURY_STATUS, cardHeadHTML, cardHeadingHTML, cardInjuryHTML, cardTilesHTML, injuryWords, openCard, ordinal, updateCard } from '../shared/ui/playerCard.js';
 import { seasonAverage, seasonBarsHTML, seasonLog, seasonTiles, withTeamTargets } from '../shared/ui/seasonStats.js';
 import { closeSheet, isSheetOpen } from '../shared/ui/sheet.js';
@@ -135,7 +136,7 @@ let open = null; // the open card: { root, id, opener }
 
 const playerOf = (id) => State.players.find(p => p.id === id);
 // His name on the page: what opened the card is gone once the board has been drawn again.
-const nameOnPage = (id) => [...document.querySelectorAll(`#main .player-name-btn[data-id="${id}"]`)].find(el => el.getClientRects().length);
+const nameOnPage = (id) => [...document.querySelectorAll(`#main .player-name-btn[data-id="${id}"]`)].find(isShown);
 
 /** renderBoard(): the draft changed while a card is open. */
 export function refreshOpenCard() {

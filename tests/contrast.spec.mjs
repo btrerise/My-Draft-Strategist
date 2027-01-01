@@ -24,6 +24,7 @@ async function lowContrast(page, where) {
     await page.addStyleTag({ content: '.mds-toast { transition: none !important; }' });
     // A color or a fade still on its way would be read half done.
     await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter(a => !a.effect.target?.closest('.tab-content:not(.active)')) // in a hidden tab they wait for it to show (S43)
         .filter(a => a.effect.getComputedTiming().endTime !== Infinity).map(a => a.finished.catch(() => {}))));
     if (!await page.evaluate(() => !!window.axe)) await page.evaluate(`${AXE};0`);
     const found = await page.evaluate(async (allow) => {

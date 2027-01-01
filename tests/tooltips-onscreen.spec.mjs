@@ -11,13 +11,13 @@ import { openApp, expectClean, showTab, seedMds, seedMls, loadMlsRankings, callA
 async function offScreen(page) {
     return page.evaluate(async () => {
         const frame = () => new Promise(r => requestAnimationFrame(() => r()));
-        const shown = (el) => { const r = el.getBoundingClientRect(); return r.width && r.height; };
+        const shown = (el) => { if (!el.checkVisibility()) return false; const r = el.getBoundingClientRect(); return r.width && r.height; };
         const textOf = (trigger) => trigger.classList.contains('tooltip-icon') ? trigger.nextElementSibling : trigger.querySelector(':scope > .tooltip-text');
         const checked = new WeakSet();
         // The triggers on screen (not in another tab or a closed fold) still to check, once the folds are open and the
         // MutationObserver has enhanced new triggers, on the next frame.
         const toCheck = async () => {
-            document.querySelectorAll('details').forEach(d => { if (d.getBoundingClientRect().width) d.open = true; });
+            document.querySelectorAll('details').forEach(d => { if (d.checkVisibility() && d.getBoundingClientRect().width) d.open = true; });
             do { await frame(); await frame(); } while ([...document.querySelectorAll('.tooltip-icon:not([data-tt])')].some(shown));
             return [...document.querySelectorAll('[data-tt]')].filter(t => !checked.has(t) && shown(t) && textOf(t));
         };

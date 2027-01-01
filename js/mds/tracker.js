@@ -3,6 +3,7 @@
 // above RENDER DRAFT MATRIX, the T-Score cache reader, buildPlayerCardHTML/buildQueueCardHTML,
 // the queue collapse toggle, renderBoard and toggleHeadshots.
 import { escapeHtml } from '../shared/html.js';
+import { isShown } from '../shared/ui/hiddenTabs.js';
 import { turnChevronAcrossRedraw } from '../shared/ui/chevron.js';
 import { State, getActiveDraft } from './state.js';
 import { renderDraftMatrix } from './board.js';
@@ -534,7 +535,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         const restoreFocus = (listEl) => {
             if (!focusSnap || !listEl || focusSnap.listId !== listEl.id) return;
             const findCard = (id) => listEl.querySelector(`.player-card[data-player-id="${id}"]`);
-            const usable = (el) => el && !el.disabled && el.getClientRects().length > 0;
+            const usable = (el) => isShown(el) && !el.disabled;
             const firstUsable = (card, cls) => Array.from(card.querySelectorAll(`.${cls}`)).find(usable) || null;
             const pickControl = (card) => {
                 const byIndex = card.querySelectorAll(FOCUSABLE_SEL)[focusSnap.index];

@@ -1,6 +1,7 @@
 // Moved from js/mls/legacy.js in refactor chunk 3E: the Lineup tab part of RENDERERS. Locks, swaps, the
 // optimizer (optimizeLineup) and the lineup renderer (renderLineupUI).
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { inHiddenTab, isShown } from '../../shared/ui/hiddenTabs.js';
 import { placeTips } from '../tips.js';
 import { escapeHtml } from '../../shared/html.js';
 import { seasonSetFor } from '../rankings/season.js';
@@ -694,9 +695,9 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     // leaving an empty block beside the text. This marks each badge whose halves landed on two lines
     // `.is-stacked` (css/mls.css: one column, so the box fits its text). Every mark is cleared before any is
     // measured, so a badge that has room again goes back on one line. Run after each render, and when the
-    // containers' width changes (rotation, a resize, the tab shown after being hidden: hidden, nothing stacks).
+    // containers' width changes (rotation, a resize). Not in a hidden tab: showing it draws it again.
     export function fitRankBadges(roots) {
-        const wrappers = roots.flatMap(root => (root ? [...root.querySelectorAll('.mls-rank-parts')] : []));
+        const wrappers = roots.flatMap(root => (root && !inHiddenTab(root) ? [...root.querySelectorAll('.mls-rank-parts')] : []));
         wrappers.forEach(w => w.classList.remove('is-stacked'));
         wrappers.filter(w => {
             const [first, second] = w.children;
@@ -727,14 +728,14 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     // see moves nothing you see), and not while the tab is hidden.
     function lineupAnchorTop(container) {
         const first = container.querySelector('.lineup-slot');
-        if (!first || !first.offsetParent) return null;
+        if (!isShown(first)) return null;
         const top = first.getBoundingClientRect().top;
         return top < window.innerHeight ? top : null;
     }
     function keepLineupAnchor(container, before) {
         if (before == null) return;
         const first = container.querySelector('.lineup-slot');
-        if (!first || !first.offsetParent) return;
+        if (!isShown(first)) return;
         const shift = first.getBoundingClientRect().top - before;
         if (Math.abs(shift) >= 1) window.scrollBy(0, shift);
     }
@@ -790,7 +791,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     function restoreLineupFocus(spot) {
         if (!spot || (document.activeElement && document.activeElement !== document.body)) return;
         const rowEl = spot.root.querySelectorAll('.lineup-slot')[spot.index];
-        const target = rowEl && [...rowEl.querySelectorAll(spot.kind)].find(b => b.offsetParent !== null);
+        const target = rowEl && [...rowEl.querySelectorAll(spot.kind)].find(isShown);
         if (target) target.focus({ preventScroll: true });
     }
 
