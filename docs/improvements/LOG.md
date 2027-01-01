@@ -6118,5 +6118,8 @@ every position. `getPlayerVarianceProfile` takes his `pos`, and a unit test fail
 **Left over, not carded.** What's left for TEs is mostly Sleeper's projections running high (0.9 to 1.6 points in 2026; the other way in 2023-24), so it isn't corrected. For WRs about a third is
 that and the rest the curve's shape; a more skewed curve adds under a point. QB bust read 7 to 9 points low in 2023-2025 for the projections' sake, and is right in 2026.
 
+**Fresh review:** two findings. Fixed: mid-game, a WR's or TE's extra width now shrinks with the share of the game left, so his last minutes aren't drawn too high. Kept, with numbers in section 8:
+one projected 2 to 4 averages 0.2 more in the runs, but the wider spread still predicts him better.
+
 **Tests.** `statsEngine.test.mjs` (typical WR and TE bust against the measured rate fails on main); pinned numbers re-taken there, in `playoffs.test.mjs`, `mls-sim`, `mls-waiver-insights` and
 `mls-final-window-lines.spec.mjs`. No screenshots expected to change. Scripts: `bust.mjs` (new), `spread-matchups.mjs`.

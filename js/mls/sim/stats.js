@@ -569,7 +569,10 @@ export const getPlayerVarianceProfile = (weeklyScores, options = {}) => {
     if (typeof actualScore === 'number' && shareLeft > 0) {
         const share = Math.min(shareLeft, 1);
         const full = getPlayerVarianceProfile(weeklyScores, { projectedMean, pos });
-        const restMean = full.mean * share, restSd = full.stdDev * Math.sqrt(share);
+// A WR's and a TE's extra width (WIDER, Q4g) is mostly a projection that's off, and what's left of that miss shrinks with the share
+        // itself, not its square root. Without this, a WR's last minutes were drawn further above what he's expected to add.
+        const plain = getPlayerVarianceProfile(weeklyScores, { projectedMean }).stdDev;
+        const restMean = full.mean * share, restSd = Math.sqrt(plain ** 2 * share + (full.stdDev ** 2 - plain ** 2) * share ** 2);
         return {
             mean: Number((actualScore + restMean).toFixed(2)),
             stdDev: Number(restSd.toFixed(2)),

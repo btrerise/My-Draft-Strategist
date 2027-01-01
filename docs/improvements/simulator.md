@@ -343,6 +343,10 @@ Chances move 1.2, 1.0 and 0.4 points on average; wrong 99% calls go from 1, 4 an
 The playoff chances' week being played (`s55-live.mjs`, weeks 2-12, as the app caps it): kickoff 0.1843 and 0.1846, Sunday evening 0.1044 both, Monday 0.0412 and 0.0413
 (log loss 0.1351 and 0.1336). Later weeks don't use these spreads.
 
+**Two things the fresh review raised.** Scores can't go under 0, so a wider spread lifts a low projection's average in the runs: WRs and TEs projected 2 to 4 (1,773 weeks of 2023-2025) average
+0.2 more than before, and were already 0.3 to 0.4 over. Left alone: their whole score is still predicted better with the wider spread, in every band from 0.5 to 8 points, and such starters are rare. Mid-game
+the same lift would have grown as time ran out, so the extra width shrinks with the share of the game left, not its square root. Mid-quarter states can't be backtested.
+
 ## Re-running it
 
 ```sh

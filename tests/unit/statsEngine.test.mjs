@@ -150,6 +150,12 @@ describe('steadySpread', () => {
             assert.ok(Math.abs(bustRate - busted) < 5, `bust ${bustRate}%, measured ${busted}%`);
         });
     }
+    test('a WR mid-game: as wide as before kickoff with it all to play, hardly wider than others near the end (Q4g)', () => {
+        const live = (shareLeft, pos) => getPlayerVarianceProfile([], { projectedMean: 10, actualScore: 8, shareLeft, pos }).stdDev;
+        close(live(1, 'WR'), 7.8, 0.01);
+        close(live(0.25, 'WR'), Math.sqrt(36 * 0.25 + (7.8 ** 2 - 36) * 0.0625), 0.01);
+        assert.ok(live(0.05, 'WR') < live(0.05, 'RB') * 1.02, `${live(0.05, 'WR')} vs ${live(0.05, 'RB')}`);
+    });
     test('everything that builds a profile passes his position, so he has one spread on every screen', () => {
         const calls = [];
         for (const f of fs.readdirSync(new URL('../../js/', import.meta.url), { recursive: true }).filter(f => f.endsWith('.js'))) {
@@ -157,7 +163,8 @@ describe('steadySpread', () => {
             for (const [, args] of src.matchAll(/getPlayerVarianceProfile\((\w[\w.]*, \{[^}]*\})/g)) calls.push([f, args]);
         }
         assert.ok(calls.length >= 9, `found ${calls.length}`);
-        assert.deepEqual(calls.filter(([, args]) => !/\bpos\b/.test(args)), []);
+        // The one without it is stats.js's own `plain`, the spread before a WR's or TE's extra width.
+        assert.deepEqual(calls.filter(([, args]) => !/\bpos\b/.test(args)).map(([f]) => f), ['mls/sim/stats.js']);
     });
     test('a few alike weeks no longer read as a sure thing', () => {
         const weeks = [14.8, 15.1, 15.3, 14.9], profile = getPlayerVarianceProfile(weeks, { projectedMean: 15 });
