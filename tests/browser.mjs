@@ -26,14 +26,13 @@ export function pinnedChromium() {
     return JSON.parse(readFileSync(join(core, 'browsers.json'), 'utf8')).browsers.find((b) => b.name === 'chromium');
 }
 
-// "153.0.8010.12", from the browser's own --version.
+// "153.0.8010.12", from the browser's own --version. A browser that can't say stops the run: guessing could quietly put the
+// tests on another version than CI's.
 function versionOf(exe) {
-    try {
-        const out = execFileSync(exe, ['--version'], { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] });
-        return (out.match(/\d+\.\d+\.\d+\.\d+/) || [out.trim()])[0];
-    } catch {
-        return 'unknown';
-    }
+    const out = execFileSync(exe, ['--version'], { encoding: 'utf8', timeout: 30_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    const version = out.match(/\d+\.\d+\.\d+\.\d+/)?.[0];
+    if (!version) throw new Error(`${exe} --version says "${out.trim()}", with no version in it`);
+    return version;
 }
 
 // The newest preinstalled headless shell (chromium_headless_shell-<revision>), which is what Playwright launches for
@@ -43,14 +42,23 @@ function preinstalledHeadlessShell() {
     try { dirs = readdirSync(PREINSTALLED).filter(d => /^chromium_headless_shell-\d+$/.test(d)); } catch { return null; }
     dirs.sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
     for (const d of dirs) {
-        const exe = `${PREINSTALLED}/${d}/chrome-headless-shell-linux64/chrome-headless-shell`;
+        const exe = headlessShell(d.split('-')[1]);
         if (existsSync(exe)) return exe;
     }
     return null;
 }
 
-/** The executable to use instead of the one Playwright would launch by itself, or null to leave it to Playwright. */
+const headlessShell = (revision) => `${PREINSTALLED}/chromium_headless_shell-${revision}/chrome-headless-shell-linux64/chrome-headless-shell`;
+
+/**
+ * The executable to use instead of the one Playwright would launch by itself, or null to leave it to Playwright. Chosen once a
+ * run: Playwright's workers get the answer through the environment, so they can't differ.
+ */
 export function chosenChromium() {
+    process.env.TEST_CHROMIUM_CHOICE ??= choose() || 'playwright';
+    return process.env.TEST_CHROMIUM_CHOICE === 'playwright' ? null : process.env.TEST_CHROMIUM_CHOICE;
+}
+function choose() {
     if (existsSync(AS_DOWNLOADED) && versionOf(AS_DOWNLOADED) === pinnedChromium().browserVersion) return AS_DOWNLOADED;
     let pinned = '';
     try { pinned = chromium.executablePath(); } catch { /* no registry entry: treat as missing */ }
@@ -66,6 +74,6 @@ export function chromiumLaunchOptions() {
 
 /** The version the tests run on. Outside a cloud session Playwright installed it, so it's the pinned one. */
 export function chromiumVersion() {
-    const exe = chosenChromium() || preinstalledHeadlessShell();
-    return exe ? versionOf(exe) : pinnedChromium().browserVersion;
+    const exe = chosenChromium() || headlessShell(pinnedChromium().revision); // left to Playwright: the one it launches
+    return existsSync(exe) ? versionOf(exe) : pinnedChromium().browserVersion;
 }

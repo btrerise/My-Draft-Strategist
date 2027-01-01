@@ -21,7 +21,8 @@ test('rankings uploaded yesterday morning read "yesterday" the next morning, wit
 
     // 8 AM the next day, 21 hours later: yesterday (it read "today" until 11 AM under 24-hour counting).
     await page.clock.setFixedTime(new Date(FIXED_NOW.getTime() + 21 * 60 * 60 * 1000));
-    const simulator = page.waitForEvent('requestfinished', (r) => r.url().endsWith('/js/mls/sim/worker.js'));
+    const simulator = page.waitForEvent('framenavigated') // the new page's download, not one the old page is still finishing
+        .then(() => page.waitForEvent('requestfinished', (r) => r.url().endsWith('/js/mls/sim/worker.js')));
     await page.reload();
     await showTab(page, 'lineup');
     await expect(header).toHaveText('Updated yesterday');

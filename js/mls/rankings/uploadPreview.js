@@ -170,7 +170,7 @@ import { SPINNER_SVG, setProcessingStatus } from '../../shared/ui/statusFeedback
                 if (total > 0) {
                     const titleEl = unmatchedEl.querySelector('.preview-unmatched-title');
                     const listEl = unmatchedEl.querySelector('.preview-unmatched-list');
-                    if (titleEl) titleEl.textContent = `${total} of ${parsedData.length} name${total === 1 ? "" : "s"} didn't match a Sleeper player`;
+                    if (titleEl) titleEl.textContent = `${total} of ${parsedData.length} name${parsedData.length === 1 ? "" : "s"} didn't match a Sleeper player`;
                     if (listEl) listEl.innerHTML = formatUnmatchedNames(names, 12);
                     unmatchedEl.style.display = 'block';
                 }

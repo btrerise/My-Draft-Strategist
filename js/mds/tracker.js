@@ -14,6 +14,7 @@ import { KEYS } from '../shared/storage/keys.js';
 import { saveSetting } from './save.js';
 import { normalizeName } from '../shared/names.js';
 import { tScoreData } from '../shared/data/tscore.js';
+import { fetchTScores } from './tscoreSheets.js';
 import { updateSetupGuidance } from './setupGuide.js';
 import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { isDraftOver, pickOnClock } from './cardFacts.js';
@@ -75,26 +76,25 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         return trackers;
     }
 
-    // Reads the T-Score cache the T-Score page's "Refresh from Google Sheets" button writes to
-    // localStorage (same origin as this page, so it's already visible here with no extra work).
-    // Falls back to the bundled js/shared/data/tscore.js if no cache exists yet, or if it fails to parse.
-    // Memoized per page load: buildPlayerCardHTML() below calls this once per player per render
-    // (potentially hundreds of times), so re-reading and re-parsing localStorage on every call
-    // would be wasteful -- if the T-Score page writes a fresher cache mid-session, MDS picks it
-    // up on its next full page load, not instantly without a reload.
+    // The T-Scores by clean name: the copy saved from the owner's sheets (tscoreSheets.js), or the bundled
+    // js/shared/data/tscore.js until there is one. Memoized, since buildPlayerCardHTML() asks once per player per render.
+    // The first ask of a visit also checks the sheets; newer numbers are in place from the next draw, which comes at once
+    // when the badges are on. So a visit that shows no T-Score never asks Google.
     let cachedEffectiveTScoreData = null;
     export function getEffectiveTScoreData() {
         if (cachedEffectiveTScoreData !== null) return cachedEffectiveTScoreData;
         try {
-            const raw = localStorage.getItem(KEYS.tscore.cache);
-            if (raw) {
-                cachedEffectiveTScoreData = JSON.parse(raw);
-                return cachedEffectiveTScoreData;
-            }
+            cachedEffectiveTScoreData = JSON.parse(localStorage.getItem(KEYS.tscore.cache) || 'null') || tScoreData;
         } catch (e) {
-            console.error('Could not parse cached T-Score data, falling back to bundled tscore_data.js:', e);
+            console.error('Could not parse the saved T-Scores, falling back to the bundled ones:', e);
+            cachedEffectiveTScoreData = tScoreData;
         }
-        cachedEffectiveTScoreData = tScoreData;
+        fetchTScores().then(scores => {
+            if (!scores) return;
+            const same = JSON.stringify(scores) === JSON.stringify(cachedEffectiveTScoreData);
+            cachedEffectiveTScoreData = scores;
+            if (!same && localStorage.getItem(KEYS.mds.tscore) === 'true') renderBoard();
+        });
         return cachedEffectiveTScoreData;
     }
 
@@ -126,7 +126,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
                 let tScoreHTML = ` | 
                     <div class="tooltip-container" style="display:inline-flex;">
                         ${tScoreBadgeMarkup(tInfo.c, tInfo.l)}
-                        <span class="tooltip-text" style="width: max-content; white-space: nowrap;">T-Score: ${tInfo.s} | ${tInfo.l}</span>
+                        <span class="tooltip-text" style="width: max-content; white-space: nowrap;">T-Score: ${tInfo.s} | ${escapeHtml(tInfo.l)}</span>
                     </div>`;
                 
                 valueBadgeHTML += tScoreHTML;
