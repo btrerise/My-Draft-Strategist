@@ -305,7 +305,8 @@ button.mls-drop-badge { font-family: inherit; line-height: inherit; cursor: poin
 }
 
 .lineup-action-row > .btn { flex: 1; min-width: 0; margin: 0; }
-.lineup-action-row > .m3-menu-wrap { margin-left: auto; } /* alone on a playoff bye: the menu opens to the left */
+/* No game this week (F79): Material's disabled button, its label a little stronger, as a tap still says why. */
+.lineup-action-row > .btn[aria-disabled="true"] { background: color-mix(in srgb, var(--text-main) 12%, transparent); color: color-mix(in srgb, var(--text-main) 50%, transparent); }
 #shareLineupBtn { min-width: 9.5rem; margin: 0; } /* room for "Capturing…", so Optimize doesn't move */
 /* Phones (S41 round 5, M9): Share is its icon (named by aria-label and title), so Optimize gets the width. */
 @media (max-width: 599.98px) {
@@ -2420,7 +2421,6 @@ span.mls-direction-badge { cursor: default; }
 .mls-lineup-rest-note { margin: -0.4rem 0 0.9rem; padding: 0 calc(0.7rem + 1px); font-size: var(--type-body-m); color: var(--text-muted); }
 .mls-lineup-rest-note[hidden] { display: none; }
 #lineupTab.is-resting #weeklyRankingsCard,
-#lineupTab.is-resting [data-action="optimizeLineup"],
 #lineupTab.is-resting .lineup-lock-countdown,
 #lineupTab.is-resting .lineup-lock-countdown-collapsible,
 #lineupTab.is-resting .lineup-needs-box,

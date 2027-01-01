@@ -14,10 +14,13 @@ import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
-import { lineupAutoSubs, lineupPointsHTML, maybeAutoSubTip } from '../week/thisWeek.js';
+import { lineupAutoSubs, lineupPointsHTML, lineupRestKind, maybeAutoSubTip } from '../week/thisWeek.js';
 import { renderPastLineup } from '../week/pastLineup.js';
 import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, projectionsMissing, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, ensureLineupProjections, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
-import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
+import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager, syncActiveLeague } from '../leagues/sync.js';
+import { pendingRenewals } from '../leagues/renewal.js';
+import { isSleeperLeague } from '../leagues/lastSynced.js';
+import { leagueSeason } from '../../shared/titles.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
 import { autoSubBadgeMarkup, autoSubForMarkup, DONT_START_PATH, leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeperLineupBadgeMarkup } from '../badges.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
@@ -644,7 +647,39 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         if (!batch) renderLineupUI();
     };
 
-    // Note on the renderLeagueManager() call at the tail of this function: it rebuilds a row
+    // Saved in an earlier season and not synced since this one began (F79). Before the regular season a league may not
+    // be renewed yet, so a sync would find nothing newer.
+    const savedLastSeason = (l) => isSleeperLeague(l) && State.currentSeasonType === 'regular'
+        && leagueSeason(l) < Number(State.currentNflSeason);
+
+    // The Sync in Optimize's messages. A renewed league asks about moving (leagues/renewalPrompt.js), and roster changes
+    // and errors have their own messages; otherwise this says what the sync found.
+    async function syncForNewSeason({ leagueId, name }) {
+        showToast(`Syncing ${name}\u2026`);
+        const result = await syncActiveLeague();
+        if (!result || result.added?.length || result.dropped?.length || result.newlyOut?.length) return;
+        if (pendingRenewals(State.leagues).some(l => l.leagueId === leagueId)) return;
+        showToast(`${name} is synced. Sleeper has no new season for it yet.`);
+    }
+
+    // The Optimize button (F79). Gray, in a league with no game for you this week, it only says why. With last season's
+    // roster it works, and says so: such a league is only gray in its old playoff weeks, where a bye would be last season's.
+    export function tapOptimize() {
+        const league = getActiveLeague();
+        const kind = lineupRestKind();
+        const old = savedLastSeason(league);
+        const action = isSleeperLeague(league) ? { label: 'Sync', onClick: () => syncForNewSeason(league) } : undefined;
+        if (kind === 'bye' && !old) {
+            showToast('You\u2019re on a playoff bye, so there\u2019s nothing to optimize. Back next week.');
+        } else if (kind) {
+            showToast('Your season in this league is over. If a new one has started, sync to catch up.', { action });
+        } else {
+            optimizeLineup(true, true);
+            if (old && league.roster?.length) showToast('This lineup uses last season\u2019s roster. Sync to catch up.', { action });
+        }
+    }
+
+    // Note on the renderLeagueManager() call at the tail of optimizeLineup: it rebuilds a row
     // for EVERY league in the app, which is correct after a single interactive lineup edit (a
     // swap or a lock toggle genuinely changes that league's "matches Sleeper" status), but is
     // pure waste when many lineups are computed in a row. Batch callers (optimizeAllLineups)

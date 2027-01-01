@@ -1094,5 +1094,5 @@ import { renderCommishPage } from '../commish/page.js';
         // showChangeSummary=true: this is a single, user-initiated re-sync, so a roster diff
         // toast is useful signal. The bulk "import all leagues" path deliberately leaves this
         // off (see importAllSleeperLeagues) since a diff per league would be noisy there.
-        processSleeperData(league.username, league.leagueId, btn, true, {}, false, true);
+        return processSleeperData(league.username, league.leagueId, btn, true, {}, false, true);
     };

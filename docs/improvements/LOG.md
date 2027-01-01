@@ -265,6 +265,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - Q4d | LOG.md | Q4d — Simulator: steadier spreads for Boom/Bust and bench calls
 - Q4g | LOG.md | Q4g — Simulator: truer bust chances for WRs and TEs
 - S43 | LOG.md | S43 — Faster tab switches with many leagues
+- F79 | LOG.md | F79 — Lineup tab: Optimize stays, gray, when you have no game
 
 ## F23 — The flash when tapping things on phones
 
@@ -6148,3 +6149,26 @@ no room, and isn't in the accessibility tree (`hidden-tabs.spec.mjs`, new).
 **Tests changed, not the app:** `tooltips-onscreen`, `mls-jump-row`, `tap-feedback`, `contrast` and `touch-targets` judged "on screen" by size, or waited for animations in hidden tabs.
 
 **Left over.** Not tried in Safari: cloud sessions have no WebKit, so CI's phone specs are its first check. The Lineup tab is still the slowest to open, as it redraws each time.
+
+## F79 — Lineup tab: Optimize stays, gray, when you have no game
+
+2027-01-01, on S43's branch for one pull request (Benton's choice, to save usage). He saw it on S43's preview, but main has it too: S64 hid Optimize on purpose on a playoff bye or
+once your season is over (the only two cases), which left a gap beside Share that looked broken.
+
+**User-visible.** Optimize stays, gray, and a tap says why: "Your season in this league is over. If a new one has started, sync to catch up." with a Sync button, or "You're on a
+playoff bye, so there's nothing to optimize. Back next week." The rest of S64's quiet tab is as it was.
+
+**Benton's decisions.** The gray button, his idea, over moving Share into the heading or letting it fill the row (sketches: project files f79/). He wanted the sync part for
+someone who comes back next season without syncing.
+
+**Found while checking that.** With a 2026 league saved and the 2027 season on, the tab isn't resting in weeks 1 to 14: Optimize was green and set a lineup from last season's roster
+without a word. Only the old league's playoff weeks rest, by last season's bracket. So in the regular season, Optimize on a league from an earlier season now works and then says "This lineup uses last
+season's roster. Sync to catch up.", with Sync; in those old playoff weeks it gives the season-over message, never the bye one. Not before the season: the league may not be renewed yet.
+
+**Where.** `tapOptimize` and `syncForNewSeason` in `js/mls/render/lineup.js`; `lineupRestKind` and the button's `aria-disabled` (not `disabled`, so a tap still works) in
+`week/thisWeek.js`. Sync finds a renewed league and asks to move it (F35), or says there's no new season yet; `syncActiveLeague` now returns its promise.
+
+**Tests.** `mls-playoff-weeks.spec.mjs` (bye, season over, next season, preseason) and `mls-league-renewal.spec.mjs` (Sync from the message moves the league). Playwright needs `force` to tap an
+`aria-disabled` button. No screenshots changed.
+
+**Left over.** A redraft league whose commissioner starts a new league instead of renewing can't be found by a sync; it has to be added.

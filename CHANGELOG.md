@@ -424,6 +424,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 ### Unreleased
 
 - **Faster tab and league switches, above all with many leagues.** Changing tabs or leagues pauses less, which shows most on a slower phone. Nothing looks different.
+- **Optimize stays put when you have no game.** In a league where your season is over, or you're on a playoff bye, the Lineup tab had a gap where Optimize was. Now it's
+  there in gray, and a tap says why. Back for a new season without syncing? Optimize now tells you it used last season's roster, with a Sync button.
 - **Truer bust chances for WRs and TEs in the Matchup Simulator.** Real receiver and tight end scores land further from their projections than the Simulator allowed, so their bust
   chances read too low. Their ranges are now wider, which raises Bust by a few points and Boom a little. Win chances, the Final Window and this week's playoff chances use the
   same ranges and move by about a point.

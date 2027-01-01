@@ -81,6 +81,23 @@ test.describe('A renewed Sleeper league', () => {
         await expectClean(page, state);
     });
 
+    test('back a season later, Optimize\'s Sync finds the renewed league and asks (F79)', async ({ page }) => {
+        const { sleeper } = await syncedDynasty(page);
+        sleeper.status = 'complete';
+        sleeper.nextSeason = RENEWED;
+        await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            State.currentNflSeason = '2027';
+        });
+        await showTab(page, 'lineup');
+        await page.locator('#lineupTab [data-action="optimizeLineup"]').click();
+        await expect(page.locator('#mds-toast .toast-message')).toHaveText('This lineup uses last season\u2019s roster. Sync to catch up.');
+        await page.locator('#mds-toast .toast-action-btn').click();
+        await expect(dialog(page).locator('h3')).toHaveText('League renewed for 2027');
+        await dialog(page).getByRole('button', { name: 'Move league' }).click();
+        await expect.poll(async () => (await saved(page)).active).toBe(RENEWED_ID);
+    });
+
     test('Not now leaves it on last season, and the next sync asks again', async ({ page }) => {
         const { state, sleeper } = await syncedDynasty(page);
         sleeper.status = 'complete';
