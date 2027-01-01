@@ -135,6 +135,7 @@ async function check(page, where, scope = null) {
     // frame happens to pass first (improvements F20: why the Research links' overlap failed about 1 run in 30).
     // Endless ones (a spinner) are left running.
     await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter(a => !a.effect.target?.closest('.tab-content:not(.active)')) // in a hidden tab they wait for it to show (S43)
         .filter(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
         .map(a => a.finished.catch(() => {}))));
     // Toasts come and go with timing; their close button is measured on its own (scope '#mds-toast').

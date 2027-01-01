@@ -574,7 +574,7 @@ import { byeCrunch, crunchDismissHTML, crunchFoldHTML, crunchWeeks } from './bye
         const collapsed = !!State.lineupNeedsCollapsed;
         const countText = counted > 0 ? ` · ${counted}` : '';
         return `<div class="lineup-needs-box${need.needs ? ' has-problems' : ''}${collapsed ? ' is-collapsed' : ''}">
-            <button type="button" class="btn-bare lineup-needs-title" data-action="toggleLineupNeeds" aria-expanded="${collapsed ? 'false' : 'true'}">${need.needs ? WARNING_ICON : INFO_ICON}<span>${title}${collapsed ? countText : ''}</span>${sleeperMatch ? `<span class="lineup-needs-match">${CHECK}<span>${escapeHtml(sleeperMatch)}</span></span>` : ''}${FOLD_CHEVRON}</button>
+            <button type="button" class="btn-bare lineup-needs-title${sleeperMatch ? ' has-match' : ''}" data-action="toggleLineupNeeds" aria-expanded="${collapsed ? 'false' : 'true'}">${need.needs ? WARNING_ICON : INFO_ICON}<span>${title}${collapsed ? countText : ''}</span>${sleeperMatch ? `<span class="lineup-needs-match">${CHECK}<span>${escapeHtml(sleeperMatch)}</span></span>` : ''}${FOLD_CHEVRON}</button>
             ${collapsed ? '' : `${items.length ? `<ul class="lineup-needs-list">${itemHTML}</ul>` : ''}${fold}${earlyHTML}`}
         </div>`;
     }

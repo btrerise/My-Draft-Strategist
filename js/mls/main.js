@@ -50,7 +50,7 @@ import './trade/valueCurve.js';
 import { copyLineupAsText, exportLineup, exportTrade, openLineupShare } from './trade/export.js';
 import './render/rookies.js';
 import { loadRosterTab, setRosterPosFilter, setRosterSort } from './render/roster.js';
-import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, ensureLineupForThisWeek, overrideAutoLock, renderLineupUI, swapInSuggested, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
+import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, optimizeLineup, dontStartGesture, ensureLineupForThisWeek, overrideAutoLock, renderLineupUI, swapInSuggested, tapOptimize, toggleLineupSettings, toggleLock, unlockAllPlayers } from './render/lineup.js';
 import './render/lineupDetails.js';
 import { openPlayerCard } from './playerCard.js';
 import { wirePlayerNames } from '../shared/ui/playerCard.js';
@@ -374,7 +374,7 @@ const clickActions = {
     openClinchWatch() { updateDrawerActiveState('scoreboard'); showTab('scoreboard').then(openClinchWatch); },
     openPlayoffPicture() { updateDrawerActiveState('scoreboard'); showTab('scoreboard').then(() => setScoreboardMode('playoffs')); },
     // Lineup tab (and render/lineup.js, lineup/earlyGames.js, lineup/gameInfo.js)
-    optimizeLineup() { optimizeLineup(true, true); },
+    optimizeLineup() { tapOptimize(); },
     openLineupShare() { openLineupShare(this); },
     copyLineupAsText() { copyLineupAsText(document.getElementById('shareLineupBtn')); },
     exportLineup() { exportLineup(); },

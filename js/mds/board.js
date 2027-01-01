@@ -9,6 +9,7 @@ import { isDraftOver, pickText } from './cardFacts.js';
 import { auctionTeams, isAuction, moneyText, playerFinder, priceOf, yourSlot } from './auction.js';
 import { auctionHeaderHTML, priceHTML } from './auctionCells.js';
 import { pickOwnerHTML } from './pickOwner.js';
+import { inHiddenTab, isShown } from '../shared/ui/hiddenTabs.js';
 
     // On a phone the grid is wider than the screen: it opens with your column in the middle (improvements F65), each time
     // you open the Board (ui.js) and when you switch drafts on it. A new pick leaves it where you scrolled.
@@ -16,7 +17,7 @@ import { pickOwnerHTML } from './pickOwner.js';
     export function showMyColumn() {
         const container = document.getElementById('draftMatrixContainer');
         const header = document.querySelector('#boardTab .draft-col-header.mine');
-        if (!container?.clientWidth) return; // another tab is showing
+        if (!isShown(container)) return; // another tab is showing
         placedDraftId = getActiveDraft()?.draftId;
         const box = container.getBoundingClientRect(), col = header?.getBoundingClientRect();
         container.scrollTo({ left: col ? header.parentElement.parentElement.scrollLeft + col.left - box.left - (box.width - col.width) / 2 : 0, behavior: 'instant' });
@@ -49,7 +50,8 @@ import { pickOwnerHTML } from './pickOwner.js';
 
         let currentScroll = 0;
         const existingGrid = container.querySelector('.draft-grid');
-        if (existingGrid) {
+        if (inHiddenTab(container)) { /* not read: it would lay the hidden tab out, and opening it finds your column */ }
+        else if (existingGrid) {
             currentScroll = existingGrid.scrollLeft;
         } else {
             currentScroll = container.scrollLeft; 

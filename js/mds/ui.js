@@ -5,6 +5,7 @@
 import { savePlayerPool } from './storage.js';
 import { State, refreshDraftDropdown } from './state.js';
 import { KEYS } from '../shared/storage/keys.js';
+import { settleTab } from '../shared/ui/hiddenTabs.js';
 import { renderBoard } from './tracker.js';
 import { showMyColumn } from './board.js';
 import { updateSetupGuidance } from './setupGuide.js';
@@ -167,6 +168,7 @@ closeMenuOnBack(() => {
     if (!returnAfterReload(tabId)) window.scrollTo(0, 0);
     // An address that names a Guide section (#guide-the-tracker, improvements G1) lands on it.
     if (tabId === 'guide') revealGuideHash();
+    settleTab(targetTab);
 
     // --- NEW: Push to browser history so the back button works ---
     if (!skipHistory) {

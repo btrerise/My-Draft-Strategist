@@ -1,6 +1,7 @@
 // Moved from js/mls/legacy.js in refactor chunk 3E: the Lineup tab part of RENDERERS. Locks, swaps, the
 // optimizer (optimizeLineup) and the lineup renderer (renderLineupUI).
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { inHiddenTab, isShown } from '../../shared/ui/hiddenTabs.js';
 import { placeTips } from '../tips.js';
 import { escapeHtml } from '../../shared/html.js';
 import { seasonSetFor } from '../rankings/season.js';
@@ -13,10 +14,13 @@ import { ensureHeadshotNameIndex, playerHeadshotHTML } from '../lineup/headshots
 import { earlySwapNeeds, isEarlyPlayer } from '../lineup/earlyGames.js';
 import { optimizeFlexKickoffOrder } from '../lineup/kickoffOrder.js';
 import { pickForSlot } from '../lineup/flexChoice.js';
-import { lineupAutoSubs, lineupPointsHTML, maybeAutoSubTip } from '../week/thisWeek.js';
+import { lineupAutoSubs, lineupPointsHTML, lineupRestKind, maybeAutoSubTip } from '../week/thisWeek.js';
 import { renderPastLineup } from '../week/pastLineup.js';
 import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, projectionsMissing, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, ensureLineupProjections, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
-import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager } from '../leagues/sync.js';
+import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager, syncActiveLeague } from '../leagues/sync.js';
+import { newSeasonAnswer, pendingRenewals } from '../leagues/renewal.js';
+import { isSleeperLeague } from '../leagues/lastSynced.js';
+import { leagueSeason } from '../../shared/titles.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
 import { autoSubBadgeMarkup, autoSubForMarkup, DONT_START_PATH, leadLockMarkup, rankBadgeParts, rowMoreMarkup, sleeperLineupBadgeMarkup } from '../badges.js';
 import { displayRanksFor, leagueRankDisplayIndex } from '../rankings/displayRanks.js';
@@ -410,6 +414,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     // a visit rather than each time (js/mls/save.js).
     export const optimizeLineup = function(forceReset = true, isManualAction = false, opts = {}) {
         const batch = !!opts.batch;
+        if (!batch) lineupRestKind(); // gray or green for the league you're on now, before its strip draws (F79)
         let league = getActiveLeague();
         const container = document.getElementById('optimalLineupContainer');
         const benchContainer = document.getElementById('benchContainer');
@@ -643,7 +648,45 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
         if (!batch) renderLineupUI();
     };
 
-    // Note on the renderLeagueManager() call at the tail of this function: it rebuilds a row
+    // Saved in an earlier season and not synced since this one began (F79). Before the regular season a league may not
+    // be renewed yet, so a sync would find nothing newer.
+    const savedLastSeason = (l) => isSleeperLeague(l) && State.currentSeasonType === 'regular'
+        && leagueSeason(l) < Number(State.currentNflSeason);
+
+    // The Sync in Optimize's messages. A renewed league asks about moving (leagues/renewalPrompt.js), and roster changes
+    // and errors have their own messages; otherwise this says what the sync found.
+    async function syncForNewSeason({ leagueId, name }) {
+        // That league, also when you've switched to another while the message was up.
+        const league = State.leagues.find(l => l.leagueId === leagueId);
+        if (!league) return;
+        showToast(`Syncing ${name}\u2026`);
+        const result = await syncActiveLeague(league);
+        if (!result || result.added?.length || result.dropped?.length || result.newlyOut?.length) return;
+        if (pendingRenewals(State.leagues).some(l => l.leagueId === leagueId)) return;
+        const found = newSeasonAnswer(leagueId);
+        showToast(found === 'none' ? `${name} is synced. Sleeper has no new season for it yet.`
+            : found === 'saved' ? `${name} is synced. Its new season is already in your leagues.`
+            : `${name} is synced, but Sleeper didn\u2019t say if it has a new season. Try again in a minute.`);
+    }
+
+    // The Optimize button (F79). Gray, in a league with no game for you this week, it only says why. With last season's
+    // roster it works, and says so: such a league is only gray in its old playoff weeks, where a bye would be last season's.
+    export function tapOptimize() {
+        const league = getActiveLeague();
+        const kind = lineupRestKind();
+        const old = savedLastSeason(league);
+        const action = isSleeperLeague(league) ? { label: 'Sync', onClick: () => syncForNewSeason(league) } : undefined;
+        if (kind === 'bye' && !old) {
+            showToast('You\u2019re on a playoff bye, so there\u2019s nothing to optimize. Back next week.');
+        } else if (kind) {
+            showToast('Your season in this league is over. If a new one has started, sync to catch up.', { action });
+        } else {
+            optimizeLineup(true, true);
+            if (old && league.roster?.length) showToast('This lineup uses last season\u2019s roster. Sync to catch up.', { action });
+        }
+    }
+
+    // Note on the renderLeagueManager() call at the tail of optimizeLineup: it rebuilds a row
     // for EVERY league in the app, which is correct after a single interactive lineup edit (a
     // swap or a lock toggle genuinely changes that league's "matches Sleeper" status), but is
     // pure waste when many lineups are computed in a row. Batch callers (optimizeAllLineups)
@@ -694,9 +737,9 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     // leaving an empty block beside the text. This marks each badge whose halves landed on two lines
     // `.is-stacked` (css/mls.css: one column, so the box fits its text). Every mark is cleared before any is
     // measured, so a badge that has room again goes back on one line. Run after each render, and when the
-    // containers' width changes (rotation, a resize, the tab shown after being hidden: hidden, nothing stacks).
+    // containers' width changes (rotation, a resize). Not in a hidden tab: showing it draws it again.
     export function fitRankBadges(roots) {
-        const wrappers = roots.flatMap(root => (root ? [...root.querySelectorAll('.mls-rank-parts')] : []));
+        const wrappers = roots.flatMap(root => (root && !inHiddenTab(root) ? [...root.querySelectorAll('.mls-rank-parts')] : []));
         wrappers.forEach(w => w.classList.remove('is-stacked'));
         wrappers.filter(w => {
             const [first, second] = w.children;
@@ -727,14 +770,14 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     // see moves nothing you see), and not while the tab is hidden.
     function lineupAnchorTop(container) {
         const first = container.querySelector('.lineup-slot');
-        if (!first || !first.offsetParent) return null;
+        if (!isShown(first)) return null;
         const top = first.getBoundingClientRect().top;
         return top < window.innerHeight ? top : null;
     }
     function keepLineupAnchor(container, before) {
         if (before == null) return;
         const first = container.querySelector('.lineup-slot');
-        if (!first || !first.offsetParent) return;
+        if (!isShown(first)) return;
         const shift = first.getBoundingClientRect().top - before;
         if (Math.abs(shift) >= 1) window.scrollBy(0, shift);
     }
@@ -790,7 +833,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     function restoreLineupFocus(spot) {
         if (!spot || (document.activeElement && document.activeElement !== document.body)) return;
         const rowEl = spot.root.querySelectorAll('.lineup-slot')[spot.index];
-        const target = rowEl && [...rowEl.querySelectorAll(spot.kind)].find(b => b.offsetParent !== null);
+        const target = rowEl && [...rowEl.querySelectorAll(spot.kind)].find(isShown);
         if (target) target.focus({ preventScroll: true });
     }
 

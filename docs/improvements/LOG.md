@@ -264,6 +264,8 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - W20 | LOG.md | W20 — Three unsteady tests, and CI's browser in cloud sessions
 - Q4d | LOG.md | Q4d — Simulator: steadier spreads for Boom/Bust and bench calls
 - Q4g | LOG.md | Q4g — Simulator: truer bust chances for WRs and TEs
+- S43 | LOG.md | S43 — Faster tab switches with many leagues
+- F79 | LOG.md | F79 — Lineup tab: Optimize stays, gray, when you have no game
 
 ## F23 — The flash when tapping things on phones
 
@@ -6125,3 +6127,58 @@ one projected 2 to 4 averages 0.2 more in the runs, but the wider spread still p
 `mls-final-window-lines.spec.mjs`. No screenshots expected to change. Scripts: `bust.mjs` (new), `spread-matchups.mjs`.
 On the pull request `mls-mvp-lvp.spec.mjs` ("at 375px") failed once, on timing, not this change: the Scoreboard redrew between finding the rows and measuring them, so they
 measured 0. It now does both in one step. With redraws forced, the old test fails 10 of 10 the same way and the new one 0 of 10.
+
+## S43 — Faster tab switches with many leagues
+
+2027-01-01, branch `claude/project-thread-nczvjl`. From S17's leftover. Numbers in `performance.md` (last section).
+
+**User-visible.** With 21 leagues on a slowed CPU, a tab switch's longest pause is about 30 to 45% shorter on a phone and 20 to 55% on a computer, and league switches are faster
+too. Draft Strategist's Dashboard reopens in about a third of the time. Nothing looks different.
+
+**What changed.**
+- **The bigger cause, not in the card:** four `:has()` rules in `css/mls.css` ended in a bare `svg`, `span` or `*`, so any change near any `:has()` restyled most of the page,
+  several times per switch. "Matches Sleeper" in the lineup box is now a class (`.lineup-needs-title.has-match`), and the past week's card names its two parts.
+  `hasSubjects.test.mjs` (new) stops the next one.
+- **The card's idea:** hidden tabs in both apps use `content-visibility: hidden` (`css/base.css`), with `display: none` where a browser doesn't have it. T-Score keeps `display: none`.
+- **What that needed** (`js/shared/ui/hiddenTabs.js`, new): `isShown()` replaces checks by size or `offsetParent`, which a hidden tab now passes (jump links, tips, focus after a
+  redraw, card transitions). `settleTab()` ends transitions as a tab opens: a switch changed while its tab was hidden would otherwise have slid.
+
+**Checked.** Every element on every tab sits where it did, in both apps at 375, 700, 1280 and 1700px. All screenshots match main's baselines; none re-taken. A hidden tab can't be focused, takes
+no room, and isn't in the accessibility tree (`hidden-tabs.spec.mjs`, new).
+
+**Tests changed, not the app:** `tooltips-onscreen`, `mls-jump-row`, `tap-feedback`, `contrast` and `touch-targets` judged "on screen" by size, or waited for animations in hidden tabs.
+
+**Fresh review** (with F79, one pull request): code that scrolls to a card after waiting on a fetch now checks that its tab is open (the setup steps, trade ideas, the drop and
+all-leagues searches). Chrome ignores a scroll into a hidden tab anyway; other browsers might not.
+
+**Safari.** CI's WebKit run found a real one: a Tracker card's own `content-visibility: auto` wins over the hidden tab around it there, so Tab and VoiceOver reached 114 hidden
+controls from the other tabs. `css/mds.css` hides them for Safari only. The speed-up hasn't been measured in Safari.
+
+**Left over.** In Safari, market values that arrive while you're scrolled down the Tracker send the page to the top; main does it too, not fixed here. The Lineup tab is still the slowest to open, as it redraws each time.
+
+## F79 — Lineup tab: Optimize stays, gray, when you have no game
+
+2027-01-01, on S43's branch for one pull request (Benton's choice, to save usage). He saw it on S43's preview, but main has it too: S64 hid Optimize on purpose on a playoff bye or
+once your season is over (the only two cases), which left a gap beside Share that looked broken.
+
+**User-visible.** Optimize stays, gray, and a tap says why: "Your season in this league is over. If a new one has started, sync to catch up." with a Sync button, or "You're on a
+playoff bye, so there's nothing to optimize. Back next week." The rest of S64's quiet tab is as it was.
+
+**Benton's decisions.** The gray button, his idea, over moving Share into the heading or letting it fill the row (sketches: project files f79/). He wanted the sync part for
+someone who comes back next season without syncing.
+
+**Found while checking that.** With a 2026 league saved and the 2027 season on, the tab isn't resting in weeks 1 to 14: Optimize was green and set a lineup from last season's roster
+without a word. Only the old league's playoff weeks rest, by last season's bracket. So in the regular season, Optimize on a league from an earlier season now works and then says "This lineup uses last
+season's roster. Sync to catch up.", with Sync; in those old playoff weeks it gives the season-over message, never the bye one. Not before the season: the league may not be renewed yet.
+
+**Where.** `tapOptimize` and `syncForNewSeason` in `js/mls/render/lineup.js`; `lineupRestKind` and the button's `aria-disabled` (not `disabled`, so a tap still works) in
+`week/thisWeek.js`. Sync finds a renewed league and asks to move it (F35), or says there's no new season yet; `syncActiveLeague` now returns its promise.
+
+**Tests.** `mls-playoff-weeks.spec.mjs` (bye, season over, next season, preseason) and `mls-league-renewal.spec.mjs` (Sync from the message moves the league). Playwright needs `force` to tap an
+`aria-disabled` button. No screenshots changed.
+
+**Fresh review:** three findings, fixed. Sync in the message synced whichever league was active by then, not the one it named. After a switch to a league with no players,
+or during a load, Optimize went by the league you left. And "Sleeper has no new season for it yet" also showed when Sleeper hadn't answered, or when the new season was already in
+your leagues: each has its own words now (`newSeasonAnswer` in `leagues/renewal.js`).
+
+**Left over.** A redraft league whose commissioner starts a new league instead of renewing can't be found by a sync; it has to be added.

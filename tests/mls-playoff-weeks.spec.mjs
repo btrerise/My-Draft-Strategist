@@ -149,6 +149,16 @@ async function strip(page, leagueId) {
     return page.locator('#lineupMatchupStrip');
 }
 
+const optimizeBtn = (page) => page.locator('#lineupTab [data-action="optimizeLineup"]');
+// Playwright waits for an aria-disabled button to be enabled; a person can tap it. A forced click lands on whatever is there,
+// so bring it out from under the bottom bar first.
+const tapOptimize = async (page) => {
+    await optimizeBtn(page).evaluate(b => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await optimizeBtn(page).click({ force: true });
+};
+const toast = (page) => page.locator('#mds-toast');
+const lineupOf = (page) => page.evaluate(async () => { const { State } = await import('/js/mls/state.js'); return JSON.stringify(State.manualStartersMap[State.activeLeagueId]); });
+
 test.describe('Playoff weeks on the Lineup tab\'s strip (S64)', () => {
     test('a title game shows its round, a consolation game says so', async ({ page }) => {
         const state = await setup(page);
@@ -169,11 +179,18 @@ test.describe('Playoff weeks on the Lineup tab\'s strip (S64)', () => {
         await expect(el).toContainText('Playoff bye this week');
         // Fix 1: nothing asks you to work on a lineup that doesn't count; one line says why.
         await expect(page.locator('#lineupRestNote')).toHaveText(/doesn.t count this week \(playoff bye\)/);
-        for (const sel of ['#weeklyRankingsCard', '[data-action="optimizeLineup"]', '.lineup-needs-box', '.lineup-lock-countdown', '#setupChecklist']) {
+        for (const sel of ['#weeklyRankingsCard', '.lineup-needs-box', '.lineup-lock-countdown', '#setupChecklist']) {
             await expect(page.locator(sel)).toBeHidden();
         }
         await expect(page.locator('#shareLineupBtn')).toBeVisible();
-        // Share is alone on its row here: its menu still opens inside the window (M9).
+        // Optimize stays, gray; a tap says why and leaves the lineup alone (F79). A sync wouldn't help on a bye.
+        await expect(optimizeBtn(page)).toHaveAttribute('aria-disabled', 'true');
+        const before = await lineupOf(page);
+        await tapOptimize(page);
+        await expect(toast(page).locator('.toast-message')).toHaveText(/playoff bye, so there.s nothing to optimize/);
+        await expect(toast(page).locator('.toast-action-btn')).toBeHidden();
+        expect(await lineupOf(page)).toBe(before);
+        // Share's menu opens inside the window (M9).
         await page.click('#shareLineupBtn');
         const menu = await page.locator('#shareLineupMenu').boundingBox();
         expect(menu.x).toBeGreaterThanOrEqual(0);
@@ -195,7 +212,69 @@ test.describe('Playoff weeks on the Lineup tab\'s strip (S64)', () => {
         await expect(el).toContainText('No more games in this league');
         await expect(page.locator('#lineupRestNote')).toHaveText(/\(season over\)\.$/);
         await expect(page.locator('#weeklyRankingsCard')).toBeHidden();
+        // F79: gray Optimize says why, with a Sync, for someone back after a new season began.
+        await expect(optimizeBtn(page)).toHaveAttribute('aria-disabled', 'true');
+        await tapOptimize(page);
+        await expect(toast(page).locator('.toast-message')).toHaveText('Your season in this league is over. If a new one has started, sync to catch up.');
+        const asked = page.waitForRequest(new RegExp(`/league/${FIXTURE_LEAGUE2_ID}/rosters$`));
+        await toast(page).locator('.toast-action-btn').click();
+        await asked;
+        await expect(toast(page).locator('.toast-message')).toHaveText('Second Fixture League is synced. Sleeper has no new season for it yet.');
+        // Sync from the message is for the league it's about, also after you've switched to another.
+        await tapOptimize(page);
+        await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID);
+        const askedAgain = page.waitForRequest(new RegExp(`/league/${FIXTURE_LEAGUE2_ID}/rosters$`));
+        await toast(page).locator('.toast-action-btn').click();
+        await askedAgain;
+        await expect(toast(page).locator('.toast-message')).toHaveText('Second Fixture League is synced. Sleeper has no new season for it yet.');
+        expect(await page.evaluate(async () => (await import('/js/mls/state.js')).State.activeLeagueId)).toBe(FIXTURE_LEAGUE_ID);
+        // A league with no players yet, whose strip doesn't draw on a switch: its own message, not the old league's (F79 review).
+        await strip(page, FIXTURE_LEAGUE2_ID);
+        await expect(optimizeBtn(page)).toHaveAttribute('aria-disabled', 'true');
+        await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            State.leagues.push({ leagueId: 'manual_empty', name: 'Empty', roster: [], reqs: { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, SFLEX: 0, K: 0, DEF: 0 } });
+            (await import('/js/mls/main.js')).switchActiveLeague('manual_empty', { animate: true });
+        });
+        await expect(optimizeBtn(page)).toHaveAttribute('aria-disabled', 'false');
+        await tapOptimize(page);
+        await expect(toast(page).locator('.toast-message')).toHaveText('This league has no players yet. Add them on the Dashboard.');
+        // A league with a game: Optimize is green and works again.
+        await strip(page, FIXTURE_LEAGUE_ID);
+        await expect(optimizeBtn(page)).toHaveAttribute('aria-disabled', 'false');
         await expectClean(page, state);
+    });
+});
+
+// Back next season without a sync since (F79): the league is still last season's.
+test.describe('Optimize with last season\'s league', () => {
+    async function nextSeason(page, type, week, date, league2) {
+        const state = await setup(page, { league2 });
+        await page.route(/sleeper\.app\/v1\/state\/nfl$/, r => r.fulfill({ json: { ...JSON.parse(fixture('state-nfl.json')), week, leg: week, display_week: week, season: '2027', league_season: '2027', previous_season: '2026', season_type: type } }));
+        await page.route(/\/projections\/nfl\/regular\/2027\/\d+$/, r => r.fulfill({ contentType: 'application/json', body: fixture('projections-2026-2.json') }));
+        await page.clock.setFixedTime(new Date(date));
+        await page.reload();
+        await page.waitForLoadState('networkidle');
+        await strip(page, FIXTURE_LEAGUE2_ID);
+        return state;
+    }
+    test('once the season is on, it optimizes, and says the roster is old', async ({ page }) => {
+        const state = await nextSeason(page, 'regular', 1, '2027-09-16T16:00:00Z', 'out');
+        await expect(optimizeBtn(page)).not.toHaveAttribute('aria-disabled', 'true');
+        await tapOptimize(page);
+        await expect(toast(page).locator('.toast-message')).toHaveText('This lineup uses last season\u2019s roster. Sync to catch up.');
+        await expect(toast(page).locator('.toast-action-btn')).toHaveText('Sync');
+        await expectClean(page, state);
+    });
+    test('in the old league\'s playoff weeks, last season\'s bye isn\'t this season\'s', async ({ page }) => {
+        await nextSeason(page, 'regular', 2, '2027-12-22T16:00:00Z', 'bye');
+        await tapOptimize(page);
+        await expect(toast(page).locator('.toast-message')).toHaveText(/If a new one has started, sync/);
+    });
+    test('before the season, as always: the league may not be renewed yet', async ({ page }) => {
+        await nextSeason(page, 'pre', 1, '2027-08-25T16:00:00Z', 'out');
+        await tapOptimize(page);
+        await expect(toast(page).locator('.toast-message')).toHaveText(/^(Lineup optimized|Optimal lineup set)/);
     });
 });
 
@@ -216,7 +295,7 @@ test.describe('Playoff weeks on the Lineup tab, on recap days', () => {
         const state = await setup(page, { league1Week3Out: true, recap: true });
         await strip(page, FIXTURE_LEAGUE_ID);
         await expect(page.locator('#lineupRestNote')).toHaveText(/\(season over\)\.$/);
-        await expect(page.locator('[data-action="optimizeLineup"]')).toBeHidden();
+        await expect(optimizeBtn(page)).toHaveAttribute('aria-disabled', 'true');
         await expectClean(page, state);
     });
 

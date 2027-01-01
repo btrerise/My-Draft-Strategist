@@ -32,6 +32,7 @@
 import { renderPaidSettings } from '../leagues/paidSettings.js';
 import { hasCompetingSwitch, renderCompetingSettings } from '../power/competingSettings.js';
 import { escapeHtml } from '../../shared/html.js';
+import { isShown } from '../../shared/ui/hiddenTabs.js';
 import { getFreshness } from '../../shared/freshness.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { State } from '../state.js';
@@ -286,7 +287,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     // `toTop`: always to just under the header, clear of the toast at the bottom that names the league (F21).
     export function revealActiveLeagueCard({ smooth = false, toTop = false } = {}) {
         const card = document.querySelector(`#leagueCards > .mls-lc-card[data-league-id="${CSS.escape(String(State.activeLeagueId))}"]`);
-        if (!card || !card.offsetParent) return;
+        if (!isShown(card)) return;
         const header = document.querySelector('.header');
         const bar = document.querySelector('.nav-bar');
         const top = (header ? header.getBoundingClientRect().bottom : 0) + 8;
@@ -493,6 +494,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         if (!name && !el.getAttribute('style')) el.removeAttribute('style');
     }
     function nearScreen(el) {
+        if (!isShown(el)) return false;
         const r = el.getBoundingClientRect();
         const h = window.innerHeight;
         return r.height > 0 && r.bottom > -h * 0.5 && r.top < h * 1.5;

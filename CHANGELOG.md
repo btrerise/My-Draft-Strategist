@@ -15,6 +15,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Tabs open faster on slower phones,** most of all the Dashboard once you've been to it. Nothing looks different.
 - **T-Scores stay current by themselves.** The T-Score labels on draft cards now come straight from the site's own T-Score sheets, checked about twice a day, so new
   preseason numbers show up without an update. If the sheets can't be reached, you keep the last ones.
 - **Fewer false alarms when you upload rankings.** Draft picks in your file ("2027 1st") no longer count as names that didn't match a Sleeper player. If a
@@ -422,6 +423,9 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Faster tab and league switches, above all with many leagues.** Changing tabs or leagues pauses less, which shows most on a slower phone. Nothing looks different.
+- **Optimize stays put when you have no game.** In a league where your season is over, or you're on a playoff bye, the Lineup tab had a gap where Optimize was. Now it's
+  there in gray, and a tap says why. Back for a new season without syncing? Optimize now tells you it used last season's roster, with a Sync button.
 - **Truer bust chances for WRs and TEs in the Matchup Simulator.** Real receiver and tight end scores land further from their projections than the Simulator allowed, so their bust
   chances read too low. Their ranges are now wider, which raises Bust by a few points and Boom a little. Win chances, the Final Window and this week's playoff chances use the
   same ranges and move by about a point.

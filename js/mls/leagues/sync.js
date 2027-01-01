@@ -5,7 +5,7 @@
 // syncActiveLeague), which sat under ADD PLAYER MANUALLY and IMPORT ALL LEAGUES.
 import { findUserRoster, getSleeperLeague, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperPlayerMap, getSleeperTradedPicks, getSleeperUser, getSleeperUserLeagues } from '../../shared/api/sleeper.js';
 import { clearFieldError, showFieldError } from '../../shared/ui/fieldError.js';
-import { mayBeRenewed, nextSeasonLeagues, noteRenewal, renewalFrom, renewedLeagueId } from './renewal.js';
+import { mayBeRenewed, nextSeasonLeagues, noteNewSeasonAnswer, noteRenewal, renewalFrom, renewedLeagueId } from './renewal.js';
 import { previousLeagueId } from './pastSeasons.js';
 import { askAboutRenewals } from './renewalPrompt.js';
 import { pickOwnership, sleeperDraftYears, nextDraftYears } from './picks.js';
@@ -693,7 +693,8 @@ import { renderCommishPage } from '../commish/page.js';
                 const renewedId = renewedLeagueId(leagueId, next);
                 const hit = renewedId && !State.leagues.some(l => l.leagueId === renewedId) ? next.find(l => String(l.league_id) === renewedId) : null;
                 if (hit) renewal = renewalFrom(renewedId, hit);
-            }
+                noteNewSeasonAnswer(leagueId, !next ? 'unknown' : hit ? 'waiting' : renewedId ? 'saved' : 'none');
+            } else noteNewSeasonAnswer(leagueId, 'none'); // not over yet, so it can't have been renewed
             let leagueName = leagueData.name || "My League";
             
             let formatBadge = "";
@@ -1084,8 +1085,7 @@ import { renderCommishPage } from '../commish/page.js';
         return processSleeperData(league.username, league.leagueId, btn, true, {}, true, true, false, { toastPrefix: reason ? `${reason}: ` : '' });
     }
 
-    export const syncActiveLeague = function() {
-        let league = getActiveLeague();
+    export const syncActiveLeague = function(league = getActiveLeague()) {
         if (!league || !league.leagueId || league.leagueId.startsWith('manual_') || !league.username) {
             showToast("Only Sleeper-synced leagues can be refreshed via this button.", { isError: true }); return;
         }
@@ -1094,5 +1094,5 @@ import { renderCommishPage } from '../commish/page.js';
         // showChangeSummary=true: this is a single, user-initiated re-sync, so a roster diff
         // toast is useful signal. The bulk "import all leagues" path deliberately leaves this
         // off (see importAllSleeperLeagues) since a diff per league would be noisy there.
-        processSleeperData(league.username, league.leagueId, btn, true, {}, false, true);
+        return processSleeperData(league.username, league.leagueId, btn, true, {}, false, true);
     };

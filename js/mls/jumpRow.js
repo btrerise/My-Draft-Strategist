@@ -3,9 +3,10 @@
 // the tabs, swipes and Back don't change. CSS hides it where the tab has two columns (M12); its rows are in
 // lineup/index.html, each link naming its card in data-jump.
 import { openTool } from './toolFolds.js';
+import { isShown } from '../shared/ui/hiddenTabs.js';
 
 const rows = () => [...document.querySelectorAll('.jump-row')];
-const shownRow = () => rows().find(r => r.offsetHeight > 0);
+const shownRow = () => rows().find(isShown);
 const targetOf = (link) => document.getElementById(link.dataset.jump);
 const header = () => document.querySelector('.header');
 

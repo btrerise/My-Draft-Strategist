@@ -40,17 +40,22 @@ export function renewedLeagueId(leagueId, nextSeasonLeagues) {
 export const mayBeRenewed = (leagueData) => !!leagueData && leagueData.status === 'complete' && Number(leagueData.season) > 0;
 
 // The next season's leagues for a user, asked once per NEXT_SEASON_TTL_MS. fetchLeagues(userId, season) -> array.
-// A failed request answers [] (the league just syncs as before) and isn't kept.
+// A failed request answers null (the league just syncs as before) and isn't kept.
 export function nextSeasonLeagues(userId, season, fetchLeagues, now = Date.now()) {
     const key = `${userId}|${season}`;
     const hit = _nextSeason.get(key);
     if (hit && now - hit.at < NEXT_SEASON_TTL_MS) return hit.promise;
     const promise = Promise.resolve().then(() => fetchLeagues(userId, season)).then(
-        list => (Array.isArray(list) ? list : []),
-        () => { _nextSeason.delete(key); return []; });
+        list => { if (Array.isArray(list)) return list; _nextSeason.delete(key); return null; },
+        () => { _nextSeason.delete(key); return null; });
     _nextSeason.set(key, { at: now, promise });
     return promise;
 }
+// What each league's last sync this visit learned: 'none' (no new season), 'waiting' (renewed, to ask you), 'saved' (its new
+// season is already in your list) or 'unknown' (Sleeper didn't answer). For Optimize's Sync (render/lineup.js, F79).
+const _newSeason = new Map();
+export const noteNewSeasonAnswer = (leagueId, answer) => { _newSeason.set(leagueId, answer); };
+export const newSeasonAnswer = (leagueId) => _newSeason.get(leagueId) || 'unknown';
 export function clearNextSeasonCache() { _nextSeason.clear(); }
 
 // Moves the saved league oldId to newId in place: the league object keeps its settings and its place in the list,

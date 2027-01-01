@@ -3,6 +3,7 @@
 // storage key. A tip never takes the focus, and is read out once, politely. Styles: css/base.css, ONE-TIME TIPS.
 // The tips themselves: js/mds/tips.js, js/mls/tips.js.
 import { escapeHtml } from '../html.js';
+import { isShown } from './hiddenTabs.js';
 
 const TAP = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 0 1 4 0v5l4.6 1.1A2.2 2.2 0 0 1 19 13.6L18 19a3 3 0 0 1-3 2h-2.6a3 3 0 0 1-2.3-1.1L6 14.9a1.6 1.6 0 0 1 2.4-2.1z"></path></svg>';
 const CLOSE = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
@@ -27,8 +28,7 @@ function write(key, ids) {
 /** Someone who has just brought their data over from another device isn't new here (js/shared/send/device.js). */
 export const knowTips = (key) => write(key, [...read(key).filter(id => id !== NEW && id !== KNOWN), KNOWN]);
 
-const onPage = (el) => !!el && el.getClientRects().length > 0;
-const dialogOpen = () => [...document.querySelectorAll('[aria-modal="true"]')].some(onPage);
+const dialogOpen = () => [...document.querySelectorAll('[aria-modal="true"]')].some(isShown);
 
 /**
  * An app's tips. key: its storage key. texts: { id: text }, where **a button's name** is bold.
@@ -125,7 +125,7 @@ export function createTips(key, texts) {
         const focus = held;
         hide();
         held = null;
-        const ready = spots.filter(s => !isDone(s.id) && s.at && onPage(s.point));
+        const ready = spots.filter(s => !isDone(s.id) && s.at && isShown(s.point));
         // One that's out stays out as its list is drawn again; a new one waits while a dialog or a sheet is open.
         const spot = turn ? ready.find(s => s.id === turn) : !dialogOpen() && ready[0];
         if (!spot) return;

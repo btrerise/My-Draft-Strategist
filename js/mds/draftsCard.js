@@ -15,6 +15,7 @@ import { clockLeft, draftRow, holdsText, isFast, isOpenDraft, isRookieDraft, sor
 import { KEYS } from '../shared/storage/keys.js';
 import { clearFieldError, showFieldError } from '../shared/ui/fieldError.js';
 import { eachLimited } from '../shared/eachLimited.js';
+import { isShown } from '../shared/ui/hiddenTabs.js';
 import { escapeHtml } from '../shared/html.js';
 import { getFreshness } from '../shared/freshness.js';
 import { findUserRoster, getNflState, getSleeperDraft, getSleeperDraftPicks, getSleeperDraftTradedPicks, getSleeperLeagueRosters, getSleeperLeagueUsers, getSleeperUser, getSleeperUserDrafts, getSleeperUserLeagues } from '../shared/api/sleeper.js';
@@ -331,8 +332,8 @@ export function showDeleteDrafts() {
 /** The next row's trash can, else the button that ends deleting, else the way to add one. */
 export function focusAfterDelete(row) {
     const buttons = document.querySelectorAll('#yourDrafts .draft-row-delete');
-    const next = buttons[Math.min(Math.max(row, 0), buttons.length - 1)] || addButtons().find(b => b.offsetParent) || document.getElementById('addDraftBtn');
-    (next.offsetParent ? next : document.querySelector('#setupDraftCard > summary'))?.focus({ preventScroll: true });
+    const next = buttons[Math.min(Math.max(row, 0), buttons.length - 1)] || addButtons().find(isShown) || document.getElementById('addDraftBtn');
+    (isShown(next) ? next : document.querySelector('#setupDraftCard > summary'))?.focus({ preventScroll: true });
 }
 
 // --- ADDING ---
@@ -344,7 +345,7 @@ function placeDraftForm(inList) {
     if (form.parentElement === home) return;
     // In use, it stays open and keeps your place: Sleeper can answer while you type.
     const field = form.contains(document.activeElement) ? document.activeElement : null;
-    const inUse = !!field || finding || (!!form.offsetParent && form.dataset.mode !== 'sleeper');
+    const inUse = !!field || finding || (isShown(form) && form.dataset.mode !== 'sleeper');
     const caret = field?.matches('input') ? [field.selectionStart, field.selectionEnd] : null;
     home.append(form);
     document.getElementById('setupDraftCard').open = !inList && inUse;

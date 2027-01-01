@@ -10,6 +10,7 @@ import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getSleeperMetaByName, sleeperMetaByNameIfLoaded, setWaiverScan } from './waiverShared.js';
 import { State } from '../state.js';
 import { escapeHtml } from '../../shared/html.js';
+import { isShown } from '../../shared/ui/hiddenTabs.js';
 import { getActiveLeague, isBestBallLeague, isUnavailableThisWeek, lineupWeek, rankingIndex, isFullyMappedLeague } from '../helpers.js';
 import { _rookieIndex, getRookieIndex, isRookiePlayer } from '../render/rookies.js';
 import { getSleeperTrendingAdds } from '../../shared/api/sleeper.js';
@@ -165,6 +166,6 @@ async function findDropReplacement(btn) {
     await Promise.resolve(shown);
     setTimeout(() => {
         const out = document.getElementById('waiverOutput');
-        if (out) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (isShown(out)) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
 }

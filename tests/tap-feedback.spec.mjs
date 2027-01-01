@@ -41,8 +41,12 @@ async function pressed(page, selector) {
         const el = document.querySelector(s);
         // The layer fades in over 100ms (a transition): read it once the fade has ended.
         getComputedStyle(el, '::before').backgroundColor;
-        // Transitions only: Draft Strategist's setup pulse is an endless animation.
-        await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {})));
+        // Transitions only: Draft Strategist's setup pulse is an endless animation. One in a hidden tab is ended here: it
+        // waits for its tab to show (improvements S43).
+        await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => {
+            if (a.effect.target.closest('.tab-content:not(.active)')) a.finish();
+            return a.finished.catch(() => {});
+        }));
         const pick = (pseudo) => {
             const cs = getComputedStyle(el, pseudo);
             return { content: cs.content, background: cs.backgroundColor };

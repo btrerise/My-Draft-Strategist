@@ -446,6 +446,13 @@ shot and S10 took four runs for 14.)
   `tests/unit/badgeLegend.test.mjs` collects the badge classes each app uses (class attributes with a badge-like
   class, the pill helpers' classes, and CSS compounds such as `.slot-badge.slot-FLEX`) and fails naming any the
   legend's HTML lacks; a class that isn't a symbol of its own (layout, sizing, filter state) goes in its `ALLOWED`.
+- **Hidden tabs keep their layout** (improvements S43): `content-visibility: hidden`, not `display: none`. What's in one still has a size and an
+  `offsetParent`, so ask `isShown()` (`js/shared/ui/hiddenTabs.js`) whether something is on the page; in a test, `checkVisibility()`.
+  In WebKit, Playwright's `:visible` and `toBeHidden()` go by size too, so start a locator that could match another tab with `.tab-content.active`.
+  An element with its own `content-visibility: auto` needs a rule for hidden tabs in Safari (`css/mds.css`, the Tracker's cards). An animation in
+  a hidden tab waits for the tab to open, so a test that awaits every animation on the page leaves those out.
+- **A rule that goes on after its `:has()` ends in a class or an id** (S43; F25 before it), never a bare tag or `*`: Chrome re-checks everything that end
+  could match after any change near any `:has()`. `tests/unit/hasSubjects.test.mjs` fails otherwise.
 - **Tooltips** (improvements S19, round 7): any `.tooltip-text` opened by `js/shared/ui/tooltips.js` (tap, hover, keyboard)
   is slid back inside the window (`place`, CSS `translate: var(--tt-dx)`), and capped at the window's width. Don't
   give a tooltip its own `translate`. `tooltips-onscreen.spec.mjs` taps every tooltip on both apps' tabs at 375px and
@@ -585,9 +592,6 @@ The card named does the item in its own session; remove the line when it's done.
   12 seconds after you're back on the page.
 
 **Speed (improvements S17, details in docs/improvements/performance.md)**
-- What's left of a Dashboard switch with 21 leagues (~100 ms on a slow phone) is the browser laying out cards that
-  `display: none` dropped. Hiding inactive tabs with `content-visibility: hidden` would keep their layout; it changes
-  how every tab is hidden in both apps, so it needs its own careful card.
 - Lineup Strategist's Scout tab and Simulator load on first use since S20 (`js/mls/lazy.js`). Power Rankings, Best Available and the rankings
   upload could too (about 30, 14 and 20 KB of 837), but the first tabs you see use parts of each, so each needs untangling first.
 - Minifying (no build step, owner's choice in S17) would cut the JS from 498 to 220 KB after brotli and Lineup's

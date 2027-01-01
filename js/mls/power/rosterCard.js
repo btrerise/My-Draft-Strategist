@@ -3,6 +3,7 @@
 // (runPositionalStrength, renderPowerRankingsTable), which sat after ACTIVE
 // ROSTER: POWER RANKINGS SNAPSHOT.
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
+import { isShown } from '../../shared/ui/hiddenTabs.js';
 import { escapeHtml } from '../../shared/html.js';
 import { RANKING_TYPE_CONFIG, slotDisplayName, tierTag } from '../constants.js';
 import { State } from '../state.js';
@@ -136,7 +137,7 @@ export const openCompetingSwitch = function(leagueId) {
 // The power strip's Competing / Rebuilding link (improvements S53): the switch below, scrolled to and focused.
 export const scrollToCompetingSwitch = function() {
     const box = document.getElementById('powerCompeting');
-    if (!box || !box.offsetParent) return;
+    if (!isShown(box)) return;
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     box.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
     box.focus({ preventScroll: true });

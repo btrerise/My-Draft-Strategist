@@ -11,6 +11,7 @@ import { KEYS } from '../shared/storage/keys.js';
 import { getFreshness } from '../shared/freshness.js';
 import { renderWhatChanged } from './whatChanged.js';
 import { scrollToCard } from '../shared/ui/setupChecklist.js';
+import { isShown } from '../shared/ui/hiddenTabs.js';
 
 const RANKINGS_STALE_AFTER_DAYS = 14;
 const ADP_STALE_AFTER_DAYS = 3;
@@ -116,7 +117,8 @@ function fold(id) {
     card.open = false;
     if (hadFocus) card.querySelector('summary').focus({ preventScroll: true });
     // The form was longer than the screen: the step you were in stays in view.
-    if (card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'center' });
+    // Only while you're still on this tab: the list can arrive after you've gone to another (improvements S43).
+    if (isShown(card) && card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'center' });
 }
 
 /** "Fetch again" on the market value's line: from where it came last time, or the form when that isn't known. */

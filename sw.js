@@ -43,7 +43,7 @@
 //   * Middle number (v2.8.x -> v2.9.0): when this file's own behavior changes -- the caching
 //     strategy, what works offline, how old caches are cleared -- as v2.8.0 marked the strategy
 //     change above. App features don't move it; they go in CHANGELOG.md.
-const CACHE_NAME = 'draft-strategist-v3.1.45';  // Update this version on EVERY deploy - see note above
+const CACHE_NAME = 'draft-strategist-v3.1.49';  // Update this version on EVERY deploy - see note above
 // Both apps show this number at the foot of their Setup tab (js/shared/ui/releaseLabel.js), as the release a browser is
 // running. Keep the 'draft-strategist-vX.Y.Z' form: the label reads it.
 
@@ -162,6 +162,7 @@ const PRECACHE_ASSETS = [
     '/js/shared/ui/fieldError.js', // M5: an error under the field it's about
     '/js/shared/ui/flashButton.js',
     '/js/shared/ui/focusTrap.js',
+    '/js/shared/ui/hiddenTabs.js', // S43: what's on screen, now that hidden tabs keep their layout; both apps
     '/js/shared/ui/modalLayout.js',
     '/js/shared/ui/prompt.js',     // S2: text-input dialog (renaming a ranking set)
     '/js/shared/ui/scriptLoader.js',

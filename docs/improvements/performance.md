@@ -342,3 +342,25 @@ with the first paint: the page's HTML has "No drafts" there since S17's runs, an
 
 With a saved draft and the site saved by the service worker (4x CPU, 3 runs), its name is in the header at 313 to 383 ms, before the first paint (408 to
 480 ms). Only someone with saved drafts and none of the site's files saved reads "No drafts" until the app loads. Not changed.
+
+## Tab switches with many leagues (improvements S43, 2027-01-01)
+
+`npm run perf:tabs` (21 leagues, 4x CPU), longest task in ms, two runs of 4 rounds each, main (v3.1.45) → S43:
+
+| Switch | phone | desktop |
+|---|---|---|
+| Lineup → Dashboard | 125, 128 → 69, 64 | 130, 126 → 63, 63 |
+| Dashboard → Lineup | 166, 178 → 109, 119 | 209, 220 → 123, 114 |
+| Lineup → Roster | 114, 112 → 78, 82 | 128, 131 → 98, 97 |
+| Roster → Dashboard | 104, 108 → 61, 68 | 140, 134 → 63, 65 |
+| Dashboard → Roster | 105, 121 → 70, 74 | 119, 124 → 99, 94 |
+| Roster → Lineup | 164, 190 → 117, 118 | 223, 198 → 128, 118 |
+
+`npm run perf:leagues`, tap to new frame: Dashboard 71 → 41 (desktop 99 → 36), Roster 121 → 80 (96 → 85), Lineup 169 → 132 (194 → 108).
+Draft Strategist's Dashboard, opened again: about 56 → 20 ms; its other tabs redraw as they open and stay about the same.
+
+- **Neither half does it alone.** Hiding tabs with `content-visibility: hidden` changed nothing measurable at first: every switch restyled the page several
+  times (phone ~530 to 730 elements each time, computer ~840 to 1,550). The cause was four `:has()` rules ending in `svg`, `span` or `*`. Chrome keeps one list
+  for all `:has()` rules, so a change near any of them re-checked every element those could match. Fixing the rules alone gave about 5 to 25% on a phone and 15 to
+  35% on a computer; with both, the numbers above.
+- What's left is the new tab's own redraw (the Lineup tab's most of all) and its first styling after one.

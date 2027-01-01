@@ -144,7 +144,7 @@ test.describe('The Final-week ask', () => {
         await setup(page);
         for (const tab of ['setup', 'lineup', 'scout']) {
             await showTab(page, tab);
-            await expect(ask(page)).toBeHidden();
+            await expect.poll(() => ask(page).evaluate(el => el.checkVisibility())).toBe(false); // not toBeHidden(): WebKit, S43
         }
     });
 

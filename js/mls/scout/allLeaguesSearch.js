@@ -3,6 +3,7 @@
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { getSleeperMetaByName } from './waiverShared.js';
 import { escapeHtml } from '../../shared/html.js';
+import { isShown } from '../../shared/ui/hiddenTabs.js';
 import { posRankTag, tierTag } from '../constants.js';
 import { State } from '../state.js';
 import { getActiveLeague, isFullyMappedLeague, rankingIndex } from '../helpers.js';
@@ -43,7 +44,7 @@ import { switchActiveLeague } from '../main.js';
         if (!leagueId || leagueId === State.activeLeagueId) return;
         switchActiveLeague(leagueId, { animate: true }).then(() => setTimeout(() => {
             const out = document.getElementById('waiverOutput');
-            if (out) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (isShown(out)) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 60));
     };
 
