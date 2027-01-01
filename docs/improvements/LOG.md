@@ -6027,11 +6027,14 @@ with a click opens a new tab; a scroll with no touch on the page (the top of an 
 4. **T-Score badges frozen on the preseason numbers: fetched from the sheets** (Benton's pick, 2026-12-31, over updating them by hand each
    preseason or leaving them). `js/mds/tscoreSheets.js` (new) reads the two published sheets the T-Score page's old Sync button read, the first
    time a visit shows a T-Score (labels on, or a player's card); otherwise Google isn't asked. A copy under 12 hours old will do unless the page was
-   reloaded, as on the In-Season tab (Q2f). Both sheets or neither; a failed, half-edited (no column it needs, under 20 players) or unreachable sheet
-   leaves the last numbers, silently. It saves `tscore_cache` and `tscore_page_cache` (now with `fetchedAt`), so the T-Score page's preseason tables
-   show the same numbers in that browser; that page itself still doesn't ask for them (T3). Labels are escaped, now that they come from a sheet.
-   Not checked against the real sheets: cloud sessions can't reach the googleusercontent.com address they redirect to.
+   reloaded, as on the In-Season tab (Q2f). Both sheets or neither; an unreachable or half-edited sheet (a column gone, under 20 players with a score
+   and a known label) leaves the last numbers, silently. New key `tscore_cache_fetched_at`. Benton checked it with the real sheets on the preview.
+   **Left over, for when the 2027 numbers are in:** the T-Score page's preseason tables are in its HTML under "2026" headings and still need a release;
+   then retire `tscore_page_cache` too, or a browser that pressed the old Sync button keeps its old tables.
 5. **The Guide naming the Settings page: already done** (steps 4 and 9).
 
 **Tests.** Two in `mds-upload-preview.spec.mjs`, which failed on main; `mds-tscore-sheets.spec.mjs` and `tscoreSheets.test.mjs` (new); one in
 `mls-rankings.spec.mjs`. No screenshots change.
+
+**Fresh review:** three findings, fixed. Draft Strategist no longer saves the T-Score page's tables (2027 numbers would have shown under "2026" headings, and an
+old copy would have hidden newer released tables), and a row whose label is empty or a formula error is skipped.

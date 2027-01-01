@@ -1,7 +1,7 @@
 // The owner's preseason T-Score sheets, one for WR and one for RB, each published to the web as CSV (improvements F15).
 // Draft Strategist reads them the first time it shows a T-Score (getEffectiveTScoreData, tracker.js), so an edit to a
-// sheet reaches the draft cards without a release. Until T3 the T-Score page's Sync button did this; the page itself still
-// doesn't ask, but draws the copy saved here (tscore_page_cache), so the two agree in one browser.
+// sheet reaches the draft cards without a release. Until T3 the T-Score page's Sync button did this. That page's own tables
+// aren't touched: their headings name the season, so they change with a release.
 //
 // A saved copy under 12 hours old is enough, unless the page was reloaded: the In-Season tab's rule (Q2f,
 // js/tscore/inSeason.js). Offline, or with a sheet that can't be read, everything stays as it was, and nothing is said.
@@ -25,43 +25,34 @@ const LABEL_CLASS = {
     'Boom/Bust': 'label-boom',
     'Depth Player': 'label-depth',
 };
-// The T-Score tables' stat columns: stat1, stat2, stat3 in the saved copy (TSCORE_STAT_COLUMNS, js/tscore/main.js).
-const STATS = { wr: ['Yds/Gm', '1st D/Gm', 'RZ Tgts'], rb: ['Scrimmage Yds/Gm', 'HVT/Gm'] };
-
 const norm = (h) => String(h ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** One sheet's rows (arrays of cells, the header first) as the players tscore_page_cache holds. Throws if it isn't usable. */
+/** One sheet's rows (arrays of cells, the header first) as [clean name, { s, l, c }] pairs. Throws if it isn't usable. */
 export function parsePreseasonSheet(rows, pos) {
     const header = (rows[0] || []).map(norm);
     const col = (name) => header.indexOf(norm(name));
-    const at = { rank: col('Rank'), name: col('Player'), score: col('T-Score (A)'), label: col('Label'), classification: col('Classification') };
+    const at = { name: col('Player'), score: col('T-Score (A)'), label: col('Label') };
     if (at.score === -1) at.score = col('T-Score');
     const missing = Object.keys(at).filter(k => at[k] === -1);
     if (missing.length) throw new Error(`The ${pos.toUpperCase()} sheet has no column for: ${missing.join(', ')}`);
 
-    const cell = (row, i) => (i === -1 ? '' : String(row[i] ?? '').trim());
+    const cell = (row, i) => String(row[i] ?? '').trim();
     const players = [];
     rows.slice(1).forEach(row => {
         const name = cell(row, at.name);
-        const score = parseFloat(cell(row, at.score));
-        if (!name || !Number.isFinite(score)) return; // blank lines and notes
-        const label = cell(row, at.label);
-        const player = {
-            rank: parseInt(cell(row, at.rank), 10) || 0, name, cleanName: normalizeName(name), score, label,
-            cssClass: LABEL_CLASS[label] || 'label-depth',
-            adp: cell(row, col('ADP')), expScore: cell(row, col('Exp T-Score')), diff: cell(row, col('T-Score Diff')),
-            classification: cell(row, at.classification),
-        };
-        STATS[pos].forEach((name, i) => { player[`stat${i + 1}`] = cell(row, col(name)); });
-        players.push(player);
+        const s = parseFloat(cell(row, at.score));
+        const l = cell(row, at.label);
+        // Blank lines, notes, and a label that's empty or a formula's error ("#REF!")
+        if (!name || !Number.isFinite(s) || !Object.hasOwn(LABEL_CLASS, l)) return;
+        players.push([normalizeName(name), { s, l, c: LABEL_CLASS[l] }]);
     });
-    if (players.length < MIN_PLAYERS) throw new Error(`The ${pos.toUpperCase()} sheet has only ${players.length} players`);
+    if (players.length < MIN_PLAYERS) throw new Error(`The ${pos.toUpperCase()} sheet has only ${players.length} usable players`);
     return players;
 }
 
-/** Whether the saved copy will do. One from before F15 has no time, so it's replaced; one from the future had a wrong clock. */
-export function savedCopyWillDo(saved, now, reloaded) {
-    const age = now - Number(saved?.fetchedAt);
+/** Whether the saved copy will do. One from before F15 has no time (0), so it's replaced; one from the future had a wrong clock. */
+export function savedCopyWillDo(fetchedAt, now, reloaded) {
+    const age = now - fetchedAt;
     return !reloaded && age >= 0 && age < KEEP_MS;
 }
 
@@ -74,18 +65,16 @@ async function fetchSheet(pos) {
 /** The latest numbers by clean name ({ s, l, c }, as js/shared/data/tscore.js has them), saved for next time; null when what's shown will do. */
 export async function fetchTScores() {
     try {
-        const saved = JSON.parse(localStorage.getItem(KEYS.tscore.pageCache) || 'null');
+        const fetchedAt = localStorage.getItem(KEYS.tscore.cache) ? Number(localStorage.getItem(KEYS.tscore.cacheFetchedAt)) : 0;
         const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-        if (savedCopyWillDo(saved, Date.now(), reloaded)) return null;
-    } catch (e) { /* a broken copy is the same as none */ }
-    try {
+        if (savedCopyWillDo(fetchedAt, Date.now(), reloaded)) return null;
         // Both or neither, so the two positions are never from different days.
         const [wr, rb] = await Promise.all([fetchSheet('wr'), fetchSheet('rb')]);
-        const scores = Object.fromEntries([...wr, ...rb].map(p => [p.cleanName, { s: p.score, l: p.label, c: p.cssClass }]));
+        const scores = Object.fromEntries([...wr, ...rb]);
         try {
-            // The one with the time goes last: if this browser's storage is full, it's fetched again next time.
+            // The time goes last: if this browser's storage is full, the sheets are asked again next time.
             localStorage.setItem(KEYS.tscore.cache, JSON.stringify(scores));
-            localStorage.setItem(KEYS.tscore.pageCache, JSON.stringify({ wr, rb, fetchedAt: Date.now() }));
+            localStorage.setItem(KEYS.tscore.cacheFetchedAt, String(Date.now()));
         } catch (e) { /* full or blocked: used for this visit */ }
         return scores;
     } catch (e) {

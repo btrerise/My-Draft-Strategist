@@ -28,8 +28,8 @@ removeRetiredKeys('tscore'); // tscore_cache_updated, retired with the Sync butt
 // owner's preseason WR/RB sheets, redrew these tables and saved two copies: tscore_page_cache (these tables, drawn from
 // it on the next visit, below) and tscore_cache (the badges Draft Strategist shows on draft cards, js/mds/tracker.js).
 // The owner had it removed (2026-11-23): the preseason model is final for the season and the In-Season tab fetches its
-// own sheet. This page still asks for neither, but draws the copy saved by that button or, since improvements F15, by
-// Draft Strategist, which reads the two sheets by itself (js/mds/tscoreSheets.js).
+// own sheet. A browser that synced before still draws its saved copy. Draft Strategist reads the two sheets for its labels
+// since improvements F15 (js/mds/tscoreSheets.js); these tables change with a release.
 
 // Stat columns shown alongside score/label differ by position: WR gets 3, RB gets 2 (header: the sheet's column
 // they were read from; key: the saved copy's field).

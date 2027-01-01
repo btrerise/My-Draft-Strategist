@@ -505,6 +505,9 @@ done or dropped, remove its line here in the same change. Background for each is
 - **After NFL week 17 (about January 6, 2027):** check what Sleeper's `/v1/state/nfl` reports once the championship week is over, to confirm the Lineup Strategist's Full season button (`FULL_FROM = 18` in `js/mls/week/seasonView.js`) appears; if the week resets or `display_week` stops at 17, change the rule. Also look at Rock Steady, Steals of your drafts and Decisive starts on a finished season (improvements S47, round 11).
 - **May 2027:** run `node scripts/update-byes.mjs 2027` once the NFL schedule is out (7C). Until then 2027 has no
   byes. Draft Strategist uses the calendar year for byes, not the draft's season.
+- **When the 2027 preseason T-Score numbers are in the sheets:** draft cards read them by themselves (F15), but the T-Score page's preseason
+  tables and their "2026" headings are in `t-score/index.html` and need a release. Move `tscore_page_cache` to `RETIRED_KEYS` with it, or a
+  browser that pressed the old Sync button keeps drawing its old tables.
 - **After the NFL regular season (early January 2027):** value draft picks by their slot. In season FantasyCalc
   prices a plain "2027 1st" plus Early / Mid / Late versions; once the season ends it prices specific picks (check the names
   in its API then, probably like "2027 Pick 1.05"), which `pickKey` in `js/mls/leagues/picks.js` doesn't recognize yet. Then give each synced pick its
