@@ -6123,3 +6123,5 @@ one projected 2 to 4 averages 0.2 more in the runs, but the wider spread still p
 
 **Tests.** `statsEngine.test.mjs` (typical WR and TE bust against the measured rate fails on main); pinned numbers re-taken there, in `playoffs.test.mjs`, `mls-sim`, `mls-waiver-insights` and
 `mls-final-window-lines.spec.mjs`. No screenshots expected to change. Scripts: `bust.mjs` (new), `spread-matchups.mjs`.
+On the pull request `mls-mvp-lvp.spec.mjs` ("at 375px") failed once, on timing, not this change: the Scoreboard redrew between finding the rows and measuring them, so they
+measured 0. It now does both in one step. With redraws forced, the old test fails 10 of 10 the same way and the new one 0 of 10.
