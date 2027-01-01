@@ -69,7 +69,7 @@ export async function matchupWinChances(matchups, { season, week }) {
         const profiles = (players) => players.reduce((arr, p) => {
             const scores = history[p.id] || [];
             const actual = typeof p.actual === 'number' ? p.actual : null;
-            if (p.excluded && actual === null) return arr;
+            if (p.excluded && !actual) return arr; // still on 0 after kickoff: he isn't playing (R1; the Simulator's rule, sim/matchup.js)
             if (!canSimulate(scores, { projectedMean: p.projected, actualScore: actual })) return arr; // same rule as the Simulator
             arr.push({ pos: p.pos, team: p.team, ...(p.playP < 1 ? { playP: p.playP } : {}), ...getPlayerVarianceProfile(scores, { pos: p.pos, projectedMean: p.projected, actualScore: actual, shareLeft: p.shareLeft || 0 }) });
             return arr;

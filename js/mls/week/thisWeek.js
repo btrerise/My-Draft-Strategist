@@ -1801,12 +1801,12 @@ function finalSummary(fm) {
         : (t.atStake ? `${t.atStake} ${stakesTitles(fm, t) ? 'title' : 'matchup'}${t.atStake === 1 ? ' rides' : 's ride'} on ${on}` : `nothing rides on ${on}`) + (n - t.atStake ? ` · ${n - t.atStake} settled` : '');
     return `${when} · ${stakes}`;
 }
-// What the matchups at stake are called (improvements R1, Benton's choice): titles when every one of them is a final that
-// ends this week, else matchups and wins. t: the runs' tiles.
+// What the matchups at stake are called (improvements R1, Benton's choice): titles when every one of them is a one-week
+// final, else matchups and wins. t: the runs' tiles.
 function stakesTitles(fm, t) {
     const at = new Set(t ? t.stake : []);
     return at.size > 0 && fm.rows.filter(r => at.has(r.league.leagueId))
-        .every(({ league: l, res }) => decidesTitle(res.po, { start: l.playoffStart, roundType: l.playoffRoundType, week: fm.week }));
+        .every(({ league: l, res }) => decidesTitle(res.po, { start: l.playoffStart, roundType: l.playoffRoundType }));
 }
 const finalTile = (label, value, sub) => `<div class="mls-fw-tile"><span class="mls-fw-tile-label">${label}</span><b class="mls-fw-tile-value">${value}</b><span class="mls-fw-tile-sub">${sub}</span></div>`;
 const posBadge = (pos) => `<span class="badge pos-badge ${escapeHtml(pos)} mls-root-pos">${escapeHtml(pos === 'DEF' ? 'D/ST' : pos)}</span>`;

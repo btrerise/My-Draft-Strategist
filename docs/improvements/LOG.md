@@ -6189,8 +6189,8 @@ your leagues: each has its own words now (`newSeasonAnswer` in `leagues/renewal.
 2027-01-01, branch `claude/project-thread-f59phu`. Every item parked in R1, with Benton's decision (he took all the suggestions).
 
 **Built (Lineup Strategist).**
-- **Final Window in playoff weeks** (S64's leftover). Each matchup has its round's chip, and when every matchup at stake is a final that ends this week, the section counts titles, not wins
-  (`stakesTitles` in `week/thisWeek.js`, `decidesTitle` in `week/playoffStatus.js`; not in the first week of a two-week final). His pick, from a sketch, over the chips alone.
+- **Final Window in playoff weeks** (S64's leftover). Each matchup has its round's chip, and when every matchup at stake is a final, the section counts titles, not wins
+  (`stakesTitles` in `week/thisWeek.js`, `decidesTitle` in `week/playoffStatus.js`; not in a two-week final). His pick, from a sketch, over the chips alone.
 - **Chances when the scores feed fails or stops mid-game** (F45's leftover). `shareLeftOf` (`sim/stats.js`) goes by the time since kickoff, 195 minutes a game, where it said none was
   left. The Scoreboard still can't tell a finished game from a live one then, so the Final Window doesn't show.
 - **Overtime with no clock** (Q1's leftover): half of overtime left (5 minutes), not half a game.
@@ -6208,5 +6208,8 @@ Contender / Retool and points for on league cards (S51), a Don't start button on
 **Already done by others:** manual league types (S58), league scoring in the Simulator (S49), `analyzeRankingsFile`'s move (S20), Umami on the Simulator and Trade Finder folds (U5).
 
 **Tests.** New cases in `mls-final-window`, `mls-finished-weeks` and `mls-bye-crunch.spec.mjs` (they fail on main), and in `statsEngine`, `sleeperScores` and `playoffStatus.test.mjs`.
+
+**Fresh review:** two findings, fixed. In the last week of a two-week final the title chance ignored the first week's score, so those keep counting wins. And an Out starter still on 0 after
+kickoff got part of his projection in the Scoreboard's chances and the playoff odds (also with the feed up); now he's left out, as the Simulator does (`sim/winChance.js`, `playoffStrength.js`).
 
 **Screenshots re-taken:** the Lineup Guide's, one sentence and two legend lines longer: `mls-league-guide-part1` to `3` (desktop), `part1` to `5` (phone, and `light-`).

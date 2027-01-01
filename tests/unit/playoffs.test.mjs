@@ -199,6 +199,7 @@ describe('live scores (round 4)', () => {
             { id: 'b', actual: 6, shareLeft: 0.5, projected: 12 },         // half his game left: 6 + 6, never under 6
             { id: 'c', actual: null, shareLeft: 0, projected: 10 },        // not started: his projection, his own spread
             { id: 'd', actual: null, shareLeft: 0, projected: 9, excluded: true }, // Out: left out
+            { id: 'd2', actual: 0, shareLeft: 0.8, projected: 9, excluded: true }, // Out, on 0 after kickoff: he isn't playing (R1)
             { id: 'e', actual: null, shareLeft: 0, projected: null },      // no projection: his average, as the Simulator
             { id: 'f', actual: null, shareLeft: 0, projected: null },      // nothing at all: left out (canSimulate)
         ], { historyOf: (id) => hist[id] || [] });

@@ -123,12 +123,12 @@ test('seven playoff teams: round 2\'s losers\' game is for 5th, not a Semifinal'
     assert.equal(s(11, 16, SEVEN.filter(g => g.m !== 9)).kind, 'consolation'); // no 5th-place game to name
 });
 
-test('decidesTitle: only the final, in the last week of a two-week one (R1)', () => {
-    const title = (rid, week, roundType = 0) => decidesTitle(at(rid, week, { roundType }), { start: 15, roundType, week });
+test('decidesTitle: only a one-week final (R1)', () => {
+    const title = (rid, week, roundType = 0) => decidesTitle(at(rid, week, { roundType }), { start: 15, roundType });
     assert.equal(title(5, 16), false); // a semifinal
     assert.equal(title(5, 17), true);
     assert.equal(title(1, 17), false); // for 3rd
-    assert.equal(title(5, 17, 1), false); // a two-week final's first week
-    assert.equal(title(5, 18, 1), true);
-    assert.equal(decidesTitle(null, { start: 15, week: 17 }), false);
+    assert.equal(title(5, 17, 1), false); // a two-week final: neither week's score alone decides it
+    assert.equal(title(5, 18, 1), false);
+    assert.equal(decidesTitle(null, { start: 15 }), false);
 });

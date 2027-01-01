@@ -135,7 +135,7 @@ test.describe('Scoreboard: the Final Window', () => {
         await expect(tiles.nth(1)).toContainText(/Expected\s*\d\.\d W\s*on average/);
         // The bars (round 7): one per number of wins of the 2 at stake, labeled, with the whole spread in the label.
         const bars = sec.locator('.mls-fw-bars');
-        await expect(bars.locator('.mls-fw-bars-head')).toHaveText('How many of the 2 you win (share of 10,000 runs)');
+        await expect(bars.locator('.mls-fw-bars-head')).toHaveText('How many of the 2 you win (10,000 runs)');
         await expect(bars.locator('.mls-fw-bars-col')).toHaveCount(3);
         await expect(bars.locator('.mls-fw-bars-w')).toHaveText(['0', '1', '2']);
         await expect(bars.locator('.mls-fw-bars-cols')).toHaveAttribute('aria-label', /^How many of the 2 at stake you win: 0 W \d+%, 1 W (\d+|<1)%, 2 W (\d+|<1)%$/);

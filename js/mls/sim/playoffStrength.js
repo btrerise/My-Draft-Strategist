@@ -77,7 +77,7 @@ export function liveDraws(players, { historyOf = () => [], posOf = () => null, t
         const actual = typeof p.actual === 'number' ? p.actual : null;
         const projected = typeof p.projected === 'number' ? p.projected : null;
         const scores = historyOf(p.id) || [];
-        if (p.excluded && actual === null) return;
+        if (p.excluded && !actual) return; // still on 0 after kickoff: he isn't playing (R1)
         if (!canSimulate(scores, { projectedMean: projected, actualScore: actual })) return;
         const shareLeft = actual === null ? 0 : (p.shareLeft || 0);
         const prof = getPlayerVarianceProfile(scores, { pos: posOf(p.id), projectedMean: projected, actualScore: actual, shareLeft });

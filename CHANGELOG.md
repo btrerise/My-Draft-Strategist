@@ -427,6 +427,7 @@ What changed for users in each version of the two apps, in plain language. Newes
   instead of wins.
 - **Chances to win hold up when live scores don't load.** A team whose game had started counted as finished, so a chance could look nearly certain mid-game. Now the time
   since kickoff says about how much is left. In overtime without a clock, half of overtime is left, not half the game.
+  And an Out player left in a lineup adds nothing once his game starts.
 - **On Tuesdays, BYE in Top Available and Auto-Find is about the coming week,** like their verdicts. It still marked the week that had just ended.
 - **Finished weeks are saved on your device,** so the Scoreboard and the Lineup tab don't download them again on each visit. Refresh still does.
 - **Faster tab and league switches, above all with many leagues.** Changing tabs or leagues pauses less, which shows most on a slower phone. Nothing looks different.
