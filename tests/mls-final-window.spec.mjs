@@ -69,7 +69,7 @@ async function addLeague(page, id, count) {
     await page.click('#mainSyncBtn');
     await expect(page.locator('#headerLeagueSelect option')).toHaveCount(count);
 }
-async function setup(page, when, { failWorker = false, lead = {}, extra = false, settings = null } = {}) {
+async function setup(page, when, { failWorker = false, lead = {}, extra = false, settings = null, finals = null } = {}) {
     const monday = when === MONDAY || when === LIVE || when === BOTH_LIVE;
     await page.clock.setFixedTime(when);
     const state = await openApp(page, '/lineup/');
@@ -92,6 +92,14 @@ async function setup(page, when, { failWorker = false, lead = {}, extra = false,
             const league = JSON.parse(fixture('league.json'));
             route.fulfill({ json: { ...league, settings: { ...league.settings, ...settings } } });
         });
+    }
+    // The playoffs start this week (R1): in the leagues in `finals` it's the final, in the others a semifinal.
+    if (finals) for (const [id, file] of [[FIXTURE_LEAGUE_ID, 'league.json'], [FIXTURE_LEAGUE2_ID, 'league2.json'], [FIXTURE_LEAGUE3_ID, 'league3.json']]) {
+        const l = JSON.parse(fixture(file)), game = { r: 1, m: 1, t1: 1, t2: 2, w: null, l: null };
+        await page.route(new RegExp(`sleeper\\.app/v1/league/${id}$`), route => route.fulfill({ json: { ...l, settings: { ...l.settings, playoff_week_start: 2, playoff_round_type: 0 } } }));
+        await page.route(new RegExp(`sleeper\\.app/v1/league/${id}/winners_bracket$`), route => route.fulfill({ json: finals.includes(id) ? [{ ...game, p: 1 }]
+            : [game, { r: 2, m: 2, p: 1, t1: null, t2: null, t1_from: { w: 1 }, t2_from: { w: 9 } }] }));
+        await page.route(new RegExp(`sleeper\\.app/v1/league/${id}/losers_bracket$`), route => route.fulfill({ json: [] }));
     }
     if (failWorker) await page.route(/lastWindowWorker\.js$/, route => route.abort());
     await seedMls(page);
@@ -355,6 +363,36 @@ test.describe('Scoreboard: the Final Window', () => {
         await expect(match.locator('.mls-clinch-badge')).toHaveText('Needs help');
         await expect(match.locator('.mls-fw-clinch')).toHaveText("Win: you're in if you stay ahead of Rival Team on points for · Lose: Out");
         await expect(match.locator('.mls-fw-clinch strong')).toHaveText('Rival Team');
+        await expectClean(page, state);
+    });
+
+    test('title week: every matchup at stake is a final, so they count as titles (R1)', async ({ page }) => {
+        // Second Fixture League's semifinal is settled, so it doesn't hold the titles back.
+        const state = await setup(page, MONDAY, { finals: [FIXTURE_LEAGUE_ID, FIXTURE_LEAGUE3_ID] });
+        const sec = section(page);
+        await expect(sec.locator('.mls-fw-tile').nth(0)).toContainText('2 titles');
+        await expect(sec.locator('.mls-fw-tile').nth(1)).toContainText(/\d\.\d titles/);
+        await expect(sec.locator('.mls-fw-bars-head')).toContainText('How many of the 2 titles you win');
+        await expect(sec.locator('.mls-fw-bars-axis')).toHaveText('titles');
+        await expect(sec).toContainText('2 titles ride on them · 1 settled');
+        await expect(sec.locator('.mls-fw-match .mls-po-chip')).toHaveText(['Final', 'Final']);
+        await expectClean(page, state);
+    });
+
+    test('a semifinal still at stake: the tags, counted as wins (R1)', async ({ page }) => {
+        const state = await setup(page, MONDAY, { finals: [FIXTURE_LEAGUE_ID] });
+        const sec = section(page);
+        await expect(sec.locator('.mls-fw-tile').nth(0)).toContainText('2 W');
+        await expect(sec.locator('.mls-fw-bars-axis')).toHaveText('wins');
+        const chip = (name) => sec.locator('.mls-fw-match').filter({ has: page.locator('.mls-week-name', { hasText: name }) }).locator('.mls-po-chip');
+        await expect(chip(/^Fixture League$/)).toHaveText('Final');
+        await expect(chip(/^Third/)).toHaveText('Semifinal');
+        await expectClean(page, state);
+    });
+
+    test('one final at stake: one title, in one line (R1)', async ({ page }) => {
+        const state = await setup(page, MONDAY, { finals: [FIXTURE_LEAGUE_ID], lead: { third: 200 } });
+        await expect(section(page).locator('.mls-fw-oneline')).toContainText('One title at stake: Fixture League');
         await expectClean(page, state);
     });
 

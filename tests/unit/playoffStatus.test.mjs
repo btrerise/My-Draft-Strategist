@@ -2,7 +2,7 @@
 // 2025 league's (10 teams, 6 in the playoffs, playoffs from week 15, a week a round), as Sleeper sent them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playoffStatus, playoffLabel, isTitleGame, isConsolationGame } from '../../js/mls/week/playoffStatus.js';
+import { decidesTitle, playoffStatus, playoffLabel, isTitleGame, isConsolationGame } from '../../js/mls/week/playoffStatus.js';
 
 const WINNERS = [
     { m: 1, r: 1, l: 9, w: 5, t1: 9, t2: 5 }, { m: 2, r: 1, l: 3, w: 7, t1: 7, t2: 3 },
@@ -121,4 +121,14 @@ test('seven playoff teams: round 2\'s losers\' game is for 5th, not a Semifinal'
     assert.equal(s(2, 16).roundName, 'Semifinal');
     assert.equal(s(14, 16).roundName, 'Semifinal'); // had the bye
     assert.equal(s(11, 16, SEVEN.filter(g => g.m !== 9)).kind, 'consolation'); // no 5th-place game to name
+});
+
+test('decidesTitle: only the final, in the last week of a two-week one (R1)', () => {
+    const title = (rid, week, roundType = 0) => decidesTitle(at(rid, week, { roundType }), { start: 15, roundType, week });
+    assert.equal(title(5, 16), false); // a semifinal
+    assert.equal(title(5, 17), true);
+    assert.equal(title(1, 17), false); // for 3rd
+    assert.equal(title(5, 17, 1), false); // a two-week final's first week
+    assert.equal(title(5, 18, 1), true);
+    assert.equal(decidesTitle(null, { start: 15, week: 17 }), false);
 });

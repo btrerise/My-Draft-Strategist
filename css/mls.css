@@ -3648,7 +3648,7 @@ button.mls-fw-sl-who:hover .mls-fw-sl-verb { color: var(--text-main); }
 .mls-clinch-badge.is-spot { color: var(--primary-green); }
 .mls-clinch-badge.is-help { color: rgb(var(--c-red-text)); }
 .mls-clinch-badge.is-bye { color: rgb(var(--c-amber)); }
-.mls-fw-match-head .mls-clinch-badge { align-self: center; }
+.mls-fw-match-head :is(.mls-clinch-badge, .mls-po-chip) { align-self: center; }
 .mls-fw-clinch { margin: 0.25rem 0 0; font-size: var(--type-body-s); color: var(--text-muted); }
 .mls-fw-clinch strong { color: var(--text-main); }
 .mls-lc-clinch { display: block; padding: 0; margin-top: 1px; text-align: left; font: inherit; font-weight: 600; color: var(--primary-green); cursor: pointer; border-radius: var(--corner-xs); }

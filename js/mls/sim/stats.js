@@ -473,13 +473,14 @@ export function steadySpread(own, n, mean, pos) {
 
 // The share of an NFL game still to play (0-1), from the scores feed status for it: 1 before kickoff, 0 once
 // final, and in between from the quarter and the clock (four 15-minute quarters; at halftime, quarter 2 with 0:00
-// left, so half). Overtime counts as what's left of its 10 minutes against a full game. A game under way with no
-// clock: half. Used by getPlayerVarianceProfile's shareLeft (improvements S21, round 12).
+// left, so half). Overtime counts as what's left of its 10 minutes against a full game, half of them with no clock (R1).
+// A game under way with no clock otherwise: half. Used by getPlayerVarianceProfile's shareLeft (improvements S21, round 12).
 export function gameShareLeft(status) {
     const state = status && status.type && status.type.state;
     if (state === 'post') return 0;
     if (state !== 'in') return 1;
     const period = Number(status.period), clock = Number(status.clock);
+    if (period > 4 && !(clock >= 0)) return 300 / 3600;
     if (!(period >= 1) || !(clock >= 0)) return 0.5;
     const seconds = period <= 4 ? (4 - period) * 900 + Math.min(clock, 900) : Math.min(clock, 600);
     return Math.min(Math.max(seconds / 3600, 0), 1);
@@ -494,12 +495,16 @@ export const PRE_GRACE_MS = 30 * 60 * 1000;
 // has started but the feed still shows as not started (Sleeper flips it a few minutes after the listed kickoff, and the
 // app re-reads the feed at most every 2 minutes) has all of it left for PRE_GRACE_MS: before F45 only 'in' counted, so
 // in those minutes every player in the 4 pm games read as Final on his 0 points in the Simulator (owner's report,
-// 2026-12-20). After that, or with no entry or no kickoff, 0 as before (nothing known: his points count as they stand).
+// 2026-12-20). After that, or with no entry (the feed didn't load and the kickoff is a saved one), the time since kickoff
+// says about how much is left (R1: 0 made the chances near certain mid-game). No kickoff: 0, his points as they stand.
+const GAME_MS = 195 * 60 * 1000; // about how long a game takes, kickoff to final whistle
 export function shareLeftOf(game, kickoff = null, now = Date.now()) {
-    if (!game || game.state === 'post') return 0;
-    if (game.state === 'in') return typeof game.left === 'number' ? Math.min(Math.max(game.left, 0), 1) : 0.5;
+    if (game && game.state === 'post') return 0;
+    if (game && game.state === 'in') return typeof game.left === 'number' ? Math.min(Math.max(game.left, 0), 1) : 0.5;
     const ms = kickoff == null ? NaN : new Date(kickoff).getTime();
-    return Number.isFinite(ms) && now >= ms && now - ms <= PRE_GRACE_MS ? 1 : 0;
+    if (!Number.isFinite(ms) || now < ms) return 0;
+    if (game && now - ms <= PRE_GRACE_MS) return 1;
+    return Math.max(1 - (now - ms) / GAME_MS, 0);
 }
 
 /**

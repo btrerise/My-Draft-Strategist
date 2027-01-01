@@ -138,6 +138,30 @@ test.describe('finished weeks are kept in the browser', () => {
         expect(asked.transactions).toEqual([1, 1, 1]);
     });
 
+    test("the Scoreboard's week arrows ask for a finished week's matchups once; Refresh asks again (R1)", async ({ page }) => {
+        const { asked, app } = await open(page, { week: 16, clock: '2026-12-22T12:00:00Z' });
+        const card = page.locator('#thisWeekCard');
+        const visit = async () => {
+            await page.reload();
+            await page.waitForLoadState('networkidle');
+            await showTab(page, 'scoreboard');
+            clear(asked);
+            for (let i = 0; i < 3; i++) await card.locator('.mls-week-nav button').first().click();
+            await expect(card.locator('.mls-week-tile').first()).toBeVisible();
+            await page.waitForLoadState('networkidle');
+        };
+        await visit();
+        await expect.poll(() => weeks(asked.matchups)).toContain(13);
+        // Kept before the next visit's reload (the write isn't waited for by the page).
+        await expect.poll(() => page.evaluate(async () => !!(await (await import('/js/shared/storage/idb.js')).getCachedData('finished_2026_13_matchups_1000000000000000001')))).toBe(true);
+        await visit();
+        expect(weeks(asked.matchups)).not.toContain(13);
+        await expect(card.locator('.mls-week-tile-pts').first()).not.toHaveText('');
+        await card.locator('[data-action="refreshThisWeek"]').first().click();
+        await expect.poll(() => weeks(asked.matchups)).toContain(13);
+        await expectClean(page, app);
+    });
+
     test("the Scoreboard's Regular season asks for finished weeks' matchups once", async ({ page }) => {
         const { asked, app } = await open(page, { week: 16, clock: '2026-12-22T12:00:00Z' });
         const card = page.locator('#thisWeekCard');

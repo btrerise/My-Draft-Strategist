@@ -423,6 +423,12 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **The Final Window knows it's the playoffs.** Each matchup has its round's tag (Semifinal, Final), and when every matchup still at stake is a final, it counts titles
+  instead of wins.
+- **Chances to win hold up when live scores don't load.** A team whose game had started counted as finished, so a chance could look nearly certain mid-game. Now the time
+  since kickoff says about how much is left. In overtime without a clock, half of overtime is left, not half the game.
+- **On Tuesdays, BYE in Top Available and Auto-Find is about the coming week,** like their verdicts. It still marked the week that had just ended.
+- **Finished weeks are saved on your device,** so the Scoreboard and the Lineup tab don't download them again on each visit. Refresh still does.
 - **Faster tab and league switches, above all with many leagues.** Changing tabs or leagues pauses less, which shows most on a slower phone. Nothing looks different.
 - **Optimize stays put when you have no game.** In a league where your season is over, or you're on a playoff bye, the Lineup tab had a gap where Optimize was. Now it's
   there in gray, and a tap says why. Back for a new season without syncing? Optimize now tells you it used last season's roster, with a Sync button.

@@ -202,7 +202,7 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
             <span class="mls-ta-player">
                 <span class="mls-ta-name">${playerNameHTML({ name: fa.name, pos: player.pos, team: player.team })}</span>
                 ${player.team ? `<span class="mls-ta-team">${escapeHtml(player.team)}</span>` : ''}
-                <span class="badge pos-badge ${escapeHtml(player.pos)} mls-ta-pos">${posRank}${tier}</span>${rankMoveChip(ctx.scan.season ? 'season' : ctx.scan.basis, fa.cleanName)}${adds ? trendBadgeHTML(adds) : ''}${injBadge}${getByeBadgeHTML(player.team)}
+                <span class="badge pos-badge ${escapeHtml(player.pos)} mls-ta-pos">${posRank}${tier}</span>${rankMoveChip(ctx.scan.season ? 'season' : ctx.scan.basis, fa.cleanName)}${adds ? trendBadgeHTML(adds) : ''}${injBadge}${getByeBadgeHTML(player.team, ctx.byeWeek)}
             </span>
             ${starts}
             <span class="mls-ta-num">${cross ? `#${cross}` : '&ndash;'}</span>
@@ -242,7 +242,7 @@ import { CRUNCH_ICON } from '../lineup/byeCrunch.js';
             <span class="mls-ta-player">
                 <span class="mls-ta-name">${playerNameHTML({ name: t.name, pos: t.pos, team })}</span>
                 ${team ? `<span class="mls-ta-team">${escapeHtml(team)}</span>` : ''}
-                <span class="badge pos-badge ${escapeHtml(t.pos)} mls-ta-pos">${chip}</span>${ranked ? rankMoveChip(ctx.scan.season ? 'season' : ctx.scan.basis, t.cleanName) : ''}${injBadge}${getByeBadgeHTML(team)}
+                <span class="badge pos-badge ${escapeHtml(t.pos)} mls-ta-pos">${chip}</span>${ranked ? rankMoveChip(ctx.scan.season ? 'season' : ctx.scan.basis, t.cleanName) : ''}${injBadge}${getByeBadgeHTML(team, ctx.byeWeek)}
             </span>
             ${starts}
             <span class="mls-ta-num" title="${addsText(t.count)}">${compactCount(t.count)}</span>

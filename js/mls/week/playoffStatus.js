@@ -32,6 +32,9 @@ export function playoffLabel(s) {
 
 // Counted in the week's record as a playoff game (the rest of a playoff week is Consolation, a bye, or over).
 export const isTitleGame = (s) => !!s && s.kind === 'title';
+// Whether winning this week wins the league (improvements R1): the final, in its last week when it runs two.
+export const decidesTitle = (s, { start, roundType = 0, week }) => isTitleGame(s) && s.round === s.rounds
+    && roundWeeks({ playoff_week_start: start, playoff_round_type: roundType }, s.round, s.rounds).at(-1) === Number(week);
 // A game that's played but can't win you the title.
 export const isConsolationGame = (s) => !!s && (s.kind === 'consolation' || s.kind === 'place');
 
