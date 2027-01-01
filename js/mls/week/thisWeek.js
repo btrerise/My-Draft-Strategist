@@ -1828,7 +1828,7 @@ function finalBars(t, titles) {
         return `<div class="mls-fw-bars-col"><span class="mls-fw-bars-pct">${show ? label(p) : ''}</span><span class="mls-fw-bars-bar" style="height:${h}px"></span><span class="mls-fw-bars-w">${w}</span></div>`;
     }).join('');
     const said = dist.map((p, w) => `${w}${titles ? '' : ' W'} ${label(p)}`).join(', ');
-    return `<div class="mls-fw-bars"><div class="mls-fw-bars-head">How many of the ${t.atStake}${titles ? ' titles' : ''} you win <span>(share of ${DEFAULT_RUNS.toLocaleString('en-US')} runs)</span></div>`
+    return `<div class="mls-fw-bars"><div class="mls-fw-bars-head">How many of the ${t.atStake}${titles ? ' titles' : ''} you win <span>(${DEFAULT_RUNS.toLocaleString('en-US')} runs)</span></div>`
         + `<div class="mls-fw-bars-cols" role="img" aria-label="How many of the ${t.atStake}${titles ? ' titles' : ''} at stake you win: ${said}" style="grid-template-columns:repeat(${dist.length},minmax(0,1fr))">${cols}</div>`
         + `<div class="mls-fw-bars-axis" aria-hidden="true">${titles ? 'titles' : 'wins'}</div></div>`;
 }
