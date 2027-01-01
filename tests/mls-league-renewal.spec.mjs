@@ -98,6 +98,31 @@ test.describe('A renewed Sleeper league', () => {
         await expect.poll(async () => (await saved(page)).active).toBe(RENEWED_ID);
     });
 
+    test('Optimize\'s Sync doesn\'t say there\'s no new season when Sleeper didn\'t answer, or when you have it (F79)', async ({ page }) => {
+        const { sleeper } = await syncedDynasty(page);
+        sleeper.status = 'complete';
+        await page.evaluate(async () => { (await import('/js/mls/state.js')).State.currentNflSeason = '2027'; });
+        await showTab(page, 'lineup');
+        const sync = async () => {
+            await page.locator('#lineupTab [data-action="optimizeLineup"]').click();
+            await expect(page.locator('#mds-toast .toast-message')).toHaveText('This lineup uses last season\u2019s roster. Sync to catch up.');
+            await page.locator('#mds-toast .toast-action-btn').click();
+        };
+        const down = (r) => r.fulfill({ status: 500, body: '' });
+        await page.route(/\/leagues\/nfl\/2027$/, down);
+        await sync();
+        await expect(page.locator('#mds-toast .toast-message')).toHaveText('Fixture League is synced, but Sleeper didn\u2019t say if it has a new season. Try again in a minute.');
+        await page.unroute(/\/leagues\/nfl\/2027$/, down);
+        sleeper.nextSeason = RENEWED;
+        await page.evaluate(async (id) => {
+            const { State } = await import('/js/mls/state.js');
+            State.leagues.push({ ...structuredClone(State.leagues[0]), leagueId: id, name: 'Fixture League 2027', keptTwice: true });
+            State.leagues[0].keptTwice = true;
+        }, RENEWED_ID);
+        await sync();
+        await expect(page.locator('#mds-toast .toast-message')).toHaveText('Fixture League is synced. Its new season is already in your leagues.');
+    });
+
     test('Not now leaves it on last season, and the next sync asks again', async ({ page }) => {
         const { state, sleeper } = await syncedDynasty(page);
         sleeper.status = 'complete';

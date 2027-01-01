@@ -68,6 +68,32 @@ test('Tab never stops in a hidden tab', async ({ page }) => {
     }
 });
 
+test('Draft Strategist: a step that finishes after you\'ve gone to the Tracker doesn\'t move the Tracker', async ({ page }) => {
+    await openApp(page, '/', { setupFolds: 'default' });
+    await seedMds(page);
+    let answer;
+    const held = new Promise(r => { answer = r; });
+    await page.route(/\/api\/ffc\//, async (route) => {
+        await held;
+        const row = (name, position, team, adp) => ({ player_id: 1, name, position, team, adp, adp_formatted: '', times_drafted: 10, high: 1, low: 2, stdev: 0.5, bye: 7 });
+        return route.fulfill({ json: { source: 'live', short: false, savedAt: '2026-09-15T10:00:00.000Z', liveCount: 2, meta: { type: 'PPR' }, players: [row("Ja'Marr Chase", 'WR', 'CIN', 2.2), row('Bijan Robinson', 'RB', 'ATL', 1.4)] } });
+    });
+    await showTab(page, 'setup');
+    await page.evaluate(() => { document.getElementById('setupAdpCard').open = true; });
+    await page.selectOption('#adpFormatSelect', 'ffc|ppr');
+    const asked = page.waitForRequest(/\/api\/ffc\//);
+    await page.locator('#setupAdpCard [data-action="fetchMarketValue"]').click();
+    await asked;
+    await showTab(page, 'tracker');
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    const y = await page.evaluate(() => window.scrollY);
+    expect(y).toBeGreaterThan(600);
+    answer();
+    await expect(page.locator('#setupAdpCard')).not.toHaveAttribute('open', '');
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    expect(Math.abs(await page.evaluate(() => window.scrollY) - y)).toBeLessThan(200); // the new ADP can change a card's height, not throw you to the top
+});
+
 test.describe('with motion', () => {
     test.use(MOTION);
     for (const [name, path] of [['Draft Strategist', '/'], ['Lineup Strategist', '/lineup/']]) {

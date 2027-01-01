@@ -216,6 +216,25 @@ test.describe('Playoff weeks on the Lineup tab\'s strip (S64)', () => {
         await toast(page).locator('.toast-action-btn').click();
         await asked;
         await expect(toast(page).locator('.toast-message')).toHaveText('Second Fixture League is synced. Sleeper has no new season for it yet.');
+        // Sync from the message is for the league it's about, also after you've switched to another.
+        await tapOptimize(page);
+        await page.selectOption('#headerLeagueSelect', FIXTURE_LEAGUE_ID);
+        const askedAgain = page.waitForRequest(new RegExp(`/league/${FIXTURE_LEAGUE2_ID}/rosters$`));
+        await toast(page).locator('.toast-action-btn').click();
+        await askedAgain;
+        await expect(toast(page).locator('.toast-message')).toHaveText('Second Fixture League is synced. Sleeper has no new season for it yet.');
+        expect(await page.evaluate(async () => (await import('/js/mls/state.js')).State.activeLeagueId)).toBe(FIXTURE_LEAGUE_ID);
+        // A league with no players yet, whose strip doesn't draw on a switch: its own message, not the old league's (F79 review).
+        await strip(page, FIXTURE_LEAGUE2_ID);
+        await expect(optimizeBtn(page)).toHaveAttribute('aria-disabled', 'true');
+        await page.evaluate(async () => {
+            const { State } = await import('/js/mls/state.js');
+            State.leagues.push({ leagueId: 'manual_empty', name: 'Empty', roster: [], reqs: { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, SFLEX: 0, K: 0, DEF: 0 } });
+            (await import('/js/mls/main.js')).switchActiveLeague('manual_empty', { animate: true });
+        });
+        await expect(optimizeBtn(page)).toHaveAttribute('aria-disabled', 'false');
+        await tapOptimize(page);
+        await expect(toast(page).locator('.toast-message')).toHaveText('This league has no players yet. Add them on the Dashboard.');
         // A league with a game: Optimize is green and works again.
         await strip(page, FIXTURE_LEAGUE_ID);
         await expect(optimizeBtn(page)).toHaveAttribute('aria-disabled', 'false');

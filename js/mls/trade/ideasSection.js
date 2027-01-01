@@ -7,6 +7,7 @@
 // your rankings, the market, Competing). Nothing is saved, and nothing is sent to Sleeper.
 import { getNflState, getSleeperLeague } from '../../shared/api/sleeper.js';
 import { escapeHtml } from '../../shared/html.js';
+import { isShown } from '../../shared/ui/hiddenTabs.js';
 import { playerNameHTML } from '../../shared/ui/playerCard.js';
 import { activePowerRankings, marketFormatWarning } from '../main.js';
 import { runScout } from '../scout/engine.js';
@@ -229,7 +230,8 @@ export async function openTradeIdea(i) {
     // told the trade is lopsided by this season's.
     setFairBasis(idea.yourLens === 'now' ? 'season' : 'dynasty', { focus: false });
     await runScout('trade');
-    document.getElementById('tradeOutput')?.scrollIntoView({ block: 'start' });
+    const out = document.getElementById('tradeOutput');
+    if (isShown(out)) out.scrollIntoView({ block: 'start' });
 }
 
 // Back to ideas: the offer you opened, back on screen, or the top of the list when it's no longer in it.

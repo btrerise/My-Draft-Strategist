@@ -2825,13 +2825,21 @@ function renderSummaryLine(m) {
 // work on it (Setup Progress's weekly step, Weekly Matchup Rankings, Next lock, This lineup needs you; CSS on
 // #lineupTab.is-resting) and says why in one line. Optimize stays, gray, and a tap says why (F79, tapOptimize in
 // render/lineup.js): without it the row looked broken. kind: 'bye' | 'out' | false.
-let restKind = false;
-export const lineupRestKind = () => restKind;
+let rest = { leagueId: null, kind: false };
+// After a league switch the strip may not redraw at once (an empty roster, a load under way), so the tab and Optimize would
+// still go by the league you left: worked out again from the bracket until it does.
+export function lineupRestKind() {
+    if (rest.leagueId !== State.activeLeagueId) {
+        const l = (State.leagues || []).find(x => x.leagueId === State.activeLeagueId);
+        restLineupTab(outOfSeason() ? false : liveRestKind(l));
+    }
+    return rest.kind;
+}
 function restLineupTab(kind) {
     const tab = document.getElementById('lineupTab');
     const note = document.getElementById('lineupRestNote');
     if (!tab || !note) return;
-    restKind = kind || false;
+    rest = { leagueId: State.activeLeagueId, kind: kind || false };
     tab.classList.toggle('is-resting', !!kind);
     // Not `disabled`: a tap, or Enter, still has to say why.
     tab.querySelector('[data-action="optimizeLineup"]')?.setAttribute('aria-disabled', kind ? 'true' : 'false');

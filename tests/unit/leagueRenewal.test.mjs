@@ -59,8 +59,8 @@ describe('nextSeasonLeagues', () => {
         clearNextSeasonCache();
         let fails = 0;
         const broken = async () => { fails++; throw new Error('Could not fetch leagues for this user.'); };
-        assert.deepEqual(await nextSeasonLeagues('u1', 2027, broken, 1000), []);
-        assert.deepEqual(await nextSeasonLeagues('u1', 2027, broken, 1001), []);
+        assert.deepEqual(await nextSeasonLeagues('u1', 2027, broken, 1000), null);
+        assert.deepEqual(await nextSeasonLeagues('u1', 2027, broken, 1001), null);
         assert.equal(fails, 2);
     });
 });

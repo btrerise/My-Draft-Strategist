@@ -18,7 +18,7 @@ import { lineupAutoSubs, lineupPointsHTML, lineupRestKind, maybeAutoSubTip } fro
 import { renderPastLineup } from '../week/pastLineup.js';
 import { getByeBadgeHTML, getGameInfoHTML, getInjuryBadgeHTML, getIrSlotBadgeHTML, getLineupNeedsHTML, getLineupProjection, getNextLockCountdownHTML, getPlayerPointsHTML, getValidSleeperStarterIds, projectionsMissing, cannotStartFor, hasKickedOff, isDontStart, kickoffFreeze, ensureLineupProjections, lineupBuiltBeforeKickoff, lineupProjectionsLoaded, noteLineupOptimized, refreshLineupStats } from '../lineup/gameInfo.js';
 import { activeSeasonRankings, getLeagueRankingsStamp, renderLeagueManager, syncActiveLeague } from '../leagues/sync.js';
-import { pendingRenewals } from '../leagues/renewal.js';
+import { newSeasonAnswer, pendingRenewals } from '../leagues/renewal.js';
 import { isSleeperLeague } from '../leagues/lastSynced.js';
 import { leagueSeason } from '../../shared/titles.js';
 import { rankMoveChip } from '../rankings/moveChips.js';
@@ -414,6 +414,7 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     // a visit rather than each time (js/mls/save.js).
     export const optimizeLineup = function(forceReset = true, isManualAction = false, opts = {}) {
         const batch = !!opts.batch;
+        if (!batch) lineupRestKind(); // gray or green for the league you're on now, before its strip draws (F79)
         let league = getActiveLeague();
         const container = document.getElementById('optimalLineupContainer');
         const benchContainer = document.getElementById('benchContainer');
@@ -655,11 +656,17 @@ import { refreshLeaguePanel, refreshThisWeek } from '../main.js';
     // The Sync in Optimize's messages. A renewed league asks about moving (leagues/renewalPrompt.js), and roster changes
     // and errors have their own messages; otherwise this says what the sync found.
     async function syncForNewSeason({ leagueId, name }) {
+        // That league, also when you've switched to another while the message was up.
+        const league = State.leagues.find(l => l.leagueId === leagueId);
+        if (!league) return;
         showToast(`Syncing ${name}\u2026`);
-        const result = await syncActiveLeague();
+        const result = await syncActiveLeague(league);
         if (!result || result.added?.length || result.dropped?.length || result.newlyOut?.length) return;
         if (pendingRenewals(State.leagues).some(l => l.leagueId === leagueId)) return;
-        showToast(`${name} is synced. Sleeper has no new season for it yet.`);
+        const found = newSeasonAnswer(leagueId);
+        showToast(found === 'none' ? `${name} is synced. Sleeper has no new season for it yet.`
+            : found === 'saved' ? `${name} is synced. Its new season is already in your leagues.`
+            : `${name} is synced, but Sleeper didn\u2019t say if it has a new season. Try again in a minute.`);
     }
 
     // The Optimize button (F79). Gray, in a league with no game for you this week, it only says why. With last season's

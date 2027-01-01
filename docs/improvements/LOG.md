@@ -6148,6 +6148,9 @@ no room, and isn't in the accessibility tree (`hidden-tabs.spec.mjs`, new).
 
 **Tests changed, not the app:** `tooltips-onscreen`, `mls-jump-row`, `tap-feedback`, `contrast` and `touch-targets` judged "on screen" by size, or waited for animations in hidden tabs.
 
+**Fresh review** (with F79, one pull request): code that scrolls to a card after waiting on a fetch now checks that its tab is open (the setup steps, trade ideas, the drop and
+all-leagues searches). Chrome ignores a scroll into a hidden tab anyway; other browsers might not.
+
 **Left over.** Not tried in Safari: cloud sessions have no WebKit, so CI's phone specs are its first check. The Lineup tab is still the slowest to open, as it redraws each time.
 
 ## F79 — Lineup tab: Optimize stays, gray, when you have no game
@@ -6170,5 +6173,9 @@ season's roster. Sync to catch up.", with Sync; in those old playoff weeks it gi
 
 **Tests.** `mls-playoff-weeks.spec.mjs` (bye, season over, next season, preseason) and `mls-league-renewal.spec.mjs` (Sync from the message moves the league). Playwright needs `force` to tap an
 `aria-disabled` button. No screenshots changed.
+
+**Fresh review:** three findings, fixed. Sync in the message synced whichever league was active by then, not the one it named. After a switch to a league with no players,
+or during a load, Optimize went by the league you left. And "Sleeper has no new season for it yet" also showed when Sleeper hadn't answered, or when the new season was already in
+your leagues: each has its own words now (`newSeasonAnswer` in `leagues/renewal.js`).
 
 **Left over.** A redraft league whose commissioner starts a new league instead of renewing can't be found by a sync; it has to be added.
