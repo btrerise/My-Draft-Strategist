@@ -81,11 +81,11 @@
 .lineup-needs-box.has-problems .lineup-needs-title > svg { color: rgb(var(--c-amber)); }
 /* "Matches Sleeper" in the title button (S41 round 5; it was a green line of its own under the box): on a second line
    under the title (round 7, owner: not squeezing the title into two lines), the chevron centered at the right. */
-.lineup-needs-title:has(> .lineup-needs-match) { display: grid; grid-template-columns: auto 1fr auto; column-gap: 6px; row-gap: 2px; }
-.lineup-needs-title:has(> .lineup-needs-match) > svg:first-child { grid-row: 1; grid-column: 1; }
-.lineup-needs-title:has(> .lineup-needs-match) > span:not(.lineup-needs-match) { grid-row: 1; grid-column: 2; }
+.lineup-needs-title.has-match { display: grid; grid-template-columns: auto 1fr auto; column-gap: 6px; row-gap: 2px; }
+.lineup-needs-title.has-match > svg:first-child { grid-row: 1; grid-column: 1; }
+.lineup-needs-title.has-match > span:not(.lineup-needs-match) { grid-row: 1; grid-column: 2; }
 .lineup-needs-title > .lineup-needs-match { grid-row: 2; grid-column: 2; display: inline-flex; align-items: center; gap: 4px; justify-self: start; color: var(--primary-green); font-size: var(--type-body-s); }
-.lineup-needs-title:has(> .lineup-needs-match) > .mls-change-chevron { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
+.lineup-needs-title.has-match > .mls-change-chevron { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
 .lineup-needs-title > .lineup-needs-match > svg { width: 14px; height: 14px; }
 .lineup-sleeper-match { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 0.75rem; font-size: var(--type-label-l); font-weight: 600; color: var(--primary-green); }
 .lineup-needs-list { list-style: none; margin: 0.35rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
@@ -4183,7 +4183,7 @@ html[data-vt="cards"] .jump-row { view-transition-name: vt-jump-row; }
     #lineupTab > .pane-left { clear: left; }
     #lineupTab > .pane-left.main-card { float: left; }
     /* A past week: its one card has the page, starters beside the bench. */
-    #lineupPastWeek:has(.mls-past-cols > :nth-child(2)) > * { max-width: none; }
+    #lineupPastWeek:has(.mls-past-cols > :nth-child(2)) > :is(.mls-past-head, .mls-past-body) { max-width: none; }
     .mls-past-cols:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-items: start; }
     /* Roster and Scout: the right column is one group. The last row takes the slack, or a long right column would push the
        left cards apart. */
@@ -4206,7 +4206,7 @@ html[data-vt="cards"] .jump-row { view-transition-name: vt-jump-row; }
 @media (min-width: 1200px) and (max-width: 1599.98px) {
     .has-league-panel #lineupTab > :is(.pane-left, .pane-right) { float: none; width: auto; }
     .has-league-panel .mls-past-cols:has(> :nth-child(2)) { display: block; }
-    .has-league-panel #lineupPastWeek:has(.mls-past-cols > :nth-child(2)) > * { max-width: 720px; }
+    .has-league-panel #lineupPastWeek:has(.mls-past-cols > :nth-child(2)) > :is(.mls-past-head, .mls-past-body) { max-width: 720px; }
     .has-league-panel :is(#rosterTab, #scoutTab).active { display: block; }
     .has-league-panel :is(#lineupTab, #rosterTab, #scoutTab) > .pane-group { display: contents; }
 }
