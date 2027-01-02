@@ -156,7 +156,7 @@ export const KEYS = {
         tipsSeen: 'mls_tips_seen', // as Draft Strategist's tipsSeen
         seasonBackup: 'mls_season_backup', // the last season ('2026') whose end-of-season backup banner you answered (improvements F55)
         simSettings: 'mls_sim_settings',
-        syncLogs: 'mls_sync_logs',
+        syncLogs: 'mls_sync_logs', // what your syncs changed in the last two weeks, [{ at, leagues }] (improvements N9, js/mls/leagues/rosterChanges.js)
         tradeSettings: 'mls_trade_settings',
         waiverScanSettings: 'mls_waiver_scan_settings',
         keyNamesVersion: 'mls_key_names_version', // keyMigration.js sets '1' once the old names are copied (6B), '2' once deleted (6C)

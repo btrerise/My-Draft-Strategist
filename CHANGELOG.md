@@ -423,6 +423,8 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 ### Unreleased
 
+- **Roster changes stay for two weeks.** A new line on the Dashboard says how many leagues changed at your last sync. Tap it to see who was added, dropped or
+  newly out in every sync of the last two weeks. It replaces "Recent sync logs" under your leagues, which only had the latest sync.
 - **The Final Window knows it's the playoffs.** Each matchup has its round's tag (Semifinal, Final), and when every matchup still at stake is a final, it counts titles
   instead of wins.
 - **Chances to win hold up when live scores don't load.** A team whose game had started counted as finished, so a chance could look nearly certain mid-game. Now the time

@@ -47,6 +47,7 @@ import { collectLineupNeeds, leagueFlagsHTML, leagueTodoHTML, lineupNeedsHidden,
 import { renderDashWeekly } from '../rankings/dashWeekly.js';
 import { renderBestAvailable } from '../scout/bestAvailable.js';
 import { renderCommishLinks } from '../commish/page.js';
+import { renderRosterChanges } from './rosterChanges.js';
 import { refreshThisWeek, renderThisWeek } from '../week/thisWeek.js';
 import { ODDS_EVENT, cardOddsHTML, schedulePlayoffOdds } from '../sim/playoffOdds.js';
 import { leagueDirection, recordLineText } from '../week/scoreboard.js';
@@ -326,6 +327,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
         renderLastSynced();
         renderDashWeekly();
         renderCommishLinks();
+        renderRosterChanges();
 
         if (State.leagues.length === 0) {
             cmdCenter.style.display = 'none';
@@ -477,7 +479,7 @@ import { canViewTransition, vtName, withViewTransition } from '../../shared/ui/v
     // redrawn list after, so the browser moves each one from its old box to its new one (css/base.css,
     // .vt-card). The names come off when the last such transition ends; until then a second fold or move
     // still needs them.
-    // The Command Center's own box and everything after the list (the sync log, then the Dashboard's other cards) get
+    // The Command Center's own box and everything after the list (the Dashboard's other cards) get
     // names too, so they grow, shrink and move with the cards instead of jumping to their new places at once.
     //
     // Only what's on or near the screen gets a name, before the change and after it, and the Command Center's box

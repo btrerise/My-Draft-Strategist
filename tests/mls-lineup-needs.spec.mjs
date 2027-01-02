@@ -409,14 +409,14 @@ test.describe('Lineups that need you', () => {
         if (await card(page, 'Fixture League').locator('.mls-lc-body').isVisible()) await card(page, 'Fixture League').locator('.mls-lc-fold').click();
         await expect(card(page, 'Fixture League')).toHaveClass(/\bis-collapsed\b/);
         await expect(synced).toBeVisible();
-        // The Sync Logs keep it too; after a reload only they do.
-        await expect(page.locator('#syncLogContent')).toContainText('Zay Flowers');
+        // The "leagues changed" line keeps it too (N9, mls-roster-changes.spec.mjs); after a reload only it does.
+        await expect(page.locator('#rosterChangesLine')).toContainText('2 leagues changed');
         await page.reload();
         await page.waitForLoadState('networkidle');
         await showTab(page, 'setup');
         await expect(cards(page)).toHaveCount(2);
         await expect(cards(page).locator('.mls-lc-synced')).toHaveCount(0);
-        await expect(page.locator('#syncLogContent')).toContainText('Zay Flowers');
+        await expect(page.locator('#rosterChangesLine')).toContainText('2 leagues changed');
         await expectClean(page, state);
     });
 

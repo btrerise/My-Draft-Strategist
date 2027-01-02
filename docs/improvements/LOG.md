@@ -268,6 +268,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - F79 | LOG.md | F79 — Lineup tab: Optimize stays, gray, when you have no game
 - R1 | LOG.md | R1 — The parked items sorted, and five small ones built
 - N8 | LOG.md | N8 — Research: a notification center
+- N9 | LOG.md | N9 — Lineup Strategist: two weeks of roster changes
 
 ## F23 — The flash when tapping things on phones
 
@@ -6232,3 +6233,20 @@ alert's quiet one, and one with no changes empties it. Starter alerts live on th
 N5 to N7 don't change that.
 
 **Benton's decision (2027-01-01):** no bell, keep the roster changes. N9 is the card to add. The bell's line is out of `docs/TESTING.md`.
+
+## N9 — Lineup Strategist: two weeks of roster changes
+
+2027-01-01, branch `claude/project-thread-k2pnxe` (it also carries N8's and S48's research notes). From N8: Benton chose this over a bell.
+
+**User-visible effect.** A Dashboard line under the week's matchups, "3 leagues changed 2:00 PM", while a sync of the last two weeks
+changed something. It opens a sheet: each sync, newest first, with who was added, dropped or newly Out per league. The "Recent sync
+logs" fold under the league cards is gone. One more sentence in the Guide.
+
+**How.** `leagues/rosterChanges.js` has the rules (two weeks, 30 syncs, nothing for a sync without changes), `render/rosterChanges.js`
+stores and draws them. Same key, `KEYS.mls.syncLogs`, new shape (`[{ at, leagues }]`); the old log had no time, so it's dropped.
+Sync All (the quiet one too), a single league's sync and Import all record their changes: `processSleeperData` now returns them
+whether or not it shows a message. Leagues you removed are left out when it's drawn.
+
+**Tests.** New `mls-roster-changes.spec.mjs` and `rosterChanges.test.mjs`.
+
+**Before the pull request.** The Guide's screenshots (`mls-league-guide-part*`, desktop, phone and light) need re-taking on CI.

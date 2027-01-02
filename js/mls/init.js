@@ -22,7 +22,7 @@ import { syncByeCrunchToggles } from './lineup/gameInfo.js';
 import { syncEarlyFromScheduleToggles } from './lineup/earlyGames.js';
 import { applySimSettingsToUI, applyTradeSettingsToUI, applyMarketSettingsToUI } from './settings.js';
 import { applyRecapLinesToUI } from './week/recapLines.js';
-import { checkForDraftStrategistHandoff, matchNewManualPlayers, generateSoSGrid, updateMarketMetaDisplay, renderSyncLogs, showTab, lookupSimPlayer, initStarterAlerts, ensureMarketMoves, goToStartCard, isStarting, updateStartCard } from './main.js';
+import { checkForDraftStrategistHandoff, matchNewManualPlayers, generateSoSGrid, updateMarketMetaDisplay, showTab, lookupSimPlayer, initStarterAlerts, ensureMarketMoves, goToStartCard, isStarting, updateStartCard } from './main.js';
 import { updateSeasonBackup } from './seasonBackup.js';
 import { initWeekWatch } from './week/weekWatch.js';
 import { KEYS, RETIRED_KEYS } from '../shared/storage/keys.js';
@@ -250,7 +250,6 @@ import { renderSetupStep as renderChecklistStep, scrollToCard } from '../shared/
         afterFirstPaint(prefetchLazyCode);
         // A page left open across the week change picks up the new week when you come back (improvements F24).
         initWeekWatch();
-        if (typeof renderSyncLogs === 'function') renderSyncLogs();
 
         // None open, or one that isn't here: a full browser can keep the open league's id without the league (F40).
         if (State.leagues.length > 0 && !getActiveLeague()) {

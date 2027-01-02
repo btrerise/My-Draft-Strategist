@@ -1,5 +1,5 @@
 // Moved from js/mls/legacy.js in refactor chunk 3E: the Dashboard (Setup tab) part of RENDERERS. The
-// sync-log accordion (renderSyncLogs) and the Optimize All / Sync All buttons.
+// Optimize All / Sync All buttons. What each sync changed is render/rosterChanges.js (improvements N9).
 // Improvements S11 added the "lineups need you" box under the buttons (renderLineupNeeds); since S12 its to-dos
 // are in the league cards (render/leagueCards.js) and the box is a one-line strip.
 import { linkPlayerNames } from '../../shared/ui/playerCard.js';
@@ -15,6 +15,7 @@ import { askAboutRenewals } from '../leagues/renewalPrompt.js';
 import { forgetLatestFinishedWeek } from '../leagues/finishedWeeks.js';
 import { formatNameList, hydrateRankingsForLeague, processSleeperData, refreshLeagueDropdown, renderLeagueManager, switchActiveLeague } from '../leagues/sync.js';
 import { loadRosterTab } from './roster.js';
+import { recordRosterChanges } from './rosterChanges.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { setToastsSuppressed, showToast, toastsAreSuppressed } from '../../shared/ui/toast.js';
 import { lineupFromAnotherWeek, optimizeLineup } from './lineup.js';
@@ -31,53 +32,9 @@ import { lastSyncedSummary } from '../leagues/lastSynced.js';
 import { endProgress, loadingShape, setProgress, showProgressUnder } from '../../shared/ui/statusFeedback.js';
 
 
-    export const renderSyncLogs = function() {
-        const accordion = document.getElementById('syncLogAccordion');
-        const content = document.getElementById('syncLogContent');
-        const summary = document.getElementById('syncLogSummary');
-        
-        if (!accordion || !content || !summary) return;
-
-        if (!State.syncLogs || State.syncLogs.length === 0) {
-            accordion.style.display = 'none';
-            return;
-        }
-
-        accordion.style.display = 'block';
-        let totalChanges = 0;
-        let html = "";
-
-        State.syncLogs.forEach(log => {
-            let changes = [];
-            if (log.added.length) changes.push(`<span style="color: rgb(var(--c-green-soft)); font-weight: 500;">+ ${log.added.map(escapeHtml).join(', ')}</span>`);
-            if (log.dropped.length) changes.push(`<span style="color: rgb(var(--c-text-muted)); text-decoration: line-through;">- ${log.dropped.map(escapeHtml).join(', ')}</span>`);
-            if (log.newlyOut.length) changes.push(`<span style="color: rgb(var(--c-red-soft));">Out: ${log.newlyOut.map(escapeHtml).join(', ')}</span>`);
-            
-            if (changes.length > 0) {
-                totalChanges += (log.added.length + log.dropped.length + log.newlyOut.length);
-                html += `
-                <div style="background: var(--surface-raise); padding: 0.6rem 0.8rem; border-radius: var(--corner-s); border-left: 2px solid rgb(var(--c-blue-text));">
-                    <div style="font-weight: 600; color: var(--text-main); font-size: var(--type-label-l); margin-bottom: 0.3rem;">${escapeHtml(log.leagueName)}</div>
-                    <div style="font-size: var(--type-body-s); display: flex; flex-direction: column; gap: 0.2rem;">
-                        ${changes.join('')}
-                    </div>
-                </div>`;
-            }
-        });
-
-        if (totalChanges === 0) {
-            html = `<div style="font-size: var(--type-body-m); color: var(--text-muted); font-style: italic;">No roster changes detected in the last sync.</div>`;
-            summary.innerText = `Recent sync logs (no changes)`;
-        } else {
-            summary.innerText = `Recent sync logs (${totalChanges} Change${totalChanges === 1 ? '' : 's'})`;
-        }
-
-        content.innerHTML = html;
-    };
-
     // The roster changes this visit's last Sync All found, by league id (S12 round 8). Each league's card shows its own
-    // ("Synced: + Mike Washington · − Chris Godwin"), since the Sync Logs above sit under every card, thousands of
-    // pixels down on a phone. In memory only: after a reload the cards are quiet again and the logs keep the history.
+    // ("Synced: + Mike Washington · − Chris Godwin"). In memory only: after a reload the cards are quiet again, and the
+    // "leagues changed" line (rosterChanges.js) has them for two weeks.
     let syncChangesThisVisit = null;
     export function syncChangesFor(leagueId) {
         return (syncChangesThisVisit && syncChangesThisVisit.get(leagueId)) || null;
@@ -670,11 +627,9 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 saveLineupsAnd(['leagues'], { lost: SYNC_LOST, auto: quiet });
                 saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
 
-                // Save logs to state and local storage
-                State.syncLogs = newLogs;
-                // And on each league's card for the rest of the visit (S12 round 8): the logs sit under every card.
+                recordRosterChanges(newLogs); // kept two weeks (improvements N9)
+                // And on each league's card for the rest of the visit (S12 round 8).
                 syncChangesThisVisit = new Map(newLogs.map(log => [log.leagueId, log]));
-                saveQuietly(KEYS.mls.syncLogs, JSON.stringify(State.syncLogs));
                 
                 // Toast a summary that accounts for every league we tried, not just the ones
                 // that worked: a miss here is a roster you'd go on to set a lineup off, so it
@@ -682,7 +637,7 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 const failedCount = failedLeagueNames.length;
                 // One short line, since phones wrap a long toast onto many lines (owner's request, S11 round 7):
                 // "Synced 2 leagues + 1 manual · 1 with roster changes · 2 lineups need you". The details are on
-                // screen already: the Sync Logs open by themselves, and the box under the buttons lists the lineups.
+                // screen already: each card names its changes, and the box under the buttons lists the lineups.
                 // A sync with nothing else to say keeps its old wording; a failed league keeps its own sentence.
                 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
                 const after = collectLineupNeeds();
@@ -712,13 +667,6 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                     force: true,
                     duration: failedCount > 0 ? 9000 : undefined
                 });
-
-                // Re-render the logs accordion
-                renderSyncLogs();
-                
-                // UX: Automatically open the accordion if there were changes so they don't have to hunt for them
-                const accordion = document.getElementById('syncLogAccordion');
-                if (accordion && !quiet) accordion.open = newLogs.length > 0;
             } catch (err) {
                 console.error("Sync all error:", err);
                 if (!quiet) showToast("An error occurred while syncing leagues.", { isError: true, force: true });
