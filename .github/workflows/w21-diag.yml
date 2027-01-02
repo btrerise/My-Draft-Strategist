@@ -7,11 +7,11 @@ permissions:
 jobs:
   diag:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        variant: [diag1, diag2, blank, page]
+        variant: [cold1, cold2, cold3, cold4, cold5, shard2a, shard2b]
     defaults:
       run:
         working-directory: tests
@@ -21,22 +21,11 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
       - run: npm ci
       - run: npx playwright install --with-deps webkit
+      # Temporary: the longest quiet spell before the page had loaded.
       - run: |
-          cat > warm.mjs <<'X'
-          import { webkit } from '@playwright/test';
-          import { spawn } from 'node:child_process';
-          const s = spawn('node', ['serve.mjs'], { env: { ...process.env, PORT: '4199' } });
-          await new Promise(r => setTimeout(r, 1000));
-          const t = Date.now();
-          const b = await webkit.launch(); const p = await b.newPage();
-          await p.goto(process.argv[2]); console.log('DIAG warm', process.argv[2], Date.now() - t);
-          await b.close(); s.kill();
-          X
-          case ${{ matrix.variant }} in
-            blank) node warm.mjs about:blank ;;
-            page) node warm.mjs http://localhost:4199/ ;;
-          esac
-          for i in 1 2; do
-            echo "=== DIAGRUN $i"
-            npx playwright test -c webkit.config.mjs --retries=0 --workers=4 --reporter=list mds-what-changed mds-upload-preview -g "first list|mid-draft|same list|too deep|unclosed|draft picks" || true
-          done
+          sed -i "s|    const started = (r) => { open.add(r); last = Date.now(); };|    let gap = 0;\n    const started = (r) => { if (!open.size) gap = Math.max(gap, Date.now() - last); open.add(r); last = Date.now(); };|; s|    const giveUp = |    console.log('DIAG ' + path + ' longest quiet spell before load ' + gap + (gap > 499 ? ' OLDHANG' : ''));\n&|" helpers.mjs
+          grep -n gap helpers.mjs
+      - if: startsWith(matrix.variant, 'cold')
+        run: npx playwright test -c webkit.config.mjs --retries=0 --workers=4 --reporter=list mds-what-changed mds-upload-preview
+      - if: startsWith(matrix.variant, 'shard2')
+        run: npx playwright test -c webkit.config.mjs --shard=2/4

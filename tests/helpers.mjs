@@ -13,8 +13,7 @@
 //     /api/fantasycalc (the other one) is aborted unless a spec stubs it: Analyze Trade fetches it by itself (S38).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test as diagTest } from '@playwright/test';
-const test_id = () => 'w' + process.env.TEST_WORKER_INDEX + ' ' + diagTest.info().title.slice(0, 30);
+import { expect } from '@playwright/test';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -206,6 +205,27 @@ export async function expectClean(page, { errors }) {
     await expect(page.locator('#mds-boot-error'), 'fatal boot banner is showing').toHaveCount(0);
 }
 
+/**
+ * Opens `path` and waits until it has loaded and then asked for nothing for half a second. Playwright's own 'networkidle' can wait
+ * for ever here (improvements W21, still so in its 1.66): when a page goes quiet for half a second while it's still loading, as Safari's
+ * engine does on the first page a CI machine opens, Playwright counts that, drops it again at 'load', and never looks again.
+ */
+async function gotoAndSettle(page, path) {
+    const open = new Set();
+    let last = Date.now();
+    const started = (r) => { open.add(r); last = Date.now(); };
+    const ended = (r) => { open.delete(r); last = Date.now(); };
+    const events = { request: started, requestfinished: ended, requestfailed: ended };
+    for (const [name, fn] of Object.entries(events)) page.on(name, fn);
+    await page.goto(path); // resolves at 'load'
+    const giveUp = Date.now() + 20_000;
+    while (open.size || Date.now() - last < 500) {
+        if (Date.now() > giveUp) throw new Error(`${path} kept loading for 20 s, still open: ${[...open].map(r => r.url()).join(', ') || 'nothing at the moment'}`);
+        await new Promise(r => setTimeout(r, 50));
+    }
+    for (const [name, fn] of Object.entries(events)) page.off(name, fn);
+}
+
 /** The release openApp's pages show in their version line. */
 export const TEST_RELEASE = 'v1.2.3';
 
@@ -223,37 +243,7 @@ export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, 
     // added after preparePage's, so they win over its catch-all abort.
     if (beforeGoto) await beforeGoto(page);
     if (theme === 'light') await page.addInitScript(() => localStorage.setItem('shared_theme', 'light')); // improvements M19
-    // W21-DIAG
-    const t0 = Date.now(), seen = new Map();
-    const mark = (k) => (r) => { const e = seen.get(r) || [r.resourceType() + ' ' + r.url().slice(0, 90)]; e.push(k + '@' + (Date.now() - t0)); seen.set(r, e); };
-    page.on('request', mark('req')); page.on('response', (r) => mark('res')(r.request()));
-    page.on('requestfinished', mark('fin')); page.on('requestfailed', (r) => mark('FAIL ' + r.failure()?.errorText)(r));
-    for (const ev of ['domcontentloaded', 'load']) page.on(ev, () => console.log(`DIAG ${test_id()} ${ev}@${Date.now() - t0}`));
-    const impl = page._toImpl ? page._toImpl() : page._connection.toImpl(page);
-    const fm = impl.frameManager, log = [];
-    const short = (r) => `${r.resourceType()}${r._isFavicon ? '(fav)' : ''} ${r.url().slice(-50)} id=${r._guid ?? r.guid}`;
-    for (const m of ['_inflightRequestStarted', '_inflightRequestFinished', 'frameCommittedNewDocumentNavigation', 'frameRequestedNavigation']) {
-        const orig = fm[m];
-        fm[m] = function (...a) {
-            const before = fm.mainFrame()._inflightRequests.size; const out = orig.apply(this, a); const f = fm.mainFrame();
-            log.push(`${Date.now() - t0} ${m} ${m[1] === 'i' ? short(a[0]) : a.slice(0, 5).join(' | ')} ${before}->${f._inflightRequests.size} timer=${!!f._networkIdleTimer}`);
-            return out;
-        };
-    }
-    await page.goto(path);
-    const dump = setTimeout(async () => {
-        const open = [...seen.values()].filter(e => !/fin@|FAIL/.test(e.at(-1)));
-        console.log(`DIAG ${test_id()} STUCK, ${seen.size} requests, open:\n` + open.map(e => '   DIAGOPEN ' + e.join(' ')).join('\n'));
-        const show = (f) => `DIAGFRAME ${f.url()} size=${f._inflightRequests.size} [${[...f._inflightRequests].map(short)}] timer=${!!f._networkIdleTimer} self=${f._firedNetworkIdleSelf} fired=${[...f._firedLifecycleEvents]}`;
-        console.log(fm.frames().map(show).join('\n'));
-        console.log([...log.slice(0, 12), '...', ...log.slice(-25)].map(l => 'DIAGLOG ' + l).join('\n'));
-        console.log('DIAG clientseen ' + [...seen.values()].slice(0, 3).concat([...seen.values()].slice(-6)).map(e => e.join(' ')).join('\nDIAG clientseen '));
-        const inPage = await Promise.race([page.evaluate(() => ({ ready: document.readyState, imgs: [...document.images].filter(i => !i.complete).map(i => i.src), fonts: document.fonts.status, res: performance.getEntriesByType('resource').length })).catch(e => String(e)), new Promise(r => setTimeout(r, 5000, 'evaluate hangs'))]);
-        console.log('DIAG page', JSON.stringify(inPage));
-    }, 12000);
-    await page.waitForLoadState('networkidle');
-    clearTimeout(dump);
-    console.log(`DIAG ${test_id()} idle@${Date.now() - t0}`);
+    await gotoAndSettle(page, path);
     await expectClean(page, state);
     if (setupFolds !== 'default') await openForms(page); // { setupFolds: 'default' } leaves the start card
     return state;

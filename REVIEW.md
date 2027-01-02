@@ -21,6 +21,8 @@ says what "broken" means for this app, so the review looks there first.
 2. **Storage.** A key spelled anywhere but `js/shared/storage/keys.js`, a key without its `mds_` / `mls_` prefix, or a
    renamed key (users lose their saved data: a rename needs the owner's yes and a migration). A key nothing reads any
    more belongs in `RETIRED_KEYS`. Reading `localStorage` JSON without a fallback for missing or corrupt data.
+   **A save can fail** (full or blocked storage): if it does, say so, and don't record it as done. Look for a success
+   message, a "last synced" time, a "don't show again" mark or a deleted old copy that goes ahead when the write threw.
 3. **Sleeper data is not always there.** Missing or `null` fields (`settings`, `metadata`, `players`, `starters`,
    `points`), a league in the off-season (`pre_draft`, `drafting`, `complete`), a renewed league (new id,
    `previous_league_id`), playoff weeks (byes, consolation and place games, bracket `p` values), week 18 and
