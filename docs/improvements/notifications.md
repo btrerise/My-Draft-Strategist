@@ -355,6 +355,8 @@ use localStorage) for a list nobody needs afterwards. Look again only if a serve
 
 ## The options for the owner
 
+**His choice (2027-01-01): option 1.**
+
 1. **No bell, keep the changes** (N9). Recommended.
 2. **A bell**, in Lineup Strategist, holding the same changes plus past starter alerts. About 20k tok, and the phone header
    problem above to solve first.

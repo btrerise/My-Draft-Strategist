@@ -6227,4 +6227,4 @@ alert's quiet one, and one with no changes empties it. Starter alerts live on th
 **Recommended.** No bell. N9: keep two weeks of roster changes behind one Dashboard line, in place of "Recent sync logs".
 N5 to N7 don't change that.
 
-**Benton's decision:** waiting.
+**Benton's decision (2027-01-01):** no bell, keep the roster changes. N9 is the card to add. The bell's line is out of `docs/TESTING.md`.

@@ -558,11 +558,6 @@ done or dropped, remove its line here in the same change. Background for each is
   ("(1) Starter alert", `flashTitle` in js/shared/ui/notify.js); M10's badges sit on the nav bar and rail, seen while
   the tab is in view. Count both from the same rule (`leagueNeeds` in js/mls/lineup/issues.js), so the title and the
   Dashboard's badge never disagree; the flash keeps its job for hidden tabs.
-- A notification center (a bell in the header with an unread badge and a history; owner's idea in N2 round 3), once
-  there are several kinds of message worth keeping: sync results (today the Sync Logs accordion), the closed-site
-  alerts (N5–N7). Research first: what goes in it, where the bell sits on phones (the header row is full), how its
-  badge relates to M10's nav badges, and its storage (`keys.js`). Until then alerts use notify.js's card, which goes
-  12 seconds after you're back on the page.
 
 **Only if it happens**
 - `tests/headshot-block.spec.mjs` ran out of its 30 s in 10 of 100 runs under heavy load (F53), while `seeAll` scrolls photos into view one by one.
