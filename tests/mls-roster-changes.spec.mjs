@@ -52,6 +52,31 @@ test('a sync that changes a roster shows the line; later syncs without changes k
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await expect(line(page)).toBeFocused();
+    // A league's name opens it on the Roster tab.
+    await line(page).click();
+    await sheet.getByRole('button', { name: 'Fixture League' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('#rosterTab')).toHaveClass(/active/);
+    await expectClean(page, state);
+});
+
+test('a player newly out is one row; his leagues open from it', async ({ page }) => {
+    const state = await openApp(page, '/lineup/');
+    await openLeague(page);
+    await page.evaluate(({ id, at }) => {
+        const leagues = JSON.parse(localStorage.getItem('mls_leagues'));
+        localStorage.setItem('mls_leagues', JSON.stringify([...leagues, { ...leagues[0], leagueId: '77', name: 'Second' }]));
+        const out = (leagueId, leagueName) => ({ leagueId, leagueName, added: [], dropped: [], newlyOut: ['Derrick Henry (OUT)'] });
+        localStorage.setItem('mls_sync_logs', JSON.stringify([{ at, leagues: [out(id, 'Fixture League'), out('77', 'Second')] }]));
+    }, { id: FIXTURE_LEAGUE_ID, at: FIXED_NOW.getTime() - 3600000 });
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await showTab(page, 'setup');
+    await line(page).click();
+    await expect(page.locator('.mls-changes-sync li')).toHaveCount(1);
+    await page.locator('.mls-changes-sync').getByRole('button', { name: 'Second' }).click();
+    await expect(page.locator('#rosterTab')).toHaveClass(/active/);
+    await expect(page.locator('#headerLeagueLabel')).toHaveText('Second');
     await expectClean(page, state);
 });
 
@@ -101,6 +126,6 @@ test('left out: over two weeks old, a league you removed, and the log from befor
     await expect(page.locator('.mls-changes-sync')).toHaveCount(2);
     await expect(page.locator('.mls-changes-sync li')).toHaveCount(2);
     await expect(page.locator('.mls-changes-sync li').first()).toContainText('<b>Fixture</b>'); // a name is text
-    await expect(page.locator('.mls-changes-sync li').first()).toHaveText(/Now out: Derrick Henry$/);
+    await expect(page.locator('.mls-changes-sync li').first()).toContainText('Derrick Henry is out');
     await expectClean(page, state);
 });

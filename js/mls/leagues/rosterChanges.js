@@ -28,3 +28,20 @@ export function syncHeading(atMs, nowMs) {
     const today = new Date(atMs).toDateString() === new Date(nowMs).toDateString();
     return today ? `Today, ${text}` : text.replace(/^yesterday /, 'Yesterday, ');
 }
+
+/** The same for the Dashboard's line, which has to fit a phone: "9:42 AM" today, else only the day ("yesterday", "Sun", "Nov 9"). */
+export const lineWhen = (atMs, nowMs) => syncTimeText(atMs, nowMs).replace(/^(yesterday|\p{L}+\.?) \d{1,2}[:.].*$/u, '$1');
+
+/**
+ * A sync for the list (Benton's picks, N9): a player newly out once, with every league you have him in, then the leagues
+ * with adds and drops. { out: [{ text: "Puka Nacua is out", leagues }], moves: [league] }
+ */
+export function groupSync(leagues) {
+    const out = new Map();
+    leagues.forEach(l => (l.newlyOut || []).forEach(n => {
+        const [, name, status] = /^(.*?)(?: \((.*)\))?$/.exec(n);
+        const text = `${name} is out${status && status.toUpperCase() !== 'OUT' ? ` (${status})` : ''}`;
+        out.set(text, [...(out.get(text) || []), l]);
+    }));
+    return { out: [...out].map(([text, ls]) => ({ text, leagues: ls })), moves: leagues.filter(l => hasChanges({ ...l, newlyOut: [] })) };
+}

@@ -6239,13 +6239,16 @@ N5 to N7 don't change that.
 2027-01-01, branch `claude/project-thread-k2pnxe` (it also carries N8's and S48's research notes). From N8: Benton chose this over a bell.
 
 **User-visible effect.** A Dashboard line under the week's matchups, "3 leagues changed 2:00 PM", while a sync of the last two weeks
-changed something. It opens a sheet: each sync, newest first, with who was added, dropped or newly Out per league. The "Recent sync
+changed something. It opens a sheet: each sync, newest first, with the players newly Out, then each league's adds and drops. The "Recent sync
 logs" fold under the league cards is gone. One more sentence in the Guide.
 
 **How.** `leagues/rosterChanges.js` has the rules (two weeks, 30 syncs, nothing for a sync without changes), `render/rosterChanges.js`
 stores and draws them. Same key, `KEYS.mls.syncLogs`, new shape (`[{ at, leagues }]`); the old log had no time, so it's dropped.
 Sync All (the quiet one too), a single league's sync and Import all record their changes: `processSleeperData` now returns them
 whether or not it shows a message. Leagues you removed are left out when it's drawn.
+
+**Benton's picks from the user pass (all three offered).** A player newly Out is one row with every league you have him in; the line fits one
+row on a phone ("See all", and only the day once it isn't today); tapping a league's name opens it on the Roster tab.
 
 **Tests.** New `mls-roster-changes.spec.mjs` and `rosterChanges.test.mjs`.
 
