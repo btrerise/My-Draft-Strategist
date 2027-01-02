@@ -104,7 +104,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S55 | LOG.md | S55 — Playoff chances (Monte Carlo)
 - F31 | LOG.md | F31 — FAAB bid pop-out: clearer words, dollar signs
 - S54 | LOG.md | S54 — Who should I drop?
-- S48 | LOG.md | S48 — Playoff strength of schedule (parked to the off-season)
+- S48 | LOG.md | S48 — Playoff strength of schedule (researched, closed with nothing built)
 - T3 | LOG.md | T3 — T-Score table on phones, its tooltips, and no Sync button
 - A2 | LOG.md | A2 — Umami: which tabs and tools are used (Tab, Tool and Section events)
 - W2 | LOG.md | W2 — CI: the Dashboard screenshot that sometimes catches Sync's "Synced Successfully"
@@ -267,6 +267,8 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S43 | LOG.md | S43 — Faster tab switches with many leagues
 - F79 | LOG.md | F79 — Lineup tab: Optimize stays, gray, when you have no game
 - R1 | LOG.md | R1 — The parked items sorted, and five small ones built
+- N8 | LOG.md | N8 — Research: a notification center
+- N9 | LOG.md | N9 — Lineup Strategist: two weeks of roster changes
 
 ## F23 — The flash when tapping things on phones
 
@@ -1315,9 +1317,9 @@ tap area clipped by the row (`:has(.mls-drop-badge)`), and the tab's extra redra
 **Left over.** Fixed weights (owner's choice); presets are an Open follow-up in `docs/TESTING.md`. Full suite not run
 (only on the pull request).
 
-## S48 — Playoff strength of schedule (parked to the off-season)
+## S48 — Playoff strength of schedule (researched, closed with nothing built)
 
-**Status.** Not built, no code changed. Owner (2026-11-23): this is more niche than expected and needs research and
+**Status.** Not built, no code changed; researched 2027-01-01, below. Owner (2026-11-23): this is more niche than expected and needs research and
 testing past week 12, so it waits for the off-season, ahead of next August's drafts.
 
 **What the owner's analyst gives.** An image (Discord), not a file: "Fantasy Playoff Schedule", 32 teams x QB, RB,
@@ -1332,11 +1334,15 @@ Claude chat reads it fine; spot-check digits); (4) ship the numbers in the repo,
 refresh; (5) compute our own from the NFL schedule weeks 15-17 and points allowed by position, a separate bigger card.
 Recommended then: 2 with 3 as fallback.
 
-**Open questions for the off-season.** Can a typical user get this data at all (the owner: "I have to consider the
-typical user")? Is option 5 the only version that scales? Badge shows PO only or a PO/F2 switch (suggested PO, with
-weeks and F2 in the tap-to-explain)? Where: Roster, Waiver Wire, Trade Analyzer (suggested), Draft Strategist later;
-display only (suggested, as S7). Per the card: separate storage from season SoS (a test each way), the scale switch
-applies, upload preview names it, legend line, CHANGELOG line.
+**Researched 2027-01-01** (`docs/improvements/playoff-schedule.md`; notes and scripts only, no app change). A typical user can't get
+this as a file, but the app can work it out: Sleeper's week stats carry points allowed by position. Over 16 seasons the easiest 8 schedules
+beat the hardest 8 by about 0.7 points a game: real, small, a tie-breaker. August ranks are close to chance (32% of the easiest 8 still are by
+week 13; chance is 25%). Recommended: Lineup Strategist only, worked out by the app, only "PO easy" / "PO hard", tap to explain, no upload,
+nothing in Draft Strategist.
+
+**Follow-up 2027-01-02** (the owner: our own defense ratings, adjusted for who they faced?). Tested three adjustments on 25,004 player-games:
+none measurably beats plain points allowed (+0.04 to +0.12 points a game, every range includes 0). Plain ranks agree with his analyst's weekly
+ranks (r 0.97), so the app could fill in weekly matchup ranks without an upload. **Owner's choice (2027-01-01, Phoenix): build neither; the card is closed.**
 
 ## T3 — T-Score table on phones, its tooltips, and no Sync button
 
@@ -6213,3 +6219,41 @@ Contender / Retool and points for on league cards (S51), a Don't start button on
 kickoff got part of his projection in the Scoreboard's chances and the playoff odds (also with the feed up); now he's left out, as the Simulator does (`sim/winChance.js`, `playoffStrength.js`).
 
 **Screenshots re-taken:** the Lineup Guide's, one sentence and two legend lines longer: `mls-league-guide-part1` to `3` (desktop), `part1` to `5` (phone, and `light-`).
+
+## N8 — Research: a notification center
+
+2027-01-01, branch `claude/project-thread-k2pnxe`. Research only, no app code. The proposal is the last part of
+`docs/improvements/notifications.md`.
+
+**Found.** Only a sync's roster changes are both lost and worth rereading: each Sync All replaces the log, also the starter
+alert's quiet one, and one with no changes empties it. Starter alerts live on the Dashboard, which clears as you fix them;
+"on the clock" expires with the pick. On a phone a bell would cut 17 of Benton's 19 league names in the header (7 today).
+
+**Recommended.** No bell. N9: keep two weeks of roster changes behind one Dashboard line, in place of "Recent sync logs".
+N5 to N7 don't change that.
+
+**Benton's decision (2027-01-01):** no bell, keep the roster changes. N9 is the card to add. The bell's line is out of `docs/TESTING.md`.
+
+## N9 — Lineup Strategist: two weeks of roster changes
+
+2027-01-01, branch `claude/project-thread-k2pnxe` (it also carries N8's and S48's research notes). From N8: Benton chose this over a bell.
+
+**User-visible effect.** A Dashboard line under the week's matchups, "3 leagues changed 2:00 PM", while a sync of the last two weeks
+changed something. It opens a sheet: each sync, newest first, with the players newly Out, then each league's adds and drops. The "Recent sync
+logs" fold under the league cards is gone. One more sentence in the Guide.
+
+**How.** `leagues/rosterChanges.js` has the rules (two weeks, 30 syncs, nothing for a sync without changes), `render/rosterChanges.js`
+stores and draws them. Same key, `KEYS.mls.syncLogs`, new shape (`[{ at, leagues }]`); the old log had no time, so it's dropped.
+Sync All (the quiet one too), a single league's sync and Import all record their changes: `processSleeperData` now returns them
+whether or not it shows a message. Leagues you removed are left out when it's drawn.
+
+**Benton's picks from the user pass (all three offered).** A player newly Out is one row with every league you have him in; the line fits one
+row on a phone ("See all", and only the day once it isn't today); tapping a league's name opens it on the Roster tab.
+
+**Tests.** New `mls-roster-changes.spec.mjs` and `rosterChanges.test.mjs`.
+
+**Fresh review:** four findings, fixed. Changes are recorded only once the rosters are saved (a full browser listed them again at each sync); a league
+synced under another username isn't compared with the old team; a sheet reopened while closing had dead league buttons; the line's day was cut from
+localized text, wrong in some languages (now `syncTimeText`'s `dayOnly`).
+
+**Screenshots re-taken:** the Lineup Guide's, one sentence longer: `mls-league-guide-part1` to `3` (desktop), `part1` to `5` (phone, and `light-`).

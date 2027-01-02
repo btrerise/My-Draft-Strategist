@@ -2211,6 +2211,19 @@ span.mls-direction-badge { cursor: default; }
 .mls-lc-synced-add { color: rgb(var(--c-green-soft)); }
 .mls-lc-synced-drop { color: rgb(var(--c-text-muted)); }
 .mls-lc-synced-out { color: var(--text-muted); }
+/* Its line: closer together, so "18 leagues changed yesterday" stays on one row on a phone. */
+#rosterChangesLine { column-gap: 0.4rem; }
+/* The "Roster changes" sheet (js/mls/render/rosterChanges.js): a heading per sync, then its leagues. */
+.mls-changes-sync h3 { margin: 1rem 0 0.25rem; font-size: var(--type-label-l); font-weight: 600; color: var(--text-muted); }
+.mls-changes-sync:first-child h3 { margin-top: 0; }
+.mls-changes-sync ul { margin: 0; padding: 0; list-style: none; }
+.mls-changes-sync li { padding: 0.6rem 0; border-bottom: 1px solid var(--border); font-size: var(--type-body-m); }
+.mls-changes-sync li:last-child { border-bottom: 0; }
+.mls-changes-sync li p { margin: 0.15rem 0 0; font-size: var(--type-body-s); line-height: 1.45; }
+.mls-changes-out strong { color: rgb(var(--c-red-soft)); font-weight: 600; }
+.mls-changes-out .mls-changes-league { text-decoration: underline; text-underline-offset: 2px; }
+.mls-changes-moves > .mls-changes-league { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 48px; margin: -0.6rem 0; font-weight: 600; }
+.mls-changes-moves > .mls-changes-league svg { flex: none; color: var(--primary-green); }
 .mls-lc-body { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 0.45rem; border-top: 1px solid var(--border); }
 .mls-lc-body[hidden] { display: none; }
 .mls-lc-todo, .mls-lc-ba { flex: 1 1 320px; min-width: 0; }

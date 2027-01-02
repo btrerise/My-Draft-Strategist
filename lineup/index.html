@@ -467,6 +467,8 @@
         <button type="button" id="weekSummaryLine" class="mls-week-summary-line" data-action="showTab" data-tab="scoreboard" hidden></button>
         <!-- The Commissioner page's line, for someone who runs a league (js/mls/commish/page.js, improvements S71). -->
         <button type="button" id="commishLine" class="mls-week-summary-line" data-action="commishOpen" data-umami-event="Tab" data-umami-event-tab="commish" data-umami-event-where="dashboard" hidden></button>
+        <!-- What your syncs changed in the last two weeks (js/mls/render/rosterChanges.js, improvements N9). -->
+        <button type="button" id="rosterChangesLine" class="mls-week-summary-line" data-action="openRosterChanges" aria-haspopup="dialog" data-umami-event="Tool" data-umami-event-tool="roster-changes" hidden></button>
 
         <!-- One card per league (js/mls/render/leagueCards.js, improvements S12): status, to-dos, Sleeper changes and
              best available. Above them, best available's Weekly | ROS switch and summary, and Fold all. -->
@@ -482,13 +484,6 @@
             </div>
         </div>
         <ul id="leagueCards" class="mls-lc-list"></ul>
-        <!-- RECENT SYNC LOGS -->
-        <details class="sos-details-accordion mt-4" id="syncLogAccordion" style="display: none; border-color: rgb(var(--c-blue) / 0.3); background: var(--surface-raise);">
-            <summary class="sos-summary chevron-summary" style="color: rgb(var(--c-blue-text));"><svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg><span id="syncLogSummary">Recent sync logs</span></summary>
-            <div id="syncLogContent" class="stack stack-sm pt-3">
-                <!-- Populated by JS -->
-            </div>
-        </details>
     </section>
 
     <!-- RESTORE (improvements S45): shown only while nothing is set up yet, for someone who already has a backup file. -->
@@ -2032,7 +2027,7 @@
                 <h4 class="step-title" id="guideCommand" tabindex="-1"><span class="step-num blue-step">2</span> League Command Center & requirements</h4>
                 <p class="step-desc">The <strong class="text-main">League Command Center</strong> on the Dashboard has one card per league, in your order (Edit moves, marks paid or removes them; the chevron folds a card to its header, and a card with nothing to do starts folded). Each card shows whether its Weekly rankings are old or missing, whether its lineup matches the one on Sleeper (tap a chip for more), what it needs from you before kickoff, and its best available free agents. Tap a league's name to make it the active league. On a computer, All leagues in the header (or the L key) lists them beside any other tab, the ones that need you first.</p>
                 <ul class="guide-list">
-                    <li><strong class="text-main">Sync and optimize:</strong> Refreshes rosters, waivers, trades and injury news for all of your Sleeper leagues at once, then redoes every lineup with your latest rankings. Your locked players stay where you put them. Manual leagues get injury news and a fresh lineup too.</li>
+                    <li><strong class="text-main">Sync and optimize:</strong> Refreshes rosters, waivers, trades and injury news for all of your Sleeper leagues at once, then redoes every lineup with your latest rankings. Your locked players stay where you put them. Manual leagues get injury news and a fresh lineup too. The <strong class="text-main">leagues changed</strong> line below keeps who was added, dropped or newly out in each sync for two weeks.</li>
                     <li><strong class="text-main">Weekly rankings:</strong> The line under those buttons shows each Weekly set your leagues use, how many use it and its age, amber once a new week starts (Tuesday). <strong class="text-main">Upload</strong> takes one file for all of them (on a computer you can also drop it on the line): update the set, or save a new one ("Week 17") that the same leagues move to. Then tap Sync and optimize, in the message or at the top, to redo your lineups (or Optimize only, if you just synced). To upload a file per position, or rename or delete a set, use the Lineup tab.</li>
                     <li><strong class="text-main">Optimize only:</strong> Redoes every lineup with your latest Weekly rankings, without asking Sleeper for anything new.</li>
                     <li><strong class="text-main">Best available:</strong> For each Sleeper-synced league, the three best-ranked RBs, WRs and TEs nobody has rostered, by that league's own Weekly or ROS rankings (the same Rank by switch the Waiver Wire Assistant uses; in a dynasty or keeper league with In-Season rankings, ROS uses those), as of the last sync. An upgrade is a ranked free agent who beats one of your players at his position: on Weekly, a starter in your best lineup this week (from Tuesday, once the week's games are over, next week's); on ROS, your weakest rostered player. He must be in a better tier when your rankings have tiers, otherwise at least 3 spots better. <strong class="text-main">FA</strong> or <strong class="text-main">W</strong> says whether he's a free agent or on waivers, by the league's waiver schedule (tap for when the claim runs); on Weekly, a player on waivers until after his game is greyed as too late for this week and not counted. On a computer, Sleeper opens the league's page on sleeper.com. View opens that league's full Top available list on the Scout tab.</li>

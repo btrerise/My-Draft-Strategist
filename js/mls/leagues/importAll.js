@@ -7,6 +7,7 @@ import { updatePulsePrompts } from '../init.js';
 import { formatNameList, hydrateRankingsForLeague, loadActiveLeagueData, processSleeperData, refreshLeagueDropdown } from './sync.js';
 import { getActiveLeague } from '../helpers.js';
 import { askAboutRenewals } from './renewalPrompt.js';
+import { recordRosterChanges } from '../render/rosterChanges.js';
 import { updateRankingsMetaDisplay } from '../rankings/engine.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { showToast } from '../../shared/ui/toast.js';
@@ -74,18 +75,21 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
             // won't show up on the dashboard with a "Last sync failed" row either -- this toast
             // is the only signal there is.
             let failedLeagueNames = [];
+            const changed = []; // in leagues you already had
             for (let i = 0; i < leagues.length; i++) {
                 if (btn) btn.innerText = `Syncing ${i + 1}/${leagues.length}…`;
                 setProgress(progressBar, i, leagues.length);
                 const ok = await processSleeperData(username, leagues[i].league_id, null, true, preloaded, true, false, true);
-                if (ok) successCount++;
-                else failedLeagueNames.push(leagues[i].name || leagues[i].league_id);
+                if (ok) {
+                    successCount++;
+                    if (ok !== true) changed.push({ leagueId: leagues[i].league_id, leagueName: leagues[i].name || 'My League', ...ok });
+                } else failedLeagueNames.push(leagues[i].name || leagues[i].league_id);
             }
             setProgress(progressBar, leagues.length, leagues.length);
 
             // One write after the loop instead of one per league, with each league's lineup, which its sync computed
             // without saving (improvements F25).
-            saveLineupsAnd(['leagues'], { lost: SYNC_LOST });
+            if (saveLineupsAnd(['leagues'], { lost: SYNC_LOST })) recordRosterChanges(changed);
             if (quiet && State.leagues.length) State.activeLeagueId = State.leagues[0].leagueId;
             saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
 

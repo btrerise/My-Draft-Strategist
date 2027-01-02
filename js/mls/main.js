@@ -54,7 +54,7 @@ import { cancelSwap, clearLocksForNewWeek, initiateSwap, isAutoLockOverridden, o
 import './render/lineupDetails.js';
 import { openPlayerCard } from './playerCard.js';
 import { wirePlayerNames } from '../shared/ui/playerCard.js';
-import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, matchNewManualPlayers, openLeagueLineup, optimizeAllLineups, redrawForNewWeek, renderSyncLogs, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
+import { checkSleeperNow, dismissLineupNeeds, findLeaguePlayers, goToLineupNeeds, matchNewManualPlayers, openLeagueLineup, optimizeAllLineups, redrawForNewWeek, reoptimizeProjectionlessLeagues, syncAllLeagues } from './render/dashboard.js';
 import { initStarterAlerts, planStarterAlerts, runStarterAlertCheck, sendTestStarterAlert, setStarterAlertLead, toggleStaleRankingsAlert, toggleStarterAlerts } from './lineup/starterAlert.js';
 import { nextResult } from './leagues/manualRecord.js';
 import { renderManualResults, resultNow, setManualPlayoffStart, setManualResult } from './leagues/manualResults.js';
@@ -88,6 +88,7 @@ import { openRosterShare, openTeamRosterShare } from './render/rosterShare.js';
 import { countSupportRun, startersPlaying, supportAskChipped, supportAskKofi, supportAskLater } from './week/supportAsk.js';
 import { dismissBannerAndReveal, dismissBanner } from '../shared/ui/banners.js';
 import { commishActions, commishChangeActions } from './commish/page.js';
+import { openRosterChanges } from './render/rosterChanges.js';
 import { renderLineupCheck } from './commish/checkPage.js';
 import { goToStartCard, isStarting, showSetupForms, startByHand, startCreateLeague, startFindLeagues, startMarketRankings, startOpenLineup, startSkip, updateStartCard } from './startCard.js';
 
@@ -99,7 +100,7 @@ import { goToStartCard, isStarting, showSetupForms, startByHand, startCreateLeag
 // others evaluate, and importing from it never triggers an evaluation.
 export { goToStartCard, isStarting, showSetupForms, updateStartCard }; // showSetupForms: the tests' openForms
 export { activeOwnRankings, activePowerRankings, activeSeasonRankings, getLeagueSeasonRankings, leagueQbMarketPricing };
-export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, ensureLineupForThisWeek, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, markActiveLeagueCard, matchNewManualPlayers, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, renderBestAvailable, renderLeagueCards, renderLineupUI, renderSyncLogs, redrawForNewWeek, reoptimizeProjectionlessLeagues, showTab, switchActiveLeague, updateMarketMetaDisplay, updateRankingsMetaDisplay };
+export { applyDefaultFolds, applyWaiverScanSettingsToUI, checkForDraftStrategistHandoff, ensureLineupForThisWeek, clearLocksForNewWeek, computePositionalPower, generateSoSGrid, getLeagueRankings, getPowerLeagueKind, isAutoLockOverridden, loadRosterTab, markActiveLeagueCard, matchNewManualPlayers, revealActiveLeagueCard, optimizeLineup, POWER_UNRANKED_RANK, powerRankFor, powerTier, powerValueForRank, refreshPowerRankings, renderBestAvailable, renderLeagueCards, renderLineupUI, redrawForNewWeek, reoptimizeProjectionlessLeagues, showTab, switchActiveLeague, updateMarketMetaDisplay, updateRankingsMetaDisplay };
 // For the Playwright tests, which import this module (`import('/js/mls/main.js')` in the page returns
 // this same instance) instead of reading the functions off window.
 export { confirmRankingsPreview, createManualLeague, leaveLineupWeek, leaveScoreboardWeek, clearRootFind, refreshThisWeek, renderThisWeek, stepScoreboardWeek, openRankingSetLeagues, toggleDrawer };
@@ -156,6 +157,7 @@ const clickActions = {
     // "Share this site" (drawer), "Share with your league" (Guide note, Dashboard foot): improvements K2
     shareSite() { shareSite(this.dataset.share); },
     shareRoster() { openRosterShare(this); },
+    openRosterChanges() { openRosterChanges(this); },
     ...commishActions, // the Commissioner page (improvements S71)
     shareTeamRoster() { openTeamRosterShare(this.dataset.owner, this); },
     // The Final-week ask's buttons (improvements K4)
