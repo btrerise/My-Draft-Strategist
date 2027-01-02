@@ -7,6 +7,7 @@ import { State, refreshDraftDropdown } from './state.js';
 import { KEYS } from '../shared/storage/keys.js';
 import { settleTab } from '../shared/ui/hiddenTabs.js';
 import { renderBoard } from './tracker.js';
+import { forgetPlace, holdPlayer, topPlayer } from './trackerPlace.js';
 import { showMyColumn } from './board.js';
 import { updateSetupGuidance } from './setupGuide.js';
 import { placeTips, tips } from './tips.js';
@@ -100,36 +101,7 @@ closeMenuOnBack(() => {
     } catch { /* storage blocked: a reload starts at the top */ }
     // The Tracker's position filter comes back too (the owner's choice): the place is one in the list it was showing.
     if (Array.isArray(reloadedAt?.pos)) State.activePosFilter = reloadedAt.pos;
-    // In the Tracker the place is a player: its cards off screen take a stand-in height until they've been seen
-    // (content-visibility, css/mds.css), so deep in a long list the same offset is another player after a reload.
-    // By layout offsets, not getBoundingClientRect: the tab's fade-in starts 8px lower.
-    const pageTop = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
-    function topPlayer() {
-        const line = window.scrollY + (document.querySelector('.header')?.offsetHeight || 0);
-        const card = [...document.querySelectorAll('#playerPool .player-card')].find(c => pageTop(c) >= line);
-        // Above the list (the search, your queue) the offset is enough.
-        if (!card || !card.previousElementSibling) return null;
-        return { playerId: card.dataset.playerId, top: Math.round(pageTop(card) - window.scrollY) };
-    }
-    // The cards around the player get their real heights over the next frames, and Chrome puts its own offset back once
-    // the page has loaded. So he's put back until he stays (two seconds at most), or until you touch the page.
-    function holdPlayer({ playerId, top }) {
-        const ends = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
-        const started = performance.now();
-        let steady = 0, done = false;
-        const stop = () => { done = true; ends.forEach(t => window.removeEventListener(t, stop, true)); };
-        ends.forEach(t => window.addEventListener(t, stop, { capture: true, passive: true }));
-        const step = () => {
-            if (done) return;
-            const card = document.querySelector(`#trackerTab.active #playerPool .player-card[data-player-id="${CSS.escape(playerId)}"]`);
-            if (!card || performance.now() - started > 2000) return stop();
-            const by = pageTop(card) - window.scrollY - top;
-            if (Math.abs(by) >= 1) { window.scrollBy(0, by); steady = 0; }
-            else if (document.readyState === 'complete' && ++steady > 5) return stop();
-            requestAnimationFrame(step);
-        };
-        step();
-    }
+    // In the Tracker the place is a player (trackerPlace.js).
     const saveSpot = () => {
         const tab = document.querySelector('.tab-content.active')?.id.replace(/Tab$/, '');
         const spot = { tab, y: Math.round(window.scrollY), pos: State.activePosFilter, ...(tab === 'tracker' && topPlayer()) };
@@ -159,6 +131,7 @@ closeMenuOnBack(() => {
     placeTabMarker();
 
 
+    forgetPlace();
     if (['tracker', 'team', 'board'].includes(tabId)) renderBoard();
     else updateSetupGuidance(); // the logo pulse depends on the tab (8A); renderBoard runs it on the others
     if (tabId === 'setup') refreshDraftDropdown();

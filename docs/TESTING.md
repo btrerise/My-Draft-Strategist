@@ -203,6 +203,7 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   so and stops. A WebKit failure is worked on through CI (its `webkit-results-shard-N` artifact).
   To look into a layout failure there, `apt-get install webkit2gtk-driver` gives a close relative: save the tab's HTML from Chromium (scripts
   out, a `<base>` in), open it through `WebKitWebDriver`, and set `font-family: 'DejaVu Sans'`, CI's fallback font in that engine (M8).
+  It can also open the live app from `serve.mjs` and run script in it, which is how to reproduce a scrolling or focus bug (S43, F80).
   A Chromium failure that only CI shows is often its fonts, too: run the spec with CI's font rules ("When your machine can't reproduce the
   baselines", below).
 - **It isn't an iPhone.** Outside services are stubbed, the site's fonts are blocked as in the other specs (Linux's stand-in is

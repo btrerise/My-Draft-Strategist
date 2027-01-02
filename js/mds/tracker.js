@@ -21,6 +21,7 @@ import { playerNameHTML } from '../shared/ui/playerCard.js';
 import { isDraftOver, pickOnClock } from './cardFacts.js';
 import { auctionTeams, isAuction, moneyText, playerFinder, yourSlot } from './auction.js';
 import { refreshOpenCard } from './playerCard.js';
+import { keepPlace } from './trackerPlace.js';
 import { placeTips } from './tips.js';
 import { isUnranked, rankedOnly } from './moveRankings.js';
 import { chancesByPlayer, countsAdp, hasChances, likelyOrder, myNextPicks } from './stillThere.js';
@@ -349,6 +350,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         const searchEl = document.getElementById('searchBar');
         const searchTerm = searchEl ? searchEl.value.toLowerCase() : "";
         const tierTrackerElEarly = document.getElementById('tierTracker');
+        const backToPlace = keepPlace(`${[...(State.activePosFilter || [])].sort()}|${searchTerm}`); // Safari loses it (trackerPlace.js)
 
         // Same empty-state pattern as renderDraftMatrix() (Board tab): without any rankings
         // loaded, there's nothing to show yet, so say so instead of leaving this blank.
@@ -605,6 +607,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         }
         if (queueEl) queueEl.innerHTML = newQueueHTML;
         restoreFocus(queueEl);
+        backToPlace();
         if (myTeamEl) myTeamEl.innerHTML = renderFantasyRoster(playerById);
 
         let otherDraftedIds = draftedPlayers.filter(id => !myTeamSet.has(id)).slice().reverse();
