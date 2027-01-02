@@ -1,6 +1,5 @@
 // The Tracker keeps your place when it redraws (improvements F80). In Safari every redraw sent the page to the top: a pick from
-// Live Sync, one you mark yourself, market values arriving. So this mostly matters in the WebKit run (webkit.config.mjs);
-// Chrome keeps the place by itself.
+// Live Sync, one you mark yourself, market values arriving. Chrome kept the offset, which this deep in a list is a few players off.
 import { test, expect } from '@playwright/test';
 import { openApp, confirmMdsPreview, expectClean, showTab } from './helpers.mjs';
 
@@ -38,12 +37,9 @@ async function scrollDown(page) {
     });
     await settle(page);
 }
-// Chrome holds the offset, not the player, so there the first redraw can land a few cards off this deep in the list (the cards'
-// stand-in heights): a screen at most. Safari is held at the player.
 async function expectSamePlace(page, before, id = before.ids[0]) {
     await settle(page);
     const now = await onScreen(page);
-    if (test.info().project.use.defaultBrowserType !== 'webkit') return expect(Math.abs(now.y - before.y)).toBeLessThan(500);
     expect(now.ids[0]).toBe(id);
     expect(Math.abs(now.top - before.top)).toBeLessThanOrEqual(12);
 }
@@ -114,7 +110,7 @@ test('a player at the top who gets a much later rank is not followed down the li
     }, before.ids[0]);
     await settle(page);
     expect(Math.abs((await onScreen(page)).y - before.y)).toBeLessThan(400);
-    if (test.info().project.use.defaultBrowserType === 'webkit') expect((await onScreen(page)).ids).toContain(before.ids[1]);
+    expect((await onScreen(page)).ids).toContain(before.ids[1]);
     await expectClean(page, state);
 });
 

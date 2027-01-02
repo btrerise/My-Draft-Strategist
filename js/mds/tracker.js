@@ -350,7 +350,7 @@ import { STACK_BADGE_HTML, lastChanceMarkup, tierChipMarkup, tScoreBadgeMarkup, 
         const searchEl = document.getElementById('searchBar');
         const searchTerm = searchEl ? searchEl.value.toLowerCase() : "";
         const tierTrackerElEarly = document.getElementById('tierTracker');
-        const backToPlace = keepPlace(`${[...(State.activePosFilter || [])].sort()}|${searchTerm}`); // Safari loses it (trackerPlace.js)
+        const backToPlace = keepPlace(`${[...(State.activePosFilter || [])].sort()}|${searchTerm}`); // trackerPlace.js
 
         // Same empty-state pattern as renderDraftMatrix() (Board tab): without any rankings
         // loaded, there's nothing to show yet, so say so instead of leaving this blank.

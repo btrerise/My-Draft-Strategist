@@ -1,6 +1,7 @@
 // --- YOUR PLACE IN THE TRACKER ---
 // Two things lose it. A reload does on iPhones (improvements F57, returnAfterReload in ui.js). And in Safari every redraw
-// sent the page to the top (improvements F80): a pick from Live Sync, one you mark, market values or T-Scores arriving.
+// sent the page to the top, and in Chrome it slipped a few players (improvements F80): a pick from Live Sync, one you mark,
+// market values or T-Scores arriving.
 //
 // The place is a player, not an offset: cards off screen take a stand-in height until they've been seen
 // (content-visibility, css/mds.css), so deep in a long list the same offset is another player once it's redrawn.
@@ -57,9 +58,6 @@ export function holdPlayer({ playerId, top }) {
     step();
 }
 
-// Only Safari needs holding through a redraw, and only it has hanging-punctuation (css/mds.css asks the same way). Measuring
-// costs a layout, so the others skip it.
-const LOSES_PLACE = CSS.supports('hanging-punctuation', 'first');
 let shownList = null; // the list last drawn: what was searched and filtered for
 
 /** A tab is opening: it starts at its top, so the next redraw has no place to keep. */
@@ -74,7 +72,7 @@ export function keepPlace(list) {
     const same = list === shownList;
     shownList = list;
     const pool = document.getElementById('playerPool');
-    if (!LOSES_PLACE || !pool || inHiddenTab(pool)) return () => {};
+    if (!pool || inHiddenTab(pool)) return () => {};
     if (!same) { holding?.stop(); return () => {}; }
     holding?.put(); // two redraws in a row: from where he belongs, not from where the first one has got to
     const y = window.scrollY;

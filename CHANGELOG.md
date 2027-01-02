@@ -17,6 +17,7 @@ What changed for users in each version of the two apps, in plain language. Newes
 
 - **The Tracker stays where you are in Safari and on iPhones.** When a pick came in from Live Sync, when you marked a player Pick, Taken or Queue, or when market values or T-Scores
   arrived, a list you had scrolled down jumped back to the top. Now it stays at the same player, or the next one if he was just taken.
+  In Chrome it could slip a few players, far down a long list; that's fixed too.
 - **Tabs open faster on slower phones,** most of all the Dashboard once you've been to it. Nothing looks different.
 - **T-Scores stay current by themselves.** The T-Score labels on draft cards now come straight from the site's own T-Score sheets, checked about twice a day, so new
   preseason numbers show up without an update. If the sheets can't be reached, you keep the last ones.

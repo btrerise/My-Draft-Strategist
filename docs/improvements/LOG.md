@@ -269,7 +269,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - R1 | LOG.md | R1 — The parked items sorted, and five small ones built
 - N8 | LOG.md | N8 — Research: a notification center
 - N9 | LOG.md | N9 — Lineup Strategist: two weeks of roster changes
-- F80 | LOG.md | F80 — Safari: the Tracker keeps your place when it redraws
+- F80 | LOG.md | F80 — The Tracker keeps your place when it redraws
 
 ## F23 — The flash when tapping things on phones
 
@@ -6259,11 +6259,11 @@ localized text, wrong in some languages (now `syncTimeText`'s `dayOnly`).
 
 **Screenshots re-taken:** the Lineup Guide's, one sentence longer: `mls-league-guide-part1` to `3` (desktop), `part1` to `5` (phone, and `light-`).
 
-## F80 — Safari: the Tracker keeps your place when it redraws
+## F80 — The Tracker keeps your place when it redraws
 
 2027-01-02, branch `claude/project-thread-8q5mje`. S43's leftover.
 
-**User-visible effect.** In Safari and on iPhones, a redraw of the Tracker leaves you at the same player. Before, it sent you to the top of the list.
+**User-visible effect.** A redraw of the Tracker leaves you at the same player. Before, Safari and iPhones went to the top of the list, and Chrome slipped a few players.
 
 **Which redraws jumped.** All of them, in Safari's engine on main: each replaces the whole list in `renderBoard()`. So a pick from Live Sync, a tap on Pick,
 Taken or Queue, and market values or T-Scores arriving. The Dashboard, Team, Board and Settings tabs didn't move.
@@ -6274,11 +6274,8 @@ tabs took up room under the list. Which step in the engine does it wasn't found,
 **What changed.** `js/mds/trackerPlace.js` (new) has F57's `topPlayer` and `holdPlayer`, moved from `ui.js`, and `keepPlace`, called around the swap in `renderBoard()`.
 - The place is a player. If he was drafted or given another rank, the next one still listed takes his spot on the screen.
 - Another search, filter or tab isn't held, and touching the page ends the hold.
-- Safari only (the `hanging-punctuation` test `css/mds.css` uses): measuring costs a layout, and the card asked for no change in Chrome.
+- **Benton's choice (2027-01-01):** hold it in Chrome too. Chrome kept the offset, not the player, so deep in a long list the first redraw after scrolling slipped 1 to 3
+  players (the cards' stand-in heights). Measuring costs about 2 ms a redraw.
 
 **Tests.** `mds-tracker-place.spec.mjs` (new). Playwright's WebKit only runs on the pull request, so until then the same steps were driven through
 `WebKitWebDriver` on the live app, on main (every one to 0) and here (same player, within a pixel or two). No screenshots change.
-
-**Left over**
-- Chrome holds the offset, not the player: deep in a long list, the first redraw after scrolling lands up to about 3 players off at 1280px (player 59 became 62).
-  Dropping the Safari-only check in `trackerPlace.js` should fix it, at the cost of a layout per redraw. Not done; asked Benton.
