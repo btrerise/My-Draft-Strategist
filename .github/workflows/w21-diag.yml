@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workers: [4, 2, 1]
+        variant: [diag1, diag2, blank, page]
     defaults:
       run:
         working-directory: tests
@@ -22,7 +22,21 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps webkit
       - run: |
-          for i in 1 2 3 4; do
+          cat > warm.mjs <<'X'
+          import { webkit } from '@playwright/test';
+          import { spawn } from 'node:child_process';
+          const s = spawn('node', ['serve.mjs'], { env: { ...process.env, PORT: '4199' } });
+          await new Promise(r => setTimeout(r, 1000));
+          const t = Date.now();
+          const b = await webkit.launch(); const p = await b.newPage();
+          await p.goto(process.argv[2]); console.log('DIAG warm', process.argv[2], Date.now() - t);
+          await b.close(); s.kill();
+          X
+          case ${{ matrix.variant }} in
+            blank) node warm.mjs about:blank ;;
+            page) node warm.mjs http://localhost:4199/ ;;
+          esac
+          for i in 1 2; do
             echo "=== DIAGRUN $i"
-            npx playwright test -c webkit.config.mjs --retries=0 --workers=${{ matrix.workers }} --reporter=list mds-what-changed mds-upload-preview -g "first list|mid-draft|same list|too deep|unclosed|draft picks" || true
+            npx playwright test -c webkit.config.mjs --retries=0 --workers=4 --reporter=list mds-what-changed mds-upload-preview -g "first list|mid-draft|same list|too deep|unclosed|draft picks" || true
           done

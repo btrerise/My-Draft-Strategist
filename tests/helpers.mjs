@@ -229,10 +229,25 @@ export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, 
     page.on('request', mark('req')); page.on('response', (r) => mark('res')(r.request()));
     page.on('requestfinished', mark('fin')); page.on('requestfailed', (r) => mark('FAIL ' + r.failure()?.errorText)(r));
     for (const ev of ['domcontentloaded', 'load']) page.on(ev, () => console.log(`DIAG ${test_id()} ${ev}@${Date.now() - t0}`));
+    const impl = page._toImpl ? page._toImpl() : page._connection.toImpl(page);
+    const fm = impl.frameManager, log = [];
+    const short = (r) => `${r.resourceType()}${r._isFavicon ? '(fav)' : ''} ${r.url().slice(-50)} id=${r._guid ?? r.guid}`;
+    for (const m of ['_inflightRequestStarted', '_inflightRequestFinished', 'frameCommittedNewDocumentNavigation', 'frameRequestedNavigation']) {
+        const orig = fm[m];
+        fm[m] = function (...a) {
+            const before = fm.mainFrame()._inflightRequests.size; const out = orig.apply(this, a); const f = fm.mainFrame();
+            log.push(`${Date.now() - t0} ${m} ${m[1] === 'i' ? short(a[0]) : a.slice(0, 5).join(' | ')} ${before}->${f._inflightRequests.size} timer=${!!f._networkIdleTimer}`);
+            return out;
+        };
+    }
     await page.goto(path);
     const dump = setTimeout(async () => {
         const open = [...seen.values()].filter(e => !/fin@|FAIL/.test(e.at(-1)));
         console.log(`DIAG ${test_id()} STUCK, ${seen.size} requests, open:\n` + open.map(e => '   DIAGOPEN ' + e.join(' ')).join('\n'));
+        const show = (f) => `DIAGFRAME ${f.url()} size=${f._inflightRequests.size} [${[...f._inflightRequests].map(short)}] timer=${!!f._networkIdleTimer} self=${f._firedNetworkIdleSelf} fired=${[...f._firedLifecycleEvents]}`;
+        console.log(fm.frames().map(show).join('\n'));
+        console.log([...log.slice(0, 12), '...', ...log.slice(-25)].map(l => 'DIAGLOG ' + l).join('\n'));
+        console.log('DIAG clientseen ' + [...seen.values()].slice(0, 3).concat([...seen.values()].slice(-6)).map(e => e.join(' ')).join('\nDIAG clientseen '));
         const inPage = await Promise.race([page.evaluate(() => ({ ready: document.readyState, imgs: [...document.images].filter(i => !i.complete).map(i => i.src), fonts: document.fonts.status, res: performance.getEntriesByType('resource').length })).catch(e => String(e)), new Promise(r => setTimeout(r, 5000, 'evaluate hangs'))]);
         console.log('DIAG page', JSON.stringify(inPage));
     }, 12000);
