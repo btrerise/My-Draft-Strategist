@@ -152,8 +152,8 @@ cd tests && npm ci && npm run check          # all of it: precache + unit tests 
   five before it lays the page out, so a `ResizeObserver` in the app hasn't run yet. Wait for one of your own on the same
   element (`fillIn` in `league-switch.spec.mjs`), or poll.
 - **Opening a page:** use `openApp()`. It waits for the page itself (`gotoAndSettle`), because Playwright's `'networkidle'` can wait for ever when
-  a page goes quiet for half a second before its `load` (improvements W21): Safari's engine did that on the first page of most CI runs. After the
-  page has loaded, `waitForLoadState('networkidle')` is fine.
+  a page goes quiet for half a second before its `load` (improvements W21): Safari's engine did that on the first page of most CI runs. After
+  `openApp()`, `waitForLoadState('networkidle')` is fine. `open-app.spec.mjs` covers it.
 - **The mouse stays where a test last clicked** (improvements W17): what's under it is hovered, and in Safari's engine the hover
   moves on a moment after the page has. Before measuring a page's width, `page.mouse.move(0, 0)`.
 - **Holding on to an element after a sync** (improvements F68): `seedMls()` can return before the week's scores are in, and

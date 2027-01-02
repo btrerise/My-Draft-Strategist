@@ -218,12 +218,18 @@ async function gotoAndSettle(page, path) {
     const events = { request: started, requestfinished: ended, requestfailed: ended };
     for (const [name, fn] of Object.entries(events)) page.on(name, fn);
     await page.goto(path); // resolves at 'load'
+    last = Date.now();
     const giveUp = Date.now() + 20_000;
     while (open.size || Date.now() - last < 500) {
         if (Date.now() > giveUp) throw new Error(`${path} kept loading for 20 s, still open: ${[...open].map(r => r.url()).join(', ') || 'nothing at the moment'}`);
         await new Promise(r => setTimeout(r, 50));
     }
     for (const [name, fn] of Object.entries(events)) page.off(name, fn);
+    // A wait for 'networkidle' later in the spec would still be stuck, until the page's next request. So if Playwright doesn't agree by now, make one.
+    await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(async () => {
+        await page.evaluate(() => fetch('/robots.txt').then(r => r.text()).catch(() => {}));
+        await page.waitForLoadState('networkidle');
+    });
 }
 
 /** The release openApp's pages show in their version line. */

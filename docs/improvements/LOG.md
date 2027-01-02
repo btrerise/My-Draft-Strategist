@@ -6271,10 +6271,14 @@ well, four at a time only means four tests open that first page. Shard 2 is the 
 
 **W21, the fix.** `openApp()` waits by itself (`gotoAndSettle`, `tests/helpers.mjs`): loaded, nothing open, and half a second without a
 request. After 20 s it fails naming the request still open. All 101 hangs in the recent logs read were in `openApp()`; the other specs'
-`'networkidle'` waits come after a page has loaded and are unchanged.
+`'networkidle'` waits are unchanged.
 
 **W21, checked on GitHub.** The same tests on five fresh machines, no retries: 65 of 65 passed, though 17 pages had the pause that used to hang them. All of shard 2, twice:
 372 of 372 both times, nothing needing its second try.
+
+**Fresh review:** two findings, both reproduced and fixed. The half second now counts from `load`, and a later `'networkidle'` wait on the same page
+(`keep-storage.spec.mjs` has one) no longer inherits the stuck state. New `open-app.spec.mjs` covers both and the hang
+itself; both its tests fail with main's `openApp()`.
 
 **W22.** `menu-beside.spec.mjs` measured the menu once while it slid; it now waits for it to arrive. With animations on, 3 of 16 runs failed
 before, 0 of 16 after. The Scoreboard MVP test (`mls-mvp-lvp.spec.mjs`, "at 375px") had already been fixed in PR 432 (`b38606e`).
