@@ -13,7 +13,8 @@
 //     /api/fantasycalc (the other one) is aborted unless a spec stubs it: Analyze Trade fetches it by itself (S38).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect } from '@playwright/test';
+import { expect, test as diagTest } from '@playwright/test';
+const test_id = () => 'w' + process.env.TEST_WORKER_INDEX + ' ' + diagTest.info().title.slice(0, 30);
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -222,8 +223,22 @@ export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, 
     // added after preparePage's, so they win over its catch-all abort.
     if (beforeGoto) await beforeGoto(page);
     if (theme === 'light') await page.addInitScript(() => localStorage.setItem('shared_theme', 'light')); // improvements M19
+    // W21-DIAG
+    const t0 = Date.now(), seen = new Map();
+    const mark = (k) => (r) => { const e = seen.get(r) || [r.resourceType() + ' ' + r.url().slice(0, 90)]; e.push(k + '@' + (Date.now() - t0)); seen.set(r, e); };
+    page.on('request', mark('req')); page.on('response', (r) => mark('res')(r.request()));
+    page.on('requestfinished', mark('fin')); page.on('requestfailed', (r) => mark('FAIL ' + r.failure()?.errorText)(r));
+    for (const ev of ['domcontentloaded', 'load']) page.on(ev, () => console.log(`DIAG ${test_id()} ${ev}@${Date.now() - t0}`));
     await page.goto(path);
+    const dump = setTimeout(async () => {
+        const open = [...seen.values()].filter(e => !/fin@|FAIL/.test(e.at(-1)));
+        console.log(`DIAG ${test_id()} STUCK, ${seen.size} requests, open:\n` + open.map(e => '   DIAGOPEN ' + e.join(' ')).join('\n'));
+        const inPage = await Promise.race([page.evaluate(() => ({ ready: document.readyState, imgs: [...document.images].filter(i => !i.complete).map(i => i.src), fonts: document.fonts.status, res: performance.getEntriesByType('resource').length })).catch(e => String(e)), new Promise(r => setTimeout(r, 5000, 'evaluate hangs'))]);
+        console.log('DIAG page', JSON.stringify(inPage));
+    }, 12000);
     await page.waitForLoadState('networkidle');
+    clearTimeout(dump);
+    console.log(`DIAG ${test_id()} idle@${Date.now() - t0}`);
     await expectClean(page, state);
     if (setupFolds !== 'default') await openForms(page); // { setupFolds: 'default' } leaves the start card
     return state;
