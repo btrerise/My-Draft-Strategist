@@ -104,7 +104,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S55 | LOG.md | S55 — Playoff chances (Monte Carlo)
 - F31 | LOG.md | F31 — FAAB bid pop-out: clearer words, dollar signs
 - S54 | LOG.md | S54 — Who should I drop?
-- S48 | LOG.md | S48 — Playoff strength of schedule (parked to the off-season)
+- S48 | LOG.md | S48 — Playoff strength of schedule (researched, closed with nothing built)
 - T3 | LOG.md | T3 — T-Score table on phones, its tooltips, and no Sync button
 - A2 | LOG.md | A2 — Umami: which tabs and tools are used (Tab, Tool and Section events)
 - W2 | LOG.md | W2 — CI: the Dashboard screenshot that sometimes catches Sync's "Synced Successfully"
@@ -1315,7 +1315,7 @@ tap area clipped by the row (`:has(.mls-drop-badge)`), and the tab's extra redra
 **Left over.** Fixed weights (owner's choice); presets are an Open follow-up in `docs/TESTING.md`. Full suite not run
 (only on the pull request).
 
-## S48 — Playoff strength of schedule (parked to the off-season)
+## S48 — Playoff strength of schedule (researched, closed with nothing built)
 
 **Status.** Not built, no code changed; researched 2027-01-01, below. Owner (2026-11-23): this is more niche than expected and needs research and
 testing past week 12, so it waits for the off-season, ahead of next August's drafts.
@@ -1340,7 +1340,7 @@ nothing in Draft Strategist.
 
 **Follow-up 2027-01-02** (the owner: our own defense ratings, adjusted for who they faced?). Tested three adjustments on 25,004 player-games:
 none measurably beats plain points allowed (+0.04 to +0.12 points a game, every range includes 0). Plain ranks agree with his analyst's weekly
-ranks (r 0.97), so the app could fill in weekly matchup ranks without an upload. Owner's choice on both: pending.
+ranks (r 0.97), so the app could fill in weekly matchup ranks without an upload. **Owner's choice (2027-01-01, Phoenix): build neither; the card is closed.**
 
 ## T3 — T-Score table on phones, its tooltips, and no Sync button
 

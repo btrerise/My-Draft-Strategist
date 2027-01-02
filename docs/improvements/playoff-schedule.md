@@ -1,5 +1,7 @@
 # Playoff schedules (S48, 2027-01-01)
 
+**Decided: the owner chose to build nothing and close the card.** The recommendation below is what was offered.
+
 Research only, no app code changed. Question: should the apps show how hard each player's weeks 15-17 are, and from what data?
 
 ## Where the data can come from
