@@ -35,9 +35,35 @@ ranges touch 0). So it's real but small. Players beat their own average 44% of t
 - August's gap is the least trustworthy: most of its "easy" schedules weren't easy by week 13, and its range touches 0.
 - The plain average does as well as the adjusted one, so the app can use the simple one.
 
-## Recommendation
+## Our own defense ratings (follow-up, 2027-01-02)
 
-Build it small, in Lineup Strategist only, worked out by the app, display only, from about week 7:
+The owner asked whether Sleeper's data could give our own defense ratings, adjusted for the opponents and players faced. It can, but
+**no adjustment does measurably better than plain points allowed.** `ratings.mjs`: 2011-2026, weeks 5 on, each rating made only from earlier
+weeks; the same startable players, 25,004 player-games. Gap: points a game against a player's own average so far, easiest 8 defenses minus hardest 8.
+
+| Rating | One week | Against plain (95%) | Three weeks ahead | Weeks 15-17 | Agrees with the analyst (r) |
+|---|---|---|---|---|---|
+| Plain points allowed | **1.48** (1.18 to 1.81) | | 0.82 | 0.90 | **0.97** |
+| Adjusted for the offense | 1.52 | +0.04 (-0.14 to 0.20) | 0.86 | 1.01 | 0.95 |
+| Adjusted for the players (each against his own average) | 1.55 | +0.07 (-0.12 to 0.28) | 0.75 | 1.07 | 0.91 |
+| Players and defenses together | 1.51 | +0.04 (-0.16 to 0.23) | 0.81 | 1.08 | 0.91 |
+| Offense, with last season counted early on | 1.60 | +0.12 (-0.06 to 0.30) | 0.88 | 0.99 | 0.94 |
+
+Evening out touchdowns didn't help either. In 2011-2018 the adjusted ratings looked a little better, in 2019-2026 they didn't.
+Why: by midseason most defenses have faced a similar mix, and what's left is mostly luck.
+
+- **A single week's matchup is worth more than a playoff schedule:** about 1.5 points between the easiest and hardest 8 (QB 2.5, RB 1.9, TE 1.3,
+  WR 0.8). Of two players with similar averages, the one with the easier matchup scored more 54% of the time (55% with the adjusted ratings).
+- **Weekly ranks without an upload.** Today "vs KC 28" needs a Weekly file with a matchup rank; without one it's a plain "vs KC". Our plain ranks
+  land 1.5 places from the analyst's on average (2026, weeks 9-16), so the app can fill that in by itself from about week 5.
+- Display only, still. Sleeper's projections already count the matchup (S40), and a weekly ranker's order presumably does too.
+- Too few 2026 games (775) to say whether the analyst's ranks or ours predict better.
+
+## Recommendation (updated 2027-01-02)
+
+One set of plain ratings, two uses: weekly matchup ranks where the uploaded file has none (an uploaded rank wins), and the playoff badge:
+
+The badge stays small, in Lineup Strategist only, worked out by the app, display only, from about week 7:
 
 1. Mark only the easiest 8 and hardest 8 ("PO easy" / "PO hard"). A 1-32 number suggests precision that isn't there.
 2. A tap says the rank, the weeks with their opponents, and that it's a tie-breaker. No PO/F2 switch.
@@ -46,4 +72,4 @@ Build it small, in Lineup Strategist only, worked out by the app, display only, 
 
 It needs no `mls_` key beyond the week stats already kept; season SoS stays untouched. Useful from mid-October, so any time before then.
 
-Re-run: `node fetch.mjs <dir>`, then `node backtest.mjs <dir>` (docs/improvements/playoff-schedule/).
+Re-run: `node fetch.mjs <dir>`, then `node backtest.mjs <dir>` and `node ratings.mjs <dir>` (docs/improvements/playoff-schedule/).

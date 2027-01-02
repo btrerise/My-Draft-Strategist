@@ -1336,7 +1336,11 @@ Recommended then: 2 with 3 as fallback.
 this as a file, but the app can work it out: Sleeper's week stats carry points allowed by position. Over 16 seasons the easiest 8 schedules
 beat the hardest 8 by about 0.7 points a game: real, small, a tie-breaker. August ranks are close to chance (32% of the easiest 8 still are by
 week 13; chance is 25%). Recommended: Lineup Strategist only, worked out by the app, only "PO easy" / "PO hard", tap to explain, no upload,
-nothing in Draft Strategist. Owner's choice: pending.
+nothing in Draft Strategist.
+
+**Follow-up 2027-01-02** (the owner: our own defense ratings, adjusted for who they faced?). Tested three adjustments on 25,004 player-games:
+none measurably beats plain points allowed (+0.04 to +0.12 points a game, every range includes 0). Plain ranks agree with his analyst's weekly
+ranks (r 0.97), so the app could fill in weekly matchup ranks without an upload. Owner's choice on both: pending.
 
 ## T3 — T-Score table on phones, its tooltips, and no Sync button
 
