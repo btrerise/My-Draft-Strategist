@@ -269,6 +269,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - R1 | LOG.md | R1 — The parked items sorted, and five small ones built
 - N8 | LOG.md | N8 — Research: a notification center
 - N9 | LOG.md | N9 — Lineup Strategist: two weeks of roster changes
+- W21 | LOG.md | W21, W22 — Steady Safari checks and menu test, and a review line about failed saves
 
 ## F23 — The flash when tapping things on phones
 
@@ -6257,3 +6258,28 @@ synced under another username isn't compared with the old team; a sheet reopened
 localized text, wrong in some languages (now `syncTimeText`'s `dayOnly`).
 
 **Screenshots re-taken:** the Lineup Guide's, one sentence longer: `mls-league-guide-part1` to `3` (desktop), `part1` to `5` (phone, and `light-`).
+
+## W21, W22 — Steady Safari checks and menu test, and a review line about failed saves
+
+2027-01-02, branch `claude/project-thread-lpb7uv`. Tests and docs only: nothing served changes, so no `CACHE_NAME`. Benton picked these
+(1, 2 and 5) from the January 1 look-back.
+
+**W21, the cause.** The page did load. Playwright's `'networkidle'` wait is what never ended: when a page is quiet for half a second while
+still loading, Playwright counts it as idle, drops that again at `load`, and never looks again (1.63, and still in 1.66.1's code). The first
+time a CI machine runs Safari's engine, Draft Strategist's page has such a pause. Not the four tests at a time: it hung with 2 and with 1 as
+well, four at a time only means four tests open that first page. Shard 2 is the one that starts with Draft Strategist's tests.
+
+**W21, the fix.** `openApp()` waits by itself (`gotoAndSettle`, `tests/helpers.mjs`): loaded, nothing open, and half a second without a
+request. After 20 s it fails naming the request still open. All 101 hangs in the recent logs read were in `openApp()`; the other specs'
+`'networkidle'` waits come after a page has loaded and are unchanged.
+
+**W21, checked on GitHub.** The same tests on five fresh machines, no retries: 65 of 65 passed, though 17 pages had the pause that used to hang them.
+
+**W22.** `menu-beside.spec.mjs` measured the menu once while it slid; it now waits for it to arrive. With animations on, 3 of 16 runs failed
+before, 0 of 16 after. The Scoreboard MVP test (`mls-mvp-lvp.spec.mjs`, "at 375px") had already been fixed in PR 432 (`b38606e`).
+
+**Review checklist.** `REVIEW.md`, under Storage: if a save fails, say so, and don't record it as done.
+
+**Left over, for the January 6 question.** On PR 434 a Safari job spent its whole 25 minutes downloading Ubuntu packages for the browser from a slow
+mirror, and no test ran (PRs 411 and 414 look the same). Nothing here changes that; Playwright's ready-made image, which has WebKit and its packages,
+would avoid the download.
