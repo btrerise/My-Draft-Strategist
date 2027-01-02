@@ -104,7 +104,7 @@ One line per entry: `ID | file (under docs/improvements/) | heading`. Older entr
 - S55 | LOG.md | S55 — Playoff chances (Monte Carlo)
 - F31 | LOG.md | F31 — FAAB bid pop-out: clearer words, dollar signs
 - S54 | LOG.md | S54 — Who should I drop?
-- S48 | LOG.md | S48 — Playoff strength of schedule (parked to the off-season)
+- S48 | LOG.md | S48 — Playoff strength of schedule (researched, closed with nothing built)
 - T3 | LOG.md | T3 — T-Score table on phones, its tooltips, and no Sync button
 - A2 | LOG.md | A2 — Umami: which tabs and tools are used (Tab, Tool and Section events)
 - W2 | LOG.md | W2 — CI: the Dashboard screenshot that sometimes catches Sync's "Synced Successfully"
@@ -1316,9 +1316,9 @@ tap area clipped by the row (`:has(.mls-drop-badge)`), and the tab's extra redra
 **Left over.** Fixed weights (owner's choice); presets are an Open follow-up in `docs/TESTING.md`. Full suite not run
 (only on the pull request).
 
-## S48 — Playoff strength of schedule (parked to the off-season)
+## S48 — Playoff strength of schedule (researched, closed with nothing built)
 
-**Status.** Not built, no code changed. Owner (2026-11-23): this is more niche than expected and needs research and
+**Status.** Not built, no code changed; researched 2027-01-01, below. Owner (2026-11-23): this is more niche than expected and needs research and
 testing past week 12, so it waits for the off-season, ahead of next August's drafts.
 
 **What the owner's analyst gives.** An image (Discord), not a file: "Fantasy Playoff Schedule", 32 teams x QB, RB,
@@ -1333,11 +1333,15 @@ Claude chat reads it fine; spot-check digits); (4) ship the numbers in the repo,
 refresh; (5) compute our own from the NFL schedule weeks 15-17 and points allowed by position, a separate bigger card.
 Recommended then: 2 with 3 as fallback.
 
-**Open questions for the off-season.** Can a typical user get this data at all (the owner: "I have to consider the
-typical user")? Is option 5 the only version that scales? Badge shows PO only or a PO/F2 switch (suggested PO, with
-weeks and F2 in the tap-to-explain)? Where: Roster, Waiver Wire, Trade Analyzer (suggested), Draft Strategist later;
-display only (suggested, as S7). Per the card: separate storage from season SoS (a test each way), the scale switch
-applies, upload preview names it, legend line, CHANGELOG line.
+**Researched 2027-01-01** (`docs/improvements/playoff-schedule.md`; notes and scripts only, no app change). A typical user can't get
+this as a file, but the app can work it out: Sleeper's week stats carry points allowed by position. Over 16 seasons the easiest 8 schedules
+beat the hardest 8 by about 0.7 points a game: real, small, a tie-breaker. August ranks are close to chance (32% of the easiest 8 still are by
+week 13; chance is 25%). Recommended: Lineup Strategist only, worked out by the app, only "PO easy" / "PO hard", tap to explain, no upload,
+nothing in Draft Strategist.
+
+**Follow-up 2027-01-02** (the owner: our own defense ratings, adjusted for who they faced?). Tested three adjustments on 25,004 player-games:
+none measurably beats plain points allowed (+0.04 to +0.12 points a game, every range includes 0). Plain ranks agree with his analyst's weekly
+ranks (r 0.97), so the app could fill in weekly matchup ranks without an upload. **Owner's choice (2027-01-01, Phoenix): build neither; the card is closed.**
 
 ## T3 — T-Score table on phones, its tooltips, and no Sync button
 
