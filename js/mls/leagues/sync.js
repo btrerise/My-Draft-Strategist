@@ -931,14 +931,16 @@ import { recordRosterChanges } from '../render/rosterChanges.js';
             // Only meaningful for a re-sync of a league we'd already stored a roster for --
             // a brand-new league (existingLeague null) has nothing to diff against, and every
             // player would show up as "Added", which isn't useful signal.
-            const changes = existingLeague ? diffRosterChanges(existingLeague.roster, rosterDetails) : null;
+            // Nor is another team's roster: the same league synced under another username.
+            const sameTeam = existingLeague && (existingLeague.rosterId == null || existingLeague.rosterId === leagueObj.rosterId);
+            const changes = sameTeam ? diffRosterChanges(existingLeague.roster, rosterDetails) : null;
             const rosterDiff = isRefresh && showChangeSummary ? changes : null; // what its message names
 
             if (existingIdx !== -1) State.leagues[existingIdx] = leagueObj;
             else State.leagues.push(leagueObj);
             rosterSaved = true;
-            // Kept two weeks (improvements N9). Bulk syncs add all their leagues as one sync, from what this returns.
-            if (changes && !skipSave) recordRosterChanges([{ leagueId, leagueName, ...changes }]);
+            // The changes are kept two weeks (improvements N9). Bulk syncs add all their leagues as one, from what this returns.
+            const saveSynced = () => { if (saveLeagues() && changes) recordRosterChanges([{ leagueId, leagueName, ...changes }]); };
             // The header's and Dashboard's league lists name leagues by id: redraw them for a league that moved to its
             // renewed id (a bulk sync redraws once after its loop).
 
@@ -949,7 +951,7 @@ import { recordRosterChanges } from '../render/rosterChanges.js';
             // through the leagues on purpose and aren't affected.
             const background = isRefresh && !skipSave && !!existingLeague && !!State.activeLeagueId && State.activeLeagueId !== leagueId;
             if (background) {
-                saveLeagues();
+                saveSynced();
                 refreshLeaguePanel(); // its record, status and to-dos (improvements M20)
                 if (btn) { btn.innerText = 'Sync Sleeper waivers & trades'; btn.disabled = false; }
                 if (rosterDiff && (rosterDiff.added.length || rosterDiff.dropped.length || rosterDiff.newlyOut.length)) {
@@ -972,7 +974,7 @@ import { recordRosterChanges } from '../render/rosterChanges.js';
             // write to localStorage once after their loop finishes, instead of every iteration
             // serializing the entire State.leagues array to disk.
             if (!skipSave) {
-                saveLeagues();
+                saveSynced();
                 saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
             }
 

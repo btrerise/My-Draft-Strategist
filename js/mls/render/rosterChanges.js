@@ -7,15 +7,16 @@ import { closeSheet, openSheet } from '../../shared/ui/sheet.js';
 import { KEYS } from '../../shared/storage/keys.js';
 import { State } from '../state.js';
 import { saveQuietly } from '../save.js';
+import { syncTimeText } from '../leagues/lastSynced.js';
 import { switchActiveLeague } from '../leagues/sync.js';
 import { showTab, updateDrawerActiveState } from '../nav.js';
-import { addSync, groupSync, hasChanges, lineWhen, recentSyncs, syncHeading } from '../leagues/rosterChanges.js';
+import { addSync, groupSync, hasChanges, recentSyncs, syncHeading } from '../leagues/rosterChanges.js';
 
 const icon = (body, size) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const HISTORY = icon('<polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path><polyline points="12 7 12 12 15 14"></polyline>', 18);
 const ARROW = icon('<polyline points="9 18 15 12 9 6"></polyline>', 16);
 
-/** Adds a sync's changes, if it had any: [{ leagueId, leagueName, added, dropped, newlyOut }]. */
+/** Adds a sync's changes, if it had any, once its rosters are saved (else the next sync finds them again): [{ leagueId, leagueName, added, dropped, newlyOut }]. */
 export function recordRosterChanges(leagues) {
     if (!leagues.some(hasChanges)) return;
     State.syncLogs = addSync(State.syncLogs, leagues, Date.now());
@@ -37,7 +38,7 @@ export function renderRosterChanges() {
     const [last] = syncsToShow();
     line.hidden = !last;
     line.innerHTML = !last ? '' : `${HISTORY}<span class="mls-week-summary-title">${last.leagues.length} league${last.leagues.length === 1 ? '' : 's'} changed</span>`
-        + `<span class="mls-week-summary">${escapeHtml(lineWhen(last.at, Date.now()))}</span>`
+        + `<span class="mls-week-summary">${escapeHtml(syncTimeText(last.at, Date.now(), { dayOnly: true }))}</span>`
         + `<span class="mls-week-summary-go">See all ${ARROW}</span>`;
 }
 
@@ -56,7 +57,8 @@ function syncHTML(s, now) {
 export function openRosterChanges(opener) {
     const now = Date.now();
     openSheet({ title: 'Roster changes', body: syncsToShow().map(s => syncHTML(s, now)).join(''), opener, className: 'mls-changes' });
-    document.querySelector('.mls-changes .sheet-body').addEventListener('click', async (e) => {
+    // The newest: one just closed is still sliding out.
+    [...document.querySelectorAll('.mls-changes .sheet-body')].at(-1).addEventListener('click', async (e) => {
         const id = e.target.closest('.mls-changes-league')?.dataset.leagueId;
         const league = id && State.leagues.find(l => l.leagueId === id || l.renewedFrom === id);
         if (!league) return;

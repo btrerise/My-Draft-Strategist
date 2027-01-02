@@ -624,10 +624,10 @@ export const syncAllLeagues = function(btn, { quiet = false } = {}) {
                 // loop instead of one per league. The active league is put back first so the one saved is yours, not the
                 // last synced.
                 if (originalActiveId && State.leagues.some(x => x.leagueId === originalActiveId)) State.activeLeagueId = originalActiveId;
-                saveLineupsAnd(['leagues'], { lost: SYNC_LOST, auto: quiet });
+                const stored = saveLineupsAnd(['leagues'], { lost: SYNC_LOST, auto: quiet });
                 saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
 
-                recordRosterChanges(newLogs); // kept two weeks (improvements N9)
+                if (stored) recordRosterChanges(newLogs); // kept two weeks (improvements N9)
                 // And on each league's card for the rest of the visit (S12 round 8).
                 syncChangesThisVisit = new Map(newLogs.map(log => [log.leagueId, log]));
                 

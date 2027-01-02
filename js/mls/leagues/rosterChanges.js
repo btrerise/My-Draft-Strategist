@@ -29,9 +29,6 @@ export function syncHeading(atMs, nowMs) {
     return today ? `Today, ${text}` : text.replace(/^yesterday /, 'Yesterday, ');
 }
 
-/** The same for the Dashboard's line, which has to fit a phone: "9:42 AM" today, else only the day ("yesterday", "Sun", "Nov 9"). */
-export const lineWhen = (atMs, nowMs) => syncTimeText(atMs, nowMs).replace(/^(yesterday|\p{L}+\.?) \d{1,2}[:.].*$/u, '$1');
-
 /**
  * A sync for the list (Benton's picks, N9): a player newly out once, with every league you have him in, then the leagues
  * with adds and drops. { out: [{ text: "Puka Nacua is out", leagues }], moves: [league] }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KEEP_MS, MAX_SYNCS, addSync, groupSync, lineWhen, recentSyncs, syncHeading } from '../../js/mls/leagues/rosterChanges.js';
+import { KEEP_MS, MAX_SYNCS, addSync, groupSync, recentSyncs, syncHeading } from '../../js/mls/leagues/rosterChanges.js';
 
 const NOW = new Date(2026, 8, 16, 12, 0).getTime();
 const HOUR = 3600000;
@@ -30,13 +30,6 @@ test('headings', () => {
     assert.match(syncHeading(NOW - HOUR, NOW), /^Today, 11:00/);
     assert.match(syncHeading(NOW - 24 * HOUR, NOW), /^Yesterday, 12:00/);
     assert.equal(syncHeading(NOW - 10 * 24 * HOUR, NOW), 'Sep 6');
-});
-
-test('the line: a time today, else only the day', () => {
-    assert.match(lineWhen(NOW - HOUR, NOW), /^11:00/);
-    assert.equal(lineWhen(NOW - 24 * HOUR, NOW), 'yesterday');
-    assert.equal(lineWhen(NOW - 3 * 24 * HOUR, NOW), 'Sun');
-    assert.equal(lineWhen(NOW - 10 * 24 * HOUR, NOW), 'Sep 6');
 });
 
 test('a player newly out is listed once, with his leagues; adds and drops stay by league', () => {

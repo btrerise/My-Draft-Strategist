@@ -129,3 +129,44 @@ test('left out: over two weeks old, a league you removed, and the log from befor
     await expect(page.locator('.mls-changes-sync li').first()).toContainText('Derrick Henry is out');
     await expectClean(page, state);
 });
+
+test("another team's roster, or rosters that couldn't be saved, aren't changes", async ({ page }) => {
+    await openApp(page, '/lineup/');
+    const swap = await openLeague(page);
+    // Last synced as another team in the league (under another username).
+    await page.evaluate(() => {
+        const [l] = JSON.parse(localStorage.getItem('mls_leagues'));
+        localStorage.setItem('mls_leagues', JSON.stringify([{ ...l, rosterId: 99, roster: l.roster.slice(0, 2) }]));
+    });
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await showTab(page, 'setup');
+    await syncAll(page);
+    expect(await saved(page)).toEqual([]);
+    swap(true);
+    await page.evaluate(() => {
+        const setItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+            if (k === 'mls_leagues') throw new DOMException('full', 'QuotaExceededError');
+            return setItem.call(this, k, v);
+        };
+    });
+    await syncAll(page);
+    expect(await saved(page)).toEqual([]);
+});
+
+test('opened again while the last one is closing, its leagues still open', async ({ page }) => {
+    const state = await openApp(page, '/lineup/');
+    const swap = await openLeague(page);
+    swap(true);
+    await syncAll(page);
+    await line(page).click();
+    await page.evaluate(() => {
+        document.querySelector('.mls-changes .sheet-close').click();
+        document.getElementById('rosterChangesLine').click();
+    });
+    await expect(page.locator('.mls-changes')).toHaveCount(1);
+    await page.locator('.mls-changes').getByRole('button', { name: 'Fixture League' }).click();
+    await expect(page.locator('#rosterTab')).toHaveClass(/active/);
+    await expectClean(page, state);
+});

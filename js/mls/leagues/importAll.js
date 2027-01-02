@@ -89,8 +89,7 @@ import { endProgress, setProgress, showProgressUnder } from '../../shared/ui/sta
 
             // One write after the loop instead of one per league, with each league's lineup, which its sync computed
             // without saving (improvements F25).
-            saveLineupsAnd(['leagues'], { lost: SYNC_LOST });
-            recordRosterChanges(changed);
+            if (saveLineupsAnd(['leagues'], { lost: SYNC_LOST })) recordRosterChanges(changed);
             if (quiet && State.leagues.length) State.activeLeagueId = State.leagues[0].leagueId;
             saveQuietly(KEYS.mls.activeLeague, State.activeLeagueId);
 

@@ -32,6 +32,10 @@ describe('the time', () => {
         assert.equal(syncTimeText(at('2026-09-08T20:15'), NOW), 'Sep 8');
         assert.equal(syncTimeText(at('2025-11-09T20:15'), NOW), 'Nov 9, 2025');
     });
+    test('day only (the "leagues changed" line, N9): a time today, else no time', () => {
+        const day = (t) => plain(syncTimeText(at(t), NOW, { dayOnly: true }));
+        assert.deepEqual(['2026-09-15T09:42', '2026-09-14T20:15', '2026-09-13T20:15', '2026-09-08T20:15'].map(day), ['9:42 AM', 'yesterday', 'Sun', 'Sep 8']);
+    });
     test('a time in the future (another device\'s clock) reads as today', () => {
         assert.equal(plain(syncTimeText(at('2026-09-16T08:00'), NOW)), '8:00 AM');
     });

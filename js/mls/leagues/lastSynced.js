@@ -25,14 +25,15 @@ export const isSleeperLeague = (l) => !!l && !/^(manual|handoff)_/.test(String(l
 const startOfDay = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 // When, in the line's words: "9:42 AM", "yesterday 8:15 PM", "Sun 8:15 PM", "Nov 9", "Nov 9, 2025".
-export function syncTimeText(atMs, nowMs) {
+// dayOnly leaves the time off the days before today.
+export function syncTimeText(atMs, nowMs, { dayOnly = false } = {}) {
     const when = new Date(atMs);
     const time = when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
     // A time in the future (another device's clock) reads as today. Math.round: DST days are 23 or 25 hours.
     const days = Math.max(0, Math.round((startOfDay(nowMs) - startOfDay(atMs)) / DAY));
     if (days === 0) return time;
-    if (days === 1) return `yesterday ${time}`;
-    if (days <= 6) return `${when.toLocaleDateString(undefined, { weekday: 'short' })} ${time}`;
+    if (days === 1) return dayOnly ? 'yesterday' : `yesterday ${time}`;
+    if (days <= 6) return `${when.toLocaleDateString(undefined, { weekday: 'short' })}${dayOnly ? '' : ` ${time}`}`;
     const sameYear = when.getFullYear() === new Date(nowMs).getFullYear();
     return when.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
 }

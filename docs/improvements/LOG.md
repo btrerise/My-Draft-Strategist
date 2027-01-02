@@ -6252,4 +6252,8 @@ row on a phone ("See all", and only the day once it isn't today); tapping a leag
 
 **Tests.** New `mls-roster-changes.spec.mjs` and `rosterChanges.test.mjs`.
 
-**Before the pull request.** The Guide's screenshots (`mls-league-guide-part*`, desktop, phone and light) need re-taking on CI.
+**Fresh review:** four findings, fixed. Changes are recorded only once the rosters are saved (a full browser listed them again at each sync); a league
+synced under another username isn't compared with the old team; a sheet reopened while closing had dead league buttons; the line's day was cut from
+localized text, wrong in some languages (now `syncTimeText`'s `dayOnly`).
+
+**Screenshots re-taken:** the Lineup Guide's, one sentence longer: `mls-league-guide-part1` to `3` (desktop), `part1` to `5` (phone, and `light-`).
