@@ -195,7 +195,7 @@ test('Lineup Strategist: the menu gives way to All leagues while the window is t
     await page.locator('.close-menu-btn').click();
     await all.click();
     await all.click();
-    expect(await at(page)).toEqual(RAIL);
+    await expect.poll(() => at(page)).toEqual(RAIL);
     expect(await saved()).toBe('1');
 });
 

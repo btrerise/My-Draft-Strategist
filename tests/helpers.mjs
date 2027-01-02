@@ -205,6 +205,33 @@ export async function expectClean(page, { errors }) {
     await expect(page.locator('#mds-boot-error'), 'fatal boot banner is showing').toHaveCount(0);
 }
 
+/**
+ * Opens `path` and waits until it has loaded and then asked for nothing for half a second. Playwright's own 'networkidle' can wait
+ * for ever here (improvements W21, still so in its 1.66): when a page goes quiet for half a second while it's still loading, as Safari's
+ * engine does on the first page a CI machine opens, Playwright counts that, drops it again at 'load', and never looks again.
+ */
+async function gotoAndSettle(page, path) {
+    const open = new Set();
+    let last = Date.now();
+    const started = (r) => { open.add(r); last = Date.now(); };
+    const ended = (r) => { open.delete(r); last = Date.now(); };
+    const events = { request: started, requestfinished: ended, requestfailed: ended };
+    for (const [name, fn] of Object.entries(events)) page.on(name, fn);
+    await page.goto(path); // resolves at 'load'
+    last = Date.now();
+    const giveUp = Date.now() + 20_000;
+    while (open.size || Date.now() - last < 500) {
+        if (Date.now() > giveUp) throw new Error(`${path} kept loading for 20 s, still open: ${[...open].map(r => r.url()).join(', ') || 'nothing at the moment'}`);
+        await new Promise(r => setTimeout(r, 50));
+    }
+    for (const [name, fn] of Object.entries(events)) page.off(name, fn);
+    // A wait for 'networkidle' later in the spec would still be stuck, until the page's next request. So if Playwright doesn't agree by now, make one.
+    await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(async () => {
+        await page.evaluate(() => fetch('/robots.txt').then(r => r.text()).catch(() => {}));
+        await page.waitForLoadState('networkidle');
+    });
+}
+
 /** The release openApp's pages show in their version line. */
 export const TEST_RELEASE = 'v1.2.3';
 
@@ -222,8 +249,7 @@ export async function openApp(page, path, { beforeGoto, setupFolds, scrollbars, 
     // added after preparePage's, so they win over its catch-all abort.
     if (beforeGoto) await beforeGoto(page);
     if (theme === 'light') await page.addInitScript(() => localStorage.setItem('shared_theme', 'light')); // improvements M19
-    await page.goto(path);
-    await page.waitForLoadState('networkidle');
+    await gotoAndSettle(page, path);
     await expectClean(page, state);
     if (setupFolds !== 'default') await openForms(page); // { setupFolds: 'default' } leaves the start card
     return state;
